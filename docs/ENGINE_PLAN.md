@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Uplink Public Access Server landing operation into Lua.**
-Let the pack select the registered About or Menu form directly for an
-admitted connection. Keep destination compatibility and atomic page
-publication in the host. Verify default and replacement landings,
-landing preloads, and rollback if the selected form cannot load.
+**Move ordinary computer landing operations into Lua.**
+Let the pack select registered Welcome or UserID forms directly for
+admitted computer connections. Keep the site's challenge and authority
+requirements in the host. Verify both forms, compatibility with older
+entry packs, and rollback on an incompatible form.
 
 ## Desktop and core simulation priorities
 

@@ -1675,10 +1675,12 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
     }
     const auto site = connection.site;
     const auto first = GameEntry::handle(*_shared->content, "connect", {"site", std::string(site.key)}, false);
-    const auto prepareLanding = [&](bool supported) {
+    const auto prepareLanding = [&](bool supported, std::string_view audioLanding = {}) {
         if (!supported)
             throw std::runtime_error("Unsupported connection landing for " + std::string(site.key));
-        const std::array<ScriptValue, 2> args{std::string(site.key), first};
+        const std::array<ScriptValue, 2> args{
+            std::string(site.key), audioLanding.empty() ? first : std::string(audioLanding),
+        };
         const auto result = _shared->content->invokeView("hacker-elite:remote-landing-audio", "handle", args,
                                                         {ViewAudio::cache(_sounds)});
         if (!result.empty())
@@ -1717,9 +1719,11 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
         installPublic(std::nullopt, now, &connection);
         return;
     case Destination::PublicServer: {
-        prepareLanding(first == "about" || first == "menu");
-        const auto page = first == "about" ? PublicServerForm::about : PublicServerForm::menu;
-        installPublic(PublicServerForm::Route{page}, now, &connection);
+        constexpr std::string_view prefix = "public-server.";
+        auto operation = first.starts_with(prefix) ? first : std::string(prefix) + first;
+        prepareLanding(operation == PublicServerForm::about || operation == PublicServerForm::menu,
+                       std::string_view(operation).substr(prefix.size()));
+        installPublic(PublicServerForm::Route{std::move(operation)}, now, &connection);
         return;
     }
     case Destination::Unavailable:

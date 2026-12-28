@@ -29,12 +29,22 @@ def fixtures(root, base):
         end
         return {{open = empty, compose = empty, handle = handle}}
         ''', encoding="utf-8")
-    for name, invalid in [("arrival-audio", False), ("arrival-bad-audio", True)]:
+    legacy = view_pack(root, "0.1.0", "legacy-menu-entry", "entry")
+    source = Path(__file__).parent / "fixtures/view-packs/alternate-arrival/src/app/main.lua"
+    (legacy / "layout.lua").write_text(
+        source.read_text(encoding="utf-8").replace('return "public-server.menu"', 'return "menu"'),
+        encoding="utf-8",
+    )
+    for name, landing, invalid in (
+        ("arrival-audio", "about", False),
+        ("arrival-bad-audio", "about", True),
+        ("arrival-menu-audio", "menu", False),
+    ):
         pack = view_pack(root, "0.1.0", name, "remote-landing-audio")
         invalid_cache = 'host.cache("../fixture-arrival.wav")' if invalid else ""
         (pack / "layout.lua").write_text(f'''local function empty() return "" end
         local function handle(site, landing)
-          assert(site == "public-server" and landing == "about", "Expected the admitted About landing")
+          assert(site == "public-server" and landing == "{landing}", "Expected the admitted landing")
           host.cache("fixture-arrival.wav")
           {invalid_cache}
           return ""
@@ -84,6 +94,7 @@ end}
     from navigation_fixture import translations
     translations(root, base, "connect-", [
         ("public-glyph", {"public-server.about.body": "\U0010ffff"}),
+        ("menu-glyph", {"public-server.menu.subtitle": "\U0010ffff"}),
     ])
 
 

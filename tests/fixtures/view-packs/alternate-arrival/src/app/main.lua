@@ -23,7 +23,7 @@ local function handle(operation, kind, key)
     assert(kind == "site")
     if key == "internic" then return "public-menu" end
     assert(key == "public-server" or key == "gateway")
-    return "menu"
+    return "public-server.menu"
   end
   return kind == "action" and key or ""
 end

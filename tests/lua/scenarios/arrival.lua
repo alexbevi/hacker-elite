@@ -11,9 +11,12 @@ local links = "linksscreen_link 0"
 local preload = "sounds/fixture-arrival.wav"
 
 local function cases()
-  for _, name in ipairs({"direct", "quick", "directory", "invalid", "rejected"}) do
+  for _, name in ipairs({"direct", "directory", "invalid", "rejected"}) do
     host.scenario(name, "en", "alternate-arrival", "", "", 12345, false)
   end
+  host.scenario("quick", "en", "alternate-arrival", "arrival-menu-audio", "", 12345, false)
+  host.scenario("legacy-menu", "en", "legacy-menu-entry", "", "", 12345, false)
+  host.scenario("menu-glyph", "en", "alternate-arrival", "arrival-menu-audio", "connect-menu-glyph", 12345, false)
   host.scenario("rejected-routed", "en", "rejected-routed", "arrival-audio", "", 12345, false)
   host.scenario("arrival-audio", "en", "arrival-audio", "", "", 12345, false)
   host.scenario("arrival-audio-view-failure", "en", "arrival-audio", "connect-public-glyph", "", 12345, false)
@@ -97,7 +100,8 @@ local function run(name)
   end
   finish(name)
   local sounds = host.sound_events(preload)
-  assert(sounds == (name == "arrival-audio" and "cache" or ""), sounds)
+  local should_preload = name == "arrival-audio" or name == "quick"
+  assert(sounds == (should_preload and "cache" or ""), sounds)
   if name == "held-arrival" then
     assert(host.modal() and host.caption("msgbox_title") == "Route held")
     assert(host.fact("connected") == 0 and host.record() == world and host.control(links) == previous)
@@ -108,7 +112,7 @@ local function run(name)
     assert(host.destination() == server and host.exists("publicserver_message") and not host.modal())
     host.tick(2000)
     assert(host.sound_events(preload) == "")
-  elseif name == "direct" or name == "quick" then
+  elseif name == "direct" or name == "quick" or name == "legacy-menu" then
     assert(host.destination() == server and host.exists("publicserver_option0"), host.diagnostic())
     assert(not host.exists("publicserver_message") and not host.exists("worldmap_largemap"))
     assert(host.hop(1) == (name == "quick" and server or relay))

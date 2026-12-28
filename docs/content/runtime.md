@@ -231,7 +231,7 @@ are private to the game pack.
 | Site | Default | Other accepted choice |
 | --- | --- | --- |
 | `gateway` | `links` | |
-| `public-server` | `about` | `menu` |
+| `public-server` | `public-server.about` | `public-server.menu` |
 | `phone` | `call` | |
 | `internal`, `company`, `files` | `userid` | `welcome` |
 | `test`, `academic`, `social-security`, `criminal` | `welcome` | `userid` when no challenge is required |
@@ -248,7 +248,9 @@ Desktop prepares the page before committing the connection. Empty,
 incompatible or failed choices leave the previous page and route intact.
 Continuing or reloading a page never asks for a new landing. Rejected dials
 use the [rejection policy](authentication.md#connection-admission). An admitted
-account shortcut uses its own checked bank transition.
+account shortcut uses its own checked bank transition. Older entry packs may
+still return `about` or `menu` for `public-server`. Desktop resolves those
+names within the public-server form family.
 
 Once Desktop validates a map or quick-link landing, the
 [landing audio policy](../../packs/hacker-elite/src/app/remote_landing_audio.lua)
@@ -257,7 +259,8 @@ canonical relative WAV name under `sounds/`, then returns an empty string.
 The default preloads `login.wav` for Welcome, UserID and Challenges.
 Desktop releases the staged requests after the connection and view publish.
 A rejected dial, invalid choice or failed view publishes no landing preloads.
-Continuing or reloading the page does not run the policy again.
+Continuing or reloading the page does not run the policy again. The audio
+policy receives the short `about` or `menu` name for public-server forms.
 
 The entry decides which routes exist. An empty result for any of these
 requests cancels navigation and preserves the current screen and grant.
