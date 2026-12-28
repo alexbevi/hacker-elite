@@ -3543,9 +3543,9 @@ void Desktop::prepareRemoteRequestOrder(const ContentSet &content) {
                     d.record("desktop.logs", *error);
                     d._logsFailure = true;
                 }
-                if (logs->takeMenuRequest()) {
-                    if (logs->isStatement())
-                        d.request(BankAction::ReturnToMenu, now);
+                if (auto operation = logs->takeReturn()) {
+                    if (*operation == "bank.customer-menu")
+                        d.request(BankNavigation{BankAction::ReturnToMenu, std::move(*operation)}, now);
                     else
                         d.request(RemoteMenuReturn::Logs, now);
                 }

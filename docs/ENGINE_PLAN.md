@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Bank statement return navigation into Lua.**
-Use the shared Logs presentation and let Lua select the return to the customer
-menu. Check F5, scrolling and return on the original Bank grant. Preserve the
-return path for ordinary computer logs.
+**Bind desktop reload targets to their owners.**
+Register each live target with its controls and reload operation together.
+Lua chooses among the offered targets. Check that reload respects the owner
+of a held press, keeps the visible screen active if the candidate fails, and
+applies the pack edit only to the selected view.
 
 ## Desktop and core simulation priorities
 

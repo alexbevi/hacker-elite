@@ -39,7 +39,8 @@ struct LogScreenPage::State {
     std::optional<std::uint32_t> lanOwner;
     bool lanLogServer;
     std::uint32_t now;
-    bool started = false, failed = false, returning = false;
+    bool started = false, failed = false;
+    std::optional<std::string> returning;
     std::optional<std::string> error;
 
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
@@ -228,11 +229,17 @@ struct LogScreenPage::State {
             const bool granted = current();
             const bool canClose = !lanLogServer && (granted || (retainedOnLan() && session->lanMainServerPage()));
             const auto [next, command] = display->form.dispatch(input, canClose, repeated,
-                std::int64_t(index), std::int64_t(count), granted);
+                std::int64_t(index), std::int64_t(count), granted, site);
             if (!command) return !next.empty();
+            if (command->name == "close" && canClose) {
+                const std::string_view parent = account ? "bank.customer-menu" : "logs.parent";
+                if (!command->argument.empty() && command->argument != parent)
+                    throw std::runtime_error("Invalid Logs destination");
+                returning = parent;
+                return true;
+            }
             if (!command->argument.empty()) throw std::runtime_error("Unexpected Logs argument");
-            if (command->name == "close" && canClose) returning = true;
-            else if (command->name == "scroll") compose(*display, logs, index);
+            if (command->name == "scroll") compose(*display, logs, index);
             else if (command->name == "target") pick(index);
             else throw std::runtime_error("Invalid Logs action");
         } catch (const std::exception &why) { failure(why); }
@@ -290,7 +297,7 @@ void LogScreenPage::draw() {
     auto &s = *_state;
     if (s.current() || s.retainedOnLan()) s.display->view->draw();
 }
-bool LogScreenPage::takeMenuRequest() { return std::exchange(_state->returning, false); }
+std::optional<std::string> LogScreenPage::takeReturn() { return std::exchange(_state->returning, {}); }
 std::string_view LogScreenPage::operation() const { return _state->operation(); }
 TutorialRemotePage LogScreenPage::observation() const { return _state->display->form.observation; }
 bool LogScreenPage::isStatement() const noexcept { return _state->account.has_value(); }

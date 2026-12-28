@@ -258,12 +258,15 @@ arguments followed by `site, name, last, previous, base, offset, scroll`.
   [Console](security.md#console-view). Neither sees originals, suspicion,
   owner or data3.
 - On entry, use `host.feedback(reason, titleKey, bodyKey)` for `denied` and
-  `unsupported`. `handle(state, action, canClose, index, count, current)`
-  accepts a row slot or requested scroll offset. Issue `target`, `scroll` or
-  `close` with an empty argument. The session checks the captured bank, grant
-  and Proxy permission before attaching a selected tool. Retained LAN pages
-  can outlive the current grant. Escape requires the current grant even
-  when the retained page allows a click on Close.
+  `unsupported`. `handle(state, action, canClose, index, count, current, site)`
+  accepts a row slot or requested scroll offset. Issue `target` and `scroll`
+  with an empty argument. On `close`, the view selects `bank.customer-menu` for
+  a statement or `logs.parent` for the connected computer's menu. An empty
+  destination from an older view uses the corresponding parent. The adapter
+  checks the requested destination against the captured source. Escape requires
+  the current grant even when a retained LAN page allows a click on Close.
+  Before attaching a selected tool, the session checks the captured bank,
+  grant and Proxy permission.
 - F5 preserves both base and offset. A candidate that changes either or fails
   to render leaves the previous page active. Reload never runs a target
   command or advances tool work. See the [replacement fixture](../../tests/fixtures/view-packs/logbook/src/ui/screens/logbook.lua).

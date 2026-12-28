@@ -12,9 +12,9 @@ local function band(slot, physical)
   host.band(slot, false, left, right, 0xffffff)
 end
 
-local function handle(state, action, can_close, index, count, current, can_scroll)
+local function handle(state, action, can_close, index, count, current, can_scroll, close_route)
   if can_close and (action == "close" or (action == "escape" and current)) then
-    host.command("close", "")
+    host.command("close", close_route or "")
   elseif can_scroll and action == "scroll" and index >= 0 and index <= count - capacity then
     host.command("scroll", "")
   elseif action == "pick" and index >= 1 and index <= capacity then

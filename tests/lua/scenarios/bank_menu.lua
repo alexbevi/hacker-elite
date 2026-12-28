@@ -408,6 +408,12 @@ local function check_statement(name, bank, company, grant)
     if name == "current" then
         key("F9")
         host.select_manifest("logbook", "original")
+    elseif name == "statement-only" then
+        local before, first = host.control("logscreen_log 0"), row(0)
+        key("F5")
+        assert(host.control("logscreen_log 0") ~= before and row(0) == first)
+        assert(host.principal() == grant and host.record() == expected)
+        key("Escape")
     else
         click(back)
     end

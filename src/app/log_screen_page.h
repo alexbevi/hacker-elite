@@ -26,7 +26,7 @@ class LogScreenPage final : public RemotePageInput {
     void update(std::uint32_t now);
     void draw() override;
     void publishWorld(const SessionState &preview, const std::function<void()> &publish);
-    bool takeMenuRequest();
+    std::optional<std::string> takeReturn();
     bool isStatement() const noexcept;
     std::string_view operation() const;
     TutorialRemotePage observation() const;

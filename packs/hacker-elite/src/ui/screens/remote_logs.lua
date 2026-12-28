@@ -56,8 +56,9 @@ local function open()
   return "logs"
 end
 
-local function handle(state, action, can_close, index, count, current)
-  return list.handle(state, action, can_close, index, count, current, true)
+local function handle(state, action, can_close, index, count, current, site)
+  local parent = site == "statement" and "bank.customer-menu" or "logs.parent"
+  return list.handle(state, action, can_close, index, count, current, true, parent)
 end
 
 local function compose(state, address, initial, count, selected, changed, site, name, last, previous, base, offset, scroll)

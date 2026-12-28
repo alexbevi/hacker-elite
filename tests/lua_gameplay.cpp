@@ -171,6 +171,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"input", {String, String, Boolean, Integer, Integer}, String, handle},
         {"paged_input", {String, String, Boolean, Boolean, Integer, Integer, Integer}, String, handle},
         {"list_input", {String, String, Boolean, Integer, Integer, Boolean}, String, handle},
+        {"log_input", {String, String, Boolean, Integer, Integer, Boolean, String}, String, handle},
         {"browse", {String, String, Boolean, Integer, Integer, Integer, String}, String, handle},
         {"review", {String, String, Boolean, Integer, Integer, Integer, Integer, Integer, Integer, String}, String, handle},
         {"choice", {String, String, Boolean, Integer, Integer, Integer, Integer, Integer}, String, handle},

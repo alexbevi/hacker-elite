@@ -5,11 +5,11 @@ local function cases()
   return nil
 end
 
-local function expect(action, index, count, can_close, current, command)
+local function expect(action, index, count, can_close, current, command, site, argument)
   local state = host.open()
-  local result = host.list_input(state, action, can_close, index, count, current)
+  local result = host.log_input(state, action, can_close, index, count, current, site or "computer")
   assert(result == (command and state or ""))
-  assert(host.command() == (command or "") and host.argument() == "")
+  assert(host.command() == (command or "") and host.argument() == (argument or ""))
 end
 
 local function window()
@@ -25,8 +25,11 @@ local function window()
 end
 
 local function closing()
-  expect("escape", 0, 0, true, true, "close")
-  expect("close", 0, 0, true, false, "close")
+  expect("escape", 0, 0, true, true, "close", "computer", "logs.parent")
+  expect("close", 0, 0, true, false, "close", "lan-main", "logs.parent")
+  expect("escape", 0, 0, true, true, "close", "statement", "bank.customer-menu")
+  expect("close", 0, 0, true, true, "close", "statement", "bank.customer-menu")
+  expect("close", 0, 0, false, false, nil, "statement")
   expect("escape", 0, 0, true, false)
   expect("close", 0, 0, false, true)
   expect("escape", 0, 0, false, true)
