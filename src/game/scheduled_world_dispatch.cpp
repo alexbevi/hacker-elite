@@ -246,6 +246,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         Kind kind;
         bool hasInputs;
         Deadline seed;
+        std::string_view statelessFeature = {};
     };
     const bool companyWorld = state.companyWorld.has_value();
     const bool npcWorld = state.npcWorld.has_value();
@@ -260,9 +261,12 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         return *growthAllowed;
     };
     const std::array registrations{
+        Registration{Kind::CompanyGrowth, growthData,
+                     [&](bool initial) { return companyGrowthDeadline(content, state.date, initial, cancellation); },
+                     "world-schedule-stateless-v1"},
         Registration{Kind::MissionGeneration, companyWorld, [&](bool initial) {
             return MissionGeneration(content, cancellation).nextDeadline(state.date, initial);
-        }},
+        }, "world-schedule-stateless-v3"},
         Registration{Kind::RecentHackCheck, companyWorld,
                      [&](bool initial) { return recentHackDeadline(content, state.date, initial, cancellation); }},
         Registration{Kind::SecurityReset, true,
@@ -272,6 +276,12 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         Registration{Kind::NpcMissionDispatch, npcWorld, [&](bool initial) {
             return NpcMissionDispatchRule(content, cancellation).nextDeadline(state.date, initial);
         }},
+        Registration{Kind::MembershipFee, membershipData,
+                     [&](bool initial) { return membershipFeeDeadline(content, state.date, initial, cancellation); },
+                     "world-schedule-stateless-v1"},
+        Registration{Kind::OfferExpiry, true,
+                     [&](bool initial) { return MissionExpiry(content, cancellation).nextDeadline(state.date, initial); },
+                     "world-schedule-stateless-v2"},
         Registration{Kind::LoanInterest, true, [&](bool) { return *state.loanInterestNext; }},
     };
 
@@ -286,25 +296,21 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     const bool selectsFromFacts = selected.requirements.contains("world-schedule-facts-v1");
     const bool selectsDeadlines = selected.requirements.contains("world-schedule-deadlines-v1");
     const bool seedsStateless = selected.requirements.contains("world-schedule-stateless-v1");
-    const bool seedsOfferExpiry = selected.requirements.contains("world-schedule-stateless-v2");
-    const Registration legacyOfferExpiry{Kind::OfferExpiry, true, [&](bool initial) {
-        return MissionExpiry(content, cancellation).nextDeadline(state.date, initial);
-    }};
-    const std::array legacyRegistrations{
-        Registration{Kind::CompanyGrowth, growthData,
-                     [&](bool initial) { return companyGrowthDeadline(content, state.date, initial, cancellation); }},
-        Registration{Kind::MembershipFee, membershipData,
-                     [&](bool initial) { return membershipFeeDeadline(content, state.date, initial, cancellation); }},
+    const auto usesStatelessSeed = [&](const Registration &registration) {
+        return !registration.statelessFeature.empty() &&
+            selected.requirements.contains(std::string(registration.statelessFeature));
     };
     if (!selectsFromFacts) (void)growthSeedAllowed();
     std::map<std::string_view, const Registration *> missing;
-    const auto addMissing = [&](const Registration &registration) {
-        if (!queue.firstDeadline(registration.kind))
+    for (const auto &registration : registrations) {
+        if (!usesStatelessSeed(registration) && !queue.firstDeadline(registration.kind))
             missing.emplace(worldEventKindName(registration.kind), &registration);
+    }
+    const auto findRegistration = [&](std::string_view name) {
+        return std::ranges::find_if(registrations, [&](const auto &registration) {
+            return worldEventKindName(registration.kind) == name;
+        });
     };
-    std::ranges::for_each(registrations, addMissing);
-    if (!seedsStateless) std::ranges::for_each(legacyRegistrations, addMissing);
-    if (!seedsOfferExpiry) addMissing(legacyOfferExpiry);
 
     const auto canRegister = [&](const Registration &registration) {
         return registration.hasInputs &&
@@ -327,10 +333,8 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         if (!seedsStateless || !validStateKey(name) || seededEvents.contains(name) ||
             !content.providers().contains("hacker-elite:events." + std::string(name)))
             return false;
-        if (!seedsOfferExpiry && name == worldEventKindName(Kind::OfferExpiry)) return false;
-        if (std::ranges::any_of(registrations, [&](const auto &registration) {
-                return worldEventKindName(registration.kind) == name;
-            })) return false;
+        const auto registration = findRegistration(name);
+        if (registration != registrations.end() && !usesStatelessSeed(*registration)) return false;
         return std::ranges::none_of(queue.events, [&](const auto &event) {
             return event.pack && event.pack->stateless && event.pack->owner == "hacker-elite" &&
                 event.pack->name == name;
@@ -406,9 +410,9 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             verifyPhase();
             const auto &name = std::get<std::string>(args[0]);
             const auto date = std::get<std::int64_t>(args[2]);
+            const auto registration = findRegistration(name);
             if (!missingStateless(name) || date < state.date || date <= 0 || date > UINT32_MAX ||
-                (name == worldEventKindName(Kind::MembershipFee) && !membershipData) ||
-                (name == worldEventKindName(Kind::CompanyGrowth) && !growthData))
+                (registration != registrations.end() && !canRegister(*registration)))
                 throw std::runtime_error("Unavailable stateless opening event or deadline");
             seededEvents.insert(name);
             requests.push_back({PackEvent{"hacker-elite", name, std::get<std::string>(args[1]), true},

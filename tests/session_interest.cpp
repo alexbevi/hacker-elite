@@ -128,7 +128,8 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
     rejects([&] { prepareWorldSchedule(unconditional, opened, false); });
     for (const auto name : {"duplicate-event", "unknown-event", "missing-interest", "failed-registration",
                             "missing-company-input", "retimed-opening-interest", "overflowed-opening-date",
-                            "stateless-interest-bypass", "stateless-unknown-membership", "stateless-unknown-growth"}) {
+                            "stateless-interest-bypass", "stateless-unknown-membership", "stateless-unknown-growth",
+                            "stateless-unknown-company"}) {
         const auto broken = ContentSet::load({base, root / name}, &data);
         rejects([&] { prepareWorldSchedule(broken, seed, true); });
     }

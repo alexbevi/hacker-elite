@@ -83,6 +83,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "world-schedule-deadlines-v1",
     "world-schedule-stateless-v1",
     "world-schedule-stateless-v2",
+    "world-schedule-stateless-v3",
     "world-scheduler-dispatch-v1",
     "pack-opening-events-v1",
     "pack-event-notice-v1",
@@ -592,6 +593,8 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         fail(context, "world-schedule-stateless-v1 requires world-schedule-deadlines-v1");
     if (features.contains("world-schedule-stateless-v2") && !features.contains("world-schedule-stateless-v1"))
         fail(context, "world-schedule-stateless-v2 requires world-schedule-stateless-v1");
+    if (features.contains("world-schedule-stateless-v3") && !features.contains("world-schedule-stateless-v2"))
+        fail(context, "world-schedule-stateless-v3 requires world-schedule-stateless-v2");
     if (features.contains("opening-delivery-v1") && !features.contains("session-initialize-v6"))
         fail(context, "opening-delivery-v1 requires session-initialize-v6");
     if (features.contains("fine-expiry-effects-v1") && !features.contains("fine-expiry-v2"))
@@ -785,7 +788,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"starter-missions-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v916";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v917";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

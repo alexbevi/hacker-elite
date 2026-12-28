@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Register mission generation through the shared stateless event interface.**
-Have the Lua opening schedule seed the mission generation event when company
-facts are available. Preserve the selected cadence, equal-date ordering and
-existing queue entries through save and restore.
+**Register scheduled security resets through the shared stateless event interface.**
+Have the Lua opening schedule seed the security reset event. Preserve the
+selected cadence, equal-date ordering and existing queue entries through
+save and restore.
 
 ## Desktop and core simulation priorities
 

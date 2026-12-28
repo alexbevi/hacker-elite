@@ -75,6 +75,13 @@ def fixtures(root, base):
         'host.seed_event("company-growth", "", host.date())',
     })
 
+    registration_packs("world.schedule", ("world-schedule-facts-v1", "world-schedule-deadlines-v1",
+                                          "world-schedule-stateless-v1", "world-schedule-stateless-v2",
+                                          "world-schedule-stateless-v3"), {
+        "stateless-unknown-company": f'host.register("loan-interest", {prepared_interest}); '
+        'host.seed_event("mission-generation", "", host.date())',
+    })
+
     registration_packs("world.event-handlers", ("world-event-handlers-v1",), {
         "retired-registry": 'error("obsolete event registry should not execute")',
     })
