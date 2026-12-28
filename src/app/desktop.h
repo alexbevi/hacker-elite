@@ -421,7 +421,6 @@ private:
     void installTask(TaskHandle handle, std::uint32_t now, TaskHandle previous);
     void presentPasswordBreaker(TaskHandle task, std::uint32_t now, std::string target);
     void presentVoiceAnalyser(TaskHandle task, std::uint32_t now, std::string target);
-    void presentTraceTracker(TaskHandle task, std::uint32_t now, std::string target);
     void presentGatewayDevice(TaskHandle task, std::uint32_t now, std::string target);
     void presentSecurityBypass(TaskHandle task, std::uint32_t now, std::string target);
     void serviceAnalysisTarget(const LocalFormPane::TargetRequest &target, std::uint32_t now);

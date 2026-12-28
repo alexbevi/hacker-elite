@@ -291,7 +291,13 @@ end}
   if phase == "focus" and capability ~= "revelation-tracker" then return capability end
 '''), encoding="utf-8")
 
-    deferred = '''  if capability == "revelation-tracker" and phase == "launch" then return capability end
+    deferred = '''  if capability == "revelation-tracker" then
+    if phase == "launch" then return capability end
+    if phase == "reopen" and not visible then
+      host.command("show", "software-tracker-route:tracker")
+      return capability
+    end
+  end
 '''
     invalid = '''  if capability == "revelation-tracker" then
     host.command("show", "")
@@ -299,8 +305,7 @@ end}
   end
 '''
     for name, script, override in (
-        ("software-tracker-route", router_source.replace(prefix, prefix + deferred)
-         .replace('"hacker-elite:revelation-tracker-window"', '"software-tracker-route:tracker"'), True),
+        ("software-tracker-route", router_source.replace(prefix, prefix + deferred), True),
         ("software-tracker-invalid-route", router_source.replace(prefix, prefix + invalid), False),
     ):
         folder = view_pack(root, manifest["version"], name, router, {"clear": message("Network clear")} if override else None)

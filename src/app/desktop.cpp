@@ -4,6 +4,7 @@
 #include "app/ip_lookup_window.h"
 #include "app/revelation_tracker_window.h"
 #include "app/task_panel.h"
+#include "app/trace_tracker_panel.h"
 #include "app/view_audio.h"
 #include "content/view_action.h"
 #include "app/remote_page_input.h"
@@ -5599,36 +5600,6 @@ void Desktop::presentRevelationTracker(TaskHandle task, std::uint32_t now, std::
         *_renderer, *_shared, _buttons, _messages, *_session, task, now, std::move(target),
         accepted == _viewSources.end() ? nullptr : accepted->second, taskWindowActions(task, "revelation-tracker")));
 }
-void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now, std::string target) {
-    const auto accepted = _viewSources.find(target);
-    const auto tracing = [this] {
-        const auto *security = _session->security();
-        return security && security->progress.tracing;
-    };
-    TaskPanel::Driver driver{
-        traceTrackerPhases,
-        [this, task](bool opening) {
-            const auto *live = _session->traceTracker(task);
-            if (!live) throw std::runtime_error("Trace Tracker task is not current");
-            auto status = *live;
-            if (opening) status.recreate();
-            return status.panelStatus();
-        },
-        [this, task](auto view) { _session->attachTraceTracker(task, std::move(view)); },
-        tracing,
-        [this, task, tracing, clock = _taskClock ? _taskClock : TaskClock([this] { return _now; })] {
-            const auto *state = _session->traceTracker(task);
-            return std::pair{state->highlight(clock, tracing()), state->audio};
-        },
-        [this, task](std::string_view name) {
-            if (name != "toggle-audio") throw std::runtime_error("Unknown Trace Tracker command");
-            _session->toggleTraceTrackerAudio(task);
-        },
-    };
-    _taskWindows.add(std::make_unique<TaskPanel>(*_renderer, *_shared, _buttons, _messages, *_session, task,
-        _taskSounds, now, std::move(target), accepted == _viewSources.end() ? nullptr : accepted->second,
-        std::move(driver), taskWindowActions(task, "trace-tracker")));
-}
 void Desktop::presentSecurityBypass(TaskHandle task, std::uint32_t now, std::string target) {
     if (!_shared->resources) throw std::logic_error("Security bypass needs mounted graphics");
     const auto accepted = _viewSources.find(target);
@@ -5668,10 +5639,11 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
     std::string_view component = "task-window-presenter";
     try {
         using Presenter = void (Desktop::*)(TaskHandle, std::uint32_t, std::string);
+        using PanelDriver = TaskPanel::Driver (*)(GameSession &, TaskHandle, TaskClock);
         struct Binding {
             TaskWindowKind kind;
             std::string_view capability;
-            Presenter show = nullptr;
+            std::variant<std::monostate, Presenter, PanelDriver> show{};
             std::string_view deviceKind = {};
 
             std::string_view name() const { return deviceKind.empty() ? capability : deviceKind; }
@@ -5689,7 +5661,7 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
             {IpLookup, "ip-lookup", &Desktop::presentIpLookup},
             {AgentDirectory, "agent-directory", &Desktop::presentAgentDirectory},
             {RevelationTracker, "revelation-tracker", &Desktop::presentRevelationTracker},
-            {TraceTracker, "trace-tracker", &Desktop::presentTraceTracker},
+            {TraceTracker, "trace-tracker", traceTrackerPanelDriver},
             {MotionSensor, "gateway.device", &Desktop::presentGatewayDevice, "motion-sensor"},
             {SelfDestruct, "gateway.device", &Desktop::presentGatewayDevice, "self-destruct"},
             {SecurityBypass, "security-bypass", &Desktop::presentSecurityBypass},
@@ -5731,8 +5703,14 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         if (action != "show" || visible || target.empty())
             throw std::runtime_error("Incompatible task window route");
         std::string windowCapability(binding->capability);
-        if (binding->show) {
-            (this->*binding->show)(handle, now, std::move(target));
+        if (const auto presenter = std::get_if<Presenter>(&binding->show)) {
+            std::invoke(*presenter, *this, handle, now, std::move(target));
+        } else if (const auto panelDriver = std::get_if<PanelDriver>(&binding->show)) {
+            const auto accepted = _viewSources.find(target);
+            auto clock = _taskClock ? _taskClock : TaskClock([this] { return _now; });
+            _taskWindows.add(std::make_unique<TaskPanel>(*_renderer, *_shared, _buttons, _messages, *_session, handle,
+                _taskSounds, now, std::move(target), accepted == _viewSources.end() ? nullptr : accepted->second,
+                (*panelDriver)(*_session, handle, std::move(clock)), taskWindowActions(handle, binding->capability)));
         } else if (task->window == Tutorial) {
             const auto observation = reopening ? std::optional{tutorialObservation()} : std::nullopt;
             presentTutorial(handle, now, std::move(target), observation);

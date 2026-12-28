@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Share task-panel presentation setup.**
-Move the Trace Tracker's task-panel binding setup out of the Desktop
-controller. Keep the registered view in the pack and attach its driver through
-the shared task-panel path. Verify observer lifetime, audio controls and reload.
+**Move the task-panel audio choice into Lua.**
+Pass the current audio state to the Trace Tracker view and let it request
+the desired state. Keep checked task mutation and sound playback in the host.
+Verify repeated clicks, layout reload and older replacement actions.
 
 ## Desktop and core simulation priorities
 

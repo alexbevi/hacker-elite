@@ -116,11 +116,20 @@ end}}
         del view_manifest["views"]["window"]["replaces"]
         write_json(folder / "manifest.json", view_manifest)
         manifest["dependencies"][folder.name] = view_manifest["version"]
+    registry_id = "task-window-registration"
+    registered = (base / model["views"][registry_id]["script"]).read_text(encoding="utf-8")
+    manifest["views"]["registration"] = {
+        "script": "registration.lua",
+        "replaces": "hacker-elite:" + registry_id,
+    }
     write_json(router / "manifest.json", manifest)
+    (router / "registration.lua").write_text(
+        registered.replace('"hacker-elite:motion-sensor-window"', '"sensor-view:window"')
+        .replace('"hacker-elite:gateway-confirmation-window"', '"confirmation-view:window"'),
+        encoding="utf-8",
+    )
     (router / "layout.lua").write_text(
-        routes.replace('"hacker-elite:motion-sensor-window"', '"sensor-view:window"')
-        .replace('"hacker-elite:gateway-confirmation-window"', '"confirmation-view:window"')
-        .replace('  if phase == "focus" and visible then',
+        routes.replace('  if phase == "focus" and visible then',
                  '  if phase == "launch" and device_kind == "motion-sensor" then return capability end\n'
                  '  if phase == "focus" and visible then'),
         encoding="utf-8",
