@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move NPC trace consequence sequencing into Lua.**
-Let the selected flow read attribution and request the admitted caught
-operations. Preserve evidence recovery, connection teardown, consequence order
-and rollback when a later operation fails.
+**Move active trace consequence sequencing into Lua.**
+Share checked caught operations with NPC attempts and leave each caller in
+charge of admission. Preserve active teardown, fine and legal ordering,
+diagnostics, and rollback after a later failure.
 
 ## Desktop and core simulation priorities
 

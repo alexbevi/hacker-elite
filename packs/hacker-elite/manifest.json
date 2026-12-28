@@ -3847,6 +3847,13 @@
       },
       "state_schema": null
     },
+    "missions.npc-trace-consequences": {
+      "script": "src/game/missions/npc_trace_consequences.lua",
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": [], "result": "nil"}
+      }
+    },
     "missions.npc-attempt": {
       "script": "src/game/missions/npc_mission_attempt.lua",
       "exports": {

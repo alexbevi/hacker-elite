@@ -765,13 +765,22 @@ The [selected log attempt](logs.md#target-bank-attempts) owns recovery, clearing
 lookup and attribution. All canonical actors participate; missing required
 cohort/hosts or unavailable target evidence reject. Exhaustion retains accepted
 bank recovery/clearing and removes the head. Attribution updates the private
-head's hacker, then passes the culprit's known status to selected caught
-admission. The default status-zero path composes prefix, matching connection,
-warning/fine/code response and independent legal requests, in that order.
-Non-Player and Player caught effects are supported. A matching Player teardown
+head's hacker and invokes the selected
+[consequence flow](../../packs/hacker-elite/src/game/missions/npc_trace_consequences.lua)
+with that culprit and the first-link computer. Non-Player and Player caught
+effects are supported. A matching Player teardown
 uses the synchronous live-owner operation; a standalone caller without that
 operation rejects the request. A rejected admission still finishes the attempt
 and removes its head. Investigator status and Agent subclass are not eligibility gates here.
+
+`hacker-elite:missions.npc-trace-consequences` has a null state schema and exports
+`run() -> nil`. Its `host.caught_allowed() -> boolean` calls the selected caught
+admission once with the attributed culprit's known status. The default calls
+`apply_prefix()`, `apply_connection()`, `apply_response()` and `apply_legal()`
+in order when admitted. These host operations each return nil. A replacement
+can retain attribution and decline caught effects. Once it starts the prefix,
+it must complete the remaining phases in order. An invalid call or an incomplete
+sequence rejects the whole attempt, including any staged connection teardown.
 
 The default removes the head only after the accepted terminal path. No Player claim
 publisher, completion reward or investigator grant is invoked. Every stage sees

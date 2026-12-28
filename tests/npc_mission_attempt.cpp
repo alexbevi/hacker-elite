@@ -253,6 +253,7 @@ struct LiveOptions {
     bool fail=false, exhausted=false, empty=false, player=false, batch=false, retained=false;
     bool tied=false, dialUp=false;
     PlayerRoute route=PlayerRoute::None;
+    std::string_view failureStage;
 };
 void live(const ContentSet &content,const Resources::Reader &reader,const fs::path &home,LiveOptions options={}) {
     fs::create_directories(home);const auto p=profile(content);auto checkpoint=p;checkpoint.stage=OnboardingProfile::Stage::GatewaySelected;
@@ -326,7 +327,7 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
     const auto before=encodeSessionRecord(state,content);
     const auto security=game.security() ? std::optional(game.security()->progress) : std::nullopt;
     if(options.fail) {
-        rejects([&]{game.prepareWorldUpdate();}, options.tied ? "caught-legal" : "");
+        rejects([&]{game.prepareWorldUpdate();}, options.tied ? "caught-legal" : options.failureStage);
         require(encodeSessionRecord(state,content)==before,"Failed NPC world update changed the queue, banks or RNG");
         require((game.security() ? std::optional(game.security()->progress) : std::nullopt)==security,"Failed NPC attempt retired accepted transient security");return;
     }
@@ -403,6 +404,20 @@ int main(int argc,char **argv) {
         const auto rejected=ContentSet::load({base,root/"rejected"},&data);
         staggered(content,rejected,reader,root/argv[4]/"staggered");
         if(argc==5) {
+            const auto traceOnly = ContentSet::load({base, root / "trace-only"}, &data);
+            const auto before = fixture(content);
+            const auto &investigator = before.population->people[1].name;
+            const auto skipped = prepare(suppressed, before, investigator, source(reader));
+            const auto trace = prepare(traceOnly, before, investigator, source(reader));
+            require(trace.observation.outcome == NpcAttemptOutcome::Skipped && !trace.observation.caught &&
+                        trace.observation.consumed && trace.observation.culprit >= 0 && trace.state.sameWorld(skipped.state),
+                    "Replacing the consequence flow did not retain attribution without caught effects");
+
+            const auto partial = ContentSet::load({base, root / "partial-caught"}, &data);
+            live(partial, reader, root / "partial-caught-run",
+                 {.action=9,.fail=true,.player=true,.route=PlayerRoute::Tracing,.failureStage="trace-consequences"});
+            const auto early = ContentSet::load({base, root / "early-legal"}, &data);
+            rejects([&] { prepare(early, before, investigator, source(reader)); }, "trace-consequences");
             replayNamedHandlers(data, content, base, reader, root, root/argv[4]/"staggered");
             auto model=ContentSet::load({base,root/"late"},&data);
             live(model,reader,root/"late-run",{.fail=true});

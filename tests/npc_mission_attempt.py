@@ -31,9 +31,21 @@ if __name__=="__main__":
             ('forced','world.caught-response','caught-response-v3',behavior_script(base, 'world.caught-response').read_text().replace('if action & 1 ~= 0 and host.target_matches() then','if host.target_matches() then')),
             ('retained','missions.npc-attempt','npc-mission-attempt-v1','return {attempt=function()host.trace();return false end}'),
             ('rejected','missions.npc-attempt','npc-mission-attempt-v1','return {attempt=function() error("npc-attempt-private") end}'),
+            ('trace-only', 'missions.npc-trace-consequences', None,
+             'return {run=function() assert(host.caught_allowed()); return nil end}'),
+            ('partial-caught', 'missions.npc-trace-consequences', None, """return {run=function()
+                assert(host.caught_allowed())
+                host.apply_prefix()
+                host.apply_connection()
+                return nil
+            end}"""),
+            ('early-legal', 'missions.npc-trace-consequences', None,
+             'return {run=function() host.apply_legal(); return nil end}'),
         ]:
             path=root/name;p=gameplay_pack(path);p['id']='org.example.'+name
-            p['requires'].append(feature);p['dependencies']={'hacker-elite':model['version']}
+            if feature:
+                p['requires'].append(feature)
+            p['dependencies']={'hacker-elite':model['version']}
             declaration=copy.deepcopy(model['behaviors'][target]);declaration['script']='scripts/flow.lua'
             p['behaviors']={'rule':declaration};p['replacements']={'hacker-elite:'+target:'rule'}
             write_json(path/'manifest.json',p)
