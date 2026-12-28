@@ -534,6 +534,18 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     require(green > red + 80 && green > blue + 80,
             "Negative-width native quad was not normalized and clipped before drawing");
     check(SDL_RenderPresent(renderer.get()));
+    f->shared->developmentPacks = {base, root / "copier-integer-width"};
+    const Test::InspectionScenario arithmetic(*renderer, *window, root, "file_copier.lua");
+    const auto zeroWork = [&]() -> const FileCopierState & {
+        const auto *work = f->session.fileCopier(zero);
+        require(work, "Zero-work copy disappeared during reload");
+        return *work;
+    };
+    arithmetic("zero_width_reload", *desktop, *f->shared, 1503, {
+        {"instance", {}, ScriptKind::String, [&](auto) { return std::to_string(zero.instance); }},
+        {"required", {}, ScriptKind::Integer, [&](auto) { return std::int64_t(zeroWork().required); }},
+        {"completed", {}, ScriptKind::Integer, [&](auto) { return std::int64_t(zeroWork().completed); }},
+    });
     auto staleClose = prepareSessionCommand(f->session,
         FileToolCommand{{zero, f->session.revision()}, FileToolAction::Close});
     f->session.reset();

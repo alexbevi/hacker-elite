@@ -963,10 +963,15 @@ Defrag empty and the other tools full. C++ scales the percentage by the authored
 width and rounds down. Reload retains any displayed work counters and
 uses the replacement fill when the bar is resting or resets.
 
-C++ validates the target and translates work counters into bar widths. Defrag
-uses integer proportion. The other tools apply the native x87 conversion,
-including the integer-indefinite result for a zero divisor. The renderer
-clips the bar.
+The [work width view](../../packs/hacker-elite/src/ui/tasks/file_tool_work_width.lua)
+exports `conversion(capability) -> string`. The bundled policy selects
+`integer` for Defrag and `x87` for the other tools. C++ checks the counters and
+converts them using the accepted mode. Integer conversion truncates the
+proportion and fills the bar for a zero divisor. The x87 mode rounds in
+binary80 before truncating and uses signed integer-indefinite for a zero
+divisor. Overflow uses signed integer-indefinite in both modes. Reload
+converts the retained work counters with the newly accepted mode. The renderer
+clips the signed rectangle.
 
 The adapter validates each requested caption in order, including intermediate
 captions in a batched update. The last successful request becomes visible on

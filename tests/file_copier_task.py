@@ -291,6 +291,18 @@ if __name__ == "__main__":
             resources = root
         write_json(root / "widths.json", widths())
         layout_packs(root, base)
+        integer_width = view_pack(root, "0.1.0", "copier-integer-width", "file-tool-work-width")
+        (integer_width / "layout.lua").write_text(
+            'return {conversion = function(capability) assert(capability == "file-copier") return "integer" end}',
+            encoding="utf-8",
+        )
+        shutil.copyfile(integer_width / "manifest.json", integer_width / "integer.json")
+        invalid_width = json.loads((integer_width / "manifest.json").read_text())
+        invalid_width["views"]["window"]["script"] = "invalid.lua"
+        write_json(integer_width / "invalid.json", invalid_width)
+        (integer_width / "invalid.lua").write_text(
+            'return {conversion = function() return "unknown" end}', encoding="utf-8"
+        )
         invalid_initial = view_pack(root, "0.1.0", "copier-bad-initial", "file-tool-initial-caption")
         (invalid_initial / "layout.lua").write_text(
             'return {initial = function() return "status.unknown" end}', encoding="utf-8"

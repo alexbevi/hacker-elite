@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move file-tool work width conversion selection into Lua.**
-Let the pack select the checked arithmetic used to convert work counters to
-a width. Preserve the bundled integer and x87 results, including signed
-width and zero-divisor cases. Replay live work across a replacement policy.
+**Move Defrag button appearance into Lua.**
+Let the layout choose the fill and label placement for its text buttons.
+Keep color validation, text shaping and input lifetimes in C++. Check normal,
+hovered and pressed buttons and preserve active work across reload.
 
 ## Desktop and core simulation priorities
 

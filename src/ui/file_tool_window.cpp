@@ -538,6 +538,26 @@ struct WorkProgress {
     std::int32_t required, completed;
 };
 
+enum class WidthConversion { Integer, X87 };
+
+struct ProgressBarMetrics {
+    int extent = 120;
+    int restingFill = 0;
+    WidthConversion conversion = WidthConversion::X87;
+    bool operator==(const ProgressBarMetrics &) const = default;
+
+    int width(const std::optional<WorkProgress> &progress) const {
+        if (!progress) return extent * restingFill / 100;
+        if (conversion == WidthConversion::X87)
+            return fileTaskProgressWidth(progress->required, progress->completed, extent);
+        if (progress->required < 0 || progress->completed < 0 || extent <= 0)
+            throw std::invalid_argument("Invalid file task progress counters");
+        if (!progress->required) return extent;
+        const auto scaled = std::int64_t(progress->completed) * extent / progress->required;
+        return scaled > INT32_MAX ? INT32_MIN : static_cast<int>(scaled);
+    }
+};
+
 enum class ProgressAction { Retain, Update, Reset };
 
 ProgressAction progressAction(const ScriptValue &decision) {
@@ -595,8 +615,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     bool reference, alive = true;
     std::optional<FileToolAction> requestedAction;
     std::array<std::shared_ptr<Button>, 4> controls;
-    int progressExtent = 120;
-    int restingFill = 0;
+    ProgressBarMetrics progressBar;
     std::optional<WorkProgress> workProgress;
     std::array<SDL_Point, 4> movementOffsets{};
     std::array<bool, 4> fitSprites{};
@@ -808,20 +827,23 @@ struct FileToolWindow::State final : FileToolPresentation,
             value.shaped.reset();
             fonts.get(FontRole::Small).layoutLegacy(value.text);
         } else {
-            value.shaped = shape(value, progressExtent);
+            value.shaped = shape(value, progressBar.extent);
         }
     }
     TextBox shape(const Caption &value, int extent) const {
         return prepareTextLine(data, value.text, value.language, "file-tool.caption", fonts,
                                {0, 0, extent, 13}, FontRole::Small);
     }
-    int progressWidth(const std::optional<WorkProgress> &progress, int extent, int fill) const {
-        if (!progress) return extent * fill / 100;
-        if (!isDefrag()) return fileTaskProgressWidth(progress->required, progress->completed, extent);
-        return progress->required ? int(std::int64_t(progress->completed) * extent / progress->required) : extent;
-    }
-    int progressWidth(const std::optional<WorkProgress> &progress) const {
-        return progressWidth(progress, progressExtent, restingFill);
+    WidthConversion prepareWidthConversion(const ContentSet &views) const {
+        auto policy = views.activateView("hacker-elite:file-tool-work-width");
+        static const std::array<std::string, 1> exports{"conversion"};
+        policy->requireExports(exports);
+        const std::array<ScriptValue, 1> args{std::string(profile(values.kind).catalogs)};
+        const auto decision = policy->invoke("conversion", args);
+        const auto *conversion = std::get_if<std::string>(&decision);
+        if (conversion && *conversion == "integer") return WidthConversion::Integer;
+        if (conversion && *conversion == "x87") return WidthConversion::X87;
+        throw std::runtime_error("Invalid file tool work width conversion");
     }
     int prepareRestingFill(const ContentSet &views) const {
         auto policy = views.activateView("hacker-elite:file-tool-resting-fill");
@@ -852,7 +874,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     }
     void paint(const Caption &value, int x, int baseline, std::uint8_t opacity = 255,
                std::optional<int> width = {}) {
-        const int extent = width.value_or(progressExtent);
+        const int extent = width.value_or(progressBar.extent);
         const RestoreClip clip(&renderer);
         check(SDL_SetRenderClipRect(&renderer, nullptr));
         if (value.legacy) legacy.drawLegacy(value.text, x + 5, baseline, {255, 255, 255}, opacity);
@@ -1132,7 +1154,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         const DefragObservation sample{{finished ? DefragPhase::Finished : DefragPhase::Working, total, done}};
         *next = prepareWorkPresentation(std::span(&sample, 1), previous, values.version, progress);
         return std::make_unique<Commit>([self = shared_from_this(), next, progress, done] {
-            self->controls[2]->bounds.w = self->progressWidth(progress);
+            self->controls[2]->bounds.w = self->progressBar.width(progress);
             self->workProgress = progress;
             self->defragCompleted = done;
             if (*next) self->caption = std::move(*next);
@@ -1167,13 +1189,13 @@ struct FileToolWindow::State final : FileToolPresentation,
         ThemeColor borderOutline;
         std::array<SDL_Point, 4> offsets{};
         std::array<bool, 4> fitSprites{};
-        int extent = 120;
-        int restingFill;
+        ProgressBarMetrics progressBar;
         std::optional<std::uint32_t> moveDuration;
     };
     Chrome prepareChrome(const ContentSet &views, const FileToolLayout &layout, std::optional<SDL_Point> origin = {}) {
         Chrome next;
-        next.restingFill = prepareRestingFill(views);
+        next.progressBar.restingFill = prepareRestingFill(views);
+        next.progressBar.conversion = prepareWidthConversion(views);
         next.moveDuration = layout.travel.duration;
         const auto tool = profile(values.kind);
         const std::string prefix(tool.controls);
@@ -1191,7 +1213,7 @@ struct FileToolWindow::State final : FileToolPresentation,
                 bounds.y = origin->y + offset.y;
             }
             next.controls[i] = buttons.add(std::move(id), bounds);
-            if (i == 2) next.extent = bounds.w;
+            if (i == 2) next.progressBar.extent = bounds.w;
             for (auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
                 next.controls[i]->on(action, {});
             if (!control.action) continue;
@@ -1250,15 +1272,14 @@ struct FileToolWindow::State final : FileToolPresentation,
         close = std::move(next.close);
         borders = std::move(next.borders);
         borderOutline = next.borderOutline;
-        progressExtent = next.extent;
-        restingFill = next.restingFill;
+        progressBar = next.progressBar;
         movementOffsets = next.offsets;
         moveDuration = next.moveDuration;
         fitSprites = next.fitSprites;
     }
     std::unique_ptr<Commit> prepareWindow(std::shared_ptr<std::unique_ptr<Caption>> next,
         std::optional<FileTargetPosition> position, bool pickup, bool retired, std::optional<WorkProgress> progress) {
-        const int width = progressWidth(progress);
+        const int width = progressBar.width(progress);
         auto motion = movement;
         if (position) {
             const auto to = *position;
@@ -1272,10 +1293,8 @@ struct FileToolWindow::State final : FileToolPresentation,
         }
         if (pickup) motion.reset();
         return std::make_unique<Commit>(
-            [self = shared_from_this(), next, width, extent = progressExtent, fill = restingFill,
-             progress, motion, retired]() mutable {
-                self->controls[2]->bounds.w = self->progressExtent == extent && self->restingFill == fill
-                    ? width : self->progressWidth(progress);
+            [self = shared_from_this(), next, width, bar = progressBar, progress, motion, retired]() mutable {
+                self->controls[2]->bounds.w = self->progressBar == bar ? width : self->progressBar.width(progress);
                 self->workProgress = progress;
                 self->movement = motion;
                 if (*next) self->caption = std::move(*next);
@@ -1321,7 +1340,7 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
         s.workProgress = s.prepareModifierProgress(progress);
         if (s.showEditor(viewContent, progress)) s.createEditor(progress.draft.value());
     }
-    s.controls[2]->bounds.w = s.progressWidth(s.workProgress);
+    s.controls[2]->bounds.w = s.progressBar.width(s.workProgress);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 FileToolWindow::~FileToolWindow() { _state->retire(); }
@@ -1364,10 +1383,10 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
             suspended = s.editorDraft();
         }
     }
-    next.controls[2]->bounds.w = s.progressWidth(s.workProgress, next.extent, next.restingFill);
+    next.controls[2]->bounds.w = next.progressBar.width(s.workProgress);
     next.controls[2]->caption = s.caption->text;
     std::optional<TextBox> shaped;
-    if (!s.caption->legacy) shaped = s.shape(*s.caption, next.extent);
+    if (!s.caption->legacy) shaped = s.shape(*s.caption, next.progressBar.extent);
     if (s.isDefrag()) s.labels = s.prepareLabels(*content, target, layout, next.controls);
 
     s.installChrome(std::move(next));

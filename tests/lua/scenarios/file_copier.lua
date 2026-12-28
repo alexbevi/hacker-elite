@@ -181,6 +181,36 @@ local function reload()
     return nil
 end
 
+local function zero_width_reload()
+    local instance = host.instance()
+    local close = "filecopier_close " .. instance
+    local progress = "filecopier_progress " .. instance
+    local control = host.control(progress)
+    assert(host.required() == 0 and host.completed() == 1)
+    assert(host.bounds(progress, "w") == -2147483648, "The x87 bar lost its signed indefinite width")
+
+    host.move_at(260, 350)
+    host.release_other(false)
+    host.tick(1)
+
+    host.select_manifest("copier-integer-width", "invalid")
+    host.move(close)
+    assert(host.current() == close, "The pointer did not reach the Copier close control")
+    host.key("F5", false)
+    local diagnostic = host.diagnostic()
+    assert(host.modal() and host.contains(diagnostic, "Invalid file tool work width conversion"), diagnostic)
+    assert(host.control(progress) == control and host.bounds(progress, "w") == -2147483648)
+    host.dismiss()
+
+    host.select_manifest("copier-integer-width", "integer")
+    host.move(close)
+    host.key("F5", false)
+    assert(not host.modal() and host.diagnostic() == "" and host.control(progress) ~= control)
+    assert(host.required() == 0 and host.completed() == 1, "Reload changed accepted work counters")
+    assert(host.bounds(progress, "w") == 120, "The integer conversion did not fill the zero-work bar")
+    return nil
+end
+
 local function invalid_initial()
     host.mouse("hud_software", false)
     host.tick(600)
@@ -202,4 +232,5 @@ return {
     legacy_work = function() return replacement("Select source", 1, true) end,
     reload = reload,
     invalid_initial = invalid_initial,
+    zero_width_reload = zero_width_reload,
 }
