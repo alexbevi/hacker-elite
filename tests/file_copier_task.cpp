@@ -524,8 +524,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     s.fileCopier(task)->phase == FileCopierPhase::Destination && s.tasks()->selected() == task,
                 "Failed Memory caption preflight published the bank or consumed a ready copy");
     }
-    for (const bool reload : {false, true}) {
-        auto layout = fixture(reload ? fs::path{} : root / "copier-layout");
+    for (const std::string_view name : {"replacement", "legacy_work", "reload"}) {
+        const bool reload = name == "reload";
+        const auto pack = name == "legacy_work" ? root / "copier-legacy-work" : root / "copier-layout";
+        auto layout = fixture(reload ? fs::path{} : pack);
         if (reload) layout->shared->developmentPacks = {base, root / "copier-live-layout"};
         auto &session = layout->session;
         const auto task = layout->launch();
@@ -535,7 +537,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         changed.update(0);
         const Test::InspectionScenario scenario(*renderer, *window, root, "file_copier.lua");
         using enum ScriptKind;
-        const auto time = scenario(reload ? "reload" : "replacement", changed, *layout->shared, 0, {
+        const auto time = scenario(std::string(name), changed, *layout->shared, 0, {
             {"progress", {}, Integer, [&](auto) -> ScriptValue {
                 const auto *work = session.fileCopier(task);
                 require(work && work->phase == FileCopierPhase::Downloading, "Copier lost its download phase");
@@ -576,8 +578,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         });
         require(!session.fileCopier(task) && !changed.takeError(), "Replacement close did not retire the task cleanly");
         if (reload) {
-            const auto pack = root / "copier-live-layout";
-            fs::copy_file(pack / "invalid.json", pack / "manifest.json", fs::copy_options::overwrite_existing);
+            const auto livePack = root / "copier-live-layout";
+            fs::copy_file(livePack / "invalid.json", livePack / "manifest.json", fs::copy_options::overwrite_existing);
             const auto next = layout->launch();
             changed.update(time + 1);
             changed.buttons().activate("svb_priority 0");

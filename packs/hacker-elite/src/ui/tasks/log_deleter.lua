@@ -1,20 +1,11 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local window = (...).file_tool_window
+local captions = (...).file_tool_work_captions
 
-local function workCaption(version, previous, phase, outcome, slot, previousCursor, cursor, extent)
-    if outcome == "finished" or (outcome == "modified" and (version == 1 or version == 2)) then
-        return "status.finished"
-    end
-    if phase == "removing" and previous ~= phase then return "status.removing" end
-    if phase == "shifting" then
-        if previous ~= phase then return "status.shifting-start" end
-        if previousCursor ~= cursor and extent > slot then
-            local percent = math.modf((cursor - slot) * 100 / (extent - slot))
-            host.caption_percent(percent)
-            return "status.shifting"
-        end
-    end
-    return ""
+local function work_caption(...)
+    local recipe, percent = captions.delete_log(...)
+    if percent then host.caption_percent(percent) end
+    return recipe
 end
 
 return window.logTool("hacker-elite:log-deleter.ui.", {
@@ -23,4 +14,4 @@ return window.logTool("hacker-elite:log-deleter.ui.", {
     {"shifting-start", 50},
     {"shifting", 50},
     {"finished", 50},
-}, workCaption)
+}, work_caption)

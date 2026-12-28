@@ -52,14 +52,19 @@ if __name__ == '__main__':
         target = "decrypter-window"
         view = view_pack(root, model["version"], "decrypter-view", target, {
             "progress": message("Work indicator"), "finished": message("Work ready"),
-        }, modules={"file_tool_window": base / "src/ui/tasks/file_tool_window.lua"})
+        }, modules={
+            "file_tool_window": base / "src/ui/tasks/file_tool_window.lua",
+            "file_tool_work_captions": base / "src/ui/tasks/file_tool_work_captions.lua",
+        })
         source = (base / model["views"][target]["script"]).read_text()
         (view / "layout.lua").write_text(
             source.replace('"software/dec.tif"', '"software/dec-alternate.tif"')
             .replace('ui .. "progress.tooltip"', '"decrypter-view:progress"')
             .replace('host.caption("status.finished", ui .. "status.finished", 50)',
                      'host.caption("status.ready", "decrypter-view:finished", 20)')
-            .replace('outcome == "decrypted" and "status.finished"', 'outcome == "decrypted" and "status.ready"')
+            .replace('return captions.decrypt(version, previous, phase, outcome)',
+                     'local recipe = captions.decrypt(version, previous, phase, outcome)\n'
+                     '    return recipe == "status.finished" and "status.ready" or recipe')
             .replace('elseif worked then', 'elseif worked and phase ~= "finished" then')
         )
         widget = view / "file_tool_window.lua"

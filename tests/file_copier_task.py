@@ -88,6 +88,32 @@ return {open = empty, compose = compose, handle = empty}
             }},
         })
 
+    legacy = root / "copier-legacy-work"
+    shutil.copytree(root / "copier-layout", legacy)
+    manifest = json.loads((legacy / "manifest.json").read_text())
+    manifest["id"] = "copier-legacy-work"
+    manifest["views"]["work"] = {
+        "script": "work.lua", "replaces": "hacker-elite:file-tool-legacy-work-caption",
+    }
+    write_json(legacy / "manifest.json", manifest)
+    (legacy / "work.lua").write_text('''local function handle(capability, version, previous, phase, action,
+                      slot, previous_cursor, cursor, extent, previous_completed, required, completed, event)
+    assert(capability == "file-copier")
+    if previous ~= phase and phase == "downloading" then
+        host.caption_immediately()
+        return "status.downloading"
+    end
+    if previous ~= phase and phase == "destination" then
+        assert(event == "work" and completed >= required)
+        host.caption_immediately()
+        return "status.source"
+    end
+    if action == "clear-source" then return "status.source" end
+    return ""
+end
+return {handle = handle}
+''', encoding="utf-8")
+
     live = root / "copier-live-layout"
     live.mkdir()
     manifest = json.loads((root / "copier-layout/manifest.json").read_text())

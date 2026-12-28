@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move legacy file-tool work caption selection into Lua.**
-Pass checked work observations to a compatibility view when a layout omits
-the work handler. Keep catalog validation and reveal timing in the native
-adapter. Replay a working task with an older layout and check its captions
-across progress and completion.
+**Move file-tool progress display policy into Lua.**
+Use checked work observations to select when to retain, reset or update the
+bar, including for layouts that omit a progress handler. Keep width arithmetic
+and control publication in C++. Replay the older and bundled layouts through
+target cancellation and completion.
 
 ## Desktop and core simulation priorities
 

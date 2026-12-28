@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local window = (...).file_tool_window
+local captions = (...).file_tool_work_captions
 local ui = "hacker-elite:decrypter.ui."
 
 local view = window.create("software/dec.tif", function()
@@ -22,12 +23,7 @@ function view.handle(version, previous, phase, outcome, slot, previousCursor, cu
     elseif worked then
         host.update_progress()
     end
-    if phase == previous then return "" end
-    if phase == "decrypting" then return "status.decrypting" end
-    if phase == "finished" then
-        return outcome == "decrypted" and "status.finished" or "status.failed"
-    end
-    return ""
+    return captions.decrypt(version, previous, phase, outcome)
 end
 
 return view

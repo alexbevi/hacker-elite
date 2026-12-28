@@ -874,10 +874,10 @@ when present and otherwise selects `status.source` for File Copier and
 `status.target` for other tools. C++ validates and resolves the recipe before
 publishing the window. An invalid result rejects the opening.
 
-Views with work captions select subsequent recipes through the work handler.
-Older views use the adapter's phase mapping and catalog defaults. Reference
-English stays unclipped. Localized captions clip horizontally at the authored
-progress edge and reveal whole graphemes.
+Lua selects subsequent recipes through the
+[work caption handler](#file-tool-work-presentation). Reference English stays
+unclipped. Localized captions clip horizontally at the authored progress edge
+and reveal whole graphemes.
 
 In [development mode](runtime.md#development-reload), point at a file tool
 window and press **F5**. The replacement can update selection and close policy
@@ -915,6 +915,18 @@ a declared caption recipe name or an empty string to keep the caption. Call
 
 File Copier, Decrypter and Defrag pass −1 for slot and zero for the cursor and
 extent fields.
+
+Layouts without `work_captions()` use the
+[compatibility view](../../packs/hacker-elite/src/ui/tasks/file_tool_legacy_work_caption.lua),
+whose `handle(capability, ...)` receives the same observations after the tool
+capability. It can return a recipe declared by the layout or a `status.*`
+key in the tool's catalog, and can call `caption_percent(integer)` for
+a parameterized recipe. Layout declarations supply the reveal delay.
+For catalog fallback the delay is 50 ms per grapheme unless the view calls
+`caption_immediately()`. The bundled views and compatibility view share
+[caption rules](../../packs/hacker-elite/src/ui/tasks/file_tool_work_captions.lua).
+The adapter still updates progress for layouts that omit
+`work_progress_policy()`.
 
 With `work_progress_policy()`, call `update_progress()` to display the current
 observation's counters or `reset_progress()` to restore the initial bar.

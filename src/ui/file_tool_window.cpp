@@ -792,18 +792,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         auto progress = workProgress;
         if (!change.retired) {
             const FileCopierObservation sample{change.after, change.kind, change.action};
-            if (workCaptions) {
-                *next = prepareWorkPresentation(std::span<const FileCopierObservation>(&sample, 1),
-                                                change.before, values.version, progress);
-            } else {
-                observeWorkProgress(progress, change.before, sample);
-                if (copierResetsPresentation(change.before, sample))
-                    *next = prepareCaption("status.source");
-                else if (change.before.phase != change.after.phase && change.after.phase == FileCopierPhase::Downloading)
-                    *next = prepareCaption("status.downloading", true);
-                else if (change.before.phase != change.after.phase && change.after.phase == FileCopierPhase::Destination)
-                    *next = prepareCaption("status.destination");
-            }
+            *next = prepareWorkPresentation(std::span(&sample, 1), change.before, values.version, progress);
         }
         return prepareWindow(std::move(next), progressWidth(progress, progressExtent),
                              change.sourcePosition, change.pickup, change.retired, progress);
@@ -813,20 +802,8 @@ struct FileToolWindow::State final : FileToolPresentation,
         auto next = std::make_shared<std::unique_ptr<Caption>>();
         auto progress = workProgress;
         if (!change.retired) {
-            if (workCaptions) {
-                const FileDeleterObservation sample{change.after};
-                *next = prepareWorkPresentation(std::span<const FileDeleterObservation>(&sample, 1),
-                                                change.before, values.version, progress);
-            } else {
-                observeLegacyProgress(progress, change.before, change.after);
-                if (change.before.phase != change.after.phase) {
-                    switch (change.after.phase) {
-                    case FileDeleterPhase::Target: *next = prepareCaption("status.target"); break;
-                    case FileDeleterPhase::Deleting: *next = prepareCaption("status.deleting", true); break;
-                    case FileDeleterPhase::Finished: *next = prepareCaption("status.finished"); break;
-                    }
-                }
-            }
+            const FileDeleterObservation sample{change.after};
+            *next = prepareWorkPresentation(std::span(&sample, 1), change.before, values.version, progress);
         }
         return prepareWindow(std::move(next), progressWidth(progress, progressExtent),
                              change.target, change.pickup, change.retired, progress);
@@ -837,38 +814,25 @@ struct FileToolWindow::State final : FileToolPresentation,
         auto progress = workProgress;
         if (!change.retired) {
             const DecrypterObservation sample{change.after, change.sourceMissing, change.work};
-            if (workCaptions) {
-                *next = prepareWorkPresentation(std::span<const DecrypterObservation>(&sample, 1),
-                                                change.before, values.version, progress);
-            } else {
-                const bool changed = change.before.phase != change.after.phase;
-                if (changed && change.after.phase == DecrypterPhase::Decrypting)
-                    *next = prepareCaption("status.decrypting", true);
-                observeWorkProgress(progress, change.before, sample);
-                if (changed && change.after.phase == DecrypterPhase::Finished)
-                    *next = prepareCaption(change.after.outcome == DecryptionOutcome::Decrypted ? "status.finished" : "status.failed");
-            }
+            *next = prepareWorkPresentation(std::span(&sample, 1), change.before, values.version, progress);
         }
         return prepareWindow(std::move(next), progressWidth(progress, progressExtent),
                              change.target, change.pickup, change.retired, progress);
     }
-    template<class Work>
-    static void observeLegacyProgress(std::optional<WorkProgress> &progress, const Work &previous, const Work &work) {
+    template<class Work, class Sample>
+    static void observeWorkProgress(std::optional<WorkProgress> &progress, const Work &previous, const Sample &sample) {
+        const auto &work = sample.work;
         if (work.slot >= 0 && work.completed != previous.completed)
             progress = WorkProgress{work.required, work.completed};
     }
 
-    static void observeLegacyProgress(std::optional<WorkProgress> &progress, const FileDeleterState &before,
-                                      const FileDeleterState &after) {
+    static void observeWorkProgress(std::optional<WorkProgress> &progress, const FileDeleterState &before,
+                                    const FileDeleterObservation &sample) {
+        const auto &after = sample.work;
         if (after.phase == FileDeleterPhase::Target && before.phase != after.phase)
             progress.reset();
         else if (before.phase == FileDeleterPhase::Deleting)
             progress = WorkProgress{after.required, after.completed};
-    }
-
-    template<class Work, class Sample>
-    static void observeWorkProgress(std::optional<WorkProgress> &progress, const Work &previous, const Sample &sample) {
-        observeLegacyProgress(progress, previous, sample.work);
     }
 
     static bool copierResetsPresentation(const FileCopierState &previous, const FileCopierObservation &sample) {
@@ -910,6 +874,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::unique_ptr<Caption> prepareWorkPresentation(std::span<const Sample> samples, Work previous, float version,
                                                         std::optional<WorkProgress> &progress) {
         std::optional<int> percent;
+        bool immediate = false;
         enum class ProgressAction { Retain, Update, Reset };
         auto action = ProgressAction::Retain;
         const auto requestProgress = [&](ProgressAction request) {
@@ -918,7 +883,13 @@ struct FileToolWindow::State final : FileToolPresentation,
             action = request;
         };
         using enum ScriptKind;
-        auto view = viewContent().activateView(layoutTarget, {
+        const auto target = workCaptions ? std::string_view(layoutTarget) : "hacker-elite:file-tool-legacy-work-caption";
+        auto view = viewContent().activateView(target, {
+            {"caption_immediately", {}, Nil, [&](auto) -> ScriptValue {
+                if (workCaptions || immediate) throw std::runtime_error("Invalid file tool immediate caption request");
+                immediate = true;
+                return {};
+            }},
             {"update_progress", {}, Nil, [&](auto) -> ScriptValue {
                 requestProgress(ProgressAction::Update);
                 return {};
@@ -936,8 +907,18 @@ struct FileToolWindow::State final : FileToolPresentation,
         std::unique_ptr<Caption> next;
         for (const auto &sample : samples) {
             percent.reset();
+            immediate = false;
             action = ProgressAction::Retain;
-            const auto result = view->invoke("handle", workPresentationArgs(version, previous, sample));
+            auto facts = workPresentationArgs(version, previous, sample);
+            ScriptValue result;
+            if (workCaptions) {
+                result = view->invoke("handle", facts);
+            } else {
+                std::array<ScriptValue, facts.size() + 1> legacyFacts;
+                legacyFacts.front() = std::string(profile(values.kind).catalogs);
+                std::ranges::move(facts, legacyFacts.begin() + 1);
+                result = view->invoke("handle", legacyFacts);
+            }
             if (action == ProgressAction::Update) {
                 if (!canPresentProgress(sample.work)) throw std::runtime_error("File tool work progress requires a target");
                 progress = WorkProgress{sample.work.required, sample.work.completed};
@@ -949,12 +930,14 @@ struct FileToolWindow::State final : FileToolPresentation,
             const auto *recipe = std::get_if<std::string>(&result);
             if (!recipe) throw std::runtime_error("Expected a file tool work caption recipe name");
             if (recipe->empty()) {
-                if (percent) throw std::runtime_error("File tool work caption percent requires a recipe");
+                if (percent || immediate) throw std::runtime_error("File tool work caption request requires a recipe");
             } else {
-                if (!phaseCaptions.contains(*recipe)) throw std::runtime_error("Unknown file tool work caption recipe");
+                if (!recipe->starts_with("status.") || recipe->size() > 64 ||
+                    (workCaptions && !phaseCaptions.contains(*recipe)))
+                    throw std::runtime_error("Unknown file tool work caption recipe");
                 MessageArguments arguments;
                 if (percent) arguments.emplace("percent", std::to_string(*percent));
-                next = prepareCaption(*recipe, false, arguments);
+                next = prepareCaption(*recipe, immediate, arguments);
             }
             previous = sample.work;
         }
@@ -968,28 +951,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         if (!change.retired) {
             const LogDeletionSample final{change.after,change.extent,change.outcome};
             const auto samples=change.samples.empty() ? std::span<const LogDeletionSample>(&final,1) : change.samples;
-            if (workCaptions) {
-                *next = prepareWorkPresentation(samples, change.before, change.version, progress);
-            } else {
-                auto previous=change.before;
-                for (const auto &sample:samples) {
-                    const auto &work=sample.work;
-                    observeLegacyProgress(progress, previous, work);
-                    if (sample.outcome==LogDeletionOutcome::Finished ||
-                        (sample.outcome==LogDeletionOutcome::Modified && (change.version==1 || change.version==2)))
-                        *next=prepareCaption("status.finished");
-                    else if (work.phase==LogDeletionPhase::Removing && previous.phase!=work.phase)
-                        *next=prepareCaption("status.removing",true);
-                    else if (work.phase==LogDeletionPhase::Shifting) {
-                        if (previous.phase!=work.phase) *next=prepareCaption("status.shifting-start");
-                        else if (work.cursor!=previous.cursor && sample.extent>std::size_t(work.slot)) {
-                            const auto percent=(std::int64_t(work.cursor)-work.slot)*100/(std::int64_t(sample.extent)-work.slot);
-                            *next=prepareCaption("status.shifting",false,{{"percent",std::to_string(percent)}});
-                        }
-                    }
-                    previous=work;
-                }
-            }
+            *next = prepareWorkPresentation(samples, change.before, change.version, progress);
         }
         std::optional<FileTargetPosition> position;
         if (change.target) position=FileTargetPosition{change.target->x,change.target->y};
@@ -1003,20 +965,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         if (!change.retired) {
             const LogRecoverySample final{change.after,change.outcome};
             const auto samples=change.samples.empty() ? std::span<const LogRecoverySample>(&final,1) : change.samples;
-            if (workCaptions) {
-                *next = prepareWorkPresentation(samples, change.before, change.version, progress);
-            } else {
-                auto previous=change.before;
-                for (const auto &sample:samples) {
-                    const auto &work=sample.work;
-                    observeLegacyProgress(progress, previous, work);
-                    if (sample.outcome==LogRecoveryOutcome::Restored || sample.outcome==LogRecoveryOutcome::Finished)
-                        *next=prepareCaption("status.finished");
-                    else if (work.phase==LogRecoveryPhase::Recovering && previous.phase!=work.phase)
-                        *next=prepareCaption("status.recovering",true);
-                    previous=work;
-                }
-            }
+            *next = prepareWorkPresentation(samples, change.before, change.version, progress);
         }
         std::optional<FileTargetPosition> position;
         if (change.target) position=FileTargetPosition{change.target->x,change.target->y};
@@ -1055,14 +1004,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         const DefragWork previous{defragCompleted ? DefragPhase::Working : DefragPhase::Target, total,
                                   defragCompleted.value_or(0)};
         const DefragObservation sample{{finished ? DefragPhase::Finished : DefragPhase::Working, total, done}};
-        if (workCaptions) {
-            *next = prepareWorkPresentation(std::span<const DefragObservation>(&sample, 1),
-                                            previous, values.version, progress);
-        } else {
-            observeWorkProgress(progress, previous, sample);
-            if (finished || !defragCompleted)
-                *next = prepareCaption(finished ? "status.finished" : "status.working", true);
-        }
+        *next = prepareWorkPresentation(std::span(&sample, 1), previous, values.version, progress);
         return std::make_unique<Commit>([self = shared_from_this(), next, progress, done] {
             self->controls[2]->bounds.w = self->progressWidth(progress, self->progressExtent);
             self->workProgress = progress;

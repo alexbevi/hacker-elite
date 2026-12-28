@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local function replacement()
+local function replacement(destination_caption, caption_wait)
     local title = "filecopier_title 1"
     local border = "filecopier_border 1"
     local progress = "filecopier_progress 1"
@@ -23,8 +23,8 @@ local function replacement()
 
     host.complete_download()
     assert(host.bounds(progress, "w") == 90)
-    host.tick(1000)
-    assert(host.caption(progress) == "Select memory slot")
+    host.tick(caption_wait)
+    assert(host.caption(progress) == destination_caption)
     host.store()
     host.tick(1000)
     host.tick(1000)
@@ -111,4 +111,9 @@ local function invalid_initial()
     return nil
 end
 
-return {replacement = replacement, reload = reload, invalid_initial = invalid_initial}
+return {
+    replacement = function() return replacement("Select memory slot", 1000) end,
+    legacy_work = function() return replacement("Select source", 1) end,
+    reload = reload,
+    invalid_initial = invalid_initial,
+}

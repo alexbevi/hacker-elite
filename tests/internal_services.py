@@ -91,16 +91,21 @@ def variants(root, base, test_machine=False):
                 "arguments": {"version": "number"},
             },
             "finished": message("Work ready"),
-        }, modules={"file_tool_window": base / "src/ui/tasks/file_tool_window.lua"})
+        }, modules={
+            name: base / model["view_modules"][name]["script"]
+            for name in model["views"][target]["imports"]
+        })
         manifest = json.loads((panel / "manifest.json").read_text())
         manifest["requires"].append("messageformat-v1")
         write_json(panel / "manifest.json", manifest)
         source = (base / model["views"][target]["script"]).read_text()
         (panel / "layout.lua").write_text(
-            source.replace('return "status.finished"', 'return "status.ready"')
-            .replace('{"finished", 50},', '{"ready", 50},'))
+            source.replace('{"finished", 50},', '{"ready", 50},'))
         widget = panel / "file_tool_window.lua"
         widget.write_text(widget.read_text()
+            .replace("return workCaption(version, previous, phase, outcome, slot, previousCursor, cursor, extent)",
+                     "local recipe = workCaption(version, previous, phase, outcome, slot, previousCursor, cursor, extent)\n"
+                     '            return recipe == "status.finished" and "status.ready" or recipe')
             .replace('"software/log.tif"', '"software/log-alternate.tif"')
             .replace("host.move_duration(1000)", "host.move_duration(200)")
             .replace("slot >= 0 and completed ~= previousCompleted",
