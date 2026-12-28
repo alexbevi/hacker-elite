@@ -210,6 +210,18 @@ void applyMail(SessionState &after, MailEvaluation result) {
     applyMailEffects(after, result, applied);
     applyMailReplies(after, std::move(result.responses));
 }
+std::unique_ptr<BehaviorInstance> activateMailHeadChoice(const ContentSet &content,
+                                                       const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:world.mail-head-choice";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto entry = exports.find("prefer_inbox");
+    if (selected.declaration.stateSchema || exports.size() != 1 || entry == exports.end() ||
+        entry->second.arguments != std::vector{String, Boolean} || entry->second.result != Boolean)
+        throw std::runtime_error("Invalid mail head choice contract");
+    return content.activate(target, {}, cancellation);
+}
 void captureMissingClaims(const ContentSet &content, const SessionState &state, std::string_view locale,
                           SessionDraft &draft) {
     for (const auto &mission : state.missions)
@@ -356,6 +368,7 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
         const auto mailboxes = companyMailboxes(after);
         const auto order = recipients ? MailRecipientOrder{} : captureMailRecipientOrder(*_content, after, _cancellation);
         std::optional<IncomingMailRule> incomingRule;
+        std::unique_ptr<BehaviorInstance> headChoice;
         const bool plotReply = hasPlotReply(*_content);
         const bool orderedPlot = _rule.supportsCampaignAssignments() && hasOrderedPlotReplies(*_content);
         validateIncomingMailGameplay(after);
@@ -364,11 +377,18 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
             const auto queued = std::ranges::find(mail.pending, mailbox, &SessionQueuedMail::mailbox);
             auto *owner = actor ? after.findIncomingMail(*actor) : nullptr;
             auto *inbox = owner && *owner ? &**owner : nullptr;
-            const SessionMessage *incoming = nullptr;
-            if (inbox && !inbox->messages.empty()) {
-                const bool inboxFirst = queued == mail.pending.end() || (*queued->afterIncoming != 0 &&
-                    std::ranges::any_of(inbox->messages, [&](const auto &message) { return message.id == *queued->afterIncoming; }));
-                if (inboxFirst) incoming = &inbox->messages.front();
+            const auto *incoming = inbox && !inbox->messages.empty() ? &inbox->messages.front() : nullptr;
+            if (incoming && queued != mail.pending.end()) {
+                const auto boundary = queued->afterIncoming.value_or(0);
+                const bool predecessorPending = std::ranges::find(inbox->messages, boundary, &SessionMessage::id) !=
+                    inbox->messages.end();
+                const std::array<ScriptValue, 2> args{mailbox, predecessorPending};
+                try {
+                    if (!headChoice) headChoice = activateMailHeadChoice(*_content, _cancellation);
+                    if (!std::get<bool>(headChoice->invoke("prefer_inbox", args, _cancellation))) incoming = nullptr;
+                } catch (const ScriptError &error) {
+                    throw ScriptError(error.reason, "Mail head choice evaluation failed");
+                }
             }
             if (incoming && incoming->sender != "PLAYER") {
                 if (!incomingRule) incomingRule.emplace(*_content, _cancellation);

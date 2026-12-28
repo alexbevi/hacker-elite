@@ -493,9 +493,19 @@ available batch once and runs due events after the second batch. A provider
 failure discards both batches and the Player update and reports a generic
 sweep error with the original failure kind.
 The sweep uses the Player position as a boundary and skips its inbox.
-Per-recipient head, mission scan and removal order retain the recovered behavior.
 [Delivery evidence](../evidence/ordinary-missions.md#employer-mail-delivery)
 · [Connected recipient sweep](../evidence/session-start-date.md#recipient-inboxes-around-a-live-trace-hop)
+
+When both the actor inbox and legacy submission queue have a head for a
+recipient, the selected
+[`world.mail-head-choice`](../../packs/hacker-elite/src/game/world/mail_head_choice.lua)
+exports `prefer_inbox(mailbox: string, predecessor_pending: boolean) -> boolean`
+with a null state schema. The mailbox is a raw identity. The boolean reports
+whether the submission's recorded predecessor still exists in the inbox.
+The default chooses the inbox while its predecessor is pending, then chooses
+the submission. A replacement can choose either available head. A single
+available head needs no policy call. A failure discards the entire private
+update. Each recipient still attempts at most one delivery per admitted sweep.
 
 Process receives recipient, bounce, abandon or gateway-escape and a copied/bounded C++ snapshot:
 

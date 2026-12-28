@@ -1292,6 +1292,13 @@
         "position": { "function": "position", "arguments": ["integer", "integer"], "result": "integer" }
       }
     },
+    "world.mail-head-choice": {
+      "script": "src/game/world/mail_head_choice.lua",
+      "state_schema": null,
+      "exports": {
+        "prefer_inbox": { "function": "prefer_inbox", "arguments": ["string", "boolean"], "result": "boolean" }
+      }
+    },
     "world.mail-recipient-order": {
       "script": "src/game/world/mail_recipient_order.lua",
       "state_schema": null,

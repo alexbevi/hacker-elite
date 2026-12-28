@@ -1831,6 +1831,23 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     for (int update = 0; update < 3; ++update) resumed = mail.prepare(resumed).state;
     require(resumed.mail->pending.empty() && (*resumed.findIncomingMail(mailbox))->messages.empty(),
             "Changed-rule saved continuation lost combined head order");
+    const auto mixedRecord = encodeSessionRecord(mixed, content);
+    const auto queuedFirstRules = selected("prefer-queued-head");
+    SessionMail queuedFirst(queuedFirstRules);
+    const auto restoredMixed = decodeSessionRecord(mixedRecord, profile, queuedFirstRules);
+    const auto dispatched = queuedFirst.prepare(restoredMixed).state;
+    require(dispatched.mail->pending.empty() && *dispatched.findIncomingMail(mailbox) == *mixed.findIncomingMail(mailbox),
+            "Replacement head choice failed to deliver only the previously deferred submission");
+    const auto laterNotice = queuedFirst.prepare(dispatched).state;
+    const auto &remaining = (*laterNotice.findIncomingMail(mailbox))->messages;
+    require(remaining.size() == 1 && remaining.front().id == 2,
+            "A single available inbox head unexpectedly invoked head choice or consumed both notices");
+    for (const auto *name : {"invalid-head-choice", "failed-head-choice"}) {
+        const auto failedChoice = selected(name);
+        SessionMail checked(failedChoice);
+        rejects([&] { (void)checked.prepare(mixed); });
+        require(encodeSessionRecord(mixed, content) == mixedRecord, "Failed head selection changed the saved mixed queues");
+    }
     auto unknownOrder = mixed; unknownOrder.mail->pending[0].afterIncoming.reset();
     rejects([&] { validateIncomingMailGameplay(unknownOrder); });
     rejects([&] { mail.prepareNotice(unknownOrder, mailbox, notice()); });

@@ -386,16 +386,10 @@ body-42 save with a pending submission and a known empty inbox. A new notice
 at the same game date records the submission's zero predecessor. Reopening
 preserves that proven order, and the two updates consume one head each.
 
-On the existing shared world-update gate, SessionMail visits the captured actor
-cohort in order. If a submission's predecessor is still in its incoming list,
-only the inbox head is eligible. Once that predecessor leaves, the submission
-head is eligible before inbox messages that arrived later. Zero gives the
-submission priority over later inbox messages. A recipient processes at most one
-combined head per update. Selected retention cannot let a later submission bypass
-its notice.
-Unattributed legacy submission recipients keep the existing raw-key traversal;
-new notices require canonical actors. The whole mail/world candidate publishes
-atomically. No missed-update replay or separate notice timer is introduced.
+The [recipient sweep](mail.md#canonical-employer-routing) supplies this saved
+predecessor fact to the selected head rule when the two queues compete. New
+notices require canonical actors. The whole mail/world candidate publishes
+atomically.
 
 Opening accepts supported inbox messages with known mixed order and leaves them
 queued. A saved PLAYER head with a literal Body uses the

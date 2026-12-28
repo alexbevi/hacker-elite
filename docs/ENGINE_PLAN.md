@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move recipient head selection into Lua.**
-Let the selected rule choose between the captured actor inbox and legacy queue
-heads. Preserve their saved arrival boundary and one delivery per recipient.
+**Move campaign contact routing into Lua.**
+Let the selected rule choose whether a Player report invokes the campaign
+contact provider, enters ordinary settlement, or stays queued. Preserve
+contact fallthrough and private publication of the selected head.
 
 ## Desktop and core simulation priorities
 

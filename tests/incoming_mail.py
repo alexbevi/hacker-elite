@@ -229,6 +229,26 @@ def other_fixtures(root, base, model):
             end
         }}""")
 
+    target = 'world.mail-head-choice'
+    for name, body in [
+        ('prefer-queued-head', 'assert(predecessor_pending); return false'),
+        ('invalid-head-choice', 'return 1'),
+        ('failed-head-choice', 'error("incoming-private-marker")'),
+    ]:
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack['id'] = f'org.example.{name}'
+        pack['dependencies'] = {'hacker-elite': model['version']}
+        declaration = dict(model['behaviors'][target], script='scripts/head.lua')
+        pack['behaviors'] = {'head': declaration}
+        pack['replacements'] = {'hacker-elite:' + target: 'head'}
+        write_json(folder / 'manifest.json', pack)
+        (folder / declaration['script']).write_text(f"""
+            return {{prefer_inbox = function(mailbox, predecessor_pending)
+                {body}
+            end}}
+        """)
+
     target = 'world.mail-recipient-order'
     for name, body in [
         ('reverse-recipients', 'for index = count, 1, -1 do host.append_recipient(index) end'),
