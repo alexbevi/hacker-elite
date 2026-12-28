@@ -639,12 +639,14 @@ WorldSchedule SessionSecurity::ScheduledDispatch::detachSchedule(SessionState &c
     // The complete queue is validated and published with all of their effects.
     auto schedule = std::move(*candidate.worldSchedule);
     candidate.worldSchedule.reset();
-    schedule.migrateLegacyPackEvents();
     return schedule;
 }
 
 void SessionSecurity::ScheduledDispatch::dispatchDue(std::span<const WorldEvent> due) {
     if (due.empty()) return;
+    if (std::ranges::any_of(due, [](const WorldEvent &event) { return !event.pack; }))
+        throw std::runtime_error("World dispatch requires pack event identities");
+
     using enum ScriptKind;
     constexpr auto target = "hacker-elite:world.scheduler-order";
     const auto &content = *_security._content;
@@ -669,9 +671,8 @@ void SessionSecurity::ScheduledDispatch::dispatchDue(std::span<const WorldEvent>
     std::exception_ptr failure;
     auto rule = content.activate(target, {
         {"event_key", {Integer}, String, [&](auto args) -> ScriptValue {
-            const auto &event = due[indexOf(args)];
-            if (event.pack) return event.pack->owner + ":" + event.pack->name;
-            return "hacker-elite:" + std::string(worldEventKindName(event.kind));
+            const auto &event = *due[indexOf(args)].pack;
+            return event.owner + ":" + event.name;
         }},
         {"event_deadline", {Integer}, Integer, [&](auto args) -> ScriptValue {
             return std::int64_t(due[indexOf(args)].date);
@@ -706,7 +707,7 @@ void SessionSecurity::ScheduledDispatch::dispatchDue(std::span<const WorldEvent>
 }
 
 void SessionSecurity::ScheduledDispatch::dispatchEvent(const WorldEvent &event) {
-    const WorldDispatchTiming timing(event.pack ? std::string_view(event.pack->name) : worldEventKindName(event.kind));
+    const WorldDispatchTiming timing(event.pack->name);
     const bool preserveNpcFailure = isNpcAttemptEvent(event) ||
         isStatelessPackEvent(event, "hacker-elite", "npc-dispatch");
     try {
@@ -1152,8 +1153,6 @@ private:
 }
 
 void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
-    if (!event.pack) throw std::runtime_error("Unknown scheduled world event");
-
     std::vector<ScriptHostFunction> actions;
     bool growthApplied = false;
     std::optional<CompanyGrowthPlan> companyGrowth;

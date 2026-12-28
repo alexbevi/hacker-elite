@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Retire legacy event conversion from live world dispatch.**
-Make session admission the sole conversion point for legacy native event kinds.
-Verify that fresh sessions, restored saves and runtime producers enter the same
-pack event queue. Preserve payloads and ordering through the first due dispatch.
+**Retire typed event insertion from the live queue API.**
+Use pack event IDs when inserting synthetic scheduler events. Exercise
+reservations, payload admission and equal-deadline order through Lua pack
+events. Keep independent typed rows in the save compatibility fixtures.
 
 ## Desktop and core simulation priorities
 
