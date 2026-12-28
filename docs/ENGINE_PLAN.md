@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Give Lua input routing the registered Desktop pane identity.**
-Pass the selected operation and snapshot to the Desktop local form input
-policy. Exercise routing a composer by operation ID and preserve modal
-input, focus-loss cleanup and checked submission.
+**Give Lua early input routing the registered remote form identity.**
+Pass the active remote form operation to the early key policy and include it
+in the cached decision. Exercise different choices for forms of the same
+kind and preserve paused Enter, modal handling and the fallback input order.
 
 ## Desktop and core simulation priorities
 

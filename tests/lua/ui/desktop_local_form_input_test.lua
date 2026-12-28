@@ -6,19 +6,22 @@ local function cases()
 end
 
 local function delivery()
-  local route = host.desktop_form_route
-  for form, slot in pairs({notification = "notification-pane", memory = "memory-pane"}) do
-    assert(route(form, false, false, false) == slot)
-    assert(route(form, false, true, false) == "")
-    assert(route(form, false, true, true) == slot)
+  local route = host.desktop_local_form_route
+  for _, observer in ipairs({
+    {"notification", "pane.mail", "", "notification-pane"},
+    {"registered", "custom:files", "gateway-files", "memory-pane"},
+  }) do
+    local form, operation, snapshot, slot = table.unpack(observer)
+    assert(route(form, false, false, false, operation, snapshot) == slot)
+    assert(route(form, false, true, false, operation, snapshot) == "")
+    assert(route(form, false, true, true, operation, snapshot) == slot)
   end
   for _, modal in ipairs({false, true}) do
-    assert(route("composer", true, modal, false) == "composer-enter")
-    assert(route("composer", false, modal, false) == "composer-edit")
+    assert(route("registered", true, modal, false, "custom:compose", "mail-draft") == "composer-enter")
+    assert(route("registered", false, modal, false, "custom:compose", "mail-draft") == "composer-edit")
   end
-  for _, form in ipairs({"finance", "inspection", "connection-analysis", "registered"}) do
-    assert(route(form, false, false, false) == "")
-  end
+  assert(route("registered", false, false, false, "custom:summary", "") == "")
+  assert(route("finance", false, false, false, "hacker-elite:finance", "player-accounts") == "")
   return nil
 end
 

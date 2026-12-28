@@ -219,6 +219,9 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"desktop_form_route", {String, Boolean, Boolean, Boolean}, String, [&](Args args) {
             return callRetainedView("route", args);
         }},
+        {"desktop_local_form_route", {String, Boolean, Boolean, Boolean, String, String}, String, [&](Args args) {
+            return callRetainedView("route", args);
+        }},
         {"world_refresh", {Boolean, Boolean, Boolean}, String, [&](Args args) {
             return callRetainedView("handle", args);
         }},

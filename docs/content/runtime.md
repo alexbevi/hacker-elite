@@ -1399,17 +1399,20 @@ ordinary form and control delivery available. Relaunch to load policy edits.
 
 The retained
 [local form input view](../../packs/hacker-elite/src/app/desktop_local_form_input.lua)
-supplies `route(form, enter, modal, cleanup)` the first time the early input
-order reaches a local form slot for an event. The form uses the same kinds
-as [presentation update](#desktop-presentation-update). `enter` covers Return
-and keypad Enter on key down. `cleanup` identifies pointer release and window
-focus loss. Return `notification-pane`, `memory-pane`, `composer-edit` or
+supplies `route(form, enter, modal, cleanup, operation, snapshot)` the first
+time the early input order reaches a local form slot for an event. The
+form kind, registered operation and snapshot match the
+[presentation update facts](#desktop-presentation-update). Existing routes
+can keep the original four parameters. `enter` covers Return and keypad
+Enter on key down. `cleanup` identifies pointer release and window focus
+loss. Return `notification-pane`, `memory-pane`, `composer-edit` or
 `composer-enter` to deliver once at that slot, or an empty string to skip
-local delivery. Existing early input orders keep these slot IDs.
+local delivery.
 
-The default observes reader and Memory events unless a modal is open, when
-it only delivers cleanup events. Compose gets ordinary input before gateway
-forms and Enter after them. Its host still checks SDL focus, modal state and
+The default routes Memory by its `gateway-files` snapshot and readers by
+their `notification` kind. When a modal is open, it only delivers cleanup
+events to those panes. Forms using `mail-draft` get ordinary input before
+gateway forms and Enter after them. Its host still checks SDL focus, modal state and
 the current edit session before applying a command. An invalid route retires
 the local policy and restores default delivery.
 

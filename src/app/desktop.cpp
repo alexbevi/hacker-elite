@@ -3779,7 +3779,10 @@ Desktop::LocalInputSlot Desktop::selectLocalInput(const LocalFormPane &pane, con
             "notification-pane", "memory-pane", "composer-edit", "composer-enter", "",
         };
         const bool cleanup = event.type == SDL_EVENT_MOUSE_BUTTON_UP || event.type == SDL_EVENT_WINDOW_FOCUS_LOST;
-        const std::array<ScriptValue, 4> facts{std::string(pane.kind()), enter, _messages.visible(), cleanup};
+        const std::array<ScriptValue, 6> facts{
+            std::string(pane.kind()), enter, _messages.visible(), cleanup,
+            std::string(pane.operation()), std::string(pane.snapshot()),
+        };
         try {
             const auto route = std::get<std::string>(_localInputView->invoke("route", facts));
             const auto slot = std::ranges::find(slots, route);

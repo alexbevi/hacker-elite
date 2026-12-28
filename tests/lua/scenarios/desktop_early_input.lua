@@ -50,6 +50,13 @@ local function run(name)
     assert(host.exists(gateway) and host.caption(body) == "draft")
   end
 
+  if name == "local_input_composer" then
+    host.preedit("pending", 0, 0)
+    host.focus_lost()
+    host.text_input("ignored")
+    assert(host.caption(body) == "draft\n", "Focus loss left the composer accepting text")
+  end
+
   host.mouse("hud_sendmail", false)
   assert(not host.exists(body), "Early routing swallowed an unhandled click")
   assert(host.diagnostic() == "")

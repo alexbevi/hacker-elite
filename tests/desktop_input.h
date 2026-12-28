@@ -140,6 +140,13 @@ struct DesktopInput {
                 mouse(text(a[0]), std::get<bool>(a[1]));
                 return {};
             }},
+            {"focus_lost", {}, Nil, [this](Args) -> ScriptValue {
+                SDL_Event event{};
+                event.type = SDL_EVENT_WINDOW_FOCUS_LOST;
+                event.window.windowID = SDL_GetWindowID(window);
+                desktop->event(event, ++now);
+                return {};
+            }},
             {"preedit", {String, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
                 SDL_Event event{};
                 event.type = SDL_EVENT_TEXT_EDITING;

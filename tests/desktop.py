@@ -398,13 +398,22 @@ def early_input_fixtures(root):
         pack = view_pack(root, "0.1.0", name, "desktop-early-input")
         (pack / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
 
-    for name, slot in (("local-input-composer", "composer-edit"), ("local-input-invalid", "unknown")):
-        pack = view_pack(root, "0.1.0", name, "desktop-local-form-input")
-        (pack / "layout.lua").write_text(f"""
-return {{route = function(form)
-    if form == "composer" then return "{slot}" end
+    pack = view_pack(root, "0.1.0", "local-input-composer", "desktop-local-form-input")
+    (pack / "layout.lua").write_text("""
+local function route(_, _, _, _, operation, snapshot)
+    if operation ~= "hacker-elite:mail-composer" then return "" end
+    assert(snapshot == "mail-draft")
+    return "composer-edit"
+end
+return {route = route}
+""", encoding="utf-8")
+
+    pack = view_pack(root, "0.1.0", "local-input-invalid", "desktop-local-form-input")
+    (pack / "layout.lua").write_text("""
+return {route = function(form)
+    if form == "composer" then return "unknown" end
     return ""
-end}}
+end}
 """, encoding="utf-8")
 
     for name, action in (("early-remote-controls", "controls"), ("early-remote-invalid", "unavailable")):

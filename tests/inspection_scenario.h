@@ -48,13 +48,6 @@ public:
             input.mouseButton(x, y, true);
             return {};
         }});
-        host.push_back({"focus_lost", {}, Nil, [&](Args) -> ScriptValue {
-            SDL_Event event{};
-            event.type = SDL_EVENT_WINDOW_FOCUS_LOST;
-            event.window.windowID = SDL_GetWindowID(&_window);
-            desktop.event(event, ++now);
-            return {};
-        }});
         host.push_back({"release_other", {Boolean}, Nil, [&](Args a) -> ScriptValue {
             const bool foreign = std::get<bool>(a[0]);
             SDL_Event event{};
