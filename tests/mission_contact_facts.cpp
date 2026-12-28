@@ -46,6 +46,21 @@ void run(const IcuData &data, const fs::path &base, const fs::path &root, bool r
         require(encodeSessionRecord(*canonicalOpening.state(), broken) == canonical->record &&
                     canonicalStorage.load(profile, broken)->record == canonical->record,
                 "Canonical history restore initialized legacy facts or wrote storage");
+        const auto assigned = selected("assigned-only");
+        const SessionStorage selectiveStorage(root / "selective-profiles");
+        const auto selective = selectiveStorage.load(profile, assigned);
+        require(selective && !selective->state.playerConvictions &&
+                    !selective->state.missions.front().contactTerms &&
+                    selective->state.missionBoard->offers.front().mission.contactTerms.has_value(),
+                "Unselected Contact facts did not stay unknown in the save");
+        const auto filled = prepareSession(selectiveStorage, assigned, profile, {});
+        const auto &active = filled.state()->missions.front().contactTerms;
+        require(active && active->maximumPayment == -42 &&
+                    filled.state()->playerConvictions == "Accès\nTamper\r\n" &&
+                    filled.state()->missionBoard->offers.front().mission.contactTerms ==
+                        selective->state.missionBoard->offers.front().mission.contactTerms &&
+                    selectiveStorage.load(profile, assigned)->record == selective->record,
+                "Restored selection did not fill the assigned mission or preserved offer");
         std::cout << "Known custom Contact facts survived a fresh process/provider change without writes\n";
         return;
     }
@@ -176,7 +191,7 @@ void run(const IcuData &data, const fs::path &base, const fs::path &root, bool r
             "Unsupported facts silently used the default");
     for (const auto name : {"module-error","module-host","late-error","duplicate","missing","false-terms","overflow",
                            "absent-answer","duplicate-argument","foreign-text","bad-record","wrong-result","budget",
-                           "stale-math","feature","signature","schema"}) {
+                           "stale-math","feature","signature","schema","duplicate-candidate","invalid-candidate","selection-failure"}) {
         rejects([&] { (void)prepareMissionContactFacts(selected(name),initial); });
         require(encodeSessionRecord(initial,content) == before, "Failed fact production published partial state");
     }
@@ -191,6 +206,18 @@ void run(const IcuData &data, const fs::path &base, const fs::path &root, bool r
                 saved->state.missionBoard->offers.front().mission.contactTerms == answer,
             "New opening did not persist selected facts");
     write(root / "expected",saved->record);
+    const auto selective = selected("offer-only");
+    auto filtered = prepareMissionContactFacts(selective, initial);
+    require(!filtered.playerConvictions && !filtered.missions.front().contactTerms &&
+                filtered.missionBoard->offers.front().mission.contactTerms == answer,
+            "The offer-only selector filled an unselected fact");
+    const auto selectiveHome = root / "selective-profiles";
+    fs::create_directory(selectiveHome);
+    const OnboardingProfiles selectiveProfiles(selectiveHome);
+    require(selectiveProfiles.create(checkpoint).succeeded() && selectiveProfiles.complete(checkpoint).succeeded(),
+            "Cannot create selective Contact checkpoint");
+    filtered.generation = 0;
+    SessionStorage(selectiveHome).save(filtered, selective);
     std::cout << "Default/custom Contact facts, numeric vectors, known/unknown, rollback and opening passed\n";
 }
 }

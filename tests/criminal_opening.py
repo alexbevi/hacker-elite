@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory(prefix='hacker élite criminal opening ') as di
     manifest = gameplay_pack(folder)
     manifest['id'] = 'org.example.no-legacy'
     manifest['dependencies'] = {'hacker-elite': model['version']}
-    manifest['requires'].append('mission-contact-facts-v1')
+    manifest['requires'].extend(['mission-contact-facts-v2', 'optional-exports-v1'])
     declaration = copy.deepcopy(model['behaviors']['missions.contact-facts'])
     declaration['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'facts': declaration}

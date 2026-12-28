@@ -21,6 +21,31 @@ mission=function()
     host.answer_text("target","address",host.mission_text("target"))
     return true
 end}'''
+    def with_selection(prepare, facts=custom):
+        return facts.replace("return {", "return {\nprepare=function(count, history_available)\n"
+                             + prepare + "\nreturn nil\nend,", 1)
+
+    selection = {
+        'offer-only': with_selection("""
+    for index = 1, count do
+        if host.candidate_source(index) == "offer" and host.candidate_integer(index, "payment") == 2500 then
+            host.prepare_mission(index)
+        end
+    end
+"""),
+        'assigned-only': with_selection("""
+    if history_available then host.prepare_convictions() end
+    for index = 1, count do
+        if host.candidate_source(index) == "assigned" then
+            assert(host.candidate_text(index, "description") == "hacker-elite:session.mission.test.description")
+            host.prepare_mission(index)
+        end
+    end
+""", custom.replace("host.terms(-17,", "host.terms(-42,")),
+        'duplicate-candidate': with_selection('host.prepare_mission(1); host.prepare_mission(1)'),
+        'invalid-candidate': with_selection('host.prepare_mission(count + 1)'),
+        'selection-failure': with_selection('host.prepare_convictions(); host.prepare_mission(1); error("selection failed")'),
+    }
     variants = {
         'custom': custom,
         'history-error': source.replace('convictions = function() return "None" end', 'convictions = function() error("Canonical history must skip legacy initialization") end'),
@@ -47,14 +72,18 @@ return {convictions=function() return "None" end,mission=function()
 end}''',
         'feature': source, 'signature': source, 'schema': source,
     }
-    for name, script in variants.items():
+    for name, script in (variants | selection).items():
         folder = root / name
         (folder / 'scripts').mkdir(parents=True)
         (folder / 'locales').mkdir()
         declaration = copy.deepcopy(model['behaviors']['missions.contact-facts'])
         declaration['script'] = 'scripts/facts.lua'
-        requires = ['catalogs-v1','messageformat-v1','behaviors-v1','mission-contact-facts-v1']
-        if name == 'feature': requires.remove('mission-contact-facts-v1')
+        requires = ['catalogs-v1','messageformat-v1','behaviors-v1']
+        if name in selection:
+            requires.extend(['mission-contact-facts-v2', 'optional-exports-v1'])
+        else:
+            del declaration['exports']['prepare'], declaration['limits']
+            if name != 'feature': requires.append('mission-contact-facts-v1')
         if name == 'signature': declaration['exports']['mission']['arguments'] = ['integer']
         if name == 'schema': declaration['state_schema'] = 1
         manifest = {'format_version':1,'id':'org.example.contact','version':'1.0.0','title':'Synthetic Contact facts',
@@ -83,10 +112,10 @@ if __name__ == '__main__':
         fixtures(root,base)
         (root / 'profiles').mkdir()
         for mode in ['prepare','resume']:
-            before = {str(p.relative_to(root)):(p.read_bytes(),p.stat().st_mtime_ns) for folder in ['profiles','canonical-profiles'] for p in (root/folder).glob('*')}
+            before = {str(p.relative_to(root)):(p.read_bytes(),p.stat().st_mtime_ns) for folder in ['profiles','canonical-profiles','selective-profiles'] for p in (root/folder).glob('*')}
             result = subprocess.run([str(binary),str(data),str(base),str(root),mode],capture_output=True,text=True,timeout=90)
             assert 'contact-private-key' not in result.stdout + result.stderr
             assert result.returncode == 0, result.stderr
             if mode == 'resume':
-                assert before == {str(p.relative_to(root)):(p.read_bytes(),p.stat().st_mtime_ns) for folder in ['profiles','canonical-profiles'] for p in (root/folder).glob('*')}
+                assert before == {str(p.relative_to(root)):(p.read_bytes(),p.stat().st_mtime_ns) for folder in ['profiles','canonical-profiles','selective-profiles'] for p in (root/folder).glob('*')}
             print(result.stdout,end='')

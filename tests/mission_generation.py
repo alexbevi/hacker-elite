@@ -277,6 +277,27 @@ mission=function()
     end
     return true
 end}''')
+            if name == 'custom':
+                manifest['requires'].extend(['mission-contact-facts-v2', 'optional-exports-v1'])
+                facts = dict(model['behaviors']['missions.contact-facts'], script='scripts/facts.lua')
+                manifest['behaviors']['facts'] = facts
+                manifest['replacements']['hacker-elite:missions.contact-facts'] = 'facts'
+                (folder / 'scripts/facts.lua').write_text("""return {
+prepare=function(count)
+    for index = 1, count do
+        if host.candidate_source(index) == "offer" and host.candidate_text(index, "file") == "Lua-owned-brief" then
+            host.prepare_mission(index)
+        end
+    end
+    return nil
+end,
+convictions=function() error("Unexpected history request") end,
+mission=function()
+    assert(host.mission_integer("payment") == 777)
+    host.terms(809, "", "", "")
+    return true
+end}
+""", encoding='utf-8')
             if name == 'bad-signature':
                 manifest['behaviors']['generate']['exports']['initialize']['arguments'] = []
             if name == 'multiple-features':

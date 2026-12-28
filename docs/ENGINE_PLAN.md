@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move mission Contact fact selection into Lua.**
-Let the pack choose which active missions and board offers need Contact terms
-and when to populate the player's conviction summary. Preserve accepted terms
-across restart, and verify a replacement in both a generated offer and a
-restored mission.
+**Move authored board offer selection into Lua.**
+Let the pack choose which registered mission definitions to evaluate and in
+what order. Preserve existing offer identities and checked file references.
+Exercise changed ordering and selection through a save and reopen.
 
 ## Desktop and core simulation priorities
 

@@ -1566,6 +1566,8 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     require(altered.missionBoard->offers.size() == 1 && altered.missionBoard->offers[0].mission.payment == 777 &&
                 altered.missionBoard->offers[0].minimumRating == 0 &&
                 altered.missionBoard->offers[0].mission.data == "Lua-owned-brief" &&
+                altered.missionBoard->offers[0].mission.contactTerms &&
+                altered.missionBoard->offers[0].mission.contactTerms->maximumPayment == 809 &&
                 altered.findHost("10.20.30.43")->files->at(0)->data.size == 3 &&
                 altered.findHost("10.20.30.43")->files->memory().size() == 8,
             "Custom generation fell back or separated the file from its offer");

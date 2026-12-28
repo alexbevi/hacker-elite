@@ -343,33 +343,49 @@ separate default behavior, custom outcomes and rendering limits.
 
 ## Contact fact preparation
 
-`hacker-elite:missions.contact-facts` uses mission-contact-facts-v1,
-`behaviors-v1` and a null state schema. It supplies game facts separately from
-eligibility, negotiation and presentation. It exports:
+`hacker-elite:missions.contact-facts` uses `behaviors-v1` and a null state
+schema. The bundled provider declares `mission-contact-facts-v2` and exports:
 
 ```text
+prepare(count: integer, history_available: boolean) -> nil
 convictions() -> string
 mission() -> boolean
 ```
 
-[prepareMissionContactFacts](../../src/game/mission_contact_facts.cpp) validates and
-copies the input. Without a present canonical criminal role, an unknown legacy
-player_convictions carrier invokes convictions once. A present role suppresses
-that initializer even when the canonical record/field is missing. It then invokes
-mission for each unknown assigned mission in stored order,
-followed by each unknown offer in board order. A known object, including a zero
-ceiling with absent answers, is never regenerated. Known convictions, including
-an empty string, are never regenerated. If everything is known, it does not
-activate or validate a provider's script/command declaration.
+[prepareMissionContactFacts](../../src/game/mission_contact_facts.cpp) validates
+a private candidate. It exposes missions and board offers with unknown
+Contact terms in stored order, assigned missions first. Indices are 1-based.
+The legacy conviction summary is writable only when it is unknown and the
+world has no canonical criminal role. If there is nothing writable, the host
+skips provider activation.
+
+During `prepare`, Lua can inspect candidates and request work:
+
+```text
+candidate_source(index: integer) -> string
+candidate_integer(index: integer, field: string) -> integer
+candidate_text(index: integer, field: string) -> string
+prepare_mission(index: integer) -> nil
+prepare_convictions() -> nil
+```
+
+The source is `assigned` or `offer`. The read fields match the corresponding
+`mission_integer` and `mission_text` hosts below. A request must name an
+available fact exactly once. The host invokes `convictions` if requested,
+then `mission` in the selected order. The bundled selector requests the
+legacy summary when available and chooses type-1 and type-2 candidates.
+Providers declaring `mission-contact-facts-v1` may omit `prepare` and retain
+the implicit selection of all unknown missions and offers and the writable
+legacy summary.
 
 The mission export returns true with exactly one terms declaration, or false
 without one to leave explicitly unsupported facts unknown. Mismatched outcomes,
 duplicate emission, invalid text/record data, cancellation, budget exhaustion,
 script/host errors or unsupported declarations discard the whole candidate.
-There is no default-provider retry. Domain hosts operate only during mission, after
-module initialization; convictions has no domain hosts. There are no RNG, clock,
-storage, world-mutation or presentation hosts. The ten extended-math hosts are
-available during mission with fresh invocation-local handles.
+There is no default-provider retry. The preparation and mission hosts are
+available only in their respective invocations. Convictions has no domain
+hosts. The ten extended-math hosts are available during mission with fresh
+invocation-local handles.
 
 ```text
 mission_integer(field: string) -> integer

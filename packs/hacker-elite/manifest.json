@@ -101,7 +101,7 @@
     "world-housekeeping-v1",
     "offer-expiry-effects-v1",
     "mission-generation-effects-v1",
-    "mission-contact-facts-v1",
+    "mission-contact-facts-v2",
     "mission-contact-v2",
     "file-delete-mission-v2",
     "decrypter-v1",
@@ -2108,8 +2108,15 @@
       }
     },
     "missions.contact-facts": {
-      "script": "src/mission_contact_facts.lua",
+      "script": "src/game/missions/contact_facts.lua",
+      "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 2048},
       "exports": {
+        "prepare": {
+          "function": "prepare",
+          "arguments": ["integer", "boolean"],
+          "result": "nil",
+          "optional": true
+        },
         "mission": {
           "function": "mission",
           "arguments": [],
