@@ -297,7 +297,8 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         Registration{Kind::OfferExpiry, true,
                      [&](bool initial) { return MissionExpiry(content, cancellation).nextDeadline(state.date, initial); },
                      "world-schedule-stateless-v2"},
-        Registration{Kind::LoanInterest, true, [&](bool) { return *state.loanInterestNext; }},
+        Registration{Kind::LoanInterest, true, [&](bool) { return *state.loanInterestNext; },
+                     "world-schedule-stateless-v8"},
     };
 
     constexpr std::string_view target = "hacker-elite:world.schedule";
@@ -444,6 +445,12 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
                 return openingDate(args, true);
             }});
         }
+        if (selected.requirements.contains("world-schedule-stateless-v8")) {
+            hosts.push_back({"interest_deadline", {}, Integer, [&](auto) -> ScriptValue {
+                verifyPhase();
+                return std::int64_t(*state.loanInterestNext);
+            }});
+        }
         hosts.push_back({"seed_event", {String, String, Integer}, Nil, [&](auto args) -> ScriptValue {
             verifyPhase();
             const auto &name = std::get<std::string>(args[0]);
@@ -451,10 +458,16 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             const auto date = std::get<std::int64_t>(args[2]);
             const auto registration = findRegistration(name);
             const bool finePhase = name == worldEventKindName(Kind::MissionDueCheck);
+            const bool interest = name == worldEventKindName(Kind::LoanInterest);
             if (!missingStateless(name) || date < 0 || date > UINT32_MAX ||
-                (finePhase ? !payload.empty() : date == 0 || date < state.date) ||
                 (registration != registrations.end() && !canRegister(*registration)))
                 throw std::runtime_error("Unavailable stateless opening event or deadline");
+            if ((finePhase || interest) && !payload.empty())
+                throw std::runtime_error("Unexpected opening event payload");
+            if (interest && (date == 0 || date != *state.loanInterestNext))
+                throw std::runtime_error("Opening interest must keep its prepared deadline");
+            if (!finePhase && !interest && (date == 0 || date < state.date))
+                throw std::runtime_error("Opening event deadline precedes the session");
             seededEvents.insert(name);
             requests.push_back({PackEvent{"hacker-elite", name, payload, true},
                                 static_cast<std::uint32_t>(date)});

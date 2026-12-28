@@ -96,6 +96,14 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
     seed.worldSchedule.reset();
     seed.loanInterestNext = seed.date;
     const auto original = seed;
+    auto overdue = seed;
+    overdue.loanInterestNext = overdue.date - 1;
+    const auto overdueOpening = prepareWorldSchedule(content, overdue, false);
+    const auto restoredInterest = decodeSessionRecord(encodeSessionRecord(overdueOpening, content), fixture.profile, content);
+    require(restoredInterest.loanInterestNext == overdue.loanInterestNext &&
+                restoredInterest.worldSchedule->firstDeadline(WorldEventKind::LoanInterest) == overdue.loanInterestNext &&
+                prepareWorldSchedule(content, restoredInterest, false).worldSchedule == overdueOpening.worldSchedule,
+            "Opening retimed or lost an overdue interest entry");
     const auto custom = ContentSet::load({base, root / "interest-first"}, &data);
     const auto opened = prepareWorldSchedule(custom, seed, true);
     require(opened.worldSchedule->events == std::vector<WorldEvent>{
@@ -138,7 +146,7 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
     for (const auto name : {"duplicate-event", "unknown-event", "missing-interest", "failed-registration",
                             "missing-company-input", "retimed-opening-interest", "overflowed-opening-date",
                             "stateless-interest-bypass", "stateless-unknown-membership", "stateless-unknown-growth",
-                            "stateless-unknown-company"}) {
+                            "stateless-unknown-company", "stateless-retimed-interest", "stateless-omitted-interest"}) {
         const auto broken = ContentSet::load({base, root / name}, &data);
         rejects([&] { prepareWorldSchedule(broken, seed, true); });
     }

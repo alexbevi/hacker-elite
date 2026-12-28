@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move opening loan-interest registration onto the shared event interface.**
-Let Lua seed the prepared interest deadline. Preserve overdue dates, the
-required interest entry and its equality with the saved banking deadline.
+**Move membership-fee settlement orchestration into the Lua event handler.**
+Let the pack choose the charge and notification using the prepared account
+facts. Preserve atomic balance, mail and recurring deadline publication
+through save and restore.
 
 ## Desktop and core simulation priorities
 

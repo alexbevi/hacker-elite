@@ -82,6 +82,12 @@ def fixtures(root, base):
         'host.seed_event("mission-generation", "", host.date())',
     })
 
+    stateless_v8 = tuple(f"world-schedule-stateless-v{version}" for version in range(1, 9))
+    registration_packs("world.schedule", ("world-schedule-facts-v1", "world-schedule-deadlines-v1", *stateless_v8), {
+        "stateless-retimed-interest": 'host.seed_event("loan-interest", "", host.interest_deadline() + 1)',
+        "stateless-omitted-interest": '',
+    })
+
     directory = root / "disabled-fine-phase"
     pack = gameplay_pack(directory)
     pack["requires"].append("fine-expiry-v2")

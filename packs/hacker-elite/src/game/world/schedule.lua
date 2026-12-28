@@ -9,22 +9,23 @@ local recurring = {
   { kind = "npc-dispatch", fact = "npc-world", cadence = "missions.npc-dispatch" },
   { kind = "membership-fee", fact = "membership-data", calendar_start = true, cadence = "world.membership-fee" },
   { kind = "offer-expiry", cadence = "missions.expire" },
-  { kind = "loan-interest" },
+  { kind = "loan-interest", prepared_deadline = "interest_deadline" },
 }
+
+local function opening_deadline(event, new_world)
+  if event.prepared_deadline then return host[event.prepared_deadline]() end
+  local initial = new_world or event.calendar_start == true
+  local opening_date = event.initializes_phase and host.event_initial_date or host.event_deadline
+  local deadline = opening_date(event.cadence, initial)
+  if event.calendar_start then assert(deadline > host.date(), "Calendar deadline must follow opening") end
+  return deadline
+end
 
 local function prepare()
   local new_world = host.fact("new-world")
   for _, event in ipairs(recurring) do
     if host.missing(event.kind) and (not event.fact or host.fact(event.fact)) then
-      local initial = new_world or event.calendar_start == true
-      if event.cadence then
-        local opening_date = event.initializes_phase and host.event_initial_date or host.event_deadline
-        local deadline = opening_date(event.cadence, initial)
-        if event.calendar_start then assert(deadline > host.date(), "Calendar deadline must follow opening") end
-        host.seed_event(event.kind, "", deadline)
-      else
-        host.register(event.kind, host.deadline(event.kind, initial))
-      end
+      host.seed_event(event.kind, "", opening_deadline(event, new_world))
     end
   end
   return nil

@@ -35,15 +35,13 @@ local function expect_event(kind, initial, deadline)
   local cadence = stateless_cadences[kind]
   if kind == "mission-due-check" then
     host.expect_string_flag_integer("event_initial_date", "missions.fine-expiry", initial, deadline)
-    host.expect_string_string_integer("seed_event", kind, "", deadline)
-  elseif cadence then
+  elseif kind == "loan-interest" then
+    host.expect_count("interest_deadline", deadline)
+  else
     host.expect_string_flag_integer("event_deadline", cadence, initial, deadline)
     if kind == "membership-fee" or kind == "recent-hack-check" then host.stub_count("date", 1201) end
-    host.expect_string_string_integer("seed_event", kind, "", deadline)
-  else
-    host.expect_string_flag_integer("deadline", kind, initial, deadline)
-    host.expect_string_integer("register", kind, deadline)
   end
+  host.expect_string_string_integer("seed_event", kind, "", deadline)
 end
 
 local function opening()

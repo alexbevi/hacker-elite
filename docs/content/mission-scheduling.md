@@ -137,8 +137,11 @@ The `world-schedule-stateless-v7` contract adds recent-hack checks and supports
 `next_deadline(date, year, month, day, initial)` through `host.event_deadline`.
 Calendar rules can convert fields with `host.date(year, month, day, hour,
 minute, second)` during the deadline call and must return a later date.
-Earlier providers still use `host.register` for events outside their version
-of the contract.
+The `world-schedule-stateless-v8` contract exposes the prepared interest
+date as `host.interest_deadline()`. The schedule seeds `loan-interest` with
+an empty payload and that exact date, including when overdue. Earlier
+providers still use `host.register` for events outside their version of the
+contract.
 
 The default order follows [native notification registration](../evidence/proxy-disable.md#saved-breach-recurrence)
 and uses the nine names in the Lua source. Registration reuses the
