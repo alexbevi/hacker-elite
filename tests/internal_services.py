@@ -378,7 +378,13 @@ return {open = empty, handle = empty, compose = compose}
 return {accept = function(action, field, type_id, running)
   assert(type_id == 5 and running)
   if action == "enter" or action == "text" then assert(field == "from" or field == "data") end
-  return false
+  return action == "enter"
+end}
+"""),
+        ("rerouted-input", """
+return {accept = function(action, field, type_id, running)
+  assert(action == "submit" and type_id == 5 and running)
+  return "cycle-type"
 end}
 """),
         ("bad-input", "return {}"),

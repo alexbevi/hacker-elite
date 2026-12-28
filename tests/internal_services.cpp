@@ -1352,7 +1352,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     require(session.logModifier(handle) && session.logModifier(handle)->phase == LogModifierPhase::Editing,
                             "Ignored close changed the editing phase");
                 }
-                click("logmodifier_commit " + suffix);
+                if (caseName == "logs-modifier") inspectModifier("keyboard_commit");
+                else click("logmodifier_commit " + suffix);
                 const int cost = std::string_view(scenario).ends_with("-custom") ? 2 : 50;
                 require(session.logModifier(handle)->phase == LogModifierPhase::Working &&
                             session.logModifier(handle)->required == cost && !get(from) &&

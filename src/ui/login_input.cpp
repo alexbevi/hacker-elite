@@ -529,7 +529,7 @@ void LoginInput::synchronize() {
     }
 }
 
-bool LoginInput::event(const SDL_Event &event) {
+bool LoginInput::event(const SDL_Event &event, const std::function<bool()> &onReturn) {
     const auto window = SDL_GetWindowID(_window);
     if (event.type == SDL_EVENT_TEXT_EDITING && event.edit.windowID == window && _windowFocused) {
         if (const auto field = focused()) { composition(event.edit, *field); synchronize(); return true; }
@@ -542,6 +542,7 @@ bool LoginInput::event(const SDL_Event &event) {
             cancelComposition();
         }
         if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER) {
+            if (onReturn) return onReturn();
             if (const auto field = focused(); field &&
                 (multiline(field->style) || _returnAction == InputReturnAction::Newline)) {
                 auto value = field->value;

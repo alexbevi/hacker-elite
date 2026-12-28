@@ -10,6 +10,7 @@
 #include "ui/message_box.h"
 #include "ui/caption_reveal.h"
 #include "ui/text_input_owner.h"
+#include <functional>
 
 namespace HackerElite {
 
@@ -64,7 +65,8 @@ public:
     ~LoginInput();
     LoginInput(const LoginInput &) = delete;
     LoginInput &operator=(const LoginInput &) = delete;
-    bool event(const SDL_Event &event);
+    // A Return handler runs only after window focus and IME handling.
+    bool event(const SDL_Event &event, const std::function<bool()> &onReturn = {});
     // Current whole wall-clock seconds; the shared manager retains the native deadline.
     void draw(std::int64_t now);
     bool animating() const;

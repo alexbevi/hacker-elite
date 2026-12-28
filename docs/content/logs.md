@@ -506,15 +506,22 @@ creates fresh controls and restores the field values and type. Retargeting or
 retiring the task discards the suspended edit.
 
 The [editor input view](../../packs/hacker-elite/src/ui/tasks/log_modifier_editor_input.lua)
-exports `accept(action, field, type_id, running) -> boolean`. The normalized
-actions are `key`, `enter`, `text`, `composition`, `cycle-type` and `submit`.
-The field is `from`, `data` or `none`. Lua receives the selected type ID
-and running flag. The draft text stays in the native editor. Return false
-to decline delivery or the queued edit action. The bundled view accepts
-keyboard and text input with focus in an editor field, and accepts Type
-and Commit actions. C++ handles ongoing IME composition, focus, modal
-exclusion and checked submission. An input policy failure disables that
-policy and preserves the draft for a later reload.
+exports `accept(action, field, type_id, running)`. The actions are `key`,
+`enter`, `text`, `composition`, `cycle-type` and `submit`. The field is
+`from`, `data` or `none`. Lua receives the selected type ID and running flag.
+
+- Return `"input"` to deliver a key, text or preedit event to the native text
+  editor. Return `""` to decline an event or command.
+- For Enter, Type or Commit, return `"cycle-type"` to change the type or
+  `"submit"` to queue the current draft for the checked session command.
+- Older boolean policies retain their behavior. True accepts the requested
+  action, and an accepted Enter consults `submit` before queuing the draft.
+
+The bundled view delivers typing and accepts Enter with an editor field focused.
+It maps Type and Commit to their corresponding commands. The native input
+handler resolves window focus and ongoing IME composition before offering
+Enter. Modal blocking and draft publication stay in C++. An invalid policy
+result disables the input view and preserves the draft for a later reload.
 
 Development reload can move, restyle or reorder the live form while preserving
 field values and the selected type ID. The next click follows the newly accepted

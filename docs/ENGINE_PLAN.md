@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Log Modifier editor command routing into Lua.**
-Let the editor map normalized controls and Enter requests to checked draft
-commands. Preserve focus, IME completion, modal handling and commit ordering.
-Verify accepted and declined edits and draft retention in the Lua scenario.
+**Use one Lua target admission rule for Log Modifier.**
+Route older providers that omit the target export through the bundled Lua
+decision. Keep physical row and phase validation at the checked session
+boundary. Verify target admission with bundled, legacy and replacement rules.
 
 ## Desktop and core simulation priorities
 

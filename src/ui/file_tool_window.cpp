@@ -826,20 +826,49 @@ struct FileToolWindow::State final : FileToolPresentation,
             result.types[i] = label(layout.typeKeys[i], layout.labels[TypeValue]);
         return result;
     }
-    bool acceptEditorAction(std::string_view action) {
-        if (!active() || !input || options.messages->visible() || !editorView->inputPolicy) return false;
+    std::string routeEditorAction(std::string_view action) {
+        if (!active() || !input || options.messages->visible() || !editorView->inputPolicy) return {};
         const auto focus = buttons.highlighted();
         const char *field = focus == editor[From] ? "from" : focus == editor[Data] ? "data" : "none";
         const std::array<ScriptValue, 4> facts{
             std::string(action), std::string(field), std::int64_t(editedType), values.interaction.running,
         };
         try {
-            return std::get<bool>(editorView->inputPolicy->invoke("accept", facts));
+            const bool commandRequest = action == "enter" || action == "cycle-type" || action == "submit";
+            auto decision = editorView->inputPolicy->invoke("accept", facts);
+            if (const auto *accepted = std::get_if<bool>(&decision)) {
+                if (!*accepted) return {};
+                if (action == "enter") return "legacy-enter";
+                return commandRequest ? std::string(action) : "input";
+            }
+            auto *command = std::get_if<std::string>(&decision);
+            if (!command || (!command->empty() &&
+                (commandRequest ? (*command != "cycle-type" && *command != "submit") : *command != "input")))
+                throw std::runtime_error("Invalid Log Modifier editor action");
+            return std::move(*command);
         } catch (const std::exception &error) {
             editorView->inputPolicy.reset();
             options.reportViewFailure("log-modifier-editor-input", error.what());
-            return false;
+            return {};
         }
+    }
+    bool deliverEditorCommand(std::string_view action) {
+        const auto command = routeEditorAction(action);
+        if (command == "legacy-enter") {
+            deliverEditorCommand("submit");
+            return true;
+        }
+        if (command == "cycle-type") {
+            const int next = editorView->layout.nextType[editedType + 1];
+            editor[Type]->caption = editorView->types[next + 1];
+            editedType = next;
+            return true;
+        }
+        if (command == "submit") {
+            submitEdit = true;
+            return true;
+        }
+        return false;
     }
     bool showEditor(const ContentSet &views, const LogModifierState &state) const {
         auto policy = views.activateView("hacker-elite:log-modifier-editor-visibility");
@@ -872,18 +901,14 @@ struct FileToolWindow::State final : FileToolPresentation,
         editedType = std::clamp(draft.type, -1, 7);
         editor[Type]->caption = editorView->types[editedType + 1];
         const auto weak = weak_from_this();
-        editor[Type]->on(PointerAction::Up, [weak](Button &button) {
-            if (const auto self = weak.lock(); self && self->editor[Type].get() == &button &&
-                self->acceptEditorAction("cycle-type")) {
-                self->editedType = self->editorView->layout.nextType[self->editedType + 1];
-                button.caption = self->editorView->types[self->editedType + 1];
-            }
-        });
-        editor[Submit]->on(PointerAction::Up, [weak](Button &button) {
-            if (const auto self = weak.lock(); self && self->editor[Submit].get() == &button &&
-                self->acceptEditorAction("submit"))
-                self->submitEdit = true;
-        });
+        const auto bindCommand = [&](EditorControl control, std::string_view action) {
+            editor[control]->on(PointerAction::Up, [weak, control, action](Button &button) {
+                if (const auto self = weak.lock(); self && self->editor[control].get() == &button)
+                    self->deliverEditorCommand(action);
+            });
+        };
+        bindCommand(Type, "cycle-type");
+        bindCommand(Submit, "submit");
         buttons.makeEditable(editor[From]->id());
         buttons.makeEditable(editor[Data]->id());
         layoutEditor();
@@ -1589,12 +1614,14 @@ bool FileToolWindow::event(const SDL_Event &event) {
     if (!active() || !s.input || !s.values.interaction.running || s.options.messages->visible())
         return false;
     std::string_view action;
-    if (event.type == SDL_EVENT_KEY_DOWN)
-        action = event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER ? "enter" : "key";
-    else if (event.type == SDL_EVENT_TEXT_INPUT) action = "text";
+    if (event.type == SDL_EVENT_KEY_DOWN) {
+        if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)
+            return s.input->event(event, [&s] { return s.deliverEditorCommand("enter"); });
+        action = "key";
+    } else if (event.type == SDL_EVENT_TEXT_INPUT) action = "text";
     else if (event.type == SDL_EVENT_TEXT_EDITING) action = "composition";
 
-    if (!action.empty() && !s.input->composing() && !s.acceptEditorAction(action)) return false;
+    if (!action.empty() && !s.input->composing() && s.routeEditorAction(action) != "input") return false;
     return s.input->event(event);
 }
 void FileToolWindow::update(std::uint32_t now, bool blocked) {

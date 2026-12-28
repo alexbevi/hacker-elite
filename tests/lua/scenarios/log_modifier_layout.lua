@@ -91,6 +91,23 @@ local function reload_policies()
                "Deleted", "Transfer sent", "Transfer received", "Connection routed"})
   draft_is_intact()
 
+  host.select_manifest("modifier-layout", "rerouted-input")
+  host.move(source)
+  host.key("F5", false)
+  assert(not host.modal() and host.diagnostic() == "")
+  draft_is_intact()
+  host.activate(submit)
+  host.tick(1)
+  assert(host.caption(kind) == "Transfer received", "Commit control did not run the selected type command")
+
+  host.select_manifest("modifier-layout", "reverse-types")
+  host.move(source)
+  host.key("F5", false)
+  assert(not host.modal() and host.diagnostic() == "")
+  assert(host.caption(kind) == "Transfer received", "Reload changed the selected type")
+  host.activate(kind)
+  draft_is_intact()
+
   host.select_manifest("modifier-layout", "restricted-input")
   host.move(source)
   host.key("F5", false)
@@ -154,6 +171,32 @@ local function reload_policies()
   host.move_at(350, 320)
   assert(host.bounds(title, "x") == pinned_x and host.bounds(title, "y") == pinned_y)
   host.release_other(false)
+  return nil
+end
+
+local function keyboard_commit()
+  local suffix = " " .. host.instance()
+  local panel = "logmodifier_editor" .. suffix
+  local data = "logmodifier_data1" .. suffix
+  local draft_is_intact = draft_check(suffix)
+
+  host.interact("reset", data)
+  host.key("Return", false)
+  draft_is_intact()
+  host.mouse(data, true)
+  host.mouse(data, false)
+  host.key("Return", true)
+  draft_is_intact()
+
+  host.preedit("preview", 0, 7)
+  host.key("Return", false)
+  draft_is_intact()
+  host.key("Escape", false)
+  draft_is_intact()
+
+  host.key("Return", false)
+  assert(not host.exists(panel), "Enter did not submit the focused editor")
+  assert(host.diagnostic() == "")
   return nil
 end
 
@@ -262,6 +305,7 @@ end
 return {
   reload = reload,
   reload_policies = reload_policies,
+  keyboard_commit = keyboard_commit,
   opening = opening,
   visibility = visibility,
   working = working,
