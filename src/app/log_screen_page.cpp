@@ -24,6 +24,7 @@ struct LogScreenPage::State {
     GameSession *session;
     ButtonManager *buttons;
     MessageBox *messages;
+    const std::string selectedOperation;
     std::shared_ptr<Display> display;
     LogData logs;
     int count = -1, base = -1;
@@ -43,8 +44,8 @@ struct LogScreenPage::State {
 
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
           std::uint32_t time, LogScreenSource source, const SessionAuthentication *pending,
-          const RetainedLanMenuChoice *choice)
-        : renderer(&r), shared(&s), session(&game), buttons(&b), messages(&m),
+          const RetainedLanMenuChoice *choice, std::string_view operation)
+        : renderer(&r), shared(&s), session(&game), buttons(&b), messages(&m), selectedOperation(operation),
           revision(game.revision()), access(game.remoteAccessEpoch()), lanConnection(game.lanConnectionEpoch()),
           lanLogServer(source == LogScreenSource::Computer && game.lanLogServerPage()),
           now(time) {
@@ -82,6 +83,7 @@ struct LogScreenPage::State {
         registration = game.state()->profile.registration;
     }
     std::string_view operation() const {
+        if (!selectedOperation.empty()) return selectedOperation;
         return remoteOperationName(account ? RemoteOperation::ReadBankStatement : RemoteOperation::ReadLogs);
     }
     bool attached() const {
@@ -241,8 +243,9 @@ struct LogScreenPage::State {
 LogScreenPage::LogScreenPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                            MessageBox &messages, GameSession &session, std::uint32_t now, LogScreenSource source,
                            const SessionAuthentication *pending, const RetainedLanMenuChoice *choice,
-                           const GameEntry::SelectView &select)
-    : _state(std::make_unique<State>(renderer, shared, buttons, messages, session, now, source, pending, choice)) {
+                           const GameEntry::SelectView &select, std::string_view selectedOperation)
+    : _state(std::make_unique<State>(renderer, shared, buttons, messages, session, now, source, pending, choice,
+                                     selectedOperation)) {
     const auto *views = select ? select(operation()) : nullptr;
     _state->present(views ? *views : *shared.content);
 }

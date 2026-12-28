@@ -733,31 +733,42 @@ void Desktop::preparePasswordSubmission(std::string_view attempt) {
     }
 
     std::vector<ScriptValue> args{std::string(site.key), std::string(scope), std::string(available)};
-    if (scope == "standalone" && site.kind == Destination::InterNic)
+    const bool internic = scope == "standalone" && site.kind == Destination::InterNic;
+    if (internic)
         args.emplace_back(std::string("logs"));
     const auto landing = _shared->content->invokeView("hacker-elite:password-landing", "handle", args, {});
+    std::string_view destination = landing;
+    std::string_view operation;
+    if (internic && landing == "internic.public-admin") {
+        destination = "administration";
+        operation = landing;
+    } else if (internic && landing == "logs.read") {
+        destination = "logs";
+        operation = landing;
+    }
+
     const auto offered = std::span(args).subspan(2);
-    if (std::ranges::find(offered, ScriptValue{landing}) == offered.end())
+    if (std::ranges::find(offered, ScriptValue{std::string(destination)}) == offered.end())
         throw std::runtime_error("Unsupported Password landing for " + std::string(site.key));
     stageAuthenticationCue("password", site.key);
 
-    if (landing == "logs") {
-        installLogs(_now, &*authentication);
-    } else if (landing == "resume-lan") {
+    if (destination == "logs") {
+        installLogs(_now, &*authentication, nullptr, operation);
+    } else if (destination == "resume-lan") {
         prepareNavigationPublication();
         if (!_lanNavigation || !_lanNavigation->currentLan() || !_session->lanPasswordNode())
             throw std::logic_error("LAN node status requires its accepted password");
         _session->commitAuthentication(*authentication);
         resumeLanAfterAuthentication();
-    } else if (landing == "challenges") {
+    } else if (destination == "challenges") {
         publishAuthenticationReturn(passwordScreen->presentation(), std::move(*authentication), "password");
-    } else if (landing == "topic-index") {
+    } else if (destination == "topic-index") {
         PublicServicePage::TopicAccess access{authentication->principal(),
             _session->permitsRemote(*authentication, *topics->permission), {}};
         installPublicService(_now, {.topic = std::move(access), .transition = &*authentication});
     } else {
         auto access = serviceAdministrationAccess(&*authentication);
-        installPublicService(_now, {.entry = PublicServicePage::Entry::Administration,
+        installPublicService(_now, {.entry = PublicServicePage::Entry::Administration, .operation = operation,
                                     .administration = std::move(access), .transition = &*authentication});
     }
 }
@@ -2312,7 +2323,7 @@ void Desktop::installFiles(std::uint32_t now, RemoteLogin login, const RetainedL
     replacement.publish(std::move(next));
 }
 void Desktop::installLogs(std::uint32_t now, SessionAuthentication *authentication,
-                          const RetainedLanMenuChoice *choice) {
+                          const RetainedLanMenuChoice *choice, std::string_view operation) {
     prepareNavigationPublication();
     // Keep the registered password controls until the grant commits.
     const auto sourceControls = authentication ? RemotePageReplacement::SourceControls::Keep
@@ -2320,7 +2331,7 @@ void Desktop::installLogs(std::uint32_t now, SessionAuthentication *authenticati
     RemotePageReplacement replacement(*this, sourceControls);
     auto next = std::make_unique<LogScreenPage>(*_renderer, *_shared, _buttons, _messages, *_session, now,
                                                 LogScreenSource::Computer, authentication, choice,
-                                                [this](std::string_view route) { return selectedView(route); });
+                                                [this](std::string_view route) { return selectedView(route); }, operation);
     if (authentication)
         _session->commitAuthentication(*authentication);
     replacement.publish(std::move(next));

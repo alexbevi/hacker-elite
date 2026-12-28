@@ -328,7 +328,7 @@ private:
     void installFiles(std::uint32_t now, RemoteLogin login = {},
                       const RetainedLanMenuChoice *choice = nullptr);
     void installLogs(std::uint32_t now, SessionAuthentication *authentication = nullptr,
-                     const RetainedLanMenuChoice *choice = nullptr);
+                     const RetainedLanMenuChoice *choice = nullptr, std::string_view operation = {});
     void installConsole(std::uint32_t now, const RetainedLanMenuChoice *choice);
     void installRecords(std::uint32_t now);
     void installStockQuotes();

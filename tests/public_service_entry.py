@@ -594,7 +594,13 @@ return {
     for name, operation in (("password-legacy-menu", "password"), ("password-cross-site-menu", "introversion.password")):
         pack = view_pack(root, model["version"], name, "public-menu", modules=modules)
         (pack / "layout.lua").write_text(source.replace(marker, f'operation = "{operation}"'), encoding="utf-8")
-    for name, destination in [("password-direct-logs", "logs"), ("password-invalid-landing", "resume-lan")]:
+    for name, destination in (
+        ("password-direct-logs", "logs.read"),
+        ("password-legacy-logs", "logs"),
+        ("password-legacy-admin", "administration"),
+        ("password-invalid-landing", "resume-lan"),
+        ("password-cross-site-landing", "bank.public-admin"),
+    ):
         landing = view_pack(root, model["version"], name, "password-landing")
         (landing / "layout.lua").write_text(f'''local function empty() return "" end
         local function handle(site, scope, ...)

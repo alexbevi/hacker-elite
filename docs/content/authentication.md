@@ -560,19 +560,21 @@ subsequent authentication.
 The [Password landing policy](../../packs/hacker-elite/src/app/password_landing.lua)
 receives `handle(site, scope, ...)` after a successful password check.
 The remaining arguments are the destination IDs offered for that scope.
-The policy returns one offered ID and receives no entered password or
-grant details.
+The policy returns one offered ID or its supported form operation. It
+receives no entered password or grant details.
 
 | Grant scope | Default destination | Other offered destination |
 | --- | --- | --- |
-| `standalone` | `administration` | `logs` at InterNIC |
+| `standalone` at InterNIC | `internic.public-admin` (legacy `administration`) | `logs.read` (legacy `logs`) |
+| Other `standalone` | `administration` | |
 | `topics` | `topic-index` | |
 | `challenge` | `challenges` | |
 | `lan-log-server` | `logs` | |
 | `lan-node` | `resume-lan` | |
 
+The host offers the short destination IDs to preserve existing policies.
 Logs checks `logs.read` against the pending grant. The host prepares the
-chosen destination before committing the grant, logs and
+selected form before committing the grant, logs and
 [login cue](#remote-userid-form). An unavailable destination keeps the password
 form and session intact. [Native mapping](../evidence/password-administration.md),
 [default/custom/publication/restart check](../../tests/password_authority.py).

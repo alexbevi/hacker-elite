@@ -8,7 +8,8 @@ local landings = {
   ["lan-node"] = "resume-lan",
 }
 
-local function handle(_, scope)
+local function handle(site, scope)
+  if site == "internic" and scope == "standalone" then return "internic.public-admin" end
   local landing = landings[scope]
   assert(landing, "Unknown password grant scope")
   return landing

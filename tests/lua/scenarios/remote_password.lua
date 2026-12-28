@@ -20,7 +20,10 @@ local function cases(synthetic)
         add("password-tool", "", "passcode")
         add("password-denied", "", "password-denied")
         add("password-direct-logs", "password-direct-logs")
+        add("password-legacy-logs", "password-legacy-logs")
+        add("password-legacy-admin", "password-legacy-admin")
         add("password-invalid-landing", "password-invalid-landing")
+        add("password-cross-site-landing", "password-cross-site-landing")
         add("password-legacy-menu", "password-legacy-menu")
         add("password-cross-site-menu", "password-cross-site-menu")
         host.scenario("password-direct-denied", "en", "password-direct-logs", "password-denied", "", 12345, false)
@@ -210,7 +213,7 @@ local function authenticate(name, before)
     local input = host.control(field)
     host.text_input(name == "password-custom" and "Lua-password" or secret)
     host.tick(110)
-    if name == "password-menu-failure" or name == "password-invalid-landing" or
+    if name == "password-menu-failure" or name == "password-invalid-landing" or name == "password-cross-site-landing" or
         name == "password-direct-denied" or name == "password-direct-view-failure" then
         local error = host.diagnostic()
         assert(host.modal() and host.contains(error, "Password destination preparation failed"), error)
@@ -271,7 +274,7 @@ local function run(name)
         assert(host.disk() == disk and host.principal() == "")
         return nil
     end
-    if name == "password-direct-logs" then
+    if name == "password-direct-logs" or name == "password-legacy-logs" then
         assert(host.principal() == "Admin" and host.fact("security") == 1, host.diagnostic())
         assert(host.exists("logscreen_close") and not host.exists(field) and not host.exists(logs))
         assert(host.log_count() == count + 1 and host.last_log() == "Password authentication accepted")

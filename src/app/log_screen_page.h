@@ -15,7 +15,8 @@ class LogScreenPage final : public RemotePageInput {
                   MessageBox &messages, GameSession &session, std::uint32_t now,
                   LogScreenSource source = LogScreenSource::Computer,
                   const SessionAuthentication *pending = nullptr,
-                  const RetainedLanMenuChoice *choice = nullptr, const GameEntry::SelectView &select = {});
+                  const RetainedLanMenuChoice *choice = nullptr, const GameEntry::SelectView &select = {},
+                  std::string_view operation = {});
     ~LogScreenPage() override;
     LogScreenPage(const LogScreenPage &) = delete;
     LogScreenPage &operator=(const LogScreenPage &) = delete;

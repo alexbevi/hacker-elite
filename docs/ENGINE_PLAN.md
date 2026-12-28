@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move authenticated InterNIC landing form selection into Lua.**
-Let the Password landing policy select the registered administration or logs
-operation. Preserve the offered destinations, accepted proof and legacy
-policy results. Check that an incompatible form neither commits the proof
-nor publishes the login cue.
+**Move public administrator menu form selection into Lua.**
+Have InterNIC and Bank administration actions select the registered Logs
+and Records operations. Preserve live grants, unavailable rows and legacy
+menu destinations. Check that an incompatible operation leaves the active
+administrator pane and controls available for retry.
 
 ## Desktop and core simulation priorities
 
