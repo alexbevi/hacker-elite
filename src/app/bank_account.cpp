@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/bank_account.h"
+#include "app/bank_payment.h"
 
 namespace HackerElite {
 namespace {
@@ -65,8 +66,11 @@ public:
     void validate(const ViewCommand &command) const {
         if (command.name == "menu" && (command.argument.empty() || command.argument == "bank.customer-menu"))
             return;
-        if (command.argument.empty() &&
-            ((command.name == "repay" && _repay) || (command.name == "borrow" && _borrow)))
+        const auto matches = [&](LoanOperation operation) {
+            return command.argument.empty() || command.argument == bankLoanOperation(operation);
+        };
+        if ((command.name == "repay" && _repay && matches(LoanOperation::Repay)) ||
+            (command.name == "borrow" && _borrow && matches(LoanOperation::Borrow)))
             return;
         throw std::runtime_error("Invalid account action");
     }

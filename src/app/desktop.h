@@ -7,7 +7,7 @@
 #include "debug/error_report.h"
 #include "game/game_session.h"
 #include "app/bank_account.h"
-#include "app/bank_transfer_page.h"
+#include "app/bank_payment.h"
 #include "app/voice_phone_page.h"
 #include "app/voice_analysis_page.h"
 #include "ui/button_flash.h"
@@ -533,7 +533,7 @@ private:
                      std::unique_ptr<LogScreenPage>, std::unique_ptr<ConsolePage>,
                      std::unique_ptr<PersonRecordPage>, std::unique_ptr<CriminalRecordPage>,
                      std::unique_ptr<StockMarketPage>,
-                     std::unique_ptr<BankTransferPage>,
+                     std::unique_ptr<DialogForm>,
                      std::unique_ptr<HighSecurityPage>, std::unique_ptr<PasswordScreenPage>,
                      std::unique_ptr<VoiceAnalysisPage>, std::unique_ptr<VoicePhonePage>,
                      std::unique_ptr<RemoteComputerPage>,

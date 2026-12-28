@@ -43,10 +43,10 @@ local function loans()
 end
 
 local function routing()
-  expect("transfer", "edit", "cancel", false, "", "", "menu")
+  expect("transfer", "edit", "cancel", false, "", "", "menu", "bank.customer-menu")
   expect("transfer", "edit", "return", true, "10", "3")
-  expect("transfer", "success", "return", true, "", "", "menu")
-  expect("transfer", "failure", "done", true, "", "", "menu")
+  expect("transfer", "success", "return", true, "", "", "menu", "bank.customer-menu")
+  expect("transfer", "failure", "done", true, "", "", "menu", "bank.customer-menu")
   expect("repayment", "success", "submit", true, "100", "")
   expect("borrowing", "edit", "focus", true, "", "", "focus", "amount")
   return nil

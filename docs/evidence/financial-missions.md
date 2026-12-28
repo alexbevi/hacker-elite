@@ -992,7 +992,7 @@ local macOS checks do not exercise the form, physical input or native execution.
 The [payment view](../../packs/hacker-elite/src/ui/screens/bank_transfer.lua)
 selects dialog 7's layout, field order, messages and result navigation.
 The [amount parser](../../packs/hacker-elite/src/ui/bank_amount.lua) handles the
-signed decimal prefix. [BankTransferPage](../../src/app/bank_transfer_page.cpp)
+signed decimal prefix. The [payment adapter](../../src/app/bank_payment.cpp)
 preserves raw lookup keys and preflights the selected result before committing
 the command. See the [form contract](../content/financial-world.md#customer-transfer-controls)
 for keyboard handling and the UTF-8 display adaptation.

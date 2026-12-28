@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "app/bank_transfer_page.h"
+#include "app/bank_payment.h"
 #include "desktop_input.h"
 #include "resources/detail.h"
 #include "financial_world_fixture.h"
@@ -72,14 +72,15 @@ struct Harness {
     Fixture &f;
     ButtonManager buttons;
     MessageBox messages;
-    std::unique_ptr<BankTransferPage> page;
+    std::unique_ptr<DialogForm> page;
     std::uint32_t now = 0;
     std::optional<std::string> error;
     Harness(SDL_Renderer &r, Fixture &fixture) : renderer(r), f(fixture),
         messages(f.shared->data, buttons, f.shared->assets->fonts, f.shared->content->catalogs(), "en", 640, 480) { reopen(); }
     void reopen(std::optional<LoanOperation> loan = {}) {
         page.reset();
-        page = std::make_unique<BankTransferPage>(renderer, *f.shared, buttons, messages, f.game, now, loan);
+        page = prepareBankPayment(renderer, *f.shared, buttons, messages, f.game, now, loan, nullptr,
+                                  loan ? bankLoanOperation(*loan) : bankPaymentOperation);
         page->start();
     }
     auto button(std::string_view id) { auto b = buttons.get(id); require(bool(b), "Missing transfer control"); return b; }
@@ -211,7 +212,7 @@ struct PaymentScenario {
             }},
             {"capture", {String}, Nil, [this](Args a) -> ScriptValue { ui.capture(leaf(text(a[0]))); return {}; }},
             {"failed", {}, Boolean, [this](Args) { return std::exchange(ui.error, {}).has_value(); }},
-            {"menu", {}, Boolean, [this](Args) { return ui.page->takeMenuRequest(); }},
+            {"menu", {}, Boolean, [this](Args) { return ui.page->takeReturn().has_value(); }},
             {"modal", {}, Boolean, [this](Args) { return ui.messages.visible(); }},
             {"message", {}, String, [this](Args) { return std::string(ui.messages.text()); }},
             {"dismiss", {}, Nil, [this](Args) -> ScriptValue { ui.messages.close(); return {}; }},

@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Bank transfer and loan dialogs onto shared forms.**
-Reuse editor, focus and replacement mechanics for transfers, borrowing and
-repayment. Give Lua the dialog routes and keep amount parsing and checked
-world transactions behind explicit commands. Check failed publication, F5
-with draft input and the return to the customer menu.
+**Move Bank statement return navigation into Lua.**
+Use the shared Logs presentation and let Lua select the return to the customer
+menu. Check F5, scrolling and return on the original Bank grant. Preserve the
+return path for ordinary computer logs.
 
 ## Desktop and core simulation priorities
 

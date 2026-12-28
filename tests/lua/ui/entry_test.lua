@@ -231,16 +231,17 @@ local function registration()
 end
 
 local function payment()
-    local route = "bank.payment"
-    assert(host.lookup(route) == "hacker-elite:bank-transfer")
-    assert(host.collection() == "" and host.snapshot() == "" and host.parent() == "")
-    for _, action in ipairs({"focus", "submit", "cancel", "done"}) do
-        assert(event(route, "action", action) == action)
+    for _, route in ipairs({"bank.payment", "bank.loan-borrowing", "bank.loan-repayment"}) do
+        assert(host.lookup(route) == "hacker-elite:bank-transfer")
+        assert(host.collection() == "" and host.snapshot() == "" and host.parent() == "")
+        for _, action in ipairs({"focus", "submit", "cancel", "done"}) do
+            assert(event(route, "action", action) == action)
+        end
+        assert(event(route, "key", "Return") == "return")
+        assert(event(route, "key", "Keypad Enter") == "return")
+        assert(event(route, "key", "Escape") == "escape")
+        assert(event(route, "key", "Space") == "" and host.observe(route, "form") == "other")
     end
-    assert(event(route, "key", "Return") == "return")
-    assert(event(route, "key", "Keypad Enter") == "return")
-    assert(event(route, "key", "Escape") == "escape")
-    assert(event(route, "key", "Space") == "" and host.observe(route, "form") == "other")
     return nil
 end
 

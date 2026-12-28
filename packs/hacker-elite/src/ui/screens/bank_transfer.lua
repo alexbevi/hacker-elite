@@ -79,9 +79,9 @@ local function handle(state, action, running, mode, phase, value, destination, p
   if mode ~= "transfer" and not running then return "" end
   if phase ~= "edit" then
     if action ~= "done" and action ~= "return" then return "" end
-    host.command("menu", "")
+    host.command("menu", "bank.customer-menu")
   elseif action == "cancel" then
-    host.command("menu", "")
+    host.command("menu", "bank.customer-menu")
   elseif action == "focus" then
     host.command("focus", "amount")
   elseif action == "submit" then

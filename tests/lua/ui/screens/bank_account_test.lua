@@ -27,8 +27,8 @@ local function navigation()
 end
 
 local function loans()
-  expect("borrow", "borrow", true, false, true)
-  expect("repay", "repay", true, true, false)
+  expect("borrow", "borrow", true, false, true, "bank.loan-borrowing")
+  expect("repay", "repay", true, true, false, "bank.loan-repayment")
   expect("borrow", nil, true, true, false)
   expect("repay", nil, true, false, true)
   expect("repay", nil, true, false, false)

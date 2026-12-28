@@ -1516,7 +1516,7 @@ Desktop::BankNavigation Desktop::bankMenuAction(const BankMenuAccess &access, co
         if (access.customer) {
             if (command.name == "statement" && access.readStatement && matches("bank.statement.read"))
                 return {Statement, command.argument};
-            if (command.name == "transfer" && matches(BankTransferPage::operation))
+            if (command.name == "transfer" && matches(bankPaymentOperation))
                 return {Transfer, command.argument};
             if (command.name == "done" && matches("bank.public-menu"))
                 return {Leave, command.argument};
@@ -1583,7 +1583,7 @@ void Desktop::installCustomerBank(std::uint32_t now, SessionAuthentication *auth
 bool Desktop::bankAvailable() const {
     const auto *logs = _remotePage.get<LogScreenPage>();
     const bool atBank = bankMenu() || bankAccount();
-    if (live() && _bankCustomer && (atBank || _remotePage.get<BankTransferPage>() || (logs && logs->isStatement())))
+    if (live() && _bankCustomer && (atBank || _remotePage.get<DialogForm>() || (logs && logs->isStatement())))
         return _bankCustomer->current(*_session);
     if (!live() || !_bankAccess || !matchesAccount(*_bankAccess) || !atBank)
         return false;
@@ -1611,15 +1611,16 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now, std::string_
     std::unique_ptr<HostedForm> menu;
     std::unique_ptr<SnapshotForm> account;
     std::unique_ptr<LogScreenPage> statement;
-    std::unique_ptr<BankTransferPage> transfer;
+    std::unique_ptr<DialogForm> transfer;
     const auto &shared = *_shared;
     if (action == BankAction::Transfer || action == BankAction::Repay || action == BankAction::Borrow) {
         if (!customer) throw std::logic_error("Transfers require a canonical customer login");
         std::optional<LoanOperation> loan;
         if (action != BankAction::Transfer)
             loan = action == BankAction::Borrow ? LoanOperation::Borrow : LoanOperation::Repay;
-        transfer = std::make_unique<BankTransferPage>(*_renderer, shared, _buttons, _messages, *_session, now, loan,
-                                                       selectedView(operation.empty() ? BankTransferPage::operation : operation));
+        const auto route = operation.empty() ? bankPaymentOperation : operation;
+        transfer = prepareBankPayment(*_renderer, shared, _buttons, _messages, *_session, now, loan,
+                                      selectedView(route), route);
     } else if (action == BankAction::Statement) {
         if (!customer) throw std::logic_error("Statements require a canonical customer login");
         statement = std::make_unique<LogScreenPage>(*_renderer, shared, _buttons, _messages, *_session, now,
@@ -1940,7 +1941,7 @@ std::string_view Desktop::ActiveRemotePage::kind() const {
         else if constexpr (std::is_same_v<Page, PersonRecordPage>) return "person-record";
         else if constexpr (std::is_same_v<Page, CriminalRecordPage>) return "criminal-record";
         else if constexpr (std::is_same_v<Page, StockMarketPage>) return "stock-market";
-        else if constexpr (std::is_same_v<Page, BankTransferPage>) return "bank-transfer";
+        else if constexpr (std::is_same_v<Page, DialogForm>) return "bank-transfer";
         else if constexpr (std::is_same_v<Page, HighSecurityPage>) return "challenges";
         else if constexpr (std::is_same_v<Page, PasswordScreenPage>) return "password";
         else if constexpr (std::is_same_v<Page, VoiceAnalysisPage>) return "voice-analysis";
@@ -2803,8 +2804,8 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             reload(*service, service->routeName());
         } else if (auto *account = bankAccount(); account && bankAvailable()) {
             reload(*account, bankOverviewOperation);
-        } else if (auto *form = _remotePage.get<BankTransferPage>(); form && bankAvailable()) {
-            reload(*form, BankTransferPage::operation);
+        } else if (auto *form = _remotePage.get<DialogForm>(); form && bankAvailable()) {
+            reload(*form, form->operation());
         } else if (auto *logs = _remotePage.get<LogScreenPage>()) {
             reload(*logs, logs->operation());
         } else if (auto *files = _remotePage.get<FileServerPage>()) {
@@ -3513,7 +3514,14 @@ void Desktop::prepareRemoteRequestOrder(const ContentSet &content) {
             if (auto event = registration->takeRequest()) d.request(*event, now);
         }},
         {"bank-transfer", [](Desktop &d, std::uint32_t now) {
-            d.consumeMenuRequest<BankTransferPage>(BankAction::ReturnToMenu, "desktop.bank-transfer", d._fileFailure, now);
+            if (auto *payment = d._remotePage.get<DialogForm>()) {
+                if (auto error = payment->takeError()) {
+                    d.record("desktop.bank-transfer", *error);
+                    d._fileFailure = true;
+                }
+                if (auto operation = payment->takeReturn())
+                    d.request(BankNavigation{BankAction::ReturnToMenu, std::move(*operation)}, now);
+            }
         }},
         {"console", [](Desktop &d, std::uint32_t now) {
             if (auto error = d._remotePage.take(&ConsolePage::takeError)) {
@@ -3667,8 +3675,8 @@ void Desktop::prepareRequestOrder(const ContentSet &content) {
                 if (auto command = account->takeRequest()) {
                     using enum BankAction;
                     if (command->name == "menu") d.request(ReturnToMenu, now);
-                    else if (command->name == "repay") d.request(Repay, now);
-                    else d.request(Borrow, now);
+                    else d.request(BankNavigation{command->name == "repay" ? Repay : Borrow,
+                                                  std::move(command->argument)}, now);
                 }
             }
         }},
@@ -5285,7 +5293,7 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = phone->tutorialObservation();
     } else if (const auto *account = bankAccount()) {
         page = account->observation();
-    } else if (const auto *payment = _remotePage.get<BankTransferPage>()) {
+    } else if (const auto *payment = _remotePage.get<DialogForm>()) {
         page = payment->observation();
     } else if (const auto *quotes = _remotePage.get<StockMarketPage>()) {
         page = quotes->observation();

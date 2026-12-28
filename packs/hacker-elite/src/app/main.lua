@@ -65,6 +65,8 @@ local logs = list("hacker-elite:remote-logs", nil, "other", escape_only)
 
 local links = form("hacker-elite:links", "none", "links")
 local ending = form("hacker-elite:ending", "none")
+local bank_payment = form("hacker-elite:bank-transfer", "other", nil, navigation)
+
 local routes = {
     ["login"] = form("hacker-elite:login", "none"),
     ["hud.header"] = form("hacker-elite:hud-header", "none"),
@@ -135,7 +137,9 @@ local routes = {
     ["stock-market.registration-confirmation"] = registration,
     ["stock-market.quotes"] = form("hacker-elite:stock-market", "other"),
     ["bank.customer-menu"] = form("hacker-elite:bank-menu", "other"),
-    ["bank.payment"] = form("hacker-elite:bank-transfer", "other", nil, navigation),
+    ["bank.payment"] = bank_payment,
+    ["bank.loan-borrowing"] = bank_payment,
+    ["bank.loan-repayment"] = bank_payment,
     ["bank.account-overview"] = form("hacker-elite:bank-account", "other", nil, escape_only),
     ["internic.public-admin"] = public_menu,
     ["bank.public-admin"] = public_menu,

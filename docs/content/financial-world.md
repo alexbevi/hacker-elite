@@ -1063,8 +1063,10 @@ unchanged during inspection.
 
 ### Customer transfer controls
 
-Transfers and [loan forms](banking.md#current-account-loan-repayment) request
-`bank.payment`. The [game entry](runtime.md#game-entry) selects the
+Transfers request `bank.payment`. The account overview requests
+`bank.loan-borrowing` or `bank.loan-repayment` for the corresponding
+[loan form](banking.md#current-account-loan-repayment). An empty destination in
+an older overview uses `bank.payment`. The [game entry](runtime.md#game-entry) selects the
 [payment view](../../packs/hacker-elite/src/ui/screens/bank_transfer.lua)
 (`hacker-elite:bank-transfer`) and reports `other` to the tutorial. The selected
 access, settlement and credit providers decide which requests succeed.
@@ -1090,15 +1092,18 @@ and `declined` feedback. Transfers use `invalid`, `access`, `proxy` and
 `handle(state, action, running, mode, phase, amount, destination, placeholder)`
 receives the amount text, destination account text and resolved placeholder
 when present. Request `focus` with a field role or `submit` with the parsed
-decimal amount. `invalid`, `placeholder` (transfer only) and `menu` take an
-empty argument. Cancel and result acknowledgment return to management on the
-same grant. The default transfer result reveals over 2000 UI milliseconds.
+decimal amount. `invalid` and `placeholder` (transfer only) take an empty
+argument. Cancel and result acknowledgment request `menu` with
+`bank.customer-menu` and return to management on the same grant. An empty
+menu destination remains supported. The default transfer result reveals over 2000 UI milliseconds.
 
 F5 resolves the operation again and retains the original quote, edits and
 focused field. A pending command prevents replacement. Results keep the
 original reveal deadline and never repeat settlement.
 
-The [adapter](../../src/app/bank_transfer_page.cpp) keeps exact protocol
+The [dialog host](../../src/app/dialog_form.cpp) handles focus, input and
+replacement. The [payment adapter](../../src/app/bank_payment.cpp) publishes
+the prepared transaction after the result form is ready. It keeps exact protocol
 prefixes of 23 bytes for destination bank and 15 for account keys. The
 [amount parser](../../packs/hacker-elite/src/ui/bank_amount.lua) reads the
 first 15 bytes of a transfer amount. A signed decimal prefix permits ASCII

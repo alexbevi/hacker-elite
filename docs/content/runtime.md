@@ -343,7 +343,7 @@ one data source for the authorized operation.
 | `console.open` | [Console](security.md#console-view) | None |
 | `files.list` | [File Server](security.md#authorized-remote-file-server) | None |
 | `logs.read`, `bank.statement.read` | [Computer logs and statements](logs.md#remote-computer-logs) | None |
-| `bank.payment` | [Transfers, repayments and borrowing](financial-world.md#customer-transfer-controls) | None |
+| `bank.payment`, `bank.loan-borrowing`, `bank.loan-repayment` | [Transfers, repayments and borrowing](financial-world.md#customer-transfer-controls) | None |
 | `company.contacts`, `bank.contacts` | [Company contacts](authentication.md#company-contact-discovery) | None |
 | `phone.call` | [Phone call](authentication.md#voice-phone-calls) | None |
 | `bank.voice`, `mainframe.voice`, `lan-main-server.voice`, `computer.voice` | [Voice challenge](authentication.md#voice-child-and-playback-publication) | None |
