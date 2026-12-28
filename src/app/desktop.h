@@ -239,7 +239,7 @@ private:
     void requireRemoteComputer(FailureRoute &failure);
     void stageAuthenticationCue(std::string_view method, std::string_view site);
     void prepareRemoteLogin(const AgentRegistration &credentials);
-    void prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu, const RetainedLanMenuChoice *choice);
+    void prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu, const RemoteView &view);
     void preparePasswordSubmission(std::string_view attempt);
     void prepareVoiceAccess();
     void publishAuthenticationReturn(std::shared_ptr<HighSecurityPresentation> source,

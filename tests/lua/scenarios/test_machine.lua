@@ -44,6 +44,8 @@ local function cases(synthetic)
     host.scenario("authentication-cue-view-failure", "en", "authentication-cue", "menu-failure", "", 12345, false)
     add("userid-files", "userid-files")
     add("userid-incompatible", "userid-incompatible")
+    add("menu-child-files", "menu-child-files")
+    add("menu-child-rejected", "menu-child-rejected")
     add("menu-route-mismatch", "menu-route-mismatch")
     host.scenario("menu-route-choice", "en", "menu-route-choice", "menu-route-entry", "", 12345, false)
     host.scenario("userid-files-denied", "en", "userid-files", "userid-files-denied", "", 12345, false)
@@ -424,6 +426,22 @@ local function run(name)
         assert(not host.permitted("logs.read") and host.permitted("console.open"))
         click(logs)
         assert(host.control(files) == row and not host.modal())
+    end
+    if name == "menu-child-files" then
+        click("menuscreentext 2 5 " .. address)
+        assert(host.exists(close) and not host.exists(files) and not host.exists("console_typehere"), host.diagnostic())
+        click(close)
+        assert(host.exists(files) and not host.exists(close))
+        assert(host.fact("access") == epoch and not host.modal() and host.record() == world and host.disk() == disk)
+        return nil
+    end
+    if name == "menu-child-rejected" then
+        local before = host.record()
+        click(files)
+        reject("Unsupported remote menu child", files, row)
+        assert(not host.exists(close) and not host.exists("console_typehere"))
+        assert(host.fact("access") == epoch and host.record() == before and host.disk() == disk)
+        return nil
     end
     if name == "menu-route-choice" then key("Space") else click(files) end
     assert(not host.modal() and host.exists("fileserverscreen_file 0") and not host.exists(files))

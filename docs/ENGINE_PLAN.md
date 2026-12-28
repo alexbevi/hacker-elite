@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move authenticated menu child selection into Lua.**
-Start with File Server and Console. Give the pack a choice of checked
-destinations for the selected action. Retain access checks and atomic page
-publication in the host. Verify the bundled routes and an incompatible
-replacement in the Lua menu scenarios.
+**Move the remaining authenticated menu dispatch into Lua.**
+Route registered menu children through the same pack decision as File Server
+and Console. Start with Logs and Records. Share the checked opening paths
+with direct game-entry routes and keep retained LAN ownership in the host.
+Exercise a changed route and a rejected choice from a current menu.
 
 ## Desktop and core simulation priorities
 

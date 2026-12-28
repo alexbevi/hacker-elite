@@ -215,6 +215,21 @@ local function handle(site, admin)
 end
 return {{handle = handle}}
 """, encoding="utf-8")
+        for name, operation, target in (
+            ("menu-child-files", "console.open", "files.list"),
+            ("menu-child-rejected", "files.list", "stocks.browse"),
+        ):
+            child = view_pack(root, model["version"], name, "remote-menu-child")
+            (child / "layout.lua").write_text(f"""
+local function handle(site, admin, operation, ...)
+    local allowed = {{}}
+    for _, choice in ipairs({{...}}) do allowed[choice] = true end
+    assert(site == "test" and not admin and operation == "{operation}")
+    assert(allowed["files.list"] and allowed["console.open"] and not allowed["stocks.browse"])
+    return "{target}"
+end
+return {{handle = handle}}
+""", encoding="utf-8")
         entry = model["entry"]
         modules = {name: base / model["view_modules"][name]["script"] for name in entry["imports"]}
         shortcuts = view_pack(root, model["version"], "menu-route-entry", "entry", modules=modules)

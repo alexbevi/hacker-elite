@@ -728,9 +728,12 @@ std::optional<RemoteOperation> RemoteView::takeSelection() {
     auto selection = std::exchange(_state->selection, {});
     return selection && _state->interactive() ? selection : std::nullopt;
 }
+bool RemoteView::allowsSelection(RemoteOperation operation) const {
+    return _state->interactive() && _state->enabled(operation);
+}
 std::optional<RetainedLanMenuChoice> RemoteView::retainedChoice(RemoteOperation operation) const {
     const auto &s = *_state;
-    if (!s.retained() || !s.interactive() || !s.enabled(operation)) return {};
+    if (!s.retained() || !allowsSelection(operation)) return {};
     return RetainedLanMenuChoice(*s.session, operation, s.lan->owner, s.lan->connection);
 }
 TutorialRemotePage RemoteView::observation() const { return _state->observation; }

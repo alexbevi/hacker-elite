@@ -1098,8 +1098,7 @@ void Desktop::handleAction(RemoteOperation operation, FailureRoute &failure) {
     const auto *view = _remotePage.get<RemoteView>();
     const auto *menu = view ? std::get_if<RemoteMenu>(&view->destination()) : nullptr;
     if (!menu) throw std::runtime_error("Invalid remote page request");
-    const auto choice = view->retainedChoice(operation);
-    prepareRemoteOperation(operation, *menu, choice ? &*choice : nullptr);
+    prepareRemoteOperation(operation, *menu, *view);
 }
 void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
     auto *menu = computer();
@@ -1142,7 +1141,8 @@ void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
         installComputerMenu(RemoteMenu::Main, {&*authentication});
     }
 }
-void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu, const RetainedLanMenuChoice *choice) {
+void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu, const RemoteView &view) {
+    const auto choice = view.retainedChoice(operation);
     const bool admin = menu == RemoteMenu::Administration;
     const auto prefix = (destination() == Destination::Mainframe || _session->lanMainServerPage()) ? "remote.mainframe." :
                         destination() == Destination::Criminal ? "remote.criminal." :
@@ -1166,12 +1166,41 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
             showNavigationMessage("remote.internal.unavailable");
         return;
     }
+    if (operation == RemoteOperation::ListFiles || operation == RemoteOperation::OpenConsole) {
+        const auto site = destination();
+        const bool server = site == Destination::TestMachine || site == Destination::CompanyInternal ||
+                            site == Destination::Mainframe || site == Destination::LanMainServer;
+        const bool files = view.allowsSelection(RemoteOperation::ListFiles) &&
+                           (server || site == Destination::InternalServices);
+        const bool console = view.allowsSelection(RemoteOperation::OpenConsole) && server;
+        if (!(operation == RemoteOperation::ListFiles ? files : console)) {
+            showNavigationMessage(std::string(prefix) + "unavailable");
+            return;
+        }
+
+        const auto kind = connectedRemoteComputerKind(*_session, *_session->state());
+        if (!kind) throw std::logic_error("Missing remote computer");
+        std::vector<ScriptValue> args{remoteSiteName(*kind), admin, std::string(remoteOperationName(operation))};
+        if (files) args.emplace_back(std::string(remoteOperationName(RemoteOperation::ListFiles)));
+        if (console) args.emplace_back(std::string(remoteOperationName(RemoteOperation::OpenConsole)));
+        auto policy = _shared->content->activateView("hacker-elite:remote-menu-child");
+        const auto selected = std::get<std::string>(policy->invoke("handle", args));
+        const auto offered = std::span(args).subspan(3);
+        if (std::ranges::find(offered, ScriptValue{selected}) == offered.end())
+            throw std::runtime_error("Unsupported remote menu child");
+
+        const auto target = remoteOperation(selected).value();
+        const auto retained = target == operation ? choice : view.retainedChoice(target);
+        if (target != operation && !retained && !_session->permitsRemote(target))
+            throw std::logic_error("Remote menu child requires current access");
+        if (target == RemoteOperation::ListFiles)
+            installFiles({}, retained ? &*retained : nullptr);
+        else
+            installConsole(_now, retained ? &*retained : nullptr);
+        return;
+    }
     if (operation == RemoteOperation::BrowseStocks && destination() == Destination::StockMarket)
         installStockQuotes();
-    else if (operation == RemoteOperation::ListFiles &&
-             (destination() == Destination::TestMachine || destination() == Destination::CompanyInternal || destination() == Destination::Mainframe ||
-              _session->lanMainServerPage() || destination() == Destination::InternalServices))
-        installFiles({}, choice);
     else if (operation == RemoteOperation::AdministerHost &&
              (destination() == Destination::CompanyInternal || destination() == Destination::StockMarket) && !admin) {
         installComputerMenu(RemoteMenu::Administration);
@@ -1180,11 +1209,8 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
                 ((destination() == Destination::CompanyInternal || destination() == Destination::InternalServices) && admin))) {
         installRemoteView({.destination = operation, .branch = RemoteBranch::devices(*_session)});
     } else if (operation == RemoteOperation::ReadLogs &&
-             _session->remoteComputerLogs(nullptr, choice))
-        installLogs(nullptr, choice);
-    else if (operation == RemoteOperation::OpenConsole &&
-             (destination() == Destination::TestMachine || destination() == Destination::CompanyInternal || destination() == Destination::Mainframe || _session->lanMainServerPage()))
-        installConsole(_now, choice);
+             _session->remoteComputerLogs(nullptr, choice ? &*choice : nullptr))
+        installLogs(nullptr, choice ? &*choice : nullptr);
     else if (operation == RemoteOperation::ListLinks && destination() == Destination::CompanyInternal)
         installRemoteLinks();
     else if (operation == RemoteOperation::ReadRecords &&
