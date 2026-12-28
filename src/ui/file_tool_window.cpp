@@ -140,6 +140,29 @@ struct FileToolPalette {
     }
 };
 
+struct TooltipRecipe {
+    std::string key;
+    bool versioned = false;
+};
+using FileToolTooltips = std::array<TooltipRecipe, controlRoles.size()>;
+constexpr std::string_view tooltipTarget = "hacker-elite:file-tool-tooltips";
+
+std::vector<ScriptHostFunction> tooltipBindings(FileToolTooltips &tooltips) {
+    using enum ScriptKind;
+    using ViewArguments::string;
+    const auto declare = [&tooltips](auto args, bool versioned) -> ScriptValue {
+        auto &recipe = tooltips[roleIndex(controlRoles, string(args[0]))];
+        if (!recipe.key.empty() || string(args[1]).empty())
+            throw std::runtime_error("Invalid file window tooltip");
+        recipe = {string(args[1]), versioned};
+        return {};
+    };
+    return {
+        {"tooltip", {String, String}, Nil, [declare](auto args) { return declare(args, false); }},
+        {"version_tooltip", {String, String}, Nil, [declare](auto args) { return declare(args, true); }},
+    };
+}
+
 struct PhaseCaption {
     std::string key;
     int millisPerGrapheme;
@@ -172,11 +195,11 @@ struct FileToolLayout {
         SDL_Rect bounds{};
         std::optional<FileToolAction> action;
         std::optional<SDL_Point> movementOffset;
-        std::string label, tooltip;
-        bool tooltipUsesVersion = false;
+        std::string label;
     };
     std::array<Control, 4> controls{};
     std::array<Sprite, 4> sprites;
+    FileToolTooltips tooltips;
     PhaseCaptions captions;
     bool workCaptions = false, workProgressPolicy = false;
     ModifierCaptions modifierCaptions;
@@ -194,13 +217,6 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
     using namespace ViewArguments;
     FileToolLayout layout;
     std::vector<int> typeOrder;
-    const auto tooltip = [&](auto values, bool versioned) -> ScriptValue {
-        auto &control = layout.controls[roleIndex(controlRoles, string(values[0]))];
-        if (!control.tooltip.empty() || string(values[1]).empty()) throw std::runtime_error("Invalid file window tooltip");
-        control.tooltip = string(values[1]);
-        control.tooltipUsesVersion = versioned;
-        return {};
-    };
     const std::array<ScriptValue, 1> args{content.invokeView(target, "open", {}, {})};
     std::vector<ScriptHostFunction> bindings{
         {"control", {String, Integer, Integer, Integer, Integer, String}, Nil, [&](auto values) -> ScriptValue {
@@ -249,12 +265,6 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
             sprite.opacity = number(values[1], -1, 100);
             sprite.fit = std::get<bool>(values[2]);
             return {};
-        }},
-        {"tooltip", {String, String}, Nil, [&](auto values) -> ScriptValue {
-            return tooltip(values, false);
-        }},
-        {"version_tooltip", {String, String}, Nil, [&](auto values) -> ScriptValue {
-            return tooltip(values, true);
         }},
         {"caption", {String, String, Integer}, Nil, [&](auto values) -> ScriptValue {
             const auto &phase = string(values[0]);
@@ -329,6 +339,7 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
         }},
     };
     std::ranges::move(layout.palette.bindings(), std::back_inserter(bindings));
+    std::ranges::move(tooltipBindings(layout.tooltips), std::back_inserter(bindings));
     const auto result = content.invokeView(target, "compose", args, std::move(bindings));
     const auto usableLabel = [&](std::size_t role) {
         const auto &control = layout.controls[role];
@@ -1081,17 +1092,21 @@ struct FileToolWindow::State final : FileToolPresentation,
                 renderer, makeButtonBackground(border.w, border.h, colors.high, colors.low));
         }
         next.borderOutline = layout.palette.borderOutline.value();
-        constexpr std::array<std::string_view, 4> tooltipKeys{"title", "", "progress.tooltip", "close.tooltip"};
-        for (std::size_t i = 0; i < tooltipKeys.size(); ++i) {
-            const auto &control = layout.controls[i];
-            const auto key = tooltipKeys[i];
-            if (!control.tooltip.empty()) {
-                MessageArguments arguments;
-                if (control.tooltipUsesVersion) arguments.emplace("version", double(values.version));
-                next.controls[i]->tooltip = views.viewText(layoutTarget, locale, control.tooltip, arguments).message.text;
-            } else if (!key.empty()) {
-                next.controls[i]->tooltip = selected(key).message.text;
-            }
+        FileToolTooltips defaults;
+        if (std::ranges::any_of(layout.tooltips, [](const auto &recipe) { return recipe.key.empty(); })) {
+            const std::array<ScriptValue, 1> args{std::string(profile(values.kind).catalogs)};
+            if (views.invokeView(tooltipTarget, "compose", args, tooltipBindings(defaults)) != "tooltips")
+                throw std::runtime_error("Invalid file tool tooltip composition");
+        }
+        for (std::size_t i = 0; i < layout.tooltips.size(); ++i) {
+            const auto &authored = layout.tooltips[i];
+            const bool useDefault = authored.key.empty();
+            const auto &recipe = useDefault ? defaults[i] : authored;
+            if (recipe.key.empty()) continue;
+            MessageArguments arguments;
+            if (recipe.versioned) arguments.emplace("version", double(values.version));
+            const auto owner = useDefault ? tooltipTarget : std::string_view(layoutTarget);
+            next.controls[i]->tooltip = views.viewText(owner, locale, recipe.key, arguments).message.text;
             TextBuffer validated(data, next.controls[i]->tooltip);
         }
         return next;

@@ -116,7 +116,8 @@ def variants(root, base, test_machine=False):
         host.border("pressed", 0.1, 0.1, 0.45, 0.1, 0.1, 0.95)
         host.border_outline(1.0, 0.0, 1.0)
         host.progress_fill(0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0)''')
-            .replace('ui .. "title"', '"' + tool + '-layout:title"')
+            .replace("        targetControls()",
+                     '        targetControls()\n        host.version_tooltip("title", "' + tool + '-layout:title")')
             .replace('host.caption(key, ui .. key, phase[2])',
                      'host.caption(key, key == "status.ready" and "' + tool + '-layout:finished" or ui .. key, phase[2])')
             .replace('120, 15, "select"', '150, 15, "select"')

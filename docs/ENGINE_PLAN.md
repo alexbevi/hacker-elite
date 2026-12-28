@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move file-tool fallback tooltip selection into Lua.**
-Let the pack choose catalog keys for layouts that omit tooltips. Preserve
-explicit layout declarations, version formatting, and failed reload rollback.
+**Move file-tool travel defaults into Lua.**
+Let the pack supply travel duration and control offsets when a layout omits
+them. Keep interpolation and control publication in C++. Preserve active
+movement across reload and use the accepted defaults on the next target.
 
 ## Desktop and core simulation priorities
 

@@ -132,6 +132,7 @@ return {handle = handle}
     live.mkdir()
     manifest = json.loads((root / "copier-layout/manifest.json").read_text())
     manifest["id"] = "copier-live-layout"
+    manifest["requires"].append("messageformat-v1")
     view = manifest["views"]["copier"]
     source = source.replace("275, 422, 90, 14", "295, 422, 90, 14")
     source = source.replace("380, 421, 13, 13", "265, 421, 16, 13")
@@ -140,7 +141,16 @@ return {handle = handle}
     write_json(live / "en.json", {
         "format_version": 1,
         "locale": "en",
-        "messages": {"ready": message("Copy ready"), "initial": message("Choose a source")},
+        "messages": {
+            "ready": message("Copy ready"),
+            "initial": message("Choose a source"),
+            "title-tip": message("Copy panel"),
+            "progress-tip": {
+                "format": "icu-mf1",
+                "text": "Transfer progress v{version,number,::.0 rounding-mode-half-even group-off}",
+                "arguments": {"version": "number"},
+            },
+        },
     })
     source = source.replace('    return "window"', """
     host.work_captions()
@@ -149,6 +159,7 @@ return {handle = handle}
     host.caption("status.ready", "copier-live-layout:ready", 0)
     host.caption("status.initial", "copier-live-layout:initial", 0)
     host.border("normal", 1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+    host.tooltip("title", "copier-live-layout:title-tip")
     return "window"
 """.rstrip())
     source = source.replace("handle = empty", "handle = handle")
@@ -200,8 +211,31 @@ return {open = empty, handle = empty, compose = compose}
     (live / "bad-palette.lua").write_text(
         palette.replace("    host.border_outline(1.0, 0.0, 1.0)\n", ""), encoding="utf-8"
     )
+    manifest["views"]["tooltips"] = {
+        "script": "tooltips.lua", "replaces": "hacker-elite:file-tool-tooltips",
+    }
+    tooltips = '''local function compose(capability)
+    assert(capability == "file-copier")
+    host.tooltip("title", "hacker-elite:file-copier.ui.title")
+    host.version_tooltip("progress", "copier-live-layout:progress-tip")
+    return "tooltips"
+end
+
+local function empty()
+    return ""
+end
+
+return {open = empty, handle = empty, compose = compose}
+'''
+    (live / "tooltips.lua").write_text(tooltips, encoding="utf-8")
+    (live / "bad-tooltips.lua").write_text(
+        tooltips.replace("copier-live-layout:progress-tip", "copier-live-layout:missing-tip"), encoding="utf-8"
+    )
     view["script"] = "replacement.lua"
     write_json(live / "replacement.json", manifest)
+    manifest["views"]["tooltips"]["script"] = "bad-tooltips.lua"
+    write_json(live / "bad-tooltips.json", manifest)
+    del manifest["views"]["tooltips"]
     manifest["views"]["palette"]["script"] = "bad-palette.lua"
     write_json(live / "bad-palette.json", manifest)
     del manifest["views"]["palette"]

@@ -59,7 +59,8 @@ if __name__ == '__main__':
         source = (base / model["views"][target]["script"]).read_text()
         (view / "layout.lua").write_text(
             source.replace('"software/dec.tif"', '"software/dec-alternate.tif"')
-            .replace('ui .. "progress.tooltip"', '"decrypter-view:progress"')
+            .replace('    window.targetControls()',
+                     '    window.targetControls()\n    host.tooltip("progress", "decrypter-view:progress")')
             .replace('host.caption("status.finished", ui .. "status.finished", 50)',
                      'host.caption("status.ready", "decrypter-view:finished", 20)')
             .replace('return captions.decrypt(version, previous, phase, outcome)',

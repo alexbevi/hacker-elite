@@ -26,9 +26,6 @@ end
 
 return window.create("software/log.tif", function()
     window.targetControls()
-    host.tooltip("title", ui .. "title")
-    host.tooltip("progress", ui .. "progress.tooltip")
-    host.tooltip("close", ui .. "close.tooltip")
     local captions = {
         {"target", "status.target"}, {"editing", "status.edit"},
         {"working", "status.working"}, {"finished", "status.finished"},

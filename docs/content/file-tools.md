@@ -70,8 +70,8 @@ metadata persists under save body 14.
 
 The [selected Decrypter panel](../../packs/hacker-elite/src/ui/tasks/decrypter.lua)
 uses the [shared file-tool bindings](#file-tool-window-bindings). It declares
-artwork, tooltips and captions, and selects captions and progress actions through
-the [work presentation handler](#file-tool-work-presentation). It shows Decrypting
+artwork and captions, and selects captions and progress actions through the
+[work presentation handler](#file-tool-work-presentation). It shows Decrypting
 immediately, updates width on work, and reveals Finished at 50 milliseconds per
 grapheme. A missing source restores the full bar and reveals Failed at the same
 rate. Terminal reset retains the last width and caption. Reselection requires the
@@ -836,6 +836,15 @@ returns `"window"` and declares each control role once.
 | `label(role, key)` | Defrag declares authorized catalog keys for `title` and `close`. Both text controls are at least six pixels wide. |
 | `move_duration(milliseconds)` | Optionally declare travel time once for a targetable panel. Use a positive signed 32-bit value. Existing views that omit it use 1,000 ms. |
 | `move_offset(role, x, y)` | Optionally replace a non-title control's offset from the title once. Signed offsets in −1023…1023 horizontally and −767…767 vertically apply after movement begins. Omitted offsets come from the initial rectangles. |
+
+When a layout omits a tooltip, the
+[tooltip view](../../packs/hacker-elite/src/ui/tasks/file_tool_tooltips.lua)
+can supply one through `tooltip` or `version_tooltip`. It exports `open`, `handle`
+and `compose`. The adapter calls only `compose(capability)`, which returns
+`"tooltips"`. Explicit layout declarations take precedence. Roles omitted by
+both views have no tooltip. Catalog lookup uses the declaring view's namespace
+permissions and the accepted locale. An invalid tooltip rejects opening or
+reload before publishing controls.
 
 Bundled and custom layouts can omit border states, the outline, or the
 progress fill table. The

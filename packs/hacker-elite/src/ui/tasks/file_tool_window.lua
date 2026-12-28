@@ -40,9 +40,6 @@ local function logTool(ui, phases, workCaption, updateProgress)
             host.work_progress_policy()
         end
         targetControls()
-        host.version_tooltip("title", ui .. "title")
-        host.tooltip("progress", ui .. "progress.tooltip")
-        host.tooltip("close", ui .. "close.tooltip")
         for _, phase in ipairs(phases) do
             local key = "status." .. phase[1]
             host.caption(key, ui .. key, phase[2])

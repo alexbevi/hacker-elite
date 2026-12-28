@@ -30,6 +30,7 @@ local function reload()
   local target_x, target_y = host.bounds(target, "x"), host.bounds(target, "y")
   local previous, work, caption = host.control(progress), host.completed(), host.caption(progress)
   assert(caption ~= "Select target log")
+  assert(host.tooltip(title) == "Log Deleter v1.0", "Default title did not format the installed version")
 
   host.key("F5", false)
   assert(host.diagnostic() == "" and host.control(progress) ~= previous)

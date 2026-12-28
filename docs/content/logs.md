@@ -549,10 +549,10 @@ captured-source and complete-world guards.
 The selected [Log Deleter](../../packs/hacker-elite/src/ui/tasks/log_deleter.lua)
 and [Log Undeleter](../../packs/hacker-elite/src/ui/tasks/log_undeleter.lua) views
 use the [shared file-tool bindings](file-tools.md#file-tool-window-bindings).
-They select controls, artwork, versioned tooltips, and phase captions. Both start
-at y=450 by default. The bundled Undeleter preserves the native Log Deleter title
-tooltip. Targeting moves the panel to the clicked row over 1000 ms while work
-advances.
+They select controls, artwork and phase captions. Both start at y=450 by
+default. The shared tooltip view formats the installed version. The bundled
+Undeleter preserves the native Log Deleter title tooltip. Targeting moves
+the panel to the clicked row over 1000 ms while work advances.
 
 The [file-tool work presentation](file-tools.md#file-tool-work-presentation)
 supplies the outcome name and physical slot for both log tools. Deletion also
