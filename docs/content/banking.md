@@ -236,23 +236,23 @@ The [form](runtime.md#sheets-and-forms) receives eight extra arguments in order.
 `number`, `balance`, `loan` and `rate` are integers. `repay` and `borrow` say
 which loan forms the customer can open. The view chooses layout, catalog
 patterns, tooltips and controls. `handle(state, action, running, repay, borrow)`
-can request `menu` or an offered `repay` or `borrow` with an empty argument.
-The default Close returns to management. Escape does so while running.
+requests `menu` with `bank.customer-menu` or an offered `repay` or `borrow`
+with an empty argument. Older views can still use an empty `menu` argument.
+Close returns to management. Escape does so while running.
 
-Call `host.refresh_after(seconds)` once per composition with an integer from
-1 through 86400. The [adapter](../../src/app/bank_account.cpp) reads immediately
-on entry. The default requests six whole UI seconds, preserving the native
+The [account source](../../src/app/bank_account.cpp) reads immediately on
+entry and supplies the checked values to the
+[shared form scheduler](runtime.md#sheets-and-forms). The view requests six
+whole UI seconds with `host.refresh_after`, preserving the native
 strictly-greater-than-five check. While running, the first due update takes
 one fresh balance and loan snapshot, evaluates the selected APR and starts
 the next interval from that poll. The account identity stays fixed.
 
-F5 resolves the entry and recomposes the accepted snapshot. New shortcuts
-can request only the loan actions offered on entry. Reload preserves the
-account and pending deadline without querying terms. The next successful poll
-adopts the new interval. A failed reload leaves the old view active. Failed
-entry publishes no controls. A failed poll retains the displayed values and
-stops updates and actions.
-A view failure leaves the session's loan rule alone.
+F5 resolves the entry again and preserves the account, the offered loan
+actions and the last accepted amounts without querying terms. A failed
+reload leaves the old view active. Failed entry publishes no controls.
+A failed poll retains the displayed values and stops updates and actions.
+The form cannot replace the session's loan rule.
 
 ## Current-account loan repayment
 

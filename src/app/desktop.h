@@ -529,7 +529,7 @@ private:
                      std::unique_ptr<VoiceAnalysisPage>, std::unique_ptr<VoicePhonePage>,
                      std::unique_ptr<RemoteComputerPage>,
                      std::unique_ptr<PublicServicePage>, std::unique_ptr<FilteredList>, std::unique_ptr<BankMenu>,
-                     std::unique_ptr<BankAccountPage>,
+                     std::unique_ptr<SnapshotForm>,
                      std::unique_ptr<HostedForm>, std::unique_ptr<PublicServerForm>> _page;
     };
     std::map<std::string, std::shared_ptr<const ContentSet>, std::less<>> _viewSources;
@@ -541,7 +541,7 @@ private:
     PublicServicePage *publicService() const { return _remotePage.get<PublicServicePage>(); }
     FilteredList *linksPage() const { return _remotePage.get<FilteredList>(); }
     BankMenu *bankMenu() const { return _remotePage.get<BankMenu>(); }
-    BankAccountPage *bankAccount() const { return _remotePage.get<BankAccountPage>(); }
+    SnapshotForm *bankAccount() const { return _remotePage.get<SnapshotForm>(); }
     std::uint32_t _academicScanTick = 0, _socialScanTick = 0;
     std::optional<AccountIdentity> _dialAccount, _bankAccess;
     std::shared_ptr<BankCustomerAccess> _bankCustomer;

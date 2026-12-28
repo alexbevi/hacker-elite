@@ -35,7 +35,13 @@ ViewForm::ViewForm(SDL_Renderer &renderer, const CatalogLoginData &shared, const
                    ButtonManager &buttons, MessageBox &messages, Model model, Dispatch dispatch,
                    std::vector<ScriptHostFunction> bindings, std::optional<ViewList::Model> initial,
                    std::vector<ScriptHostFunction> open)
-    : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages),
+    : ViewForm(renderer, ViewSource(shared, content), content, buttons, messages, std::move(model), std::move(dispatch),
+               std::move(bindings), std::move(initial), std::move(open)) {}
+
+ViewForm::ViewForm(SDL_Renderer &renderer, ViewSource source, const ContentSet &content, ButtonManager &buttons, MessageBox &messages,
+                   Model model, Dispatch dispatch, std::vector<ScriptHostFunction> bindings,
+                   std::optional<ViewList::Model> initial, std::vector<ScriptHostFunction> open)
+    : _renderer(renderer), _source(std::move(source)), _buttons(buttons), _messages(messages),
       _model(std::move(model)), _dispatch(std::move(dispatch)) {
     _display = prepare(content, _model.start, std::move(bindings), {}, std::move(initial), std::move(open));
 }
@@ -66,7 +72,7 @@ std::vector<ScriptHostFunction> ViewForm::bindings(Display &display, InputConfig
             if (configured) throw std::runtime_error("Duplicate input configuration");
             configured = true;
             if (!string(args[0]).empty())
-                display.placeholder = display.form.content.viewText(display.form.target, _shared.locale, string(args[0])).message.text;
+                display.placeholder = display.form.content.viewText(display.form.target, _source.locale, string(args[0])).message.text;
             config.submit = string(args[1]);
             if (config.submit.empty()) config.returnAction = InputReturnAction::Newline;
             return {};
@@ -79,11 +85,12 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
                                                      std::vector<ScriptHostFunction> extra, std::string page,
                                                      std::optional<ViewList::Model> initial,
                                                      std::vector<ScriptHostFunction> open) {
-    const auto start = _model.localNavigation ? now : _model.start;
+    const auto start = _model.localNavigation || initial ? now : _model.start;
     auto next = page.empty() ? std::make_shared<Display>(content, _model, std::move(open))
                              : std::make_shared<Display>(_display->form, std::move(page));
+    const ViewSource source(_source.data, content, _source.assets, _source.resources, _source.locale, _source.localized);
     if (_model.surface == Surface::Canvas || _model.surface == Surface::Diagram) {
-        next->canvas = std::make_unique<ViewCanvas>(_renderer, ViewSource(_shared, content), _buttons, _messages,
+        next->canvas = std::make_unique<ViewCanvas>(_renderer, source, _buttons, _messages,
             next->form.target, start, [this, owner = std::weak_ptr(next)](const auto &button, std::string action) {
                 button->on(PointerAction::Up, [this, owner, action = std::move(action)](Button &control) {
                     if (auto display = owner.lock(); display && _buttons.get(control.id()).get() == &control) {
@@ -96,7 +103,7 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
             next->diagram = std::make_unique<ViewDiagram>(*next->canvas);
         return next;
     }
-    next->view = std::make_unique<ViewList>(_renderer, ViewSource(_shared, content), _buttons, _messages,
+    next->view = std::make_unique<ViewList>(_renderer, source, _buttons, _messages,
         next->form.target, [this, weak = std::weak_ptr(next)](const std::string &action, int row) {
             if (weak.lock()) _dispatch({{"action", action}, false, {}, row});
         });
@@ -180,9 +187,9 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
             else if (!editor.password) field->caption = editor.initial.value_or(next->placeholder);
         }
         for (const auto &binding : config.fields) _buttons.makeEditable(binding.id);
-        next->input = std::make_unique<LoginInput>(*SDL_GetRenderWindow(&_renderer), _renderer, _shared.data,
-            _shared.assets->fonts, _buttons, _messages, content.catalogs(), _shared.assets->theme,
-            _shared.locale, !next->view->localized(), std::move(config));
+        next->input = std::make_unique<LoginInput>(*SDL_GetRenderWindow(&_renderer), _renderer, _source.data,
+            _source.assets.fonts, _buttons, _messages, content.catalogs(), _source.assets.theme,
+            _source.locale, !next->view->localized(), std::move(config));
     }
     if (_model.localNavigation && !_model.desktopForm && _display) next->view->behindOverlays();
     next->view->update(now, _animateButtons);
@@ -194,10 +201,10 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
     return next;
 }
 
-void ViewForm::reload(const ContentSet &content, std::uint32_t now) {
+void ViewForm::reload(const ContentSet &content, std::uint32_t now, std::optional<ViewList::Model> initial) {
     const auto focus = _buttons.highlighted();
     ButtonManager::Replacement replacement(_buttons, registrations());
-    auto next = prepare(content, now);
+    auto next = prepare(content, now, {}, {}, std::move(initial));
     std::shared_ptr<Button> restore;
     for (const auto &[role, field] : _display->fields)
         if (field == focus) restore = next->fields.at(role);
@@ -240,7 +247,8 @@ ViewForm::Result ViewForm::handle(const Event &event, std::vector<ScriptValue> e
     const auto action = resolve(event);
     if (action.empty()) return {};
     extra.insert(extra.begin(), {form.page, action});
-    return {true, form.submit(extra).command};
+    auto result = form.submit(extra);
+    return {!result.state.empty(), std::move(result.command)};
 }
 
 std::optional<ViewCommand> ViewForm::navigate(const Event &event, std::uint32_t now) {
@@ -279,6 +287,10 @@ void ViewForm::showError(const std::string &title, const std::string &body, std:
     _display->view->showError(title, body, now);
 }
 
+void ViewForm::showError(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now) {
+    _display->view->showError(title, body, now);
+}
+
 ViewCanvas::Caption ViewForm::alternateCaption(const std::string &key) const {
     return _display->view->alternateCaption(key);
 }
@@ -288,7 +300,7 @@ void ViewForm::publishCaption(ViewCanvas::Caption caption) {
 }
 
 std::string ViewForm::composeText(std::span<const ScriptValue> args, std::vector<ScriptHostFunction> bindings) const {
-    return composeViewText(_display->form, _shared.locale, args, std::move(bindings));
+    return composeViewText(_display->form, _source.locale, args, std::move(bindings));
 }
 
 const std::string &ViewForm::target() const { return _display->form.target; }

@@ -147,11 +147,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         auto foreign = buttons.add(conflict ? "accountscreen_subtitle" : "unrelated", {1, 700, 2, 2});
         auto token = std::make_shared<std::atomic_bool>(cancel);
-        std::unique_ptr<BankAccountPage> account;
+        std::unique_ptr<SnapshotForm> account;
         bool rejected = false;
         std::string failure;
         try {
-            account = std::make_unique<BankAccountPage>(*renderer, ViewSource(*shared, *shared->content),
+            account = prepareBankOverview(*renderer, ViewSource(*shared, *shared->content),
                                                         buttons, messages, session, 1000, std::nullopt, token);
         } catch (const std::exception &error) { rejected = true; failure = error.what(); }
         const bool failing = conflict || cancel || variant == std::string_view("first-error") ||
@@ -198,7 +198,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             } else {
                 require(buttons.get("accountscreen_balance")->caption == "777", "Account poll did not publish snapshot");
                 buttons.activate("accountscreen_close");
-                require(account->takeRequest() == BankAction::ReturnToMenu, "Account Close did not request the menu");
+                const auto command = account->takeRequest();
+                require(command && command->name == "menu" && command->argument == "bank.customer-menu",
+                        "Account Close did not request the menu");
             }
             auto retired = buttons.get("accountscreen_close");
             account.reset();

@@ -41,7 +41,7 @@ end
 
 local function handle(state, action, running, repay, borrow)
   if action == "close" or (action == "escape" and running) then
-    host.command("menu", "")
+    host.command("menu", "bank.customer-menu")
   elseif (action == "repay" and repay) or (action == "borrow" and borrow) then
     host.command(action, "")
   else

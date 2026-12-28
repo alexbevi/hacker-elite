@@ -1536,7 +1536,7 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now) {
         _mapView->draw(*_map);
     }
     std::unique_ptr<BankMenu> menu;
-    std::unique_ptr<BankAccountPage> account;
+    std::unique_ptr<SnapshotForm> account;
     std::unique_ptr<LogScreenPage> statement;
     std::unique_ptr<BankTransferPage> transfer;
     const auto &shared = *_shared;
@@ -1560,8 +1560,8 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now) {
                 throw std::runtime_error("Customer account view is unavailable");
             remote = snapshot->reference;
         }
-        account = std::make_unique<BankAccountPage>(*_renderer, ViewSource(shared, *shared.content), _buttons,
-            _messages, *_session, now, remote, ScriptCancellation{}, selectedView(BankAccountPage::operation));
+        account = prepareBankOverview(*_renderer, ViewSource(shared, *shared.content), _buttons,
+            _messages, *_session, now, remote, ScriptCancellation{}, selectedView(bankOverviewOperation));
     } else {
         menu = prepareBankMenu(*_session->state()->findHost(address), now,
                                customer ? customerMenuAccess(customer) : BankMenuAccess{});
@@ -1873,7 +1873,7 @@ std::string_view Desktop::ActiveRemotePage::kind() const {
         else if constexpr (std::is_same_v<Page, PublicServicePage>) return page->isContact() ? "company-contacts" : "public-service";
         else if constexpr (std::is_same_v<Page, FilteredList>) return "links";
         else if constexpr (std::is_same_v<Page, BankMenu>) return "bank-menu";
-        else if constexpr (std::is_same_v<Page, BankAccountPage>) return "bank-account";
+        else if constexpr (std::is_same_v<Page, SnapshotForm>) return "bank-account";
         else if constexpr (std::is_same_v<Page, HostedForm>) return page->registration ? "account-registration" : "gateway-form";
         else if constexpr (std::is_same_v<Page, PublicServerForm>) return "public-form";
         else {
@@ -1917,7 +1917,7 @@ bool Desktop::ActiveRemotePage::formEvent(Desktop &desktop, const SDL_Event &eve
         case FormDelivery::Ignore: return true;
         case FormDelivery::Form: break;
         }
-        if constexpr (std::is_same_v<Page, BankAccountPage>)
+        if constexpr (std::is_same_v<Page, SnapshotForm>)
             return page.event(event);
         else if constexpr (requires { page.event(event, now); })
             page.event(event, now);
@@ -1931,7 +1931,7 @@ bool Desktop::ActiveRemotePage::formEvent(Desktop &desktop, const SDL_Event &eve
         return deliver(FormInput::Computer, *computer);
     if (auto *quotes = get<StockMarketPage>())
         return deliver(FormInput::Quotes, *quotes);
-    if (auto *account = get<BankAccountPage>())
+    if (auto *account = get<SnapshotForm>())
         return deliver(FormInput::BankAccount, *account);
     if (auto *form = registration())
         return deliver(FormInput::Registration, *form);
@@ -2722,7 +2722,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         } else if (auto *bank = bankMenu(); bank && bankAvailable()) {
             reload(*bank, BankMenu::operation);
         } else if (auto *account = bankAccount(); account && bankAvailable()) {
-            reload(*account, BankAccountPage::operation);
+            reload(*account, bankOverviewOperation);
         } else if (auto *form = _remotePage.get<BankTransferPage>(); form && bankAvailable()) {
             reload(*form, BankTransferPage::operation);
         } else if (auto *logs = _remotePage.get<LogScreenPage>()) {
@@ -3581,8 +3581,12 @@ void Desktop::prepareRequestOrder(const ContentSet &content) {
             if (auto *account = d.bankAccount()) {
                 if (auto error = account->takeError(now))
                     d.record("desktop.bank-account", *error);
-                if (auto action = account->takeRequest())
-                    d.request(*action, now);
+                if (auto command = account->takeRequest()) {
+                    using enum BankAction;
+                    if (command->name == "menu") d.request(ReturnToMenu, now);
+                    else if (command->name == "repay") d.request(Repay, now);
+                    else d.request(Borrow, now);
+                }
             }
         }},
         {"local-before-layout", [](Desktop &d, std::uint32_t now) {

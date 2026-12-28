@@ -2839,6 +2839,13 @@ sheet rows. The scrollbar is optional and unoccupied slots stay clickable.
 The model can retain an offset past the last full window. The thumb clamps
 independently. The first column supplies the row's control caption.
 
+A [periodic snapshot form](../../src/app/snapshot_form.cpp) calls
+`host.refresh_after(seconds)` once per composition with an integer from
+1 through 86400. The host reads a fresh snapshot at the due update and
+publishes it only after composition succeeds. Reload recomposes the last
+accepted snapshot and keeps the pending deadline. The next successful poll
+adopts the requested interval.
+
 - `host.paginate()` marks the preceding `clipped-body` as the view's one
   paged label. It returns true when the measured lines exceed the available
   height. A reveal cannot share the label. [Mail Settings](authentication.md#plot-personal-computer)

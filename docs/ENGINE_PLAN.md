@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Bank account overview onto the shared form host.**
-Keep the account grant and balance snapshot checks in C++. Put account display,
-refresh decisions and the return destination in Lua. Verify live balance
-changes, F5, stale grants and the return to the customer menu before retiring
-the dedicated overview controller.
+**Move the Bank customer menu onto the shared form host.**
+Let the Lua menu choose the registered account, statement, transfer and
+public return destinations. Keep the current customer grant, permitted
+operations and atomic page handoff in the host. Exercise denied actions,
+replacement layouts and reload before removing the dedicated menu controller.
 
 ## Desktop and core simulation priorities
 

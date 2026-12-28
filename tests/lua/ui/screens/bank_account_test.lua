@@ -7,19 +7,19 @@ local function cases()
   return nil
 end
 
-local function expect(action, command, running, repay, borrow)
+local function expect(action, command, running, repay, borrow, destination)
   local state = host.open()
   local result = host.actions(state, action, running, repay, borrow)
   if command then
-    assert(result == state and host.command() == command and host.argument() == "")
+    assert(result == state and host.command() == command and host.argument() == (destination or ""))
   else
     assert(result == "" and host.command() == "")
   end
 end
 
 local function navigation()
-  expect("close", "menu", true, false, false)
-  expect("escape", "menu", true, false, false)
+  expect("close", "menu", true, false, false, "bank.customer-menu")
+  expect("escape", "menu", true, false, false, "bank.customer-menu")
   expect("escape", nil, false, false, false)
   expect("return", nil, true, true, true)
   expect("label", nil, true, true, true)

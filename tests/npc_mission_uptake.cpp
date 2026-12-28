@@ -788,13 +788,13 @@ void showAccount(const IcuData &icu,const ContentSet &content,GameSession &game,
     ButtonManager buttons;MessageBox messages(icu,buttons,fonts,content.catalogs(),"en",1024,768);
     Theme theme;
     ViewSource source(icu, content, {fonts, theme}, resources, "en");
-    BankAccountPage page(renderer, source, buttons, messages, game, 1000, FinancialAccountReference{Test::companyInternal, 50});
-    page.advance(7000);require(!page.takeError(7000),"Existing account page rejected the saved NPC result");
+    auto page = prepareBankOverview(renderer, source, buttons, messages, game, 1000, FinancialAccountReference{Test::companyInternal, 50});
+    page->advance(7000);require(!page->takeError(7000),"Existing account page rejected the saved NPC result");
     const auto value=buttons.get("accountscreen_balance"),label=buttons.get("accountscreen_balance_title");
     require(value&&value->caption==std::to_string(expected)&&label&&label->caption==(translated?"NPC balance":"Balance"),
         "Account page did not display the retained selected advance or catalog-only label");
     require(SDL_SetRenderDrawColor(&renderer,255,255,255,255)&&SDL_RenderClear(&renderer),"Cannot clear recurring UI frame");
-    page.draw();require(SDL_RenderPresent(&renderer),"Cannot present recurring account page");
+    page->draw();require(SDL_RenderPresent(&renderer),"Cannot present recurring account page");
 }
 void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,const Resources &resources,
         const fs::path &font,bool restart) {

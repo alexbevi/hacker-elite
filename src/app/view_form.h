@@ -52,10 +52,13 @@ public:
              std::vector<ScriptHostFunction> bindings = {},
              std::optional<ViewList::Model> initial = {},
              std::vector<ScriptHostFunction> open = {});
+    ViewForm(SDL_Renderer &renderer, ViewSource source, const ContentSet &content, ButtonManager &buttons, MessageBox &messages,
+             Model model, Dispatch dispatch, std::vector<ScriptHostFunction> bindings = {},
+             std::optional<ViewList::Model> initial = {}, std::vector<ScriptHostFunction> open = {});
     ViewForm(const ViewForm &) = delete;
     ViewForm &operator=(const ViewForm &) = delete;
 
-    void reload(const ContentSet &content, std::uint32_t now);
+    void reload(const ContentSet &content, std::uint32_t now, std::optional<ViewList::Model> initial = {});
     void recompose(std::vector<ScriptValue> values, std::uint32_t now);
     void event(const SDL_Event &event);
     Result handle(const Event &event) const { return handle(event, _model.extra); }
@@ -63,6 +66,7 @@ public:
     std::optional<ViewCommand> navigate(const Event &event, std::uint32_t now);
     void show(const std::string &reason, std::uint32_t now);
     void showError(const std::string &title, const std::string &body, std::uint32_t now);
+    void showError(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now);
     ViewCanvas::Caption alternateCaption(const std::string &key) const;
     void publishCaption(ViewCanvas::Caption caption);
     std::string composeText(std::span<const ScriptValue> args, std::vector<ScriptHostFunction> bindings) const;
@@ -100,7 +104,7 @@ private:
                                      std::optional<ViewList::Model> initial = {},
                                      std::vector<ScriptHostFunction> open = {});
     SDL_Renderer &_renderer;
-    const CatalogLoginData &_shared;
+    ViewSource _source;
     ButtonManager &_buttons;
     MessageBox &_messages;
     Model _model;
