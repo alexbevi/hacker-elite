@@ -57,6 +57,18 @@ end}'''),
         'event-error': {'events.npc-dispatch': (None,
             'return {accepts=function(p)return p=="" end,'
             'dispatch=function()host.dispatch_npc_mission();error("npc-uptake-private")end}')},
+        'skip-flow': {'missions.npc-dispatch-flow': (None, 'return {run=function() return nil end}')},
+        'early-selection': {'missions.npc-dispatch-flow': (None,
+            'return {run=function() host.choose_mission(); return nil end}')},
+        'missing-attempt': {'missions.npc-dispatch-flow': (None,
+            'return {run=function() host.prepare_investigator(); host.choose_mission(); return nil end}')},
+        'duplicate-attempt': {'missions.npc-dispatch-flow': (None, '''return {run=function()
+            host.prepare_investigator()
+            assert(host.choose_mission())
+            host.queue_attempt()
+            host.queue_attempt()
+            return nil
+        end}''')},
         'assignment-error': {'missions.npc-assignment': ('npc-mission-assignment-v1', assignment.replace('return nil', 'error("npc-uptake-private")'))},
         'assignment-budget': {'missions.npc-assignment': ('npc-mission-assignment-v1', assignment.replace('return nil', 'while true do end'))},
         'assignment-double': {'missions.npc-assignment': ('npc-mission-assignment-v1', assignment.replace('host.links()', 'host.links();host.links()'))},

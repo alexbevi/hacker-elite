@@ -229,6 +229,28 @@ void failures(const ContentSet &content,const Resources::Reader &reader,const fs
     }
     require(rejected&&hash(*f.game.state(),content)==before,"Failed uptake published birth, queue, grants, money, RNG or schedule");
 }
+void skipUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &home) {
+    Fixture fixture(content, reader, home, {.status = 1});
+    auto expected = *fixture.game.state();
+    const auto world = source(reader);
+    applyComputerActivity(content, expected, {}, &world);
+    auto &schedule = *expected.worldSchedule;
+    const auto due = schedule.detachDue(expected.date);
+    require(due.size() == 1 && worldEventKind(due.front()) == WorldEventKind::NpcMissionDispatch,
+            "Skip-flow fixture did not admit its uptake event");
+    schedule.insert(WorldEventKind::NpcMissionDispatch, fixture.notified + 28800);
+
+    auto update = fixture.game.prepareWorldUpdate();
+    fixture.game.commitSecurity(update);
+    expected.worldNextUpdate = fixture.game.state()->worldNextUpdate;
+    require(fixture.game.state()->sameWorld(expected), "Skipped uptake changed the world beyond the scheduled successor");
+
+    SessionStorage storage(home);
+    fixture.game.save(storage, content);
+    auto opening = prepareSession(storage, content, fixture.profile, {}, {}, nullptr, reader);
+    require(opening.state()->sameWorld(expected), "Restore replayed the skipped uptake");
+}
+
 void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path &base, const Resources::Reader &reader,
                   const fs::path &root) {
     constexpr auto kind = WorldEventKind::NpcMissionDispatch;
@@ -875,6 +897,10 @@ int main(int argc,char **argv) {
                 failures(selected(name),resources.reader(),root/(std::string("failed-")+name),{.status=2},
                     std::string_view(name).starts_with("assignment")?"hacker-elite:missions.npc-assignment":"hacker-elite:missions.npc-dispatch");
             failures(selected("factory-error"),resources.reader(),root/"failed-factory",{.factory=true},"hacker-elite:world.person-factory");
+            for (const auto *name : {"early-selection", "missing-attempt", "duplicate-attempt"})
+                failures(selected(name), resources.reader(), root / name, {.status = 1},
+                         "hacker-elite:missions.npc-dispatch-flow");
+            skipUptake(selected("skip-flow"), resources.reader(), root / "skip-flow-profile");
             const auto failedEvent = selected("event-error");
             Fixture failed(failedEvent, resources.reader(), root / "failed-event");
             const auto eventBefore = hash(*failed.game.state(), failedEvent);

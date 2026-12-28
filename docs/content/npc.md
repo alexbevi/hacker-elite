@@ -1121,8 +1121,22 @@ field or catalog entry is added.
 ### Checked NPC uptake
 
 [prepareNpcMissionDispatch](../../src/game/npc_mission_dispatch.h) takes a private
-world without an attached schedule and the event owner's remaining queue. It
-selects from the complete canonical cohort before looking at offers. A -1 choice
+world without an attached schedule and the event owner's remaining queue. The
+selected [uptake flow](../../packs/hacker-elite/src/game/missions/npc_dispatch_flow.lua)
+runs as `hacker-elite:missions.npc-dispatch-flow` with a null state schema and
+one export, `run() -> nil`. It uses three checked operations:
+
+- `host.prepare_investigator() -> nil` invokes the existing investigator selection.
+- `host.choose_mission() -> boolean` requires a prepared investigator and reports
+  whether the selected rule assigned an offer.
+- `host.queue_attempt() -> nil` requires an assignment and uses its selected
+  date and investigator name. An assignment must leave exactly one queued attempt.
+
+Each operation is available at most once per run. The default prepares an
+investigator and chooses a mission, then queues the attempt if assigned.
+A replacement can skip uptake while the event handler schedules the next
+notification. Invalid sequencing discards the whole candidate. The investigator
+rule sees the complete canonical cohort before the board is read. A -1 choice
 calls the independently selected world.person-factory for an Agent, preserving its
 full person/computer/record/account/RNG result and returned identity. It does not
 rerun selection. Required unknown history or unavailable birth resources reject.
@@ -1167,8 +1181,8 @@ calls, duplicate operations, foreign/unknown accounts, full logs/queues, malform
 codes, late errors, limits and cancellation reject the whole candidate. The
 assignment budget is 1 MiB, 20000 instructions and 1024 host calls.
 
-The publisher schedules an `npc-attempt` with the raw investigator name after
-an assignment. A later attempt resolves the current queue head by that name.
+A later `npc-attempt` resolves the current queue head by the saved investigator
+name.
 The [Lua event handler](../../packs/hacker-elite/src/game/missions/npc_dispatch_event.lua)
 runs as `hacker-elite:events.npc-dispatch`. It can request the selected uptake
 attempt once with `host.dispatch_npc_mission()` and independently ask

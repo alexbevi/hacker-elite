@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move NPC mission dispatch sequencing into Lua.**
-Let the selected flow prepare the investigator, request mission selection and
-schedule the resulting attempt through checked operations. Preserve RNG order,
-assignment and the queued deadline through save and restore.
+**Move NPC trace consequence sequencing into Lua.**
+Let the selected flow read attribution and request the admitted caught
+operations. Preserve evidence recovery, connection teardown, consequence order
+and rollback when a later operation fails.
 
 ## Desktop and core simulation priorities
 

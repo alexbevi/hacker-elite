@@ -2952,6 +2952,13 @@
       },
       "state_schema": null
     },
+    "missions.npc-dispatch-flow": {
+      "script": "src/game/missions/npc_dispatch_flow.lua",
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": [], "result": "nil"}
+      }
+    },
     "missions.npc-dispatch": {
       "script": "src/game/missions/npc_mission_dispatch.lua",
       "state_schema": null,
