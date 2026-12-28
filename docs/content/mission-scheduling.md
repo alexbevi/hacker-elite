@@ -23,8 +23,8 @@ use the [security contract](security.md#caught-legal-request-candidates). A due
 unsupported form discards the private update.
 Arbitrary callback/module names are invalid. Dates are
 nonzero uint32 seconds; insertion sequences are distinct nonzero uint64 values
-below next_sequence. C++ caps the queue at 260 entries, including retained
-[campaign scenes](sessions.md#campaign-scene-queue). The selected
+below next_sequence. Hacker Elite sets a capacity of 260 entries, including
+retained [campaign scenes](sessions.md#campaign-scene-queue). The selected
 [reservation behavior](../../packs/hacker-elite/src/game/world/scheduler_reservations.lua)
 `hacker-elite:world.scheduler-reservations` exports `reserve() -> nil`
 with a null state schema. It calls `host.reserve_event(packId, eventName)`
@@ -32,7 +32,8 @@ for up to four distinct stateless event IDs when the queue selects its active
 rules. A retained campaign scene can claim its reservation even when its
 handler is absent. The default reserves the recent-hack check, membership fee,
 company growth and campaign scene. Each reservation covers one occurrence.
-Other occurrences and event kinds share 256 ordinary entries.
+Other occurrences and event kinds share 256 ordinary entries. The engine
+checks reservations and capacity against the event identities the game supplies.
 
 The decoder and detached queue enforce structural limits, including the hard
 capacity. Session preparation validates and converts older typed rows in

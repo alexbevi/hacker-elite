@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Extract queue reservation checks into the engine.**
-Move reservation behavior loading and capacity checks behind generic event
-identities. Have the game supply the capacity and map active and retained
-entries to those identities. Verify duplicate reservations, capacity rejection
-and retained scene admission.
+**Share stateless event handler validation in the engine.**
+Use one contract for reservation lookup and queued payload admission. Keep
+event identities and domain admission in the game. Verify custom handlers,
+legacy queued payloads and rejected declarations.
 
 ## Desktop and core simulation priorities
 

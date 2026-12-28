@@ -2,6 +2,7 @@
 #include "game/world_schedule.h"
 #include "game/session_record_codec.h"
 #include "engine/queue_position.h"
+#include "engine/queue_reservations.h"
 #include "engine/state_key.h"
 #include "content/content_pack.h"
 #include "content/content_set.h"
@@ -14,8 +15,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::size_t maxOtherEvents = 256;
-constexpr std::size_t reservedSlots = 4;
+constexpr QueueCapacity queueCapacity{256, 4};
 constexpr std::string_view baseOwner = "hacker-elite";
 constexpr std::string_view attachedEventPayload = "v1";
 
@@ -23,55 +23,19 @@ PackEvent statelessEvent(WorldEventKind kind, std::string payload = {}) {
     return {std::string(baseOwner), std::string(worldEventKindName(kind)), std::move(payload), true};
 }
 
-using Reservation = std::pair<std::string, std::string>;
-using EventKey = std::pair<std::string_view, std::string_view>;
-constexpr EventKey retainedPlot{baseOwner, plotSceneEventName};
+constexpr QueueEventKey retainedPlot{baseOwner, plotSceneEventName};
 
-EventKey reservationKey(const WorldEvent &event) {
+QueueEventKey reservationKey(const WorldEvent &event) {
     if (!event.pack || !event.pack->stateless) return {};
     return {event.pack->owner, event.pack->name};
 }
 
-std::size_t countReserved(const WorldSchedule &schedule, std::span<const Reservation> reservations,
-                          EventKey incoming = {}) {
-    return std::ranges::count_if(reservations, [&](const auto &entry) {
-        const EventKey key{entry.first, entry.second};
+bool allowsQueueSize(const WorldSchedule &schedule, std::size_t size,
+                     std::span<const QueueReservation> reservations, QueueEventKey incoming = {}) {
+    return queueCapacity.allows(size, reservations, [&](QueueEventKey key) {
         return key == incoming || (key == retainedPlot && !schedule.pendingPlots.empty()) ||
             std::ranges::find(schedule.events, key, reservationKey) != schedule.events.end();
     });
-}
-
-std::vector<Reservation> selectReservations(const ContentSet &content, std::string_view target) {
-    using enum ScriptKind;
-    const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
-    const auto reserve = exports.find("reserve");
-    if (selected.declaration.stateSchema || exports.size() != 1 || reserve == exports.end() ||
-        !reserve->second.arguments.empty() || reserve->second.result != Nil)
-        throw std::runtime_error("Invalid world-event reservation contract");
-
-    std::vector<Reservation> keys;
-    auto rule = content.activate(target, {{"reserve_event", {String, String}, Nil, [&](auto args) -> ScriptValue {
-        Reservation key{std::get<std::string>(args[0]), std::get<std::string>(args[1])};
-        if (keys.size() == reservedSlots || !validContentPackId(key.first) || !validStateKey(key.second) ||
-            std::ranges::find(keys, key) != keys.end())
-            throw std::runtime_error("Invalid or duplicate world-event reservation");
-        if (EventKey{key.first, key.second} != retainedPlot) {
-            const auto event = content.behavior(key.first + ":events." + key.second);
-            const auto &handlerExports = event.declaration.exports;
-            const auto accepts = handlerExports.find("accepts");
-            const auto dispatch = handlerExports.find("dispatch");
-            if (event.declaration.stateSchema || handlerExports.size() != 2 ||
-                accepts == handlerExports.end() || dispatch == handlerExports.end() ||
-                accepts->second.arguments != std::vector{String} || accepts->second.result != Boolean ||
-                dispatch->second.arguments != std::vector{String, Integer, Integer} || dispatch->second.result != Nil)
-                throw std::runtime_error("Reservation requires a stateless event handler");
-        }
-        keys.push_back(std::move(key));
-        return {};
-    }}});
-    rule->invoke("reserve", {});
-    return keys;
 }
 
 void require(bool value) {
@@ -387,7 +351,7 @@ struct WorldSchedule::InsertionRule {
     std::shared_ptr<const void> selection;
     WorldSchedulePolicies policies;
     ContentSet::BehaviorActivator active, retained;
-    std::vector<Reservation> reservations;
+    std::vector<QueueReservation> reservations;
 };
 
 void WorldSchedule::selectInsertion(const ContentSet &content, const WorldSchedulePolicies &policies) {
@@ -395,9 +359,9 @@ void WorldSchedule::selectInsertion(const ContentSet &content, const WorldSchedu
     if (_insertion && _insertion->selection == selection && _insertion->policies == policies) return;
     require(std::ranges::all_of(events, [](const WorldEvent &event) { return event.pack.has_value(); }));
 
-    auto reservations = selectReservations(content, policies.reservations);
+    auto reservations = loadQueueReservations(content, policies.reservations, queueCapacity.reserved, retainedPlot);
     const auto total = events.size() + pendingPlots.size();
-    require(total <= maxOtherEvents + countReserved(*this, reservations));
+    require(allowsQueueSize(*this, total, reservations));
     _insertion = std::make_shared<const InsertionRule>(InsertionRule{
         std::move(selection), policies, retainQueuePosition(content, policies.activeInsertion),
         retainQueuePosition(content, policies.retainedInsertion), std::move(reservations)});
@@ -525,9 +489,8 @@ void WorldSchedule::insert(WorldEvent event) {
 }
 void WorldSchedule::requireRoom(std::string_view owner, std::string_view name) const {
     const auto total = events.size() + pendingPlots.size();
-    require(total < maxOtherEvents + reservedSlots);
-    if (!_insertion || total < maxOtherEvents) return;
-    require(total + 1 <= maxOtherEvents + countReserved(*this, _insertion->reservations, {owner, name}));
+    require(_insertion ? allowsQueueSize(*this, total + 1, _insertion->reservations, {owner, name})
+                       : queueCapacity.allows(total + 1));
 }
 void WorldSchedule::place(WorldEvent event) {
     const auto [owner, name] = reservationKey(event);
@@ -576,7 +539,7 @@ void WorldSchedule::validate() const {
     }
     require(std::ranges::count_if(events, isGatewayExchangeEvent) <= 1);
     const auto total = events.size() + pendingPlots.size();
-    require(nextSequence && total <= maxOtherEvents + reservedSlots);
+    require(nextSequence && queueCapacity.allows(total));
     std::set<std::uint64_t> seen;
     require(std::ranges::is_sorted(pendingPlots, {}, &PlotSceneEvent::date));
     for (const auto &scene : pendingPlots) {
@@ -591,8 +554,8 @@ void WorldSchedule::validate() const {
         require(latestDate <= std::uint64_t(event.date) + 1);
         latestDate = std::max(latestDate, event.date);
     }
-    if (_insertion && total > maxOtherEvents)
-        require(total <= maxOtherEvents + countReserved(*this, _insertion->reservations));
+    if (_insertion)
+        require(allowsQueueSize(*this, total, _insertion->reservations));
 }
 std::int64_t LegalEventRequests::create(WorldEvent value) {
     require(_events.size() < 256 && (value.kind == WorldEventKind::GatewaySeizure ||
