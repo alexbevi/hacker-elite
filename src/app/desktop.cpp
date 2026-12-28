@@ -1687,7 +1687,6 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
             throw std::runtime_error("Remote landing audio must return an empty string");
         _sounds.preparePublication();
     };
-    using Service = PublicServicePage::Entry;
     switch (site.kind) {
     case Destination::VoicePhone:
         prepareLanding(first == "call");
@@ -1699,21 +1698,17 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
         installPasswordScreen(now, PreparedConnection{connection});
         return;
     case Destination::BankPublic:
-        prepareLanding(first == "public-menu");
-        installPublicService(now, {.entry = Service::BankMenu, .transition = &connection});
-        return;
     case Destination::InterNic:
     case Destination::StockMarket:
-        if (first == "public-menu") {
-            prepareLanding(true);
-            installPublicService(now, {.entry = Service::Menu, .transition = &connection});
-            return;
-        }
-        [[fallthrough]];
-    case Destination::PublicService:
-        prepareLanding(first == "public-welcome");
-        installPublicService(now, {.entry = Service::Welcome, .transition = &connection});
+    case Destination::PublicService: {
+        const auto kind = publicServiceKind(connection.candidate, connection.candidate.route.back());
+        const auto landing = kind ? PublicServicePage::connectionLanding(*kind, first) : std::nullopt;
+        if (!landing)
+            throw std::runtime_error("Unsupported connection landing for " + std::string(site.key));
+        prepareLanding(true, landing->entry == PublicServicePage::Entry::Welcome ? "public-welcome" : "public-menu");
+        installPublicService(now, {.entry = landing->entry, .operation = landing->operation, .transition = &connection});
         return;
+    }
     case Destination::Gateway:
         prepareLanding(first == "links");
         installPublic(std::nullopt, now, &connection);
@@ -2015,7 +2010,8 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
     auto next = std::make_unique<PublicServicePage>(*_renderer, *_shared, _buttons, _messages, *_session, *snapshot,
                                                     now, landing.entry, std::move(landing.administration),
                                                     std::move(landing.topic),
-                                                    [this](std::string_view operation) { return selectedView(operation); });
+                                                    [this](std::string_view operation) { return selectedView(operation); },
+                                                    landing.operation);
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);

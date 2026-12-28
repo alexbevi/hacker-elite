@@ -35,16 +35,23 @@ def fixtures(root, base):
         source.read_text(encoding="utf-8").replace('return "public-server.menu"', 'return "menu"'),
         encoding="utf-8",
     )
-    for name, landing, invalid in (
-        ("arrival-audio", "about", False),
-        ("arrival-bad-audio", "about", True),
-        ("arrival-menu-audio", "menu", False),
+    for name, operation in (("legacy-directory", "public-menu"), ("cross-site-menu", "bank.public-menu")):
+        pack = view_pack(root, "0.1.0", name, "entry")
+        (pack / "layout.lua").write_text(
+            source.read_text(encoding="utf-8").replace('return "internic.public-menu"', f'return "{operation}"'),
+            encoding="utf-8",
+        )
+    for name, site, landing, invalid in (
+        ("arrival-audio", "public-server", "about", False),
+        ("arrival-bad-audio", "public-server", "about", True),
+        ("arrival-menu-audio", "public-server", "menu", False),
+        ("arrival-directory-audio", "internic", "public-menu", False),
     ):
         pack = view_pack(root, "0.1.0", name, "remote-landing-audio")
         invalid_cache = 'host.cache("../fixture-arrival.wav")' if invalid else ""
         (pack / "layout.lua").write_text(f'''local function empty() return "" end
         local function handle(site, landing)
-          assert(site == "public-server" and landing == "{landing}", "Expected the admitted landing")
+          assert(site == "{site}" and landing == "{landing}", "Expected the admitted landing")
           host.cache("fixture-arrival.wav")
           {invalid_cache}
           return ""

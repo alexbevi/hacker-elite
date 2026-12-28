@@ -185,11 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move public service landing operations into Lua.**
-Let the pack choose the registered Welcome or public Menu operation for
-an admitted public service connection. Preserve the bank menu adapter, live
-site authority and staged audio. Verify the default and replacement routes
-and recovery from an incompatible operation.
+**Move protected service landing operations into Lua.**
+Let the pack select the registered password form for Protovision and the
+personal computer, and the registered challenge list for the Mainframe.
+Keep proof requirements and admission in the session. Check default and
+replacement forms, rollback on a mismatched operation, and acceptance of
+existing short landing names.
 
 ## Desktop and core simulation priorities
 

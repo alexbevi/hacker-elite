@@ -15,13 +15,14 @@ return {
   ["plot-personal"] = "password",
   protovision = "password",
 
-  bank = "public-menu",
-  ["stock-market"] = "public-welcome",
-  internic = "public-welcome",
-  ["company-public"] = "public-welcome",
-  ["lan-router"] = "public-welcome",
-  ["access-terminal"] = "public-welcome",
-  ["fixed-notice"] = "public-welcome",
+  bank = "bank.public-menu",
+  ["stock-market"] = "stock-market.public-welcome",
+  internic = "internic.public-welcome",
+  ["company-public"] = "company.public-welcome",
+  ["lan-router"] = "lan.status",
+  ["access-terminal"] = "service.notice",
+  ["fixed-notice"] = "service.notice",
+  -- Topic sites delegate Welcome selection to public-topic-form.
   introversion = "public-welcome",
   andromeda = "public-welcome",
 }

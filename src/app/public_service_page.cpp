@@ -91,6 +91,37 @@ std::optional<PublicServicePage::TopicSite> PublicServicePage::topicSite(PublicS
     if (kind == PublicServiceKind::PlotPersonal) return TopicSite{"plot-personal", RemoteOperation::BrowsePersonalComputer};
     return {};
 }
+std::optional<PublicServicePage::ConnectionLanding> PublicServicePage::connectionLanding(
+    PublicServiceKind kind, std::string_view requested) {
+    std::string_view welcome, menu;
+    switch (kind) {
+    case PublicServiceKind::InterNic:
+        welcome = "internic.public-welcome";
+        menu = "internic.public-menu";
+        break;
+    case PublicServiceKind::StockMarket:
+        welcome = "stock-market.public-welcome";
+        menu = "stock-market.public-menu";
+        break;
+    case PublicServiceKind::Bank: menu = "bank.public-menu"; break;
+    case PublicServiceKind::Company: welcome = "company.public-welcome"; break;
+    case PublicServiceKind::LanRouter: welcome = "lan.status"; break;
+    case PublicServiceKind::AccessTerminal:
+    case PublicServiceKind::FixedNotice: welcome = "service.notice"; break;
+    case PublicServiceKind::Introversion: welcome = "introversion.public-welcome"; break;
+    case PublicServiceKind::Andromeda: welcome = "andromeda.public-welcome"; break;
+    case PublicServiceKind::Protovision:
+    case PublicServiceKind::PlotPersonal: return {};
+    }
+    if (!welcome.empty() && (requested == welcome || requested == "public-welcome")) {
+        if (requested == "public-welcome" && topicSite(kind))
+            return ConnectionLanding{Entry::Welcome, {}};
+        return ConnectionLanding{Entry::Welcome, welcome};
+    }
+    if (!menu.empty() && (requested == menu || requested == "public-menu"))
+        return ConnectionLanding{kind == PublicServiceKind::Bank ? Entry::BankMenu : Entry::Menu, menu};
+    return {};
+}
 struct PublicServicePage::State {
     struct Source final : HighSecurityPresentation {
         std::weak_ptr<State> owner;
@@ -300,6 +331,7 @@ struct PublicServicePage::State {
     PublicServiceKind kind=PublicServiceKind::InterNic;
     bool started = false, failed = false, welcome = false, customer = false;
     const Entry landing;
+    const std::string landingOperation;
     bool passwordAvailable = false, bankAdministration = false, bankOpening = false;
     std::shared_ptr<HighSecurityPresentation> source;
     std::optional<AdministrationAccess> administrationAccess;
@@ -365,12 +397,12 @@ struct PublicServicePage::State {
     std::optional<std::string> error;
     State(SDL_Renderer &r,const CatalogLoginData &s,ButtonManager &b,MessageBox &m,GameSession &game,
           const SessionState &snapshot,std::uint32_t time,Entry entry,std::optional<AdministrationAccess> a,
-          std::optional<TopicAccess> details)
+          std::optional<TopicAccess> details, std::string_view operation)
         : shared(s),session(game),renderer(r),buttons(b),
           controls(s.data,s.content->catalogs(),s.assets->fonts,s.locale,s.localized,{&b,&m}),
           painter(r,s.assets->fonts,s.assets->theme),backgrounds(r,s.assets->theme),route(snapshot.route),
           roles(snapshot.initializedWorld),revision(game.revision()),now(time),startedAt(time),
-          landing(entry) {
+          landing(entry), landingOperation(operation) {
         const auto target=publicServiceKind(snapshot,route.empty()?"":route.back());
         if (!snapshot.connected || route.size() < 2 || !target)
             throw std::logic_error("Public service page requires its prepared destination");
@@ -648,7 +680,7 @@ struct PublicServicePage::State {
         ViewList::Model model{0, false, false, {}, {}};
         model.layout = ViewList::Layout::Form;
         if (staticNotice()) {
-            form.emplace(*shared.content, select, "service.notice", "", "Service notice");
+            form.emplace(*shared.content, select, landingOperation.empty() ? "service.notice" : landingOperation, "", "Service notice");
             model.extra = {site, company};
             if (closedSite) {
                 const auto &notice = snapshot.computerAt(route.back())->siteNotice.value();
@@ -657,7 +689,8 @@ struct PublicServicePage::State {
                 };
             }
         } else if (welcome) {
-            const auto operation = topicSite(kind) ? topicForm("welcome") : site + ".public-welcome";
+            const auto operation = !landingOperation.empty() ? landingOperation
+                : topicSite(kind) ? topicForm("welcome") : site + ".public-welcome";
             form.emplace(*shared.content, select, operation, "", "Public welcome");
             const auto *computer = kind == PublicServiceKind::Company ? snapshot.computerAt(route.back()) : nullptr;
             model.extra = {site, computer ? computer->company : "", computer ? computer->name : ""};
@@ -677,7 +710,8 @@ struct PublicServicePage::State {
                 return allowedTopic(std::get<std::string>(args[0]));
             }});
         } else {
-            const auto operation = site + (administrationAccess ? ".public-admin" : ".public-menu");
+            const auto operation = landingOperation.empty()
+                ? site + (administrationAccess ? ".public-admin" : ".public-menu") : landingOperation;
             form.emplace(*shared.content, select, operation, "", "Public menu");
             model.extra = {site, administrationAccess.has_value(), company};
             model.bindings.push_back({"permitted", {ScriptKind::String}, ScriptKind::Boolean, [this](auto args) {
@@ -780,7 +814,7 @@ struct PublicServicePage::State {
     }
     EntryPages entryPages(const SessionState &snapshot, const GameEntry::SelectView &select) {
         EntryPages pages;
-        pages.form = std::make_unique<GameEntry::Form>(*shared.content, select, statusRoute, "", "LAN status");
+        pages.form = std::make_unique<GameEntry::Form>(*shared.content, select, landingOperation.empty() ? statusRoute : landingOperation, "", "LAN status");
         if (!lan) {
             const auto &topology = snapshot.computerAt(route.back())->lanTopology;
             const auto &location = *snapshot.findHost(route.back());
@@ -1639,8 +1673,9 @@ void PublicServicePage::State::LanView::draw(SDL_Renderer &renderer, ButtonBackg
 
 PublicServicePage::PublicServicePage(SDL_Renderer &r,const CatalogLoginData &s,ButtonManager &b,MessageBox &m,
     GameSession &game,const SessionState &snapshot,std::uint32_t now,Entry entry,std::optional<AdministrationAccess> access,
-    std::optional<TopicAccess> topicAccess, const GameEntry::SelectView &select)
-    : _state(std::make_shared<State>(r,s,b,m,game,snapshot,now,entry,std::move(access),std::move(topicAccess))) {
+    std::optional<TopicAccess> topicAccess, const GameEntry::SelectView &select, std::string_view landingOperation)
+    : _state(std::make_shared<State>(r,s,b,m,game,snapshot,now,entry,std::move(access),std::move(topicAccess),
+                                    landingOperation)) {
     _state->self=_state;
     _state->source=std::make_shared<State::Source>(_state);
     ButtonManager::Replacement replacement(b,std::span<const std::shared_ptr<Button>>{});
@@ -1739,7 +1774,7 @@ void PublicServicePage::reload(const ContentSet &content, std::uint32_t now) {
     ButtonManager::Replacement replacement(s.buttons, registrations());
     PublicServicePage next(s.renderer, s.shared, s.buttons, s.controls.messages(), s.session,
                            *s.session.state(), s.startedAt, s.landing, s.administrationAccess, s.topicAccess,
-                           [&content](std::string_view) { return &content; });
+                           [&content](std::string_view) { return &content; }, s.landingOperation);
     const auto previous = s.view->textWindow();
     const auto current = next._state->view->textWindow();
     if (previous.first && current.last)

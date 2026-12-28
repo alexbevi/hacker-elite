@@ -237,9 +237,12 @@ are private to the game pack.
 | `test`, `academic`, `social-security`, `criminal` | `<site>.welcome` | `<site>.userid` when no challenge is required |
 | `mainframe` | `challenges` | |
 | `protovision`, `plot-personal` | `password` | |
-| `bank` | `public-menu` | |
-| `internic`, `stock-market` | `public-welcome` | `public-menu` |
-| `company-public`, `lan-router`, `access-terminal`, `fixed-notice`, `introversion`, `andromeda` | `public-welcome` | |
+| `bank` | `bank.public-menu` | |
+| `internic`, `stock-market` | `<site>.public-welcome` | `<site>.public-menu` |
+| `company-public` | `company.public-welcome` | |
+| `lan-router` | `lan.status` | |
+| `access-terminal`, `fixed-notice` | `service.notice` | |
+| `introversion`, `andromeda` | `public-welcome` through the [topic form selector](authentication.md#read-only-service-topics) | `<site>.public-welcome` |
 
 The site describes the dialled host. For example, `company-public` opens
 `company.public-welcome`, while `company` identifies its internal server.
@@ -253,11 +256,15 @@ still return `about` or `menu` for `public-server`. Desktop resolves those
 names within the public-server form family. Older computer entry packs may
 still return `welcome` or `userid`. Desktop resolves either short name under
 the admitted site's key and rejects full operations for a different site.
+Older public service entry packs may still return `public-welcome` or
+`public-menu` when the admitted service supports the corresponding form.
+A direct public service operation stays selected when the page reloads.
 
 Once Desktop validates a map or quick-link landing, the
 [landing audio policy](../../packs/hacker-elite/src/app/remote_landing_audio.lua)
 receives `handle(site, landing)`. It can request `host.cache(file)` with a
 canonical relative WAV name under `sounds/`, then returns an empty string.
+Public service forms pass the `public-welcome` or `public-menu` audio category.
 The default preloads `login.wav` for Welcome, UserID and Challenges.
 Desktop releases the staged requests after the connection and view publish.
 A rejected dial, invalid choice or failed view publishes no landing preloads.

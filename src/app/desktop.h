@@ -277,6 +277,7 @@ private:
     void installPublic(std::optional<PublicNavigation> page, std::uint32_t now, Connection *connection = nullptr);
     struct PublicServiceLanding {
         PublicServicePage::Entry entry = PublicServicePage::Entry::Menu;
+        std::string_view operation = {};
         std::optional<PublicServicePage::AdministrationAccess> administration = {};
         std::optional<PublicServicePage::TopicAccess> topic = {};
         std::variant<std::monostate, Connection *, SessionAuthentication *, SessionHighSecurityChange *,

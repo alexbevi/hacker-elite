@@ -139,8 +139,20 @@ local function connect()
     for _, site in ipairs({"test", "academic", "social-security", "criminal"}) do
         assert(event("connect", "site", site) == site .. ".welcome", site)
     end
-    for _, site in ipairs({"stock-market", "internic", "company-public", "lan-router", "access-terminal",
-                           "fixed-notice", "introversion", "andromeda"}) do
+    local public_services = {
+        bank = {"bank.public-menu", "public-menu"},
+        internic = {"internic.public-welcome", "public-welcome"},
+        ["stock-market"] = {"stock-market.public-welcome", "public-welcome"},
+        ["company-public"] = {"company.public-welcome", "public-welcome"},
+        ["lan-router"] = {"lan.status", "lan-status"},
+        ["access-terminal"] = {"service.notice", "service-notice"},
+        ["fixed-notice"] = {"service.notice", "service-notice"},
+    }
+    for site, expected in pairs(public_services) do
+        local operation = event("connect", "site", site)
+        assert(operation == expected[1] and host.lookup(operation) == "hacker-elite:" .. expected[2], site)
+    end
+    for _, site in ipairs({"introversion", "andromeda"}) do
         assert(event("connect", "site", site) == "public-welcome", site)
     end
     for _, site in ipairs({"plot-personal", "protovision"}) do
@@ -151,7 +163,6 @@ local function connect()
     assert(public_landing == "public-server.about")
     assert(host.lookup(public_landing) == "hacker-elite:public-server-about")
     assert(event("connect", "site", "phone") == "call")
-    assert(event("connect", "site", "bank") == "public-menu")
     assert(event("connect", "site", "mainframe") == "challenges")
     for _, site in ipairs({"lan-main-server", "unknown"}) do
         assert(event("connect", "site", site) == "", site)

@@ -2,7 +2,8 @@
 local server, relay, private = "234.773.0.666", "128.185.0.8", "128.185.0.4"
 local directory = "458.615.48.651"
 local quick_links = {
-  quick = server, directory = directory, rejected = private, ["held-arrival"] = server,
+  quick = server, directory = directory, ["legacy-directory"] = directory, ["cross-site-menu"] = directory,
+  rejected = private, ["held-arrival"] = server,
   ["legacy-userid"] = relay, ["cross-site-userid"] = relay,
   ["rejected-routed"] = private, ["rejected-bad-form"] = private,
   ["arrival-audio"] = server, ["arrival-audio-view-failure"] = server, ["arrival-bad-audio"] = server,
@@ -12,9 +13,12 @@ local links = "linksscreen_link 0"
 local preload = "sounds/fixture-arrival.wav"
 
 local function cases()
-  for _, name in ipairs({"direct", "directory", "invalid", "rejected"}) do
+  for _, name in ipairs({"direct", "invalid", "rejected"}) do
     host.scenario(name, "en", "alternate-arrival", "", "", 12345, false)
   end
+  host.scenario("directory", "en", "alternate-arrival", "arrival-directory-audio", "", 12345, false)
+  host.scenario("legacy-directory", "en", "legacy-directory", "", "", 12345, false)
+  host.scenario("cross-site-menu", "en", "cross-site-menu", "arrival-directory-audio", "", 12345, false)
   host.scenario("quick", "en", "alternate-arrival", "arrival-menu-audio", "", 12345, false)
   host.scenario("legacy-menu", "en", "legacy-menu-entry", "", "", 12345, false)
   host.scenario("menu-glyph", "en", "alternate-arrival", "arrival-menu-audio", "connect-menu-glyph", 12345, false)
@@ -69,6 +73,9 @@ local function rollback(name, previous, foreign, world)
   assert(host.modal() and error ~= "", name)
   if name == "invalid" then
     assert(host.contains(error, "Unsupported connection landing for gateway"), error)
+  elseif name == "cross-site-menu" then
+    assert(host.contains(error, "Unsupported connection landing for internic"), error)
+    assert(not host.exists("menuscreentext 0 2 " .. directory))
   elseif name == "cross-site-userid" then
     assert(host.contains(error, "Unsupported connection landing for internal"), error)
     assert(not host.exists("useridscreen_name"))
@@ -107,7 +114,7 @@ local function run(name)
   finish(name)
   local userid_sound = name == "legacy-userid" or name == "cross-site-userid"
   local sounds = host.sound_events(userid_sound and "sounds/login.wav" or preload)
-  local should_preload = name == "legacy-userid" or name == "arrival-audio" or name == "quick"
+  local should_preload = name == "legacy-userid" or name == "arrival-audio" or name == "quick" or name == "directory"
   assert(sounds == (should_preload and "cache" or ""), sounds)
   if name == "held-arrival" then
     assert(host.modal() and host.caption("msgbox_title") == "Route held")
@@ -125,7 +132,7 @@ local function run(name)
     assert(host.hop(1) == (name == "quick" and server or relay))
   elseif name == "legacy-userid" then
     assert(host.destination() == relay and host.exists("useridscreen_name") and host.principal() == "", host.diagnostic())
-  elseif name == "directory" then
+  elseif name == "directory" or name == "legacy-directory" then
     assert(host.destination() == directory and host.exists("menuscreentext 0 2 " .. directory), host.diagnostic())
     assert(not host.exists("messagescreen_message") and host.principal() == "" and not host.has_identity())
   elseif name == "rejected" then

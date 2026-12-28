@@ -17,6 +17,11 @@ enum class PublicServiceRequest { Menu, Browse, About, Manage, Password, Logs, R
 class PublicServicePage final : public PanePresentation {
 public:
     enum class Entry { Welcome, BankMenu, Menu, Administration };
+    struct ConnectionLanding {
+        Entry entry;
+        std::string_view operation;
+    };
+    static std::optional<ConnectionLanding> connectionLanding(PublicServiceKind kind, std::string_view requested);
     struct AdministrationAccess { RemotePrincipal principal; bool logsPermitted = false, recordsPermitted = false; };
     struct TopicAccess {
         std::optional<RemotePrincipal> principal;
@@ -36,7 +41,7 @@ public:
                       MessageBox &messages, GameSession &session, const SessionState &snapshot,
                       std::uint32_t now, Entry entry = Entry::Welcome,
                       std::optional<AdministrationAccess> access = {}, std::optional<TopicAccess> topicAccess = {},
-                      const GameEntry::SelectView &select = {});
+                      const GameEntry::SelectView &select = {}, std::string_view landingOperation = {});
     ~PublicServicePage() override;
     PublicServicePage(const PublicServicePage &) = delete;
     PublicServicePage &operator=(const PublicServicePage &) = delete;
