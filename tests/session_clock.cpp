@@ -4,6 +4,7 @@
 #include "game/game_session.h"
 #include "game/plot.h"
 #include "game/session_command.h"
+#include "game/schedule_policy.h"
 #include "game/session_creation.h"
 #include "game/session_random.h"
 #include "game/session_record_codec.h"
@@ -90,7 +91,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         for (unsigned i = 0; i < 256; ++i)
             full.insertPack(400, Test::basePackEvent("security-reset"));
         auto bundled = full;
-        bundled.selectInsertion(content);
+        bundled.selectInsertion(content, hackerEliteSchedulePolicies);
         for (const auto kind : {WorldEventKind::RecentHackCheck, WorldEventKind::MembershipFee,
                                WorldEventKind::CompanyGrowth})
             bundled.insertPack(400, Test::basePackEvent(worldEventKindName(kind)));
@@ -107,15 +108,22 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         detached.insertPack(400, notice);
         detached.validate();
 
-        full.selectInsertion(selected);
+        full.selectInsertion(selected, hackerEliteSchedulePolicies);
+        auto unreserved = hackerEliteSchedulePolicies;
+        unreserved.reservations = "org.example.reservations:unreserved";
+        full.selectInsertion(selected, unreserved);
+        rejects([&] { full.insertPack(400, notice); });
+        full.selectInsertion(selected, hackerEliteSchedulePolicies);
         full.insertPack(400, notice);
+        rejects([&] { full.selectInsertion(selected, unreserved); });
+        full.validate();
         require(full.events.size() == 257 && full.events.back().pack == notice && full == detached,
                 "Detached and selected queues disagreed on valid reserved entries");
         rejects([&] { full.insertPack(400, notice); });
         rejects([&] { full.insertPack(400, Test::basePackEvent("membership-fee")); });
         for (const auto name : {"duplicate-reservation", "excess-reservations"}) {
             const auto invalid = ContentSet::load({base, root / name}, &data);
-            rejects([&] { full.selectInsertion(invalid); });
+            rejects([&] { full.selectInsertion(invalid, hackerEliteSchedulePolicies); });
             full.validate();
         }
 
@@ -123,8 +131,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         const auto wire = scheduleJson(full);
         auto restored = scheduleValue(wire, statelessEventRecordVersion);
         require(restored == full, "Reservation-dependent queue changed while decoding");
-        rejects([&] { restored.selectInsertion(content); });
-        restored.selectInsertion(selected);
+        rejects([&] { restored.selectInsertion(content, hackerEliteSchedulePolicies); });
+        restored.selectInsertion(selected, hackerEliteSchedulePolicies);
         require(restored.detachDue(400).empty(), "Restored event ran at its deadline");
         const auto due = restored.detachDue(401);
         require(due == full.events && restored.nextSequence == full.nextSequence,
@@ -367,7 +375,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
 
         const auto invalid = ContentSet::load({base, root / "retained-invalid-position"}, &data);
         auto rejected = queue;
-        rejected.selectInsertion(invalid);
+        rejected.selectInsertion(invalid, hackerEliteSchedulePolicies);
         rejects([&] { rejected.insertPlotScene(deadline + 60, {9, 3}); });
         require(rejected == queue, "Invalid retained-scene position changed the queue");
     }

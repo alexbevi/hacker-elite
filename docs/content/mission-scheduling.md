@@ -36,9 +36,10 @@ Other occurrences and event kinds share 256 ordinary entries.
 
 The decoder and detached queue enforce structural limits, including the hard
 capacity. Session preparation validates and converts older typed rows in
-place before selecting the Lua reservation policy. It preserves payloads,
-dates and insertion sequences, and rejects a queue that exceeds the selected
-capacity. The recent-hack check
+place before binding the Lua policies. The [game boundary](../../src/game/schedule_policy.h)
+supplies the reservation, active insertion and retained-scene insertion rule
+IDs. The queue preserves payloads, dates and insertion sequences, and rejects
+a binding when the queue exceeds the selected capacity. The recent-hack check
 requires known canonical computers. The membership fee requires known actor
 and financial domains and mail. Growth requires known company stock histories.
 A complete queue has at least one interest event. Separate reset events retain

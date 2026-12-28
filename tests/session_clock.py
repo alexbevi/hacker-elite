@@ -111,11 +111,14 @@ def fixtures(root, base):
         target = "world.scheduler-reservations"
         manifest["behaviors"] = {
             "reserve": dict(model["behaviors"][target], script="scripts/flow.lua"),
+            "unreserved": dict(model["behaviors"][target], script="scripts/unreserved.lua"),
             "events.notice": dict(model["behaviors"]["events.membership-fee"], script="scripts/notice.lua"),
         }
         manifest["replacements"] = {f"hacker-elite:{target}": "reserve"}
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(f"return {{reserve = function() {reserve}; return nil end}}", encoding="utf-8")
+        (folder / "scripts/unreserved.lua").write_text(
+            "return {reserve = function() return nil end}", encoding="utf-8")
         (folder / "scripts/notice.lua").write_text(
             'return {accepts = function(payload) return payload == "" end, dispatch = function() return nil end}',
             encoding="utf-8")

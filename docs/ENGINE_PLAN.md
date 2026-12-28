@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Make queue policy inputs explicit at the game boundary.**
-Supply reservation and insertion providers to the checked queue instead of
-looking up Hacker Elite rule IDs inside it. Preserve retained-scene handling,
-saved positions and capacity checks. Verify replacements and restored queues.
+**Extract checked queue positioning into the engine.**
+Share date and sequence validation and the Lua position call through a primitive
+that accepts queue entries without game payloads. Keep active and retained
+scene ownership in the game. Verify ties, clock skew and rejected positions.
 
 ## Desktop and core simulation priorities
 

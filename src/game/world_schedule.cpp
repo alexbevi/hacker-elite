@@ -41,9 +41,8 @@ std::size_t countReserved(const WorldSchedule &schedule, std::span<const Reserva
     });
 }
 
-std::vector<Reservation> selectReservations(const ContentSet &content) {
+std::vector<Reservation> selectReservations(const ContentSet &content, std::string_view target) {
     using enum ScriptKind;
-    constexpr auto target = "hacker-elite:world.scheduler-reservations";
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto reserve = exports.find("reserve");
@@ -386,6 +385,7 @@ void GatewayExchange::validate() const {
 
 struct WorldSchedule::InsertionRule {
     std::shared_ptr<const void> selection;
+    WorldSchedulePolicies policies;
     ContentSet::BehaviorActivator active, retained;
     std::vector<Reservation> reservations;
 
@@ -422,9 +422,9 @@ struct WorldSchedule::InsertionRule {
     }
 };
 
-void WorldSchedule::selectInsertion(const ContentSet &content) {
+void WorldSchedule::selectInsertion(const ContentSet &content, const WorldSchedulePolicies &policies) {
     auto selection = content.selectionIdentity();
-    if (_insertion && _insertion->selection == selection) return;
+    if (_insertion && _insertion->selection == selection && _insertion->policies == policies) return;
     require(std::ranges::all_of(events, [](const WorldEvent &event) { return event.pack.has_value(); }));
 
     const auto retain = [&](std::string_view target) {
@@ -437,12 +437,12 @@ void WorldSchedule::selectInsertion(const ContentSet &content) {
             throw std::runtime_error("Invalid world-event insertion contract for " + std::string(target));
         return content.retainBehavior(target);
     };
-    auto reservations = selectReservations(content);
+    auto reservations = selectReservations(content, policies.reservations);
     const auto total = events.size() + pendingPlots.size();
     require(total <= maxOtherEvents + countReserved(*this, reservations));
     _insertion = std::make_shared<const InsertionRule>(InsertionRule{
-        std::move(selection), retain("hacker-elite:world.scheduler-insertion"),
-        retain("hacker-elite:world.retained-scene-insertion"), std::move(reservations)});
+        std::move(selection), policies, retain(policies.activeInsertion),
+        retain(policies.retainedInsertion), std::move(reservations)});
 }
 
 bool WorldSchedule::operator==(const WorldSchedule &other) const {

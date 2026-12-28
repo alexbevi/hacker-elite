@@ -135,6 +135,11 @@ struct PlotSceneEvent {
     std::uint32_t act, scene;
     bool operator==(const PlotSceneEvent &) const = default;
 };
+struct WorldSchedulePolicies {
+    std::string reservations, activeInsertion, retainedInsertion;
+    bool operator==(const WorldSchedulePolicies &) const = default;
+};
+
 // Sequence identifies an insertion, including equal-date successors. The native
 // fast clock may move the head one second forward without sorting it again.
 struct WorldSchedule {
@@ -145,7 +150,7 @@ struct WorldSchedule {
     // Scenes without a selected handler retain their deadlines and insertion identities.
     std::vector<PlotSceneEvent> pendingPlots{};
     std::map<std::string, PackRecord, std::less<>> records{};
-    void selectInsertion(const ContentSet &content);
+    void selectInsertion(const ContentSet &content, const WorldSchedulePolicies &policies);
     void insertPack(std::uint32_t date, PackEvent event);
     void migrateLegacyPackEvents();
     void insertSeizure(WorldEventKind kind, std::uint32_t date, GatewaySeizureEventData data);
