@@ -320,8 +320,8 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     auto result = state;
     if (!result.worldSchedule) result.worldSchedule.emplace();
     auto &queue = *result.worldSchedule;
-    queue.selectInsertion(content);
     queue.migrateLegacyPackEvents();
+    queue.selectInsertion(content);
     using Deadline = std::function<std::optional<std::uint32_t>(bool)>;
     struct Registration {
         bool hasInputs;

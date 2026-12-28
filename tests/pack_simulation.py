@@ -525,6 +525,27 @@ def opening_reservations(root):
     run(home, "save", pack, reserved)
     assert latest(home)["state"]["world_schedule"] == queue
 
+    loan_reserved = scheduler_policy(root / "legacy-interest-reservation", "reservations", """
+        return {reserve = function()
+          host.reserve_event("hacker-elite", "loan-interest")
+          return nil
+        end}
+    """)
+    path = latest_path(home)
+    legacy = latest(home)
+    loan, = (event for event in legacy["state"]["world_schedule"]["events"]
+             if event.get("pack", {}).get("name") == "loan-interest")
+    loan["kind"] = "loan-interest"
+    del loan["pack"]
+    write_record(path, path.read_bytes(), legacy)
+
+    run(home, "inspect", pack, unreserved)
+    run(home, "open", pack, unreserved, reject=True)
+    run(home, "save", pack, loan_reserved)
+    restored = latest(home)["state"]
+    assert restored["generation"] == legacy["state"]["generation"] + 1
+    assert restored["world_schedule"] == queue
+
 
 def interest_events(root):
     owner = "interest-event"

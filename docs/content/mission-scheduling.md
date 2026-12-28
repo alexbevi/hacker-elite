@@ -35,10 +35,10 @@ company growth and campaign scene. Each reservation covers one occurrence.
 Other occurrences and event kinds share 256 ordinary entries.
 
 The decoder and detached queue enforce structural limits, including the hard
-capacity. Opening and restore select the Lua reservation policy before live
-insertion. Preparing a saved queue checks its entries against that policy.
-Changes to reservations leave saved order and sequence IDs intact and can
-reject a queue that no longer fits. The recent-hack check
+capacity. Session preparation validates and converts older typed rows in
+place before selecting the Lua reservation policy. It preserves payloads,
+dates and insertion sequences, and rejects a queue that exceeds the selected
+capacity. The recent-hack check
 requires known canonical computers. The membership fee requires known actor
 and financial domains and mail. Growth requires known company stock histories.
 A complete queue has at least one interest event. Separate reset events retain
@@ -90,8 +90,6 @@ exports `prepare() -> nil`. It requests missing recurring events in insertion
 order. A replacement can change ties or omit optional registrations. Existing
 entries keep their dates and identities, including multiple entries of one kind.
 Queue insertion, reservations and due dispatch use pack and event names.
-Session preparation converts older typed rows in place before the opening
-provider runs, preserving their payloads, dates and insertion sequences.
 
 Providers declaring `world-schedule-facts-v1` use `host.missing(kind)` to
 check whether a recognized event is absent from the queue and has yet to be

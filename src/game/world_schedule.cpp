@@ -28,8 +28,7 @@ using EventKey = std::pair<std::string_view, std::string_view>;
 constexpr EventKey retainedPlot{baseOwner, plotSceneEventName};
 
 EventKey reservationKey(const WorldEvent &event) {
-    if (!event.pack) return {baseOwner, worldEventKindName(event.kind)};
-    if (!event.pack->stateless) return {};
+    if (!event.pack || !event.pack->stateless) return {};
     return {event.pack->owner, event.pack->name};
 }
 
@@ -426,6 +425,7 @@ struct WorldSchedule::InsertionRule {
 void WorldSchedule::selectInsertion(const ContentSet &content) {
     auto selection = content.selectionIdentity();
     if (_insertion && _insertion->selection == selection) return;
+    require(std::ranges::all_of(events, [](const WorldEvent &event) { return event.pack.has_value(); }));
 
     const auto retain = [&](std::string_view target) {
         using enum ScriptKind;
@@ -480,6 +480,7 @@ void WorldSchedule::insertPack(std::uint32_t date, PackEvent data) {
 void WorldSchedule::migrateLegacyPackEvents() {
     for (auto &event : events) {
         if (!usesStatelessPackEvent(event.kind)) continue;
+        validateEvent(event);
         auto payload = event.agent.value_or(std::string{});
         if (event.exchange)
             payload = SessionRecordCodec::exchangeJson(*event.exchange).dump();

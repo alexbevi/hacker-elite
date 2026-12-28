@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Normalize legacy event identities before reservation selection.**
-Convert typed rows on the private session candidate before applying the
-selected reservation policy. Remove typed identity matching from live
-reservation counting and preserve full legacy saves, deadlines and tie order.
+**Separate legacy opening registrations from stateless Lua seeding.**
+Keep older schedule provider contracts at the adapter boundary. Follow the
+bundled world scheduler through its named event seeds and remove legacy-only
+deadline preparation from that path. Compare opening and restore with both
+provider contracts.
 
 ## Desktop and core simulation priorities
 
