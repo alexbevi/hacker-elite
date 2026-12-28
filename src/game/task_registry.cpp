@@ -126,8 +126,8 @@ TaskHandle TaskRegistry::add(std::string title, float version, std::unique_ptr<T
     const bool rememberTarget = chooseSelection("complete-target", title, version);
     const bool clearOnRetire = chooseSelection("retire", title, version);
     const TaskHandle handle{_owner, _next};
-    auto entry = std::make_shared<Entry>(Entry{{handle, std::move(title), version, {}}, std::move(task),
-                                               rememberTarget, clearOnRetire});
+    auto entry = std::make_shared<Entry>(Entry{{handle, std::move(title), version, {}, task->windowKind()},
+                                               std::move(task), rememberTarget, clearOnRetire});
     const auto states = evaluate([&] { return _policy.add(inputs()); });
     _entries.push_back(std::move(entry));
     publish(states);

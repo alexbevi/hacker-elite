@@ -9,15 +9,17 @@
 
 namespace HackerElite {
 namespace {
-std::optional<FileToolKind> kindOf(const GameSession &session, TaskHandle task) {
-    if (session.hasDefragTask(task)) return FileToolKind::Defrag;
-    if (session.fileCopier(task)) return FileToolKind::Copier;
-    if (session.fileDeleter(task)) return FileToolKind::Deleter;
-    if (session.decrypter(task)) return FileToolKind::Decrypter;
-    if (session.logDeleter(task)) return FileToolKind::LogDeleter;
-    if (session.logUndeleter(task)) return FileToolKind::LogUndeleter;
-    if (session.logModifier(task)) return FileToolKind::LogModifier;
-    return {};
+std::optional<FileToolKind> fileToolKind(TaskWindowKind window) {
+    switch (window) {
+    case TaskWindowKind::Defrag: return FileToolKind::Defrag;
+    case TaskWindowKind::FileCopier: return FileToolKind::Copier;
+    case TaskWindowKind::FileDeleter: return FileToolKind::Deleter;
+    case TaskWindowKind::Decrypter: return FileToolKind::Decrypter;
+    case TaskWindowKind::LogDeleter: return FileToolKind::LogDeleter;
+    case TaskWindowKind::LogUndeleter: return FileToolKind::LogUndeleter;
+    case TaskWindowKind::LogModifier: return FileToolKind::LogModifier;
+    default: return {};
+    }
 }
 
 TaskRegistry *activeTaskRegistry(GameSession &session) {
@@ -33,6 +35,7 @@ FileToolInteraction interaction(const GameSession &session, const TaskRegistry &
 
 class GameSession::DefragTask final : public Task {
 public:
+    TaskWindowKind windowKind() const noexcept override { return TaskWindowKind::Defrag; }
     DefragTask(GameSession &session, const ContentSet &content)
         : session(session), content(content), revision(session.revision()) {
         constexpr auto target = "hacker-elite:files.defrag";
@@ -284,13 +287,20 @@ std::optional<FileToolState> sessionFileTool(GameSession &session, TaskHandle ta
     const auto *registry = activeTaskRegistry(session);
     if (!registry)
         return {};
-    const auto kind = kindOf(session, task);
+    const auto record = registry->record(task);
+    if (!record)
+        return {};
+    const auto kind = fileToolKind(record->window);
     if (!kind)
         return {};
     std::optional<LogModifierState> modifier;
-    if (*kind == FileToolKind::LogModifier)
-        modifier = *session.logModifier(task);
-    return FileToolState{interaction(session, *registry, task), *kind, registry->record(task)->version,
+    if (*kind == FileToolKind::LogModifier) {
+        const auto *state = session.logModifier(task);
+        if (!state)
+            return {};
+        modifier = *state;
+    }
+    return FileToolState{interaction(session, *registry, task), *kind, record->version,
                          std::move(modifier)};
 }
 
@@ -321,8 +331,9 @@ void attachFileToolPresentation(GameSession &session, const FileToolState &state
 void applyFileToolCommand(GameSession &session, FileToolCommand command) {
     const auto [task, revision] = command.identity;
     auto *registry = session.tasks();
+    const auto record = registry ? registry->record(task) : std::nullopt;
     if (session.revision() != revision || !session.state() || !session.state()->bootComplete ||
-        !registry || !kindOf(session, task))
+        !record || !fileToolKind(record->window))
         throw std::logic_error("File tool command targets a stale task");
     if (auto *edit = std::get_if<SubmitLogModification>(&command.action)) {
         session.commitLogModification(task, std::move(edit->draft));

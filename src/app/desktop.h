@@ -413,7 +413,7 @@ private:
     void startTutorial(std::uint32_t now);
     bool launchSoftware(const SoftwareLauncher::Selection &selection, std::uint32_t now);
     void installTask(TaskHandle handle, std::uint32_t now, TaskHandle previous);
-    void presentPasswordBreaker(TaskHandle task, std::string target);
+    void presentPasswordBreaker(TaskHandle task, std::uint32_t now, std::string target);
     void presentVoiceAnalyser(TaskHandle task, std::uint32_t now, std::string target);
     void presentTraceTracker(TaskHandle task, std::uint32_t now, std::string target);
     void presentGatewayDevice(TaskHandle task, std::uint32_t now, std::string target);

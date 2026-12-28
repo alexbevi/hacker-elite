@@ -219,6 +219,7 @@ MailResponse probeReport(const ContentSet &content, const SessionComputer &compu
 } // namespace
 class GameSession::IpLookupTask final : public Task {
   public:
+    TaskWindowKind windowKind() const noexcept override { return TaskWindowKind::IpLookup; }
     IpLookupTask(GameSession &session, const ContentSet &content, std::optional<int> probeVersion)
         : _session(session), _content(content), _registry(session._tasks), _revision(session._revision),
           _flow(content) {

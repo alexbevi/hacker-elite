@@ -30,6 +30,7 @@ FileBank *bank(SessionState &state, std::optional<std::string_view> address) {
 }
 class GameSession::FileDeleterTask final : public Task {
   public:
+    TaskWindowKind windowKind() const noexcept override { return TaskWindowKind::FileDeleter; }
     std::string_view targetKind() const noexcept override { return "file-deleter"; }
     FileTargetBinding fileTargetBinding() const noexcept override { return {FileTargetOutcome::Deleter, &GameSession::prepareFileDeleterTarget}; }
     FileDeleterTask(GameSession &session, const ContentSet &content)

@@ -184,6 +184,7 @@ AgentRankings prepareAgentRankings(const ContentSet &content, const SessionState
 
 class GameSession::AgentDirectoryTask final : public Task {
 public:
+    TaskWindowKind windowKind() const noexcept override { return TaskWindowKind::AgentDirectory; }
     explicit AgentDirectoryTask(std::vector<AgentDirectoryRow> prepared) : rows(std::move(prepared)) {}
     void tick(std::int32_t) override {}
     void cancel() noexcept override { rows.clear(); }

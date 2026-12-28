@@ -127,6 +127,7 @@ float TraceTrackerState::highlight(const TaskClock &clock, bool active) const {
 }
 class GameSession::TraceTrackerTask final : public Task {
   public:
+    TaskWindowKind windowKind() const noexcept override { return TaskWindowKind::TraceTracker; }
     std::string_view targetKind() const noexcept override { return "trace-tracker"; }
     TraceTrackerTask(GameSession &session, const ContentSet &content, float version)
         : _session(session), _registry(session._tasks), _revision(session._revision), _version(version), _rule(content) {}

@@ -28,6 +28,10 @@ std::optional<unsigned> motionSpeed(const ContentSet &content, std::int32_t befo
 
 class GameSession::GatewayDeviceTask final : public Task {
 public:
+    TaskWindowKind windowKind() const noexcept override {
+        return state.kind == GatewaySecurityDevice::MotionSensor
+            ? TaskWindowKind::MotionSensor : TaskWindowKind::SelfDestruct;
+    }
     GatewayDeviceTask(GameSession &session, const ContentSet &content, GatewaySecurityDevice kind)
         : state{kind}, _session(session), _content(content) {}
 

@@ -1791,14 +1791,16 @@ view.
 ### Desktop task-window routing
 
 The [presenter policy](../../packs/hacker-elite/src/ui/tasks/window_presenter.lua)
-receives `select(title, phase, visible, ...)` for a live task with a native
-presenter. The trailing arguments list the available binding names for that
-task. These are the routing capabilities below, with `motion-sensor` and
-`self-destruct` identifying the two `gateway.device` bindings. The phase is
-`launch`, `reopen` from the CPU panel, or `attach` after a page publication.
-Return one offered binding or an empty string to leave the window alone.
-An unavailable binding rejects the request. A rejected launch rolls back the
-candidate task, while a rejected reopen or attachment keeps it in the CPU list.
+receives `select(title, phase, visible, offered)`. The live task registers its
+window kind when added to the [task registry](../../src/game/task_registry.cpp).
+Desktop offers that one native binding to Lua. Tasks without a window kind
+remain available in the CPU list. Binding names are the routing capabilities
+below, with `motion-sensor` and `self-destruct` identifying the two
+`gateway.device` bindings. The phase is `launch`, `reopen` from the CPU panel,
+or `attach` after a page publication. Return the offered binding or an empty
+string to leave the window alone. An unavailable binding rejects the request.
+A rejected launch rolls back the candidate task. A rejected reopen or
+attachment keeps it in the CPU list.
 
 Desktop asks the [game entry](#game-entry) for `open("desktop.task-window")`
 when it has a live task with a supported presenter. The route takes no data

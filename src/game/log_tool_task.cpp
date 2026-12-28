@@ -46,6 +46,7 @@ template <class Bank> std::size_t originals(const Bank &bank) {
 struct DeletionTool {
     static constexpr std::string_view kind = "log-deleter";
     static constexpr auto targetOutcome = LogTargetOutcome::Deleter;
+    static constexpr auto window = TaskWindowKind::LogDeleter;
     using Work = LogDeletionWork;
     using Phase = LogDeletionPhase;
     using Outcome = LogDeletionOutcome;
@@ -88,6 +89,7 @@ struct DeletionTool {
 struct RecoveryTool {
     static constexpr std::string_view kind = "log-undeleter";
     static constexpr auto targetOutcome = LogTargetOutcome::Undeleter;
+    static constexpr auto window = TaskWindowKind::LogUndeleter;
     using Work = LogRecoveryWork;
     using Phase = LogRecoveryPhase;
     using Outcome = LogRecoveryOutcome;
@@ -128,6 +130,7 @@ template <class Tool> class GameSession::LogToolTask final : public Task {
     using Presentation = typename Tool::Presentation;
 
   public:
+    TaskWindowKind windowKind() const noexcept override { return Tool::window; }
     std::string_view targetKind() const noexcept override { return Tool::kind; }
     LogTargetBinding logTargetBinding() const noexcept override {
         return {Tool::targetOutcome, &GameSession::prepareLogToolTarget<Tool>};
@@ -450,6 +453,7 @@ class GameSession::LogModifierTask final : public Task {
     };
 
   public:
+    TaskWindowKind windowKind() const noexcept override { return TaskWindowKind::LogModifier; }
     std::string_view targetKind() const noexcept override { return "log-modifier"; }
     LogTargetBinding logTargetBinding() const noexcept override {
         return {LogTargetOutcome::Modifier, &GameSession::prepareLogModifierTarget};

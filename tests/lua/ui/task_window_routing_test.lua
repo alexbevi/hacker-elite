@@ -11,10 +11,10 @@ end
 
 local function presenter()
   local select_presenter = host.task_window_presenter
-  assert(select_presenter("Device", "launch", false, "motion-sensor", "") == "motion-sensor")
-  assert(select_presenter("Tool", "attach", false, "ip-lookup", "file-copier") == "file-copier")
-  assert(select_presenter("Tool", "reopen", true, "file-copier", "ip-lookup") == "file-copier")
-  assert(select_presenter("Unknown", "launch", false, "unavailable", "") == "")
+  assert(select_presenter("Device", "launch", false, "motion-sensor") == "motion-sensor")
+  assert(select_presenter("Tool", "attach", false, "file-copier") == "file-copier")
+  assert(select_presenter("Tool", "reopen", true, "ip-lookup") == "ip-lookup")
+  assert(select_presenter("Unknown", "launch", false, "") == "")
   return nil
 end
 

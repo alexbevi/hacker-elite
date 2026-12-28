@@ -20,6 +20,7 @@ bool incident(const LanLink &link, std::uint32_t node) { return link.from == nod
 
 class GameSession::LanDiscoveryTask final : public Task {
 public:
+    TaskWindowKind windowKind() const noexcept override { return TaskWindowKind::ProgressTool; }
     LanDiscoveryTask(GameSession &session, const ContentSet &content, float version, LanDiscoveryKind kind)
         : _session(session), _content(content), _registry(session._tasks), _revision(session._revision), _version(version),
           _behavior(kind == LanDiscoveryKind::Force ? "hacker-elite:tasks.lan-force" :

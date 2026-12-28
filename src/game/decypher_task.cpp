@@ -12,6 +12,7 @@ void require(bool value, const char *why) {
 } // namespace
 class GameSession::DecypherTask final : public Task {
   public:
+    TaskWindowKind windowKind() const noexcept override { return TaskWindowKind::Decypher; }
     std::string_view targetKind() const noexcept override { return "decypher"; }
     DecypherTask(GameSession &session, const ContentSet &content, float version)
         : _session(session), _registry(session._tasks), _revision(session._revision),

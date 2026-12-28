@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Use the live task's capability to discover its window.**
-Remove Desktop's repeated task-type probes from task-window startup and
-reopening. Pass registered presentation capabilities to the Lua presenter.
-Keep task authority, control registration and rollback checked. Verify
-default launch, reopening and a replacement layout through one path.
+**Use one active Frontend screen owner for input, drawing and updates.**
+Share the current screen lookup across those paths. Keep staged connection,
+loading and terminal transitions transactional. Preserve Lua's input and
+update policies, bootstrap error handling, and the visible frame during a
+failed handoff. Exercise Login, loading and Desktop with the shared owner.
 
 ## Desktop and core simulation priorities
 

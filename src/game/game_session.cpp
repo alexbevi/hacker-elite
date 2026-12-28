@@ -578,11 +578,13 @@ private:
 };
 class RevelationTrackerTask final : public Task {
 public:
+    TaskWindowKind windowKind() const noexcept override { return TaskWindowKind::RevelationTracker; }
     void tick(std::int32_t) override {}
     void cancel() noexcept override {}
 };
 class TutorialTask final : public Task {
 public:
+    TaskWindowKind windowKind() const noexcept override { return TaskWindowKind::Tutorial; }
     std::string_view targetKind() const noexcept override { return "tutorial"; }
     TutorialTask(const ContentSet &content, const GameSession &session, std::string locale,
                  const TutorialObservation &observation)

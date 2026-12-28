@@ -31,6 +31,7 @@ std::unique_ptr<BehaviorInstance> activateBypassRule(const ContentSet &content, 
 }
 class GameSession::SecurityBypassTask final : public Task {
 public:
+    TaskWindowKind windowKind() const noexcept override { return TaskWindowKind::SecurityBypass; }
     SecurityBypassTask(GameSession &session, const ContentSet &content, std::int32_t kind, float version,
                        ScriptCancellation stop)
         : state{kind}, _session(session), _version(version), _stop(std::move(stop)) {

@@ -389,8 +389,8 @@ def task_presenter_fixtures(root):
     ):
         pack = view_pack(root, "0.1.0", name, "task-window-presenter")
         (pack / "layout.lua").write_text(f"""
-return {{select = function(title, phase, _, offered)
-    assert(title == "Motion_Sensor" and offered == "motion-sensor")
+return {{select = function(title, phase, _, offered, ...)
+    assert(title == "Motion_Sensor" and offered == "motion-sensor" and select("#", ...) == 0)
     {route}
 end}}
 """, encoding="utf-8")
@@ -400,6 +400,27 @@ end}}
             "script": "attachment.lua",
             "replaces": "hacker-elite:desktop-task-view-attachment",
         }
+        if name == "presenter-reopen":
+            manifest["views"]["sensor"] = {
+                "script": "sensor.lua",
+                "replaces": "hacker-elite:motion-sensor-window",
+            }
+            (pack / "sensor.lua").write_text("""
+local function compose(_, instance)
+    host.region("motionsensor_main " .. instance, 303, 24, 40, 5, "cancel", "")
+    host.paint_box("active-outline", 0x88ffff)
+    return "window"
+end
+local function handle(state, phase)
+    if phase == "cancel" then
+        host.command("close", "")
+    else
+        host.appearance(0x224466, "hacker-elite:gateway.devices.ui.sensor.tooltip")
+    end
+    return state
+end
+return { open = function() return "sensor" end, compose = compose, handle = handle }
+""", encoding="utf-8")
         write_json(manifest_path, manifest)
         (pack / "attachment.lua").write_text(
             'return {attach = function(kind) return kind == "links" and "attach" or "keep" end}',

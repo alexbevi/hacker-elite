@@ -10,11 +10,17 @@ struct TaskHandle {
     explicit operator bool() const { return owner && instance; }
     bool operator==(const TaskHandle &) const = default;
 };
+enum class TaskWindowKind {
+    None, FileCopier, FileDeleter, Defrag, Decrypter, LogDeleter, LogUndeleter, LogModifier,
+    VoiceAnalyser, IpLookup, AgentDirectory, RevelationTracker, TraceTracker,
+    MotionSensor, SelfDestruct, SecurityBypass, ProgressTool, Decypher, PasswordBreaker, Tutorial
+};
 struct TaskRecord {
     TaskHandle handle;
     std::string title;
     float version;
     TaskCpuState cpu;
+    TaskWindowKind window = TaskWindowKind::None;
 };
 struct FileTargetBinding;
 struct LogTargetBinding;
@@ -22,6 +28,7 @@ class Task {
 public:
     virtual ~Task() = default;
     virtual void tick(std::int32_t units) = 0;
+    virtual TaskWindowKind windowKind() const noexcept { return TaskWindowKind::None; }
     virtual std::string_view targetKind() const noexcept { return "unsupported"; }
     virtual FileTargetBinding fileTargetBinding() const noexcept;
     virtual LogTargetBinding logTargetBinding() const noexcept;

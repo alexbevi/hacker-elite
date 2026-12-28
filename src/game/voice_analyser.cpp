@@ -66,6 +66,7 @@ std::string_view voiceAnalyserPhaseName(VoiceAnalyserPhase phase) noexcept {
 }
 class GameSession::VoiceAnalyserTask final : public Task {
   public:
+    TaskWindowKind windowKind() const noexcept override { return TaskWindowKind::VoiceAnalyser; }
     std::string_view targetKind() const noexcept override { return "voice-analyser"; }
     FileTargetBinding fileTargetBinding() const noexcept override { return {FileTargetOutcome::VoiceAnalyser, &GameSession::prepareVoiceAnalyserTarget}; }
     VoiceAnalyserTask(GameSession &s, const ContentSet &c, float version, const GatewayDefinitions &g)
