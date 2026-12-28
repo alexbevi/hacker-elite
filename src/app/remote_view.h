@@ -74,7 +74,7 @@ class RemoteView final : public RemotePageInput {
     std::optional<RetainedLanMenuChoice> retainedChoice(RemoteOperation operation) const;
     TutorialRemotePage observation() const;
     bool takeMenuRequest();
-    RemoteMenu parentMenu() const;
+    std::optional<RemoteMenu> parentMenu() const;
     bool stopsOnError() const;
     std::vector<SoundCommand> takeSoundCommands();
     std::optional<PreparedSessionCommand> takeCommand();

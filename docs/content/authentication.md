@@ -2505,6 +2505,17 @@ role and operations collection before publishing the view or its pending
 grant. Reload uses the published operation. Returning from a child
 selects the menu again and applies that route's accepted reload selection.
 
+The [remote return policy](../../packs/hacker-elite/src/app/remote_return.lua)
+receives `handle(page, site, parent, ...)` when the current child requests
+its parent. The parent is the view's declared menu or an empty string. The
+remaining arguments list destinations compatible with the current page and
+site. The policy returns one of those names. Computer destinations use
+`main-menu` and `administration` and resolve through the menu route policy.
+Service destinations use `public-menu`, `public-administration`,
+`personal-menu` and `bank-menu`. The host checks the destination against the
+offer list and applies the target's existing grant and publication checks.
+An invalid choice leaves the child published.
+
 `compose(state, address, initial, count, selected, changed, site, admin, name, reports)`
 returns `"form"`. The first six arguments follow the [form contract](runtime.md#sheets-and-forms).
 The menu has no list records. It receives these extra inputs.

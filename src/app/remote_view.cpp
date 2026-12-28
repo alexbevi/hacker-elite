@@ -736,7 +736,7 @@ std::optional<RetainedLanMenuChoice> RemoteView::retainedChoice(RemoteOperation 
 TutorialRemotePage RemoteView::observation() const { return _state->observation; }
 bool RemoteView::stopsOnError() const { return _state->rows && _state->rows->stopsOnError(); }
 std::vector<SoundCommand> RemoteView::takeSoundCommands() { return _state->sounds.take(); }
-RemoteMenu RemoteView::parentMenu() const { return _state->parent.value(); }
+std::optional<RemoteMenu> RemoteView::parentMenu() const { return _state->parent; }
 bool RemoteView::takeMenuRequest() { return std::exchange(_state->returning, false) && _state->current(); }
 std::optional<PreparedSessionCommand> RemoteView::takeCommand() {
     if (!_state->interactive() || _state->requestFrame != _state->generation) {

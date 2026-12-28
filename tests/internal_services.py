@@ -571,6 +571,19 @@ return {progress = progress}
         'if host.cypher_known() and unlocked == 0 then host.grant("Admin", 1)',
         'if host.computer_role()=="uplink-internal" and host.cypher_difficulty()==300 and unlocked==17 then host.grant("Lua Admin",1)')
     (folder / "scripts/flow.lua").write_text(source)
+    for suffix, target in (("main", "main-menu"), ("rejected", "bank-menu")):
+        name = f"administration-return-{suffix}"
+        pack = view_pack(root, model["version"], name, "remote-return")
+        (pack / "layout.lua").write_text(f"""
+local function handle(page, site, parent, ...)
+    local allowed = {{}}
+    for _, choice in ipairs({{...}}) do allowed[choice] = true end
+    assert(page == "files" and site == "internal" and parent == "main-menu")
+    assert(allowed["main-menu"] and allowed.administration and not allowed["bank-menu"])
+    return "{target}"
+end
+return {{handle = handle}}
+""", encoding="utf-8")
     for name,key in [("administration-cypher-failure","remote.internal.cypher.subtitle"),
                      ("administration-menu-failure","remote.internal.admin.logs.label"),
                      ("administration-logs-failure","remote.logs.header.action"),

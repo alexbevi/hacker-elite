@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move authenticated remote return destinations into Lua.**
-Use the current page, site and available grant to choose a parent menu or
-service page. Keep source and access checks in the host. Exercise a changed
-return route and verify rollback for an incompatible choice.
+**Move authenticated menu child selection into Lua.**
+Start with File Server and Console. Give the pack a choice of checked
+destinations for the selected action. Retain access checks and atomic page
+publication in the host. Verify the bundled routes and an incompatible
+replacement in the Lua menu scenarios.
 
 ## Desktop and core simulation priorities
 

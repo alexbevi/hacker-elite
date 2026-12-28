@@ -23,6 +23,8 @@ local function cases(synthetic)
         add("administration-reload", "", "shortcuts")
         add("administration-security-routing", "", "switches")
     end
+    add("administration-return-main", "administration-return-main")
+    add("administration-return-rejected", "administration-return-rejected")
     for _, suffix in ipairs({"custom", "cypher-failure", "menu-failure", "files-failure", "logs-failure"}) do
         local name = "administration-" .. suffix
         add(name, name)
@@ -192,6 +194,21 @@ local function visit_files(name, epoch)
     host.tick(1200)
 end
 
+local function replace_files_return(name, epoch)
+    local close = "fileserverscreen_click 2 " .. address
+    click(files)
+    local control, world = host.control(close), host.record()
+    assert(host.exists(close) and not host.exists(files))
+    click(close)
+    if name == "administration-return-main" then
+        assert(host.exists(entry) and not host.exists(close) and not host.modal())
+    else
+        reject("Unsupported remote return destination", close, control)
+        assert(not host.exists(files) and not host.exists(entry))
+    end
+    assert(host.record() == world and host.fact("access") == epoch)
+end
+
 local function visit_logs(name, epoch)
     local row = host.control(logs)
     click(logs)
@@ -350,6 +367,7 @@ local function journey(name, epoch)
     end
     if host.contains(name, "administration-security") then return visit_security(name, epoch) end
     if name == "administration-reload" then return replace_menu(epoch) end
+    if host.contains(name, "administration-return-") then return replace_files_return(name, epoch) end
     if name == "administration" or name == "administration-files-failure" then
         visit_files(name, epoch)
         if name == "administration-files-failure" then return end

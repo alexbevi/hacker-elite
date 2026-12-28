@@ -1196,70 +1196,96 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
 }
 void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
     using enum RemoteMenuReturn;
-    const auto connected = [&] { return _session->state()->connected; };
-    bool current = false;
+    const auto &world = *_session->state();
+    if (!world.connected || world.route.size() < 2)
+        throw std::runtime_error("Remote menu return requires its current connection");
+
+    const auto site = destination();
+    std::string page;
+    std::optional<RemoteMenu> parent;
     switch (action) {
     case LinkList: {
         const auto *links = linksPage();
         if (!links || links->form().operation == LinkSource::saved)
             throw std::runtime_error("Remote Links close requires its current source");
-        if (links->form().operation == LinkSource::directory) {
-            installPublicService(_now);
-        } else {
-            installComputerMenu();
-        }
-        return;
+        page = links->form().operation == LinkSource::directory ? "directory" : "links";
+        break;
     }
     case StockQuotes:
-        if (!_remotePage.get<StockMarketPage>() || !connected() || destination() != Destination::StockMarket)
+        if (!_remotePage.get<StockMarketPage>() || site != Destination::StockMarket)
             throw std::runtime_error("Stock quotes return requires its current connection");
-        installComputerMenu();
-        return;
+        page = "quotes";
+        break;
     case Console:
-        current = connected() && _remotePage.get<ConsolePage>();
+        if (!_remotePage.get<ConsolePage>())
+            throw std::runtime_error("Remote menu return requires its current console");
+        page = "console";
         break;
     case View: {
         const auto *view = _remotePage.get<RemoteView>();
-        if (!connected() || !view) throw std::logic_error("Remote view requires its current connection");
+        if (!view) throw std::logic_error("Remote view requires its current connection");
         if (view->stopsOnError()) failure = FailureRoute::Desktop;
-        if (view->fileView() && destination() == Destination::InternalServices) {
-            if (!_session->remotePrincipal())
-                throw std::logic_error("Internal Services files require their current administrator grant");
-            installComputerMenu(RemoteMenu::Administration);
-        } else if (view->fileView() && destination() == Destination::PlotPersonal) {
-            const auto *principal = _session->remotePrincipal();
-            if (!principal) throw std::logic_error("Personal files return requires its current connection");
-            PublicServicePage::TopicAccess access{*principal,
-                _session->permitsRemote(RemoteOperation::BrowsePersonalComputer), {}};
-            installPublicService(_now, {.topic = std::move(access)});
-        } else if (view->destination() == RemoteRoute{RemoteOperation::ReadBankStatement}) {
-            handleAction(BankNavigation{BankAction::ReturnToMenu, "bank.customer-menu"}, failure);
-        } else if ((view->logView() && destination() == Destination::InterNic) ||
-                   (destination() == Destination::BankPublic &&
-                    (view->logView() || view->destination() == RemoteRoute{RemoteOperation::ReadRecords}))) {
-            installPublicService(_now, {.entry = PublicServicePage::Entry::Administration,
-                                        .administration = serviceAdministrationAccess()});
-        } else {
-            auto menu = view->parentMenu();
-            if (view->logView() && (destination() == Destination::CompanyInternal ||
-                                   destination() == Destination::InternalServices ||
-                                   (destination() == Destination::StockMarket &&
-                                    _session->permitsRemote(RemoteOperation::AdministerHost))))
-                menu = RemoteMenu::Administration;
-            installComputerMenu(menu);
-        }
-        return;
+        parent = view->parentMenu();
+        if (view->fileView())
+            page = "files";
+        else if (view->destination() == RemoteRoute{RemoteOperation::ReadBankStatement})
+            page = "statement";
+        else if (view->logView())
+            page = "logs";
+        else if (view->destination() == RemoteRoute{RemoteOperation::ReadRecords})
+            page = "records";
+        else
+            page = "view";
+        break;
     }
     }
-    if (!current)
-        throw std::runtime_error("Remote menu return requires its current connection");
 
-    if (action == Console &&
-        (destination() == Destination::CompanyInternal || destination() == Destination::InternalServices)) {
-        installComputerMenu(RemoteMenu::Administration);
-        return;
+    const std::string siteKey{site == Destination::LanMainServer ? "lan-main-server" : dialSite(world.route.back()).key};
+    const std::string parentKey = !parent ? "" : *parent == RemoteMenu::Main ? "main-menu" : "administration";
+    std::vector<ScriptValue> args{page, siteKey, parentKey};
+    const auto offer = [&](std::string target) { args.emplace_back(std::move(target)); };
+    if (page == "directory" && site == Destination::InterNic) {
+        offer("public-menu");
+    } else if (page == "files" && site == Destination::PlotPersonal) {
+        if (_session->remotePrincipal()) offer("personal-menu");
+    } else if (page == "statement" && site == Destination::BankPublic) {
+        offer("bank-menu");
+    } else if ((site == Destination::InterNic && page == "logs") ||
+               (site == Destination::BankPublic && (page == "logs" || page == "records"))) {
+        if (_session->remotePrincipal()) offer("public-administration");
+    } else if (connectedRemoteComputerKind(*_session, world)) {
+        if (parent || action != View) offer("main-menu");
+        const bool internalAdmin = site == Destination::InternalServices &&
+            (parent == RemoteMenu::Administration || page == "files" || page == "logs" || page == "console");
+        const bool operatorAdmin = (site == Destination::CompanyInternal || site == Destination::StockMarket) &&
+            (parent == RemoteMenu::Administration || page == "logs" || page == "console");
+        if ((internalAdmin && _session->remotePrincipal()) ||
+            (operatorAdmin && _session->permitsRemote(RemoteOperation::AdministerHost)))
+            offer("administration");
     }
-    installComputerMenu();
+
+    auto policy = _shared->content->activateView("hacker-elite:remote-return");
+    const auto selected = std::get<std::string>(policy->invoke("handle", args));
+    const auto offered = std::span(args).subspan(3);
+    if (std::ranges::find(offered, ScriptValue{selected}) == offered.end())
+        throw std::runtime_error("Unsupported remote return destination");
+
+    if (selected == "main-menu" || selected == "administration") {
+        installComputerMenu(selected == "administration" ? RemoteMenu::Administration : RemoteMenu::Main);
+    } else if (selected == "public-menu") {
+        installPublicService(_now);
+    } else if (selected == "personal-menu") {
+        const auto *principal = _session->remotePrincipal();
+        if (!principal) throw std::logic_error("Personal files return requires its current connection");
+        PublicServicePage::TopicAccess access{*principal,
+            _session->permitsRemote(RemoteOperation::BrowsePersonalComputer), {}};
+        installPublicService(_now, {.topic = std::move(access)});
+    } else if (selected == "bank-menu") {
+        handleAction(BankNavigation{BankAction::ReturnToMenu, "bank.customer-menu"}, failure);
+    } else if (selected == "public-administration") {
+        installPublicService(_now, {.entry = PublicServicePage::Entry::Administration,
+                                    .administration = serviceAdministrationAccess()});
+    }
 }
 void Desktop::handleAction(const FinanceAccountAction &action, FailureRoute &failure) {
     const auto &account = action.account;
