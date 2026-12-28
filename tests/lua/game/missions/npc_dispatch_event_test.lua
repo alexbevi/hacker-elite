@@ -12,7 +12,7 @@ local function dispatch(assigned)
   host.stub_boolean("prepare_npc_dispatch", assigned)
   if assigned then host.expect_call("queue_npc_dispatch_attempt") end
   host.expect_call("complete_npc_dispatch")
-  host.stub_index_integer("npc_dispatch_deadline", deadline, successor)
+  host.stub_integer("event_deadline", "missions.npc-dispatch", successor)
   host.expect_integer("reschedule", successor)
   host.dispatch("", deadline, deadline + 2)
   assert(host.accepts(""))

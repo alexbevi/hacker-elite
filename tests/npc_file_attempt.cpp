@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "npc_trace_fixture.h"
 #include "app/file_server_page.h"
 #include "content/sha256.h"
@@ -196,7 +197,7 @@ void generatedFileUptake(const ContentSet &content, const Resources::Reader &rea
     generated.date = cutoff;
     quiet(generated);
     auto &schedule = *generated.worldSchedule;
-    std::erase_if(schedule.events, [](const auto &event) { return worldEventKind(event) == dispatch; });
+    std::erase_if(schedule.events, [](const auto &event) { return Test::matchesScheduledEvent(dispatch)(event); });
     schedule.insert(dispatch, cutoff - 1);
     schedule.insert(dispatch, cutoff);
 
@@ -220,7 +221,7 @@ void generatedFileUptake(const ContentSet &content, const Resources::Reader &rea
     };
     auto &waiting = tick(cutoff);
     require(waiting.missionBoard->offers == std::vector{offer} && queue(waiting).missions.empty() &&
-                waiting.worldSchedule->firstDeadline(dispatch) == cutoff && !waiting.worldSchedule->firstDeadline(attempt),
+                Test::firstScheduledDeadline(*waiting.worldSchedule, dispatch) == cutoff && !waiting.worldSchedule->firstDeadline(attempt),
             "NPC took the generated ALL-file offer at exactly seven days");
 
     const auto before = waiting;
@@ -551,7 +552,7 @@ void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,cons
         phase=std::string(name)+(restart?"-recurring-restart":"-recurring");
         const bool custom=std::string_view(name)=="custom";const auto content=custom?ContentSet::load({base,root/"custom"},&icu):ContentSet::load({base},&icu);
         const auto step=[&](GameSession &game,const fs::path &home) {
-            auto &state=*game.state();auto due=std::ranges::find(state.worldSchedule->events,WorldEventKind::NpcMissionDispatch,worldEventKind);
+            auto &state=*game.state();auto due=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch));
             require(due!=state.worldSchedule->events.end(),"Uptake phase missing");state.date=due->date+3;state.worldNextUpdate=0;
             auto uptake=game.prepareWorldUpdate();game.commitSecurity(uptake);
             due=std::ranges::find(state.worldSchedule->events,WorldEventKind::NpcMissionAttempt,worldEventKind);require(due!=state.worldSchedule->events.end(),"Uptake omitted its file attempt");
@@ -563,7 +564,7 @@ void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,cons
             for(auto &person:initial.population->people)person.targetable=false;initial.findPerson(investigator)->targetable=true;queue(initial).status=0;
             initial.missionBoard->offers.clear();for(unsigned i=0;i<3;++i) {mission.id=initial.missionBoard->nextMissionId++;mission.npcPriority=true;initial.missionBoard->offers.push_back({mission,initial.date,mission.details,0,-1});}
             Fixture f(content,reader,root/(std::string(name)+"-"+mode),std::move(initial));auto &state=*f.game.state();quiet(state);
-            std::erase_if(state.worldSchedule->events,[](const auto &event){return worldEventKind(event)==WorldEventKind::NpcMissionDispatch;});state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,state.date-1);
+            std::erase_if(state.worldSchedule->events,[](const auto &event){return isStatelessPackEvent(event, "hacker-elite", "npc-dispatch");});state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,state.date-1);
             step(f.game,f.home);
             if(std::string_view(mode)=="continuous") {step(f.game,f.home);step(f.game,f.home);const auto bytes=encodeSessionRecord(*f.game.state(),content);std::ofstream out(expected,std::ios::binary);out.write(reinterpret_cast<const char*>(bytes.data()),bytes.size());require(bool(out),"Cannot save recurring comparison");showFiles(*renderer,icu,root,base,font,f.game,{.custom=custom});}
         } else {

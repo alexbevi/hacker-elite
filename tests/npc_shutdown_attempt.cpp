@@ -161,7 +161,7 @@ void generatedUptake(const ContentSet &content, const Resources::Reader &reader,
     Fixture fixture(content, reader, home, std::move(offered));
     auto &game = fixture.game;
     auto &schedule = *game.state()->worldSchedule;
-    std::erase_if(schedule.events, [](const auto &event) { return worldEventKind(event) == uptake; });
+    std::erase_if(schedule.events, [](const auto &event) { return Test::matchesScheduledEvent(uptake)(event); });
     const auto deferred = due + 1000000;
     for (auto &event : schedule.events) event.date = deferred;
     std::ranges::sort(schedule.events, {}, &WorldEvent::sequence);
@@ -188,7 +188,7 @@ void generatedUptake(const ContentSet &content, const Resources::Reader &reader,
     const auto beforeCutoff = game.state()->randomSeed;
     sweepAt(due);
     require(game.state()->missionBoard->offers == std::vector{offer} && queue(*game.state()).missions.empty() &&
-                game.state()->worldSchedule->firstDeadline(uptake) == due && game.state()->randomSeed != beforeCutoff,
+                Test::firstScheduledDeadline(*game.state()->worldSchedule, uptake) == due && game.state()->randomSeed != beforeCutoff,
             "The NPC callback did not leave the offer on the board at exactly seven days");
     sweepAt(due + 1);
     const auto &assigned = *game.state();
@@ -233,7 +233,7 @@ void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,cons
     for(const auto name:{"default","omitted"}) {
         const auto content=std::string_view(name)=="default"?ContentSet::load({base},&icu):ContentSet::load({base,root/name},&icu);
         const auto step=[&](GameSession &game,const fs::path &home) {
-            auto &state=*game.state();auto event=std::ranges::find(state.worldSchedule->events,WorldEventKind::NpcMissionDispatch,worldEventKind);
+            auto &state=*game.state();auto event=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch));
             require(event!=state.worldSchedule->events.end(),"Missing recurring uptake");state.date=event->date+3;state.worldNextUpdate=0;
             auto uptake=game.prepareWorldUpdate();game.commitSecurity(uptake);event=std::ranges::find(state.worldSchedule->events,WorldEventKind::NpcMissionAttempt,worldEventKind);
             require(event!=state.worldSchedule->events.end(),"Uptake omitted shutdown attempt");state.date=event->date+3;state.worldNextUpdate=0;
@@ -245,7 +245,7 @@ void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,cons
             for(auto &person:state.population->people)person.targetable=person.id==actor;
             queue(state).status=0;
             for(unsigned i=0;i<3;++i) {mission.id=state.missionBoard->nextMissionId++;mission.npcPriority=true;state.missionBoard->offers.push_back({mission,state.date,mission.details,0,-1});}
-            std::erase_if(state.worldSchedule->events,[](const auto &event){return worldEventKind(event)==WorldEventKind::NpcMissionDispatch;});state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,state.date-1);
+            std::erase_if(state.worldSchedule->events,[](const auto &event){return isStatelessPackEvent(event, "hacker-elite", "npc-dispatch");});state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,state.date-1);
             Fixture f(content,reader,root/(std::string(name)+"-"+mode),std::move(state));step(f.game,f.home);
             if(std::string_view(mode)=="continuous") {step(f.game,f.home);step(f.game,f.home);const auto saved=bytes(*f.game.state(),content);
                 std::ofstream out(expected,std::ios::binary);out.write(reinterpret_cast<const char*>(saved.data()),saved.size());}

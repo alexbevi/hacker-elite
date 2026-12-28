@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "file_bank_fixture.h"
 #include "contact_record_fixture.h"
 #include "record_bank_fixture.h"
@@ -110,7 +111,7 @@ void legacyRatings(Json &body) {
 }
 void useLegacyScheduleRows(SessionState &state) {
     for (auto &event : state.worldSchedule->events) {
-        const auto kind = worldEventKind(event);
+        const auto kind = Test::legacyFixtureEventKind(event);
         if (kind == WorldEventKind::NpcMissionAttempt)
             event.agent = std::string(npcAttemptInvestigator(event));
         else if (kind != WorldEventKind::LoanInterest && kind != WorldEventKind::NpcMissionDispatch &&

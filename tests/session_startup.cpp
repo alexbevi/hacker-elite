@@ -2693,7 +2693,7 @@ void verifyJuryOrdinaryNotifications(const ContentSet &content, const Resources:
                     (next.date - earliest) % hour == 0 && next.sequence >= schedule.nextSequence &&
                     std::ranges::count(events, std::optional{research}, &WorldEvent::plotScene) == 1 &&
                     std::ranges::none_of(events, [&](const auto &event) { return event.plotScene() == jury; }) &&
-                    world.worldSchedule->firstDeadline(dispatch) == deadline + 8 * hour,
+                    Test::firstScheduledDeadline(*world.worldSchedule, dispatch) == deadline + 8 * hour,
                 "The tied Jury assignment lost its research successor or the next NPC dispatch");
         for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
             const auto event = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationKind);
@@ -4506,7 +4506,7 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
     uptake.missionBoard->offers = {retained, {ordinary, retained.date, ordinary.details, 0, 0}};
     auto uptakeSchedule = std::move(*uptake.worldSchedule);
     uptake.worldSchedule.reset();
-    std::erase_if(uptakeSchedule.events, [](const auto &event) { return worldEventKind(event) == WorldEventKind::NpcMissionDispatch; });
+    std::erase_if(uptakeSchedule.events, [](const auto &event) { return isStatelessPackEvent(event, "hacker-elite", "npc-dispatch"); });
     const auto dispatched = prepareNpcMissionDispatch(content, uptake, uptakeSchedule, uptake.date - 1, source);
     const auto assigned = std::ranges::find(dispatched.state.npcWorld->people, investigator->id, &SessionNpcPerson::person);
     require(dispatched.observation.investigator == investigator->id && dispatched.observation.mission == ordinary.id &&
@@ -8445,7 +8445,7 @@ void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &
         }
         const auto verifySuccessors = [&](const SessionState &result) {
             const auto &events = result.worldSchedule->events;
-            const auto npc = [&](const auto &event) { return worldEventKind(event) == WorldEventKind::NpcMissionDispatch; };
+            const auto npc = [&](const auto &event) { return isStatelessPackEvent(event, "hacker-elite", "npc-dispatch"); };
             const auto scene = [&](const auto &event) { return event.plotScene() == PlotScene{1, 7}; };
             require(std::ranges::count_if(events, npc) == 1 && std::ranges::count_if(events, scene) == 1 &&
                         std::ranges::none_of(events, [&](const auto &event) { return event.plotScene() == loss; }),

@@ -366,9 +366,9 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         Registration{Kind::MissionDueCheck, !finePhaseKnown,
                      [&](bool initial) { return fineExpiryInitialDeadline(content, state.date, initial, cancellation); },
                      "world-schedule-stateless-v6"},
-        Registration{Kind::NpcMissionDispatch, npcWorld, [&](bool initial) {
+        Registration{std::nullopt, npcWorld, [&](bool initial) {
             return NpcMissionDispatchRule(content, cancellation).nextDeadline(state.date, initial);
-        }, "world-schedule-stateless-v5"},
+        }, "world-schedule-stateless-v5", "npc-dispatch"},
         Registration{std::nullopt, membershipData,
                      [&](bool) { return membershipFeeDeadline(content, state.date, true, cancellation); },
                      "world-schedule-stateless-v1", "membership-fee"},
@@ -710,6 +710,8 @@ void SessionSecurity::ScheduledDispatch::dispatchDue(std::span<const WorldEvent>
 void SessionSecurity::ScheduledDispatch::dispatchEvent(const WorldEvent &event) {
     const auto kind = worldEventKind(event);
     const WorldDispatchTiming timing(event.pack ? std::string_view(event.pack->name) : worldEventKindName(kind));
+    const bool preserveNpcFailure = kind == WorldEventKind::NpcMissionAttempt ||
+        isStatelessPackEvent(event, "hacker-elite", "npc-dispatch");
     try {
         evaluate(event);
     } catch (const ComputerDestructionNewsError &) {
@@ -717,10 +719,10 @@ void SessionSecurity::ScheduledDispatch::dispatchEvent(const WorldEvent &event) 
     } catch (const AllDeletionNewsError &) {
         throw;
     } catch (const ScriptError &error) {
-        if (kind == WorldEventKind::NpcMissionAttempt || kind == WorldEventKind::NpcMissionDispatch) throw;
+        if (preserveNpcFailure) throw;
         throw ScriptError(error.reason, "Scheduled world event evaluation failed");
     } catch (...) {
-        if (kind == WorldEventKind::NpcMissionAttempt || kind == WorldEventKind::NpcMissionDispatch) throw;
+        if (preserveNpcFailure) throw;
         throw std::runtime_error("Scheduled world event evaluation failed");
     }
 }
@@ -1162,7 +1164,12 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             actions.push_back({"event_deadline", {String}, Integer, [&content, &event, cancellation](auto args) -> ScriptValue {
                 const auto &name = std::get<std::string>(args[0]);
                 if (!validStateKey(name)) throw std::runtime_error("Invalid event cadence name");
-                return eventCadence(content, event.pack->owner + ":" + name, event.date, false, true, false, cancellation);
+                const auto target = event.pack->owner + ":" + name;
+                try {
+                    return eventCadence(content, target, event.date, false, true, false, cancellation);
+                } catch (const ScriptError &error) {
+                    throw ScriptError(error.reason, "Scheduled event cadence failed: " + content.behavior(target).provider);
+                }
             }});
         }
         addLoanInterestBindings(actions, event, handler.requirements.contains("bank-loan-interest-v3"),

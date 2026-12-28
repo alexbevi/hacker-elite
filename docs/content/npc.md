@@ -1196,11 +1196,13 @@ runs as `hacker-elite:events.npc-dispatch`. With `npc-dispatch-effects-v1`,
 whether it assigned a mission. After an assignment, the handler must call
 `host.queue_npc_dispatch_attempt()` exactly once. Every prepared dispatch
 then calls `host.complete_npc_dispatch()`, including when no offer is assigned.
-`host.npc_dispatch_deadline(date)` queries the selected cadence independently.
-The default requeues from the prior notification date. The dispatch observation
-records the consumed event sequence and the deadline actually queued. Earlier
-handlers can still use `host.dispatch_npc_mission()` or the original event's
-`host.apply()` followed by `host.next_deadline()`. Each callback in a batch sees
+The bundled handler uses the [shared cadence operation](sessions.md#recurring-cadence)
+with `host.event_deadline("missions.npc-dispatch")` to requeue from the prior
+notification date. The live scheduler identifies uptake by pack and event name.
+The dispatch observation records the consumed event sequence and the deadline
+actually queued. Earlier handlers can use `host.dispatch_npc_mission()` and
+`host.npc_dispatch_deadline(date)` or the original event's `host.apply()` and
+`host.next_deadline()`. Each callback in a batch sees
 the board, assignments and payments left by earlier callbacks.
 The [windowed opening replay](../evidence/session-start-date.md#npc-handoffs-around-registration)
 checks nine live selections and deadlines before and after registration.

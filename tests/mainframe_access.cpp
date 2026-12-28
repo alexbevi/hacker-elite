@@ -1456,7 +1456,7 @@ void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         {"identity", {}, Boolean, [&](Args) { return bool(game.remoteIdentity()); }},
         {"world_tick", {}, Nil, [&](Args) -> ScriptValue {
             std::erase_if(game.state()->worldSchedule->events, [](const auto &event) {
-                return worldEventKind(event) == WorldEventKind::NpcMissionDispatch;
+                return isStatelessPackEvent(event, "hacker-elite", "npc-dispatch");
             });
             game.state()->date = game.state()->worldNextUpdate + 1;
             t.frame();
@@ -4510,7 +4510,7 @@ void lanBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     game.state()->speed = 1;
     if (f.name == "lan-bridge-default") {
         std::erase_if(game.state()->worldSchedule->events, [](const auto &event) {
-            return worldEventKind(event) == WorldEventKind::NpcMissionDispatch;
+            return isStatelessPackEvent(event, "hacker-elite", "npc-dispatch");
         });
     }
     const auto scanner = t.launch("LAN_Scan", 6);

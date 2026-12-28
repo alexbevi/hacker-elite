@@ -248,7 +248,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             const auto attempt =
                 std::ranges::find(events, WorldEventKind::NpcMissionAttempt, worldEventKind);
             const auto next =
-                std::ranges::find(events, WorldEventKind::NpcMissionDispatch, worldEventKind);
+                std::ranges::find_if(events, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch));
             require(attempt != events.end() && next != events.end() &&
                         npcAttemptInvestigator(*attempt) == state.findPerson(investigator)->name &&
                         next->date - attempt->date == 7 * 3600 &&

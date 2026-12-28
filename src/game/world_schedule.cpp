@@ -20,7 +20,7 @@ constexpr std::string_view baseOwner = "hacker-elite";
 constexpr std::string_view attachedEventPayload = "v1";
 constexpr std::array statelessKinds{
     WorldEventKind::MissionDueCheck,
-    WorldEventKind::LoanInterest, WorldEventKind::NpcMissionDispatch,
+    WorldEventKind::LoanInterest,
     WorldEventKind::NpcMissionAttempt, WorldEventKind::MissionDeadline, WorldEventKind::GatewayExchange,
     WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall, WorldEventKind::BankRobbery, WorldEventKind::PlotScene,
     WorldEventKind::GatewaySeizureWarning, WorldEventKind::GatewaySeizure,
@@ -209,7 +209,7 @@ bool usesStatelessPackEvent(WorldEventKind kind) {
     return kind == WorldEventKind::RecentHackCheck || kind == WorldEventKind::MembershipFee ||
         kind == WorldEventKind::CompanyGrowth || kind == WorldEventKind::SecurityReset ||
         kind == WorldEventKind::OfferExpiry || kind == WorldEventKind::MissionGeneration ||
-        std::ranges::find(statelessKinds, kind) != statelessKinds.end();
+        kind == WorldEventKind::NpcMissionDispatch || std::ranges::find(statelessKinds, kind) != statelessKinds.end();
 }
 
 bool isStatelessPackEvent(const WorldEvent &event, std::string_view owner, std::string_view name) {

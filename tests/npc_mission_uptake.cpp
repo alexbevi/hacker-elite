@@ -50,7 +50,7 @@ void quiet(const ContentSet &content,SessionState &state,std::uint32_t dispatchD
     state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,dispatchDate);
     state.worldSchedule=prepareWorldSchedule(content,state,false).worldSchedule;
     for(auto &event:state.worldSchedule->events)
-        if(worldEventKind(event)!=WorldEventKind::NpcMissionDispatch)event.date=*state.loanInterestNext;
+        if(!isStatelessPackEvent(event, "hacker-elite", "npc-dispatch"))event.date=*state.loanInterestNext;
     std::ranges::sort(state.worldSchedule->events,{},[](const auto &event) {
         return std::pair{event.date,event.sequence};
     });
@@ -174,7 +174,7 @@ void exercise(const ContentSet &content,const Resources::Reader &reader,const fs
         require(event!=expected.worldSchedule->events.end()&&event->date==attemptDate&&npcAttemptInvestigator(*event)==expected.findPerson(f.investigator)->name,
             "Attempt event captured the wrong owner or notification-relative date");
     }
-    const auto recurring=std::ranges::find(expected.worldSchedule->events,WorldEventKind::NpcMissionDispatch,worldEventKind);
+    const auto recurring=std::ranges::find_if(expected.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch));
     require(recurring!=expected.worldSchedule->events.end()&&recurring->date==f.notified+(options.custom?28813:28800),
         "Uptake cadence used frame time or omitted a no-assignment successor");
     if(advance) {
@@ -237,7 +237,8 @@ void skipUptake(const ContentSet &content, const Resources::Reader &reader, cons
     applyComputerActivity(content, expected, {}, &world);
     auto &schedule = *expected.worldSchedule;
     const auto due = schedule.detachDue(expected.date);
-    require(due.size() == 1 && worldEventKind(due.front()) == WorldEventKind::NpcMissionDispatch,
+    require(due.size() == 1 && isStatelessPackEvent(due.front(), "hacker-elite", "npc-dispatch") &&
+                worldEventKind(due.front()) == WorldEventKind::Pack,
             "Skip-flow fixture did not admit its uptake event");
     schedule.insert(WorldEventKind::NpcMissionDispatch, fixture.notified + 28800);
 
@@ -287,7 +288,7 @@ void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path
             const auto expected = *f.game.state();
             if (legacy) {
                 for (auto &event : f.game.state()->worldSchedule->events) {
-                    if (worldEventKind(event) != kind) continue;
+                    if (!Test::matchesScheduledEvent(kind)(event)) continue;
                     event.kind = kind;
                     event.pack.reset();
                 }
@@ -347,7 +348,7 @@ void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path
                     if (provider == "handler-cadence") {
                         auto &events = expected.worldSchedule->events;
                         for (auto &event : events)
-                            if (worldEventKind(event) == kind) event.date += 45;
+                            if (Test::matchesScheduledEvent(kind)(event)) event.date += 45;
                         std::ranges::sort(events, {}, [](const auto &event) {
                             return std::pair{event.date, event.sequence};
                         });
@@ -471,7 +472,7 @@ void tiedExpiryAndUptake(const ContentSet &content, const Resources::Reader &rea
         const auto originalRecords = initial.findComputer(Test::npcTraceTarget)->records;
         quiet(content, initial, due);
         auto &schedule = *initial.worldSchedule;
-        std::erase_if(schedule.events, [](const auto &event) { return Test::matchesScheduledEvent(expiry)(event) || worldEventKind(event) == uptake; });
+        std::erase_if(schedule.events, [](const auto &event) { return Test::matchesScheduledEvent(expiry)(event) || Test::matchesScheduledEvent(uptake)(event); });
         schedule.insert(expiryFirst ? expiry : uptake, due);
         schedule.insert(expiryFirst ? uptake : expiry, due);
         auto expected = schedule;
@@ -655,7 +656,7 @@ void generatedRecordUptake(const ContentSet &content, const Resources::Reader &r
     const auto &atAge = advance(firstDeadline + 1);
     require(atAge.missionBoard->offers == std::vector{offer} && queue(atAge, investigator).missions.empty() &&
                 !atAge.worldSchedule->firstDeadline(attempt) &&
-                atAge.worldSchedule->firstDeadline(dispatch) == secondDeadline,
+                Test::firstScheduledDeadline(*atAge.worldSchedule, dispatch) == secondDeadline,
             "NPC uptake did not respect the record offer's strict seven-day age gate");
     const auto before = atAge;
     const auto &assigned = advance(secondDeadline + 1);
@@ -666,7 +667,7 @@ void generatedRecordUptake(const ContentSet &content, const Resources::Reader &r
                 queue(assigned, investigator).links == std::vector<std::string>{mission.target, Test::companyPublic} &&
                 assigned.financial == before.financial && assigned.account == before.account &&
                 assigned.findComputer(mission.target)->records == bank &&
-                assigned.worldSchedule->firstDeadline(dispatch) == secondDeadline + 8 * hour &&
+                Test::firstScheduledDeadline(*assigned.worldSchedule, dispatch) == secondDeadline + 8 * hour &&
                 named != events.end() && npcAttemptInvestigator(*named) == name &&
                 named->date >= secondDeadline + hour && named->date <= secondDeadline + 4 * hour &&
                 (named->date - secondDeadline) % hour == 0 &&
@@ -684,7 +685,7 @@ void generatedRecordUptake(const ContentSet &content, const Resources::Reader &r
     require(queue(finished, investigator).missions.empty() &&
                 queue(finished, investigator).links == queue(beforeAttempt, investigator).links &&
                 !finished.worldSchedule->firstDeadline(attempt) &&
-                finished.worldSchedule->firstDeadline(dispatch) == secondDeadline + 8 * hour &&
+                Test::firstScheduledDeadline(*finished.worldSchedule, dispatch) == secondDeadline + 8 * hour &&
                 finished.missionBoard == beforeAttempt.missionBoard && finished.missions == beforeAttempt.missions &&
                 finished.financial == beforeAttempt.financial && finished.account == beforeAttempt.account &&
                 finished.findComputer(mission.target)->records == bank,
@@ -747,9 +748,9 @@ void admissionRace(const ContentSet &content, const Resources::Reader &reader, c
         require(state.account == acceptedAccount && state.missions == acceptedMissions &&
                 state.links == acceptedLinks && state.codes == acceptedCodes,
                 "Retry changed Player admission effects");
-        const auto successor = std::ranges::find(state.worldSchedule->events, WorldEventKind::NpcMissionDispatch, worldEventKind);
+        const auto successor = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch));
         require(successor != state.worldSchedule->events.end() && successor->date == f.notified + 28800 &&
-                    std::ranges::count(state.worldSchedule->events, WorldEventKind::NpcMissionDispatch, worldEventKind) == 1 &&
+                    std::ranges::count_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch)) == 1 &&
                     std::ranges::none_of(state.worldSchedule->events, [](const auto &event) {
                         return worldEventKind(event) == WorldEventKind::NpcMissionAttempt;
                     }),
@@ -763,7 +764,7 @@ void admissionRace(const ContentSet &content, const Resources::Reader &reader, c
     require(std::ranges::count_if(state.npcWorld->people, [id](const auto &person) {
         return std::ranges::any_of(person.missions, [id](const auto &mission) { return mission.id == id; });
     }) == 1, "NPC dispatch assigned the offer more than once");
-    const auto successor = std::ranges::find(state.worldSchedule->events, WorldEventKind::NpcMissionDispatch, worldEventKind);
+    const auto successor = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch));
     require(successor != state.worldSchedule->events.end() && successor->date == f.notified + 28800,
             "NPC dispatch omitted its successor");
     require(state.account == account && state.missions == missions && state.links == links && state.codes == codes,
@@ -825,7 +826,7 @@ void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,cons
         const bool custom=std::string_view(name)=="custom";
         const auto content=custom?ContentSet::load({base,root/"custom"},&icu):ContentSet::load({base},&icu);
         const auto step=[&](GameSession &game,const fs::path &home) {
-            auto &state=*game.state();const auto notification=std::ranges::find(state.worldSchedule->events,WorldEventKind::NpcMissionDispatch,worldEventKind);
+            auto &state=*game.state();const auto notification=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch));
             require(notification!=state.worldSchedule->events.end(),"Saved recurring uptake phase is absent");
             state.date=notification->date+3;state.worldNextUpdate=0;
             auto prepared=game.prepareWorldUpdate();game.commitSecurity(prepared);game.save(SessionStorage(home),content);

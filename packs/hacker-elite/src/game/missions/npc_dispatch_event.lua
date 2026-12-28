@@ -4,12 +4,12 @@ local function accepts(payload)
   return payload == ""
 end
 
-local function dispatch(_, deadline)
+local function dispatch()
   if host.prepare_npc_dispatch() then
     host.queue_npc_dispatch_attempt()
   end
   host.complete_npc_dispatch()
-  host.reschedule(host.npc_dispatch_deadline(deadline))
+  host.reschedule(host.event_deadline("missions.npc-dispatch"))
   return nil
 end
 

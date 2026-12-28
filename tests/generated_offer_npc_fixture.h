@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "scheduled_event_fixture.h"
 #include "game/game_session.h"
 #include "resources/resources.h"
 #include <algorithm>
@@ -38,7 +39,7 @@ inline void verifyGeneratedOfferNpc(const ContentSet &content, const Resources::
     const auto eligibleDate = offer.date + 7 * 86400;
     const auto deferred = eligibleDate + 1000000;
     auto &schedule = *world.worldSchedule;
-    std::erase_if(schedule.events, [](const auto &event) { return worldEventKind(event) == dispatch; });
+    std::erase_if(schedule.events, [](const auto &event) { return Test::matchesScheduledEvent(dispatch)(event); });
     for (auto &event : schedule.events) event.date = deferred;
     std::ranges::sort(schedule.events, {}, &WorldEvent::sequence);
     schedule.insert(dispatch, eligibleDate - 1);
@@ -66,7 +67,7 @@ inline void verifyGeneratedOfferNpc(const ContentSet &content, const Resources::
     tick(eligibleDate);
     const auto &waiting = *game.state();
     require(waiting.missionBoard->offers == std::vector{offer} && queue(waiting).missions.empty() &&
-                waiting.worldSchedule->firstDeadline(dispatch) == eligibleDate,
+                Test::firstScheduledDeadline(*waiting.worldSchedule, dispatch) == eligibleDate,
             "NPC dispatch took the generated offer at exactly seven days");
     auto expectedLinks = queue(waiting).links;
     for (const auto &address : offer.mission.links)

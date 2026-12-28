@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "game/npc_mission_dispatch.h"
 #include "game/session_random.h"
 #include "game/game_session.h"
@@ -185,14 +186,14 @@ void opening(const IcuData &data,const fs::path &base,const fs::path &root,const
         require(!state.npcWorld&&pending.state()->npcWorld==SessionNpcWorld{INT32_MIN,{{7,-7,{},{},{}},{9,-9,{},{},{}}}}&&
             !pending.state()->worldSchedule->events.empty()&&disk(home)==files,
             "Opening published status early or bypassed selected initialization");
-        require(std::ranges::count(pending.state()->worldSchedule->events,WorldEventKind::NpcMissionDispatch,worldEventKind)==1 &&
+        require(std::ranges::count_if(pending.state()->worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch))==1 &&
             std::ranges::none_of(pending.state()->worldSchedule->events,[](const auto &event){return worldEventKind(event)==WorldEventKind::NpcMissionAttempt;}),
             "Opening did not initialize exactly one uptake phase without attempting a mission");
         fs::create_directory(home/"Agent.state0");rejects([&]{session.publish(pending,custom);});
         require(!session.state()&&pending.state()&&disk(home)==files,"Failed NPC publication consumed preparation");
         fs::remove(home/"Agent.state0");session.publish(pending,custom);
         session.state()->npcWorld.reset();
-        std::erase_if(session.state()->worldSchedule->events,[](const auto &event){return worldEventKind(event)==WorldEventKind::NpcMissionDispatch;});
+        std::erase_if(session.state()->worldSchedule->events,[](const auto &event){return isStatelessPackEvent(event, "hacker-elite", "npc-dispatch");});
         session.save(SessionStorage(home),custom);
         const auto legacyFiles=disk(home);
         const auto legacyRandom=session.state()->randomSeed;
@@ -201,13 +202,13 @@ void opening(const IcuData &data,const fs::path &base,const fs::path &root,const
             migrating.state()->randomSeed==legacyRandom&&disk(home)==legacyFiles,
             "Restored missing NPC facts reran RNG, skipped selected migration or rewrote saved records");
         const auto &restoredQueue = migrating.state()->worldSchedule->events;
-        const auto dispatch = std::ranges::find(restoredQueue, WorldEventKind::NpcMissionDispatch, worldEventKind);
+        const auto dispatch = std::ranges::find_if(restoredQueue, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch));
         require(dispatch != restoredQueue.end() && dispatch->date == migrating.state()->date + 17 &&
                     dispatch->sequence == session.state()->worldSchedule->nextSequence,
                 "Missing NPC dispatch did not use the restored cadence or preserve insertion order");
         session.publish(migrating,custom);
         require(disk(home)==legacyFiles,"Publishing restored NPC preparation wrote a save implicitly");
-        std::erase_if(session.state()->worldSchedule->events,[](const auto &event){return worldEventKind(event)==WorldEventKind::NpcMissionDispatch;});
+        std::erase_if(session.state()->worldSchedule->events,[](const auto &event){return isStatelessPackEvent(event, "hacker-elite", "npc-dispatch");});
         Test::addNpcWorld(*session.state());session.state()->npcWorld->people[0].status=-19;
         session.save(SessionStorage(home),custom);
     }

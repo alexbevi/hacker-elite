@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move recurring NPC uptake onto shared pack scheduling.**
-Use the pack's cadence behavior for successors and route live uptake entries
-by pack and name. Preserve older rows, order relative to offer generation
-and expiry, and the captured investigator in any queued attempt.
+**Move the daily fine due check onto shared pack scheduling.**
+Use the pack's cadence behavior for successors and route the live check by pack
+and name. Preserve the saved enabled, disabled or unknown phase and the order
+of fines and follow-up legal requests.
 
 ## Desktop and core simulation priorities
 

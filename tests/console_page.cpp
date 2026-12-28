@@ -1707,7 +1707,7 @@ void verifyFaithTiedWithNpcDispatch(const fs::path &root, const fs::path &data,
 
         const auto due = state.date + 60;
         auto &schedule = *state.worldSchedule;
-        std::erase_if(schedule.events, [](const auto &event) { return worldEventKind(event) == dispatch; });
+        std::erase_if(schedule.events, [](const auto &event) { return Test::matchesScheduledEvent(dispatch)(event); });
         for (auto &event : schedule.events) {
             event.date = std::max(event.date, due + 3600);
             if (worldEventKind(event) == WorldEventKind::LoanInterest) state.loanInterestNext = event.date;
