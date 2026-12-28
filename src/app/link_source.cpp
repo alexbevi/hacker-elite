@@ -81,7 +81,6 @@ public:
             if (removal && current(item, true))
                 out.remove(removal->links(), [&] { _session.commitLinkRemoval(*removal); });
         } else if (action == "store" && _remote) {
-            if (std::ranges::find(world().links, key) != world().links.end()) return;
             auto change = _directory ? _session.prepareDirectoryLink(key, _content)
                                      : _session.prepareCompanyLink(key, _content);
             out.refresh([&](const std::string &address) { return describe(change.state(), address); }, [&] {

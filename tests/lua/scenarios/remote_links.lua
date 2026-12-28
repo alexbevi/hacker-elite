@@ -116,6 +116,28 @@ local function dial(i)
     assert(host.direct() and host.links() == saved)
 end
 
+local function store_existing(mode, target)
+    edit("fIXtuRE")
+    click("linksscreen_filter")
+    tick()
+
+    local before, links, seed = host.record(), host.links(), host.seed()
+    assert(host.target_display() == 0)
+    click(add .. assert(row(target)))
+    assert(host.record() == before)
+
+    reload("compact")
+    click(add .. assert(row(target)))
+    assert(host.diagnostic() == "" and not host.modal())
+    assert(host.same_session() and host.links() == links and host.seed() == seed)
+    if mode == "directory-store-custom" then
+        assert(host.target_display() == 2)
+    else
+        assert(host.record() == before)
+    end
+    host.manifest("original")
+end
+
 local function run(mode, source, target)
     local company = mode == "host-pages" or mode == "host-pages-custom"
     local menu = (company and "menuscreentext 2 6 " or "menuscreentext 0 2 ") .. source
@@ -128,6 +150,10 @@ local function run(mode, source, target)
     end
     assert(host.exists("linksscreen_iptitle") and not host.exists("linksscreen_deletelink 0"))
     assert(not host.exists("linksscreen_showlink 0") and host.exists(close))
+    if mode == "directory-store-default" or mode == "directory-store-custom" then
+        store_existing(mode, target)
+        return nil
+    end
     local title, subtitle = host.caption("linksscreen_maintitle"), host.caption("linksscreen_subtitle")
     if company then
         assert(title == "Example {Labs}" and subtitle == "Links")

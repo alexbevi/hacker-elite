@@ -36,13 +36,14 @@ struct Fixture {
             name == "public-bad-contact" || name == "directory-custom" || name == "directory-bad" ||
             name == "discovery-custom")
             args.insert(args.end(), {"--pack", path(root / name)});
+        if (name == "directory-store-custom") args.insert(args.end(), {"--pack", path(root / "discovery-custom")});
         const auto preview = [&](const char *pack) {
             development = pack;
             args.insert(args.end(), {"--pack", path(root / pack), "--dev-pack", path(base)});
         };
         if (name == "shared") preview("addressbook");
         if (name == "public-preview") preview("reception");
-        if (name == "directory-persist" || name == "saved-links") preview("atlas");
+        if (name == "directory-persist" || name == "saved-links" || name.starts_with("directory-store-")) preview("atlas");
         if (name == "directory-preview") preview("directory");
         std::vector<char *> argv; for (auto &a : args) argv.push_back(a.data());
         shared = loadCatalogLogin(argv.size(), argv.data(), 1);
@@ -76,6 +77,7 @@ struct Fixture {
             if (name.starts_with("public-")) s.links.push_back(Test::companyPublic);
             if (name.starts_with("directory-") || name == "saved-links") {
                 if (name == "saved-links") s.links.insert(s.links.begin(), "123.45.67.89");
+                if (name.starts_with("directory-store-")) s.links.push_back(Test::companyPublic);
                 s.initializedWorld->roles.emplace(InitializedComputerRole::InterNic,"458.615.48.651");
                 s.companyWorld->companies.push_back({"Government",{},{},0,0,0,0,false,"Unlisted","Unlisted"});
                 s.companyWorld->computers.push_back({"458.615.48.651","InterNIC","Government",{0,15,3,{}},0,true,true,{}});
@@ -290,11 +292,14 @@ void directory(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,
         const auto disconnected=f.record();rejects([&]{f.game.commitLinkDiscovery(stale,content);});require(f.record()==disconnected,"Disconnected directory discovery published");
         rejects([&]{f.game.prepareDirectoryLink(Test::companyPublic,content);});
     }
-    for(const auto name:{"directory-small","directory-persist","directory-custom","directory-direct","directory-bad"}) {
+    for (const auto name : {"directory-small", "directory-persist", "directory-custom", "directory-direct",
+                            "directory-bad", "directory-store-default", "directory-store-custom"}) {
         Fixture f(root,data,base,font,name);Tour t(renderer,f);t.dial(address);t.key(SDLK_RETURN);t.advance(1100);
         Test::Scenario::DesktopInput input{&renderer, SDL_GetRenderWindow(&renderer), t.desktop.get(), t.now, {}};
         Test::linksScenario(input, *f.shared, f.game, root, name, Test::companyPublic);
-        if (std::string_view(name) == "directory-direct" || std::string_view(name) == "directory-bad") continue;
+        const std::string_view scenario = name;
+        if (scenario == "directory-direct" || scenario == "directory-bad" || scenario.starts_with("directory-store-"))
+            continue;
         t.click("worldmap_connect");t.click("disconnectedscreen_click 0 127.0.0.1");t.advance(1100);
         if (std::string_view(name) != "directory-small") f.game.save(*f.shared->sessions,*f.shared->content);
     }

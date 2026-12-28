@@ -2072,8 +2072,11 @@ must support all three sources. Replace one route to change just that source.
   remote `store` or `close`, or saved `remove` with an empty argument.
   Saved `display` takes the next mode as a string from `"0"` to `"2"`.
   The [adapter](../../src/app/link_source.cpp) checks the captured index,
-  address and session before publication. [Removal permission](tutorial.md#l2b-link-permission-and-c-links-view)
-  belongs to the selected game rule.
+  address and session before publication. The default view hides Store on
+  stored rows. A replacement can expose Store there and the host passes the
+  checked request to the selected [link discovery rule](#link-discovery).
+  [Removal permission](tutorial.md#l2b-link-permission-and-c-links-view) belongs
+  to the selected game rule.
 
 F5 rebuilds the active route with the applied filter, editable draft, focus
 and separate row and thumb offsets. Remote lists retain their opening snapshot.

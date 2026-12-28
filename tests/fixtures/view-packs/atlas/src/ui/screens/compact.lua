@@ -1,8 +1,11 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function compose(page, source)
-    assert(source == "company")
-    host.rows(2, 18, 12, 115, "canonical-prefix", true, true, 63, "hacker-elite:links.expired")
-    host.box("title", 80, 60, 350, 25, "hacker-elite:remote.company.title", "", "linksscreen_maintitle")
+    assert(source == "company" or source == "directory")
+    local company = source == "company"
+    local filter = company and "canonical-prefix" or "display-contains"
+    local title = company and "remote.company.title" or "public-service.internic.title"
+    host.rows(2, 18, 12, 115, filter, true, company, 63, "hacker-elite:links.expired")
+    host.box("title", 80, 60, 350, 25, "hacker-elite:" .. title, "", "linksscreen_maintitle")
     host.box("subtitle", 80, 80, 350, 20, "hacker-elite:links.subtitle", "", "linksscreen_subtitle")
     host.box("key", 15, 125, 135, 15, "hacker-elite:links.header.address.label", "hacker-elite:links.header.address.tooltip", "linksscreen_iptitle")
     host.box("value", 155, 125, 490, 15, "hacker-elite:links.header.name.label", "hacker-elite:links.header.name.tooltip", "linksscreen_comptitle")
@@ -16,9 +19,10 @@ local function compose(page, source)
     return page
 end
 
-local function handle(page, action)
+local function handle(page, action, stored, source, display, available)
     if action == "filter" then host.command("filter", "") end
     if action == "row" then host.command("dial", "") end
+    if source == "directory" and action == "action" and available then host.command("store", "") end
     return page
 end
 

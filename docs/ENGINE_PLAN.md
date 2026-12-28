@@ -185,11 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Use the pack discovery rule for Links Store.**
-Remove the adapter's early duplicate check so admitted Store requests use the
-same selected rule as Contact. Keep row and connection checks in the host.
-Verify that the default leaves stored rows alone and that a replacement can
-reveal a stored hidden row without duplicating its saved link.
+**Move account registration onto the shared form host.**
+Use shared editor and form replacement mechanics for Bank and Stock Market
+registration. Let the pack select the confirmation, cancel and return
+destinations. Keep checked account creation and scope validation in C++.
+Verify failed confirmation setup, selection reload and saved-account sign-in
+before removing the dedicated registration controller.
 
 ## Desktop and core simulation priorities
 

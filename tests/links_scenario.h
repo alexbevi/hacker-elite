@@ -19,6 +19,7 @@ inline void linksScenario(Scenario::DesktopInput &input, const CatalogLoginData 
         {"record", {}, Integer, [&](Args) { return records.capture(encodeSessionRecord(state, *shared.content)); }},
         {"links", {}, Integer, [&](Args) { return links.capture(state.links); }},
         {"seed", {}, Integer, [&](Args) { return seeds.capture(state.randomSeed); }},
+        {"target_display", {}, Integer, [&](Args) -> std::int64_t { return state.findHost(address)->display; }},
         {"stored", {}, Boolean, [&](Args) {
             return !state.links.empty() && state.links.front() == address && state.findHost(address)->display == 1;
         }},
