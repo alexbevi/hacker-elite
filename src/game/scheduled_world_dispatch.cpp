@@ -422,13 +422,13 @@ private:
     void addLoanInterestBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool available, bool staged,
                                  std::optional<BankLoanInterest::Settlement> &pending,
                                  std::optional<std::uint32_t> &nextDeadline);
-    void addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied,
+    void addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect,
                                      std::optional<HardwareDeliveryText> &warningText, bool &installStaged);
-    void addGatewayExchangeBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
-    void addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
+    void addGatewayExchangeBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
+    void addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
     void applyPlotScene(PlotScene scene);
-    void addBankRobberyBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
-    void addPersonLegalBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
+    void addBankRobberyBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
+    void addPersonLegalBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
     bool missionExpiryAllowed(const SessionMission &mission, std::uint32_t deadline) const;
     void applyNpcMission(const WorldEvent &event);
     void applyNpcMissionAttempt(const WorldEvent &event, std::string_view investigator);
@@ -648,7 +648,8 @@ void SessionSecurity::ScheduledDispatch::addLoanInterestBindings(
 }
 
 void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions,
-    const WorldEvent &event, bool &applied, std::optional<HardwareDeliveryText> &warningText, bool &installStaged) {
+    const WorldEvent &event, std::optional<bool> &requiredEffect, std::optional<HardwareDeliveryText> &warningText, bool &installStaged) {
+    auto &applied = requiredEffect.emplace(false);
     using enum ScriptKind;
     const auto order = hardwareEventOrder(event);
     const auto category = hardwareKindName(order.kind);
@@ -712,14 +713,16 @@ void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector
 }
 
 void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<ScriptHostFunction> &actions,
-                                                                    const WorldEvent &event, bool &applied) {
+                                                                    const WorldEvent &event, std::optional<bool> &requiredEffect) {
+    auto &applied = requiredEffect.emplace(false);
     using enum ScriptKind;
     const auto order = gatewayExchangeOrder(event);
     const auto target = event.pack->owner + ":events." + event.pack->name;
     const bool authoredNotice = _security._content->behavior(target).requirements.contains("gateway-ready-notice-v1");
     const auto deliver = [this, &event, &applied](std::optional<MailResponse> notice) -> ScriptValue {
-        if (std::exchange(applied, true)) throw std::runtime_error("Duplicate pack event effect");
+        if (applied) throw std::runtime_error("Duplicate pack event effect");
         deliverGatewayExchange(*_security._content, _after, event, _security._cancellation, std::move(notice));
+        applied = true;
         return {};
     };
     actions.push_back({"exchange_definition", {}, String, [name = order.definition](auto) -> ScriptValue { return name; }});
@@ -747,14 +750,16 @@ void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<
 }
 
 void SessionSecurity::ScheduledDispatch::addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions,
-                                                                   const WorldEvent &event, bool &applied) {
+                                                                   const WorldEvent &event, std::optional<bool> &requiredEffect) {
+    auto &applied = requiredEffect.emplace(false);
     using enum ScriptKind;
     const auto &payload = event.seizure.value();
     const bool warning = worldEventKind(event) == WorldEventKind::GatewaySeizureWarning;
     const auto apply = [this, &applied, &payload, warning]() -> ScriptValue {
-        if (std::exchange(applied, true)) throw std::runtime_error("Duplicate pack event effect");
+        if (applied) throw std::runtime_error("Duplicate pack event effect");
         if (warning) warnGatewaySeizure(payload);
         else resolveGatewaySeizure(payload);
+        applied = true;
         return {};
     };
     actions.push_back({"seizure_warning", {}, Boolean, [warning](auto) -> ScriptValue { return warning; }});
@@ -950,11 +955,9 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                  return NpcMissionDispatchRule(content, cancellation).nextDeadline(date);
              }});
     }
-    bool applied = false;
+    std::optional<bool> requiredEffect;
+    bool npcAttempted = false;
     const auto kind = worldEventKind(event);
-    const bool gatewaySeizure = isGatewaySeizureEvent(kind);
-    const bool hardwareDelivery = kind == WorldEventKind::HardwareWarning || kind == WorldEventKind::HardwareInstall;
-    const bool personLegal = isPersonLegalEvent(kind);
     std::optional<bool> expiryAllowed;
     if (kind == WorldEventKind::MissionDeadline) {
         using enum ScriptKind;
@@ -982,9 +985,9 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     } else if (kind == WorldEventKind::NpcMissionAttempt) {
         using enum ScriptKind;
         const auto investigator = npcAttemptInvestigator(event);
-        const auto attempt = [this, &event, &applied, investigator](std::string_view name) -> ScriptValue {
+        const auto attempt = [this, &event, &npcAttempted, investigator](std::string_view name) -> ScriptValue {
             if (name != investigator) throw std::runtime_error("NPC attempt requires the saved investigator");
-            if (std::exchange(applied, true)) throw std::runtime_error("Duplicate pack event effect");
+            if (std::exchange(npcAttempted, true)) throw std::runtime_error("Duplicate pack event effect");
             applyNpcMissionAttempt(event, name);
             return {};
         };
@@ -995,9 +998,11 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     } else if (kind == WorldEventKind::PlotScene) {
         using enum ScriptKind;
         const auto scene = event.plotScene().value();
+        auto &applied = requiredEffect.emplace(false);
         const auto play = [this, &applied, scene]() -> ScriptValue {
-            if (std::exchange(applied, true)) throw std::runtime_error("Duplicate pack event effect");
+            if (applied) throw std::runtime_error("Duplicate pack event effect");
             applyPlotScene(scene);
+            applied = true;
             return {};
         };
         actions.push_back({"plot_act", {}, Integer, [scene](auto) -> ScriptValue { return std::int64_t(scene.act); }});
@@ -1008,16 +1013,16 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             return play();
         }});
         actions.push_back({"apply", {}, Nil, [play](auto) { return play(); }});
-    } else if (hardwareDelivery) {
-        addHardwareDeliveryBindings(actions, event, applied, warningText, installStaged);
+    } else if (isHardwareEvent(kind)) {
+        addHardwareDeliveryBindings(actions, event, requiredEffect, warningText, installStaged);
     } else if (kind == WorldEventKind::GatewayExchange) {
-        addGatewayExchangeBindings(actions, event, applied);
-    } else if (gatewaySeizure) {
-        addGatewaySeizureBindings(actions, event, applied);
+        addGatewayExchangeBindings(actions, event, requiredEffect);
+    } else if (isGatewaySeizureEvent(kind)) {
+        addGatewaySeizureBindings(actions, event, requiredEffect);
     } else if (kind == WorldEventKind::BankRobbery) {
-        addBankRobberyBindings(actions, event, applied);
-    } else if (personLegal) {
-        addPersonLegalBindings(actions, event, applied);
+        addBankRobberyBindings(actions, event, requiredEffect);
+    } else if (isPersonLegalEvent(kind)) {
+        addPersonLegalBindings(actions, event, requiredEffect);
     }
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
@@ -1025,9 +1030,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     if (fineExpiry && !fineExpiry->finished()) throw std::runtime_error("Prepared fine expiry was not completed");
     notice.finish();
     _effects.companyGrowth |= growthApplied;
-    const bool mustConsume = hardwareDelivery || gatewaySeizure || kind == WorldEventKind::PlotScene ||
-        kind == WorldEventKind::GatewayExchange || kind == WorldEventKind::BankRobbery || personLegal;
-    if (mustConsume && (!applied || successor))
+    if (requiredEffect.has_value() && (!*requiredEffect || successor))
         throw std::runtime_error("Pack event must apply once and consume its entry");
     if (npcDispatchApplied)
         _effects.npcDispatches.back().nextDate = successor.value_or(0);
@@ -1061,16 +1064,18 @@ void SessionSecurity::ScheduledDispatch::applyPlotScene(PlotScene scene) {
 }
 
 void SessionSecurity::ScheduledDispatch::addBankRobberyBindings(std::vector<ScriptHostFunction> &actions,
-                                                                const WorldEvent &event, bool &applied) {
+                                                                const WorldEvent &event, std::optional<bool> &requiredEffect) {
+    auto &applied = requiredEffect.emplace(false);
     using enum ScriptKind;
     const auto resolve = [this, &event, &applied](std::string_view payload) -> ScriptValue {
         if (payload != event.pack->payload) throw std::runtime_error("Bank robbery requires the saved payload");
-        if (std::exchange(applied, true)) throw std::runtime_error("Duplicate pack event effect");
+        if (applied) throw std::runtime_error("Duplicate pack event effect");
         const auto captured = bankRobberyEventData(event).value();
         auto resolved = prepareBankRobberyOutcome(*_security._content, _after, captured, _security._cancellation);
         if (resolved.outcome == BankRobberyOutcome::Unsupported)
             throw std::runtime_error("Bank robbery outcome is unavailable");
         _after = std::move(resolved.state);
+        applied = true;
         return {};
     };
     actions.push_back({"resolve_bank_robbery", {String}, Nil, [resolve](auto args) {
@@ -1080,16 +1085,18 @@ void SessionSecurity::ScheduledDispatch::addBankRobberyBindings(std::vector<Scri
 }
 
 void SessionSecurity::ScheduledDispatch::addPersonLegalBindings(std::vector<ScriptHostFunction> &actions,
-                                                                const WorldEvent &event, bool &applied) {
+                                                                const WorldEvent &event, std::optional<bool> &requiredEffect) {
+    auto &applied = requiredEffect.emplace(false);
     using enum ScriptKind;
     const auto kind = worldEventKind(event);
     const auto &payload = event.legal.value();
     const bool warning = kind == WorldEventKind::ArrestWarning || kind == WorldEventKind::ShotByFedsWarning;
     const auto apply = [this, kind, &payload, &applied](std::string_view subject) -> ScriptValue {
         if (subject != payload.name) throw std::runtime_error("Person legal event requires the saved subject");
-        if (std::exchange(applied, true)) throw std::runtime_error("Duplicate pack event effect");
+        if (applied) throw std::runtime_error("Duplicate pack event effect");
         _after = preparePersonLegal(*_security._content, _after, _source, kind, payload, _security._cancellation);
         _effects.legal = true;
+        applied = true;
         return {};
     };
     actions.push_back({"legal_event_kind", {}, String, [kind](auto) -> ScriptValue {

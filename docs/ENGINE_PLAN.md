@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move required-effect validation to the checked event bindings.**
-Have each binding that stages a mandatory world change record its completion.
-Remove the dispatcher’s separate list of event kinds that require an effect.
-Preserve rollback on omitted and duplicate effects and the checks for older
-event declarations.
+**Move world-update presentation sequencing into Lua.**
+Let the pack compose the notification, Memory and remote view refresh for an
+admitted world update. Keep candidate validation and commit in C++. Verify
+that multiple affected views refresh together and preparation failure leaves
+the previous controls, world and audio intact.
 
 ## Desktop and core simulation priorities
 

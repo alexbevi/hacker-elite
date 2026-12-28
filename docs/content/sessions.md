@@ -2795,8 +2795,10 @@ later deadline and a new insertion sequence. A stateless event declaration
 with `"one_shot": true` omits the reschedule operation. Replacements inherit
 the owning declaration's policy and may omit the field. Hardware delivery,
 Gateway exchange and seizure, scheduled legal events, bank robbery, and plot
-scenes use this policy. Their checked effects must still complete before the
-due entry can be consumed. Save records keep the same event fields.
+scenes use this policy. Native bindings that require a world change record
+completion after staging the effect and its required notices. Missing or
+duplicate effects discard the update. This check also rejects successors for
+required effects in older declarations. Save records keep the same event fields.
 
 Gateway delivery payloads have a 32 KiB JSON
 limit to fit the purchased definition. Bank robbery payloads have a 4 KiB limit to preserve escaped keys.
