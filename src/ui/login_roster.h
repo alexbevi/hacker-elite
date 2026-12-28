@@ -25,6 +25,7 @@ public:
     // Diagnostics stay out of automatic logs and visible feedback.
     std::optional<std::string> takeError();
     bool animating() const;
+    std::shared_ptr<Button> rowNamed(std::string_view name) const;
 
 private:
     friend class LoginRosterView;

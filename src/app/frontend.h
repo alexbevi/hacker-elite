@@ -96,6 +96,10 @@ private:
     void applyAudioPreferences(const AudioPreferences &settings);
     const ContentSet &menuViews(std::string_view operation) const;
     bool developmentInput(FormScreen &screen, const SDL_Event &event, std::uint32_t now);
+    bool reloadLogin(const SDL_Event &event, std::uint32_t now);
+    std::unique_ptr<const ContentSet> prepareDevelopmentViews() const;
+    void showReloadFailure(MessageBox &messages, std::uint32_t now) const;
+    const ContentSet &loginViews() const;
     static constexpr auto settingsOperation = "login.options";
     std::unique_ptr<FormScreen> prepareMenu(ViewForm::Model model);
     void enterOptions(std::uint32_t now);
@@ -216,6 +220,7 @@ private:
     std::unique_ptr<LoadingSequence> _boot;
     std::unique_ptr<LoadingSequenceView> _bootView;
     std::unique_ptr<ScriptProgram> _bootFlow;
+    std::unique_ptr<const ContentSet> _loginViews;
     std::unique_ptr<LoginScreen> _login;
     std::map<std::string, std::unique_ptr<const ContentSet>, std::less<>> _menuViews;
     std::unique_ptr<FormScreen> _menu;

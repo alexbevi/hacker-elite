@@ -474,6 +474,17 @@ bool LoginInput::animating() const {
     return !_composition && field && !masked(field->style) && _buttons->state(field->button) != ButtonState::Pressed;
 }
 
+void LoginInput::handoffFocus(LoginInput &previous) {
+    _windowFocused = previous._windowFocused;
+    try {
+        synchronize();
+    } catch (...) {
+        _textInput.stop();
+        previous.synchronize();
+        throw;
+    }
+}
+
 void LoginInput::synchronize() {
     const auto field = _windowFocused ? focused() : nullptr;
     const std::optional<std::string> desired = field ? std::optional<std::string>(field->button->id()) : std::nullopt;

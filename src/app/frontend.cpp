@@ -308,6 +308,41 @@ const ContentSet &Frontend::menuViews(std::string_view operation) const {
     return accepted == _menuViews.end() || !accepted->second ? *_shared->content : *accepted->second;
 }
 
+std::unique_ptr<const ContentSet> Frontend::prepareDevelopmentViews() const {
+    auto candidate = std::make_unique<const ContentSet>(ContentSet::load(_shared->developmentPacks, &_shared->data));
+    if (candidate->sha256() != _shared->content->sha256())
+        throw std::runtime_error("Gameplay changed. Relaunch and restore a checkpoint.");
+    return candidate;
+}
+
+void Frontend::showReloadFailure(MessageBox &messages, std::uint32_t now) const {
+    const auto &catalogs = _shared->content->catalogs();
+    messages.showError(catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+                       catalogs.lookup(_shared->locale, "hacker-elite:desktop.reload.failed"), now);
+}
+
+const ContentSet &Frontend::loginViews() const {
+    return _loginViews ? *_loginViews : *_shared->content;
+}
+
+bool Frontend::reloadLogin(const SDL_Event &event, std::uint32_t now) {
+    if (_shared->developmentPacks.empty()) return false;
+    const auto action = _login->reloadInput.input(event, SDL_GetWindowID(_window));
+    if (action == ViewReload::Action::Discard) return true;
+    if (action != ViewReload::Action::Reload || _login->controls.messages.visible() ||
+        _login->input.composing() || _login->roster.animating()) return false;
+    try {
+        auto candidate = prepareDevelopmentViews();
+        auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, *_shared->assets, *candidate, now);
+        next->prepareReplacement(*_login);
+        _login = std::move(next);
+        _loginViews = std::move(candidate);
+    } catch (const std::exception &) {
+        showReloadFailure(_login->controls.messages, now);
+    }
+    return true;
+}
+
 bool Frontend::developmentInput(FormScreen &screen, const SDL_Event &event, std::uint32_t now) {
     if (_shared->developmentPacks.empty()) return false;
     const auto action = screen.reloadInput.input(event, SDL_GetWindowID(_window));
@@ -315,16 +350,12 @@ bool Frontend::developmentInput(FormScreen &screen, const SDL_Event &event, std:
     if (action != ViewReload::Action::Reload || screen.messages.visible()) return false;
     try {
         auto &accepted = _menuViews[std::string(screen.form.operation())];
-        auto candidate = std::make_unique<const ContentSet>(ContentSet::load(_shared->developmentPacks, &_shared->data));
-        if (candidate->sha256() != _shared->content->sha256())
-            throw std::runtime_error("Gameplay changed. Relaunch and restore a checkpoint.");
+        auto candidate = prepareDevelopmentViews();
         screen.reload(*candidate, now);
         accepted = std::move(candidate);
         screen.reloadInput.published();
     } catch (const std::exception &) {
-        const auto &catalogs = _shared->content->catalogs();
-        screen.messages.showError(catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
-                                  catalogs.lookup(_shared->locale, "hacker-elite:desktop.reload.failed"), now);
+        showReloadFailure(screen.messages, now);
     }
     return true;
 }
@@ -354,7 +385,7 @@ Frontend::LoginFontChange Frontend::prepareLoginFonts(unsigned preset, std::uint
     if (adjustment == _shared->assets->fonts.pointAdjustment())
         return {};
     auto assets = std::make_unique<LoginAssets>(*_shared->assets, adjustment);
-    auto login = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, *assets, now);
+    auto login = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, *assets, loginViews(), now);
     const std::array fields{
         InputFieldReplacement{"userid_name", _login->controls.buttons.get("userid_name")->caption},
         InputFieldReplacement{"userid_code", _login->controls.buttons.get("userid_code")->caption}};
@@ -561,7 +592,7 @@ void Frontend::leaveSequence(const LoadingSequence &sequence, SequenceExit exit,
 void Frontend::enterLogin(std::uint32_t now) {
     try {
         finishAutosave();
-        auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, now);
+        auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, *_shared->assets, loginViews(), now);
         _menu.reset();
         _terminal.reset();
         _terminalRecovery.reset();
@@ -1521,7 +1552,7 @@ void Frontend::consumeDesktop(std::uint32_t now) {
         stage = "collect pending save";
         finishAutosave();
         stage = "prepare login view";
-        auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, now);
+        auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, *_shared->assets, loginViews(), now);
         next->draw(0);
         stage = "capture desktop state";
         _desktop->storeState();
@@ -1855,6 +1886,7 @@ void Frontend::deliverInput(Screen screen, const SDL_Event &event, std::uint32_t
         if (_loading->takeReturnRequest()) leaveSequence(*_loading, SequenceExit::Return, now);
         break;
     case Screen::Login:
+        if (reloadLogin(event, now)) return;
         deliverLoginInput(event, now);
         break;
     }

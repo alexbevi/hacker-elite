@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "app/login_screen.h"
+#include "app/frontend.h"
 #include "resources/detail.h"
 
 #include <SDL3/SDL_main.h>
@@ -167,6 +167,84 @@ void journey(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, c
     std::get<std::monostate>(suite.invoke("run", args));
 }
 
+void reloadJourney(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData &startup) {
+    const auto pack = root / "login-dev";
+    const auto source = pack / "src/ui/screens/login.lua";
+    startup.developmentPacks = {pack};
+    Frontend frontend(window, renderer, startup, 0);
+    const auto windowId = SDL_GetWindowID(&window);
+    std::uint32_t now = 0;
+    std::shared_ptr<Button> remembered;
+    const auto button = [&](std::string_view id) {
+        auto control = frontend.login()->controls.buttons.get(id);
+        require(bool(control), "Reload fixture control missing");
+        return control;
+    };
+    using enum ScriptKind;
+    using Args = std::span<const ScriptValue>;
+    const auto text = [](Args a) -> const std::string & { return std::get<std::string>(a[0]); };
+    const auto bytes = Detail::readFile(root / "login.lua", 65536);
+    ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "login.lua", {
+        {"key", {String}, Nil, [&](Args a) -> ScriptValue {
+            SDL_Event event{};
+            event.type = SDL_EVENT_KEY_DOWN;
+            event.key.windowID = windowId;
+            event.key.key = SDL_GetKeyFromName(text(a).c_str());
+            frontend.event(event, ++now);
+            return {};
+        }},
+        {"type_text", {String}, Nil, [&](Args a) -> ScriptValue {
+            SDL_Event event{};
+            event.type = SDL_EVENT_TEXT_INPUT;
+            event.text.windowID = windowId;
+            event.text.text = text(a).c_str();
+            frontend.event(event, ++now);
+            return {};
+        }},
+        {"mouse", {String, Boolean}, Nil, [&](Args a) -> ScriptValue {
+            const auto control = button(text(a));
+            SDL_Event event{};
+            event.type = std::get<bool>(a[1]) ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+            event.button.windowID = windowId;
+            event.button.button = SDL_BUTTON_LEFT;
+            check(SDL_RenderCoordinatesToWindow(&renderer, control->bounds.x + 1.f, control->bounds.y + 1.f,
+                                                &event.button.x, &event.button.y));
+            frontend.event(event, ++now);
+            return {};
+        }},
+        {"remember", {String}, Nil, [&](Args a) -> ScriptValue { remembered = button(text(a)); return {}; }},
+        {"same", {String}, Boolean, [&](Args a) { return button(text(a)) == remembered; }},
+        {"caption", {String}, String, [&](Args a) { return button(text(a))->caption; }},
+        {"tooltip", {String}, String, [&](Args a) { return button(text(a))->tooltip; }},
+        {"x", {String}, Integer, [&](Args a) -> std::int64_t { return button(text(a))->bounds.x; }},
+        {"highlight", {String}, Nil, [&](Args a) -> ScriptValue {
+            frontend.login()->controls.buttons.highlight(button(text(a)));
+            return {};
+        }},
+        {"focus", {}, String, [&](Args) -> std::string {
+            const auto focused = frontend.login()->controls.buttons.highlighted();
+            return focused ? focused->id() : "";
+        }},
+        {"text_active", {}, Boolean, [&](Args) { return SDL_TextInputActive(&window); }},
+        {"dialog", {}, Boolean, [&](Args) { return frontend.login()->controls.messages.visible(); }},
+        {"closed", {}, Boolean, [&](Args) { return frontend.closeRequested(); }},
+        {"edit", {}, Nil, [&](Args) -> ScriptValue {
+            fs::copy_file(root / "reload-layout.lua", source, fs::copy_options::overwrite_existing);
+            fs::copy_file(root / "reload-catalog.json", pack / "locales/en.json", fs::copy_options::overwrite_existing);
+            return {};
+        }},
+        {"add_profile", {}, Nil, [&](Args) -> ScriptValue {
+            std::ofstream(root / "active/Aaron.usr") << "another fixture profile";
+            return {};
+        }},
+        {"break_layout", {}, Nil, [&](Args) -> ScriptValue {
+            std::ofstream(source) << "error('rejected login layout')";
+            return {};
+        }},
+    });
+    std::get<std::monostate>(suite.invoke("reload"));
+}
+
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &fallback) {
     auto startup = shared(root, data, base, fallback);
     const auto bytes = Detail::readFile(root / "active/Agent.usr", 1024);
@@ -252,6 +330,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     journey(root, *window, *renderer, *startup, true);
     require(Detail::readFile(root / "active/Agent.usr", 1024) == bytes && fs::is_empty(root / "retired"),
             "A suppressed, invalid or dismissed prompt changed profile files");
+    startup->content = std::make_unique<ContentSet>(ContentSet::load({base}, &startup->data));
+    reloadJourney(root, *window, *renderer, *startup);
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
     std::cout << "Screen teardown, fresh recreation, cancelled work and failed-construction preservation passed\n";
 }

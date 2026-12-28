@@ -3,6 +3,7 @@
 #pragma once
 
 #include "app/catalog_login_options.h"
+#include "app/view_reload.h"
 #include "ui/login_controls.h"
 #include "ui/login_help.h"
 #include "ui/login_actions.h"
@@ -17,14 +18,16 @@ public:
     // the screen. Destruction cancels callbacks/input before controls and help.
     LoginScreen(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared, std::uint32_t now);
     LoginScreen(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared,
-                const LoginAssets &assets, std::uint32_t now);
+                const LoginAssets &assets, const ContentSet &content, std::uint32_t now);
     LoginScreen(const LoginScreen &) = delete;
     LoginScreen &operator=(const LoginScreen &) = delete;
     void draw(std::int64_t unixSeconds);
     void drawLoading();
+    void prepareReplacement(LoginScreen &previous);
     void update(std::uint32_t now);
     bool animating() const;
 
+    ViewReload reloadInput;
     LoginHelp help;
     LoginControls controls;
     LoginInput input;

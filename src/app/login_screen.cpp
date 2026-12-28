@@ -7,18 +7,18 @@
 namespace HackerElite {
 
 LoginScreen::LoginScreen(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared, std::uint32_t now)
-    : LoginScreen(window, renderer, shared, *shared.assets, now) {}
+    : LoginScreen(window, renderer, shared, *shared.assets, *shared.content, now) {}
 
 LoginScreen::LoginScreen(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared,
-                         const LoginAssets &assets, std::uint32_t now)
-    : help(shared.data, *shared.content, shared.locale, assets.fonts, now, shared.localized),
-      controls(shared.data, assets.fonts, shared.content->catalogs(), shared.locale, help.scene()),
+                         const LoginAssets &assets, const ContentSet &content, std::uint32_t now)
+    : help(shared.data, content, shared.locale, assets.fonts, now, shared.localized),
+      controls(shared.data, assets.fonts, content.catalogs(), shared.locale, help.scene()),
       input(window, renderer, shared.data, assets.fonts, controls.buttons, controls.messages,
-            shared.content->catalogs(), assets.theme, shared.locale, help.scene().referenceEnglish()),
-      loading(*shared.content, shared.locale, controls.buttons, controls.messages, shared.onboarding ? &*shared.onboarding : nullptr),
-      roster(shared.data, assets.fonts, shared.content->catalogs(), shared.locale, controls.buttons, controls.messages,
+            content.catalogs(), assets.theme, shared.locale, help.scene().referenceEnglish()),
+      loading(content, shared.locale, controls.buttons, controls.messages, shared.onboarding ? &*shared.onboarding : nullptr),
+      roster(shared.data, assets.fonts, content.catalogs(), shared.locale, controls.buttons, controls.messages,
              input, shared.profiles ? shared.profiles->list() : ProfileListing{}, help.scene()),
-      actions(shared.data, *shared.content, shared.locale, help.scene(), controls,
+      actions(shared.data, content, shared.locale, help.scene(), controls,
               LoginProfiles{roster, shared.profiles ? &*shared.profiles : nullptr,
                             shared.retirement ? &*shared.retirement : nullptr}),
       _renderer(renderer), _shared(shared), _assets(assets),
@@ -31,6 +31,27 @@ void LoginScreen::draw(std::int64_t unixSeconds) {
     input.draw(unixSeconds);
     _messages.draw(controls.messages);
 }
+void LoginScreen::prepareReplacement(LoginScreen &previous) {
+    if (roster.takeError()) throw std::runtime_error("Login roster preparation failed");
+    const auto &oldButtons = previous.controls.buttons;
+    const std::array fields{
+        InputFieldReplacement{"userid_name", oldButtons.get("userid_name")->caption},
+        InputFieldReplacement{"userid_code", oldButtons.get("userid_code")->caption},
+    };
+    auto draft = input.prepareReplacements(fields);
+    if (!draft->current()) throw std::runtime_error("Login fields changed during preparation");
+    draft->publish();
+    if (const auto focus = oldButtons.highlighted()) {
+        const auto target = focus->id().starts_with("username ") ? roster.rowNamed(focus->caption)
+                                                                 : controls.buttons.get(focus->id());
+        controls.buttons.highlight(target);
+    }
+    draw(0);
+    input.handoffFocus(previous.input);
+    reloadInput = previous.reloadInput;
+    reloadInput.published();
+}
+
 void LoginScreen::drawLoading() {
     const auto &content = *_shared.content;
     const auto target = GameEntry::formTarget(content, "profile.loading", "", "Profile loading");

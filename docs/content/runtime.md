@@ -2528,7 +2528,7 @@ returns one table. Keep per-screen state in the view's explicit state.
 ### Development reload
 
 [Launch with `--dev-pack`](../TESTING.md#edit-a-source-pack-without-rebuilding)
-to enable F5 in [Login Options](#login-options), [timed endings](#timed-endings),
+to enable F5 in [Login](#login-screen), [Login Options](#login-options), [timed endings](#timed-endings),
 [Saved report](#saved-report), [Makers](#makers), [Uplink About](#uplink-public-server-about) and its [menu](#uplink-public-server-menu),
 [Membership](#uplink-public-server-membership), [agent registration](#agent-registration),
 [nearest gateway](#nearest-gateway), [gateway explanation](#gateway-explanation),
@@ -2578,6 +2578,13 @@ Views normally restart at `open`. [Console](security.md#console-view)
 recomposes the active directory without replaying entry. Desktop prepares the initial composition, text, images and
 controls before retiring old callbacks. It discards a release from a retired
 button and leaves unrelated gestures and modal dialogs alone.
+
+At Login, F5 replaces the layout and catalog selection after preparing both
+editable fields and drawing the candidate. It keeps their draft values and
+restores focus. A highlighted roster entry follows its profile name when
+the list changes. Reload restarts the help reveal and discards a held release
+from the retired controls. Finish text composition, roster caption animation
+or a modal dialog before reloading.
 
 With [Status](#status-pane), [Hardware](#hardware-pane),
 [Connection Analysis](#connection-analysis-pane),

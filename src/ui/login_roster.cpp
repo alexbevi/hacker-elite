@@ -131,6 +131,10 @@ void LoginRoster::cancel() {
 }
 std::optional<std::string> LoginRoster::takeError() { return std::exchange(_state->error, {}); }
 bool LoginRoster::animating() const { return _state->animation && _state->animation->active(); }
+std::shared_ptr<Button> LoginRoster::rowNamed(std::string_view name) const {
+    const auto row = std::ranges::find_if(_state->rows, [&](const auto &row) { return row.entry.name == name; });
+    return row == _state->rows.end() ? nullptr : row->button;
+}
 
 LoginRosterView::LoginRosterView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme)
     : _renderer(&renderer), _text(renderer, fonts.cascade(FontRole::Small)), _background(theme.color("Background").rgb()),

@@ -260,4 +260,41 @@ local function run(replaced, configured)
     return nil
 end
 
-return {run = run}
+local function reload()
+    host.key("Tab")
+    host.type_text("Draft")
+    host.key("Tab")
+    host.type_text("abc")
+    assert(host.focus() == "userid_code" and host.text_active())
+
+    host.remember("userid_code")
+    host.mouse("exitgame", true)
+    host.edit()
+    host.key("F5")
+    assert(not host.dialog() and not host.same("userid_code"))
+    assert(host.caption("userid_name") == "Draft" and host.caption("userid_code") == "abc")
+    assert(host.focus() == "userid_code" and host.text_active())
+    assert(host.x("username 0") == 66 and host.tooltip("username 0") == "Reloaded roster tip")
+    host.mouse("exitgame", false)
+    assert(not host.closed())
+    host.type_text("d")
+    assert(host.caption("userid_code") == "abcd")
+
+    host.highlight("username 0")
+    assert(host.caption("username 0") == "Agent")
+    host.add_profile()
+    host.key("F5")
+    assert(host.focus() == "username 1" and host.caption("username 1") == "Agent")
+
+    host.remember("userid_code")
+    host.key("Tab")
+    local focus = host.focus()
+    host.break_layout()
+    host.key("F5")
+    assert(host.dialog() and host.same("userid_code"))
+    assert(host.focus() == focus and host.caption("userid_name") == "Draft")
+    assert(host.caption("userid_code") == "abcd" and host.x("username 0") == 66)
+    return nil
+end
+
+return {run = run, reload = reload}

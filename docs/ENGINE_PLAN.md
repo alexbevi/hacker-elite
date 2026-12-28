@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the Login screen from its source pack.**
-Reuse the checked view replacement path so Lua layout and catalog edits are
-visible without relaunching. Preserve the name, code, focus and selected
-roster entry. Check held input and invalid candidate rollback.
+**Move Login roster presentation into Lua.**
+Let the pack choose row typography, insets and highlight appearance using
+shared presentation primitives. Keep directory listing, profile identity and
+checked caption input in C++. Compare default row rendering and verify a
+replacement through Login reload.
 
 ## Desktop and core simulation priorities
 

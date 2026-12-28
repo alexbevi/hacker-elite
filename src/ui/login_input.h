@@ -71,6 +71,7 @@ public:
     void draw(std::int64_t now);
     bool animating() const;
     bool composing() const { return _composition.has_value(); }
+    void handoffFocus(LoginInput &previous);
     bool replace(std::string_view id, std::string text);
     // Prepare all field layouts/glyphs without changing values or pending reveal.
     // Check current() immediately before no-throw publication on the UI thread.
