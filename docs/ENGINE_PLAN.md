@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Choose task view attachment on remote page publication in Lua.**
-Expose the published page and handoff facts to the pack. Preserve the
-identity of existing task windows and open missing windows only after the
-new page accepts publication. Test default and replacement attachment policy,
-including recovery from a rejected page.
+**Move task presenter selection into Lua.**
+Pass the live task capability and available native presenter bindings to
+the pack. Use the same selection for launch, CPU reopen and page attachment.
+Preserve checked task identity, replacement views and rollback when a
+presenter rejects the request.
 
 ## Desktop and core simulation priorities
 

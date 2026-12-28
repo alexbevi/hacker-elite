@@ -55,6 +55,18 @@ return {open = function() return "document" end, handle = handle, compose = comp
         (pack / "order.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
 
 
+def task_attachment_fixtures(root, version):
+    for name, action in (("task-attachment-news", "keep"), ("task-attachment-invalid", "unknown")):
+        pack = view_pack(root, version, name, "desktop-task-view-attachment")
+        (pack / "layout.lua").write_text(f"""
+return {{attach = function(kind, handoff, operation)
+    if kind == "remote-view" and operation == "menu" then return "{action}" end
+    if kind == "remote-view" and operation == "news.read" then return "attach" end
+    return "keep"
+end}}
+""", encoding="utf-8")
+
+
 def variants(root, base, test_machine=False):
     entry_failure, _ = translation_fixture(root / "logs-entry-failure", namespace="hacker-elite", locale="en",
         messages={"remote.logs.header.action":message("private-heading-marker\ninvalid")}, replaces=["remote.logs.header.action"])
@@ -69,6 +81,7 @@ def variants(root, base, test_machine=False):
     model=json.loads((base / "manifest.json").read_text())
     if not test_machine:
         remote_request_fixtures(root, model["version"])
+        task_attachment_fixtures(root, model["version"])
     for tool in ("log-deleter", "log-undeleter"):
         target = tool + "-window"
         panel = view_pack(root, model["version"], tool + "-layout", target, {
@@ -434,6 +447,7 @@ if __name__ == "__main__":
                     color = [40 + index * 30, 70, 90] if family == "audioon" else [50, 80 + index * 30, 100]
                     (root / f"graphics/software/{family}{suffix}.tif").write_bytes(
                         tiff(20, 13, 3, bytes(color) * 20 * 13))
+            (root / "graphics/software/go.tif").write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
             (root / "graphics/software/cpy.tif").write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
             (root / "graphics/software/dec.tif").write_bytes(tiff(20,15,3,bytes([20,120,200])*20*15))
             (root / "graphics/software/log.tif").write_bytes(tiff(20,15,3,bytes([80,160,30])*20*15))

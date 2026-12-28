@@ -15,6 +15,9 @@ local function cases(synthetic)
     add("admin-code", "", "signin")
     if synthetic then
         add("form-failure")
+        add("task-attachment-default")
+        add("task-attachment-news", "task-attachment-news")
+        add("task-attachment-invalid", "task-attachment-invalid")
         for _, name in ipairs({"remote-requests-default", "remote-requests-return-first", "remote-requests-invalid"}) do
             add(name, name)
         end
@@ -261,6 +264,53 @@ local function competing_remote_requests(name)
     assert(not host.modal() and host.diagnostic() == "")
 end
 
+local function task_attachment(name)
+    host.install_gateway_device("Gateway Motion Sensor")
+    host.install("Motion_Sensor", 2)
+    local sensor = "motionsensor_main " .. host.run_software("Motion_Sensor", 1)
+    host.tick(1)
+    host.activate("svb_priority 0")
+    host.point_at(account)
+    local retained = host.control(sensor)
+
+    host.install("IP_Lookup", 1)
+    local lookup = host.run_software("IP_Lookup", 1)
+    assert(lookup > 0)
+    local missing = "iplookup_close " .. lookup
+    host.tick(1)
+    assert(host.exists("svb_priority 1") and not host.exists(missing))
+
+    local before, login = host.record(), host.control(account)
+    local menu = "menuscreen_subtitle"
+    host.reserve(menu)
+    click("useridscreen_proceed")
+    local diagnostic = host.diagnostic()
+    assert(diagnostic ~= "" and not host.contains(diagnostic, "Invalid Desktop task view attachment"), diagnostic)
+    assert(host.modal() and host.control(account) == login and host.control(sensor) == retained)
+    assert(host.record() == before and host.principal() == "" and not host.exists(missing))
+    host.release(menu)
+    host.dismiss()
+    host.tick(1)
+    assert(not host.exists(missing), "A rejected page queued task window attachment")
+
+    click("useridscreen_proceed")
+    assert(host.principal() == "Agent" and host.exists(menu) and host.control(sensor) == retained)
+    diagnostic = host.diagnostic()
+    assert(host.exists(missing) == (name == "task-attachment-default"), diagnostic)
+    if name == "task-attachment-invalid" then
+        assert(host.contains(diagnostic, "Invalid Desktop task view attachment"), diagnostic)
+        host.activate("svb_priority 1")
+        host.point_at("hud_sendmail")
+        assert(host.exists(missing) and host.control(sensor) == retained)
+    else
+        assert(diagnostic == "", diagnostic)
+        host.advance(1000)
+        click(first)
+        assert(host.exists("news_exit") and host.exists(missing) and host.control(sensor) == retained)
+    end
+    assert(host.diagnostic() == "" and not host.modal())
+end
+
 local function run(name)
     local disk = connect(name)
     if not disk then return nil end
@@ -274,6 +324,10 @@ local function run(name)
         assert(host.record() == world and host.disk() == disk)
     end
     credentials(name)
+    if host.contains(name, "task-attachment-") then
+        task_attachment(name)
+        return nil
+    end
     click("useridscreen_proceed")
     if name == "menu-failure" or name == "permission-error" then
         assert(host.principal() == "" and host.control(account) == field and host.modal())

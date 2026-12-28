@@ -1626,6 +1626,26 @@ window, and attaches windows after a page handoff. The stacking phase runs
 afterward. C++ stops the pass when Desktop retires and keeps modal controls
 above the task windows.
 
+### Desktop task view attachment
+
+The retained
+[attachment policy](../../packs/hacker-elite/src/app/desktop_task_view_attachment.lua)
+receives `attach(kind, handoff, operation)` after the remote page and its
+controls are published. The kind matches the page kinds used for remote
+presentation. A remote view supplies its operation ID or `menu`, and the
+other kinds supply an empty operation. Handoffs are `navigation`,
+`connection`, `authentication`, `account-opening`, `reload`, `world`,
+`lan-resume`, `disconnect`, and `failed-connection` for a published dial
+failure screen.
+
+Return `attach` to request attachment on the next CPU service pass, `clear`
+to cancel a pending attachment, or `keep` to preserve it. The default leaves
+new computer and challenge connections quiet, then attaches on sign-in
+handoffs and on entry to menus, records, and selected forms. Existing
+windows keep their controls. Desktop startup, explicit task reveal and
+CPU reopen keep their existing routes. A rejected page never invokes the
+policy. A failed policy is reported once and leaves pending work intact.
+
 ### Desktop task-window routing
 
 Desktop asks the [game entry](#game-entry) for `open("desktop.task-window")`

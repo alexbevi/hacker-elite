@@ -199,6 +199,9 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"desktop_remote_first", {String}, Boolean, [&](Args args) {
             return content.activateView(test.target, {})->invoke("remote_first", args);
         }},
+        {"desktop_task_attachment", {String, String, String}, String, [&](Args args) {
+            return callRetainedView("attach", args);
+        }},
         {"desktop_early_form_route", {String, Boolean, Boolean}, String, [&](Args args) {
             return callRetainedView("route", args);
         }},

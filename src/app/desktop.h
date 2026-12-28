@@ -419,6 +419,10 @@ private:
     void serviceModalTaskWindows(std::string_view component, std::uint32_t now);
     void serviceTasks(std::uint32_t now);
     void prepareTaskViewServices(const ContentSet &content);
+    void prepareTaskViewAttachment(const ContentSet &content);
+    void reportTaskAttachmentFailure();
+    void commitRemotePage(ButtonManager::Replacement &controls, std::string_view handoff = "navigation");
+    void remotePagePublished(std::string_view handoff = "navigation");
     void refreshTutorialWindows(std::uint32_t now);
     void serviceCpuPanel(std::uint32_t now);
     void serviceTaskStacking(TaskHandle selected);
@@ -627,6 +631,7 @@ private:
     std::vector<RequestDelivery> _shellRequests;
     std::vector<RequestDelivery> _requestOrder;
     std::vector<RequestDelivery> _taskViewServices;
+    std::unique_ptr<ScriptProgram> _taskViewAttachment;
     std::unique_ptr<ScriptProgram> _formInputView;
     std::unique_ptr<ScriptProgram> _earlyFormInputView;
     std::optional<std::pair<EarlyFormContext, FormDelivery>> _earlyFormRoute;

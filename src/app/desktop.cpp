@@ -204,6 +204,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     prepareShellRequests(content);
     prepareRequestOrder(content);
     prepareTaskViewServices(content);
+    prepareTaskViewAttachment(content);
 }
 Desktop::~Desktop() {
     _taskWindows.clear();
@@ -388,7 +389,7 @@ void Desktop::handleAction(const ViewForm::Event &event, FailureRoute &failure) 
         installMap(false);
         clearRemote();
         _remotePage.install(std::move(next));
-        replacement.commit();
+        commitRemotePage(replacement);
         return;
     }
     throw std::runtime_error("Invalid gateway destination");
@@ -472,8 +473,8 @@ void Desktop::installLinks(bool runTutorial) {
         startTutorial(_now);
     clearRemote();
     auto &links = _remotePage.install(std::move(next));
-    if (_started)
-        links.start();
+    if (_started) links.start();
+    remotePagePublished();
 }
 Desktop::Disconnection Desktop::prepareDisconnect(const SessionState *preview, std::span<const std::string> lostLogins,
                                 std::optional<SessionConnectionChange> prepared) {
@@ -1384,8 +1385,7 @@ void Desktop::installCustomerBank(std::uint32_t now, SessionAuthentication *auth
     clearRemote();
     _bankCustomer = std::move(scope);
     _remotePage.install(std::move(menu)).start();
-    _attachTaskViews = true;
-    replacement.commit();
+    commitRemotePage(replacement, authentication ? "authentication" : "account-opening");
 }
 bool Desktop::bankAvailable() const {
     const auto *logs = _remotePage.get<LogScreenPage>();
@@ -1463,7 +1463,7 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now) {
         _expanded->clearStatus();
     }
     _expandedActive = false;
-    replacement.commit();
+    commitRemotePage(replacement);
     if (_dialler)
         _dialler->raise();
 }
@@ -1556,7 +1556,7 @@ void Desktop::installBank(Connection &connection, std::uint32_t now) {
     else
         _bankAccess = std::move(access);
     _remotePage.install(std::move(menu)).start();
-    replacement.commit();
+    commitRemotePage(replacement, "connection");
     if (_dialler)
         _dialler->raise();
 }
@@ -1835,7 +1835,7 @@ void Desktop::installCompanyContacts(std::uint32_t now, std::optional<CompanyCon
     if (change) _session->commitLinkDiscovery(*change, *_shared->content);
     clearRemote();
     _remotePage.install(std::move(next)).start();
-    replacement.commit();
+    commitRemotePage(replacement);
 }
 void Desktop::installVoicePhone(Connection &connection) {
     if (!live()) throw std::logic_error("Voice phone publication requires a live Desktop");
@@ -1858,7 +1858,7 @@ void Desktop::installVoicePhone(Connection &connection) {
     _expandedActive = false;
     clearRemote();
     _remotePage.install(std::move(next)).start();
-    replacement.commit();
+    commitRemotePage(replacement, "connection");
 }
 PublicServicePage::AdministrationAccess Desktop::serviceAdministrationAccess(const SessionAuthentication *pending) {
     const auto *principal=pending?&pending->principal():_session->remotePrincipal();
@@ -1929,7 +1929,7 @@ void Desktop::installPasswordScreen(std::uint32_t now, PasswordSource source, st
     }
     clearRemote();
     _remotePage.install(std::move(next)).start();
-    _attachTaskViews=true;replacement.commit();
+    commitRemotePage(replacement, connection ? "connection" : "navigation");
 }
 void Desktop::installPublicService(std::uint32_t now) {
     installPublicService(now, {});
@@ -2002,7 +2002,7 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
     _expandedActive = false;
     clearRemote();
     _remotePage.install(std::move(next)).start();
-    replacement.commit();
+    commitRemotePage(replacement, connection ? "connection" : "navigation");
 }
 void Desktop::reloadLinks(FilteredList &previous) {
     const auto &operation = previous.form().operation;
@@ -2016,6 +2016,7 @@ void Desktop::reloadLinks(FilteredList &previous) {
     replacement.commit();
     if (focus) list.focusFilter();
     accepted = std::move(candidate);
+    remotePagePublished("reload");
 }
 void Desktop::installRemoteLinks() {
     prepareNavigationPublication();
@@ -2047,7 +2048,7 @@ void Desktop::installRemoteLinks() {
     _expandedActive = false;
     clearRemote();
     _remotePage.install(std::move(next)).start();
-    replacement.commit();
+    commitRemotePage(replacement);
 }
 const SessionAuthentication *Desktop::RemoteLogin::grant() const {
     if (const auto *finish = std::get_if<PendingHighSecurityChange>(&source))
@@ -2103,9 +2104,7 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
     _expandedActive=false;
     clearRemote();
     _remotePage.install(std::move(next)).start();
-    // New connections create their initial page without showing hidden tasks.
-    _attachTaskViews = !connection;
-    replacement.commit();
+    commitRemotePage(replacement, connection ? "connection" : "navigation");
 }
 void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, HighSecuritySource source,
                                   HighSecurityPage::FormRoute formRoute) {
@@ -2154,7 +2153,7 @@ void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind
     }
     clearRemote();
     _remotePage.install(std::move(next)).start();
-    _attachTaskViews=!connection; replacement.commit();
+    commitRemotePage(replacement, connection ? "connection" : "navigation");
 }
 void Desktop::installVoiceAnalysis(std::uint32_t now, std::string_view operation) {
     prepareNavigationPublication();
@@ -2169,12 +2168,13 @@ void Desktop::installVoiceAnalysis(std::uint32_t now, std::string_view operation
     next->draw();
     clearRemote();
     _remotePage.install(std::move(next)).start();
-    _attachTaskViews=true;replacement.commit();
+    commitRemotePage(replacement);
 }
 void Desktop::resumeLanAfterAuthentication() {
     clearRemote();
     _remotePage.install(std::move(_lanNavigation)).resumeLanAfterAuthentication();
     _buttons.resetInteraction();
+    remotePagePublished("lan-resume");
 }
 HighSecurityPage *Desktop::currentCypher() {
     auto *highSecurity = _remotePage.get<HighSecurityPage>();
@@ -2196,7 +2196,7 @@ public:
     }
 
     template <typename Page>
-    void publish(std::unique_ptr<Page> page) {
+    void publish(std::unique_ptr<Page> page, std::string_view handoff = "navigation") {
         if (_desktop._expandedActive) {
             _desktop._map->setAnimation(_animation);
             _desktop._expanded->clearStatus();
@@ -2208,7 +2208,7 @@ public:
             static_assert(noexcept(installed.start()), "Publication requires a non-throwing page start");
             installed.start();
         }
-        _controls.commit();
+        _desktop.commitRemotePage(_controls, handoff);
     }
 
 private:
@@ -2314,8 +2314,7 @@ void Desktop::installRecords(std::uint32_t now) {
     clearRemote();
     if (criminal) _remotePage.install(std::move(criminal)).start();
     else _remotePage.install(std::move(next)).start();
-    _attachTaskViews=true;
-    replacement.commit();
+    commitRemotePage(replacement);
 }
 void Desktop::installStockQuotes() {
     prepareNavigationPublication();
@@ -2366,7 +2365,7 @@ void Desktop::installAccountRegistration(AccountRegistrationPage::Service kind,
     _expandedActive = false;
     clearRemote();
     _remotePage.install(std::move(next)).start();
-    replacement.commit();
+    commitRemotePage(replacement);
 }
 const ContentSet *Desktop::selectedView(std::string_view target) const {
     const auto found = _viewSources.find(target);
@@ -2429,8 +2428,7 @@ bool Desktop::installRemoteView(RemoteEntry entry) {
     else if (transition && transition->preview) next->publishWorld(*transition->preview, transition->publish);
     else if (transition && transition->publish) transition->publish();
     else next->commitEntry();
-    replacement.publish(std::move(next));
-    if (!previous && (menu || target == RemoteRoute{RemoteOperation::ReadRecords})) _attachTaskViews = true;
+    replacement.publish(std::move(next), previous ? "reload" : "navigation");
     if (notifications) _notifications->publishChange(*notifications);
     if (candidate) accepted = std::move(candidate);
     return true;
@@ -2680,7 +2678,7 @@ void Desktop::installPublic(std::optional<PublicNavigation> page, std::uint32_t 
     } else {
         _remotePage.install(std::move(nextPublic));
     }
-    replacement.commit();
+    commitRemotePage(replacement, connection ? "connection" : "navigation");
     if (_dialler)
         _dialler->raise();
 }
@@ -3096,7 +3094,7 @@ void Desktop::installConnectionFailure(Connection &connection) {
     _session->commitConnection(connection.change);
     _header->publishLocation(std::move(connection.location));
     _map->publishConnectionCaption(std::move(connection.mapCaption));
-    replacement.publish(std::move(notice));
+    replacement.publish(std::move(notice), "failed-connection");
 }
 void Desktop::installDisconnection(Disconnection &disconnect, const std::function<void()> &publishRemote) {
     if (!live() || (!_session->state()->connected && !publishRemote) ||
@@ -3138,7 +3136,7 @@ void Desktop::installDisconnection(Disconnection &disconnect, const std::functio
     }
     clearRemote();
     _remotePage.install(std::move(notice));
-    replacement.commit();
+    commitRemotePage(replacement, "disconnect");
 }
 void Desktop::publishConsoleDisconnection(SessionConsoleChange &change) {
     try {
@@ -3210,6 +3208,7 @@ void Desktop::prepareRemoteRequestOrder(const ContentSet &content) {
                 d.clearRemote();
                 d._remotePage.install(std::move(d._lanNavigation)).resumeLan();
                 d._buttons.resetInteraction();
+                d.remotePagePublished("lan-resume");
             }
         }},
         {"view-selection", [](Desktop &d, std::uint32_t now) {
@@ -4444,16 +4443,14 @@ void Desktop::publishTerminalWorld(WorldUpdateId id, const SessionState &after) 
 
 void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const SessionState &after,
                                  std::span<const PlotMailDelivery> mailDeliveries, const std::function<void()> &accept) {
-    const auto replace = [&](auto makePage, bool attachTasks = false) {
+    const auto replace = [&](auto makePage) {
         ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
         auto page = makePage();
         page->draw();
         accept();
         clearRemote();
         _remotePage.install(std::move(page)).start();
-        if (attachTasks)
-            _attachTaskViews = true;
-        replacement.commit();
+        commitRemotePage(replacement, "world");
     };
 
     const auto *beforeSite = after.connected ? _session->state()->computerAt(after.route.back()) : nullptr;
@@ -4474,7 +4471,7 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
                                                       HighSecurityPage::Kind::Parent, _now, 0, CypherGrid::Clock{},
                                                       [this](std::string_view route) { return selectedView(route); },
                                                       HighSecurityPage::ChallengeEntry::SecurityReset);
-        }, true);
+        });
         return;
     }
 
@@ -5016,6 +5013,7 @@ void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now, std::string ta
         commit();
         _remotePage.install(std::move(next)).start();
         replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+        remotePagePublished("world");
     };
     const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<IpLookupWindow>(
@@ -5289,6 +5287,53 @@ void Desktop::serviceModalTaskWindows(std::string_view component, std::uint32_t 
     serviceTaskWindows<Window>(component, [this, now](auto &view) {
         view.update(now, _messages.visible());
     });
+}
+
+namespace {
+constexpr auto taskAttachmentTarget = "hacker-elite:desktop-task-view-attachment";
+}
+
+void Desktop::reportTaskAttachmentFailure() {
+    _taskViewAttachment.reset();
+    record(taskAttachmentTarget, "Invalid Desktop task view attachment; keeping pending requests");
+}
+
+void Desktop::prepareTaskViewAttachment(const ContentSet &content) {
+    try {
+        _taskViewAttachment = content.activateView(taskAttachmentTarget);
+        static const std::array<std::string, 1> exports{"attach"};
+        _taskViewAttachment->requireExports(exports);
+    } catch (const std::exception &) {
+        reportTaskAttachmentFailure();
+    }
+}
+
+void Desktop::commitRemotePage(ButtonManager::Replacement &controls, std::string_view handoff) {
+    controls.commit();
+    remotePagePublished(handoff);
+}
+
+void Desktop::remotePagePublished(std::string_view handoff) {
+    if (!_taskViewAttachment || !live()) return;
+
+    try {
+        std::string_view operation;
+        if (const auto *view = _remotePage.get<RemoteView>()) {
+            if (const auto *entry = std::get_if<RemoteOperation>(&view->destination()))
+                operation = remoteOperationName(*entry);
+            else
+                operation = "menu";
+        }
+        const std::array<ScriptValue, 3> facts{
+            std::string(_remotePage.kind()), std::string(handoff), std::string(operation),
+        };
+        const auto result = std::get<std::string>(_taskViewAttachment->invoke("attach", facts));
+        if (result == "attach") _attachTaskViews = true;
+        else if (result == "clear") _attachTaskViews = false;
+        else if (result != "keep") throw std::runtime_error("Unknown task view attachment");
+    } catch (const std::exception &) {
+        reportTaskAttachmentFailure();
+    }
 }
 
 void Desktop::prepareTaskViewServices(const ContentSet &content) {
