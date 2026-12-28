@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move remote desktop replacement decisions into Lua.**
-Let the remote desktop view choose when a world update replaces the current
-page after a site closes or authentication is revoked. Keep native page
-preparation and publication atomic. Verify that a rejected replacement leaves
-the previous page and world intact.
+**Move scheduled NPC mission rule selection into Lua.**
+Let the event choose the assignment rule and retain its checked attempt queue
+and recurrence. Verify a custom selection continues across a saved update in
+the same order as uninterrupted dispatch.
 
 ## Desktop and core simulation priorities
 

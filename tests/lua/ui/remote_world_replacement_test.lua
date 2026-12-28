@@ -6,13 +6,16 @@ local function cases()
 end
 
 local function select()
-  assert(host.transition("site-closed", "fixed-notice") == "service.notice")
-  assert(host.transition("security-reset", "mainframe") == "challenges")
+  local choose = host.handle_site_flags
+  assert(choose("", true, false, false) == "service.notice")
+  assert(choose("mainframe", true, true, true) == "service.notice")
+  assert(choose("mainframe", false, true, false) == "challenges")
   for _, site in ipairs({"company", "files"}) do
-    assert(host.transition("security-reset", site) == site .. ".userid")
+    assert(choose(site, false, true, true) == site .. ".userid")
+    assert(choose(site, false, true, false) == "")
+    assert(choose(site, false, false, true) == "")
   end
-  assert(host.transition("site-closed", "company") == "")
-  assert(host.transition("security-reset", "bank") == "")
+  assert(choose("bank", false, true, true) == "")
   return nil
 end
 

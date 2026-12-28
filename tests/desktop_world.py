@@ -112,7 +112,11 @@ return {open = empty, compose = empty, handle = function() return "unavailable" 
     rejected = view_pack(root, manifest["version"], "remote-replacement-rejected", target)
     marker = 'return site .. ".userid"'
     assert replacement.count(marker) == 1
-    (rejected / "layout.lua").write_text(replacement.replace(marker, 'return "company.userid"'), encoding="utf-8")
+    invalid_form = """
+    assert(site == "files" and not closed and revoked and had_principal)
+    return "company.userid"
+    """.strip()
+    (rejected / "layout.lua").write_text(replacement.replace(marker, invalid_form), encoding="utf-8")
     audio_target = "world-update-audio"
     audio = (base / manifest["views"][audio_target]["script"]).read_text()
     for mode, source in (

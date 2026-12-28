@@ -1682,13 +1682,21 @@ the view changes. A required replacement takes precedence over refreshing
 the previous page.
 
 The [remote replacement policy](../../packs/hacker-elite/src/app/remote_world_replacement.lua)
-receives `handle(transition, site)`. For `site-closed` at `fixed-notice`, return
-`service.notice`. For `security-reset` at `company` or `files`, return that
-site's `<site>.userid` operation. At `mainframe`, return `mainframe.challenges`
-or `challenges` to use the existing
+receives `handle(site, closed, revoked, had_principal)` when dispatch closes
+the current site or the update revokes authentication. Custom views using
+`handle(transition, site)` need to adopt these arguments. The site key is empty
+when the connection has no recognized computer page. The bundled view gives
+`service.notice` priority when a site closes. For revoked authentication it
+selects `company.userid` or `files.userid` for a previously signed-in player.
+It selects `challenges` for a mainframe, which uses the
 [challenge selector](software.md#high-security-challenge-view).
-The host checks the operation against the transition and prepares the
-registered form before accepting the world candidate.
+A view can choose `mainframe.challenges` directly or return an empty string
+when the update needs no replacement.
+
+The host validates that the operation is available for the proposed world
+and that the update cannot retain invalid controls. It prepares the selected
+page before accepting the world candidate. Failure preserves the live world,
+access and previous controls.
 
 ### World-update audio
 
