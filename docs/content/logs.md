@@ -478,6 +478,16 @@ defaults are `status.target`, `status.edit`, `status.working` and
 resolved route. The adapter formats the selected text and applies the recipe's
 reveal timing.
 
+The [progress view](../../packs/hacker-elite/src/ui/tasks/log_modifier_progress.lua)
+exports `progress(previous, phase, previous_completed, required, completed) -> string`.
+The adapter calls it when opening and for each checked work change. On opening,
+`previous` is empty and `previous_completed` is zero. Return `update` to use the
+checked counters, `reset` to restore the full bar, or `retain` to keep the
+current bar. The bundled policy updates when required work is positive and
+resets otherwise. An invalid decision rejects the candidate before progress or
+log edits publish. Reload retains the displayed counters and adopts the
+replacement policy for future observations.
+
 The [editor visibility view](../../packs/hacker-elite/src/ui/tasks/log_modifier_editor_visibility.lua)
 exports `visible(phase, has_draft) -> boolean`. The adapter checks opening,
 changes to phase or draft availability, and development reload. A true result

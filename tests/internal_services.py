@@ -303,6 +303,20 @@ return {{open = empty, handle = empty, compose = compose}}
     manifest["views"]["caption"] = {
         "script": "phase-caption.lua", "replaces": "hacker-elite:log-modifier-phase-caption",
     }
+    manifest["views"]["progress"] = {
+        "script": "progress.lua", "replaces": "hacker-elite:log-modifier-progress",
+    }
+    (modifier / "progress.lua").write_text('''local function progress(previous, phase, previous_completed, required, completed)
+    if required == 0 then return "reset" end
+    if previous == "working" and phase == "working" then
+        assert(completed > previous_completed and completed < required)
+        return "retain"
+    end
+    return "update"
+end
+
+return {progress = progress}
+''', encoding="utf-8")
     (modifier / "phase-caption.lua").write_text('''local function caption(previous, phase, recipe)
     if phase == "working" then
         assert(previous == "editing" and recipe == "status.queued")
@@ -412,6 +426,15 @@ end}
 end
 
 return {caption = caption}
+''', encoding="utf-8")
+    bad_progress = view_pack(root, model["version"], "logs-modifier-bad-progress", "log-modifier-progress")
+    (bad_progress / "layout.lua").write_text('''local function progress(_, phase, _, required)
+    if phase == "finished" then return "invalid" end
+    if required == 0 then return "reset" end
+    return "update"
+end
+
+return {progress = progress}
 ''', encoding="utf-8")
     recovery=gameplay_pack(root/"logs-undeleter-custom")
     recovery["requires"].append("log-undeleter-v1")

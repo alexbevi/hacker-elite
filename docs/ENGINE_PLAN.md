@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Log Modifier progress presentation into Lua.**
-Let the pack select when the bar updates, resets or retains its current width
-from checked phase and work observations. Keep width conversion and rendering
-in C++. Check the opening, active work and finished frames.
+**Move file-tool initial and reset fill into Lua.**
+Let the pack set a bar's resting fill on opening and reset. Keep checked width
+conversion and clipping in C++. Replay the empty Defrag bar and the full bars
+on the targetable tools, with a replacement policy through reload.
 
 ## Desktop and core simulation priorities
 

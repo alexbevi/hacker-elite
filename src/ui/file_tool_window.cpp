@@ -537,6 +537,34 @@ std::array<ScriptValue, 13> workPresentationArgs(float version, const DecrypterS
 struct WorkProgress {
     std::int32_t required, completed;
 };
+
+enum class ProgressAction { Retain, Update, Reset };
+
+ProgressAction progressAction(const ScriptValue &decision) {
+    const auto *name = std::get_if<std::string>(&decision);
+    if (!name) throw std::runtime_error("Expected a file tool work progress action");
+    if (*name == "retain") return ProgressAction::Retain;
+    if (*name == "update") return ProgressAction::Update;
+    if (*name == "reset") return ProgressAction::Reset;
+    throw std::runtime_error("Unknown file tool work progress action");
+}
+
+void applyProgress(ProgressAction action, std::optional<WorkProgress> &current,
+                   const std::optional<WorkProgress> &candidate) {
+    if (action == ProgressAction::Update) {
+        if (!candidate) throw std::runtime_error("File tool work progress requires a target");
+        current = candidate;
+    } else if (action == ProgressAction::Reset) {
+        current.reset();
+    }
+}
+
+std::unique_ptr<ScriptProgram> activateModifierProgress(const ContentSet &content) {
+    auto program = content.activateView("hacker-elite:log-modifier-progress");
+    static const std::array<std::string, 1> exports{"progress"};
+    program->requireExports(exports);
+    return program;
+}
 } // namespace
 std::int32_t fileTaskProgressWidth(std::int32_t required, std::int32_t completed, std::int32_t extent) {
     if (required < 0 || completed < 0 || extent <= 0)
@@ -792,6 +820,22 @@ struct FileToolWindow::State final : FileToolPresentation,
         if (!progress) return 0;
         return progress->required ? int(std::int64_t(progress->completed) * extent / progress->required) : extent;
     }
+    std::optional<WorkProgress> prepareModifierProgress(const LogModifierState &next,
+                                                         const LogModifierState *previous = nullptr) const {
+        const auto completed = std::int64_t(next.required) - next.remaining;
+        const std::array<ScriptValue, 5> args{
+            previous ? std::string(logModifierPhaseNames.at(static_cast<std::size_t>(previous->phase))) : std::string{},
+            std::string(logModifierPhaseNames.at(static_cast<std::size_t>(next.phase))),
+            previous ? std::int64_t(previous->required) - previous->remaining : std::int64_t{},
+            std::int64_t(next.required), completed,
+        };
+        auto policy = activateModifierProgress(viewContent());
+        auto progress = workProgress;
+        const auto candidate = next.required > 0 && completed >= 0 && completed <= next.required
+            ? std::optional(WorkProgress{next.required, static_cast<std::int32_t>(completed)}) : std::nullopt;
+        applyProgress(progressAction(policy->invoke("progress", args)), progress, candidate);
+        return progress;
+    }
     void paint(const Caption &value, int x, int baseline, std::uint8_t opacity = 255,
                std::optional<int> width = {}) {
         const int extent = width.value_or(progressExtent);
@@ -947,7 +991,6 @@ struct FileToolWindow::State final : FileToolPresentation,
                                                         std::optional<WorkProgress> &progress) {
         std::optional<int> percent;
         bool immediate = false;
-        enum class ProgressAction { Retain, Update, Reset };
         auto action = ProgressAction::Retain;
         const auto requestProgress = [&](ProgressAction request) {
             if (!workProgressPolicy || action != ProgressAction::Retain)
@@ -989,20 +1032,12 @@ struct FileToolWindow::State final : FileToolPresentation,
             if (legacyProgress) {
                 legacyFacts.front() = std::string(profile(values.kind).catalogs);
                 std::ranges::copy(facts, legacyFacts.begin() + 1);
-                const auto decision = legacyProgress->invoke("handle", legacyFacts);
-                const auto *name = std::get_if<std::string>(&decision);
-                if (!name) throw std::runtime_error("Expected a file tool work progress action");
-                if (*name == "update") action = ProgressAction::Update;
-                else if (*name == "reset") action = ProgressAction::Reset;
-                else if (*name != "retain") throw std::runtime_error("Unknown file tool work progress action");
+                action = progressAction(legacyProgress->invoke("handle", legacyFacts));
             }
             const auto result = workCaptions ? view->invoke("handle", facts) : view->invoke("handle", legacyFacts);
-            if (action == ProgressAction::Update) {
-                if (!canPresentProgress(sample.work)) throw std::runtime_error("File tool work progress requires a target");
-                progress = WorkProgress{sample.work.required, sample.work.completed};
-            } else if (action == ProgressAction::Reset) {
-                progress.reset();
-            }
+            const auto candidate = canPresentProgress(sample.work)
+                ? std::optional(WorkProgress{sample.work.required, sample.work.completed}) : std::nullopt;
+            applyProgress(action, progress, candidate);
             const auto *recipe = std::get_if<std::string>(&result);
             if (!recipe) throw std::runtime_error("Expected a file tool work caption recipe name");
             if (recipe->empty()) {
@@ -1055,8 +1090,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         const auto current = values.modifier->phase;
         const bool sameVisibilityFacts = phase == current && next.draft.has_value() == values.modifier->draft.has_value();
         const bool show = sameVisibilityFacts ? (input || openEditor) : showEditor(viewContent(), next);
-        const auto progress = next.required ?
-            std::optional(WorkProgress{next.required, next.required - next.remaining}) : std::nullopt;
+        const auto progress = prepareModifierProgress(next, &*values.modifier);
         auto preview = std::make_shared<std::unique_ptr<Caption>>();
         if (phase != current)
             *preview = prepareModifierCaption(current, phase);
@@ -1270,10 +1304,8 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
         const auto &progress = *s.values.modifier;
         if (progress.phase != LogModifierPhase::Target)
             s.caption = s.prepareInitialCaption(progress.phase);
-        if (progress.phase == LogModifierPhase::Working || progress.phase == LogModifierPhase::Finished) {
-            s.workProgress = WorkProgress{progress.required, progress.required - progress.remaining};
-            s.controls[2]->bounds.w = s.progressWidth(s.workProgress, s.progressExtent);
-        }
+        s.workProgress = s.prepareModifierProgress(progress);
+        s.controls[2]->bounds.w = s.progressWidth(s.workProgress, s.progressExtent);
         if (s.showEditor(viewContent, progress)) s.createEditor(progress.draft.value());
     }
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
@@ -1307,6 +1339,7 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     auto editor = s.prepareEditor(*content, layout.editor);
     auto follow = s.prepareFollowPolicy(*content);
     const bool show = s.values.modifier && s.showEditor(*content, *s.values.modifier);
+    if (s.values.modifier) (void)activateModifierProgress(*content);
     std::string editedType, submit;
     std::optional<LogModificationDraft> suspended;
     if (s.input) {

@@ -367,6 +367,7 @@
     "file-tool-palette": { "script": "src/ui/tasks/file_tool_palette.lua" },
     "file-tool-travel": { "script": "src/ui/tasks/file_tool_travel.lua" },
     "file-tool-follow": { "script": "src/ui/tasks/file_tool_follow.lua" },
+    "log-modifier-progress": { "script": "src/ui/tasks/log_modifier_progress.lua" },
     "log-modifier-phase-caption": { "script": "src/ui/tasks/log_modifier_phase_caption.lua" },
     "log-modifier-editor-visibility": { "script": "src/ui/tasks/log_modifier_editor_visibility.lua" },
     "log-modifier-editor-input": { "script": "src/ui/tasks/log_modifier_editor_input.lua" },

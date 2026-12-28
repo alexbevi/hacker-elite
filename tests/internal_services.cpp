@@ -138,7 +138,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     bool matched = false;
     for (const auto scenario : {"rankings", "rankings-bad-caption", "rankings-custom", "logs", "logs-fallback", "logs-entry-failure", "logs-denied", "logs-deleter", "logs-deleter-burst", "logs-deleter-v4", "logs-deleter-fallback", "logs-deleter-proxy", "logs-deleter-bad-caption", "logs-undeleter", "logs-undeleter-burst", "logs-undeleter-proxy", "logs-undeleter-bad-caption", "logs-undeleter-fallback", "logs-undeleter-custom",
                                 "logs-deleter-layout", "logs-undeleter-layout",
-                               "logs-modifier", "logs-modifier-custom", "logs-modifier-proxy", "logs-modifier-bad-caption",
+                               "logs-modifier", "logs-modifier-custom", "logs-modifier-proxy", "logs-modifier-bad-caption", "logs-modifier-bad-progress",
                                 "logs-modifier-stale", "logs-modifier-close", "logs-modifier-keep-editor",
                                 "logs-modifier-layout", "logs-modifier-retained", "logs-modifier-target-denied",
                                 "password",
@@ -237,6 +237,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (failedTraceView || std::string_view(scenario) == "logs-entry-failure" || std::string_view(scenario) == "logs-denied" || std::string_view(scenario)=="logs-deleter-bad-caption" || std::string_view(scenario)=="logs-undeleter-bad-caption" || std::string_view(scenario)=="logs-undeleter-custom")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (logModifier && (caseName.ends_with("-custom") || caseName.ends_with("-bad-caption") ||
+                            caseName == "logs-modifier-bad-progress" ||
                             caseName == "logs-modifier-keep-editor" || caseName == "logs-modifier-retained" ||
                             caseName == "logs-modifier-target-denied"))
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
@@ -1277,6 +1278,18 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 const auto handle = session.tasks()->first("Log_Modifier");
                 require(bool(handle), "Installed modifier did not launch through the HUD");
                 const auto suffix = std::to_string(handle.instance);
+                const auto inspectModifier = [&](const std::string &step) {
+                    const Test::InspectionScenario editor(*renderer, *window, root, "log_modifier_layout.lua");
+                    now = editor(step, desktop, *shared, now, {
+                        {"instance", {}, ScriptKind::String, [&](auto) { return suffix; }},
+                        {"completed", {}, ScriptKind::Integer, [&](auto) {
+                            const auto *work = session.logModifier(handle);
+                            require(work, "Log Modifier work disappeared during inspection");
+                            return std::int64_t(work->required) - work->remaining;
+                        }},
+                    });
+                };
+                if (caseName == "logs-modifier") inspectModifier("opening");
                 const auto original = *computer.logs;
                 click("logscreen_log 0");
                 if (std::string_view(scenario).ends_with("-proxy")) {
@@ -1318,12 +1331,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 click(data1); key(SDLK_ESCAPE); type("192.0.2.55");
                 for (int n = 0; n < 4; ++n) click(typeButton);
                 require(*computer.logs == original, "Editor changed the bank before Commit");
-                const auto inspectModifier = [&](const std::string &step) {
-                    const Test::InspectionScenario editor(*renderer, *window, root, "log_modifier_layout.lua");
-                    now = editor(step, desktop, *shared, now, {
-                        {"instance", {}, ScriptKind::String, [&](auto) { return suffix; }},
-                    });
-                };
                 if (caseName == "logs-modifier-layout") {
                     inspectModifier("reload");
                     inspectModifier("visibility");
@@ -1350,6 +1357,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                             session.logModifier(handle)->required == cost && !get(from) &&
                             *computer.logs == original, "Commit did not lock fields and stage selected work");
                 if (caseName == "logs-modifier-layout") inspectModifier("working");
+                if (caseName == "logs-modifier") inspectModifier("default_working");
                 const bool stale = std::string_view(scenario).ends_with("-stale");
                 if (stale)
                     computer.logs->setSuspicious(18, 0);
@@ -1362,16 +1370,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                             "Stale Modifier work overwrote the changed row");
                     continue;
                 }
-                if (std::string_view(scenario).ends_with("-bad-caption")) {
+                if (caseName.ends_with("-bad-caption") || caseName == "logs-modifier-bad-progress") {
                     desktop.update(++now);
                     require(*computer.logs == original && !session.logModifier(handle),
-                            "Failed caption published a bank change or retained the task");
+                            "Failed presentation published a bank change or retained the task");
                     require(desktop.messages().visible(), "Desktop did not surface the task failure");
                     continue;
                 }
                 require(session.logModifier(handle) &&
                             session.logModifier(handle)->phase == LogModifierPhase::Finished,
                         "Modifier did not keep the finished frame after publishing work");
+                if (caseName == "logs-modifier-layout") inspectModifier("finished");
                 if (caseName == "logs-modifier-retained") {
                     const auto accepted = *computer.logs;
                     inspectModifier("retained");

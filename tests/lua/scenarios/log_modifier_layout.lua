@@ -141,6 +141,7 @@ local function visibility()
   local caption = host.caption(progress)
   local editor = host.control(panel)
   local before_visibility = host.control(progress)
+  assert(host.bounds(progress, "w") == 120, "An uncommitted draft did not start with a full bar")
   host.select_manifest("modifier-layout", "bad-visibility")
   host.move(source)
   host.key("F5", false)
@@ -176,9 +177,40 @@ local function visibility()
   return nil
 end
 
-local function working()
+local function opening()
+  local progress = "logmodifier_progress " .. host.instance()
+  assert(host.bounds(progress, "w") == 120 and host.caption(progress) == "Select a log")
+  return nil
+end
+
+local function advance_partial_work()
   host.tick(1)
-  assert(host.caption("logmodifier_progress " .. host.instance()) == "Applying draft")
+  for _ = 1, 3 do
+    if host.completed() > 0 then break end
+    host.tick(100)
+  end
+  assert(host.completed() > 0 and host.completed() < 50, "The draft did not remain in partial work")
+end
+
+local function working()
+  local progress = "logmodifier_progress " .. host.instance()
+  advance_partial_work()
+  assert(host.caption(progress) == "Applying draft")
+  assert(host.bounds(progress, "w") == 0, "The replacement did not retain the empty bar during work")
+  return nil
+end
+
+local function default_working()
+  local progress = "logmodifier_progress " .. host.instance()
+  advance_partial_work()
+  local width = host.bounds(progress, "w")
+  assert(width > 0 and width < 120, "The default bar did not reflect partial work")
+  return nil
+end
+
+local function finished()
+  local progress = "logmodifier_progress " .. host.instance()
+  assert(host.completed() == 50 and host.bounds(progress, "w") == 120, "Completion did not fill the bar")
   return nil
 end
 
@@ -197,4 +229,12 @@ local function retained()
   return nil
 end
 
-return {reload = reload, visibility = visibility, working = working, retained = retained}
+return {
+  reload = reload,
+  opening = opening,
+  visibility = visibility,
+  working = working,
+  default_working = default_working,
+  finished = finished,
+  retained = retained,
+}
