@@ -287,6 +287,14 @@ return {{open = empty, handle = empty, compose = compose}}
         reload_fixture(root, "rejection")
         reload_fixture(root, "greeting", routing=True)
         greeting = root / "greeting"
+        wrong_sign_in = json.loads((greeting / "routing.json").read_text())
+        view = wrong_sign_in["views"]["greeting"]
+        source = (greeting / view["script"]).read_text()
+        view["script"] = "src/ui/screens/wrong_sign_in.lua"
+        marker = 'host.command("continue", "")'
+        assert source.count(marker) == 1
+        (greeting / view["script"]).write_text(source.replace(marker, 'host.command("continue", "company.userid")'))
+        write_json(greeting / "wrong-sign-in.json", wrong_sign_in)
         invalid = json.loads((greeting / "routing.json").read_text())
         for name, script in (("bad-observation", "invalid"), ("bad-source", "source")):
             invalid["views"]["routes"]["script"] = f"src/app/{script}.lua"

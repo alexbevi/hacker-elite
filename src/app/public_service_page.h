@@ -78,7 +78,13 @@ public:
     void update(std::uint32_t now);
     void draw() override;
     bool animating() const override;
-    std::optional<PublicServiceRequest> takeRequest();
+    struct Request {
+        PublicServiceRequest action;
+        std::string operation;
+        Request(PublicServiceRequest action, std::string operation = {})
+            : action(action), operation(std::move(operation)) {}
+    };
+    std::optional<Request> takeRequest();
     std::optional<std::string> takeError();
     std::vector<SoundCommand> takeSoundCommands();
     void showMessage(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now);

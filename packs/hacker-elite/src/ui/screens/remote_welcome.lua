@@ -5,9 +5,9 @@ local function open()
   return "welcome"
 end
 
-local function handle(state, action)
+local function handle(state, action, _, site)
   if action ~= "start" and action ~= "return" then return "" end
-  host.command("continue", "")
+  host.command("continue", site == "criminal" and "challenges" or site .. ".userid")
   return state
 end
 

@@ -200,14 +200,14 @@ private:
     using LocalNavigation = std::variant<HudToolbar::ClosePane, HudToolbar::PackPane, LocalAction, NotificationRequest, MailReplyRequest>;
     struct PasswordSubmission { std::string attempt; };
     struct VoiceAccess {};
-    struct OpenUserId {};
+    struct OpenUserId { std::string operation; };
     enum class RemoteMenuReturn {
         LinkList, StockQuotes, Files, Logs, Console, Criminal, Academic, SocialSecurity,
         View
     };
     using NavigationRequest = std::variant<Entry, ViewForm::Event, PublicNavigation,
                                            CompactMapAction, ExpandedMapAction, LanNodePassword, LinkRequest, DialCompletion,
-                                           CompanyContactPage::Request, PublicServiceRequest,
+                                           CompanyContactPage::Request, PublicServicePage::Request,
                                            LocalNavigation, PasswordSubmission, VoiceAccess, HighSecurityPage::Request,
                                            AccountRegistrationPage::Request, OpenUserId, AgentRegistration,
                                            RemoteOperation, RemoteMenuReturn, BankAction, FinanceAccountAction>;
@@ -221,7 +221,7 @@ private:
     void handleAction(const LinkRequest &action, FailureRoute &failure);
     void handleAction(DialCompletion action, FailureRoute &failure);
     void handleAction(CompanyContactPage::Request action, FailureRoute &failure);
-    void handleAction(PublicServiceRequest action, FailureRoute &failure);
+    void handleAction(const PublicServicePage::Request &request, FailureRoute &failure);
     void handleAction(const LocalNavigation &action, FailureRoute &failure);
     void handleAction(const PasswordSubmission &action, FailureRoute &failure);
     void handleAction(VoiceAccess action, FailureRoute &failure);

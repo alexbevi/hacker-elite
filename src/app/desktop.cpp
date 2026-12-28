@@ -509,7 +509,7 @@ void Desktop::disconnect(std::optional<SessionConnectionChange> prepared) {
     prepareNavigationPublication();
     installDisconnection(change);
 }
-void Desktop::handleAction(PublicServiceRequest action, FailureRoute &failure) {
+void Desktop::handleAction(const PublicServicePage::Request &request, FailureRoute &failure) {
     failure = FailureRoute::PublicService;
     using enum PublicServiceRequest;
     auto *service = publicService();
@@ -518,7 +518,7 @@ void Desktop::handleAction(PublicServiceRequest action, FailureRoute &failure) {
         throw std::logic_error("Public service requires its current connection");
     const auto kind = service->kind();
     const auto topics = PublicServicePage::topicSite(kind);
-    switch (action) {
+    switch (request.action) {
     case OpenSimulation: {
         if (!service->canLaunchSimulation())
             break;
@@ -540,15 +540,15 @@ void Desktop::handleAction(PublicServiceRequest action, FailureRoute &failure) {
         if (!service->isPersonalMail() || !principal || !_session->permitsRemote(RemoteOperation::BrowsePersonalComputer))
             throw std::logic_error("Personal mail action requires the current Mail settings page");
         const auto message = service->requestedPersonalMessage();
-        if (action != BackToPersonalMail && !message)
+        if (request.action != BackToPersonalMail && !message)
             throw std::logic_error("Personal mail action requires a message");
         std::optional<SessionPersonalMailCancel> change;
-        if (action == CancelPersonalMail)
+        if (request.action == CancelPersonalMail)
             change.emplace(_session->preparePersonalMailCancel(*message));
 
         const auto rows = service->personalMailRows();
         PublicServicePage::TopicAccess access{*principal, true, "mail",
-            action == ViewPersonalMail ? message : std::nullopt, std::vector(rows.begin(), rows.end())};
+            request.action == ViewPersonalMail ? message : std::nullopt, std::vector(rows.begin(), rows.end())};
         if (change)
             std::erase(*access.personalMailRows, *message);
         installPublicService(_now, {.topic = std::move(access), .transition = change ? &*change : nullptr});
@@ -593,7 +593,7 @@ void Desktop::handleAction(PublicServiceRequest action, FailureRoute &failure) {
     case LanDisableLocks: {
         if (!service->currentLan())
             break;
-        const bool enable = action == LanEnableLocks;
+        const bool enable = request.action == LanEnableLocks;
         auto change = _session->prepareLanLocks(service->presentation(), enable);
         auto [title, body] = service->lockConfirmation(enable);
         publishLanLocks(*service, change, {std::move(title), std::move(body)});
@@ -641,12 +641,12 @@ void Desktop::handleAction(PublicServiceRequest action, FailureRoute &failure) {
     case Manage:
         if (kind != PublicServiceKind::Bank || remoteComputerKind(*state, state->route.back()) != RemoteComputerKind::Bank)
             break;
-        installComputer(_now);
+        installComputer(_now, request.operation);
         return;
     case StockLogin:
         if (kind != PublicServiceKind::StockMarket || service->isWelcome())
             break;
-        installComputer(_now);
+        installComputer(_now, request.operation);
         return;
     case StockInformation:
         if (kind != PublicServiceKind::StockMarket || service->isWelcome() || service->isAdministration())
@@ -931,17 +931,24 @@ void Desktop::requireRemoteComputer(FailureRoute &failure) {
          destination() != Destination::Criminal && destination() != Destination::BankPublic && destination() != Destination::StockMarket))
         throw std::runtime_error("Remote page requires its current connection");
 }
-void Desktop::handleAction(OpenUserId, FailureRoute &failure) {
+void Desktop::handleAction(OpenUserId action, FailureRoute &failure) {
     requireRemoteComputer(failure);
     if (!computer()->isWelcome())
         throw std::runtime_error("Invalid remote page request");
     if (destination() == Destination::Criminal) {
+        HighSecurityPage::FormRoute route = HighSecurityPage::ChallengeEntry::Review;
+        if (action.operation == "criminal.challenges")
+            route = std::string_view(action.operation);
+        else if (!action.operation.empty() && action.operation != "challenges")
+            throw std::runtime_error("Invalid remote challenge operation");
         auto change = _session->prepareHighSecurityReview(computer()->presentation());
-        installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change},
-                            HighSecurityPage::ChallengeEntry::Review);
-    } else {
-        installComputer(_now);
+        installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change}, route);
+        return;
     }
+    auto screen = RemoteComputerPage::Screen::login(*_session, *_session->state());
+    if (!action.operation.empty() && action.operation != screen.operation)
+        throw std::runtime_error("Invalid remote sign-in operation");
+    installComputer(_now, std::move(screen), nullptr);
 }
 void Desktop::handleAction(const AgentRegistration &credentials, FailureRoute &failure) {
     requireRemoteComputer(failure);
@@ -3269,15 +3276,16 @@ void Desktop::prepareRemoteRequestOrder(const ContentSet &content) {
             if (auto error = d._remotePage.take(&PublicServicePage::takeError))
                 d.record("desktop.public-service", *error);
             if (auto action = d._remotePage.take(&PublicServicePage::takeRequest))
-                d.request(*action, now);
+                d.request(std::move(*action), now);
         }},
         {"retained-lan", [](Desktop &d, std::uint32_t now) {
             if (!d._lanNavigation) return;
             if (auto error = d._lanNavigation->takeError()) d.record("desktop.lan-view", *error);
-            const auto action = d._lanNavigation->takeRequest();
-            if (action == PublicServiceRequest::LanNodePassword)
+            const auto request = d._lanNavigation->takeRequest();
+            if (!request) return;
+            if (request->action == PublicServiceRequest::LanNodePassword)
                 d.request(LanNodePassword{}, now);
-            else if (action == PublicServiceRequest::LanResume) {
+            else if (request->action == PublicServiceRequest::LanResume) {
                 d.clearRemote();
                 d._remotePage.install(std::move(d._lanNavigation)).resumeLan();
                 d._buttons.resetInteraction();
@@ -3395,8 +3403,8 @@ void Desktop::prepareRemoteRequestOrder(const ContentSet &content) {
                 d.record("desktop.remote-computer", *error);
         }},
         {"computer-continue", [](Desktop &d, std::uint32_t now) {
-            if (d._remotePage.take(&RemoteComputerPage::takeUserIdRequest))
-                d.request(OpenUserId{}, now);
+            if (auto operation = d._remotePage.take(&RemoteComputerPage::takeUserIdRequest))
+                d.request(OpenUserId{std::move(*operation)}, now);
         }},
         {"computer-login", [](Desktop &d, std::uint32_t now) {
             if (auto credentials = d._remotePage.take(&RemoteComputerPage::takeCredentials))

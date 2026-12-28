@@ -1281,8 +1281,10 @@ label use the same action. Native page numbers identify controls only.
 `handle(state, action, running, site, admin)` requests
 `host.command("select", destination)`. [PublicServicePage](../../src/app/public_service_page.cpp)
 checks the destination against the current site and access before Desktop
-prepares navigation. Bank About requires a canonical company. Manage requires
-a financial bank. [Create](financial-world.md#opening-an-additional-bank-account)
+prepares navigation. Bank Manage and Stock Market Login select `bank.userid`
+and `stock-market.userid`. Older views can still return `customer` and
+`login`, respectively. Bank About requires a canonical company. Manage
+requires a financial bank. [Create](financial-world.md#opening-an-additional-bank-account)
 checks that the bank can open another account. InterNIC Admin needs a known
 password challenge. A failed transition keeps the current menu and connection.
 F5 preserves elapsed motion and the administrator grant. Returning from a child uses the last accepted menu provider.
@@ -2426,10 +2428,13 @@ Criminal supply the computer name for the title. The others pass an empty
 string. The view chooses catalog keys, starts the two-second body reveal
 and centers Start the test or Log in below it.
 
-`handle(state, action, running)` accepts `start` or `return` immediately,
-including while paused. It requests `host.command("continue", "")`.
-The host checks the connection and opens UserID or the Criminal Database
-high-security gate. A welcome has no menu permissions. It cannot select
+`handle(state, action, running, site)` accepts `start` or `return` immediately,
+including while paused. It requests `host.command("continue", operation)`
+with `<site>.userid`, or `challenges` to use the Criminal Database's
+[challenge list selector](software.md#high-security-challenge-view).
+A Criminal welcome can also select `criminal.challenges` directly. An empty
+argument still opens the original form for older views. The host checks that
+the selected operation belongs to the live connection. A welcome has no menu permissions. It cannot select
 a service or issue a grant. Failed entry leaves the prior page in place.
 [Reload](runtime.md#development-reload) resolves the site's route again
 and restarts the welcome without reconnecting. A missing view, a request

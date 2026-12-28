@@ -155,7 +155,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     std::unique_ptr<FieldCaptions> prefill;
     std::optional<AgentRegistration> credentials;
     std::optional<std::string> error;
-    bool userIdRequest = false;
+    std::optional<std::string> userIdRequest;
     std::optional<PasswordTarget> passwordTarget;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
           const SessionState &snapshot, std::uint32_t time, Screen selected,
@@ -222,12 +222,15 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     bool dispatch(const Engine::Input &event, bool repeated = false) {
         if (!live() || controls.messages().visible() || userIdRequest) return false;
         try {
-            const auto [next, command] = form->dispatch(event, session->state()->speed > 0, repeated);
+            const bool running = session->state()->speed > 0;
+            const auto [next, command] = screen.entry == Entry::Welcome
+                ? form->dispatch(event, running, repeated, remoteSiteName(screen.kind))
+                : form->dispatch(event, running, repeated);
             if (!command) return !next.empty();
             if (input)
                 loginAction(*command);
-            else if (command->name == "continue" && command->argument.empty() && screen.entry == Entry::Welcome)
-                userIdRequest = true;
+            else if (command->name == "continue" && screen.entry == Entry::Welcome)
+                userIdRequest = command->argument;
             else
                 throw std::runtime_error("Invalid remote view action");
         } catch (const std::exception &failure) {
@@ -387,7 +390,10 @@ std::optional<AgentRegistration> RemoteComputerPage::takeCredentials() {
     auto value = std::exchange(_state->credentials, {});
     return _state->live() ? std::move(value) : std::nullopt;
 }
-bool RemoteComputerPage::takeUserIdRequest() { return std::exchange(_state->userIdRequest, false) && _state->live(); }
+std::optional<std::string> RemoteComputerPage::takeUserIdRequest() {
+    auto request = std::exchange(_state->userIdRequest, {});
+    return _state->live() ? std::move(request) : std::nullopt;
+}
 std::shared_ptr<HighSecurityPresentation> RemoteComputerPage::presentation() const { return _state->source; }
 std::optional<std::string> RemoteComputerPage::takeError() {
     if (_state->error)

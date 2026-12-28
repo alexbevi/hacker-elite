@@ -5,7 +5,7 @@ local menus = {
   bank = {
     {name = "about", page = 1, destination = "contacts"},
     {name = "create", page = 4, destination = "open-account"},
-    {name = "manage", page = 2, destination = "customer"},
+    {name = "manage", page = 2, destination = "customer", operation = "bank.userid"},
     {name = "admin", page = 6, destination = "administration"},
   },
   internic = {
@@ -13,7 +13,7 @@ local menus = {
     {name = "admin", page = 3, destination = "password"},
   },
   ["stock-market"] = {
-    {name = "login", page = 4, destination = "login"},
+    {name = "login", page = 4, destination = "login", operation = "stock-market.userid"},
     {name = "register", page = 2, destination = "register"},
     {name = "information", page = 0, destination = "information"},
   },
@@ -46,7 +46,7 @@ local function handle(state, action, running, site, admin)
   end
   for _, option in ipairs(options(site, admin) or {}) do
     if option.name == action then
-      host.command("select", option.destination)
+      host.command("select", option.operation or option.destination)
       return state
     end
   end

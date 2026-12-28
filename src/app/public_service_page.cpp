@@ -391,7 +391,7 @@ struct PublicServicePage::State {
         std::map<std::pair<LanNodeKind, Admission>, EntryStatus> variants;
     };
     EntryPages entries;
-    std::optional<PublicServiceRequest> request;
+    std::optional<Request> request;
     std::string requestedTopic;
     std::optional<std::uint32_t> requestedPersonalMessage;
     std::optional<std::string> error;
@@ -601,13 +601,13 @@ struct PublicServicePage::State {
         } else if (kind == PublicServiceKind::Bank) {
             if (name == "contacts") return About;
             if (name == "open-account" && bankOpening) return BankOpen;
-            if (name == "customer" && customer) return Manage;
+            if ((name == "customer" || name == "bank.userid") && customer) return Manage;
             if (name == "administration" && bankAdministration) return Administration;
         } else if (kind == PublicServiceKind::InterNic) {
             if (name == "directory") return Browse;
             if (name == "password" && passwordAvailable) return Password;
         } else if (kind == PublicServiceKind::StockMarket) {
-            if (name == "login") return StockLogin;
+            if (name == "login" || name == "stock-market.userid") return StockLogin;
             if (name == "register") return StockRegister;
             if (name == "information") return StockInformation;
         }
@@ -661,10 +661,15 @@ struct PublicServicePage::State {
                 request = PublicServiceRequest::Topic;
                 return true;
             }
-            if (welcome && command->argument.empty()) request = destination(command->name);
-            if (!welcome && command->name == "select") request = destination(command->argument);
-            if (!request) throw std::runtime_error(welcome ? "Invalid public welcome destination" :
+            std::optional<PublicServiceRequest> action;
+            if (welcome && command->argument.empty()) action = destination(command->name);
+            if (!welcome && command->name == "select") action = destination(command->argument);
+            if (!action) throw std::runtime_error(welcome ? "Invalid public welcome destination" :
                                                            "Invalid public menu destination");
+            if (command->argument == "bank.userid" || command->argument == "stock-market.userid")
+                request.emplace(*action, command->argument);
+            else
+                request.emplace(*action);
         } catch (const std::exception &failure) {
             error = failure.what();
         }
@@ -1857,8 +1862,9 @@ bool PublicServicePage::animating() const {
         (s.lan && s.lan->transmitter && !s.lan->transmitter->signalDeadlines.empty()) ||
         ((!s.lan || !s.lan->parked) && s.entryStatus().animating()));
 }
-std::optional<PublicServiceRequest> PublicServicePage::takeRequest() {
-    const auto request=std::exchange(_state->request,{});return _state->live()?request:std::nullopt;
+std::optional<PublicServicePage::Request> PublicServicePage::takeRequest() {
+    auto request = std::exchange(_state->request, {});
+    return _state->live() ? std::move(request) : std::nullopt;
 }
 std::vector<SoundCommand> PublicServicePage::takeSoundCommands() {
     auto &s = *_state;

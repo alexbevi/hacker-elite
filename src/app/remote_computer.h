@@ -64,7 +64,7 @@ class RemoteComputerPage final : public PanePresentation {
     bool animating() const override;
     void invalidCredentials(std::uint32_t now);
     std::optional<AgentRegistration> takeCredentials();
-    bool takeUserIdRequest();
+    std::optional<std::string> takeUserIdRequest();
     std::shared_ptr<HighSecurityPresentation> presentation() const;
     std::optional<std::string> takeError();
     std::vector<std::shared_ptr<Button>> registrations() const override;

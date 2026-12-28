@@ -10,8 +10,11 @@ local function advance()
   local state = host.open()
   for _, action in ipairs({"return", "start"}) do
     for _, running in ipairs({true, false}) do
-      assert(host.handle(state, action, running) == state)
-      assert(host.command() == "continue" and host.argument() == "")
+      for _, site in ipairs({"test", "academic", "social-security", "criminal"}) do
+        assert(host.route(state, action, running, site, false) == state)
+        local operation = site == "criminal" and "challenges" or site .. ".userid"
+        assert(host.command() == "continue" and host.argument() == operation)
+      end
     end
   end
   for _, action in ipairs({"escape", "files", "Log in"}) do

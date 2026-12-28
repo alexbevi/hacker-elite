@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move interactive remote sign-in form selection into Lua.**
-Pass registered UserID operations from welcome pages and public account menus
-into the sign-in adapter. Preserve offered actions, access checks and legacy
-action results. Check that a mismatched form leaves the source pane available
-for retry.
+**Move public Password form selection into Lua.**
+Pass the registered InterNIC and Introversion Password operations from their
+Lua menu or welcome form. Preserve the captured challenge, legacy actions and
+atomic navigation. Check that an incompatible form keeps the current controls
+and access state intact.
 
 ## Desktop and core simulation priorities
 
