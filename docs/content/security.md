@@ -469,11 +469,18 @@ save/reload/UI acceptance or live seizure execution is established here.
 The [Lua handler](../../packs/hacker-elite/src/game/security/gateway_seizure_event.lua)
 for `hacker-elite:events.gateway-seizure-warning` and `hacker-elite:events.gateway-seizure`
 reads the event stage, subject and gateway with `host.seizure_warning()`,
-`host.seizure_subject()` and `host.seizure_gateway_id()`. It calls either
-`host.warn_gateway_seizure(subject, gateway_id)` or
-`host.resolve_gateway_seizure(subject, gateway_id)` once with the exact
-captured identity, using the selected `hacker-elite:world.gateway-seizure` rule.
-Legacy handlers can invoke the checked effect with `host.apply()`.
+`host.seizure_subject()` and `host.seizure_gateway_id()`. The warning calls
+`host.warn_gateway_seizure(subject, gateway_id)` once with the captured identity.
+With `gateway-seizure-effects-v1`, resolution calls
+`host.prepare_gateway_seizure(subject, gateway_id)` and gets the selected
+`hacker-elite:world.gateway-seizure` outcome. The handler then calls
+`host.finish_gateway_seizure()`, `host.apply_gateway_escape()` or
+`host.capture_gateway_disavowal(reason_key)` once for `none`, `escape` or
+`disavow` respectively. The reason key comes from a catalog the selected event
+handler can read. An absent or mismatched effect rejects the update.
+Earlier handlers may call `host.resolve_gateway_seizure(subject, gateway_id)`
+or use `host.apply()` for their stage.
+
 Opening converts typed rows while preserving dates,
 insertion order and the captured seizure data. Warning requires known current
 proximity and applies the selected increment with signed-int32 wrapping. It does
@@ -482,8 +489,8 @@ or a member of the saved actor cohort before invoking selected resolve. Unknown
 names reject; a non-Player none outcome consumes the event without changing status.
 
 A disavow outcome with zero score deltas captures canonical obituary facts at that
-explicit call. C++ constructs the native reason using the current world date and
-captured cause, then calls captureObituary through selected balance/calculation
+explicit call. C++ supplies the current world date and captured cause as the
+`date` and `reason` arguments, then calls captureObituary through selected balance/calculation
 rules. Later due work in the detached pass continues. A further explicit fatal
 call replaces reason/statistics; ordinary queue continuation does not reevaluate
 that result. The final candidate has speed zero. Any later failure discards the

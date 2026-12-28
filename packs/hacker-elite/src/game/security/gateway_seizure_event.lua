@@ -8,8 +8,16 @@ local function dispatch()
   local subject, gateway = host.seizure_subject(), host.seizure_gateway_id()
   if host.seizure_warning() then
     host.warn_gateway_seizure(subject, gateway)
+    return nil
+  end
+
+  local outcome = host.prepare_gateway_seizure(subject, gateway)
+  if outcome == "escape" then
+    host.apply_gateway_escape()
+  elseif outcome == "disavow" then
+    host.capture_gateway_disavowal("hacker-elite:seizure.disavowed.reason")
   else
-    host.resolve_gateway_seizure(subject, gateway)
+    host.finish_gateway_seizure()
   end
   return nil
 end

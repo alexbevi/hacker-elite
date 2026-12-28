@@ -43,10 +43,14 @@ end}
                 'events.gateway-seizure': 'host.resolve_gateway_seizure(host.seizure_subject(), host.seizure_gateway_id() + 1)'},
             'seizure-handler-duplicate': {
                 'events.gateway-seizure': 'host.resolve_gateway_seizure(host.seizure_subject(), host.seizure_gateway_id()); host.apply()'},
+            'seizure-handler-incomplete': {
+                'events.gateway-seizure': 'host.prepare_gateway_seizure(host.seizure_subject(), host.seizure_gateway_id())'},
         }.items():
             folder = root / name
             manifest = gameplay_pack(folder)
             manifest['dependencies'] = {'hacker-elite': model['version']}
+            if name == 'seizure-handler-incomplete':
+                manifest['requires'].append('gateway-seizure-effects-v1')
             manifest['behaviors'] = {}
             manifest['replacements'] = {}
             for target, body in handlers.items():

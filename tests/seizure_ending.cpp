@@ -126,17 +126,33 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
         auto change=game.prepareWorldUpdate();
         require(encodeSessionRecord(state,rules)==before && files(home)==disk,"Seizure preparation published early");
         if (scenario == Scenario::Default) {
-            for (const auto *handler : {"seizure-handler-legacy", "seizure-handler-mismatch", "seizure-handler-duplicate"}) {
+            for (const std::string_view handler : {"seizure-handler-legacy", "seizure-handler-mismatch",
+                                                   "seizure-handler-duplicate", "seizure-handler-incomplete"}) {
                 const auto replacement = selected(handler);
                 auto restored = prepareSession(storage, replacement, profile, {});
                 GameSession replay;
                 replay.publish(restored, replacement);
                 const auto snapshot = encodeSessionRecord(*replay.state(), replacement);
-                if (std::string_view(handler) == "seizure-handler-legacy") {
+                if (handler == "seizure-handler-legacy") {
                     auto pending = replay.prepareWorldUpdate();
-                    require(pending.state().sameWorld(change.state()), "Legacy seizure handlers diverged on the saved tie");
+                    auto comparable = pending.state();
+                    require(comparable.obituary && change.state().obituary &&
+                            formatSessionText(replacement, "en", comparable.obituary->reason) ==
+                                formatSessionText(rules, "en", change.state().obituary->reason),
+                            "Legacy seizure handler rendered a different disavowal reason");
+                    comparable.obituary->reason.behavior = change.state().obituary->reason.behavior;
+                    require(comparable.sameWorld(change.state()), "Legacy seizure handlers diverged on the saved tie");
                 } else {
-                    rejects([&] { (void)replay.prepareWorldUpdate(); });
+                    bool rejected = false;
+                    try {
+                        (void)replay.prepareWorldUpdate();
+                    } catch (const std::runtime_error &error) {
+                        rejected = true;
+                        if (handler == "seizure-handler-incomplete")
+                            require(dynamic_cast<const ScriptError *>(&error) == nullptr,
+                                    "The incomplete seizure handler must return before its missing effect is rejected");
+                    }
+                    require(rejected, "Invalid seizure handler was accepted");
                     require(encodeSessionRecord(*replay.state(), replacement) == snapshot,
                             "Rejected seizure handler published an earlier warning or resolution");
                 }

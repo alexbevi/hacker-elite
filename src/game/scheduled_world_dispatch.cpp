@@ -594,7 +594,8 @@ private:
                                      std::optional<PreparedHardwareDelivery> &preparedDelivery);
     void addGatewayExchangeBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
                                     std::optional<bool> &requiredEffect, bool &exchangeStaged);
-    void addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
+    void addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
+                                   std::optional<bool> &requiredEffect, std::optional<GatewaySeizureOutcome> &prepared);
     void publishPlotScene(PreparedPlotScene prepared);
     void addBankRobberyBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
     void addPersonLegalBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
@@ -604,7 +605,9 @@ private:
     NpcAttemptObservation stageNpcAttempt(std::string_view investigator);
     void completeNpcAttempt(const WorldEvent &event, NpcAttemptObservation observation);
     void warnGatewaySeizure(const GatewaySeizureEventData &payload);
-    void resolveGatewaySeizure(const GatewaySeizureEventData &payload);
+    GatewaySeizureOutcome resolveGatewaySeizure(const GatewaySeizureEventData &payload);
+    void applyGatewayEscape(const GatewaySeizureOutcome &outcome);
+    void captureGatewayDisavowal(const GatewaySeizureEventData &payload, std::string producer, std::string key);
     std::size_t prepareMissionGeneration();
     void completeMissionGeneration(std::size_t previousPeople);
     void applyMissionDueCheck();
@@ -981,29 +984,80 @@ void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<
 }
 
 void SessionSecurity::ScheduledDispatch::addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions,
-                                                                   const WorldEvent &event, std::optional<bool> &requiredEffect) {
+    const WorldEvent &event, std::optional<bool> &requiredEffect, std::optional<GatewaySeizureOutcome> &prepared) {
     auto &applied = requiredEffect.emplace(false);
     using enum ScriptKind;
     const auto &payload = event.seizure.value();
     const bool warning = worldEventKind(event) == WorldEventKind::GatewaySeizureWarning;
-    const auto apply = [this, &applied, &payload, warning]() -> ScriptValue {
-        if (applied) throw std::runtime_error("Duplicate pack event effect");
-        if (warning) warnGatewaySeizure(payload);
-        else resolveGatewaySeizure(payload);
-        applied = true;
-        return {};
+    const auto target = event.pack->owner + ":events." + event.pack->name;
+    const bool scriptedEffects = _security._content->behavior(target).requirements.contains("gateway-seizure-effects-v1");
+    const auto checkIdentity = [&payload](auto args) {
+        if (std::get<std::string>(args[0]) != payload.name || std::get<std::int64_t>(args[1]) != payload.gatewayId)
+            throw std::runtime_error("Gateway seizure requires the saved subject and gateway");
     };
     actions.push_back({"seizure_warning", {}, Boolean, [warning](auto) -> ScriptValue { return warning; }});
     actions.push_back({"seizure_subject", {}, String, [&payload](auto) -> ScriptValue { return payload.name; }});
     actions.push_back({"seizure_gateway_id", {}, Integer,
         [&payload](auto) -> ScriptValue { return std::int64_t(payload.gatewayId); }});
+    if (scriptedEffects && !warning) {
+        actions.push_back({"prepare_gateway_seizure", {String, Integer}, String,
+            [this, &prepared, &payload, checkIdentity](auto args) -> ScriptValue {
+                checkIdentity(args);
+                if (prepared) throw std::runtime_error("Duplicate Gateway seizure preparation");
+                prepared = resolveGatewaySeizure(payload);
+                switch (prepared->kind) {
+                case GatewaySeizureKind::None: return std::string("none");
+                case GatewaySeizureKind::Escaped: return std::string("escape");
+                case GatewaySeizureKind::Disavowed: return std::string("disavow");
+                }
+                throw std::logic_error("Unknown Gateway seizure outcome");
+            }});
+        const auto requiresOutcome = [&prepared, &applied](GatewaySeizureKind kind) -> const GatewaySeizureOutcome & {
+            if (applied || !prepared || prepared->kind != kind)
+                throw std::runtime_error("Gateway seizure effect must match its prepared outcome");
+            return *prepared;
+        };
+        actions.push_back({"finish_gateway_seizure", {}, Nil, [&applied, requiresOutcome](auto) -> ScriptValue {
+            requiresOutcome(GatewaySeizureKind::None);
+            applied = true;
+            return {};
+        }});
+        actions.push_back({"apply_gateway_escape", {}, Nil, [this, &applied, requiresOutcome](auto) -> ScriptValue {
+            applyGatewayEscape(requiresOutcome(GatewaySeizureKind::Escaped));
+            applied = true;
+            return {};
+        }});
+        actions.push_back({"capture_gateway_disavowal", {String}, Nil,
+            [this, &applied, &payload, requiresOutcome, target](auto args) -> ScriptValue {
+                requiresOutcome(GatewaySeizureKind::Disavowed);
+                captureGatewayDisavowal(payload, target, std::get<std::string>(args[0]));
+                applied = true;
+                return {};
+            }});
+        return;
+    }
+
+    const auto apply = [this, &applied, &payload, warning]() -> ScriptValue {
+        if (applied) throw std::runtime_error("Duplicate pack event effect");
+        if (warning) {
+            warnGatewaySeizure(payload);
+        } else {
+            const auto outcome = resolveGatewaySeizure(payload);
+            if (outcome.kind == GatewaySeizureKind::Escaped)
+                applyGatewayEscape(outcome);
+            if (outcome.kind == GatewaySeizureKind::Disavowed)
+                captureGatewayDisavowal(payload, std::string(gatewaySeizureTarget), "hacker-elite:seizure.disavowed.reason");
+        }
+        applied = true;
+        return {};
+    };
     actions.push_back({warning ? "warn_gateway_seizure" : "resolve_gateway_seizure", {String, Integer}, Nil,
-        [apply, &payload](auto args) -> ScriptValue {
-            if (std::get<std::string>(args[0]) != payload.name || std::get<std::int64_t>(args[1]) != payload.gatewayId)
-                throw std::runtime_error("Gateway seizure requires the saved subject and gateway");
+        [apply, checkIdentity](auto args) -> ScriptValue {
+            checkIdentity(args);
             return apply();
         }});
-    actions.push_back({"apply", {}, Nil, [apply](auto) { return apply(); }});
+    if (!scriptedEffects)
+        actions.push_back({"apply", {}, Nil, [apply](auto) { return apply(); }});
 }
 
 namespace {
@@ -1081,6 +1135,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     std::optional<HardwareDeliveryText> deliveryText;
     bool installStaged = false;
     bool exchangeStaged = false;
+    std::optional<GatewaySeizureOutcome> seizureOutcome;
     std::optional<PreparedHardwareDelivery> preparedDelivery;
     if (event.pack->stateless) {
         const auto &content = *_security._content;
@@ -1429,7 +1484,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     } else if (kind == WorldEventKind::GatewayExchange) {
         addGatewayExchangeBindings(actions, event, requiredEffect, exchangeStaged);
     } else if (isGatewaySeizureEvent(kind)) {
-        addGatewaySeizureBindings(actions, event, requiredEffect);
+        addGatewaySeizureBindings(actions, event, requiredEffect, seizureOutcome);
     } else if (kind == WorldEventKind::BankRobbery) {
         addBankRobberyBindings(actions, event, requiredEffect);
     } else if (isPersonLegalEvent(kind)) {
@@ -1567,7 +1622,7 @@ void SessionSecurity::ScheduledDispatch::warnGatewaySeizure(const GatewaySeizure
         std::uint32_t(*_after.gateway.proximity) + std::uint32_t(delta));
 }
 
-void SessionSecurity::ScheduledDispatch::resolveGatewaySeizure(const GatewaySeizureEventData &payload) {
+GatewaySeizureOutcome SessionSecurity::ScheduledDispatch::resolveGatewaySeizure(const GatewaySeizureEventData &payload) {
     bool resolved = payload.name == "PLAYER";
     if (!resolved && _after.actorWorld)
         for (const auto &actor : _after.actorWorld->order) {
@@ -1582,15 +1637,19 @@ void SessionSecurity::ScheduledDispatch::resolveGatewaySeizure(const GatewaySeiz
     const auto outcome = rule.resolve({payload.name == "PLAYER", payload.gatewayId, _after.gateway.instanceId});
     if (outcome.kind != GatewaySeizureKind::Escaped && (outcome.uplinkDelta || outcome.neuromancerDelta))
         throw std::runtime_error("Non-escape seizure rating effects are unavailable");
-    if (outcome.kind == GatewaySeizureKind::Escaped)
-        _after = _security._mail.prepareGatewayEscape(_after, {outcome.uplinkDelta, outcome.neuromancerDelta});
-    if (outcome.kind == GatewaySeizureKind::Disavowed) {
-        SessionText reason{std::string(gatewaySeizureTarget),
-            "hacker-elite:seizure.disavowed.reason",
-            {{"date", formatGameDate(_security._content->catalogs(), "en", GameDate(_after.date)).longText.message.text},
-             {"reason", formatSessionText(*_security._content, "en", payload.reason)}}};
-        _after.obituary = captureObituary(*_security._content, _after, std::move(reason), _security._cancellation);
-    }
+    return outcome;
+}
+
+void SessionSecurity::ScheduledDispatch::applyGatewayEscape(const GatewaySeizureOutcome &outcome) {
+    _after = _security._mail.prepareGatewayEscape(_after, {outcome.uplinkDelta, outcome.neuromancerDelta});
+}
+
+void SessionSecurity::ScheduledDispatch::captureGatewayDisavowal(const GatewaySeizureEventData &payload,
+                                                                std::string producer, std::string key) {
+    SessionText reason{std::move(producer), std::move(key),
+        {{"date", formatGameDate(_security._content->catalogs(), "en", GameDate(_after.date)).longText.message.text},
+         {"reason", formatSessionText(*_security._content, "en", payload.reason)}}};
+    _after.obituary = captureObituary(*_security._content, _after, std::move(reason), _security._cancellation);
 }
 
 std::size_t SessionSecurity::ScheduledDispatch::prepareMissionGeneration() {

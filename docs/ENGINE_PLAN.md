@@ -185,9 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move scheduled Gateway seizure orchestration into Lua.**
-Let the pack sequence the checked seizure consequences and notices. Preserve
-the existing queued events and gateway state across save, restore and failure.
+**Route a base-game recurring consequence through pack-defined scheduling.**
+Choose a consequence whose facts can stay in pack records. Preserve its deadline
+and effects across restore, and exercise a changed handler from the source pack
+without rebuilding. Use the result to identify which native dispatch entries can
+be removed.
 
 ## Desktop and core simulation priorities
 
