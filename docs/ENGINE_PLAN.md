@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the File Copier lifecycle assertions into Lua.**
-Exercise binding, hidden and visible work, completion, storage and retirement
-from a Lua scenario. Keep checked fixture operations in the native driver and
-remove the gameplay assertions superseded by the replay.
+**Move file-tool fallback tooltip selection into Lua.**
+Let the pack choose catalog keys for layouts that omit tooltips. Preserve
+explicit layout declarations, version formatting, and failed reload rollback.
 
 ## Desktop and core simulation priorities
 

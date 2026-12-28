@@ -234,7 +234,8 @@ if __name__ == "__main__":
         (invalid_initial / "layout.lua").write_text(
             'return {initial = function() return "status.unknown" end}', encoding="utf-8"
         )
-        shutil.copyfile(repository / "tests/lua/scenarios/file_copier.lua", root / "file_copier.lua")
+        for script in ("file_copier.lua", "file_copier_lifecycle.lua"):
+            shutil.copyfile(repository / "tests/lua/scenarios" / script, root / script)
         manifest, _ = translation_fixture(
             root / "bad-caption",
             namespace="hacker-elite",

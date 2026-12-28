@@ -129,6 +129,128 @@ struct Fixture {
     }
     auto world() { return encodeSessionRecord(*session.state(), *shared->content); }
 };
+void runLifecycle(Fixture &fixture, const std::string &source, const std::string &entry) {
+    using enum ScriptKind;
+    using Test::Scenario::Args;
+    using Test::Scenario::number;
+    using Test::Scenario::Snapshots;
+    using Test::Scenario::text;
+    auto &session = fixture.session;
+    std::shared_ptr<View> view;
+    TaskHandle task{};
+    const auto state = [&]() -> const FileCopierState & {
+        const auto *live = session.fileCopier(task);
+        if (!live) throw std::runtime_error("File Copier task has retired");
+        return *live;
+    };
+    const auto *original = fixture.bank().atMemory(0);
+    require(original, "Missing lifecycle source fixture");
+    const auto originalData = original->data;
+    Snapshots<decltype(fixture.world())> worlds;
+    Snapshots<FileBank> banks;
+    std::optional<SessionFileTarget> gatewayTarget;
+    ScriptProgram suite(source, "file_copier_lifecycle.lua", {
+        {"launch", {}, Nil, [&](Args) {
+            task = fixture.launch();
+            view = std::make_shared<View>();
+            session.attachFileCopier(task, view);
+            return std::monostate{};
+        }},
+        {"bind_source", {}, Nil, [&](Args) {
+            fixture.bind(task);
+            return std::monostate{};
+        }},
+        {"tick", {}, Nil, [&](Args) {
+            fixture.step();
+            return std::monostate{};
+        }},
+        {"visible", {Boolean}, Nil, [&](Args args) {
+            view->visible = std::get<bool>(args[0]);
+            return std::monostate{};
+        }},
+        {"connect", {String}, Nil, [&](Args args) {
+            fixture.connect(text(args[0]));
+            return std::monostate{};
+        }},
+        {"disconnect", {}, Nil, [&](Args) {
+            fixture.connect("");
+            return std::monostate{};
+        }},
+        {"authenticate_source", {}, Nil, [&](Args) {
+            auto authentication = session.prepareAuthentication("admin", "rosebud");
+            require(bool(authentication), "Cannot restore source fixture authority");
+            session.commitAuthentication(*authentication);
+            return std::monostate{};
+        }},
+        {"phase", {}, String, [&](Args) {
+            constexpr std::array phases{"source", "downloading", "destination", "stored"};
+            const auto *live = session.fileCopier(task);
+            return live ? std::string(phases.at(static_cast<std::size_t>(live->phase))) : std::string("absent");
+        }},
+        {"required", {}, Integer, [&](Args) { return std::int64_t(state().required); }},
+        {"completed", {}, Integer, [&](Args) { return std::int64_t(state().completed); }},
+        {"target_x", {}, Integer, [&](Args) { return std::int64_t(view->last.sourcePosition.value().x); }},
+        {"last_target", {}, Boolean, [&](Args) { return session.tasks()->isLastTarget(task); }},
+        {"selected", {}, Boolean, [&](Args) { return session.tasks()->selected() == task; }},
+        {"select_task", {}, Nil, [&](Args) {
+            session.tasks()->select(task);
+            return std::monostate{};
+        }},
+        {"pickup", {}, Boolean, [&](Args) { return view->last.pickup; }},
+        {"retired", {}, Boolean, [&](Args) { return view->last.retired; }},
+        {"target_remote", {Integer}, String, [&](Args args) {
+            const auto slot = static_cast<std::int32_t>(number(args[0]));
+            const auto *file = fixture.bank().atMemory(slot);
+            const auto id = file ? std::optional(file->id) : std::nullopt;
+            auto prepared = session.prepareRemoteFileTarget(FileSelection{id, slot});
+            const auto outcome = prepared.bankAfter() ? "write" :
+                (prepared.outcome() == FileTargetOutcome::Copier ? "handled" : "ignored");
+            session.commitFileTarget(prepared);
+            return std::string(outcome);
+        }},
+        {"erase_source", {}, Nil, [&](Args) {
+            auto &bank = fixture.bank();
+            const auto *file = bank.atMemory(0);
+            require(file && bank.erase(file->id), "Cannot remove lifecycle source");
+            return std::monostate{};
+        }},
+        {"restore_source", {}, Nil, [&](Args) {
+            require(fixture.bank().insert(originalData, 0).has_value(), "Cannot restore lifecycle source");
+            return std::monostate{};
+        }},
+        {"prepare_gateway_target", {}, Boolean, [&](Args) {
+            gatewayTarget.emplace(session.prepareGatewayFileTarget({{}, -1}));
+            return gatewayTarget->bankAfter() != nullptr;
+        }},
+        {"prepared_gateway_bank", {}, Integer, [&](Args) {
+            const auto *bank = gatewayTarget.value().bankAfter();
+            require(bank, "Missing prepared gateway bank");
+            return banks.capture(*bank);
+        }},
+        {"commit_gateway_target", {}, Nil, [&](Args) {
+            session.commitFileTarget(gatewayTarget.value());
+            gatewayTarget.reset();
+            return std::monostate{};
+        }},
+        {"matches_source", {Integer}, Boolean, [&](Args args) {
+            const auto *stored = session.state()->gateway.files.atMemory(static_cast<std::int32_t>(number(args[0])));
+            return stored && stored->data == originalData;
+        }},
+        {"world", {}, Integer, [&](Args) { return worlds.capture(fixture.world()); }},
+        {"gateway_bank", {}, Integer, [&](Args) { return banks.capture(session.state()->gateway.files); }},
+        {"save_and_restore", {}, Nil, [&](Args) {
+            const auto &shared = *fixture.shared;
+            shared.sessions->save(*session.state(), *shared.content);
+            const auto profile = session.state()->profile;
+            auto restored = prepareSession(*shared.sessions, *shared.content, profile, {});
+            session.publish(restored, *shared.content);
+            return std::monostate{};
+        }},
+        {"tasks_empty", {}, Boolean, [&](Args) { return session.tasks()->snapshot().empty(); }},
+    }, {.hostCalls = 1024});
+    require(std::holds_alternative<std::monostate>(suite.invoke(entry)), "Lifecycle replay must return nil");
+}
+
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &resources,
          std::string variant, const fs::path &example, const fs::path &font) {
     unsigned count = 0;
@@ -136,29 +258,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         return std::make_unique<Fixture>(root / ("profiles-" + std::to_string(++count)), data, base, resources, variant,
                                          font, extra, std::move(locale));
     };
-    {
-        auto f = fixture(root / "no-reselection");
-        auto &session = f->session;
-        const auto task = f->launch();
-        auto view = std::make_shared<View>();
-        session.attachFileCopier(task, view);
-        f->bind(task);
-        const auto before = f->world();
-        for (int i = 0; i < 100 && session.fileCopier(task)->phase != FileCopierPhase::Destination; ++i)
-            f->step();
-        require(session.fileCopier(task)->phase == FileCopierPhase::Destination && session.tasks()->isLastTarget(task) &&
-                    !session.tasks()->selected() && !view->last.pickup && f->world() == before,
-                "Replacement reselection changed work or selected the ready copier");
-        session.tasks()->select(task);
-        auto destination = session.prepareGatewayFileTarget({{}, -1});
-        require(destination.bankAfter(), "Manually selected copier did not prepare placement");
-        const auto expected = *destination.bankAfter();
-        session.commitFileTarget(destination);
-        f->step();
-        require(*session.fileCopier(task) == FileCopierState{} && !session.tasks()->selected() &&
-                    session.state()->gateway.files == expected,
-                "Replacement reselection prevented placement or automatically picked up the reset copier");
-    }
     {
         auto f = fixture(root / "bad-reselection");
         auto &session = f->session;
@@ -178,53 +277,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     f->world() == before,
                 "Failed reselection published work or retired a different task");
     }
-    for (bool custom : {false, true}) {
-        auto f = fixture(custom ? example : fs::path{});
-        auto &s = f->session;
-        const auto before = f->world();
-        const auto h = f->launch();
-        auto view = std::make_shared<View>();
-        s.attachFileCopier(h, view);
-        f->bind(h);
-        require(f->world() == before, "Source binding changed saved world/RNG");
-        const auto required = custom ? 135 : 270;
-        require(s.fileCopier(h)->phase == FileCopierPhase::Source && s.fileCopier(h)->required == required &&
-                    s.tasks()->isLastTarget(h) && view->last.sourcePosition->x == 15,
-                "Source binding/work differs");
-        f->step();
-        require(s.fileCopier(h)->phase == FileCopierPhase::Downloading && !s.fileCopier(h)->completed,
-                "First Tick consumed download work");
-        view->visible = false;
-        f->step();
-        require(!s.fileCopier(h)->completed, "Hidden task consumed work");
-        view->visible = true;
-        f->connect("128.185.0.8");
-        f->step();
-        require(s.fileCopier(h) && s.fileCopier(h)->completed > 0, "Copy required its original connection/grant");
-        f->connect("128.185.0.4");
-        auto auth = s.prepareAuthentication("admin", "rosebud");
-        s.commitAuthentication(*auth);
-        const auto copyWorld = f->world();
-        while (s.fileCopier(h)->phase == FileCopierPhase::Downloading)
-            f->step();
-        require(s.fileCopier(h)->completed == required && s.tasks()->selected() == h && view->last.pickup,
-                "Completed download did not reselect its last target");
-        auto occupied = s.prepareRemoteFileTarget(FileSelection{f->bank().atMemory(0)->id, 0});
-        require(occupied.outcome() == FileTargetOutcome::Copier && !occupied.bankAfter(),
-                "Occupied target prepared a file write");
-        s.commitFileTarget(occupied);
-        require(s.fileCopier(h)->phase == FileCopierPhase::Destination && s.tasks()->isLastTarget(h),
-                "Rejected placement consumed ready copy or lost completed-target ownership");
-        require(f->world() == copyWorld, "Download or rejected placement changed saved world/RNG");
-        f->step();
-        // The native ready Tick defers missing-source detection to the next target.
-        f->bank().erase(f->bank().atMemory(0)->id);
-        f->step();
-        require(s.fileCopier(h), "Ready Tick prematurely read the source");
-        auto missing = s.prepareRemoteFileTarget(FileSelection{{}, 0});
-        s.commitFileTarget(missing);
-        require(!s.fileCopier(h) && view->last.retired, "Missing source target did not retire the copy");
-    }
+    const auto script = Detail::readFile(root / "file_copier_lifecycle.lua", maxScriptSourceBytes);
+    const std::string lifecycle(script.begin(), script.end());
+    runLifecycle(*fixture(), lifecycle, "bundled");
+    runLifecycle(*fixture(example), lifecycle, "replacement");
+    runLifecycle(*fixture(root / "no-reselection"), lifecycle, "no_reselection");
+    runLifecycle(*fixture(), lifecycle, "hidden_disconnect");
     for (const bool custom : {false, true}) {
         auto f = fixture(custom ? example : fs::path{});
         auto &s = f->session;
@@ -285,16 +343,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         rejects([&] { s.commitFileTarget(competing); });
         require(gateway == expected, "Competing prepared target duplicated the stored file");
         rejects([&] { s.commitFileTarget(pending); });
-        f->step();
-        require(*s.fileCopier(h) == FileCopierState{} && s.tasks()->selected() == h,
-                "Stored copy did not reset and reselect on the next visible Tick");
-        const auto savedBank = gateway;
-        f->shared->sessions->save(*s.state(), *f->shared->content);
-        const auto profile = s.state()->profile;
-        auto restored = prepareSession(*f->shared->sessions, *f->shared->content, profile, {});
-        s.publish(restored, *f->shared->content);
-        require(s.state()->gateway.files == savedBank && s.tasks()->snapshot().empty(),
-                "Reload lost the stored file or revived a transient copier");
     }
     {
         auto f = fixture();
@@ -338,7 +386,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         rejects([&] { s.prepareGatewayFileTarget({{}, 0}); });
         require(!s.fileCopier(h) && f->world() == before, "Failed store presentation wrote the destination");
     }
-    for (const auto scenario : {"hidden-disconnect", "replacement", "stale", "preflight", "reset"}) {
+    for (const auto scenario : {"replacement", "stale", "preflight", "reset"}) {
         auto f = fixture();
         auto &s = f->session;
         const auto h = f->launch();
@@ -356,15 +404,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         }
         f->bind(h);
         f->step();
-        if (std::string_view(scenario) == "hidden-disconnect") {
-            view->visible = false;
-            f->connect("");
-            f->step();
-            require(s.fileCopier(h), "Hidden disconnect retired native copy");
-            view->visible = true;
-            f->step();
-            require(!s.fileCopier(h), "Visible disconnect retained native copy");
-        } else if (std::string_view(scenario) == "replacement") {
+        if (std::string_view(scenario) == "replacement") {
             const auto old = f->bank().atMemory(0)->id;
             f->bank().erase(old);
             require(f->bank().insert({"Replacement", 0, 1, 0, 0, 1, 0}, 0).has_value(), "Cannot replace source slot");
