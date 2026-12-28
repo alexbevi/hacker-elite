@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move public account registration form selection into Lua.**
-Let the pack choose the registered Bank and Stock Market forms for account
-registration. Preserve current eligibility, legacy menu actions, and staged
-account changes. Verify that an incompatible operation leaves the source
-menu and session intact.
+**Move public Contact and Directory form selection into Lua.**
+Let Company and Bank pages select their registered Contact form and let
+InterNIC select Directory. Preserve discovery authority, legacy menu
+destinations and atomic pane replacement. Check that a mismatched operation
+leaves the source pane, route and saved links intact.
 
 ## Desktop and core simulation priorities
 

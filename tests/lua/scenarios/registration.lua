@@ -69,6 +69,26 @@ local function registration(site, address)
         check()
     end
 
+    local function check_landing()
+        reload("cross-site-registration-menu")
+        wait()
+        local before, button = host.record(), host.control(create)
+        local check = unchanged()
+        click(create)
+        local error = host.diagnostic()
+        assert(host.contains(error, "Invalid public menu destination"), error)
+        assert(host.modal() and host.control(create) == button and not host.exists(prefix .. "name"))
+        assert(host.record() == before)
+        check()
+        host.dismiss()
+
+        reload("legacy-registration-menu")
+        wait()
+        cancel()
+        reload("original")
+        wait()
+    end
+
     local function reject(name, password, confirmation)
         local check = unchanged()
         click(create)
@@ -100,7 +120,7 @@ local function registration(site, address)
     end
 
     return {
-        connect = connect, create = create, cancel = cancel, reject = reject,
+        connect = connect, create = create, cancel = cancel, reject = reject, check_landing = check_landing,
         disconnect = disconnect, submit = submit,
     }
 end
@@ -141,7 +161,7 @@ local function bank(address, custom, restore)
         sign_in(tostring(host.number()), password)
     else
         local seed = host.seed()
-        form.cancel()
+        if not custom then form.check_landing() else form.cancel() end
         form.disconnect()
         form.connect()
         form.reject("Reserve Fund", password, "different")
@@ -229,7 +249,7 @@ local function market(address, custom, restore)
     end
 
     form.connect()
-    form.cancel()
+    if not custom then form.check_landing() else form.cancel() end
     local prefix = string.rep("p", 32)
     form.reject("guest", prefix .. "a", prefix .. "b")
     form.disconnect()

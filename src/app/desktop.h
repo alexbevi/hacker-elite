@@ -332,7 +332,7 @@ private:
     void installConsole(std::uint32_t now, const RetainedLanMenuChoice *choice);
     void installRecords(std::uint32_t now, std::string_view operation = {});
     void installStockQuotes();
-    void installAccountRegistration(AccountRegistrationPage::Service kind,
+    void installAccountRegistration(AccountRegistrationPage::Service kind, std::string_view operation,
                                     SessionAccountRegistration *change = nullptr);
     const ContentSet *selectedView(std::string_view target) const;
     std::shared_ptr<const ContentSet> reloadViews() const;

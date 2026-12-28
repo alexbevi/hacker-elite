@@ -822,6 +822,33 @@ if __name__ == '__main__':
             manifest = json.loads((pack / "replacement.json").read_text())
             manifest["views"]["enroll"]["script"] = "src/ui/screens/unmasked.lua"
             write_json(pack / "unmasked.json", manifest)
+
+            model = json.loads((base / "manifest.json").read_text())
+            menu = model["views"]["public-menu"]
+            source = (base / menu["script"]).read_text(encoding="utf-8")
+            original = json.loads((pack / "original.json").read_text())
+            modules = original.setdefault("view_modules", {})
+            for name in menu["imports"]:
+                module = model["view_modules"][name]
+                target = pack / module["script"]
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(base / module["script"], target)
+                modules[name] = module
+            for name, bank, market in (
+                ("legacy-registration-menu", "open-account", "register"),
+                ("cross-site-registration-menu", "stock-market.registration", "bank.registration"),
+            ):
+                script = f"src/ui/screens/{name}.lua"
+                marker_bank = 'operation = "bank.registration"'
+                marker_market = 'operation = "stock-market.registration"'
+                assert source.count(marker_bank) == source.count(marker_market) == 1
+                routed = source.replace(marker_bank, 'operation = "BANK_OPERATION"')
+                routed = routed.replace(marker_market, f'operation = "{market}"')
+                (pack / script).write_text(routed.replace("BANK_OPERATION", bank), encoding="utf-8")
+                original["views"]["registration-menu"] = {
+                    "script": script, "imports": menu["imports"], "replaces": "hacker-elite:public-menu",
+                }
+                write_json(pack / f"{name}.json", original)
         if '--bank-opening' in sys.argv:
             folder = root / 'bank-opening-custom'
             manifest = gameplay_pack(folder)

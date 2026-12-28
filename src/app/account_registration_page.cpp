@@ -51,10 +51,10 @@ struct AccountRegistrationPage::State {
 
 AccountRegistrationPage::AccountRegistrationPage(SDL_Renderer &renderer, const CatalogLoginData &shared,
         ButtonManager &buttons, MessageBox &messages, const GameSession &game, Service service, bool confirmation,
-        std::uint32_t now, const ContentSet *views)
+        std::uint32_t now, const ContentSet *views, std::string_view operation)
     : _state(std::make_unique<State>(renderer, buttons, messages, game, service, confirmation)) {
     ButtonManager::Replacement replacement(buttons, {});
-    ViewForm::Model model{std::string(operation(service)), _state->route.back(), _state->context(), {}, now};
+    ViewForm::Model model{std::string(operation), _state->route.back(), _state->context(), {}, now};
     if (!confirmation) model.editors = {{"name"}, {"password", true}, {"confirm", true}};
     _state->form = std::make_unique<ViewForm>(renderer, shared, views ? *views : *shared.content, buttons, messages,
         std::move(model), [this](const ViewForm::Event &event) { _state->activate(event); });
@@ -91,6 +91,7 @@ bool AccountRegistrationPage::animating() const { return current() && _state->fo
 TutorialRemotePage AccountRegistrationPage::observation() const { return _state->form->observation(); }
 bool AccountRegistrationPage::confirmation() const { return _state->confirmed; }
 AccountRegistrationPage::Service AccountRegistrationPage::service() const { return _state->service; }
+std::string_view AccountRegistrationPage::operation() const { return _state->form->operation(); }
 std::optional<AccountRegistrationPage::Request> AccountRegistrationPage::takeRequest() {
     return current() ? std::exchange(_state->request, {}) : std::nullopt;
 }

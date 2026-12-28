@@ -656,12 +656,12 @@ void Desktop::handleAction(const PublicServicePage::Request &request, FailureRou
     case StockRegister:
         if (kind != PublicServiceKind::StockMarket || service->isWelcome())
             break;
-        installAccountRegistration(AccountRegistrationPage::Service::StockMarket);
+        installAccountRegistration(AccountRegistrationPage::Service::StockMarket, request.operation);
         return;
     case BankOpen:
         if (kind != PublicServiceKind::Bank || service->isAdministration() || !_session->canOpenBankAccount())
             break;
-        installAccountRegistration(AccountRegistrationPage::Service::Bank);
+        installAccountRegistration(AccountRegistrationPage::Service::Bank, request.operation);
         return;
     case LanResume:
     case Unavailable:
@@ -924,7 +924,7 @@ void Desktop::prepareAccountRegistration(AccountRegistrationPage::Request action
             ? _session->prepareBankAccountOpening(fields[0], fields[1], fields[2], *_shared->content)
             : _session->prepareStockRegistration(fields[0], fields[1], fields[2], *_shared->content);
         if (change) {
-            installAccountRegistration(service, &*change);
+            installAccountRegistration(service, registration->operation(), &*change);
         } else {
             prepareNavigationPublication();
             registration->reject(_now);
@@ -2389,8 +2389,13 @@ void Desktop::installStockQuotes() {
         }, _now, selectedView(StockMarketPage::operation));
     replacement.publish(std::move(next));
 }
-void Desktop::installAccountRegistration(AccountRegistrationPage::Service kind,
+void Desktop::installAccountRegistration(AccountRegistrationPage::Service kind, std::string_view operation,
                                          SessionAccountRegistration *change) {
+    const auto expected = AccountRegistrationPage::defaultOperation(kind);
+    if (operation.empty())
+        operation = expected;
+    else if (operation != expected)
+        throw std::runtime_error("Invalid account registration operation");
     prepareNavigationPublication();
     auto *service = publicService();
     const bool confirm = change != nullptr;
@@ -2413,9 +2418,9 @@ void Desktop::installAccountRegistration(AccountRegistrationPage::Service kind,
         replacement.attach(_map->registrations());
         _mapView->draw(*_map);
     }
-    const auto *views = selectedView(AccountRegistrationPage::operation(kind));
+    const auto *views = selectedView(operation);
     auto next = std::make_unique<AccountRegistrationPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-                                                          kind, confirm, _now, views);
+                                                          kind, confirm, _now, views, operation);
     if (confirm) {
         if (bank) _session->commitBankAccountOpening(*change, *_shared->content);
         else _session->commitStockRegistration(*change, *_shared->content);
@@ -2673,7 +2678,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         } else if (auto *quotes = _remotePage.get<StockMarketPage>()) {
             reload(*quotes, StockMarketPage::operation);
         } else if (auto *registration = _remotePage.get<AccountRegistrationPage>()) {
-            reload(*registration, AccountRegistrationPage::operation(registration->service()));
+            reload(*registration, registration->operation());
         } else if (auto *contacts = _remotePage.get<CompanyContactPage>()) {
             reload(*contacts, contacts->routeName());
         } else if (auto *phone = _remotePage.get<VoicePhonePage>()) {

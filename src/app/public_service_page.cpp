@@ -608,7 +608,10 @@ struct PublicServicePage::State {
             return Unavailable;
         } else if (kind == PublicServiceKind::Bank) {
             if (name == "contacts") return About;
-            if (name == "open-account" && bankOpening) return BankOpen;
+            if (bankOpening) {
+                if (name == "open-account") return BankOpen;
+                if (name == "bank.registration") return Request{BankOpen, std::string(name)};
+            }
             if (customer) {
                 if (name == "customer") return Manage;
                 if (name == "bank.userid") return Request{Manage, std::string(name)};
@@ -624,6 +627,7 @@ struct PublicServicePage::State {
             if (name == "login") return StockLogin;
             if (name == "stock-market.userid") return Request{StockLogin, std::string(name)};
             if (name == "register") return StockRegister;
+            if (name == "stock-market.registration") return Request{StockRegister, std::string(name)};
             if (name == "information") return StockInformation;
         }
         return {};

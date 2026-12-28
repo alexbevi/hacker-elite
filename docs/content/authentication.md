@@ -1095,11 +1095,12 @@ F5 selections. Returning from Quotes or Logs restores the respective menu.
 
 ### Account registration view
 
-The [game entry](runtime.md#game-entry) selects the
+The public menu selects `bank.registration` or `stock-market.registration`.
+Older menus can still return `open-account` or `register`, respectively.
+The [game entry](runtime.md#game-entry) maps both operations to the
 [registration screen](../../packs/hacker-elite/src/ui/screens/account_registration.lua)
-(`hacker-elite:account-registration`) for `bank.registration` and
-`stock-market.registration`. Each service keeps its own F5 selection.
-Both report `other` to the tutorial.
+(`hacker-elite:account-registration`). The selected operation stays with the
+form through confirmation and F5. Both report `other` to the tutorial.
 
 While editing, the entry receives only control actions. Return activates the
 configured submit control. On confirmation the entry maps Return and Keypad
