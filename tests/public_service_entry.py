@@ -560,6 +560,14 @@ def market_menus(command, root, version):
             messages={key: message("\U0010ffff")}, replaces=[key])
         manifest["dependencies"]["hacker-elite"] = version
         write_json(root / name / "manifest.json", manifest)
+    pack = view_pack(root, version, "market-child-administration", "remote-menu-child")
+    (pack / "layout.lua").write_text("""
+local function handle(site, admin, operation, ...)
+    assert(site == "stock-market" and not admin and operation == "stocks.browse")
+    return "administration-menu"
+end
+return {handle = handle}
+""", encoding="utf-8")
     menu_scenarios(command, root, "stock_market_menu.lua")
 
 

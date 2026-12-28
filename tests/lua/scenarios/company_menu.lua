@@ -171,6 +171,13 @@ end
 local function run(name)
     if not login(name) then return nil end
     local disk, world, epoch = host.disk(), host.record(), host.fact("access")
+    if name == "admin" then
+        click(links)
+        assert(host.exists("linksscreen_close") and not host.exists(links), host.diagnostic())
+        click("linksscreen_close")
+        host.tick(1100)
+        assert(host.exists(links) and not host.exists("linksscreen_close"))
+    end
     if name == "limited" or name == "custom-denial" then
         assert(not host.permitted("files.list"))
         rejected(files, false)

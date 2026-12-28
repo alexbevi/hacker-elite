@@ -12,6 +12,8 @@ local function cases()
         host.scenario(name, "en", pack or "", "", preview or "", 12345, false)
     end
     add("operator")
+    add("redirect-operator", "market-child-administration")
+    add("redirect-guest", "market-child-administration")
     add("guest")
     add("restricted-guest", "stock-restricted")
     add("restricted-operator", "stock-restricted")
@@ -106,6 +108,22 @@ local function administration(name)
     assert(host.caption(admin) == "Administration" and not host.exists(back))
 end
 
+local function redirect_quotes(guest)
+    if guest then
+        rejected(quotes, logs, true)
+        local diagnostic = host.diagnostic()
+        assert(host.contains(diagnostic, "Unsupported remote menu child"), diagnostic)
+        assert(not host.exists("stock_market_row 0"))
+        return
+    end
+    click(quotes)
+    assert(host.caption("menuscreen_subtitle") == "Market administration", host.diagnostic())
+    assert(host.exists(logs) and not host.exists(quotes) and not host.exists("stock_market_row 0"))
+    host.tick(1100)
+    click(back)
+    assert(host.exists(quotes) and not host.exists(logs) and not host.modal())
+end
+
 local function reload(manifest)
     host.manifest(manifest)
     host.key("F5", false)
@@ -152,7 +170,7 @@ local function stale(submenu)
 end
 
 local function run(name)
-    local guest = name == "guest" or name == "restricted-guest"
+    local guest = name == "guest" or name == "restricted-guest" or name == "redirect-guest"
     if not login(name, guest) then return nil end
     if name == "guest" or name == "operator" then host.capture(name .. "-entry-market") end
     if name == "main-stale" or name == "admin-stale" then
@@ -161,7 +179,9 @@ local function run(name)
     end
 
     local before, epoch, disk = host.record(), host.fact("access"), host.disk()
-    if guest then
+    if name == "redirect-operator" or name == "redirect-guest" then
+        redirect_quotes(guest)
+    elseif guest then
         browse(name == "restricted-guest")
     elseif name == "bad-admin" then
         rejected(admin, logs, true)

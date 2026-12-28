@@ -71,7 +71,7 @@ class RemoteView final : public RemotePageInput {
     bool animating() const override;
     const RemoteRoute &destination() const;
     std::optional<RemoteOperation> takeSelection();
-    bool allowsSelection(RemoteOperation operation) const;
+    std::vector<RemoteOperation> allowedSelections() const;
     std::optional<RetainedLanMenuChoice> retainedChoice(RemoteOperation operation) const;
     TutorialRemotePage observation() const;
     bool takeMenuRequest();

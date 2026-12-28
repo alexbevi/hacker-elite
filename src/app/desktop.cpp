@@ -1161,73 +1161,89 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
         showNavigationMessage(std::string(prefix) + "denied");
         return;
     }
-    if (destination() == Destination::InternalServices && !admin) {
-        if (installRemoteView({.destination = operation})) return;
-        if (operation == RemoteOperation::AdministerHost)
-            installHighSecurity(_now, HighSecurityPage::Kind::AdministrationCypher);
-        else
-            showNavigationMessage("remote.internal.unavailable");
+    using enum RemoteOperation;
+    const auto &world = *_session->state();
+    const auto kind = connectedRemoteComputerKind(*_session, world);
+    if (!kind) throw std::logic_error("Missing remote computer");
+
+    const bool internalMain = site == Destination::InternalServices && !admin;
+    const bool company = site == Destination::CompanyInternal;
+    const bool market = site == Destination::StockMarket;
+    const bool server = site == Destination::TestMachine || company ||
+                        site == Destination::Mainframe || site == Destination::LanMainServer;
+    const auto *computer = world.computerAt(world.route.back());
+
+    struct Child {
+        RemoteOperation operation;
+        std::string_view name;
+    };
+    std::vector<Child> children;
+    const auto offer = [&](RemoteOperation child, std::string_view name = {}) {
+        children.push_back({child, name.empty() ? remoteOperationName(child) : name});
+    };
+    for (const auto child : view.allowedSelections()) {
+        if (child == AdministerHost) {
+            if (internalMain) {
+                const auto *content = selectedView(remoteOperationName(child));
+                if (!RemoteView::lookup(content ? *content : *_shared->content, child).target.empty())
+                    offer(child);
+                offer(child, "administration-cypher");
+            } else if (!admin && (company || market)) {
+                offer(child, "administration-menu");
+            } else if (site == Destination::Criminal || (admin && (company || site == Destination::InternalServices))) {
+                offer(child, "security");
+            }
+        } else if (internalMain ||
+                   (child == ListFiles && (server || site == Destination::InternalServices)) ||
+                   (child == OpenConsole && server) ||
+                   (child == ReadLogs && computer && computer->logs) ||
+                   (child == ReadRecords && (company || site == Destination::Academic ||
+                                            site == Destination::SocialSecurity || site == Destination::Criminal)) ||
+                   (child == ListLinks && company) ||
+                   (child == BrowseStocks && market)) {
+            offer(child);
+        }
+    }
+
+    if (std::ranges::find(children, operation, &Child::operation) == children.end()) {
+        showNavigationMessage(std::string(prefix) + "unavailable");
         return;
     }
-    using enum RemoteOperation;
-    if (operation == ListFiles || operation == OpenConsole || operation == ReadLogs || operation == ReadRecords) {
-        const auto &world = *_session->state();
-        const auto kind = connectedRemoteComputerKind(*_session, world);
-        if (!kind) throw std::logic_error("Missing remote computer");
-        const auto *computer = world.computerAt(world.route.back());
 
-        const bool server = site == Destination::TestMachine || site == Destination::CompanyInternal ||
-                            site == Destination::Mainframe || site == Destination::LanMainServer;
-        const bool records = site == Destination::CompanyInternal || site == Destination::Academic ||
-                             site == Destination::SocialSecurity || site == Destination::Criminal;
-        const std::array children{
-            std::pair{ListFiles, server || site == Destination::InternalServices},
-            std::pair{OpenConsole, server},
-            std::pair{ReadLogs, computer && computer->logs.has_value()},
-            std::pair{ReadRecords, records},
-        };
-        std::vector<ScriptValue> args{remoteSiteName(*kind), admin, std::string(remoteOperationName(operation))};
-        for (const auto &[child, available] : children) {
-            if (available && view.allowsSelection(child))
-                args.emplace_back(std::string(remoteOperationName(child)));
-        }
+    std::vector<ScriptValue> args{remoteSiteName(*kind), admin, std::string(remoteOperationName(operation))};
+    for (const auto &child : children)
+        args.emplace_back(std::string(child.name));
+    auto policy = _shared->content->activateView("hacker-elite:remote-menu-child");
+    const auto selected = std::get<std::string>(policy->invoke("handle", args));
+    const auto child = std::ranges::find(children, selected, &Child::name);
+    if (child == children.end())
+        throw std::runtime_error("Unsupported remote menu child");
 
-        const auto offered = std::span(args).subspan(3);
-        if (std::ranges::find(offered, args[2]) == offered.end()) {
-            showNavigationMessage(std::string(prefix) + "unavailable");
-            return;
-        }
-        auto policy = _shared->content->activateView("hacker-elite:remote-menu-child");
-        const auto selected = std::get<std::string>(policy->invoke("handle", args));
-        if (std::ranges::find(offered, ScriptValue{selected}) == offered.end())
-            throw std::runtime_error("Unsupported remote menu child");
+    const auto target = child->operation;
+    const auto retained = target == operation ? choice : view.retainedChoice(target);
+    if (target != operation && !authorized(target, retained))
+        throw std::logic_error("Remote menu child requires current access");
 
-        const auto target = remoteOperation(selected).value();
-        const auto retained = target == operation ? choice : view.retainedChoice(target);
-        if (target != operation && !authorized(target, retained))
-            throw std::logic_error("Remote menu child requires current access");
+    if (selected == "administration-cypher") {
+        installHighSecurity(_now, HighSecurityPage::Kind::AdministrationCypher);
+    } else if (selected == "administration-menu") {
+        installComputerMenu(RemoteMenu::Administration);
+    } else if (selected == "security") {
+        installRemoteView({.destination = target, .branch = RemoteBranch::devices(*_session)});
+    } else if (internalMain) {
+        if (!installRemoteView({.destination = target}))
+            showNavigationMessage("remote.internal.unavailable");
+    } else {
         const auto *lan = retained ? &*retained : nullptr;
         switch (target) {
-        case ListFiles: installFiles({}, lan); return;
-        case OpenConsole: installConsole(_now, lan); return;
-        case ReadLogs: installLogs(nullptr, lan); return;
-        case ReadRecords: installRecords(); return;
+        case ListFiles: installFiles({}, lan); break;
+        case OpenConsole: installConsole(_now, lan); break;
+        case ReadLogs: installLogs(nullptr, lan); break;
+        case ReadRecords: installRecords(); break;
+        case ListLinks: installRemoteLinks(); break;
+        case BrowseStocks: installStockQuotes(); break;
         default: throw std::logic_error("Unknown remote menu child");
         }
-    }
-    if (operation == RemoteOperation::BrowseStocks && destination() == Destination::StockMarket)
-        installStockQuotes();
-    else if (operation == RemoteOperation::AdministerHost &&
-             (destination() == Destination::CompanyInternal || destination() == Destination::StockMarket) && !admin) {
-        installComputerMenu(RemoteMenu::Administration);
-    } else if (operation == RemoteOperation::AdministerHost &&
-               (destination() == Destination::Criminal ||
-                ((destination() == Destination::CompanyInternal || destination() == Destination::InternalServices) && admin))) {
-        installRemoteView({.destination = operation, .branch = RemoteBranch::devices(*_session)});
-    } else if (operation == RemoteOperation::ListLinks && site == Destination::CompanyInternal) {
-        installRemoteLinks();
-    } else {
-        showNavigationMessage(std::string(prefix) + "unavailable");
     }
 }
 void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
