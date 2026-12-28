@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "game/mission_generation.h"
 #include "game/access_codes.h"
 #include "game/company_world.h"
@@ -675,7 +676,7 @@ void generationAtSecurityReset(const ContentSet &content, const SessionState &in
 
         require(state.findComputer(target)->security.systems[1].enabled && session.securityBypass(*proxy)->effective,
                 "The reset did not enable the Firewall and preserve the live Proxy bypass");
-        require(state.worldSchedule->firstDeadline(reset) == start + 28800 &&
+        require(Test::firstScheduledDeadline(*state.worldSchedule, reset) == start + 28800 &&
                     state.worldSchedule->firstDeadline(generate) == start + 43200,
                 "A tied callback lost its recurring deadline");
         const auto &offers = state.missionBoard->offers;

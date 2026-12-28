@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "game/world_schedule.h"
+#include "scheduled_event_fixture.h"
 #include "resources/resources.h"
 
 #include <array>
@@ -26,10 +26,7 @@ inline constexpr std::array ordinaryNotificationKinds{WorldEventKind::CompanyGro
     WorldEventKind::LoanInterest};
 
 inline WorldEventKind fixtureNotificationKind(const WorldEvent &event) {
-    if (isStatelessPackEvent(event, "hacker-elite", "recent-hack-check")) return WorldEventKind::RecentHackCheck;
-    if (isStatelessPackEvent(event, "hacker-elite", "membership-fee")) return WorldEventKind::MembershipFee;
-    if (isStatelessPackEvent(event, "hacker-elite", "company-growth")) return WorldEventKind::CompanyGrowth;
-    return worldEventKind(event);
+    return legacyFixtureEventKind(event);
 }
 
 inline void require(bool value, const char *why) {

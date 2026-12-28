@@ -648,7 +648,7 @@ void allDeletion(const IcuData &icu, const fs::path &base, const fs::path &root,
         send();
         state.news->insert(state.news->begin(),{state.date-10000,custom?42:6,targetAddress,{},std::string("Damage"),{}});
         if(std::string_view(name)=="default") {
-            std::erase_if(state.worldSchedule->events,[](const auto &event){return worldEventKind(event)==WorldEventKind::SecurityReset;});
+            std::erase_if(state.worldSchedule->events,[](const auto &event){return isStatelessPackEvent(event, "hacker-elite", "security-reset");});
             state.worldSchedule->insert(WorldEventKind::SecurityReset,state.date-1);
         }
         session.save(SessionStorage(home),content);

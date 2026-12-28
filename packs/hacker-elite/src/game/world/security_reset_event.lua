@@ -4,10 +4,10 @@ local function accepts(payload)
   return payload == ""
 end
 
-local function dispatch(_, deadline)
+local function dispatch()
   host.prepare_security_reset()
   host.complete_security_reset()
-  host.reschedule(host.security_reset_deadline(deadline))
+  host.reschedule(host.event_deadline("world.security-reset"))
   return nil
 end
 

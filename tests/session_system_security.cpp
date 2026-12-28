@@ -63,7 +63,7 @@ struct Fixture {
         session.publish(opening,content);session.state()->bootComplete=true;
         // Keep periodic resets outside this flag-only transaction scenario.
         auto &schedule=*session.state()->worldSchedule;
-        std::erase_if(schedule.events,[](const auto &e){return worldEventKind(e)==WorldEventKind::SecurityReset;});
+        std::erase_if(schedule.events,[](const auto &e){return isStatelessPackEvent(e, "hacker-elite", "security-reset");});
         schedule.insert(WorldEventKind::SecurityReset,session.state()->date+86400);
     }
     void connect(std::string target=Test::companyInternal) {

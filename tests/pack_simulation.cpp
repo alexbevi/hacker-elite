@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -20,7 +21,7 @@ void advance(GameSession &session, const fs::path &mode) {
     auto &live = *session.state();
     const auto &events = live.worldSchedule->events;
     const auto pending = std::ranges::find_if(events, [](const auto &event) {
-        return worldEventKind(event) == WorldEventKind::Pack;
+        return event.pack && event.pack->owner != "hacker-elite";
     });
     const bool rejectLater = rejectsLater(mode);
     if (mode == "later" || rejectLater) live.date += 120;
@@ -96,7 +97,7 @@ int main(int argc, char *argv[]) {
             state.bootComplete = true;
             if (packs.size() == 1) {
                 for (auto &event : state.worldSchedule->events) {
-                    const auto kind = worldEventKind(event);
+                    const auto kind = Test::legacyFixtureEventKind(event);
                     if (!usesStatelessPackEvent(kind)) continue;
                     if (kind == WorldEventKind::NpcMissionAttempt)
                         event.agent = std::string(npcAttemptInvestigator(event));

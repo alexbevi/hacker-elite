@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "npc_trace_fixture.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
@@ -148,7 +149,7 @@ struct Fixture {
             auto &bank = *std::ranges::find(state.hosts, target.address, &SessionHost::address)->files;
             bank.format();
             auto &schedule = *state.worldSchedule;
-            std::erase_if(schedule.events, [](const WorldEvent &event) { return worldEventKind(event) == WorldEventKind::SecurityReset; });
+            std::erase_if(schedule.events, [](const WorldEvent &event) { return isStatelessPackEvent(event, "hacker-elite", "security-reset"); });
             schedule.insert(WorldEventKind::SecurityReset, state.date - 1);
         }
         state.generation=0;
@@ -222,7 +223,7 @@ void checkResult(const Json &test,const Json &texts,const SessionState &before,c
             for (unsigned draw = 0; draw < 5; ++draw) (void)expectedRandom.draw(0, 2);
         }
         require(after.randomSeed == expectedRandom.state(), "Recovery consumed the wrong destruction report draws");
-        require(after.worldSchedule->firstDeadline(WorldEventKind::SecurityReset) == before.date - 1 + 8 * 3600,
+        require(Test::firstScheduledDeadline(*after.worldSchedule, WorldEventKind::SecurityReset) == before.date - 1 + 8 * 3600,
                 "Recovery lost the recurring security deadline");
     } else {
         require(after.news==before.news && after.companyWorld==before.companyWorld && after.financial==before.financial &&

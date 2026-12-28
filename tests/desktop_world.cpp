@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "app/desktop.h"
 #include "notice_scenario.h"
 #include "loan_interest_fixture.h"
@@ -755,7 +756,7 @@ void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f, const fs::path &root,
     constexpr auto kind = WorldEventKind::SecurityReset;
     const auto deadline = state.date;
     auto &queue = *state.worldSchedule;
-    std::erase_if(queue.events, [](const auto &event) { return worldEventKind(event) == kind; });
+    std::erase_if(queue.events, Test::matchesScheduledEvent(kind));
     queue.insert(kind, deadline);
     state.worldNextUpdate = deadline - 1;
     if (rejectsRefresh) f.enqueue();
@@ -771,7 +772,7 @@ void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f, const fs::path &root,
         desktop.messages().close();
     }
     require(f.session.permitsRemote(RemoteOperation::ListFiles) && desktop.buttons().contains(row) &&
-                queue.firstDeadline(kind) == deadline,
+                Test::firstScheduledDeadline(queue, kind) == deadline,
             "The reset retired the Files page at deadline equality");
 
     state.date = std::max(deadline + 1, state.worldNextUpdate + 1);
@@ -797,7 +798,7 @@ void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f, const fs::path &root,
     require(!f.session.remotePrincipal() && f.session.remoteAccessEpoch() > oldEpoch,
             "The scheduled reset did not revoke authentication");
     require(host->security.systems.front().enabled && newPassword != "ordinary-private-key" &&
-                queue.firstDeadline(kind) == deadline + 28800, "The scheduled reset did not publish its effects");
+                Test::firstScheduledDeadline(queue, kind) == deadline + 28800, "The scheduled reset did not publish its effects");
     require(!desktop.buttons().contains(row) && desktop.buttons().get("useridscreen_name"),
             "The scheduled reset left the old Files page instead of reopening sign-in");
     if (rejectsRefresh)
@@ -808,7 +809,7 @@ void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f, const fs::path &root,
     queue.insert(kind, next);
     state.date = next + 1;
     desktop.update(++now);
-    require(state.worldNextUpdate > next && queue.firstDeadline(kind) == deadline + 28800 &&
+    require(state.worldNextUpdate > next && Test::firstScheduledDeadline(queue, kind) == deadline + 28800 &&
                 !desktop.takeError(), "The retired file view blocked a later sweep");
     signIn(newPassword);
     require(state.route == route && f.session.permitsRemote(RemoteOperation::ListFiles),

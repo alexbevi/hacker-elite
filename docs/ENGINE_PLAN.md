@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move periodic security reset onto shared pack scheduling.**
-Use the pack's cadence behavior for successors and route live reset entries
-by pack and name. Preserve legacy schedules, paired resets, and the order of
-saved changes to accounts and computer security.
+**Move mission offer expiry onto shared pack scheduling.**
+Use the pack's cadence behavior for successors and route live expiry entries
+by pack and name. Preserve earlier schedules, offer lifetimes, and ordering
+with mission generation and NPC uptake.
 
 ## Desktop and core simulation priorities
 

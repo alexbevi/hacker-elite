@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "npc_trace_fixture.h"
 #include "app/desktop.h"
 #include "content/sha256.h"
@@ -261,7 +262,7 @@ void recovery(const IcuData &icu,const fs::path &base,const fs::path &root,const
         const auto content=custom?ContentSet::load({base,root/"recovery-news"},&icu):ContentSet::load({base},&icu);
         const auto stem=std::string("recovery-")+name;
         const auto recover=[&](GameSession &game,const fs::path &home) {
-            auto &state=*game.state();const auto event=std::ranges::find(state.worldSchedule->events,WorldEventKind::SecurityReset,worldEventKind);
+            auto &state=*game.state();const auto event=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::SecurityReset));
             require(event!=state.worldSchedule->events.end(),"Recovery cadence missing");state.date=event->date+1;state.worldNextUpdate=state.date-2;
             auto change=game.prepareWorldUpdate();game.commitSecurity(change);game.save(SessionStorage(home),content);
         };
@@ -277,7 +278,7 @@ void recovery(const IcuData &icu,const fs::path &base,const fs::path &root,const
             auto attempt=f.game.prepareWorldUpdate();f.game.commitSecurity(attempt);
             require(!target(*f.game.state()).running&&f.game.state()->news->empty(),"NPC attempt did not earn a pending offline recovery");
             auto &events=f.game.state()->worldSchedule->events;
-            std::erase_if(events,[](const auto &e){return worldEventKind(e)==WorldEventKind::SecurityReset;});
+            std::erase_if(events,[](const auto &e){return isStatelessPackEvent(e, "hacker-elite", "security-reset");});
             f.game.state()->worldSchedule->insert(WorldEventKind::SecurityReset,f.game.state()->date+5);
             f.game.save(SessionStorage(f.home),content);
             if(std::string_view(mode)=="continuous") {

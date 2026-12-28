@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "app/console_page.h"
 #include "desktop_input.h"
 #include "resources/detail.h"
@@ -919,7 +920,7 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
             candidate.worldNextUpdate = cutoff - 1;
             auto &schedule = *candidate.worldSchedule;
             std::erase_if(schedule.events, [](const auto &event) {
-                return event.plotScene() || worldEventKind(event) == WorldEventKind::SecurityReset;
+                return event.plotScene() || isStatelessPackEvent(event, "hacker-elite", "security-reset");
             });
             if (raidFirst) schedule.insertPlotScene(cutoff, {5, 6});
             schedule.insert(WorldEventKind::SecurityReset, cutoff);
@@ -960,7 +961,7 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
                         restarted->revelationVersion == 0.0f && restarted->revelationDate == originalDate &&
                         state.plotInfections->empty() && !state.findHost(address)->files->formatted(),
                     "The tied raid and restart did not both publish or preserve the infection date");
-            const auto reset = std::ranges::find(state.worldSchedule->events, WorldEventKind::SecurityReset, worldEventKind);
+            const auto reset = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::SecurityReset));
             require(reset != state.worldSchedule->events.end() && reset->date == cutoff + 8 * 3600,
                     "The security successor lost the tied event's original deadline");
             const auto expectedReports = raidFirst ? std::vector{state.date + 3 * 3600} : std::vector<std::uint32_t>{};
@@ -1990,7 +1991,7 @@ void desktopScenario(Fixture &f, SDL_Renderer &renderer, const fs::path &root,
         }},
         {"focused", {String}, Boolean, [&](Args a) { return desktop.buttons().highlighted() == input.button(text(a[0])); }},
         {"security_sweep", {}, Nil, [&](Args) -> ScriptValue {
-            state.date = state.worldSchedule->firstDeadline(WorldEventKind::SecurityReset).value() + 1;
+            state.date = Test::firstScheduledDeadline(*state.worldSchedule, WorldEventKind::SecurityReset).value() + 1;
             state.worldNextUpdate = 0;
             return {};
         }},
@@ -2010,13 +2011,13 @@ void desktopScenario(Fixture &f, SDL_Renderer &renderer, const fs::path &root,
         }},
         {"schedule_reset", {}, Nil, [&](Args) -> ScriptValue {
             auto &queue = *state.worldSchedule;
-            std::erase_if(queue.events, [](const auto &event) { return worldEventKind(event) == WorldEventKind::SecurityReset; });
+            std::erase_if(queue.events, [](const auto &event) { return isStatelessPackEvent(event, "hacker-elite", "security-reset"); });
             queue.insert(WorldEventKind::SecurityReset, state.date);
             state.worldNextUpdate = state.date - 1;
             return {};
         }},
         {"reset_due", {}, Integer, [&](Args) -> std::int64_t {
-            return state.worldSchedule->firstDeadline(WorldEventKind::SecurityReset).value();
+            return Test::firstScheduledDeadline(*state.worldSchedule, WorldEventKind::SecurityReset).value();
         }},
         {"cross_deadline", {}, Integer, [&](Args) -> std::int64_t {
             state.date = state.worldNextUpdate + 1;

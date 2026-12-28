@@ -1326,8 +1326,8 @@ now presents captured lost-login outcomes through the same checked transaction.
 
 ### Scheduled security resets
 
-WorldSchedule retains each pending `security-reset` event with its own date
-and insertion sequence. Opening converts legacy typed reset entries from body
+The live scheduler identifies each pending reset by pack and event name and
+retains its date and insertion sequence. Opening converts earlier typed reset entries from body
 19 onward to [stateless pack events](sessions.md#stateless-pack-events) in place.
 Bodies 1..18 decode structurally without rules or writes, leaving a missing
 reset phase unprepared.
@@ -1344,10 +1344,11 @@ runs as `hacker-elite:events.security-reset`. With `security-reset-effects-v1`,
 `host.prepare_security_reset()` runs the selected reset rule once. Intermediate
 changes stay in the private candidate so later checks in the sweep can see
 them. The handler must call `host.complete_security_reset()` to apply the final
-log banks, observations and RNG. `host.security_reset_deadline(date)` queries
-the selected cadence independently. Earlier handlers can still call
-`host.sweep_security()` or the original event's `host.apply()` followed by
-`host.next_deadline()`. World admission processes
+log banks, observations and RNG. The default handler uses the
+[shared cadence operation](sessions.md#recurring-cadence) with
+`host.event_deadline("world.security-reset")`. Earlier handlers can call
+`host.sweep_security()` and `host.security_reset_deadline(date)` or the
+original event's `host.apply()` and `host.next_deadline()`. World admission processes
 mail before the strictly due event prefix in saved order. Each reset sees the
 current candidate facts and RNG, including changes from earlier sweeps in the
 same batch. The default handler requests its successor using the selected

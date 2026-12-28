@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "npc_trace_fixture.h"
 #include "desktop_arrival_sounds.h"
 #include "app/desktop.h"
@@ -118,7 +119,7 @@ struct Tour {
     }
     std::uint64_t next(WorldEventKind kind) const {
         const auto &events = session.state()->worldSchedule->events;
-        const auto event = std::ranges::find(events, kind, worldEventKind);
+        const auto event = std::ranges::find_if(events, Test::matchesScheduledEvent(kind));
         require(event != events.end(), "Trace journey lost its scheduled event"); return event->sequence;
     }
     void due(WorldEventKind kind) {
