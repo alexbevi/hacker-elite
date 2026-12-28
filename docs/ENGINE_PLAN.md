@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move scheduled world batch sequencing into Lua.**
-Let the selected scheduler request the first due batch and any follow-up batch
-through checked operations. Preserve the bundled pass decision, two-pass bound
-and atomic publication. Verify a replacement flow against saved due events.
+**Move NPC mission dispatch sequencing into Lua.**
+Let the selected flow prepare the investigator, request mission selection and
+schedule the resulting attempt through checked operations. Preserve RNG order,
+assignment and the queued deadline through save and restore.
 
 ## Desktop and core simulation priorities
 

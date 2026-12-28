@@ -166,16 +166,21 @@ The engine checks the full permutation before invoking any callback in the
 batch. The rule sees only admitted events and cannot add, skip or duplicate
 any of them.
 
-After a nonempty first pass, the selected
+For a nonempty due prefix, the selected
+[`hacker-elite:world.scheduler-flow`](../../packs/hacker-elite/src/game/world/scheduler_flow.lua)
+exports `run() -> nil` with a null state schema. It must call
+`host.dispatch_batch()` for the admitted batch and may call it once more.
+Only after the first batch and before the second can it ask
+`host.follow_up_requested() -> boolean` once. This calls the separate
 [`hacker-elite:world.scheduler-pass`](../../packs/hacker-elite/src/game/world/scheduler_pass.lua)
-rule receives the remaining event count immediately after detachment and the
-count after callbacks. Its `second_pass(before, after)` result requests one
-more pass. The default requests it when the counts differ, matching
-[EventScheduler::Update](../evidence/ordinary-missions.md). The engine keeps the
-two-pass limit and atomic publication. A failed ordering or pass decision
-discards the entire update, including work already done on the first pass.
-An empty prefix needs no policy call. Newly generated jobs observe ranks
-changed by earlier mail. The default live rule consumes backdating draws and
+provider's `second_pass(before, after)` with the remaining count immediately
+after detachment and after callbacks. The bundled flow uses that answer.
+The bundled pass rule requests a second batch when the counts differ, matching
+[EventScheduler::Update](../evidence/ordinary-missions.md). A replacement flow
+can defer freshly due events or request the second batch directly. An empty
+initial prefix needs no flow call. Invalid flow operations and failed callbacks
+discard the entire update, including completed batches. Newly generated jobs
+observe ranks changed by earlier mail. The default live rule consumes backdating draws and
 publishes the current world date.
 It skips shuffle/pack and their RNG draws when connected_address names the target.
 The [Lua handler](../../packs/hacker-elite/src/game/missions/generation_event.lua)

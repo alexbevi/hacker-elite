@@ -25,7 +25,7 @@ def run(home, mode, *packs, reject=False):
     assert result.returncode == (1 if reject else 0), (mode, packs, result.stderr)
     if reject and mode == "new":
         assert not list(home.glob("Agent.state*")), "Failed opening published a session slot"
-    elif reject or mode in ("inspect", "open", "reject", "reject-order", "reject-insertion"):
+    elif reject or mode in ("inspect", "open") or mode.startswith("reject"):
         assert snapshot() == before, f"{mode} wrote the profile"
 
 
@@ -333,9 +333,33 @@ def follow_up(root):
         """)
         run(home, "reject-order", pack, invalid_order)
 
+    for name, body in (
+        ("no-batch", ""),
+        ("early-pass", "host.follow_up_requested(); host.dispatch_batch()"),
+        ("repeated-pass", "host.dispatch_batch(); host.follow_up_requested(); host.follow_up_requested()"),
+        ("third-batch", "host.dispatch_batch(); host.dispatch_batch(); host.dispatch_batch()"),
+    ):
+        invalid_flow = scheduler_policy(root / (name + "-flow"), "flow", f"return {{run = function() {body}\nreturn nil end}}")
+        run(home, "reject-flow", pack, invalid_flow)
+
+    defer = scheduler_policy(root / "defer-flow", "flow", """
+        return {run = function()
+          host.dispatch_batch()
+          return nil
+        end}
+    """)
+    force = scheduler_policy(root / "force-flow", "flow", """
+        return {run = function()
+          host.dispatch_batch()
+          host.dispatch_batch()
+          return nil
+        end}
+    """)
     for name, policy, next_event in [
         ("default-pass", (), "archive"),
         ("single-pass", (single,), "finish"),
+        ("defer-flow", (defer,), "finish"),
+        ("force-flow", (single, force), "archive"),
     ]:
         profile = root / (name + "-profile")
         shutil.copytree(home, profile)
@@ -346,7 +370,7 @@ def follow_up(root):
         events = [event for event in queue["events"] if event.get("pack", {}).get("owner") == "dispatch-test"]
         assert len(events) == 1 and events[0]["pack"]["name"] == next_event
         assert events[0]["date"] < state["date"]
-        assert fields.get("receipt") == ("ticket" if not policy else None)
+        assert fields.get("receipt") == ("ticket" if next_event == "archive" else None)
         assert "archived" not in fields
 
         run(profile, "later", pack)

@@ -415,6 +415,7 @@ public:
 private:
     friend class SessionSecurity;
     static WorldSchedule detachSchedule(SessionState &candidate);
+    void sequenceBatches(std::span<const WorldEvent> firstBatch);
     void dispatchDue(std::span<const WorldEvent> due);
     void evaluate(const WorldEvent &event);
     void addLoanInterestBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool available, bool staged,
@@ -522,19 +523,66 @@ void SessionSecurity::ScheduledDispatch::dispatchDue(std::span<const WorldEvent>
     }
 }
 
+void SessionSecurity::ScheduledDispatch::sequenceBatches(std::span<const WorldEvent> firstBatch) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:world.scheduler-flow";
+    const auto &content = *_security._content;
+    const auto cancellation = _security._cancellation;
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto operation = exports.find("run");
+    if (selected.declaration.stateSchema || exports.size() != 1 || operation == exports.end() ||
+        !operation->second.arguments.empty() || operation->second.result != Nil)
+        throw std::runtime_error("Invalid world scheduler flow contract");
+
+    const auto remaining = _schedule.events.size();
+    unsigned batches = 0;
+    bool consulted = false;
+    std::exception_ptr failure;
+    const auto checked = [&](auto action) {
+        return [&, action](auto) -> ScriptValue {
+            try {
+                return action();
+            } catch (...) {
+                failure = std::current_exception();
+                throw;
+            }
+        };
+    };
+    try {
+        auto flow = content.activate(target, {
+            {"dispatch_batch", {}, Nil, checked([&]() -> ScriptValue {
+                switch (++batches) {
+                case 1:
+                    dispatchDue(firstBatch);
+                    break;
+                case 2:
+                    dispatchDue(_schedule.detachDue(_after.date));
+                    break;
+                default:
+                    throw std::runtime_error("World scheduler flow exceeds two batches");
+                }
+                return {};
+            })},
+            {"follow_up_requested", {}, Boolean, checked([&] {
+                if (batches != 1 || std::exchange(consulted, true))
+                    throw std::runtime_error("World scheduler flow consulted the pass rule out of sequence");
+                const std::array<ScriptValue, 2> counts{std::int64_t(remaining), std::int64_t(_schedule.events.size())};
+                auto rule = content.activate("hacker-elite:world.scheduler-pass", {}, cancellation);
+                return rule->invoke("second_pass", counts, cancellation);
+            })},
+        }, cancellation);
+        flow->invoke("run", {}, cancellation);
+    } catch (const ScriptError &error) {
+        if (failure) std::rethrow_exception(failure);
+        throw ScriptError(error.reason, "World scheduler flow evaluation failed");
+    }
+    if (batches == 0) throw std::runtime_error("World scheduler flow omitted the first batch");
+}
+
 SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run() {
     const auto due = _schedule.detachDue(_after.date);
-    if (!due.empty()) {
-        const auto remaining = _schedule.events.size();
-        dispatchDue(due);
-        const std::array<ScriptValue, 2> counts{std::int64_t(remaining), std::int64_t(_schedule.events.size())};
-        const auto cancellation = _security._cancellation;
-        auto rule = _security._content->activate("hacker-elite:world.scheduler-pass", {}, cancellation);
-        if (std::get<bool>(rule->invoke("second_pass", counts, cancellation))) {
-            const auto followUp = _schedule.detachDue(_after.date);
-            dispatchDue(followUp);
-        }
-    }
+    if (!due.empty()) sequenceBatches(due);
     _after.loanInterestNext = _schedule.firstDeadline(WorldEventKind::LoanInterest);
     _after.worldSchedule = std::move(_schedule);
     if (_after.obituary) _after.speed = 0;

@@ -1292,6 +1292,13 @@
         "position": { "function": "position", "arguments": ["integer", "integer"], "result": "integer" }
       }
     },
+    "world.scheduler-flow": {
+      "script": "src/game/world/scheduler_flow.lua",
+      "state_schema": null,
+      "exports": {
+        "run": { "function": "run", "arguments": [], "result": "nil" }
+      }
+    },
     "world.scheduler-order": {
       "script": "src/game/world/scheduler_order.lua",
       "state_schema": null,

@@ -12,13 +12,17 @@ void require(bool condition) {
     if (!condition) throw std::runtime_error("Invalid pack simulation test state");
 }
 
+bool rejectsLater(const fs::path &mode) {
+    return mode == "reject-order" || mode == "reject-insertion" || mode == "reject-flow";
+}
+
 void advance(GameSession &session, const fs::path &mode) {
     auto &live = *session.state();
     const auto &events = live.worldSchedule->events;
     const auto pending = std::ranges::find_if(events, [](const auto &event) {
         return worldEventKind(event) == WorldEventKind::Pack;
     });
-    const bool rejectLater = mode == "reject-order" || mode == "reject-insertion";
+    const bool rejectLater = rejectsLater(mode);
     if (mode == "later" || rejectLater) live.date += 120;
     else {
         require(pending != events.end());
@@ -33,6 +37,7 @@ void advance(GameSession &session, const fs::path &mode) {
             const auto message = std::string_view(error.what());
             if (mode == "reject-order" && message.find("Due world-event order") == message.npos) throw;
             if (mode == "reject-insertion" && message.find("Scheduled world event evaluation failed") == message.npos) throw;
+            if (mode == "reject-flow" && message.find("World scheduler flow") == message.npos) throw;
             require(live.sameWorld(before));
             return;
         }
@@ -111,7 +116,7 @@ int main(int argc, char *argv[]) {
             }
         }
         else if (mode != "save") advance(session, mode);
-        if (mode != "reject" && mode != "reject-order" && mode != "reject-insertion") session.save(storage, content);
+        if (mode != "reject" && !rejectsLater(mode)) session.save(storage, content);
         return 0;
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';
