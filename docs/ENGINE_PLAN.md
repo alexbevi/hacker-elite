@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move file-tool release arbitration into Lua.**
-Let the pack choose which valid request to keep when multiple controls release
-before service. Preserve the bundled close priority, modal input blocking and
-retired-control handling. Exercise queued releases through the Lua scenarios.
+**Consolidate file-tool action routing in Lua.**
+Let a shared Lua controller choose a command from the pending release and
+read-only task facts. Use the existing layout bindings and replaceable action
+policies. Preserve modal blocking, live task checks, and pending request
+ownership across reload. Remove action-policy branches from the native window.
 
 ## Desktop and core simulation priorities
 

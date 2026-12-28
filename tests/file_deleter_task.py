@@ -121,6 +121,13 @@ end}
 end}
 ''')
         manifest = json.loads((folder / 'manifest.json').read_text())
+        (folder / 'release.lua').write_text('''return {replace = function(capability, pending, incoming)
+    assert(capability == "defrag" and pending == "close" and incoming == "start")
+    return true
+end}
+''')
+        manifest['views']['release'] = {'script': 'release.lua', 'replaces': 'hacker-elite:file-tool-release'}
+        write_json(folder / 'manifest.json', manifest)
         manifest['views']['window']['script'] = 'allow.lua'
         write_json(folder / 'allow.json', manifest)
         router = 'task-window-routing'

@@ -883,6 +883,16 @@ counters, and binds release actions to the task's checked commands. The
 ignore selection and close requests. Invalid composition or art retires
 candidate controls before the window can be published.
 
+When a second valid release arrives before service, the
+[release view](../../packs/hacker-elite/src/ui/tasks/file_tool_release.lua)
+receives `replace(capability, pending, incoming) -> boolean`. Both actions
+come from live controls and are `select`, `start` or `close`. True replaces
+the pending action. False keeps it. The bundled policy retains a pending
+close and otherwise takes the latest release. An error discards both requests
+and reports a view failure. The window uses the selected policy instance from
+open or its most recent accepted reload. Modal service discards pending actions,
+and retired controls cannot submit requests.
+
 Defrag selects the [start view](../../packs/hacker-elite/src/ui/tasks/defrag_start.lua)
 with the window's accepted pack selection. It exports
 `start(running, started) -> boolean`. The flags report positive game speed and

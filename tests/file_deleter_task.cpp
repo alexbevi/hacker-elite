@@ -353,6 +353,7 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
     const Test::InspectionScenario defrag(*renderer, *window, root, "defrag.lua");
     for (const std::string name : {"defrag-full", "defrag-close", "defrag-stale", "defrag-custom",
                                    "defrag-window-full", "defrag-window-close", "defrag-early", "defrag-overdue",
+                                   "defrag-release-order",
                                    "defrag-defer-full", "defrag-oversize", "defrag-last-fit-close", "defrag-bad-final", "defrag-bad-view"}) {
         Fixture f(root, icu, base, font, resources, layout, name);
         const bool replacement = name.starts_with("defrag-window-");
@@ -384,8 +385,18 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
                 }},
             });
         }
-        if (name == "defrag-window-full") now = defrag("deny_start_and_reload", desktop, *f.shared, now);
-        now = defrag(replacement || name == "defrag-bad-view" ? "start" : "start_default", desktop, *f.shared, now);
+        if (name == "defrag-release-order") {
+            defrag("close_priority", desktop, *f.shared, now);
+            require(!session.hasDefragTask(task) && gateway.files == original,
+                    "Closing without a scan changed the live file bank or retained the task");
+            continue;
+        }
+        if (name == "defrag-window-full") {
+            now = defrag("deny_start_and_reload", desktop, *f.shared, now);
+            now = defrag("start_after_queued_close", desktop, *f.shared, now);
+        } else {
+            now = defrag(replacement || name == "defrag-bad-view" ? "start" : "start_default", desktop, *f.shared, now);
+        }
         require(gateway.files == original, "Starting compaction changed live files");
         if (name == "defrag-stale") {
             require(gateway.files.insert({"New file", 1, 1}, 0).has_value(), "Cannot mutate compaction fixture");

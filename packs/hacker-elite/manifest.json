@@ -369,6 +369,7 @@
     "file-tool-work-width": { "script": "src/ui/tasks/file_tool_work_width.lua" },
     "file-tool-resting-fill": { "script": "src/ui/tasks/file_tool_resting_fill.lua" },
     "file-tool-travel": { "script": "src/ui/tasks/file_tool_travel.lua" },
+    "file-tool-release": { "script": "src/ui/tasks/file_tool_release.lua" },
     "file-tool-follow": { "script": "src/ui/tasks/file_tool_follow.lua" },
     "log-modifier-progress": { "script": "src/ui/tasks/log_modifier_progress.lua" },
     "log-modifier-phase-caption": { "script": "src/ui/tasks/log_modifier_phase_caption.lua" },

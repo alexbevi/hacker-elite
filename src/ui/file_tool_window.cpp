@@ -35,6 +35,7 @@ struct Caption {
 };
 constexpr auto defragStartTarget = "hacker-elite:defrag-start";
 constexpr auto followTarget = "hacker-elite:file-tool-follow";
+constexpr auto releaseTarget = "hacker-elite:file-tool-release";
 
 struct ToolProfile {
     std::string_view controls, catalogs;
@@ -50,6 +51,25 @@ constexpr ToolProfile profile(FileToolKind kind) {
     case FileToolKind::LogModifier: return {"logmodifier_", "log-modifier"};
     }
     throw std::logic_error("Unknown file tool");
+}
+
+constexpr std::array<std::pair<std::string_view, FileToolAction>, 3> releaseActions{{
+    {"select", FileToolAction::Select},
+    {"close", FileToolAction::Close},
+    {"start", FileToolAction::Start},
+}};
+
+std::string releaseName(FileToolAction action) {
+    const auto found = std::ranges::find(releaseActions, action, [](const auto &binding) { return binding.second; });
+    if (found == releaseActions.end()) throw std::logic_error("Unknown file tool release");
+    return std::string(found->first);
+}
+
+std::unique_ptr<ScriptProgram> activateControlPolicy(const ContentSet &views, std::string_view target, std::string entry) {
+    auto policy = views.activateView(target);
+    const std::array exports{std::move(entry)};
+    policy->requireExports(exports);
+    return policy;
 }
 
 constexpr std::array<std::string_view, 4> controlRoles{"title", "border", "progress", "close"};
@@ -321,10 +341,13 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
             if (control.bounds.w) throw std::runtime_error("Duplicate file window control");
             control.bounds = region(values.subspan(1, 4));
             const auto &action = string(values[5]);
-            if (action == "select" && !defrag) control.action = FileToolAction::Select;
-            else if (action == "start" && defrag) control.action = FileToolAction::Start;
-            else if (action == "close") control.action = FileToolAction::Close;
-            else if (!action.empty()) throw std::runtime_error("Unknown file window action");
+            if (action.empty()) return {};
+            const auto binding = std::ranges::find(releaseActions, action, [](const auto &item) { return item.first; });
+            if (binding == releaseActions.end() ||
+                (binding->second == FileToolAction::Select && defrag) ||
+                (binding->second == FileToolAction::Start && !defrag))
+                throw std::runtime_error("Unknown file window action");
+            control.action = binding->second;
             return {};
         }},
         {"label", {String, String}, Nil, [&](auto values) -> ScriptValue {
@@ -676,6 +699,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::uint32_t now;
     bool reference, alive = true;
     std::optional<FileToolAction> requestedAction;
+    std::unique_ptr<ScriptProgram> releasePolicy;
     std::array<std::shared_ptr<Button>, 4> controls;
     ProgressBarMetrics progressBar;
     std::optional<WorkProgress> workProgress;
@@ -1015,10 +1039,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     }
     std::unique_ptr<ScriptProgram> prepareStartPolicy(const ContentSet &views) const {
         if (!isDefrag()) return {};
-        auto policy = views.activateView(defragStartTarget);
-        static const std::array<std::string, 1> exports{"start"};
-        policy->requireExports(exports);
-        return policy;
+        return activateControlPolicy(views, defragStartTarget, "start");
     }
     bool shouldStart() {
         const std::array<ScriptValue, 2> args{values.interaction.running, defragCompleted.has_value()};
@@ -1029,10 +1050,23 @@ struct FileToolWindow::State final : FileToolPresentation,
             return false;
         }
     }
+    void requestRelease(FileToolAction incoming) {
+        if (!requestedAction) {
+            requestedAction = incoming;
+            return;
+        }
+        try {
+            const std::array<ScriptValue, 3> args{
+                std::string(profile(values.kind).catalogs), releaseName(*requestedAction), releaseName(incoming),
+            };
+            if (std::get<bool>(releasePolicy->invoke("replace", args))) requestedAction = incoming;
+        } catch (const std::exception &error) {
+            requestedAction.reset();
+            options.reportViewFailure(releaseTarget, error.what());
+        }
+    }
     FollowPolicy prepareFollowPolicy(const ContentSet &views) const {
-        auto policy = views.activateView(followTarget);
-        static const std::array<std::string, 1> exports{"follow"};
-        policy->requireExports(exports);
+        auto policy = activateControlPolicy(views, followTarget, "follow");
         const auto facts = followFacts();
         const auto follows = followDecision(*policy, facts);
         return {std::move(policy), facts, follows};
@@ -1285,9 +1319,8 @@ struct FileToolWindow::State final : FileToolPresentation,
                 next.controls[i]->on(action, {});
             if (!control.action) continue;
             next.controls[i]->on(PointerAction::Up, [weak, action = *control.action](Button &button) {
-                if (auto owner = weak.lock(); owner && owner->owns(button) &&
-                    owner->requestedAction != FileToolAction::Close)
-                    owner->requestedAction = action;
+                if (auto owner = weak.lock(); owner && owner->owns(button))
+                    owner->requestRelease(action);
             });
             next.controls[i]->on(PointerAction::Move, [weak](Button &b) {
                 if (auto owner = weak.lock(); owner && owner->owns(b))
@@ -1404,6 +1437,7 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     if (target.empty()) throw std::invalid_argument("File tool requires a selected layout");
     auto prepared = prepareLayout(viewContent, target, s.values.kind);
     s.editorView = s.prepareEditor(viewContent, prepared.editor);
+    s.releasePolicy = activateControlPolicy(viewContent, releaseTarget, "replace");
     s.startPolicy = s.prepareStartPolicy(viewContent);
     s.followPolicy = s.prepareFollowPolicy(viewContent);
     s.installChrome(s.prepareChrome(viewContent, prepared));
@@ -1451,6 +1485,7 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     Replacement replacement(s.buttons, s.controls);
     auto next = s.prepareChrome(*content, layout, SDL_Point{bounds.x, bounds.y});
     auto editor = s.prepareEditor(*content, layout.editor);
+    auto release = activateControlPolicy(*content, releaseTarget, "replace");
     auto start = s.prepareStartPolicy(*content);
     auto follow = s.prepareFollowPolicy(*content);
     const bool show = s.values.modifier && s.showEditor(*content, *s.values.modifier);
@@ -1477,6 +1512,7 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     s.modifierCaptions = std::move(layout.modifierCaptions);
     s.progressFills = std::move(layout.palette.progressFills);
     s.editorView = std::move(editor);
+    s.releasePolicy = std::move(release);
     s.startPolicy = std::move(start);
     s.followPolicy = std::move(follow);
     if (s.input && !suspended) {

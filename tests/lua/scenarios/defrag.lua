@@ -65,9 +65,30 @@ local function partial(minimum)
     return nil
 end
 
+local function assert_closed()
+    assert(not host.exists(close) and not host.exists(progress), "Closed Defrag controls survived")
+end
+
 local function close_window()
     click(close)
-    assert(not host.exists(close) and not host.exists(progress), "Closed Defrag controls survived")
+    assert_closed()
+    return nil
+end
+
+local function close_priority()
+    host.show_modal()
+    host.activate(title)
+    host.activate(close)
+    host.tick(0)
+    assert(host.modal())
+    host.dismiss()
+    host.tick(0)
+    assert_ready()
+
+    host.activate(close)
+    host.activate(title)
+    host.tick(0)
+    assert_closed()
     return nil
 end
 
@@ -89,7 +110,7 @@ local function first_ink_row(control, offset)
     error("Button label did not render")
 end
 
-local function start()
+local function start(queue_close)
     assert(host.bounds(title, "x") == 225 and host.bounds(close, "x") == 425)
     assert(host.caption(title) == "Begin pass" and host.caption(close) == "Stop pass")
     assert(host.bounds(progress, "w") == 0 and host.caption(progress) == "Ready")
@@ -98,7 +119,17 @@ local function start()
     host.mouse(title, false)
     host.tick(100)
     assert(host.bounds(progress, "w") == 0 and host.caption(progress) == "Ready")
-    host.mouse(border, false)
+    if queue_close then
+        host.activate(close)
+        host.activate(border)
+        host.tick(0)
+        host.tick(1)
+        local diagnostic = host.diagnostic()
+        assert(diagnostic == "", diagnostic)
+        assert(host.caption(progress) == "Compacting", "Queued Start did not begin compaction")
+    else
+        host.mouse(border, false)
+    end
     if not host.exists("memory_block 0") then
         host.move("hud_memory")
         host.mouse("hud_memory", false)
@@ -138,6 +169,8 @@ local function reload()
     host.move(close)
     host.key("F5", false)
     assert(host.diagnostic() == "" and host.control(close) ~= prior)
+    host.activate_retired(prior)
+    host.tick(0)
     assert(host.caption(close) == "Stop pass" and host.bounds(progress, "w") == width)
     assert(host.caption(progress) == "Compacting")
     check_colors(close, 0x804020, 0x208040, 0x402080)
@@ -170,6 +203,8 @@ end
 return {
     launch = launch,
     start = start,
+    start_after_queued_close = function() return start(true) end,
+    close_priority = close_priority,
     start_default = start_default,
     paused_start = paused_start,
     deny_start_and_reload = deny_start_and_reload,
@@ -180,7 +215,11 @@ return {
     close_window = close_window,
     finish_default = function()
         finish("Complete")
-        return close_window()
+        host.activate(title)
+        host.activate(close)
+        host.tick(0)
+        assert_closed()
+        return nil
     end,
     finish_early = function()
         finish("Complete")
