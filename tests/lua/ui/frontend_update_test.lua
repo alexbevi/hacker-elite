@@ -7,8 +7,10 @@ end
 
 local function order()
   local expected = "startup clock screen music autosave preferences"
-  assert(host.frontend_plan("login") == expected)
-  assert(host.frontend_plan("desktop") == expected)
+  assert(host.frontend_plan("login", "login") == expected)
+  assert(host.frontend_plan("desktop", "") == expected)
+  assert(host.frontend_plan("menu", "welcome") == expected)
+  assert(host.frontend_plan("menu", "notice") == expected)
   return nil
 end
 

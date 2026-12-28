@@ -30,6 +30,23 @@ def fixtures(root, base):
         encoding="utf-8",
     )
 
+    pack = view_pack(root, "0.1.0", "startup-form-update", "frontend-update")
+    (pack / "layout.lua").write_text("""local plans = {
+        welcome = {category = "menu", next = "notice", order = "startup clock screen music autosave preferences"},
+        notice = {category = "menu", next = "login", order = "preferences music startup clock screen autosave"},
+        login = {category = "login", order = "startup clock screen music autosave preferences"},
+    }
+    local expected = "welcome"
+    local function update(screen, operation)
+        assert(operation == expected, "Unexpected update plan request")
+        local plan = assert(plans[operation])
+        assert(screen == plan.category)
+        expected = plan.next
+        return plan.order
+    end
+    return {update = update}
+""", encoding="utf-8")
+
     for name, source in [
         ("startup-input-shortcut", """return { handle = function(event, screen)
             if event == "close-request" or event == "close-shortcut" or event == "repeated-close-shortcut" then

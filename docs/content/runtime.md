@@ -1489,18 +1489,21 @@ use the checked save-before-close operation.
 ### Frontend update order
 
 The retained [`hacker-elite:frontend-update`](../../packs/hacker-elite/src/app/frontend_update.lua)
-view supplies `update(screen)`, where `screen` is `terminal`, `desktop`,
-`boot`, `menu`, `login`, `connection`, `public`, or `loading`.
-The default returns `"startup clock screen music autosave preferences"`.
-A replacement can reorder those six phases and must include each once.
+view supplies `update(screen, operation)` with the
+[active screen identity](#frontend-screen-identity). Screen categories are
+`terminal`, `desktop`, `boot`, `menu`, `login`, `connection`, `public`
+and `loading`. The default returns
+`"startup clock screen music autosave preferences"`. A replacement can
+reorder those six phases and must include each once.
 
-Frontend validates the complete order before any phase runs and reuses it
-until the next screen kind is observed. The screen phase updates the current
-owner when reached, including after a startup transition. Native code owns
-the clock and Desktop worker hold, screen publication and retirement,
-audio output, and checked autosave and preference writes. An invalid view
-or sequence reports an error once and keeps the native recovery order and
-current screen usable.
+Frontend validates the complete order before any phase runs. It reuses the
+plan while the frame starts with the same screen category and operation.
+If a phase publishes another screen, the remaining phases keep their order
+for that frame. The screen phase updates the owner active when reached,
+including after a startup transition. Native code owns the clock and Desktop
+worker hold, screen publication and retirement, audio output, and checked
+autosave and preference writes. An invalid view or sequence reports an error
+once and uses the native recovery order while keeping the current screen usable.
 
 ### Menu music
 

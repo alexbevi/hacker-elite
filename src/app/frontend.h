@@ -67,6 +67,14 @@ public:
     const std::optional<OnboardingProfile> &onboardingProfile() const { return _onboardingProfile; }
 private:
     enum class Screen { Terminal, Desktop, Boot, Menu, Login, Connection, Public, Loading };
+    struct ScreenIdentity {
+        Screen category;
+        std::string operation;
+
+        bool matches(Screen screen, std::string_view route) const {
+            return category == screen && operation == route;
+        }
+    };
     enum class InputKind { Event, CloseRequest, CloseShortcut, RepeatedShortcut };
     enum class InputRoute { Close, Deliver, Ignore };
     enum class UpdatePhase { Startup, Clock, Screen, Music, Autosave, Preferences };
@@ -188,11 +196,7 @@ private:
     OptionsPreferences _optionsPreferences;
     bool _audioPreferencesReady = false;
     bool _loginPublished = false;
-    struct MusicScreen {
-        Screen category;
-        std::string operation;
-    };
-    std::optional<MusicScreen> _musicScreen;
+    std::optional<ScreenIdentity> _musicScreen;
     std::unique_ptr<ScriptProgram> _musicRequestView;
     GameSession _session;
     struct AutosaveResult {
@@ -252,7 +256,7 @@ private:
     std::unique_ptr<ScriptProgram> _updateView;
     std::unique_ptr<ScriptProgram> _wakeView;
     std::unique_ptr<ScriptProgram> _redrawView;
-    std::optional<Screen> _plannedScreen;
+    std::optional<ScreenIdentity> _plannedScreen;
     UpdateOrder _updateOrder = recoveryUpdateOrder;
     bool _close = false, _failed = false;
 };

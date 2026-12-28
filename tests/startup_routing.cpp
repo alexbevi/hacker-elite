@@ -71,7 +71,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             argv.push_back(s.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
         std::vector<fs::path> packs{variant=="loading-failed" ? root/"startup-loading-failed" : base};
-        if (variant == "form-input") packs.push_back(root / "startup-form");
+        if (variant == "form-input" || variant == "form-update") packs.push_back(root / "startup-form");
         if (!variant.empty() && variant!="loading-failed")
             packs.push_back(root / ("startup-" + std::string(variant)));
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
@@ -201,9 +201,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             rejects([&] { ContentSet::load({base, root / name}, &runtime); },
                     std::string_view(name) == "retired-feature" ? "onboarding-startup-v1" : "onboarding.startup");
     }
-    for (const std::string_view entry : {"empty", "returning", "retry", "form_input", "platform_close"}) {
-        const bool customInput = entry == "form_input" || entry == "platform_close";
-        auto f = fixture(entry == "returning", customInput ? "form-input" : "form");
+    for (const std::string_view entry : {"empty", "returning", "retry", "form_input", "platform_close", "form_update"}) {
+        auto variant = "form";
+        if (entry == "form_input" || entry == "platform_close") variant = "form-input";
+        if (entry == "form_update") variant = "form-update";
+        auto f = fixture(entry == "returning", variant);
         const auto opaque = f.active / "Opaque.usr";
         if (entry == "retry") std::ofstream(opaque) << "opaque";
         const auto before = snapshot(f.config);

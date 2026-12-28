@@ -51,4 +51,30 @@ local function platform_close()
     return nil
 end
 
-return {empty = empty, returning = returning, retry = retry, form_input = form_input, platform_close = platform_close}
+local function form_update()
+    assert(host.screen() == "welcome")
+    host.update(100)
+    host.update(101)
+    assert(not host.failed())
+
+    host.click("unavailable", 102)
+    host.update(103)
+    assert(host.screen() == "welcome" and not host.failed())
+    host.click("msgbox_close", 104)
+
+    host.click("notice", 105)
+    assert(host.screen() == "notice")
+    host.update(106)
+    host.update(107)
+    assert(not host.failed())
+
+    host.click("leave", 108)
+    host.update(109)
+    assert(host.screen() == "login" and not host.failed())
+    return nil
+end
+
+return {
+    empty = empty, returning = returning, retry = retry, form_input = form_input,
+    platform_close = platform_close, form_update = form_update,
+}

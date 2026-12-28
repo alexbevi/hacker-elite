@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua plan frame updates for each published operation.**
-Use the shared Frontend screen identity to select the update order for
-pack-declared forms. Renew the plan on an operation change within a category.
-Preserve the complete-phase validation and exercise a same-category handoff
-with two different Lua update orders.
+**Let Lua choose timeout redraws for each published operation.**
+Pass the shared Frontend screen identity to redraw policy. Exercise two
+standalone forms in the same category with different timeout redraw decisions
+and preserve the final animation frame, native invalidation and save feedback.
 
 ## Desktop and core simulation priorities
 

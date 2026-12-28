@@ -207,8 +207,7 @@ std::optional<Frontend::Screen> Frontend::pendingMusicScreen() const {
     if (!_musicRequestView) return {};
     const auto screen = activeScreen();
     if (screen == Screen::Login && !_loginPublished) return {};
-    if (_musicScreen && screen == _musicScreen->category &&
-        screenOperation(screen) == _musicScreen->operation) return {};
+    if (_musicScreen && _musicScreen->matches(screen, screenOperation(screen))) return {};
     return screen;
 }
 
@@ -217,7 +216,7 @@ void Frontend::serviceMusic() {
     if (const auto screen = pendingMusicScreen()) {
         bool request = false;
         try {
-            MusicScreen current{*screen, std::string(screenOperation(*screen))};
+            ScreenIdentity current{*screen, std::string(screenOperation(*screen))};
             const std::array<ScriptValue, 4> args{
                 std::string(_musicScreen ? screenName(_musicScreen->category) : "startup"),
                 std::string(screenName(current.category)),
@@ -2007,12 +2006,15 @@ void Frontend::reportUpdateFailure(std::uint32_t now) {
 }
 
 void Frontend::selectUpdateOrder(Screen screen, std::uint32_t now) {
-    if (!_updateView || screen == _plannedScreen) return;
+    if (!_updateView) return;
+    const auto operation = screenOperation(screen);
+    if (_plannedScreen && _plannedScreen->matches(screen, operation)) return;
     static constexpr std::array<std::string_view, recoveryUpdateOrder.size()> names{
         "startup", "clock", "screen", "music", "autosave", "preferences",
     };
     try {
-        const std::array<ScriptValue, 1> args{std::string(screenName(screen))};
+        ScreenIdentity current{screen, std::string(operation)};
+        const std::array<ScriptValue, 2> args{std::string(screenName(screen)), current.operation};
         const auto result = std::get<std::string>(_updateView->invoke("update", args));
         std::string_view remaining(result);
         std::array<bool, names.size()> used{};
@@ -2029,7 +2031,7 @@ void Frontend::selectUpdateOrder(Screen screen, std::uint32_t now) {
         }
         if (!remaining.empty()) throw std::runtime_error("Excess frontend update phases");
         _updateOrder = candidate;
-        _plannedScreen = screen;
+        _plannedScreen = std::move(current);
     } catch (const std::exception &) {
         reportUpdateFailure(now);
     }

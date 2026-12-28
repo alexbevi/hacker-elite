@@ -189,7 +189,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"expect_route_style", {String, Integer, Integer, Integer, Integer, Integer}, Nil, cues.expect()},
         {"presentation_tick", {Boolean, Boolean, Boolean, Boolean}, String, callUpdate},
         {"service_tick", {}, String, callUpdate},
-        {"frontend_plan", {String}, String, callUpdate},
+        {"frontend_plan", {String, String}, String, callUpdate},
         {"expect_music", {String, String, Number, Boolean}, Nil, cues.expect()},
         {"music_step", {String}, String, [&](Args args) { return callRetainedView("handle", args); }},
         {"music_request", {String, String, String, String}, Boolean, [&](Args args) {
