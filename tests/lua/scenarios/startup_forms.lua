@@ -74,7 +74,21 @@ local function form_update()
     return nil
 end
 
+local function form_redraw()
+    assert(host.screen() == "welcome" and not host.timeout_redraw() and not host.failed())
+
+    host.click("unavailable", 100)
+    assert(host.screen() == "welcome" and host.timeout_redraw())
+    host.update(10000)
+    assert(not host.timeout_redraw() and not host.failed())
+    host.click("msgbox_close", 10001)
+
+    host.click("notice", 10002)
+    assert(host.screen() == "notice" and host.timeout_redraw() and not host.failed())
+    return nil
+end
+
 return {
     empty = empty, returning = returning, retry = retry, form_input = form_input,
-    platform_close = platform_close, form_update = form_update,
+    platform_close = platform_close, form_update = form_update, form_redraw = form_redraw,
 }

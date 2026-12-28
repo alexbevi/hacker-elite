@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua choose timeout redraws for each published operation.**
-Pass the shared Frontend screen identity to redraw policy. Exercise two
-standalone forms in the same category with different timeout redraw decisions
-and preserve the final animation frame, native invalidation and save feedback.
+**Let Lua choose wake cadence for each published operation.**
+Pass the shared Frontend screen identity to the wake policy. Exercise two
+standalone forms with different wait intervals while retaining the host's
+earliest native deadline for audio, worker completion and saves.
 
 ## Desktop and core simulation priorities
 

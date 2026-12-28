@@ -1560,12 +1560,15 @@ and handles input in order.
 
 On an SDL timeout, the retained
 [`hacker-elite:frontend-redraw`](../../packs/hacker-elite/src/app/frontend_redraw.lua)
-view receives `redraw(screen, animation, live, connected, phone, inspection, task_windows)`
-and returns a boolean. The last five flags describe Desktop and are false
-for other screens. The default redraws Login during animation. It redraws
-Desktop during animation, when its session is no longer live, when connected
-outside the phone page, or when an inspection pane or task window is open.
-Other screens redraw on every timeout the wake policy schedules.
+view receives
+`redraw(screen, animation, live, connected, phone, inspection, task_windows, operation)`
+and returns a boolean. The category and operation identify the
+[active screen](#frontend-screen-identity). The five flags after animation
+describe Desktop and are false for other screens. The default redraws Login
+during animation. It redraws Desktop during animation, when its session is no
+longer live, when connected outside the phone page, or when an inspection pane
+or task window is open. Other screens redraw on every timeout the wake policy
+schedules.
 
 The host samples these facts before updating so the frame that ends an
 animation still reaches the renderer. The first frame, SDL events (including

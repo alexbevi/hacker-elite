@@ -1785,9 +1785,10 @@ bool Frontend::redrawOnTimeout() {
     const auto activity = screen == Screen::Desktop ? _desktop->frameActivity() : Desktop::FrameActivity{};
     if (_redrawView) {
         try {
-            const std::array<ScriptValue, 7> args{
+            const std::array<ScriptValue, 8> args{
                 std::string(screenName(screen)), animation, activity.live, activity.connected,
                 activity.phone, activity.inspection, activity.taskWindows,
+                std::string(screenOperation(screen)),
             };
             return std::get<bool>(_redrawView->invoke("redraw", args));
         } catch (const std::exception &) {

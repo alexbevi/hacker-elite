@@ -7,16 +7,20 @@ end
 
 local function timeouts()
   local redraw = host.frontend_redraw
-  assert(not redraw("login", false, false, false, false, false, false))
-  assert(redraw("login", true, false, false, false, false, false))
-  for _, screen in ipairs({"loading", "connection", "boot", "terminal", "menu", "public"}) do
-    assert(redraw(screen, false, false, false, false, false, false))
+  local operations = {
+    loading = "onboarding.connect", connection = "gateway.connect", boot = "gateway.startup",
+    terminal = "report", menu = "credits", public = "public-server.about",
+  }
+  assert(not redraw("login", false, false, false, false, false, false, "login"))
+  assert(redraw("login", true, false, false, false, false, false, "login"))
+  for screen, operation in pairs(operations) do
+    assert(redraw(screen, false, false, false, false, false, false, operation))
   end
 
   local function desktop(flags)
     return redraw("desktop", flags.animation or false, not flags.retired,
                   flags.connected or false, flags.phone or false,
-                  flags.inspection or false, flags.tasks or false)
+                  flags.inspection or false, flags.tasks or false, "")
   end
 
   assert(not desktop({}))

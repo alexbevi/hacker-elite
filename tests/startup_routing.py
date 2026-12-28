@@ -87,6 +87,12 @@ def fixtures(root, base):
             end
             return screen == "menu"
         end }"""),
+        ("startup-form-redraw", """return { redraw = function(screen, animation, live, connected, phone,
+                                                             inspection, task_windows, operation)
+            assert(screen == "menu" and (operation == "welcome" or operation == "notice"))
+            assert(not (live or connected or phone or inspection or task_windows))
+            return animation or operation == "notice"
+        end }"""),
         ("startup-bad-redraw", """local called = false
         return { redraw = function()
             if called then return false end
