@@ -38,7 +38,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
                                                                            SDL_DestroyRenderer);
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    const auto shared = [&](const std::string &audioPack = {}) {
+    const auto shared = [&](std::initializer_list<std::string_view> extras = {}) {
         std::vector<std::string> args{"test",     "--login",  "macos",      utf8(root),
                                       utf8(data), utf8(base), "--profiles", utf8(root / "active")};
         std::vector<char *> argv;
@@ -46,7 +46,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
             argv.push_back(s.data());
         auto result = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
         std::vector<fs::path> packs{base, root / "quiet-help"};
-        if (!audioPack.empty()) packs.push_back(root / audioPack);
+        for (const auto pack : extras) packs.push_back(root / pack);
         result->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &result->data));
         return result;
     };
@@ -101,7 +101,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
     require(!(SDL_WasInit(SDL_INIT_AUDIO) & SDL_INIT_AUDIO), "Frontend leaked audio subsystem");
     common.reset();
     {
-        auto custom = shared("choose-music");
+        auto custom = shared({"choose-music"});
         Frontend f(*window, *renderer, *custom, 0);
         const auto &selection = f.menuMusic().selection();
         require(selection && selection->resource == "music/myst2.uni" &&
@@ -109,7 +109,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
                 "Frontend did not use the replacement music policy");
     }
     {
-        auto invalid = shared("broken-music");
+        auto invalid = shared({"broken-music"});
         bool rejected = false;
         try {
             Frontend f(*window, *renderer, *invalid, 0);
@@ -117,6 +117,36 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
             rejected = true;
         }
         require(rejected, "Frontend accepted a staged selection from a failing Lua policy");
+    }
+    {
+        auto custom = shared({"delayed-music"});
+        Frontend f(*window, *renderer, *custom, 0);
+        require(f.login() && !f.failed() && f.audioOutput().musicFinished() && !f.menuMusic().selection(),
+                "Replacement request policy did not suppress startup playback");
+        click(f, f.login()->controls.buttons, "newgame", 100);
+        f.update(101);
+        require(f.loading() && f.menuMusic().selection() && !f.audioOutput().musicFinished(),
+                "Replacement request policy did not start music after the accepted transition");
+    }
+    {
+        auto custom = shared({"delayed-music", "reject-loading"});
+        Frontend f(*window, *renderer, *custom, 0);
+        click(f, f.login()->controls.buttons, "newgame", 100);
+        f.update(101);
+        require(f.failed() && f.login() && !f.loading() && !f.menuMusic().selection() &&
+                    f.audioOutput().musicFinished(),
+                "Rejected transition started music");
+    }
+    {
+        auto custom = shared({"reject-loading"});
+        const auto preferences = root / "rejected-startup-preferences";
+        fs::create_directory(preferences);
+        custom->preferences.emplace(preferences);
+        custom->preferences->setFirstTime(true);
+        Frontend f(*window, *renderer, *custom, 0);
+        require(f.failed() && f.login() && !f.loading() && !f.menuMusic().selection() &&
+                    f.audioOutput().musicFinished(),
+                "Recovery Login placeholder requested music after rejected startup");
     }
     const auto song = root / "music/bluevalley.uni", parked = root / "music/bluevalley.parked";
     const auto bytes = shared()->resources->read("music/bluevalley.uni");

@@ -191,6 +191,9 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"frontend_plan", {String}, String, callUpdate},
         {"expect_music", {String, String, Number, Boolean}, Nil, cues.expect()},
         {"music_step", {String}, String, [&](Args args) { return callRetainedView("handle", args); }},
+        {"music_request", {String, String}, Boolean, [&](Args args) {
+            return content.activateView(test.target, {})->invoke("request", args);
+        }},
         {"frontend_wake", {Integer, Boolean, Boolean, Boolean, Boolean, Boolean, Boolean}, Integer, [&](Args args) {
             auto program = content.activateView(test.target, {});
             const auto request = program->invoke("wake", args);

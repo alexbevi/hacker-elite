@@ -1478,6 +1478,15 @@ current screen usable.
 
 ### Menu music
 
+The [frontend music request policy](../../packs/hacker-elite/src/app/frontend_music_request.lua)
+receives `request(previous, current)` when the music phase first observes
+a published screen of a different kind. The first observation uses
+`startup` as its previous value. Both screen names use the
+[frontend update vocabulary](#frontend-update-order). Return a boolean to
+request the playlist. Failed preparations leave the previous screen active
+and produce no new observation. If this policy fails, the frontend retires it
+and continues servicing audio already requested.
+
 The [`hacker-elite:menu-music` view](../../packs/hacker-elite/src/app/menu_music.lua)
 chooses the next track when enabled music has been requested and no stream is
 active. `handle(state)` receives a private cursor string, empty at startup

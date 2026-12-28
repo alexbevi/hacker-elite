@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move menu music request timing into Lua.**
-Let the frontend flow decide when to request the playlist during startup,
-login and ending transitions. Check that rejected transitions and disabled
-music never start playback, and that repeated requests keep the current
-stream.
+**Separate audio service deadlines from frontend redraw timing.**
+Only offer an audio wake when playback or a pending request needs service.
+Let Lua combine that deadline with view work while the SDL pump keeps
+input ordering and native callbacks intact. Check idle silence, resumed
+playback and ongoing effects.
 
 ## Desktop and core simulation priorities
 

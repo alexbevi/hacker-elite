@@ -176,6 +176,13 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData 
     } catch (const std::exception &) {
         reportRedrawFailure();
     }
+    try {
+        _musicRequestView = shared.content->activateView("hacker-elite:frontend-music-request");
+        static const std::array<std::string, 1> exports{"request"};
+        _musicRequestView->requireExports(exports);
+    } catch (const std::exception &) {
+        reportMusicRequestFailure();
+    }
     if (_click.availability() == ClickAvailability::Unavailable)
         std::fputs("Hacker Elite: Click sound unavailable; feedback disabled\n", stderr);
     if (_loading) serviceSounds(_loading->takeSoundCommands());
@@ -190,10 +197,30 @@ void Frontend::serviceSounds(std::vector<SoundCommand> commands) {
     if (unavailable)
         std::fputs("Hacker Elite: Scene sounds unavailable; skipping affected cues\n", stderr);
 }
+void Frontend::reportMusicRequestFailure() {
+    _musicRequestView.reset();
+    _failed = true;
+    std::fputs("Hacker Elite: Frontend music request policy failed\n", stderr);
+}
+
 void Frontend::serviceMusic() {
     if (!_audioPreferencesReady) return;
-    if (std::exchange(_musicRequest, false))
-        _music.request();
+    const auto screen = activeUpdateScreen();
+    const bool published = screen != Screen::Login || _loginPublished;
+    if (published && _musicRequestView && _musicScreen != screen) {
+        bool request = false;
+        try {
+            const std::array<ScriptValue, 2> args{
+                std::string(_musicScreen ? screenName(*_musicScreen) : "startup"),
+                std::string(screenName(screen)),
+            };
+            request = std::get<bool>(_musicRequestView->invoke("request", args));
+            _musicScreen = screen;
+        } catch (const std::exception &) {
+            reportMusicRequestFailure();
+        }
+        if (request) _music.request();
+    }
     _audio.update();
     _music.update();
 }
@@ -219,8 +246,10 @@ void Frontend::chooseStartup(std::uint32_t now) {
     }
     applyAudioPreferences(settings.audio);
     _startupNotice = false;
-    if (!_shared->preferences)
+    if (!_shared->preferences) {
+        _loginPublished = true;
         return;
+    }
     try {
         Engine::Input startup;
         if (settings.firstTime.has_value()) {
@@ -234,12 +263,14 @@ void Frontend::chooseStartup(std::uint32_t now) {
             startup = {"roster", listing.entries.empty() ? "empty" : "populated"};
         }
         const auto destination = GameEntry::handle(*_shared->content, "startup", startup, false);
-        if (destination == "onboarding.connect")
+        if (destination == "onboarding.connect") {
             enterLoading(now);
-        else if (destination == "login")
+        } else if (destination == "login") {
+            _loginPublished = true;
             persistPreference(StartupTransition::ReturnToLogin);
-        else
+        } else {
             throw std::runtime_error("Invalid startup destination");
+        }
     } catch (const std::exception &) {
         _failed = true;
         std::fputs("Hacker Elite: Startup selection failed; explicit retry required\n", stderr);
@@ -455,7 +486,6 @@ void Frontend::servicePreferences(std::uint32_t now) {
 }
 
 void Frontend::enterLoading(std::uint32_t now) {
-    _musicRequest = true;
     try {
         auto next = std::make_unique<LoadingSequence>(
             _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _shared->localized, now,
@@ -524,7 +554,6 @@ void Frontend::leaveSequence(const LoadingSequence &sequence, SequenceExit exit,
 }
 
 void Frontend::enterLogin(std::uint32_t now) {
-    _musicRequest = true;
     try {
         finishAutosave();
         auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, now);
@@ -537,6 +566,7 @@ void Frontend::enterLogin(std::uint32_t now) {
         _menuViews.clear();
         _menuImages = {};
         _login = std::move(next);
+        _loginPublished = true;
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=login");
         persistPreference(StartupTransition::ReturnToLogin);
         servicePreferences(now);
@@ -994,7 +1024,6 @@ void Frontend::enterSession(const OnboardingProfile &profile, bool retrying, std
                 _terminal = std::move(report);
                 _terminalRecovery.swap(recovery);
                 _login.reset(); _connectionView.reset(); _connection.reset(); _connectionFlow.reset();
-                _musicRequest = true;
                 persistPreference(StartupTransition::Resume);
                 servicePreferences(now);
                 HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=obituary");
@@ -1847,7 +1876,6 @@ void Frontend::deliverLoginInput(const SDL_Event &event, std::uint32_t now) {
             enterOptions(now);
             break;
         case LoginDestination::Load:
-            _musicRequest = true;
             try {
                 _login->drawLoading();
                 // The synchronous restore can replace Login before the outer frame loop presents.

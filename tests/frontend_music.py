@@ -57,6 +57,14 @@ end}
         }.items():
             folder = view_pack(root, "0.1.0", name, "menu-music")
             (folder / "layout.lua").write_text(source, encoding="utf-8")
+        delayed = view_pack(root, "0.1.0", "delayed-music", "frontend-music-request")
+        (delayed / "layout.lua").write_text("""
+return {request = function(previous, current)
+  return previous == "login" and current == "loading"
+end}
+""", encoding="utf-8")
+        reject = view_pack(root, "0.1.0", "reject-loading", "initial-loading")
+        (reject / "layout.lua").write_text('error("rejected loading screen")', encoding="utf-8")
         env = os.environ | {"SDL_AUDIO_DRIVER": "dummy"}
         result = subprocess.run(
             [contract, str(root), data, base],

@@ -89,6 +89,7 @@ private:
     void updateClock(std::uint32_t now);
     void updateScreen(std::uint32_t now);
     void serviceMusic();
+    void reportMusicRequestFailure();
     void serviceSounds(std::vector<SoundCommand> commands);
     void chooseStartup(std::uint32_t now);
     void applyAudioPreferences(const AudioPreferences &settings);
@@ -175,7 +176,9 @@ private:
     AudioPreferences _audioPreferences;
     OptionsPreferences _optionsPreferences;
     bool _audioPreferencesReady = false;
-    bool _musicRequest = true;
+    bool _loginPublished = false;
+    std::optional<Screen> _musicScreen;
+    std::unique_ptr<ScriptProgram> _musicRequestView;
     GameSession _session;
     struct AutosaveResult {
         std::optional<SessionPublication> publication;
