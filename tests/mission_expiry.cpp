@@ -130,8 +130,13 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
             if (const auto assignment = missionDeadlineAssignment(event)) result.push_back(*assignment);
         return result;
     };
-    require(deadlines(world) == ids && world.worldSchedule->firstDeadline(WorldEventKind::MissionDeadline) == due,
-            "Lua deadline lost assignment identity or equal-time insertion order");
+    require(deadlines(world) == ids, "Lua deadline lost assignment identity or equal-time insertion order");
+    for (const auto &event : world.worldSchedule->events) {
+        if (!missionDeadlineAssignment(event)) continue;
+        require(worldEventKind(event) == WorldEventKind::Pack &&
+                    isStatelessPackEvent(event, "hacker-elite", "mission-deadline") && event.date == due,
+                "Authored deadline did not use the selected date and pack event name");
+    }
     SessionMail mail(content);
     const auto paidId = ids.back();
     auto send = mail.prepareSend(world, {"internal@Uplink.net", "Report", "Attached",

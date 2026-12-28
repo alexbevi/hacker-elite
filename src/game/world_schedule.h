@@ -111,6 +111,7 @@ GatewayExchange gatewayExchangeOrder(const WorldEvent &event);
 inline constexpr std::string_view npcAttemptEventName = "npc-attempt";
 bool isNpcAttemptEvent(const WorldEvent &event);
 std::string_view npcAttemptInvestigator(const WorldEvent &event);
+inline constexpr std::string_view missionDeadlineEventName = "mission-deadline";
 std::optional<std::uint32_t> missionDeadlineAssignment(const WorldEvent &event);
 bool usesStatelessPackEvent(WorldEventKind kind);
 struct PlotSceneEvent {
@@ -138,7 +139,6 @@ struct WorldSchedule {
     void insertLegal(WorldEventKind kind, std::uint32_t date, PersonLegalEventData data);
     void insertBankRobbery(std::uint32_t date, BankRobberyEventData data);
     void insertHardware(WorldEventKind kind, std::uint32_t date, HardwareOrder order);
-    void insertMissionDeadline(std::uint32_t date, std::uint32_t mission);
     void insertGatewayExchange(std::uint32_t date, GatewayExchange order);
     void retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene);
     void insertPlotScene(std::uint32_t date, PlotScene scene);

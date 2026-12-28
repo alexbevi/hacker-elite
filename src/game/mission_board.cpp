@@ -386,7 +386,12 @@ void assignMissionOffer(const ContentSet &content, SessionState &state, std::uin
             if (time != 0) {
                 require(state.worldSchedule && time > state.date && time <= UINT32_MAX,
                         "Mission deadline requires a prepared schedule and a future date");
-                state.worldSchedule->insertMissionDeadline(static_cast<std::uint32_t>(time), mission.id);
+                auto &schedule = *state.worldSchedule;
+                require(mission.id && std::ranges::none_of(schedule.events, [id = mission.id](const auto &event) {
+                    return missionDeadlineAssignment(event) == id;
+                }), "Authored assignment requires a unique deadline");
+                schedule.insertPack(static_cast<std::uint32_t>(time),
+                                    {"hacker-elite", std::string(missionDeadlineEventName), std::to_string(mission.id), true});
             }
         }
     }

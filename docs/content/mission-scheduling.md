@@ -293,8 +293,9 @@ families stay unsupported.
 
 The [stateless pack event](sessions.md#stateless-pack-events)
 `hacker-elite:events.mission-deadline` carries the active authored assignment
-ID as a canonical decimal unsigned 32-bit integer greater than zero. It
-dispatches only after its due date. The handler calls `host.expiry_allowed()`
+ID as a canonical decimal unsigned 32-bit integer greater than zero. The
+shared queue dispatches by pack and event name only after the due date.
+The handler calls `host.expiry_allowed()`
 to check the captured assignment. A missing assignment returns false.
 For a still-active assignment, the host activates the selected
 `hacker-elite:missions.deadline` behavior with `mission-deadline-v1`,

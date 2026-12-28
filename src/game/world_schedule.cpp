@@ -19,7 +19,7 @@ constexpr std::size_t reservedSlots = 4;
 constexpr std::string_view baseOwner = "hacker-elite";
 constexpr std::string_view attachedEventPayload = "v1";
 constexpr std::array statelessKinds{
-    WorldEventKind::MissionDeadline, WorldEventKind::GatewayExchange,
+    WorldEventKind::GatewayExchange,
     WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall, WorldEventKind::BankRobbery, WorldEventKind::PlotScene,
     WorldEventKind::GatewaySeizureWarning, WorldEventKind::GatewaySeizure,
     WorldEventKind::ArrestWarning, WorldEventKind::Arrest, WorldEventKind::ShotByFedsWarning, WorldEventKind::ShotByFeds,
@@ -140,7 +140,7 @@ void validateEvent(const WorldEvent &event) {
         } else if (isNpcAttemptEvent(event)) {
             require(!event.pack->payload.empty());
             validateText(event.pack->payload, 127);
-        } else if (kind == WorldEventKind::MissionDeadline) {
+        } else if (isStatelessPackEvent(event, baseOwner, missionDeadlineEventName)) {
             require(missionDeadlineAssignment(event).has_value());
         } else if (kind == WorldEventKind::GatewayExchange) {
             (void)gatewayExchangeOrder(event);
@@ -209,6 +209,7 @@ bool usesStatelessPackEvent(WorldEventKind kind) {
         kind == WorldEventKind::OfferExpiry || kind == WorldEventKind::MissionGeneration ||
         kind == WorldEventKind::NpcMissionDispatch || kind == WorldEventKind::MissionDueCheck ||
         kind == WorldEventKind::LoanInterest || kind == WorldEventKind::NpcMissionAttempt ||
+        kind == WorldEventKind::MissionDeadline ||
         std::ranges::find(statelessKinds, kind) != statelessKinds.end();
 }
 
@@ -284,8 +285,8 @@ std::string_view npcAttemptInvestigator(const WorldEvent &event) {
 }
 
 std::optional<std::uint32_t> missionDeadlineAssignment(const WorldEvent &event) {
-    if (worldEventKind(event) != WorldEventKind::MissionDeadline) return std::nullopt;
-    if (!event.pack) return event.mission;
+    if (event.kind == WorldEventKind::MissionDeadline) return event.mission;
+    if (!isStatelessPackEvent(event, baseOwner, missionDeadlineEventName)) return std::nullopt;
 
     const auto &payload = event.pack->payload;
     if (payload.empty() || payload.front() == '0') return std::nullopt;
@@ -301,7 +302,7 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     case WorldEventKind::Pack: return "pack";
     case WorldEventKind::LoanInterest: return loanInterestEventName;
     case WorldEventKind::MissionGeneration: return "mission-generation";
-    case WorldEventKind::MissionDeadline: return "mission-deadline";
+    case WorldEventKind::MissionDeadline: return missionDeadlineEventName;
     case WorldEventKind::MissionDueCheck: return "mission-due-check";
     case WorldEventKind::RecentHackCheck: return "recent-hack-check";
     case WorldEventKind::MembershipFee: return "membership-fee";
@@ -430,12 +431,6 @@ void swap(WorldSchedule &left, WorldSchedule &right) noexcept {
     left._insertion.swap(right._insertion);
 }
 
-void WorldSchedule::insertMissionDeadline(std::uint32_t date, std::uint32_t mission) {
-    require(mission && std::ranges::none_of(events, [mission](const auto &event) {
-        return missionDeadlineAssignment(event) == mission;
-    }));
-    insertPack(date, statelessEvent(WorldEventKind::MissionDeadline, std::to_string(mission)));
-}
 void WorldSchedule::insertGatewayExchange(std::uint32_t date, GatewayExchange order) {
     require(!firstDeadline(WorldEventKind::GatewayExchange));
     insertPack(date, statelessEvent(WorldEventKind::GatewayExchange, SessionRecordCodec::exchangeJson(order).dump()));

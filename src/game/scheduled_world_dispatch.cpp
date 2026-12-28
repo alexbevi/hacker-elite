@@ -1172,6 +1172,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     bool npcDispatchApplied = false;
     bool npcAttemptQueued = false;
     bool npcAttempted = false;
+    std::optional<bool> expiryAllowed;
     std::optional<NpcAttemptObservation> pendingNpcAttempt;
     std::optional<NpcDispatchObservation> pendingNpcDispatch;
     EventNotice notice;
@@ -1205,6 +1206,29 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         if (isStatelessPackEvent(event, "hacker-elite", npcAttemptEventName))
             addNpcAttemptBindings(actions, event, handler.requirements.contains("npc-attempt-effects-v1"),
                                   npcAttempted, pendingNpcAttempt);
+        if (const auto assignment = missionDeadlineAssignment(event)) {
+            using enum ScriptKind;
+            const auto mission = std::ranges::find(_after.missions, *assignment, &SessionMission::id);
+            const auto check = [this, &expiryAllowed, mission, deadline = event.date](std::span<const ScriptValue>) -> ScriptValue {
+                if (expiryAllowed) throw std::runtime_error("Duplicate assignment expiry evaluation");
+                expiryAllowed = false;
+                if (mission != _after.missions.end()) expiryAllowed = missionExpiryAllowed(*mission, deadline);
+                return *expiryAllowed;
+            };
+            const auto remove = [this, &expiryAllowed, mission](std::span<const ScriptValue>) -> ScriptValue {
+                if (!expiryAllowed.value_or(false)) throw std::runtime_error("Assignment expiry requires approval");
+                _effects.expiredContributions.push_back(mission->id);
+                _after.missions.erase(mission);
+                expiryAllowed = false;
+                return {};
+            };
+            actions.push_back({"expiry_allowed", {}, Boolean, check});
+            actions.push_back({"expire_assignment", {}, Nil, remove});
+            actions.push_back({"apply", {}, Nil, [check, remove](auto) -> ScriptValue {
+                if (std::get<bool>(check({}))) remove({});
+                return {};
+            }});
+        }
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
         if (namedNotice || handler.requirements.contains("pack-event-notice-v1"))
             notice.bind(actions, _after, target, namedNotice);
@@ -1445,31 +1469,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     std::optional<bool> requiredEffect;
     std::optional<PreparedPlotScene> pendingPlotScene;
     const auto kind = worldEventKind(event);
-    std::optional<bool> expiryAllowed;
-    if (kind == WorldEventKind::MissionDeadline) {
-        using enum ScriptKind;
-        const auto assignment = missionDeadlineAssignment(event).value();
-        const auto mission = std::ranges::find(_after.missions, assignment, &SessionMission::id);
-        const auto check = [&, mission](std::span<const ScriptValue>) -> ScriptValue {
-            if (expiryAllowed) throw std::runtime_error("Duplicate assignment expiry evaluation");
-            expiryAllowed = false;
-            if (mission != _after.missions.end()) expiryAllowed = missionExpiryAllowed(*mission, event.date);
-            return *expiryAllowed;
-        };
-        const auto remove = [&, mission](std::span<const ScriptValue>) -> ScriptValue {
-            if (!expiryAllowed.value_or(false)) throw std::runtime_error("Assignment expiry requires approval");
-            _effects.expiredContributions.push_back(mission->id);
-            _after.missions.erase(mission);
-            expiryAllowed = false;
-            return {};
-        };
-        actions.push_back({"expiry_allowed", {}, Boolean, check});
-        actions.push_back({"expire_assignment", {}, Nil, remove});
-        actions.push_back({"apply", {}, Nil, [check, remove](auto) -> ScriptValue {
-            if (std::get<bool>(check({}))) remove({});
-            return {};
-        }});
-    } else if (kind == WorldEventKind::PlotScene) {
+    if (kind == WorldEventKind::PlotScene) {
         using enum ScriptKind;
         const auto scene = event.plotScene().value();
         auto &applied = requiredEffect.emplace(false);

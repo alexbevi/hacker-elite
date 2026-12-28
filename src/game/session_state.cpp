@@ -522,10 +522,9 @@ void SessionState::validate(const ContentSet &content) const {
             } else if (event.kind == WorldEventKind::OfferExpiry ||
                        isStatelessPackEvent(event, "hacker-elite", "offer-expiry")) {
                 require(missionBoard.has_value());
-            } else if (kind == WorldEventKind::MissionDeadline) {
-                const auto id = missionDeadlineAssignment(event).value();
-                const auto mission = std::ranges::find(missions, id, &SessionMission::id);
-                require(mission != missions.end() && mission->definition && missionDeadlines.insert(id).second);
+            } else if (const auto id = missionDeadlineAssignment(event)) {
+                const auto mission = std::ranges::find(missions, *id, &SessionMission::id);
+                require(mission != missions.end() && mission->definition && missionDeadlines.insert(*id).second);
             } else if (event.kind == WorldEventKind::NpcMissionDispatch ||
                        isStatelessPackEvent(event, "hacker-elite", "npc-dispatch")) {
                 require(npcWorld.has_value());

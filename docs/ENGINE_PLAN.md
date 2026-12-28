@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move authored mission deadlines onto shared pack dispatch.**
-Route deadlines by pack and name. Preserve the saved assignment reference,
-deadline ordering, and assignment removal when the selected rule approves it.
+**Move gateway delivery onto shared pack dispatch.**
+Route gateway exchanges by pack and event name. Preserve saved order details,
+delivery and notification order, and rollback on failure.
 
 ## Desktop and core simulation priorities
 

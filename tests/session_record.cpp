@@ -16,6 +16,7 @@
 #include "game/account_change_mission.h"
 #include "game/all_file_theft.h"
 #include "game/session_record.h"
+#include "game/session_record_codec.h"
 #include "game/session_log_target.h"
 #include "game/log_deleter.h"
 #include "game/game_session.h"
@@ -1644,6 +1645,22 @@ void highSecurityRecords(SessionState state, const ContentSet &content) {
     std::cout << "Challenge unknown/empty/partial/order, score boundaries and legacy/malformed storage passed\n";
 }
 void scheduleRecords(SessionState state, const ContentSet &content) {
+    {
+        using namespace SessionRecordCodec;
+        WorldSchedule queue;
+        queue.nextSequence = 3;
+        queue.events = {
+            {.kind = WorldEventKind::MissionDeadline, .date = 100, .sequence = 1, .mission = 7},
+            {.kind = WorldEventKind::MissionDeadline, .date = 100, .sequence = 2, .mission = 9},
+        };
+        require(scheduleRecordVersion(queue) == 143 && scheduleValue(scheduleJson(queue), 143) == queue,
+                "Body 143 lost its typed assignment deadlines");
+        queue.migrateLegacyPackEvents();
+        require(scheduleRecordVersion(queue) == 148 && scheduleValue(scheduleJson(queue), 148) == queue &&
+                    missionDeadlineAssignment(queue.events[0]) == 7 &&
+                    missionDeadlineAssignment(queue.events[1]) == 9,
+                "Migration changed saved assignment deadline identities or order");
+    }
     state.generation = 1;
     state.worldSchedule.emplace();
     state.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);

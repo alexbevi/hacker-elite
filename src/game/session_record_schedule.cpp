@@ -148,7 +148,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
             const bool hardware = kind == "hardware-warning" || kind == "hardware-install";
             const bool plot = kind == "plot-scene";
             const bool exchange = kind == "gateway-exchange";
-            const bool missionDeadline = kind == "mission-deadline";
+            const bool missionDeadline = kind == missionDeadlineEventName;
             fields(item, {"kind", "date", "sequence"}, version >= 28 && kind == npcAttemptEventName ? "agent" : nullptr,
                 version >= 36 && seizure ? "seizure" : nullptr, version >= 46 && legal ? "legal" : nullptr,
                 version >= 51 && robbery ? "robbery" : nullptr, version >= 64 && hardware ? "hardware" : nullptr,
@@ -250,7 +250,8 @@ unsigned scheduleRecordVersion(const std::optional<WorldSchedule> &value) {
     if (schedule.pendingPlots.size() > 1 || runnableScenes > 1) version = 114;
     if (!schedule.pendingPlots.empty() && runnableScenes > 0) version = 120;
     if (!schedule.hasLegacyEventOrder()) version = 138;
-    if (schedule.firstDeadline(WorldEventKind::MissionDeadline)) version = 143;
+    if (std::ranges::find(schedule.events, WorldEventKind::MissionDeadline, &WorldEvent::kind) != schedule.events.end())
+        version = 143;
     return version;
 }
 
