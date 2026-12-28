@@ -1480,21 +1480,12 @@ void MissionGeneration::bindOfferEvent(std::vector<ScriptHostFunction> &actions,
 
     const bool legacy = isStatelessPackEvent(event, "hacker-elite", "mission-generation");
     if (!legacy && !missionGenerationVersion(handler.requirements)) return;
-    const auto generate = [apply](auto) { return apply(missionGenerationTarget); };
-    const auto next = [this](std::int64_t date) -> ScriptValue {
-        require(date > 0 && date <= UINT32_MAX, "Invalid recurring event date");
-        return std::int64_t(nextDeadline(static_cast<std::uint32_t>(date)));
-    };
-    actions.push_back({"generate_mission_offer", {}, Nil, generate});
-    actions.push_back({"mission_generation_deadline", {Integer}, Integer,
-        [next](auto args) { return next(std::get<std::int64_t>(args[0])); }});
-    if (legacy) {
-        actions.push_back({"apply", {}, Nil, generate});
-        actions.push_back({"next_deadline", {}, Integer, [&started, next, date = event.date](auto) {
-            require(started, "Recurring deadline requires the event effect");
-            return next(date);
-        }});
-    }
+    bindLegacyRecurringEvent(actions,
+        {"generate_mission_offer", "mission_generation_deadline",
+         [apply] { apply(missionGenerationTarget); },
+         [&started] { return started; },
+         [this](auto date) { return nextDeadline(date); }},
+        legacy ? std::optional{event.date} : std::nullopt);
     if (handler.requirements.contains("mission-generation-effects-v1")) {
         actions.push_back({"prepare_mission_generation", {}, Nil, [prepare](auto) -> ScriptValue {
             prepare(missionGenerationTarget);

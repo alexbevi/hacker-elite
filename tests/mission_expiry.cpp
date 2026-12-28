@@ -468,7 +468,8 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
                 deferred.messages == reference.messages && deferred.missionBoard == tied.missionBoard &&
                 deferred.news == tied.news && logComputer(deferred).logs == logComputer(tied).logs,
             "Deferring expiry lost the tied interest or ran housekeeping");
-    for (const auto handler : {"offer-handler-error", "offer-handler-partial", "offer-handler-reordered"})
+    for (const auto handler : {"offer-handler-error", "offer-handler-partial", "offer-handler-reordered",
+                               "offer-handler-duplicate", "offer-handler-mixed", "offer-handler-early-deadline"})
         (void)replay(ContentSet::load({base, root / handler}, &data), true);
 
     initial.generation = tied.generation;

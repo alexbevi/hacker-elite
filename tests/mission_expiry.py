@@ -93,6 +93,9 @@ def fixtures(root, base):
         "offer-handler-legacy": "host.apply(); host.reschedule(host.next_deadline())",
         "offer-handler-defer": "host.reschedule(host.offer_expiry_deadline(deadline) + 45)",
         "offer-handler-error": "host.expire_offers(); host.reschedule(deadline)",
+        "offer-handler-duplicate": "host.apply(); host.expire_offers()",
+        "offer-handler-mixed": "host.prepare_offer_expiry(); host.apply()",
+        "offer-handler-early-deadline": "host.reschedule(host.next_deadline())",
         "offer-handler-partial": "host.prepare_offer_expiry(); host.prune_offer_expiry_logs(); "
                                  "host.reschedule(host.offer_expiry_deadline(deadline))",
         "offer-handler-reordered": "host.prepare_offer_expiry(); host.prune_offer_expiry_news()",
@@ -100,7 +103,7 @@ def fixtures(root, base):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["dependencies"] = {"hacker-elite": model["version"]}
-        if name in {"offer-handler-partial", "offer-handler-reordered"}:
+        if name in {"offer-handler-partial", "offer-handler-reordered", "offer-handler-mixed"}:
             manifest["requires"].extend(["mission-expiry-v1", "offer-expiry-effects-v1"])
         event = "events.offer-expiry"
         manifest["behaviors"] = {"event": dict(model["behaviors"][event], script="scripts/flow.lua")}

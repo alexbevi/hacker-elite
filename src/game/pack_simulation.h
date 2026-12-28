@@ -13,6 +13,17 @@ struct PackBehaviorId {
 std::optional<PackBehaviorId> resolvePackBehavior(std::string_view id, std::string_view defaultOwner,
                                                  std::string_view provider);
 
+struct LegacyRecurringOperations {
+    const char *effectName;
+    const char *deadlineName;
+    std::function<void()> apply;
+    std::function<bool()> started;
+    std::function<std::uint32_t(std::uint32_t)> deadline;
+};
+
+void bindLegacyRecurringEvent(std::vector<ScriptHostFunction> &actions, LegacyRecurringOperations operations,
+                             std::optional<std::uint32_t> recordedDeadline);
+
 void seedPackOpeningEvents(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
                            ScriptCancellation cancellation);
 void runPackAction(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,

@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Share legacy recurring event bindings.**
-Give older handlers one checked adapter for the combined effect and cadence
-operations. Reuse it across actor accounts, company growth, offer generation
-and housekeeping. Preserve saved event identities and reject duplicate or
-mixed staged effects. Verify the existing default and legacy replays.
+**Move scheduled fine expiry rule selection into Lua.**
+Use the pack's fine expiry handler to select the rule over current fines.
+Keep follow-up insertion and fine removal in the same checked transaction.
+Verify preserved ordering and rollback with multiple expired fines across
+a saved continuation.
 
 ## Desktop and core simulation priorities
 

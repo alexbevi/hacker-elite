@@ -262,21 +262,12 @@ void bindCompanyStockEvent(std::vector<ScriptHostFunction> &actions, std::option
 
     const bool legacy = isStatelessPackEvent(event, "hacker-elite", "company-growth");
     if (!legacy && !handler.requirements.contains("company-growth-v1")) return;
-    const auto grow = [apply](auto) { return apply(companyGrowthTarget, stockTarget); };
-    const auto next = [&content, cancellation](std::int64_t date) -> ScriptValue {
-        require(date > 0 && date <= UINT32_MAX);
-        return std::int64_t(companyGrowthDeadline(content, static_cast<std::uint32_t>(date), false, cancellation));
-    };
-    actions.push_back({"grow_companies", {}, Nil, grow});
-    actions.push_back({"company_growth_deadline", {Integer}, Integer,
-        [next](auto args) { return next(std::get<std::int64_t>(args[0])); }});
-    if (legacy) {
-        actions.push_back({"apply", {}, Nil, grow});
-        actions.push_back({"next_deadline", {}, Integer, [&plan, date = event.date, next](auto) {
-            require(plan.has_value());
-            return next(date);
-        }});
-    }
+    bindLegacyRecurringEvent(actions,
+        {"grow_companies", "company_growth_deadline",
+         [apply] { apply(companyGrowthTarget, stockTarget); },
+         [&plan] { return plan.has_value(); },
+         [&content, cancellation](auto date) { return companyGrowthDeadline(content, date, false, cancellation); }},
+        legacy ? std::optional{event.date} : std::nullopt);
     if (handler.requirements.contains("company-growth-effects-v1")) {
         actions.push_back({"prepare_company_growth", {}, Integer, [&plan, prepare](auto) -> ScriptValue {
             prepare(companyGrowthTarget, stockTarget);

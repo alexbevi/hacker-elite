@@ -227,21 +227,12 @@ void bindActorAccountEvent(std::vector<ScriptHostFunction> &actions, std::option
 
     const bool legacy = isStatelessPackEvent(event, "hacker-elite", "membership-fee");
     if (!legacy && !handler.requirements.contains("membership-fee-v1")) return;
-    const auto charge = [collect](auto) { return collect(membershipFeeTarget); };
-    const auto next = [&content, cancellation](std::int64_t date) -> ScriptValue {
-        require(date > 0 && date <= UINT32_MAX);
-        return std::int64_t(membershipFeeDeadline(content, static_cast<std::uint32_t>(date), false, cancellation));
-    };
-    actions.push_back({"collect_membership_fee", {}, Nil, charge});
-    actions.push_back({"membership_fee_deadline", {Integer}, Integer,
-        [next](auto args) { return next(std::get<std::int64_t>(args[0])); }});
-    if (legacy) {
-        actions.push_back({"apply", {}, Nil, charge});
-        actions.push_back({"next_deadline", {}, Integer, [&plan, date = event.date, next](auto) {
-            require(plan.has_value());
-            return next(date);
-        }});
-    }
+    bindLegacyRecurringEvent(actions,
+        {"collect_membership_fee", "membership_fee_deadline",
+         [collect] { collect(membershipFeeTarget); },
+         [&plan] { return plan.has_value(); },
+         [&content, cancellation](auto date) { return membershipFeeDeadline(content, date, false, cancellation); }},
+        legacy ? std::optional{event.date} : std::nullopt);
     if (handler.requirements.contains("membership-fee-effects-v1")) {
         actions.push_back({"prepare_membership_fee", {}, Integer, [&plan, prepare](auto) -> ScriptValue {
             prepare(membershipFeeTarget);

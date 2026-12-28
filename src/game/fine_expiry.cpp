@@ -139,7 +139,9 @@ SessionState prepareFineExpiry(const ContentSet &content, const SessionState &st
         ScriptCancellation cancellation) {
     stopped(cancellation); state.validate(content); require(state.worldSchedule.has_value());
     auto detached = state;
-    auto schedule = std::move(*detached.worldSchedule); detached.worldSchedule.reset();
+    auto schedule = std::move(*detached.worldSchedule);
+    detached.worldSchedule.reset();
+    schedule.selectInsertion(content);
     stageFineExpiry(content, detached, schedule, cancellation);
     detached.worldSchedule = std::move(schedule);
     detached.validate(content); return detached;

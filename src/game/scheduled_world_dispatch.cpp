@@ -56,28 +56,15 @@ void addRecurringEventBindings(std::vector<ScriptHostFunction> &actions, const W
     const bool legacy = event.pack->owner == "hacker-elite" && event.pack->name == operations.originalName;
     if (!legacy && !operations.available) return;
 
-    using enum ScriptKind;
-    const auto effect = [&applied = operations.applied, apply = std::move(operations.apply)](auto) -> ScriptValue {
-        if (std::exchange(applied, true)) throw std::runtime_error("Duplicate pack event effect");
-        apply();
-        return {};
-    };
-    const auto next = [deadline = std::move(operations.deadline)](std::int64_t date) -> ScriptValue {
-        if (date <= 0 || date > UINT32_MAX) throw std::runtime_error("Invalid recurring event date");
-        return std::int64_t(deadline(static_cast<std::uint32_t>(date)));
-    };
-    actions.push_back({operations.effectName, {}, Nil, effect});
-    actions.push_back({operations.deadlineName, {Integer}, Integer, [next](auto args) -> ScriptValue {
-        return next(std::get<std::int64_t>(args[0]));
-    }});
-    if (legacy) {
-        actions.push_back({"apply", {}, Nil, effect});
-        actions.push_back({"next_deadline", {}, Integer,
-            [next, &applied = operations.applied, date = event.date](auto) -> ScriptValue {
-                if (!applied) throw std::runtime_error("Recurring deadline requires the event effect");
-                return next(date);
-            }});
-    }
+    bindLegacyRecurringEvent(actions,
+        {operations.effectName, operations.deadlineName,
+         [&applied = operations.applied, apply = std::move(operations.apply)] {
+             applied = true;
+             apply();
+         },
+         [&applied = operations.applied] { return applied; },
+         std::move(operations.deadline)},
+        legacy ? std::optional{event.date} : std::nullopt);
 }
 
 std::unique_ptr<BehaviorInstance> activateRecentHacks(const ContentSet &content,

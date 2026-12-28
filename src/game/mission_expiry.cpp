@@ -180,21 +180,12 @@ void MissionExpiry::bindEvent(std::vector<ScriptHostFunction> &actions, std::opt
 
     const bool legacy = isStatelessPackEvent(event, "hacker-elite", "offer-expiry");
     if (!legacy && !handler.requirements.contains("mission-expiry-v1")) return;
-    const auto expireOffers = [settle](auto) { return settle(missionExpiryTarget); };
-    const auto next = [this](std::int64_t date) -> ScriptValue {
-        require(date > 0 && date <= UINT32_MAX, "Invalid recurring event date");
-        return std::int64_t(nextDeadline(static_cast<std::uint32_t>(date)));
-    };
-    actions.push_back({"expire_offers", {}, Nil, expireOffers});
-    actions.push_back({"offer_expiry_deadline", {Integer}, Integer,
-        [next](auto args) { return next(std::get<std::int64_t>(args[0])); }});
-    if (legacy) {
-        actions.push_back({"apply", {}, Nil, expireOffers});
-        actions.push_back({"next_deadline", {}, Integer, [&plan, next, date = event.date](auto) {
-            require(plan.has_value(), "Recurring deadline requires the event effect");
-            return next(date);
-        }});
-    }
+    bindLegacyRecurringEvent(actions,
+        {"expire_offers", "offer_expiry_deadline",
+         [settle] { settle(missionExpiryTarget); },
+         [&plan] { return plan.has_value(); },
+         [this](auto date) { return nextDeadline(date); }},
+        legacy ? std::optional{event.date} : std::nullopt);
     if (handler.requirements.contains("offer-expiry-effects-v1")) {
         const auto prepared = [&plan]() -> MissionExpiryPlan & {
             require(plan.has_value(), "Offer expiry effects require preparation");

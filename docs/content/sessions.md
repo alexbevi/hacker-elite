@@ -2832,6 +2832,18 @@ than the queued deadline and within the saved game calendar. The handler
 passes the result to `host.reschedule(date)` to queue its successor.
 The same signatures supply cadence during [opening registration](mission-scheduling.md#opening-registration).
 
+#### Legacy recurring handlers
+
+Older handlers can call the named combined effect and cadence operations
+documented for their event. The original event identity additionally
+exposes `host.apply()` and `host.next_deadline()`. Those aliases use the
+same preparation state as the named operations. The original deadline
+query requires a started effect and uses the event's saved date. The
+named deadline query can run independently for a handler that defers its
+effect. A handler can start the effect once through either the combined
+call or the staged calls. A duplicate, mixed or incomplete effect rejects
+the candidate.
+
 #### Event actor account effects
 
 A stateless handler declaring `pack-actor-account-effects-v1` can call
