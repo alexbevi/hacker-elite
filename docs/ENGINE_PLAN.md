@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move file-tool draw order into Lua.**
-Let the pack order the artwork, progress, captions and editor layers.
-Keep rendering and control lifetime in C++. Verify the bundled overlap order,
-a replacement order and rollback after an invalid reload.
+**Move file-tool pointer precedence into Lua.**
+Let the pack prioritize overlapping controls inside a tool window.
+Keep pointer capture, cross-window stacking and callback lifetime native.
+Check that a replacement changes the hit target and that reload preserves
+an in-flight press.
 
 ## Desktop and core simulation priorities
 

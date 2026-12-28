@@ -262,7 +262,7 @@ end}
     host.border("hover", 0.0, 1.0, 0.0, 0.0, 1.0, 0.0)
     host.border("pressed", 0.0, 0.0, 1.0, 0.0, 0.0, 1.0)
     host.border_outline(1.0, 0.0, 1.0)
-    host.progress_fill(0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0)
+    host.progress_fill(0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.0, 1.0)
     return "palette"
 end
 local function empty()
@@ -338,6 +338,22 @@ return {open = empty, handle = empty, compose = compose}
     }
     (live / "bad-eligibility.lua").write_text("return {}", encoding="utf-8")
     write_json(live / "bad-eligibility.json", requirements_manifest)
+    del requirements_manifest["views"]["eligibility"]
+    requirements_manifest["views"]["layers"] = {
+        "script": "layers.lua", "replaces": "hacker-elite:file-tool-layers",
+    }
+    layers = """local function order(capability)
+    assert(capability == "file-copier")
+    return "icon progress border caption buttons editor"
+end
+
+return {order = order}
+"""
+    (live / "layers.lua").write_text(layers, encoding="utf-8")
+    write_json(live / "border-over-progress.json", requirements_manifest)
+    requirements_manifest["views"]["layers"]["script"] = "bad-layers.lua"
+    (live / "bad-layers.lua").write_text(layers.replace("buttons editor", "buttons border"), encoding="utf-8")
+    write_json(live / "bad-layers.json", requirements_manifest)
     manifest["views"]["resting-fill"]["script"] = "bad-resting-fill.lua"
     (live / "bad-resting-fill.lua").write_text(
         "return {fill = function() return 101 end}", encoding="utf-8"

@@ -15,6 +15,7 @@
 #include <iterator>
 #include <map>
 #include <span>
+#include <sstream>
 #include <vector>
 
 namespace HackerElite {
@@ -764,6 +765,8 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::optional<WorkProgress> workProgress;
     std::array<SDL_Point, 4> movementOffsets{};
     std::array<bool, 4> fitSprites{};
+    using DrawOrder = std::array<void (State::*)(), 6>;
+    DrawOrder drawOrder{};
     PhaseCaptions phaseCaptions;
     bool workCaptions = false, workProgressPolicy = false;
     ModifierCaptions modifierCaptions;
@@ -954,6 +957,64 @@ struct FileToolWindow::State final : FileToolPresentation,
             InputConfiguration{{{editor[From]->id(), InputFieldStyle::OverlayText},
                                 {editor[Data]->id(), InputFieldStyle::OverlayText}}, editor[Submit]->id()});
         replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+    }
+    static void drawSprite(const ImageTexture &sprite, const SDL_Rect &bounds, bool fit) {
+        if (fit) sprite.draw(bounds.x, bounds.y, bounds.w, bounds.h, ImageDrawMode::Blend);
+        else sprite.draw(bounds.x, bounds.y, ImageDrawMode::Blend);
+    }
+    void drawIcon() {
+        if (icon) drawSprite(*icon, controls[0]->bounds, fitSprites[0]);
+    }
+    void drawBorder() {
+        const auto &border = controls[1]->bounds;
+        const auto appearance = buttons.state(controls[1]);
+        borders[static_cast<unsigned>(appearance)]->draw(border.x, border.y, ImageDrawMode::Blend,
+                                                          {255, 255, 255}, 217);
+        if (appearance == ButtonState::Normal) return;
+        check(SDL_SetRenderDrawBlendMode(&renderer, SDL_BLENDMODE_BLEND));
+        check(SDL_SetRenderDrawColorFloat(&renderer, borderOutline.red, borderOutline.green, borderOutline.blue, 1));
+        const SDL_FRect outline{float(border.x), float(border.y), float(border.w), float(border.h)};
+        check(SDL_RenderRect(&renderer, &outline));
+    }
+    void drawProgress() {
+        const auto &progress = controls[2]->bounds;
+        const auto fill = progressFills.at(progress.w, buttons.state(controls[2]) == ButtonState::Highlighted);
+        SDL_Rect viewport{};
+        check(SDL_GetRenderViewport(&renderer, &viewport));
+        const auto edge = std::int64_t(progress.x) + progress.w;
+        const auto left = std::max<std::int64_t>(0, std::min<std::int64_t>(progress.x, edge));
+        const auto right = std::min<std::int64_t>(viewport.w, std::max<std::int64_t>(progress.x, edge));
+        if (right <= left) return;
+        check(SDL_SetRenderDrawBlendMode(&renderer, SDL_BLENDMODE_BLEND));
+        check(SDL_SetRenderDrawColorFloat(&renderer, fill.r, fill.g, fill.b, fill.a));
+        const SDL_FRect rectangle{float(left), float(progress.y), float(right - left), float(progress.h)};
+        check(SDL_RenderFillRect(&renderer, &rectangle));
+    }
+    void drawProgressCaption() {
+        const auto &progress = controls[2]->bounds;
+        paint(*caption, progress.x + captionOffset.x, progress.y + captionOffset.y,
+              progressBar.extent - captionOffset.x);
+    }
+    void drawButtons() {
+        if (close[0]) {
+            const auto state = static_cast<unsigned>(buttons.state(controls[3]));
+            drawSprite(*close[state], controls[3]->bounds, fitSprites[1 + state]);
+            return;
+        }
+        for (std::size_t i = 0; i < textButtons.size(); ++i) {
+            const auto &control = controls[labelControls[i]];
+            const auto &bounds = control->bounds;
+            const auto fill = textButtons[i].fills[static_cast<unsigned>(buttons.state(control))];
+            check(SDL_SetRenderDrawColor(&renderer, fill.r, fill.g, fill.b, 255));
+            const SDL_FRect area{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
+            check(SDL_RenderFillRect(&renderer, &area));
+        }
+        for (std::size_t i = 0; i < textButtons.size(); ++i) {
+            const auto &bounds = controls[labelControls[i]]->bounds;
+            const auto &button = textButtons[i];
+            const int inset = button.offset.x + labelTextInset;
+            paint(*button.caption, bounds.x + inset, bounds.y + button.offset.y, bounds.w - inset);
+        }
     }
     void drawEditor() {
         if (!input) return;
@@ -1408,7 +1469,40 @@ struct FileToolWindow::State final : FileToolPresentation,
         return active() && std::ranges::any_of(controls, [&](const auto &control) { return control.get() == &button; });
     }
 
+    static DrawOrder prepareDrawOrder(const ContentSet &views, std::string_view capability) {
+        struct Layer {
+            std::string_view name;
+            void (State::*draw)();
+        };
+        static constexpr std::array layers{
+            Layer{"icon", &State::drawIcon},
+            Layer{"border", &State::drawBorder},
+            Layer{"progress", &State::drawProgress},
+            Layer{"caption", &State::drawProgressCaption},
+            Layer{"buttons", &State::drawButtons},
+            Layer{"editor", &State::drawEditor},
+        };
+        DrawOrder order{};
+        static_assert(layers.size() == order.size());
+        const std::array<ScriptValue, 1> args{std::string(capability)};
+        auto policy = activateControlPolicy(views, "hacker-elite:file-tool-layers", "order");
+        const auto value = policy->invoke("order", args);
+        const auto *sequence = std::get_if<std::string>(&value);
+        if (!sequence) throw std::runtime_error("Expected a file tool draw order");
+        std::istringstream names(*sequence);
+        std::size_t count = 0;
+        for (std::string name; names >> name;) {
+            const auto layer = std::ranges::find(layers, name, &Layer::name);
+            if (layer == layers.end() || std::ranges::find(order, layer->draw) != order.end())
+                throw std::runtime_error("Unknown or repeated file tool layer: " + name);
+            order.at(count++) = layer->draw;
+        }
+        if (count != order.size()) throw std::runtime_error("Incomplete file tool draw order");
+        return order;
+    }
+
     struct Chrome {
+        DrawOrder drawOrder;
         std::array<std::shared_ptr<Button>, 4> controls;
         std::unique_ptr<ImageTexture> icon;
         std::array<std::unique_ptr<ImageTexture>, 3> close, borders;
@@ -1422,6 +1516,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     };
     Chrome prepareChrome(const ContentSet &views, const FileToolLayout &layout, std::optional<SDL_Point> origin = {}) {
         Chrome next;
+        next.drawOrder = prepareDrawOrder(views, profile(values.kind).catalogs);
         next.progressBar.restingFill = prepareRestingFill(views);
         next.progressBar.conversion = prepareWidthConversion(views);
         next.captionOffset = layout.captionOffset.value();
@@ -1508,6 +1603,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         return next;
     }
     void installChrome(Chrome next) noexcept {
+        drawOrder = next.drawOrder;
         controls = std::move(next.controls);
         icon = std::move(next.icon);
         close = std::move(next.close);
@@ -1761,54 +1857,6 @@ void FileToolWindow::draw() {
             SDL_SetRenderDrawColorFloat(&renderer, r, g, b, a);
         }
     } restore{s.renderer, blend, r, g, b, a};
-    const auto &icon = s.controls[0]->bounds, &border = s.controls[1]->bounds, &progress = s.controls[2]->bounds,
-               &close = s.controls[3]->bounds;
-    const auto drawSprite = [&](const ImageTexture &sprite, const SDL_Rect &bounds, bool fit) {
-        if (fit) sprite.draw(bounds.x, bounds.y, bounds.w, bounds.h, ImageDrawMode::Blend);
-        else sprite.draw(bounds.x, bounds.y, ImageDrawMode::Blend);
-    };
-    if (s.icon) drawSprite(*s.icon, icon, s.fitSprites[0]);
-    const auto appearance = s.buttons.state(s.controls[1]);
-    s.borders[static_cast<unsigned>(appearance)]->draw(border.x, border.y, ImageDrawMode::Blend, {255, 255, 255}, 217);
-    check(SDL_SetRenderDrawBlendMode(&s.renderer, SDL_BLENDMODE_BLEND));
-    if (appearance != ButtonState::Normal) {
-        const auto color = s.borderOutline;
-        check(SDL_SetRenderDrawColorFloat(&s.renderer, color.red, color.green, color.blue, 1));
-        const SDL_FRect outline{float(border.x), float(border.y), float(border.w), float(border.h)};
-        check(SDL_RenderRect(&s.renderer, &outline));
-    }
-    const auto fill = s.progressFills.at(progress.w, s.buttons.state(s.controls[2]) == ButtonState::Highlighted);
-    check(SDL_SetRenderDrawColorFloat(&s.renderer, fill.r, fill.g, fill.b, fill.a));
-    SDL_Rect viewport{};
-    check(SDL_GetRenderViewport(&s.renderer, &viewport));
-    const auto edge = std::int64_t(progress.x) + progress.w;
-    const auto left = std::max<std::int64_t>(0, std::min<std::int64_t>(progress.x, edge));
-    const auto right = std::min<std::int64_t>(viewport.w, std::max<std::int64_t>(progress.x, edge));
-    if (right > left) {
-        const SDL_FRect rectangle{float(left), float(progress.y), float(right - left), float(progress.h)};
-        check(SDL_RenderFillRect(&s.renderer, &rectangle));
-    }
-    s.paint(*s.caption, progress.x + s.captionOffset.x, progress.y + s.captionOffset.y,
-            s.progressBar.extent - s.captionOffset.x);
-    if (s.close[0]) {
-        const auto state = static_cast<unsigned>(s.buttons.state(s.controls[3]));
-        drawSprite(*s.close[state], close, s.fitSprites[1 + state]);
-    } else {
-        for (std::size_t i = 0; i < s.textButtons.size(); ++i) {
-            const auto &control = s.controls[labelControls[i]];
-            const auto &bounds = control->bounds;
-            const auto fill = s.textButtons[i].fills[static_cast<unsigned>(s.buttons.state(control))];
-            check(SDL_SetRenderDrawColor(&s.renderer, fill.r, fill.g, fill.b, 255));
-            const SDL_FRect area{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
-            check(SDL_RenderFillRect(&s.renderer, &area));
-        }
-        for (std::size_t i = 0; i < s.textButtons.size(); ++i) {
-            const auto &bounds = s.controls[labelControls[i]]->bounds;
-            const auto &button = s.textButtons[i];
-            const int inset = button.offset.x + labelTextInset;
-            s.paint(*button.caption, bounds.x + inset, bounds.y + button.offset.y, bounds.w - inset);
-        }
-    }
-    s.drawEditor();
+    for (auto draw : s.drawOrder) (s.*draw)();
 }
 } // namespace HackerElite

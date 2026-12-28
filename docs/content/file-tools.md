@@ -860,6 +860,14 @@ adapter validates the merged palette before publishing or reloading controls.
 It builds border textures, blends the accepted colors, and clips the bar using
 its signed width. Drawing reuses the composed palette.
 
+The [layer view](../../packs/hacker-elite/src/ui/tasks/file_tool_layers.lua)
+exports `order(capability) -> string`. List each of `icon`, `border`,
+`progress`, `caption`, `buttons` and `editor` once, back to front, separated
+by whitespace. `buttons` draws the close sprite or the Defrag text buttons.
+Inactive layers have no visible output. The window validates and caches the
+order on open or reload. An invalid order leaves the live window in place
+during reload. Pointer handling uses the control registration order.
+
 Defrag's `title` and `close` buttons can omit any fill state or label offset.
 The [label style view](../../packs/hacker-elite/src/ui/tasks/file_tool_label_style.lua)
 supplies the missing values. It exports `open`, `handle` and `compose`. The
