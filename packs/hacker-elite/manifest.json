@@ -1615,6 +1615,13 @@
       },
       "state_schema": null
     },
+    "tasks.security-bypass-connection": {
+      "script": "src/game/software/security_bypass_connection.lua",
+      "exports": {
+        "connection_changed": {"function": "connection_changed", "arguments": ["integer", "string", "string"], "result": "boolean"}
+      },
+      "state_schema": null
+    },
     "gateway.devices": {
       "script": "src/gateway_devices.lua",
       "exports": {

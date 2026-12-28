@@ -188,7 +188,8 @@ Read-only Ghidra inspection used `/Users/alex/Uplink.gpr` and the Linux x86
 
 Hacker Elite applies the flag to the live security description. It clears the
 departing connection's flags at publication so a rapid reconnect cannot
-inherit them. The existing CPU dispatch retires the task on its next tick.
+inherit them. The bundled Lua rule retires active or paused tasks on their
+next tick.
 The three sold bypass programs reuse the same mounted task art. Lua chooses
 target routing, eligibility, phase transitions and panel placement. C++ validates selection and
 owns control lifetime and interpolation.

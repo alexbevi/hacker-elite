@@ -1043,7 +1043,8 @@ void GameSession::commitConnection(SessionConnectionChange &change) {
         _security->logTraceRetirement("connection-replaced", _state->date);
         _security->connectionChanged();
     }
-    if (change._connectedBefore) endSecurityBypasses();
+    if (change._connectedBefore)
+        endSecurityBypasses(change._connectedAfter ? BypassConnectionEvent::Replaced : BypassConnectionEvent::Disconnected);
     if (change._security && !change._connectedAfter)
         _security->connectionChanged();
     _state->route.swap(change._after);

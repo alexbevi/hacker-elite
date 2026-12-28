@@ -300,6 +300,58 @@ local function transition_policy()
   return nil
 end
 
+local function connection_policy()
+  assert(host.buy("proxy-bypass", 5))
+  local proxy_task = bypass("Proxy_Bypass")
+  click(proxy)
+  assert(host.bypassed(0))
+  assert(host.buy("firewall-bypass", 5))
+  local firewall_task = bypass("Firewall_Bypass")
+  click(firewall)
+  host.advance(1000)
+  task_button(firewall_task, "pause")
+  assert(host.phase("Firewall_Bypass") == "paused" and not host.bypassed(1))
+  assert(host.buy("monitor-bypass", 5))
+  local monitor_task = bypass("Monitor_Bypass")
+  assert(host.phase("Monitor_Bypass") == "idle")
+
+  host.set_speed(0)
+  host.change_connection(false)
+  assert(not host.connected())
+  host.change_connection(true)
+  assert(host.connected() and not host.bypassed(0) and not host.bypassed(1) and not host.bypassed(2))
+  assert(host.task("Proxy_Bypass") == proxy_task and host.phase("Proxy_Bypass") == "idle")
+  assert(host.task("Firewall_Bypass") == firewall_task and host.phase("Firewall_Bypass") == "idle")
+  assert(host.task("Monitor_Bypass") == monitor_task)
+
+  host.set_speed(1)
+  for _ = 1, 8 do host.tick(1000) end
+  assert(not host.bypassed(0) and not host.bypassed(1) and not host.bypassed(2))
+  assert(host.task("Firewall_Bypass") == 0)
+  if host.custom_connection_policy() then
+    local error = host.diagnostic()
+    assert(host.contains(error, "fixture bypass connection rule failed"), error)
+    assert(host.task("Proxy_Bypass") == proxy_task and host.task("Monitor_Bypass") == 0)
+    if host.modal() then host.dismiss() end
+
+    host.activate("sbypass_main " .. proxy_task)
+    host.tick(1)
+    assert(host.selected() == proxy_task)
+    host.activate(proxy)
+    host.tick(1)
+    assert(host.bypassed(0))
+    host.change_connection(true)
+    assert(host.connected() and not host.bypassed(0))
+    for _ = 1, 8 do host.tick(1000) end
+    assert(host.task("Proxy_Bypass") == 0 and host.diagnostic() == "")
+  else
+    assert(host.task("Proxy_Bypass") == 0 and host.task("Monitor_Bypass") == monitor_task)
+    assert(host.diagnostic() == "")
+  end
+  assert(host.unchanged_security())
+  return nil
+end
+
 local function target_policy()
   assert(host.buy("proxy-bypass", 5))
   local task = bypass("Proxy_Bypass")
@@ -592,7 +644,7 @@ end
 return {
   purchase = purchase, scan = scan, upgrades = upgrades, devices = devices,
   report = report, target_policy = target_policy, placement_policy = placement_policy,
-  transition_policy = transition_policy,
+  transition_policy = transition_policy, connection_policy = connection_policy,
   window_policy = window_policy, window_reload = window_reload, motion_reload = motion_reload,
   disconnect = disconnect, restored = restored, replacement = replacement, reload = reload, custom = custom
 }

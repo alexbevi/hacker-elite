@@ -50,12 +50,14 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
          {"default", "shop", "custom", "fallback", "translated", "bad-entry", "bad-feedback", "rule-error", "discount", "access",
           "overdraft", "bad-fine-row", "analysis", "bypass-custom", "bypass-transition", "alternate-analysis", "analysis-reload", "dictionary",
           "bypass-window-default", "bypass-window-replacement", "bypass-window-reload", "bypass-target-policy",
-          "bypass-window-placement-default", "bypass-window-placement-custom", "bypass-window-motion"}) {
+          "bypass-window-placement-default", "bypass-window-placement-custom", "bypass-window-motion",
+          "bypass-connection-default", "bypass-connection-custom"}) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
         const bool bypassWindows = test.starts_with("bypass-window-");
+        const bool bypassConnection = test.starts_with("bypass-connection-");
         const bool analysis = test == "analysis" || test == "bypass-custom" || test == "bypass-transition" || test == "alternate-analysis" ||
-                              test == "analysis-reload" || test == "bypass-target-policy" || bypassWindows;
+                              test == "analysis-reload" || test == "bypass-target-policy" || bypassWindows || bypassConnection;
         const auto home = root / (test + "-profiles");
         std::filesystem::create_directory(home);
         std::vector<std::string> arguments{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
@@ -71,7 +73,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             test == "overdraft" || test == "bad-fine-row" || test == "bypass-custom" || test == "bypass-transition" ||
             test == "alternate-analysis" ||
             test == "bypass-window-replacement" || test == "bypass-target-policy" ||
-            test == "bypass-window-placement-custom" || test == "bypass-window-motion")
+            test == "bypass-window-placement-custom" || test == "bypass-window-motion" || test == "bypass-connection-custom")
             arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
         if (test == "bypass-window-replacement")
             arguments.insert(arguments.end(), {"--pack", utf8(root / "bypass-panel")});
@@ -268,7 +270,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             using Test::Scenario::text;
             const auto files = session.state()->gateway.files;
             const auto links = session.state()->links;
-            const auto address = session.state()->route.back();
+            const auto route = session.state()->route;
+            const auto &address = route.back();
             const auto canonical = [&] { return session.state()->findComputer(address)->security; };
             auto expected = canonical();
             WorldSecurity access(*shared->content);
@@ -346,6 +349,14 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     return formatSessionText(*shared->content, "en", session.state()->messages.back().body);
                 }},
                 {"connected", {}, Boolean, [&](auto) { return session.state()->connected; }},
+                {"custom_connection_policy", {}, Boolean, [&](auto) { return test == "bypass-connection-custom"; }},
+                {"change_connection", {Boolean}, Nil, [&](auto a) -> ScriptValue {
+                    const auto connected = std::get<bool>(a[0]);
+                    auto change = session.prepareConnection(
+                        connected ? route : std::vector<std::string>{"127.0.0.1"}, connected, *shared->content);
+                    session.commitConnection(change);
+                    return {};
+                }},
             };
             const auto inspect = [&](const std::string &name) {
                 try {
@@ -380,6 +391,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             if (test == "bypass-target-policy") {
                 inspect("target_policy");
                 require(diskSnapshot(home) == disk, "Connection Analysis targeting wrote storage implicitly");
+                continue;
+            }
+            if (bypassConnection) {
+                inspect("connection_policy");
+                require(diskSnapshot(home) == disk, "Bypass retirement wrote storage implicitly");
                 continue;
             }
             if (bypassWindows) {

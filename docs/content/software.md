@@ -236,7 +236,8 @@ and device ordinal to that task and consumes its selection. A matching target
 moves the task panel to the device. The [desktop task router](runtime.md#desktop-task-window-routing)
 handles clicks on the main icon and Close. By default the icon selects and
 raises the task window, and Close retires it. Pause releases the device temporarily.
-Disconnect releases bypasses on the old connection and retires their bound tasks.
+Disconnect releases bypasses on the old connection. The base rule retires
+active and paused tasks.
 [Development reload](runtime.md#development-reload) changes the visible panel
 while keeping its task, selection, phase, position and any in-progress movement.
 A rejected candidate leaves the accepted controls and their actions available.
@@ -297,8 +298,18 @@ It also requires `security-bypass-v1`, uses no host functions, and exports
 The rule can return `pause` for an active bypass, `resume` for a paused one,
 or an empty string to leave it alone. An invalid transition leaves the
 task and device unchanged. C++ checks the live connection and bound device
-before applying the result. Close and disconnect clear the temporary flag
-without consulting the transition rule.
+before applying the result. Close clears the temporary flag immediately.
+
+The [connection rule](../../packs/hacker-elite/src/game/software/security_bypass_connection.lua)
+is independently replaceable as `hacker-elite:tasks.security-bypass-connection`.
+It requires `security-bypass-v1` and exports
+`connection_changed(kind, phase, event) -> boolean` without host functions.
+The event is `disconnected`, `replaced` or `caught`. C++ clears the old
+flag and queues the first unhandled event with the prior phase at publication.
+The rule runs on the next task tick or before a retarget, and returns true
+to retire the task. A surviving task starts idle, without a bound device.
+A failed rule retires the task through normal task failure or at the next
+tick if evaluated while targeting.
 
 A bypass changes the transient flag used by existing file, log and monitor
 rules. It leaves the saved device's enabled flag and level intact. Release

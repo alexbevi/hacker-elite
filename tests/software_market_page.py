@@ -90,6 +90,28 @@ return {toggle = function(kind, phase)
 end}
 """, encoding="utf-8")
 
+    folder = root / "bypass-connection-custom"
+    manifest = gameplay_pack(folder)
+    manifest["requires"].append("security-bypass-v1")
+    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
+    connection = "tasks.security-bypass-connection"
+    behavior = copy.deepcopy(model["behaviors"][connection])
+    behavior["script"] = "scripts/flow.lua"
+    manifest["behaviors"] = {"connection": behavior}
+    manifest["replacements"] = {"hacker-elite:" + connection: "connection"}
+    write_json(folder / "manifest.json", manifest)
+    (folder / behavior["script"]).write_text("""
+return {connection_changed = function(kind, phase, event)
+  if event == "replaced" then
+    assert(kind == 1 and phase == "active")
+    return true
+  end
+  assert(event == "disconnected")
+  if kind == 2 and phase == "paused" then error("fixture bypass connection rule failed") end
+  return phase == "idle"
+end}
+""", encoding="utf-8")
+
     folder = root / "discount"
     manifest = gameplay_pack(folder)
     manifest["requires"].append("software-market-price-v1")

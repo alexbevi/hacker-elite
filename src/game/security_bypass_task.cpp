@@ -8,8 +8,14 @@ namespace HackerElite {
 namespace {
 constexpr std::string_view target = "hacker-elite:tasks.security-bypass";
 constexpr std::string_view transition = "hacker-elite:tasks.security-bypass-transition";
+constexpr std::string_view connection = "hacker-elite:tasks.security-bypass-connection";
 constexpr std::string_view upgrade = "HUD_ConnectionAnalysis";
 enum class Decision { Ignore, Insufficient, Apply };
+
+std::string phaseName(SecurityBypassPhase phase) {
+    static constexpr std::array<std::string_view, 3> names{"idle", "active", "paused"};
+    return std::string(names.at(static_cast<std::size_t>(phase)));
+}
 
 std::unique_ptr<BehaviorInstance> activateBypassRule(const ContentSet &content, std::string_view id, std::string_view operation,
                                                    const std::vector<ScriptKind> &arguments, ScriptKind result,
@@ -31,6 +37,7 @@ public:
         using enum ScriptKind;
         _rule = activateBypassRule(content, target, "target", {Integer, Integer, Integer, Number}, Integer, _stop);
         _transition = activateBypassRule(content, transition, "toggle", {Integer, String}, String, _stop);
+        _connection = activateBypassRule(content, connection, "connection_changed", {Integer, String, String}, Boolean, _stop);
     }
 
     Decision decide(const SecuritySystemState &system) {
@@ -43,6 +50,7 @@ public:
     }
 
     bool apply(std::string address, std::size_t ordinal, const SecuritySystemState &system) {
+        resolveConnectionChange();
         if (_retire) return false;
         const auto decision = decide(system);
         if (decision == Decision::Ignore) return false;
@@ -61,11 +69,8 @@ public:
     }
 
     void toggle() {
-        if (_retire) return;
-        static constexpr std::array<std::string_view, 3> phases{"idle", "active", "paused"};
-        const std::array<ScriptValue, 2> args{
-            std::int64_t(state.kind), std::string(phases.at(static_cast<std::size_t>(state.phase))),
-        };
+        if (_retire || _pendingConnection) return;
+        const std::array<ScriptValue, 2> args{std::int64_t(state.kind), phaseName(state.phase)};
         const auto action = std::get<std::string>(_transition->invoke("toggle", args, _stop));
         if (action.empty()) return;
         const bool pause = action == "pause" && state.phase == SecurityBypassPhase::Active;
@@ -82,12 +87,13 @@ public:
         refresh();
     }
 
-    void connectionEnded() noexcept {
-        _retire |= state.phase != SecurityBypassPhase::Idle;
+    void connectionEnded(BypassConnectionEvent event) noexcept {
+        if (!_retire && !_pendingConnection) _pendingConnection.emplace(state.phase, event);
         release();
     }
 
     void tick(std::int32_t) override {
+        resolveConnectionChange();
         if (_retire) {
             _session.tasks()->remove(handle, TaskRetirement::ConnectionChanged);
             return;
@@ -99,6 +105,7 @@ public:
         release();
         _rule->cancel();
         _transition->cancel();
+        _connection->cancel();
     }
 
     void refresh() noexcept {
@@ -111,6 +118,19 @@ public:
     SecurityBypassState state;
 
 private:
+    void resolveConnectionChange() {
+        const auto pending = std::exchange(_pendingConnection, std::nullopt);
+        if (!pending) return;
+
+        _retire = true;
+        static constexpr std::array<std::string_view, 3> events{"disconnected", "replaced", "caught"};
+        const std::array<ScriptValue, 3> args{
+            std::int64_t(state.kind), phaseName(pending->phase),
+            std::string(events.at(static_cast<std::size_t>(pending->event))),
+        };
+        _retire = std::get<bool>(_connection->invoke("connection_changed", args, _stop));
+    }
+
     SecuritySystemState *selectedSystem() const noexcept {
         if (!_session._security || _address.empty()) return nullptr;
         const auto entry = _session._security->_computers.find(_address);
@@ -137,7 +157,12 @@ private:
     GameSession &_session;
     float _version;
     ScriptCancellation _stop;
-    std::unique_ptr<BehaviorInstance> _rule, _transition;
+    std::unique_ptr<BehaviorInstance> _rule, _transition, _connection;
+    struct ConnectionChange {
+        SecurityBypassPhase phase;
+        BypassConnectionEvent event;
+    };
+    std::optional<ConnectionChange> _pendingConnection;
     std::string _address;
     std::size_t _ordinal = 0;
     bool _retire = false;
@@ -185,9 +210,9 @@ void GameSession::toggleSecurityBypass(TaskHandle handle) {
         task->toggle();
 }
 
-void GameSession::endSecurityBypasses() noexcept {
+void GameSession::endSecurityBypasses(BypassConnectionEvent event) noexcept {
     if (!_tasks) return;
     for (const auto &entry : _tasks->_entries)
-        if (auto *task = dynamic_cast<SecurityBypassTask *>(entry->task.get())) task->connectionEnded();
+        if (auto *task = dynamic_cast<SecurityBypassTask *>(entry->task.get())) task->connectionEnded(event);
 }
 }

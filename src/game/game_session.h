@@ -931,7 +931,7 @@ private:
     TaskHandle addDecypherTask(const ContentSet &content, const FileData &program);
     class SecurityBypassTask;
     std::optional<TaskHandle> addSecurityBypassTask(const ContentSet &content, const FileData &program, SecurityBypassKind kind);
-    void endSecurityBypasses() noexcept;
+    void endSecurityBypasses(BypassConnectionEvent event) noexcept;
     class SecurityDisableTask;
     TaskHandle addSecurityDisableTask(const ContentSet &content, SecurityDisableKind kind, const FileData &program);
     TaskHandle addDecrypterTask(const ContentSet &content, const FileData &program);

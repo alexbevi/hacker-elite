@@ -2752,7 +2752,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
     data.logWorldTick(*_state);
     data.publishConnectionProgress(*_state, _lanPursuit);
     if (data.outcome == SecurityCaughtOutcome::Disconnect) {
-        endSecurityBypasses();
+        endSecurityBypasses(BypassConnectionEvent::Caught);
         resetLanTraversal();
         if (data.lan && data.lan->step.caught) _lanPursuit = {};
         _state->route.swap(data.after->route);

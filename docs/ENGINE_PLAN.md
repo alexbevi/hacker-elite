@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Security Bypass connection-change retirement decisions into Lua.**
-Pass the task phase and connection-change event to the pack. Let C++ clear
-the departing device's flag during publication and validate task lifetime.
-Replay idle, active and paused tasks across a disconnect and reconnect.
+**Move Log Modifier editor input policy into Lua.**
+Let the pack choose which editor actions to accept from normalized input
+and the live draft state. Keep text composition, modal exclusion and
+checked draft publication native. Exercise rejected input and reload an
+in-progress edit.
 
 ## Desktop and core simulation priorities
 
