@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Extract stateless event invocation into the engine.**
-Let the runtime invoke the selected handler with caller-supplied operations
-and validate the requested successor deadline. Let the game own publication
-and reinsertion. Verify cancellation, handler failure and one-shot behavior.
+**Extract due batch ordering into the engine.**
+Let the runtime execute the Lua order rule over event keys and deadlines,
+with an indexed callback supplied by the game. Verify legacy ordering,
+direct dispatch and rollback on invalid index sequences.
 
 ## Desktop and core simulation priorities
 

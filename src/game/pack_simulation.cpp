@@ -206,13 +206,6 @@ private:
     bool _writing = false;
     std::unique_ptr<BehaviorInstance> _rule;
 };
-bool checkScheduledEvent(const ContentSet &content, const PackEvent &event,
-                         ScriptCancellation cancellation) {
-    const auto target = statelessEventTarget(event.owner, event.name);
-    validateStatelessEventPayload(content, target, event.payload, cancellation);
-    return content.oneShotEvent(target);
-}
-
 struct SchedulingBehavior {
     std::string_view target, owner, feature, entry;
 };
@@ -237,7 +230,8 @@ void runSchedulingBehavior(const ContentSet &content, WorldSchedule &schedule, s
         require(!isPersonLegalEvent(event) && !isGatewayExchangeEvent(event) && !isHardwareOrderEvent(event) &&
                 !isBankRobberyEvent(event) && !isPlotSceneEvent(event) && !isGatewaySeizureEvent(event));
         schedule.insertPack(static_cast<std::uint32_t>(date), *event.pack);
-        checkScheduledEvent(content, *event.pack, cancellation);
+        validateStatelessEventPayload(content, statelessEventTarget(event.pack->owner, event.pack->name),
+                                      event.pack->payload, cancellation);
         return {};
     }}}, cancellation);
     running = true;
@@ -268,7 +262,8 @@ void preparePackSimulations(const ContentSet &content, WorldSchedule &schedule, 
     for (const auto &event : schedule.events) {
         if (!event.pack) continue;
         if (event.pack->stateless)
-            checkScheduledEvent(content, *event.pack, cancellation);
+            validateStatelessEventPayload(content, statelessEventTarget(event.pack->owner, event.pack->name),
+                                          event.pack->payload, cancellation);
         else if (!content.providers().contains(event.pack->owner + std::string(simulationSuffix)))
             throw std::runtime_error("Missing scheduled event provider for " + event.pack->owner);
     }
@@ -296,40 +291,9 @@ std::optional<std::uint32_t> dispatchPackEvent(
         return std::nullopt;
     }
 
-    std::exception_ptr nestedFailure;
-    for (auto &action : actions) {
-        action.call = [call = std::move(action.call), &nestedFailure](auto args) -> ScriptValue {
-            if (nestedFailure) std::rethrow_exception(nestedFailure);
-            try {
-                return call(args);
-            } catch (const ScriptError &) {
-                nestedFailure = std::current_exception();
-                throw;
-            }
-        };
-    }
-    std::optional<std::uint32_t> successor;
-    using enum ScriptKind;
-    try {
-        if (!checkScheduledEvent(content, *event.pack, cancellation)) {
-            actions.push_back({"reschedule", {Integer}, Nil, [&](auto args) -> ScriptValue {
-                const auto date = std::get<std::int64_t>(args[0]);
-                require(!successor && date > event.date && date <= UINT32_MAX);
-                successor = static_cast<std::uint32_t>(date);
-                return {};
-            }});
-        }
-        auto rule = content.activate(statelessEventTarget(event.pack->owner, event.pack->name), std::move(actions), cancellation);
-        const std::array<ScriptValue, 3> args{event.pack->payload, std::int64_t(event.date), std::int64_t(now)};
-        rule->invoke("dispatch", args, cancellation);
-    } catch (const ScriptError &error) {
-        if (!nestedFailure)
-            throw ScriptError(error.reason, "Scheduled pack event evaluation failed");
-    } catch (...) {
-        if (!nestedFailure)
-            throw std::runtime_error("Scheduled pack event evaluation failed");
-    }
-    if (nestedFailure) std::rethrow_exception(nestedFailure);
+    const auto target = statelessEventTarget(owner, event.pack->name);
+    const auto successor = invokeStatelessEvent(content, {target, event.pack->payload, event.date, now},
+                                                std::move(cancellation), std::move(actions));
     if (successor) schedule.insertPack(*successor, *event.pack);
     return successor;
 }

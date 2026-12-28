@@ -2792,10 +2792,11 @@ declared target across provider changes. The behavior exports
 `dispatch(payload, deadline, now) -> nil`. The
 [engine validates the same handler signature](../../src/engine/stateless_event.cpp)
 for queue reservations and payload admission. Opening checks every pending
-payload. Dispatch checks it again in a separate VM before invoking the
-handler. The handler may request one successor with
-`host.reschedule(date)`, which retains the owner, name and payload with a
-later deadline and a new insertion sequence. A stateless event declaration
+payload. The engine checks it again in a separate VM before invoking the
+handler with operations supplied by the game. The handler may request one
+strictly later deadline with `host.reschedule(date)`. After successful
+invocation the game requeues the same owner, name and payload with that
+deadline and a new insertion sequence. A stateless event declaration
 with `"one_shot": true` omits the reschedule operation. Replacements inherit
 the owning declaration's policy and may omit the field. Hardware delivery,
 Gateway exchange and seizure, scheduled legal events, bank robbery, and plot
