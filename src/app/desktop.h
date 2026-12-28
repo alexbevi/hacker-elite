@@ -274,7 +274,9 @@ private:
     void installConnectionFailure(Connection &connection);
     std::unique_ptr<PublicServerForm> preparePublic(const PublicNavigation &page, std::uint32_t now);
     void clearRemote();
-    void installPublic(std::optional<PublicNavigation> page, std::uint32_t now, Connection *connection = nullptr);
+    struct GatewayLinks { std::string_view operation; };
+    void installPublic(std::variant<PublicNavigation, GatewayLinks> page, std::uint32_t now,
+                       Connection *connection = nullptr);
     struct PublicServiceLanding {
         PublicServicePage::Entry entry = PublicServicePage::Entry::Menu;
         std::string_view operation = {};
@@ -289,7 +291,7 @@ private:
                                                const ContentSet *views = nullptr, const FilteredList *previous = nullptr);
     void installRemoteLinks();
     void reloadLinks(FilteredList &previous);
-    void installVoicePhone(Connection &connection);
+    void installVoicePhone(Connection &connection, std::string_view operation);
     void installCompanyContacts(std::uint32_t now, std::optional<CompanyContactRole> role = {});
     struct CurrentRemotePage {};
     struct PreparedConnection {

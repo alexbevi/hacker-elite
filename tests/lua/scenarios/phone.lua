@@ -10,6 +10,7 @@ local function cases()
     end
     host.scenario("routed", "ringback", "routing")
     host.scenario("invalid", "ringback", "bad-source")
+    host.scenario("cross-site", "ringback", "cross-site")
     return nil
 end
 
@@ -122,7 +123,7 @@ local function resume_call()
 end
 
 local function calls(name)
-    if name == "bad-text" or name == "error" or name == "invalid" then return nil end
+    if name == "bad-text" or name == "error" or name == "invalid" or name == "cross-site" then return nil end
     host.connect(true)
     if name == "default" then
         local four, three = {0, 2, 1, 0}, {2, 1, 0}
@@ -232,12 +233,18 @@ local function desktop(name)
     click("okbutton 0 0 127.0.0.1")
     host.advance(1100)
     local before = host.logs(phone)
-    click("linksscreen_link " .. host.link(phone))
+    local link = "linksscreen_link " .. host.link(phone)
+    local control, route = host.control(link), host.route()
+    click(link)
     dial()
-    if name == "bad-text" or name == "error" or name == "invalid" then
+    if name == "bad-text" or name == "error" or name == "invalid" or name == "cross-site" then
         assert(host.modal() and not host.connected() and host.logs(phone) == before)
+        assert(host.control(link) == control and host.route() == route)
         assert(not host.exists(title) and not host.exists("short_call"))
         if name == "invalid" then assert(host.contains(host.diagnostic(), "Phone cannot request")) end
+        if name == "cross-site" then
+            assert(host.contains(host.diagnostic(), "Unsupported connection landing for phone"), host.diagnostic())
+        end
         return nil
     end
     assert(host.connected() and not host.authorized() and host.log_count(phone) > 0)

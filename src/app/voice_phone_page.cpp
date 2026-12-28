@@ -31,7 +31,8 @@ struct VoicePhonePage::State {
         int delay;
     };
     struct Display {
-        Display(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages)
+        Display(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages,
+                std::string_view operation)
             : form(source.content, operation, "", "Phone"),
               view(renderer, source, buttons, messages, form.target, [](const std::string &, int) {}) {}
         GameEntry::Form form;
@@ -44,6 +45,7 @@ struct VoicePhonePage::State {
     const GameSession &session;
     ButtonManager &buttons;
     MessageBox &messages;
+    const std::string operation;
     VoicePhoneFacts facts;
     std::vector<std::string> route;
     std::uint64_t revision, connectionEpoch;
@@ -56,9 +58,9 @@ struct VoicePhonePage::State {
     bool redrawRequested = false;
     double deadline = -1;
     State(SDL_Renderer &renderer, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, const GameSession &g,
-          const SessionState &snapshot, std::uint32_t seed, Clock timer)
+          const SessionState &snapshot, std::uint32_t seed, Clock timer, std::string_view formOperation)
         : renderer(renderer), shared(s), session(g), buttons(b), messages(m),
-          facts(prepareVoicePhone(*s.content, snapshot, destination(snapshot))), route(snapshot.route),
+          operation(formOperation), facts(prepareVoicePhone(*s.content, snapshot, destination(snapshot))), route(snapshot.route),
           revision(g.revision()), connectionEpoch(g.remoteAccessEpoch()), clock(std::move(timer)) {
         if (!clock)
             clock = [] { return double(SDL_GetTicksNS()) / 1000000.0; };
@@ -131,7 +133,7 @@ struct VoicePhonePage::State {
         return due;
     }
     void build(const ContentSet &content, std::uint32_t now) {
-        auto next = std::make_unique<Display>(renderer, ViewSource(shared, content), buttons, messages);
+        auto next = std::make_unique<Display>(renderer, ViewSource(shared, content), buttons, messages, operation);
         ViewList::Model model{0, false, false, {}, {}};
         model.layout = ViewList::Layout::Form;
         model.extra = {facts.name};
@@ -160,8 +162,8 @@ struct VoicePhonePage::State {
 };
 VoicePhonePage::VoicePhonePage(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m,
                                const GameSession &g, const SessionState &snapshot, std::uint32_t seed, Clock timer,
-                               const ContentSet *views)
-    : _state(std::make_unique<State>(r, s, b, m, g, snapshot, seed, std::move(timer))) {
+                               const ContentSet *views, std::string_view operation)
+    : _state(std::make_unique<State>(r, s, b, m, g, snapshot, seed, std::move(timer), operation)) {
     ButtonManager::Replacement replacement(b, {});
     _state->build(views ? *views : *s.content, SDL_GetTicks());
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
@@ -173,6 +175,7 @@ void VoicePhonePage::start() noexcept {
     _state->connectionEpoch = _state->session.remoteAccessEpoch();
     _state->started = true;
 }
+std::string_view VoicePhonePage::operation() const { return _state->operation; }
 void VoicePhonePage::reload(const ContentSet &content, std::uint32_t now) {
     auto &s = *_state;
     if (!s.current() || s.messages.visible()) throw std::logic_error("Phone reload requires an active call");

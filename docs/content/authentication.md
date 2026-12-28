@@ -100,9 +100,10 @@ The existing six-entry authentication and voice-identity APIs remain unchanged.
 The query adds no saved field or provider-state schema. The
 [runtime inventory](../runtime-inventory.md) records the current execution contract.
 
-Before publishing the connection, the [game entry](runtime.md#game-entry)
-selects [`hacker-elite:remote-phone`](../../packs/hacker-elite/src/ui/screens/remote_phone.lua)
-for `phone.call`. It requests no data and reports `none` to the tutorial.
+The [game entry](runtime.md#game-entry) selects `phone.call` for a phone
+connection. The default operation opens
+[`hacker-elite:remote-phone`](../../packs/hacker-elite/src/ui/screens/remote_phone.lua)
+before the connection publishes. Reload keeps the selected operation. It requests no data and reports `none` to the tutorial.
 The form has no input actions. It receives the destination address and
 one extra argument, the person's name. It lays out headings and one
 `host.caption_region(id, x, y, w, h, action, tip)` with positive dimensions.

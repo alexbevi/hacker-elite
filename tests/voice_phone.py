@@ -19,6 +19,11 @@ def packs(root, base):
     invalid = json.loads((pack / "routing.json").read_text())
     invalid["views"]["routes"]["script"] = "src/app/invalid.lua"
     write_json(pack / "bad-source.json", invalid)
+    cross_site = copy.deepcopy(invalid)
+    cross_site["views"]["routes"]["script"] = "src/app/cross_site.lua"
+    source = (pack / "src/app/main.lua").read_text(encoding="utf-8")
+    (pack / "src/app/cross_site.lua").write_text(source.replace('return "call"', 'return "gateway.links"'), encoding="utf-8")
+    write_json(pack / "cross-site.json", cross_site)
     model = json.loads((base / 'manifest.json').read_text())
     bad_timing = view_pack(root, model["version"], "bad-timing", "remote-phone")
     route_script = (pack / "src/ui/screens/ringback.lua").read_text()

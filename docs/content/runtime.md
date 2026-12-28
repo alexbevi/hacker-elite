@@ -230,9 +230,9 @@ are private to the game pack.
 
 | Site | Default | Other accepted choice |
 | --- | --- | --- |
-| `gateway` | `links` | |
+| `gateway` | `gateway.links` | |
 | `public-server` | `public-server.about` | `public-server.menu` |
-| `phone` | `call` | |
+| `phone` | `phone.call` | |
 | `internal`, `company`, `files` | `<site>.userid` | registered `<site>.welcome` |
 | `test`, `academic`, `social-security`, `criminal` | `<site>.welcome` | `<site>.userid` when no challenge is required |
 | `mainframe` | `mainframe.challenges` | |
@@ -261,14 +261,16 @@ Older public service entry packs may still return `public-welcome` or
 A direct public service operation stays selected when the page reloads.
 Protected sites also accept the short `password` token. The Mainframe accepts
 `challenges` through the [challenge selector](software.md#high-security-challenge-view).
+Gateway and phone entry replacements can still return `links` and `call`,
+respectively.
 
 Once Desktop validates a map or quick-link landing, the
 [landing audio policy](../../packs/hacker-elite/src/app/remote_landing_audio.lua)
 receives `handle(site, landing)`. It can request `host.cache(file)` with a
 canonical relative WAV name under `sounds/`, then returns an empty string.
-Audio categories stay stable when an operation ID matches. Public service forms
-pass `public-welcome` or `public-menu`. Protected service forms pass `password`
-or `challenges`.
+The audio policy receives the landing category even when the entry returns a
+registered operation ID. For example, `gateway.links` passes `links`,
+`phone.call` passes `call` and `mainframe.challenges` passes `challenges`.
 The default preloads `login.wav` for Welcome, UserID and Challenges.
 Desktop releases the staged requests after the connection and view publish.
 A rejected dial, invalid choice or failed view publishes no landing preloads.

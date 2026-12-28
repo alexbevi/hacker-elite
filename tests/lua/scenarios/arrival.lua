@@ -21,6 +21,8 @@ local function cases()
   host.scenario("cross-site-menu", "en", "cross-site-menu", "arrival-directory-audio", "", 12345, false)
   host.scenario("quick", "en", "alternate-arrival", "arrival-menu-audio", "", 12345, false)
   host.scenario("legacy-menu", "en", "legacy-menu-entry", "", "", 12345, false)
+  host.scenario("gateway", "en", "", "", "", 12345, false)
+  host.scenario("legacy-gateway", "en", "legacy-gateway-entry", "", "", 12345, false)
   host.scenario("menu-glyph", "en", "alternate-arrival", "arrival-menu-audio", "connect-menu-glyph", 12345, false)
   host.scenario("rejected-routed", "en", "rejected-routed", "arrival-audio", "", 12345, false)
   host.scenario("arrival-audio", "en", "arrival-audio", "", "", 12345, false)
@@ -45,7 +47,7 @@ end
 local function plan(name)
   click("worldmap_smallmap")
   host.advance(1000)
-  if name == "invalid" then return end
+  if name == "invalid" or name == "gateway" or name == "legacy-gateway" then return end
   click("worldmap " .. relay)
   click("worldmap_saveconnection")
   click("worldmap " .. server)
@@ -130,6 +132,10 @@ local function run(name)
     assert(host.destination() == server and host.exists("publicserver_option0"), host.diagnostic())
     assert(not host.exists("publicserver_message") and not host.exists("worldmap_largemap"))
     assert(host.hop(1) == (name == "quick" and server or relay))
+  elseif name == "gateway" or name == "legacy-gateway" then
+    assert(host.destination() == "" and host.hop(0) == "127.0.0.1" and host.hop(1) == "")
+    assert(host.fact("connected") == 0)
+    assert(host.exists(links) and host.control(links) ~= previous and not host.modal())
   elseif name == "legacy-userid" then
     assert(host.destination() == relay and host.exists("useridscreen_name") and host.principal() == "", host.diagnostic())
   elseif name == "directory" or name == "legacy-directory" then

@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Gateway and voice phone landing operations into Lua.**
-Let the pack select the registered Links and phone call forms. Preserve the
-Gateway disconnect transition, the phone playback lifecycle and the legacy
-landing tokens. Check that a mismatched operation leaves the previous pane
-and connection intact.
+**Move due world-event batch dispatch into Lua.**
+Let the scheduler script drive the ordered sequence of checked event
+invocations. Keep the detached due prefix, candidate transaction and
+completeness checks in C++. Preserve the current scheduler replacement
+contract and verify tie order, follow-up dispatch and failure rollback.
 
 ## Desktop and core simulation priorities
 

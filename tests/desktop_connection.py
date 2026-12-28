@@ -35,6 +35,12 @@ def fixtures(root, base):
         source.read_text(encoding="utf-8").replace('return "public-server.menu"', 'return "menu"'),
         encoding="utf-8",
     )
+    legacy = view_pack(root, "0.1.0", "legacy-gateway-entry", "entry")
+    (legacy / "layout.lua").write_text(
+        source.read_text(encoding="utf-8").replace('    assert(key == "public-server" or key == "gateway")',
+                                                   '    if key == "gateway" then return "links" end'),
+        encoding="utf-8",
+    )
     for name, operation in (("legacy-directory", "public-menu"), ("cross-site-menu", "bank.public-menu")):
         pack = view_pack(root, "0.1.0", name, "entry")
         (pack / "layout.lua").write_text(

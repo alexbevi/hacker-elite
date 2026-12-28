@@ -1,8 +1,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 return {
-  gateway = "links",
+  gateway = "gateway.links",
   ["public-server"] = "public-server.about",
-  phone = "call",
+  phone = "phone.call",
 
   internal = "internal.userid",
   company = "company.userid",

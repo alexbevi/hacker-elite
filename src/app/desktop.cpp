@@ -1688,10 +1688,12 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
         _sounds.preparePublication();
     };
     switch (site.kind) {
-    case Destination::VoicePhone:
-        prepareLanding(first == "call");
-        installVoicePhone(connection);
+    case Destination::VoicePhone: {
+        const auto operation = first == "call" ? VoicePhonePage::call : std::string_view(first);
+        prepareLanding(operation == VoicePhonePage::call, "call");
+        installVoicePhone(connection, operation);
         return;
+    }
     case Destination::Protovision:
     case Destination::PlotPersonal: {
         const auto operation = std::string(site.key) + ".password";
@@ -1711,10 +1713,12 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
         installPublicService(now, {.entry = landing->entry, .operation = landing->operation, .transition = &connection});
         return;
     }
-    case Destination::Gateway:
-        prepareLanding(first == "links");
-        installPublic(std::nullopt, now, &connection);
+    case Destination::Gateway: {
+        const auto operation = first == "links" ? LinkSource::saved : std::string_view(first);
+        prepareLanding(operation == LinkSource::saved, "links");
+        installPublic(GatewayLinks{operation}, now, &connection);
         return;
+    }
     case Destination::PublicServer: {
         constexpr std::string_view prefix = "public-server.";
         auto operation = first.starts_with(prefix) ? first : std::string(prefix) + first;
@@ -1874,7 +1878,7 @@ void Desktop::installCompanyContacts(std::uint32_t now, std::optional<CompanyCon
     _remotePage.install(std::move(next)).start();
     commitRemotePage(replacement);
 }
-void Desktop::installVoicePhone(Connection &connection) {
+void Desktop::installVoicePhone(Connection &connection, std::string_view operation) {
     if (!live()) throw std::logic_error("Voice phone publication requires a live Desktop");
     auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
@@ -1886,7 +1890,7 @@ void Desktop::installVoicePhone(Connection &connection) {
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
     auto next = std::make_unique<VoicePhonePage>(*_renderer, *_shared, _buttons, _messages, *_session,
         connection.candidate, static_cast<std::uint32_t>(SDL_GetTicksNS()), VoicePhonePage::Clock{},
-        selectedView(VoicePhonePage::operation));
+        selectedView(operation), operation);
     next->draw();
     _session->commitConnection(connection.change);
     _header->publishLocation(std::move(connection.location));
@@ -2655,7 +2659,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         } else if (auto *contacts = _remotePage.get<CompanyContactPage>()) {
             reload(*contacts, contacts->routeName());
         } else if (auto *phone = _remotePage.get<VoicePhonePage>()) {
-            reload(*phone, VoicePhonePage::operation);
+            reload(*phone, phone->operation());
         } else if (auto *voice = _remotePage.get<VoiceAnalysisPage>()) {
             reload(*voice, voice->routeName());
         } else if (auto *security = _remotePage.get<HighSecurityPage>()) {
@@ -2678,7 +2682,8 @@ std::unique_ptr<PublicServerForm> Desktop::preparePublic(const PublicNavigation 
     next->draw();
     return next;
 }
-void Desktop::installPublic(std::optional<PublicNavigation> page, std::uint32_t now, Connection *connection) {
+void Desktop::installPublic(std::variant<PublicNavigation, GatewayLinks> page, std::uint32_t now,
+                            Connection *connection) {
     if (!live() || (connection && (_session->state()->connected != connection->connectedBefore ||
                                    _session->state()->route != connection->before)))
         throw std::runtime_error("Connection source changed before publication");
@@ -2695,12 +2700,13 @@ void Desktop::installPublic(std::optional<PublicNavigation> page, std::uint32_t 
     }
     std::unique_ptr<PublicServerForm> nextPublic;
     std::unique_ptr<FilteredList> nextLinks;
-    if (!page) {
+    if (const auto *links = std::get_if<GatewayLinks>(&page)) {
         if (!connection || connection->candidate.connected)
             throw std::runtime_error("Gateway connection requires a disconnected candidate");
-        nextLinks = prepareLinks(connection->candidate);
-    } else
-        nextPublic = preparePublic(*page, now);
+        nextLinks = prepareLinks(connection->candidate, links->operation);
+    } else {
+        nextPublic = preparePublic(std::get<PublicNavigation>(page), now);
+    }
     // The old page and model survive all candidate/provider/renderer preparation.
     if (connection) {
         _session->commitConnection(connection->change);
