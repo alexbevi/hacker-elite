@@ -28,16 +28,18 @@ end
 
 local function warning_event()
   order("memory", 8, 3000, true)
+  host.expect_string_two_integers_flag("prepare_hardware_delivery", "memory", 8, 3000, false)
   expect_notice("warning_notice", "memory", "warning")
-  host.expect_string_two_integers("warn_hardware_order", "memory", 8, 3000)
+  host.expect_call("complete_hardware_delivery")
   host.dispatch(memory_order, 10, 11)
   return nil
 end
 
 local function check_install(kind, amount, price, payload, refunded, outcome)
   order(kind, amount, price, false)
-  host.expect_string_two_integers_flag("install_hardware_order", kind, amount, price, refunded)
+  host.expect_string_two_integers_flag("prepare_hardware_delivery", kind, amount, price, refunded)
   expect_notice("installation_notice", kind, outcome)
+  host.expect_call("complete_hardware_delivery")
   host.dispatch(payload, 20, 21)
 end
 

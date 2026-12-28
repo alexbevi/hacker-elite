@@ -19,6 +19,26 @@ struct HardwareDeliveryText {
 std::vector<HardwareOrder> hardwareOffers(const ContentSet &content, ScriptCancellation cancellation = {});
 HardwarePurchaseOutcome prepareHardwareOrder(const ContentSet &content, SessionState &candidate,
     const HardwareOrder &order, const Resources::Reader &resources, ScriptCancellation cancellation);
+class PreparedHardwareDelivery {
+public:
+    PreparedHardwareDelivery(const ContentSet &content, const SessionState &state, const WorldEvent &event,
+                             const Resources::Reader &resources, ScriptCancellation cancellation);
+    HardwareDeliveryOutcome outcome() const { return _outcome; }
+    void apply(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) const;
+
+private:
+    HardwareOrder _order;
+    HardwareDeliveryOutcome _outcome;
+    std::string _definition;
+    std::optional<std::int32_t> _instance;
+    std::optional<std::int32_t> _observedProximity;
+    std::vector<std::uint32_t> _cpus;
+    std::uint32_t _memory;
+    std::size_t _securityCount;
+    std::uint32_t _slot;
+    std::int32_t _proximity;
+};
+
 HardwareDeliveryOutcome deliverHardware(const ContentSet &content, SessionState &candidate, const WorldEvent &event,
     const Resources::Reader &resources, ScriptCancellation cancellation);
 void appendHardwareDeliveryNotice(SessionState &candidate, const HardwareOrder &order,

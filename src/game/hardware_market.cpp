@@ -146,11 +146,14 @@ HardwarePurchaseOutcome prepareHardwareOrder(const ContentSet &content, SessionS
     return HardwarePurchaseOutcome::Ordered;
 }
 
-HardwareDeliveryOutcome deliverHardware(const ContentSet &content, SessionState &candidate, const WorldEvent &event,
-    const Resources::Reader &resources, ScriptCancellation cancellation) {
-    const auto order = hardwareEventOrder(event);
+PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, const SessionState &state,
+    const WorldEvent &event, const Resources::Reader &resources, ScriptCancellation cancellation)
+    : _order(hardwareEventOrder(event)), _definition(state.gateway.definition), _instance(state.gateway.instanceId),
+      _observedProximity(state.gateway.proximity), _cpus(state.gateway.cpus), _memory(state.gateway.memory),
+      _securityCount(state.gateway.security.size()) {
     const bool warning = worldEventKind(event) == WorldEventKind::HardwareWarning;
-    const auto limits = warning ? Capacity{} : capacity(resources, candidate.gateway);
+    const auto limits = warning ? Capacity{} : capacity(resources, state.gateway);
+    const auto &order = _order;
     bool running = false;
     struct Delivery {
         std::string action;
@@ -162,8 +165,8 @@ HardwareDeliveryOutcome deliverHardware(const ContentSet &content, SessionState 
         {"cpu_speed", {Kind::Integer}, Kind::Integer, [&](auto args) -> ScriptValue {
             require(running && !warning && order.kind == HardwareKind::Cpu);
             const auto index = natural(args[0]);
-            require(index > 0 && index <= candidate.gateway.cpus.size());
-            return std::int64_t(candidate.gateway.cpus[index - 1]);
+            require(index > 0 && index <= state.gateway.cpus.size());
+            return std::int64_t(state.gateway.cpus[index - 1]);
         }},
         {"complete", {Kind::String, Kind::Integer, Kind::Integer}, Kind::Nil, [&](auto args) -> ScriptValue {
             require(running && !delivery);
@@ -174,46 +177,74 @@ HardwareDeliveryOutcome deliverHardware(const ContentSet &content, SessionState 
         }}
     };
     const std::array<ScriptValue, 8> args{std::string(hardwareKindName(order.kind)), std::int64_t(order.amount),
-        std::int64_t(candidate.gateway.cpus.size()), std::int64_t(limits.cpus), std::int64_t(candidate.gateway.memory),
-        std::int64_t(limits.memory), warning, std::int64_t(candidate.gateway.proximity.value_or(0))};
+        std::int64_t(state.gateway.cpus.size()), std::int64_t(limits.cpus), std::int64_t(state.gateway.memory),
+        std::int64_t(limits.memory), warning, std::int64_t(state.gateway.proximity.value_or(0))};
     (void)invoke(content, "deliver", args, cancellation, running, std::move(hosts), {
         {"has_security_slot", {}, Kind::Boolean, [&](auto) -> ScriptValue {
             require(running && !warning);
-            return hasSecuritySlot(candidate.gateway, limits);
+            return hasSecuritySlot(state.gateway, limits);
         }}
     });
     require(delivery.has_value());
     const auto &[action, index, proximity] = *delivery;
-    auto &gateway = candidate.gateway;
+    const auto &gateway = state.gateway;
     require((action == "warning") == warning && (action == "cpu" || index == 0));
     if (action == "cpu") {
         require(order.kind == HardwareKind::Cpu && index > 0 && index <= gateway.cpus.size() + 1);
-        if (index <= gateway.cpus.size()) gateway.cpus[index - 1] = order.amount;
-        else {
-            require(gateway.cpus.size() < limits.cpus);
-            gateway.cpus.push_back(order.amount);
-        }
+        require(index <= gateway.cpus.size() || gateway.cpus.size() < limits.cpus);
     } else if (action == "memory") {
         require(order.kind == HardwareKind::Memory && std::uint64_t(gateway.memory) + order.amount <= limits.memory);
-        gateway.files.grow(gateway.memory + order.amount);
-        gateway.memory += order.amount;
     } else if (action == "modem") {
         require(order.kind == HardwareKind::Modem);
-        gateway.modem = order.amount;
     } else if (action == "security") {
         require(order.kind == HardwareKind::Security && hasSecuritySlot(gateway, limits));
-        const bool destruct = static_cast<GatewaySecurityDevice>(order.amount) == GatewaySecurityDevice::SelfDestruct;
-        gateway.security.emplace_back(destruct ? "Gateway Self Destruct" : "Gateway Motion Sensor");
-        gateway.files.insert({destruct ? "Gateway_Nuke" : "Motion_Sensor", 2, 1, 0, 0, 1.f, 2});
-    } else if (action != "refund") {
-        require(warning);
+    } else {
+        require(warning || action == "refund");
     }
-    if (gateway.proximity) gateway.proximity = proximity;
-    if (action == "refund") {
-        candidate = preparePlayerBalanceChange(content, candidate, order.price, marketText("refund"), cancellation);
-        return HardwareDeliveryOutcome::Refunded;
+    _slot = index;
+    _proximity = proximity;
+    _outcome = action == "refund" ? HardwareDeliveryOutcome::Refunded
+        : warning ? HardwareDeliveryOutcome::Warning : HardwareDeliveryOutcome::Installed;
+}
+
+void PreparedHardwareDelivery::apply(const ContentSet &content, SessionState &candidate,
+                                     ScriptCancellation cancellation) const {
+    checkCancellation(cancellation);
+    auto &gateway = candidate.gateway;
+    require(gateway.definition == _definition && gateway.instanceId == _instance &&
+            gateway.proximity == _observedProximity && gateway.cpus == _cpus &&
+            gateway.memory == _memory && gateway.security.size() == _securityCount);
+    if (_outcome == HardwareDeliveryOutcome::Installed) {
+        switch (_order.kind) {
+        case HardwareKind::Cpu:
+            if (_slot <= gateway.cpus.size()) gateway.cpus[_slot - 1] = _order.amount;
+            else gateway.cpus.push_back(_order.amount);
+            break;
+        case HardwareKind::Memory:
+            gateway.files.grow(gateway.memory + _order.amount);
+            gateway.memory += _order.amount;
+            break;
+        case HardwareKind::Modem:
+            gateway.modem = _order.amount;
+            break;
+        case HardwareKind::Security: {
+            const bool destruct = static_cast<GatewaySecurityDevice>(_order.amount) == GatewaySecurityDevice::SelfDestruct;
+            gateway.security.emplace_back(destruct ? "Gateway Self Destruct" : "Gateway Motion Sensor");
+            gateway.files.insert({destruct ? "Gateway_Nuke" : "Motion_Sensor", 2, 1, 0, 0, 1.f, 2});
+            break;
+        }
+        }
     }
-    return warning ? HardwareDeliveryOutcome::Warning : HardwareDeliveryOutcome::Installed;
+    if (gateway.proximity) gateway.proximity = _proximity;
+    if (_outcome == HardwareDeliveryOutcome::Refunded)
+        candidate = preparePlayerBalanceChange(content, candidate, _order.price, marketText("refund"), cancellation);
+}
+
+HardwareDeliveryOutcome deliverHardware(const ContentSet &content, SessionState &candidate, const WorldEvent &event,
+    const Resources::Reader &resources, ScriptCancellation cancellation) {
+    const PreparedHardwareDelivery prepared(content, candidate, event, resources, cancellation);
+    prepared.apply(content, candidate, cancellation);
+    return prepared.outcome();
 }
 
 void appendHardwareDeliveryNotice(SessionState &candidate, const HardwareOrder &order,

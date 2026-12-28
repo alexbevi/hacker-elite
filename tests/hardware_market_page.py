@@ -245,6 +245,12 @@ end}}
         "install-handler-recur": "host.apply(); host.reschedule(deadline + 60)",
         "install-handler-price": "host.install_hardware_order(host.order_kind(), host.order_amount(), host.order_price() + 1)",
         "install-handler-phase": "host.warn_hardware_order(host.order_kind(), host.order_amount(), host.order_price())",
+        "install-handler-incomplete": (
+            "local kind = host.order_kind(); "
+            "host.prepare_hardware_delivery(kind, host.order_amount(), host.order_price()); "
+            'host.installation_notice("hacker-elite:hardware.market.sender", "hacker-elite:hardware.market.installed.subject", '
+            '"hacker-elite:hardware.market.installed.body", "hacker-elite:hardware.market." .. kind)'
+        ),
         "install-handler-missing-notice": (
             "host.install_hardware_order(host.order_kind(), host.order_amount(), host.order_price())"
         ),
@@ -254,6 +260,9 @@ end}}
         replacement["dependencies"] = {"hacker-elite": base_manifest["version"]}
         if name == "install-handler-missing-notice":
             replacement["requires"].append("hardware-install-notice-v1")
+        if name == "install-handler-incomplete":
+            replacement["requires"].extend(["hardware-warning-notice-v1", "hardware-install-notice-v1",
+                                              "hardware-delivery-effects-v1"])
         event = "events.hardware-install"
         declaration = dict(base_manifest["behaviors"][event], script="scripts/flow.lua")
         declaration.pop("one_shot", None)

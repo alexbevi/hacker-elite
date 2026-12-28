@@ -877,7 +877,8 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
             const auto checkpoint = shared->sessions->load(profile, content);
             require(checkpoint.has_value(), "Paid installation checkpoint is missing");
             for (const auto *handler : {"install-handler-legacy", "install-handler-price", "install-handler-phase",
-                                        "install-handler-missing-notice", "install-handler-recur"}) {
+                                        "install-handler-missing-notice", "install-handler-incomplete",
+                                        "install-handler-recur"}) {
                 const auto replacement = ContentSet::load({base, root / handler}, &shared->data);
                 auto opened = prepareSession(*shared->sessions, replacement, profile, {}, {}, nullptr,
                                              shared->resources->reader());
@@ -909,8 +910,11 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
                     bool rejected = false;
                     try {
                         (void)replay.prepareWorldUpdate();
-                    } catch (const std::runtime_error &) {
+                    } catch (const std::runtime_error &error) {
                         rejected = true;
+                        if (std::string_view(handler) == "install-handler-incomplete")
+                            require(dynamic_cast<const ScriptError *>(&error) == nullptr,
+                                    "The incomplete handler must return before its missing effect is rejected");
                     }
                     require(rejected && encodeSessionRecord(live, replacement) == before,
                             "Invalid installation changed the saved order or live hardware");

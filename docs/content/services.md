@@ -336,14 +336,19 @@ through the [Lua delivery handler](../../packs/hacker-elite/src/game/hardware/de
 `hacker-elite:events.hardware-warning` and `hacker-elite:events.hardware-install`.
 The handler reads the stage with `host.hardware_warning()` and the captured
 fields with `host.order_kind()`, `host.order_amount()` and `host.order_price()`.
-It must call that stage's operation once with those exact values.
-`host.warn_hardware_order(kind, amount, price)` issues a warning, and
-`host.install_hardware_order(kind, amount, price)` runs installation.
-Warning providers declaring `hardware-warning-notice-v1` call
-`host.warning_notice(from_key, subject_key, body_key, item_key)` once before
-issuing the warning. With `hardware-install-notice-v1`, the install operation
-returns whether it refunded the order. The handler must then call
-`host.installation_notice(from_key, subject_key, body_key, item_key)` once.
+With `hardware-delivery-effects-v1` the handler passes the exact saved
+fields to `host.prepare_hardware_delivery(kind, amount, price)`. The selected
+market rule prepares the outcome and reports whether it is a refund. The
+handler calls `host.warning_notice(from_key, subject_key, body_key, item_key)`
+or `host.installation_notice(from_key, subject_key, body_key, item_key)` for
+the current stage, then calls `host.complete_hardware_delivery()` once to
+apply the outcome and deliver the notice together.
+
+Earlier handlers can use `host.warn_hardware_order(kind, amount, price)` or
+`host.install_hardware_order(kind, amount, price)`. With
+`hardware-warning-notice-v1` the handler supplies the notice before issuing
+the warning. With `hardware-install-notice-v1` the install operation returns
+whether it refunded the order and the handler then supplies the notice.
 The host attaches the captured amount as the item's `amount` argument and
 binds the item recipe to the body's `item` argument in both stages.
 The selected event provider must have catalog access to each key. C++ stores

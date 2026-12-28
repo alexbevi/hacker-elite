@@ -590,7 +590,8 @@ private:
                                  std::optional<BankLoanInterest::Settlement> &pending,
                                  std::optional<std::uint32_t> &nextDeadline);
     void addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect,
-                                     std::optional<HardwareDeliveryText> &warningText, bool &installStaged);
+                                     std::optional<HardwareDeliveryText> &deliveryText, bool &installStaged,
+                                     std::optional<PreparedHardwareDelivery> &preparedDelivery);
     void addGatewayExchangeBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
     void addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
     void publishPlotScene(PreparedPlotScene prepared);
@@ -818,7 +819,8 @@ void SessionSecurity::ScheduledDispatch::addLoanInterestBindings(
 }
 
 void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions,
-    const WorldEvent &event, std::optional<bool> &requiredEffect, std::optional<HardwareDeliveryText> &warningText, bool &installStaged) {
+    const WorldEvent &event, std::optional<bool> &requiredEffect, std::optional<HardwareDeliveryText> &deliveryText,
+    bool &installStaged, std::optional<PreparedHardwareDelivery> &preparedDelivery) {
     auto &applied = requiredEffect.emplace(false);
     using enum ScriptKind;
     const auto order = hardwareEventOrder(event);
@@ -834,33 +836,38 @@ void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector
     };
     if (authoredWarning) {
         actions.push_back({"warning_notice", {String, String, String, String}, Nil,
-            [&warningText, &applied, noticeText](auto args) -> ScriptValue {
-                if (warningText || applied) throw std::runtime_error("Hardware warning requires one notice before delivery");
-                warningText = noticeText(args);
+            [&deliveryText, &applied, noticeText](auto args) -> ScriptValue {
+                if (deliveryText || applied) throw std::runtime_error("Hardware warning requires one notice before delivery");
+                deliveryText = noticeText(args);
                 return {};
             }});
     }
     if (authoredInstall) {
         actions.push_back({"installation_notice", {String, String, String, String}, Nil,
-            [this, target, order, &installStaged, &applied, noticeText](auto args) -> ScriptValue {
-                if (!installStaged || applied) throw std::runtime_error("Installation requires one notice after its effect");
+            [this, target, order, &installStaged, &applied, &preparedDelivery, &deliveryText, noticeText](auto args) -> ScriptValue {
+                if (applied || deliveryText || (!installStaged && !preparedDelivery))
+                    throw std::runtime_error("Installation requires one notice after its effect");
+                if (preparedDelivery) {
+                    deliveryText = noticeText(args);
+                    return {};
+                }
                 appendHardwareDeliveryNotice(_after, order, target, noticeText(args));
                 applied = true;
                 return {};
             }});
     }
-    const auto deliver = [this, &applied, &event, &warningText, &installStaged, target, order,
+    const auto deliver = [this, &applied, &event, &deliveryText, &installStaged, &preparedDelivery, target, order,
                           authoredWarning, authoredInstall]() -> ScriptValue {
-        if (authoredWarning && !warningText) throw std::runtime_error("Missing hardware warning notice");
-        if (applied || installStaged) throw std::runtime_error("Duplicate pack event effect");
+        if (authoredWarning && !deliveryText) throw std::runtime_error("Missing hardware warning notice");
+        if (applied || installStaged || preparedDelivery) throw std::runtime_error("Duplicate pack event effect");
         const auto outcome = deliverHardware(*_security._content, _after, event, _security._resources,
                                              _security._cancellation);
         if (authoredInstall) {
             installStaged = true;
             return outcome == HardwareDeliveryOutcome::Refunded;
         }
-        if (warningText)
-            appendHardwareDeliveryNotice(_after, order, target, *warningText);
+        if (deliveryText)
+            appendHardwareDeliveryNotice(_after, order, target, *deliveryText);
         else
             appendLegacyHardwareDeliveryNotice(_after, order, outcome);
         applied = true;
@@ -870,14 +877,35 @@ void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector
     actions.push_back({"order_kind", {}, String, [category](auto) -> ScriptValue { return std::string(category); }});
     actions.push_back({"order_amount", {}, Integer, [order](auto) -> ScriptValue { return std::int64_t(order.amount); }});
     actions.push_back({"order_price", {}, Integer, [order](auto) -> ScriptValue { return std::int64_t(order.price); }});
+    const auto checkOrder = [order, category](auto args) {
+        if (std::get<std::string>(args[0]) != category || std::get<std::int64_t>(args[1]) != order.amount ||
+            std::get<std::int64_t>(args[2]) != order.price)
+            throw std::runtime_error("Hardware delivery requires the saved order");
+    };
     actions.push_back({warning ? "warn_hardware_order" : "install_hardware_order",
         {String, Integer, Integer}, authoredInstall ? Boolean : Nil,
-        [deliver, order, category](auto args) -> ScriptValue {
-            if (std::get<std::string>(args[0]) != category || std::get<std::int64_t>(args[1]) != order.amount ||
-                std::get<std::int64_t>(args[2]) != order.price)
-                throw std::runtime_error("Hardware delivery requires the saved order");
+        [deliver, checkOrder](auto args) -> ScriptValue {
+            checkOrder(args);
             return deliver();
         }});
+    if (handler.requirements.contains("hardware-delivery-effects-v1")) {
+        actions.push_back({"prepare_hardware_delivery", {String, Integer, Integer}, Boolean,
+            [this, &event, &preparedDelivery, &applied, &installStaged, checkOrder](auto args) -> ScriptValue {
+                checkOrder(args);
+                if (applied || installStaged || preparedDelivery) throw std::runtime_error("Duplicate pack event effect");
+                preparedDelivery.emplace(*_security._content, _after, event, _security._resources, _security._cancellation);
+                return preparedDelivery->outcome() == HardwareDeliveryOutcome::Refunded;
+            }});
+        actions.push_back({"complete_hardware_delivery", {}, Nil,
+            [this, &preparedDelivery, &deliveryText, &applied, order, target](auto) -> ScriptValue {
+                if (applied || !preparedDelivery || !deliveryText)
+                    throw std::runtime_error("Hardware delivery completion requires a prepared outcome and notice");
+                preparedDelivery->apply(*_security._content, _after, _security._cancellation);
+                appendHardwareDeliveryNotice(_after, order, target, *deliveryText);
+                applied = true;
+                return {};
+            }});
+    }
     if (!authoredInstall)
         actions.push_back({"apply", {}, Nil, [deliver](auto) { return deliver(); }});
 }
@@ -1017,8 +1045,9 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     bool npcAttemptQueued = false;
     std::optional<NpcDispatchObservation> pendingNpcDispatch;
     EventNotice notice;
-    std::optional<HardwareDeliveryText> warningText;
+    std::optional<HardwareDeliveryText> deliveryText;
     bool installStaged = false;
+    std::optional<PreparedHardwareDelivery> preparedDelivery;
     if (event.pack->stateless) {
         const auto &content = *_security._content;
         const auto cancellation = _security._cancellation;
@@ -1362,7 +1391,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             actions.push_back({"complete_plot_scene", {}, Nil, [complete](auto) { return complete(); }});
         }
     } else if (isHardwareEvent(kind)) {
-        addHardwareDeliveryBindings(actions, event, requiredEffect, warningText, installStaged);
+        addHardwareDeliveryBindings(actions, event, requiredEffect, deliveryText, installStaged, preparedDelivery);
     } else if (kind == WorldEventKind::GatewayExchange) {
         addGatewayExchangeBindings(actions, event, requiredEffect);
     } else if (isGatewaySeizureEvent(kind)) {

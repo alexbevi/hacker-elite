@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Gateway hardware delivery completion into the Lua event handler.**
-Let the pack sequence the checked delivery, warning and installation
-operations. Preserve the pending order and device changes across save and
-restore.
+**Move Gateway exchange completion into the Lua event handler.**
+Let the pack complete a prepared exchange and its selected notices through
+checked operations. Preserve the pending purchase, migration of Gateway state
+and save or restore behavior.
 
 ## Desktop and core simulation priorities
 
