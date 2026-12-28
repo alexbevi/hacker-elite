@@ -11,8 +11,8 @@ local function accepts(investigator)
   return true
 end
 
-local function dispatch(investigator)
-  local consume = host.prepare_npc_attempt(investigator)
+local function dispatch()
+  local consume = host.select_npc_attempt("missions.npc-attempt")
   host.complete_npc_attempt(consume)
   return nil
 end

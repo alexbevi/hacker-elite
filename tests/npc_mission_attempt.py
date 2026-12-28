@@ -52,7 +52,10 @@ if __name__=="__main__":
             if name=='player':
                 source='local m=(function() '+source+' end)();m.attribute=function()return 2 end;return m'
             (path/'scripts/flow.lua').write_text(source)
+        selected_attempt = 'host.complete_npc_attempt(host.select_npc_attempt("org.example.flow:attempt.alternate"))'
         for name, body in {
+            'attempt-selected-retain': selected_attempt,
+            'attempt-selected-reject': selected_attempt + '; error("npc-attempt-private")',
             'attempt-handler-legacy': 'host.apply()',
             'attempt-handler-defer': 'host.reschedule(deadline + 45)',
             'attempt-handler-mismatch': 'host.attempt_npc_mission(investigator .. " different")',
@@ -68,6 +71,12 @@ if __name__=="__main__":
             event = 'events.npc-attempt'
             pack['behaviors'] = {'event': dict(model['behaviors'][event], script='scripts/flow.lua')}
             pack['replacements'] = {f'hacker-elite:{event}': 'event'}
+            if name.startswith('attempt-selected-'):
+                pack['requires'].extend(['npc-mission-attempt-v1', 'pack-npc-attempt-effects-v1'])
+                alternate = dict(model['behaviors']['missions.npc-attempt'], script='scripts/alternate.lua')
+                pack['behaviors']['attempt.alternate'] = alternate
+                consume = 'false' if name == 'attempt-selected-retain' else 'true'
+                (path / alternate['script']).write_text(f'return {{attempt = function() return {consume} end}}')
             write_json(path / 'manifest.json', pack)
             (path / 'scripts/flow.lua').write_text(
                 'return {accepts=function(investigator) return investigator~="" end,'

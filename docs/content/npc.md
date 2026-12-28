@@ -791,13 +791,18 @@ The [Lua event handler](../../packs/hacker-elite/src/game/missions/npc_attempt_e
 runs as `hacker-elite:events.npc-attempt`. The queue dispatches by pack and
 event name, with the investigator's saved name as the payload. Opening converts
 legacy typed rows in place, preserving dates and insertion order. With
-`npc-attempt-effects-v1`,
-`host.prepare_npc_attempt(investigator)` runs the selected attempt rule once
-against the named investigator's live queue head. It returns whether that
-head should be consumed. The handler must pass the returned decision to
+`pack-npc-attempt-effects-v1` and `npc-mission-attempt-v1`, a handler can call
+`host.select_npc_attempt(rule)` once. The rule follows the
+[event cadence namespace rules](sessions.md#recurring-cadence). The host runs
+it against the saved investigator's live queue head and returns whether that
+head should be consumed. The handler passes that decision to
 `host.complete_npc_attempt(consume)` to settle the prepared attempt.
-Earlier handlers can use `host.attempt_npc_mission(investigator)` or
-`host.apply()`. A replacement may defer the attempt with
+The bundled handler selects `missions.npc-attempt`.
+
+Legacy handlers keep the fixed `missions.npc-attempt` target. They can use
+`host.prepare_npc_attempt(investigator)` with `npc-attempt-effects-v1`, or
+call `host.attempt_npc_mission(investigator)` or `host.apply()` to settle it
+in one operation. A replacement may defer the attempt with
 `host.reschedule(date)`, which preserves the captured name. The shared dispatcher preserves
 the strict due boundary and two-pass queue ordering. It publishes evidence, ratings,
 canonical inboxes, remote/connection state, records, assignments, legal requests,
@@ -809,8 +814,10 @@ committed hop/retirement diagnostics. New-session warm-up dispatches due
 attempts. Reopening retains the saved queues and pending attempts for the
 next eligible world update. The [staggered attempt check](../../tests/npc_mission_attempt.cpp)
 reopens between two deadlines and checks that the later event still waits for
-its own due tick and resolves the remaining queue head. Checked uptake supplies
-new named attempts.
+its own due tick and resolves the remaining queue head. The same replay checks
+that a handler-selected rule can retain the head and that an error after staging
+consumption leaves the world and save intact. Checked uptake supplies new named
+attempts.
 [Warm-up and first-save evidence](../evidence/session-start-date.md#comparing-npc-attempts-during-warm-up).
 ALL-file, bank-transfer and shutdown execution are described below.
 [Active tracing](security.md#active-caught-publication) uses the same checked

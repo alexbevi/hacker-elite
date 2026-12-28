@@ -30,7 +30,7 @@ struct NpcAttemptObservation {
 NpcAttemptObservation stageNpcMissionAttempt(const ContentSet &content, SessionState &candidate,
     WorldSchedule &schedule, std::string_view investigator, const SecurityResetSource &source,
     const CaughtPlayerDisconnect &disconnectPlayer, ScriptCancellation cancellation,
-    const CompanyWorldSource &worldSource);
+    const CompanyWorldSource &worldSource, std::string_view target = npcMissionAttemptTarget);
 void completeNpcAttemptHead(const ContentSet &content, SessionState &candidate, const WorldSchedule &schedule,
                             const NpcAttemptObservation &observation, const ScriptCancellation &cancellation);
 

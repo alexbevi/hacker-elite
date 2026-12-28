@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move scheduled NPC attempt rule selection into Lua.**
-Let the named attempt event choose the rule for its captured queue head.
-Keep head validation and consumption inside the checked transaction.
-Verify a changed rule after reopening a saved attempt and roll back a
-rejected attempt without consuming its head.
+**Share the rule-selection binding for Lua scheduled events.**
+Use one checked operation for resolving handler-selected rule names across
+scheduled domains. Remove repeated namespace and provider checks from the
+individual adapters. Verify that valid selections and rejected choices still
+produce the same saved outcomes.
 
 ## Desktop and core simulation priorities
 

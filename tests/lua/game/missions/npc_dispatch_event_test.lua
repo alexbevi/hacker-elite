@@ -9,7 +9,7 @@ end
 
 local function dispatch(assigned)
   local deadline, successor = 100, 28900
-  host.stub_key_boolean("select_npc_dispatch", "missions.npc-dispatch", assigned)
+  host.stub_flag("select_npc_dispatch", "missions.npc-dispatch", assigned)
   if assigned then host.expect_call("queue_npc_dispatch_attempt") end
   host.expect_call("complete_npc_dispatch")
   host.stub_integer("event_deadline", "missions.npc-dispatch", successor)

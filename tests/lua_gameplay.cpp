@@ -392,7 +392,6 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
     std::vector<ScriptHostFunction> operations{
         {"stub_count", {String, Integer}, Nil, stub},
         {"stub_boolean", {String, Boolean}, Nil, stub},
-        {"stub_key_boolean", {String, String, Boolean}, Nil, stub},
         {"stub_text", {String, String}, Nil, stub},
         {"expect_call", {String}, Nil, expect},
         {"expect_count", {String, Integer}, Nil, [&](Args args) -> ScriptValue {

@@ -599,7 +599,7 @@ private:
     void dispatchDue(std::span<const WorldEvent> due);
     void dispatchEvent(const WorldEvent &event);
     void evaluate(const WorldEvent &event);
-    void addNpcAttemptBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool staged,
+    void addNpcAttemptBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, const ResolvedBehavior &handler,
                                bool &npcAttempted, std::optional<NpcAttemptObservation> &pendingNpcAttempt);
     void addLoanInterestBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool available, bool staged,
                                  std::optional<BankLoanInterest::Settlement> &pending,
@@ -622,7 +622,7 @@ private:
     bool missionExpiryAllowed(const SessionMission &mission, std::uint32_t deadline) const;
     NpcDispatchObservation stageNpcMission(const WorldEvent &event, std::string_view rule = npcMissionDispatchTarget);
     void completeNpcMission(const WorldEvent &event, NpcDispatchObservation observation);
-    NpcAttemptObservation stageNpcAttempt(std::string_view investigator);
+    NpcAttemptObservation stageNpcAttempt(std::string_view investigator, std::string_view rule);
     void completeNpcAttempt(const WorldEvent &event, NpcAttemptObservation observation);
     void warnGatewaySeizure(const GatewaySeizureEventData &payload);
     GatewaySeizureOutcome resolveGatewaySeizure(const GatewaySeizureEventData &payload);
@@ -799,36 +799,51 @@ SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run() {
 }
 
 void SessionSecurity::ScheduledDispatch::addNpcAttemptBindings(
-    std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool staged,
+    std::vector<ScriptHostFunction> &actions, const WorldEvent &event, const ResolvedBehavior &handler,
     bool &npcAttempted, std::optional<NpcAttemptObservation> &pendingNpcAttempt) {
     using enum ScriptKind;
     const auto investigator = npcAttemptInvestigator(event);
-    const auto prepare = [this, &npcAttempted, investigator](std::string_view name) {
-        if (name != investigator) throw std::runtime_error("NPC attempt requires the saved investigator");
+    const auto prepare = [this, &npcAttempted, investigator](std::string_view rule) {
         if (std::exchange(npcAttempted, true)) throw std::runtime_error("Duplicate pack event effect");
-        return stageNpcAttempt(name);
+        return stageNpcAttempt(investigator, rule);
     };
-    const auto attempt = [this, &event, prepare](std::string_view name) -> ScriptValue {
-        completeNpcAttempt(event, prepare(name));
-        return {};
+    const auto stage = [prepare, &pendingNpcAttempt](std::string_view rule) -> ScriptValue {
+        pendingNpcAttempt.emplace(prepare(rule));
+        return pendingNpcAttempt->consumed;
     };
-    actions.push_back({"attempt_npc_mission", {String}, Nil, [attempt](auto args) {
-        return attempt(std::get<std::string>(args[0]));
-    }});
-    actions.push_back({"apply", {}, Nil, [attempt, investigator](auto) { return attempt(investigator); }});
-    if (staged) {
-        actions.push_back({"prepare_npc_attempt", {String}, Boolean, [prepare, &pendingNpcAttempt](auto args) -> ScriptValue {
-            pendingNpcAttempt.emplace(prepare(std::get<std::string>(args[0])));
-            return pendingNpcAttempt->consumed;
-        }});
-        actions.push_back({"complete_npc_attempt", {Boolean}, Nil, [this, &event, &pendingNpcAttempt](auto args) -> ScriptValue {
-            if (!pendingNpcAttempt || pendingNpcAttempt->consumed != std::get<bool>(args[0]))
-                throw std::runtime_error("NPC attempt completion requires the selected queue-head outcome");
-            completeNpcAttempt(event, std::move(*pendingNpcAttempt));
-            pendingNpcAttempt.reset();
+    if (handler.requirements.contains("pack-npc-attempt-effects-v1")) {
+        actions.push_back({"select_npc_attempt", {String}, Boolean,
+            [owner = event.pack->owner, provider = handler.provider, stage](auto args) {
+                const auto rule = resolvePackBehavior(std::get<std::string>(args[0]), owner, provider);
+                if (!rule) throw std::runtime_error("Unavailable NPC attempt provider");
+                return stage(rule->qualified());
+            }});
+    } else {
+        const auto checkName = [investigator](std::string_view name) {
+            if (name != investigator) throw std::runtime_error("NPC attempt requires the saved investigator");
+        };
+        const auto attempt = [this, &event, prepare]() -> ScriptValue {
+            completeNpcAttempt(event, prepare(npcMissionAttemptTarget));
             return {};
+        };
+        actions.push_back({"attempt_npc_mission", {String}, Nil, [attempt, checkName](auto args) {
+            checkName(std::get<std::string>(args[0]));
+            return attempt();
+        }});
+        actions.push_back({"apply", {}, Nil, [attempt](auto) { return attempt(); }});
+        if (!handler.requirements.contains("npc-attempt-effects-v1")) return;
+        actions.push_back({"prepare_npc_attempt", {String}, Boolean, [stage, checkName](auto args) {
+            checkName(std::get<std::string>(args[0]));
+            return stage(npcMissionAttemptTarget);
         }});
     }
+    actions.push_back({"complete_npc_attempt", {Boolean}, Nil, [this, &event, &pendingNpcAttempt](auto args) -> ScriptValue {
+        if (!pendingNpcAttempt || pendingNpcAttempt->consumed != std::get<bool>(args[0]))
+            throw std::runtime_error("NPC attempt completion requires the selected queue-head outcome");
+        completeNpcAttempt(event, std::move(*pendingNpcAttempt));
+        pendingNpcAttempt.reset();
+        return {};
+    }});
 }
 
 void SessionSecurity::ScheduledDispatch::addLoanInterestBindings(
@@ -1212,8 +1227,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                                 handler.requirements.contains("bank-loan-interest-staged-v1"),
                                 pendingInterest, interestDeadline);
         if (isStatelessPackEvent(event, "hacker-elite", npcAttemptEventName))
-            addNpcAttemptBindings(actions, event, handler.requirements.contains("npc-attempt-effects-v1"),
-                                  npcAttempted, pendingNpcAttempt);
+            addNpcAttemptBindings(actions, event, handler, npcAttempted, pendingNpcAttempt);
         if (const auto assignment = missionDeadlineAssignment(event)) {
             using enum ScriptKind;
             const auto mission = std::ranges::find(_after.missions, *assignment, &SessionMission::id);
@@ -1599,9 +1613,10 @@ void SessionSecurity::ScheduledDispatch::completeNpcMission(const WorldEvent &ev
     _effects.npcDispatches.push_back(std::move(observation));
 }
 
-NpcAttemptObservation SessionSecurity::ScheduledDispatch::stageNpcAttempt(std::string_view investigator) {
+NpcAttemptObservation SessionSecurity::ScheduledDispatch::stageNpcAttempt(std::string_view investigator,
+                                                                         std::string_view rule) {
     return stageNpcMissionAttempt(*_security._content, _after, _schedule, investigator,
-                                  _source.read, _disconnectPlayer, _security._cancellation, _source);
+                                  _source.read, _disconnectPlayer, _security._cancellation, _source, rule);
 }
 
 void SessionSecurity::ScheduledDispatch::completeNpcAttempt(const WorldEvent &event, NpcAttemptObservation observation) {

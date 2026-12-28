@@ -32,7 +32,7 @@ std::string_view npcAttemptOutcomeName(NpcAttemptOutcome outcome) noexcept {
 NpcAttemptObservation stageNpcMissionAttempt(const ContentSet &content, SessionState &state,
         WorldSchedule &schedule, std::string_view investigator,
         const SecurityResetSource &source, const CaughtPlayerDisconnect &disconnectPlayer, ScriptCancellation cancellation,
-        const CompanyWorldSource &worldSource) {
+        const CompanyWorldSource &worldSource, std::string_view target) {
     const char *stage = "world-history";
     std::string provider;
     const auto stopped = [&] {
@@ -52,7 +52,7 @@ NpcAttemptObservation stageNpcMissionAttempt(const ContentSet &content, SessionS
         const auto mission = pending->missions.front();
         observed.mission = mission.id;
         observed.outcome=NpcAttemptOutcome::Ignored;
-        const auto selected=content.behavior(npcMissionAttemptTarget);observed.policy=selected.provider;
+        const auto selected=content.behavior(target);observed.policy=selected.provider;
         stage="attempt-contract";provider=selected.provider;
         const auto entry=selected.declaration.exports.find("attempt");
         require(selected.requirements.contains("npc-mission-attempt-v1")&&!selected.declaration.stateSchema&&
@@ -189,7 +189,7 @@ NpcAttemptObservation stageNpcMissionAttempt(const ContentSet &content, SessionS
             }}
         };
         stage="attempt-policy";provider=selected.provider;
-        auto instance=content.activate(npcMissionAttemptTarget,std::move(hosts),cancellation);running=true;
+        auto instance=content.activate(target,std::move(hosts),cancellation);running=true;
         const std::array<ScriptValue,2> args{std::int64_t(mission.type),mission.data};
         ScriptValue consumed;
         try {consumed=instance->invoke("attempt",args,cancellation);}catch(...) {if(childFailure)rethrowChild();throw;}

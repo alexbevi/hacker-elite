@@ -239,11 +239,17 @@ void replayNamedHandlers(const IcuData &data, const ContentSet &content, const f
     const auto deferred = replay(defer);
     auto expectedQueue = queue;
     expectedQueue.events.erase(expectedQueue.events.begin() + (savedAttempt - queue.events.begin()));
+    const auto alternate = ContentSet::load({base, root / "attempt-selected-retain"}, &data);
+    const auto retained = replay(alternate);
+    require(retained.worldSchedule == expectedQueue && retained.npcWorld == checkpoint->state.npcWorld &&
+                retained.randomSeed == checkpoint->state.randomSeed,
+            "The alternate attempt rule did not retain the saved assignment");
     expectedQueue.insertPack(savedAttempt->date + 45, *savedAttempt->pack);
     require(deferred.worldSchedule == expectedQueue && deferred.npcWorld == checkpoint->state.npcWorld &&
                 deferred.randomSeed == checkpoint->state.randomSeed,
             "Deferring a named attempt changed its saved investigator, queue head or RNG");
-    for (const auto *name : {"attempt-handler-mismatch", "attempt-handler-duplicate", "attempt-handler-inverted"})
+    for (const auto *name : {"attempt-handler-mismatch", "attempt-handler-duplicate", "attempt-handler-inverted",
+                             "attempt-selected-reject"})
         (void)replay(ContentSet::load({base, root / name}, &data), "Scheduled pack event evaluation failed");
     (void)replay(ContentSet::load({base, root / "attempt-handler-incomplete"}, &data), "Prepared NPC attempt was not completed");
 }
