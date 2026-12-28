@@ -348,15 +348,16 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     const bool growthData = companyGrowthFactsKnown(state);
     constexpr std::string_view fineDueEvent = "mission-due-check";
     const bool finePhaseKnown = queue.missionDueEnabled.has_value();
-    const auto hasPackEvent = [&](std::string_view name) {
+    constexpr std::string_view baseOwner = "hacker-elite";
+    const auto hasPackEvent = [&](std::string_view owner, std::string_view name) {
         return std::ranges::any_of(queue.events, [&](const auto &event) {
-            return isStatelessPackEvent(event, "hacker-elite", name);
+            return isStatelessPackEvent(event, owner, name);
         });
     };
     std::optional<bool> growthAllowed;
     const auto growthSeedAllowed = [&] {
         if (!growthAllowed)
-            growthAllowed = !hasPackEvent("company-growth") &&
+            growthAllowed = !hasPackEvent(baseOwner, "company-growth") &&
                 companyGrowthSeedAllowed(content, state, cancellation);
         return *growthAllowed;
     };
@@ -401,7 +402,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     for (const auto &event : events) {
         if (usesStatelessSeed(event)) continue;
         usesLegacyRegistration = true;
-        if (!hasPackEvent(event.name)) legacyMissing.emplace(event.name, &event);
+        if (!hasPackEvent(baseOwner, event.name)) legacyMissing.emplace(event.name, &event);
     }
     const std::map<std::string_view, bool> facts{
         {"company-world", companyWorld},
@@ -416,13 +417,25 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     };
     std::vector<Request> requests;
     std::set<std::string, std::less<>> seededEvents;
-    const auto missingStateless = [&](std::string_view name) {
-        if (!seedsStateless || !validStateKey(name) || seededEvents.contains(name) ||
-            !content.providers().contains("hacker-elite:events." + std::string(name)))
-            return false;
-        const auto event = findEvent(name);
-        if (event != events.end() && !usesStatelessSeed(*event)) return false;
-        return !hasPackEvent(name);
+    struct SeedTarget {
+        std::string_view owner, name;
+        std::string handler;
+    };
+    const auto providerOwner = std::string_view(selected.provider).substr(0, selected.provider.find(':'));
+    const auto missingStateless = [&](std::string_view id) -> std::optional<SeedTarget> {
+        const auto separator = id.find(':');
+        const auto owner = separator == id.npos ? baseOwner : id.substr(0, separator);
+        const auto name = separator == id.npos ? id : id.substr(separator + 1);
+        if (!seedsStateless || (owner != baseOwner && owner != providerOwner) || !validStateKey(name))
+            return {};
+        if (owner == baseOwner) {
+            const auto event = findEvent(name);
+            if (event != events.end() && !usesStatelessSeed(*event)) return {};
+        }
+        auto handler = std::string(owner) + ":events." + std::string(name);
+        if (seededEvents.contains(handler) || !content.providers().contains(handler) || hasPackEvent(owner, name))
+            return {};
+        return SeedTarget{owner, name, std::move(handler)};
     };
     std::exception_ptr seedFailure;
     bool preparing = false;
@@ -500,23 +513,25 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         }
         hosts.push_back({"seed_event", {String, String, Integer}, Nil, [&](auto args) -> ScriptValue {
             verifyPhase();
-            const auto &name = std::get<std::string>(args[0]);
+            auto seed = missingStateless(std::get<std::string>(args[0]));
             const auto &payload = std::get<std::string>(args[1]);
             const auto date = std::get<std::int64_t>(args[2]);
-            const auto event = findEvent(name);
-            const bool finePhase = name == fineDueEvent;
-            const bool interest = name == loanInterestEventName;
-            if (!missingStateless(name) || date < 0 || date > UINT32_MAX ||
-                (event != events.end() && !canSeed(*event)))
+            if (!seed || date < 0 || date > UINT32_MAX)
                 throw std::runtime_error("Unavailable stateless opening event or deadline");
+            const bool baseEvent = seed->owner == baseOwner;
+            const auto event = baseEvent ? findEvent(seed->name) : events.end();
+            if (event != events.end() && !canSeed(*event))
+                throw std::runtime_error("Unavailable stateless opening event or deadline");
+            const bool finePhase = baseEvent && seed->name == fineDueEvent;
+            const bool interest = baseEvent && seed->name == loanInterestEventName;
             if ((finePhase || interest) && !payload.empty())
                 throw std::runtime_error("Unexpected opening event payload");
             if (interest && (date == 0 || date != *state.loanInterestNext))
                 throw std::runtime_error("Opening interest must keep its prepared deadline");
             if (!finePhase && !interest && (date == 0 || date < state.date))
                 throw std::runtime_error("Opening event deadline precedes the session");
-            seededEvents.insert(name);
-            requests.push_back({PackEvent{"hacker-elite", name, payload, true},
+            seededEvents.insert(std::move(seed->handler));
+            requests.push_back({PackEvent{std::string(seed->owner), std::string(seed->name), payload, true},
                                 static_cast<std::uint32_t>(date)});
             return {};
         }});
@@ -525,7 +540,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         hosts.push_back({"missing", {String}, Boolean, [&](auto args) -> ScriptValue {
             verifyPhase();
             const auto &name = std::get<std::string>(args[0]);
-            return legacyMissing.contains(name) || missingStateless(name);
+            return legacyMissing.contains(name) || missingStateless(name).has_value();
         }});
         hosts.push_back({"fact", {String}, Boolean, [&](auto args) -> ScriptValue {
             verifyPhase();
@@ -552,7 +567,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     }
     for (auto &[event, requestedDate] : requests) {
         if (auto *stateless = std::get_if<PackEvent>(&event)) {
-            if (stateless->name == fineDueEvent)
+            if (stateless->owner == baseOwner && stateless->name == fineDueEvent)
                 queue.missionDueEnabled = requestedDate != 0;
             if (requestedDate) queue.insertPack(requestedDate, std::move(*stateless));
             continue;

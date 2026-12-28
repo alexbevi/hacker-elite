@@ -120,10 +120,13 @@ the selected base-pack behavior's `next_deadline(date, initial)` with the
 opening date and no effect bindings. It must return a nonzero uint32 date.
 An initial deadline may equal the opening date. A later phase must advance.
 `host.seed_event(name, payload, date)` stages the named event for a positive
-date at or after opening. Native registrations keep their checked paths.
-The host checks completeness where applicable and validates handlers and
-payloads before publication. Seeded and regular registrations keep their
-requested order. The default schedule uses this path for company growth and
+date at or after opening. A bare name refers to `hacker-elite`. Both
+`host.missing` and `host.seed_event` accept `pack-id:event-name` for the base
+pack or the pack providing the selected schedule. The two spellings of a
+base event share the same identity. An authored event with a matching local
+name has its own identity. Base registrations keep their eligibility and
+deadline rules. The host validates the selected handlers and payloads before
+publication and preserves requested insertion order. The default schedule uses this path for company growth and
 membership fees. The `world-schedule-stateless-v2` contract adds offer expiry.
 The `world-schedule-stateless-v3` contract adds mission generation, which
 requires company data. The `world-schedule-stateless-v4` contract adds security

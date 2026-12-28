@@ -478,6 +478,88 @@ def opening_events(root):
         run(broken_home, "new", broken, reject=True)
 
 
+def qualified_schedule_events(root):
+    owner = "qualified-schedule"
+    foreign = opening_pack(root / "other-opening-owner", "other-opening-owner", "")
+    pack = opening_pack(root / owner, owner, "")
+    manifest_path = pack / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["requires"].remove("pack-opening-events-v1")
+    manifest["requires"].extend(["world-schedule-facts-v1", "world-schedule-deadlines-v1"])
+    manifest["requires"].extend(f"world-schedule-stateless-v{n}" for n in range(1, 9))
+    del manifest["behaviors"]["opening-events"]
+    manifest["behaviors"]["schedule"] = {
+        "script": "seed.lua",
+        "state_schema": None,
+        "exports": {"prepare": {"function": "prepare", "arguments": [], "result": "nil"}},
+    }
+    manifest["replacements"] = {"hacker-elite:world.schedule": "schedule"}
+    manifest["behaviors"]["events.offer-expiry"] = manifest["behaviors"].pop("events.pulse")
+    manifest["behaviors"]["events.mission-due-check"] = {
+        **manifest["behaviors"]["events.offer-expiry"], "script": "fine-name.lua",
+    }
+    (pack / "fine-name.lua").write_text((pack / "pulse.lua").read_text())
+    manifest_path.write_text(json.dumps(manifest))
+
+    interest = """
+        if host.missing("hacker-elite:loan-interest") then
+          assert(host.missing("loan-interest"))
+          host.seed_event("hacker-elite:loan-interest", "", host.interest_deadline())
+          assert(not host.missing("loan-interest"))
+        end
+    """
+    body = """
+        assert(not host.missing("other-opening-owner:pulse"))
+        if not host.fact("new-world") then return nil end
+        local deadline = host.date() + 60
+        host.seed_event("offer-expiry", "", deadline)
+        assert(not host.missing("hacker-elite:offer-expiry"))
+        assert(host.missing("qualified-schedule:offer-expiry"))
+        host.seed_event("qualified-schedule:offer-expiry", "repeat", deadline)
+        host.seed_event("qualified-schedule:mission-due-check", "once", deadline)
+    """
+
+    def provider(source):
+        (pack / "seed.lua").write_text("return {prepare=function() " + interest + source + "\nreturn nil end}")
+
+    provider(body)
+    home = root / "qualified-profile"
+    home.mkdir()
+    run(home, "new", pack, foreign)
+    queue = latest(home)["state"]["world_schedule"]
+    new_events = [event for event in queue["events"] if event["pack"]["name"] != "loan-interest"]
+    assert [event["pack"] for event in new_events] == [
+        dict(owner="hacker-elite", name="offer-expiry", payload=""),
+        dict(owner=owner, name="offer-expiry", payload="repeat"),
+        dict(owner=owner, name="mission-due-check", payload="once"),
+    ]
+    deadline = latest(home)["state"]["date"] + 60
+    assert [event["date"] for event in new_events] == [deadline] * 3
+    assert [event["sequence"] for event in new_events] == [2, 3, 4]
+    assert "mission_due_enabled" not in queue
+
+    run(home, "open", reject=True)
+    run(home, "equal", pack, foreign)
+    assert latest(home)["state"]["world_schedule"] == queue
+    run(home, "advance", pack, foreign)
+    remaining = [event for event in latest(home)["state"]["world_schedule"]["events"]
+                 if event["pack"]["owner"] == owner]
+    successor, = remaining
+    assert successor["pack"] == new_events[1]["pack"] and successor["date"] == deadline + 180
+    assert successor["sequence"] > new_events[-1]["sequence"]
+
+    for case, statement in (
+        ("foreign", 'host.seed_event("other-opening-owner:pulse", "once", host.date())'),
+        ("duplicate-alias", 'host.seed_event("loan-interest", "", host.interest_deadline())'),
+        ("missing-handler", 'host.seed_event("qualified-schedule:missing", "once", host.date())'),
+        ("invalid-payload", 'host.seed_event("qualified-schedule:offer-expiry", "invalid", host.date())'),
+    ):
+        provider(statement)
+        rejected = root / f"qualified-{case}"
+        rejected.mkdir()
+        run(rejected, "new", pack, foreign, reject=True)
+
+
 def opening_reservations(root):
     owner = "opening-capacity"
     pack = opening_pack(root / owner, owner, "")
@@ -677,6 +759,7 @@ with tempfile.TemporaryDirectory(prefix="pack simulation ") as directory:
     batch_order(Path(directory))
     follow_up(Path(directory))
     opening_events(Path(directory))
+    qualified_schedule_events(Path(directory))
     opening_reservations(Path(directory))
     interest_events(Path(directory))
     captured_event_admission(Path(directory))

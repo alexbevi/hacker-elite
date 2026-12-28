@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let the opening schedule select qualified pack event IDs.**
-Extend named seeding so a replacement schedule can request its own declared
-handler through the same checked queue. Preserve built-in eligibility,
-provider ownership, equal-deadline ordering and the existing base event names.
+**Let the opening schedule select qualified cadence rules.**
+Allow replacement schedules to ask for deadlines from their own declared
+cadence behaviors. Preserve phase flags, the base calendar contract and
+ownership checks. Verify the chosen deadline through save, restore and dispatch.
 
 ## Desktop and core simulation priorities
 
