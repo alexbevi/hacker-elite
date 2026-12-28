@@ -293,26 +293,50 @@ return {{open = empty, handle = empty, compose = compose}}
         'return visible and (phase == "target" or phase == "editing")', 'return false'))
     target = "log-modifier-window"
     modifier_modules = {"file_tool_window": base / "src/ui/tasks/file_tool_window.lua"}
-    modifier = view_pack(root, model["version"], "modifier-layout", target,
-                         {"submit": message("Apply draft"), "working": message("Applying draft")},
-                         modules=modifier_modules)
+    modifier = view_pack(root, model["version"], "modifier-layout", target, {
+        "submit": message("Apply draft"),
+        "queued": message("Edit queued"),
+        "working": message("Applying draft"),
+    }, modules=modifier_modules)
     source = (base / model["views"][target]["script"]).read_text()
     manifest = json.loads((modifier / "manifest.json").read_text())
+    manifest["views"]["caption"] = {
+        "script": "phase-caption.lua", "replaces": "hacker-elite:log-modifier-phase-caption",
+    }
+    (modifier / "phase-caption.lua").write_text('''local function caption(previous, phase, recipe)
+    if phase == "working" then
+        assert(previous == "editing" and recipe == "status.queued")
+        return "status.apply"
+    end
+    return recipe
+end
+
+return {caption = caption}
+''', encoding="utf-8")
+    caption_routes = '''    host.caption_route("target", "status.target")
+    host.caption_route("editing", "status.edit")
+    host.caption_route("working", "status.working")
+    host.caption_route("finished", "status.finished")
+'''
     revised = (source.replace("275, 122, 0x1c1e31", "300, 132, 0x23365a")
                .replace('"from", 82, 12, 176', '"from", 90, 12, 190')
                .replace('ui .. "editor.commit"', '"modifier-layout:submit"')
                .replace('{6, "transfer-to"}, {7, "transfer-from"}', '{7, "transfer-from"}, {6, "transfer-to"}')
-               .replace("host.caption_route(phase, recipe)",
-                        'host.caption_route(phase, phase == "working" and "status.apply" or recipe)')
-               .replace('    editor()\nend', '    host.caption("status.apply", "modifier-layout:working", 0)\n    editor()\nend'))
+               .replace('    editor()\nend', '''    host.caption("status.queued", "modifier-layout:queued", 0)
+    host.caption("status.apply", "modifier-layout:working", 0)
+''' + caption_routes.replace('("working", "status.working")', '("working", "status.queued")') + '    editor()\nend'))
     for name, editor in (
         ("replacement", revised),
         ("invalid", revised.replace('90, 12, 190', '290, 12, 190')),
-        ("missing-route", revised.replace('and "status.apply" or recipe', 'and "status.missing" or recipe')),
+        ("missing-route", revised.replace('("working", "status.queued")', '("working", "status.missing")')),
     ):
         manifest["views"]["window"]["script"] = name + ".lua"
         write_json(modifier / (name + ".json"), manifest)
         (modifier / (name + ".lua")).write_text(editor)
+    invalid_caption_manifest = json.loads((modifier / "replacement.json").read_text())
+    invalid_caption_manifest["views"]["caption"]["script"] = "missing-caption-export.lua"
+    write_json(modifier / "missing-caption-export.json", invalid_caption_manifest)
+    (modifier / "missing-caption-export.lua").write_text("return {}", encoding="utf-8")
     editor_policy_manifest = json.loads((modifier / "replacement.json").read_text())
     for name, policy in (
         ("restricted-input", """
@@ -359,10 +383,20 @@ end}
     bad_modifier = view_pack(root, model["version"], "logs-modifier-bad-caption", target,
                              {"invalid": message("Invalid\ncaption")}, modules=modifier_modules)
     (bad_modifier / "layout.lua").write_text(
-        source.replace("host.caption_route(phase, recipe)",
-                       'host.caption_route(phase, phase == "finished" and "status.invalid" or recipe)')
-        .replace('    editor()\nend',
-                 '    host.caption("status.invalid", "logs-modifier-bad-caption:invalid", 0)\n    editor()\nend'))
+        source.replace('    editor()\nend', '''    host.caption("status.invalid", "logs-modifier-bad-caption:invalid", 0)
+''' + caption_routes + '    editor()\nend'))
+    manifest = json.loads((bad_modifier / "manifest.json").read_text())
+    manifest["views"]["caption"] = {
+        "script": "phase-caption.lua", "replaces": "hacker-elite:log-modifier-phase-caption",
+    }
+    write_json(bad_modifier / "manifest.json", manifest)
+    (bad_modifier / "phase-caption.lua").write_text('''local function caption(previous, phase, recipe)
+    if previous == "working" and phase == "finished" then return "status.invalid" end
+    return recipe
+end
+
+return {caption = caption}
+''', encoding="utf-8")
     recovery=gameplay_pack(root/"logs-undeleter-custom")
     recovery["requires"].append("log-undeleter-v1")
     recovery["dependencies"]={"hacker-elite":model["version"]}

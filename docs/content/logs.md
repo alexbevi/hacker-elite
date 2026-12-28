@@ -462,11 +462,21 @@ and checked submission.
 
 | Host | Contract |
 | --- | --- |
-| `caption_route(phase, recipe)` | Select a declared `caption` recipe for `target`, `editing`, `working` or `finished`. Supply one route for each phase. Older views with no routes use `status.target`, `status.edit`, `status.working` and `status.finished`. |
+| `caption_route(phase, recipe)` | Declare a suggested caption recipe for `target`, `editing`, `working` or `finished`. Supply all four routes or omit them all. |
 | `editor_panel(dx, dy, w, h, background, field, active, ink)` | Panel offset from the task title and four packed RGB colors. |
 | `editor_control(role, x, y, w, h)` | One rectangle for each of `from`, `data`, `type`, and `submit`, relative to the editor. |
 | `editor_label(role, x, baseline, width, key)` | Declare `from`, `details`, `to`, `type`, `type-value`, and `submit`. Supply qualified catalog keys or an empty key for the dynamic `type-value` label. |
 | `editor_type(value, key, destination_label)` | Declare each type ID from −1 through 7 once. Next Type follows declaration order and wraps to the first entry. The boolean chooses whether the second field uses the `to` or `details` label. |
+
+The [phase caption view](../../packs/hacker-elite/src/ui/tasks/log_modifier_phase_caption.lua)
+exports `caption(previous, phase, layout_recipe) -> string` and selects a
+declared recipe before a phase change publishes. An invalid result rejects the
+candidate. If the layout omits all routes, the adapter preflights each phase
+with empty `previous` and `layout_recipe` to resolve its default. The bundled
+defaults are `status.target`, `status.edit`, `status.working` and
+`status.finished` in phase order. The opening caption policy receives the
+resolved route. The adapter formats the selected text and applies the recipe's
+reveal timing.
 
 The [editor input view](../../packs/hacker-elite/src/ui/tasks/log_modifier_editor_input.lua)
 exports `accept(action, field, type_id, running) -> boolean`. The normalized

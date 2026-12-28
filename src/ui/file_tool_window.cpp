@@ -204,6 +204,22 @@ struct PhaseCaption {
 using PhaseCaptions = std::map<std::string, PhaseCaption, std::less<>>;
 using ModifierCaptions = std::array<std::string, logModifierPhaseNames.size()>;
 
+std::unique_ptr<ScriptProgram> activateModifierCaptionPolicy(const ContentSet &content) {
+    auto policy = content.activateView("hacker-elite:log-modifier-phase-caption");
+    static const std::array<std::string, 1> exports{"caption"};
+    policy->requireExports(exports);
+    return policy;
+}
+
+std::string selectModifierCaption(ScriptProgram &policy, std::string_view previous,
+                                  std::string_view phase, std::string_view layoutRecipe) {
+    const std::array<ScriptValue, 3> args{std::string(previous), std::string(phase), std::string(layoutRecipe)};
+    auto decision = policy.invoke("caption", args);
+    const auto *recipe = std::get_if<std::string>(&decision);
+    if (!recipe) throw std::runtime_error("Expected a Log Modifier phase caption recipe");
+    return *recipe;
+}
+
 enum EditorControl : std::size_t { Panel, From, Data, Type, Submit, EditorControlCount };
 constexpr std::array<std::string_view, EditorControlCount> editorRoles{"panel", "from", "data", "type", "submit"};
 enum EditorLabel : std::size_t { FromLabel, DetailsLabel, ToLabel, TypeLabel, TypeValue, SubmitLabel, EditorLabelCount };
@@ -389,8 +405,11 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
         requireCaptions({"status.target", "status.recovering", "status.finished"});
     if (kind == FileToolKind::LogModifier) {
         auto &routes = layout.modifierCaptions;
-        if (std::ranges::all_of(routes, [](const auto &key) { return key.empty(); }))
-            routes = {"status.target", "status.edit", "status.working", "status.finished"};
+        auto captions = activateModifierCaptionPolicy(content);
+        if (std::ranges::all_of(routes, [](const auto &key) { return key.empty(); })) {
+            for (std::size_t i = 0; i < routes.size(); ++i)
+                routes[i] = selectModifierCaption(*captions, {}, logModifierPhaseNames[i], {});
+        }
         if (std::ranges::any_of(routes, [&](const auto &key) { return !layout.captions.contains(key); }))
             throw std::runtime_error("Missing file editor caption route or recipe");
         const auto &editor = layout.editor;
@@ -811,8 +830,13 @@ struct FileToolWindow::State final : FileToolPresentation,
             throw std::runtime_error("Unknown file tool initial caption recipe");
         return prepareCaption(recipe);
     }
-    std::unique_ptr<Caption> prepareModifierCaption(LogModifierPhase phase) {
-        return prepareCaption(modifierCaptions.at(static_cast<std::size_t>(phase)), true);
+    std::unique_ptr<Caption> prepareModifierCaption(LogModifierPhase previous, LogModifierPhase phase) {
+        const auto index = static_cast<std::size_t>(phase);
+        auto policy = activateModifierCaptionPolicy(viewContent());
+        const auto recipe = selectModifierCaption(*policy, logModifierPhaseNames.at(static_cast<std::size_t>(previous)),
+                                                  logModifierPhaseNames.at(index), modifierCaptions.at(index));
+        if (!phaseCaptions.contains(recipe)) throw std::runtime_error("Unknown Log Modifier phase caption recipe");
+        return prepareCaption(recipe);
     }
     FollowFacts followFacts() const {
         const bool editing = values.modifier && values.modifier->phase == LogModifierPhase::Editing;
@@ -1011,7 +1035,7 @@ struct FileToolWindow::State final : FileToolPresentation,
             std::optional(WorkProgress{next.required, next.required - next.remaining}) : std::nullopt;
         auto preview = std::make_shared<std::unique_ptr<Caption>>();
         if (phase != current)
-            *preview = prepareModifierCaption(phase);
+            *preview = prepareModifierCaption(current, phase);
         const auto destination = position ? std::optional(FileTargetPosition{position->x, position->y}) : std::nullopt;
         auto base = std::shared_ptr<Commit>(prepareWindow(std::move(preview),
             progressWidth(progress, progressExtent), destination, false, false, progress));

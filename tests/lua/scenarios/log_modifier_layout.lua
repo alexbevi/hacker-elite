@@ -47,6 +47,7 @@ local function reload()
 
   reject("invalid", "Incomplete file editor layout")
   reject("missing-route", "Missing file editor caption route or recipe")
+  reject("missing-caption-export", "declared export 'caption' is missing")
   local caption = host.caption(progress)
 
   host.select_manifest("modifier-layout", "replacement")

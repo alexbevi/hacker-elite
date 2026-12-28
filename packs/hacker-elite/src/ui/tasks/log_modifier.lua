@@ -26,14 +26,8 @@ end
 
 return window.create("software/log.tif", function()
     window.targetControls()
-    local captions = {
-        {"target", "status.target"}, {"editing", "status.edit"},
-        {"working", "status.working"}, {"finished", "status.finished"},
-    }
-    for _, route in ipairs(captions) do
-        local phase, recipe = table.unpack(route)
+    for _, recipe in ipairs({"status.target", "status.edit", "status.working", "status.finished"}) do
         host.caption(recipe, ui .. recipe, 0)
-        host.caption_route(phase, recipe)
     end
     editor()
 end, {opacity = -1, fit = false})

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Log Modifier phase caption routing into Lua.**
-Let the pack choose the caption after a checked phase transition, including
-when a layout omits routes. Preserve declared routes, reveal timing and
-transactional rollback on rejected captions.
+**Move Log Modifier editor visibility into Lua.**
+Let the pack decide when the editor should open or close from checked task
+phases. Keep focus, input controls and checked draft publication in C++.
+Replay targeting, draft reload and completion.
 
 ## Desktop and core simulation priorities
 
