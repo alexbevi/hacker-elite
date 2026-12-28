@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/task_registry.h"
+#include "game/file_task_target.h"
 #include "debug/log.h"
 #include <algorithm>
 #include <array>
@@ -9,6 +10,8 @@
 #include <stdexcept>
 
 namespace HackerElite {
+FileTargetBinding Task::fileTargetBinding() const noexcept { return {}; }
+
 namespace {
 constexpr std::string_view cycleFlowTarget = "hacker-elite:tasks.cpu-cycle-flow";
 constexpr std::string_view traversalTarget = "hacker-elite:tasks.cpu-traversal";

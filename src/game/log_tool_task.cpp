@@ -44,6 +44,7 @@ template <class Bank> std::size_t originals(const Bank &bank) {
     return std::ranges::count_if(bank.entries(), [](const auto &pair) { return pair.original.has_value(); });
 }
 struct DeletionTool {
+    static constexpr std::string_view kind = "log-deleter";
     using Work = LogDeletionWork;
     using Phase = LogDeletionPhase;
     using Outcome = LogDeletionOutcome;
@@ -84,6 +85,7 @@ struct DeletionTool {
     }
 };
 struct RecoveryTool {
+    static constexpr std::string_view kind = "log-undeleter";
     using Work = LogRecoveryWork;
     using Phase = LogRecoveryPhase;
     using Outcome = LogRecoveryOutcome;
@@ -124,6 +126,7 @@ template <class Tool> class GameSession::LogToolTask final : public Task {
     using Presentation = typename Tool::Presentation;
 
   public:
+    FileTargetBinding fileTargetBinding() const noexcept override { return {.kind = Tool::kind}; }
     LogToolTask(GameSession &session, const ContentSet &content, float version)
         : _session(session), _content(content), _registry(session._tasks), _revision(session._revision),
           _token(std::make_shared<std::atomic_bool>(false)), _rule(content, _token),

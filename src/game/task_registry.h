@@ -16,10 +16,12 @@ struct TaskRecord {
     float version;
     TaskCpuState cpu;
 };
+struct FileTargetBinding;
 class Task {
 public:
     virtual ~Task() = default;
     virtual void tick(std::int32_t units) = 0;
+    virtual FileTargetBinding fileTargetBinding() const noexcept;
     // Invalidate owned work without calling back into the registry.
     virtual void cancel() noexcept = 0;
 };

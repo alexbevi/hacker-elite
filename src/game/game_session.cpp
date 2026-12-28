@@ -583,6 +583,9 @@ public:
 };
 class TutorialTask final : public Task {
 public:
+    FileTargetBinding fileTargetBinding() const noexcept override {
+        return {.kind = "tutorial"};
+    }
     TutorialTask(const ContentSet &content, const GameSession &session, std::string locale,
                  const TutorialObservation &observation)
         : _cancellation(std::make_shared<std::atomic_bool>(false)),

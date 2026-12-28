@@ -2,6 +2,33 @@
 
 [Content pack contracts](../CONTENT_PACKS.md)
 
+## File-click task response
+
+The selected [`hacker-elite:tasks.file-target`](../../packs/hacker-elite/src/game/software/file_target.lua)
+behavior requires `file-target-task-v1`. It exports
+`choose(task: string, remote: boolean, occupied: boolean) -> string` and uses
+no host operations or saved state. A valid Memory or File Server click with
+a selected task calls it after bank and row validation. The
+[remote firewall gate](security.md#file-target-permission) still runs first.
+The task supplies its stable capability, such as `file-copier` or `tutorial`.
+Unknown task types supply `unsupported`. Display names do not select capabilities.
+
+- `deliver` calls the selected task's registered native file-target operation.
+  C++ rejects the response if the task has no such operation.
+- `complete` completes the selection without sending a target to the task.
+- `keep` leaves the selection and task state intact.
+- `reject` rejects the click.
+
+Default Lua delivers to File Copier, File Deleter, Decrypter and Voice
+Analyser. It completes Tutorial, Password Breaker, Trace Tracker, Decypher,
+Log Deleter and security disablers, and rejects other tasks. A replacement
+may change those choices without gaining access to any other task or bank.
+The [session transaction](../../src/game/session_file_target.cpp) rechecks
+file, task, and access lifetime before committing the chosen response with
+any prepared access log. An invalid response or rule failure discards the
+candidate without a fallback. A valid click can still log access with an
+empty selection or a `keep` response.
+
 ## Decrypter work rule
 
 The [installed software rule](software.md#installed-software-launch-rule)

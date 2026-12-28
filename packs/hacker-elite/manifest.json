@@ -61,6 +61,7 @@
     "password-breaker-v2",
     "world-security-v11",
     "file-copier-v1",
+    "file-target-task-v1",
     "file-deleter-v1",
     "file-mission-v1",
     "all-file-theft-v1",
@@ -1551,6 +1552,14 @@
       "limits": {"heap_bytes": 1048576, "instructions": 20000, "host_calls": 256},
       "exports": {
         "select": {"function": "select", "arguments": ["number", "integer"], "result": "integer"}
+      }
+    },
+    "tasks.file-target": {
+      "script": "src/game/software/file_target.lua",
+      "state_schema": null,
+      "limits": {"heap_bytes": 1048576, "instructions": 20000, "host_calls": 16},
+      "exports": {
+        "choose": {"function": "choose", "arguments": ["string", "boolean", "boolean"], "result": "string"}
       }
     },
     "tasks.file-copier-reselect": {

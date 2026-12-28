@@ -185,11 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move file target task selection into Lua.**
-Use the same selected rule for remote and gateway file clicks. Let the rule
-choose the task response from validated target and task facts. Keep captured
-file identity, authority, task lifetime and atomic publication in C++. Check
-the default tool outcomes and a Lua-only change through the existing file view.
+**Move log target task selection into Lua.**
+Use one selected rule for computer logs and customer statements. Keep Proxy
+permission, the physical slot and the captured source authority checked.
+Preserve tool-specific tracing and atomic publication. Exercise the default
+Log Deleter, Log Undeleter and Log Modifier and a replacement through the
+shared Logs view.
 
 ## Desktop and core simulation priorities
 

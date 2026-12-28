@@ -34,6 +34,9 @@ FileBank *fileBank(SessionState &state, std::optional<std::string_view> address)
 } // namespace
 class GameSession::FileCopierTask final : public Task {
   public:
+    FileTargetBinding fileTargetBinding() const noexcept override {
+        return {"file-copier", FileTargetOutcome::Copier, &GameSession::prepareFileCopierTarget};
+    }
     FileCopierTask(GameSession &session, const ContentSet &content, const GatewayDefinitions &gateways)
         : _session(session), _content(content), _gateways(gateways), _registry(session._tasks),
           _sessionRevision(session._revision), _token(std::make_shared<std::atomic_bool>(false)),

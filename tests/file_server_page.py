@@ -99,6 +99,34 @@ def variants(root, base):
             )
         (folder / "scripts/flow.lua").write_text(script)
 
+    target = "tasks.file-target"
+    declaration = json.loads((base / "manifest.json").read_text())["behaviors"][target]
+    declaration["script"] = "scripts/flow.lua"
+    for name, script in {
+        "target-policy": """
+return {choose = function(task, remote, occupied)
+    assert(task == "file-copier")
+    if remote and occupied then return "keep" end
+    if not remote and not occupied then return "complete" end
+    error("unexpected file target")
+end}
+""",
+        "target-policy-invalid": """
+return {choose = function(task, remote, occupied)
+    assert(task == "tutorial" and remote and occupied)
+    return "deliver"
+end}
+""",
+    }.items():
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["requires"].append("file-target-task-v1")
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
+        manifest["behaviors"] = {"file-target": declaration}
+        manifest["replacements"] = {f"hacker-elite:{target}": "file-target"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/flow.lua").write_text(script, encoding="utf-8")
+
     declaration = json.loads((base / "manifest.json").read_text())["behaviors"]["world.access-logs"]
     declaration["script"] = "scripts/flow.lua"
     source = behavior_script(base, "world.access-logs").read_text()

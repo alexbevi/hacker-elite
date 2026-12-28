@@ -387,6 +387,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "decrypter-v1",
     "decypher-v1",
     "file-copier-v1",
+    "file-target-task-v1",
     "file-deleter-v1",
     "high-security-v3",
     "log-deleter-v1",
@@ -827,6 +828,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "voice-transfer-v1",
         "voice-waveform-v1",
         "file-copier-v1",
+        "file-target-task-v1",
         "password-breaker-v2",
         "software-market-price-v1",
     });
@@ -845,7 +847,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"starter-missions-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v956";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v957";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

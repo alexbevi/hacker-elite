@@ -1561,11 +1561,9 @@ the old page.
 
 The selected world.security permission runs before row/task targeting, including
 invalid rows. Firewall refusal preserves task selection and uses the existing
-modal. A valid click can log access even without a selected task. Tutorial and
-Trace Tracker inherit empty native bank-target handlers. Password Breaker rejects this object type
-before work/RNG/tracing. These supported ignored targets only end selection.
-An unmodeled task rejects explicitly, even if its title matches a supported one.
-[File Copier](file-tools.md#file-copier-rule) handles selected transfer work.
+modal. A valid click can log access even without a selected task. The selected
+[file-click task response](file-tools.md#file-click-task-response) handles
+validated clicks in both remote File Server and gateway Memory.
 [Remote Logs](logs.md#remote-computer-logs) use their own access and edit rules.
 
 The remote.files catalog family contains title/subtitle, header.filename/size/

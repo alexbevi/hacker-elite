@@ -2,6 +2,7 @@
 #include "game/session_file_target.h"
 #include "game/game_session.h"
 #include <algorithm>
+#include <array>
 
 namespace HackerElite {
 struct SessionFileTarget::Data {
@@ -57,31 +58,34 @@ void GameSession::prepareFileTaskTarget(SessionFileTarget &target, FileSelection
                                         std::optional<std::string_view> address) {
     auto &data = *target._data;
     if (!data.selected) return;
-    if (voiceAnalyser(data.selected)) {
-        data.task = prepareVoiceAnalyserTarget(data.selected, address, selection.memoryStart, selection.position);
-        data.outcome = FileTargetOutcome::VoiceAnalyser;
+    const auto entry = data.tasks->find(data.selected);
+    if (!entry || !_security) throw std::logic_error("File target task is unavailable");
+    const auto binding = entry->task->fileTargetBinding();
+
+    const auto &content = *_security->_content;
+    constexpr auto policy = "hacker-elite:tasks.file-target";
+    const auto selected = content.behavior(policy);
+    const auto &exports = selected.declaration.exports;
+    const auto choose = exports.find("choose");
+    using enum ScriptKind;
+    if (!selected.requirements.contains("file-target-task-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || choose == exports.end() ||
+        choose->second.arguments != std::vector{String, Boolean, Boolean} || choose->second.result != String)
+        throw std::runtime_error("Invalid file target task rule");
+    const auto &cancellation = _security->_cancellation;
+    auto rule = content.activate(policy, {}, cancellation);
+    const std::array<ScriptValue, 3> args{std::string(binding.kind), address.has_value(), selection.file.has_value()};
+    const auto response = std::get<std::string>(rule->invoke("choose", args, cancellation));
+    if (response == "keep") return;
+    if (response == "complete") {
+        data.outcome = FileTargetOutcome::Ignored;
         return;
     }
-    if (fileCopier(data.selected)) {
-        data.task = prepareFileCopierTarget(data.selected, address, selection.memoryStart, selection.position);
-        data.outcome = FileTargetOutcome::Copier;
-        return;
-    }
-    if (decrypter(data.selected)) {
-        data.task = prepareDecrypterTarget(data.selected, address, selection.memoryStart, selection.position);
-        data.outcome = FileTargetOutcome::Decrypter;
-        return;
-    }
-    if (fileDeleter(data.selected)) {
-        data.task = prepareFileDeleterTarget(data.selected, address, selection.memoryStart, selection.position);
-        data.outcome = FileTargetOutcome::Deleter;
-        return;
-    }
-    if (!tutorial(data.selected) && !passwordBreaker(data.selected) && !traceTracker(data.selected) && !decypher(data.selected) && !logDeleter(data.selected) && !securityDisable(data.selected))
-        throw std::runtime_error("Selected task does not support file targeting");
-    // These native tasks ignore a DataBank target. Keep typed identities
-    // instead of retaining native untyped pointers.
-    data.outcome = FileTargetOutcome::Ignored;
+    if (response == "reject") throw std::runtime_error("Selected task does not support file targeting");
+    if (response != "deliver" || !binding.prepare)
+        throw std::runtime_error("Invalid file target task response");
+    data.task = (this->*binding.prepare)(data.selected, address, selection.memoryStart, selection.position);
+    data.outcome = binding.outcome;
 }
 bool GameSession::canTargetRetainedLanFileRow(std::uint32_t owner) {
     return retainsLanPage(owner) && lanMainServerPage() && !remotePrincipal();

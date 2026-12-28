@@ -21,6 +21,8 @@ local function cases()
     end
     add("bad-denial", {fixture = "firewall", pack = "firewall", overlay = "bad-denial"})
     add("scroll", {fixture = "fragmented", development = true})
+    add("target-policy", {fixture = "tools", pack = "target-policy"})
+    add("target-policy-invalid", {pack = "target-policy-invalid"})
     add("missing-bank", {fixture = "missing"})
     add("access", {})
     return nil
@@ -397,6 +399,34 @@ local function deliver(observer)
     assert(host.pending_count() == 0 and host.mission_count() == 0 and host.draft_empty() and host.account() == account)
 end
 
+local function target_policy(invalid)
+    if invalid then
+        local tutorial = host.tutorial(false)
+        host.select(tutorial)
+        local before = host.record()
+        click(first)
+        assert(host.modal() and host.contains(host.diagnostic(), "Invalid file target task response"))
+        assert(host.selected() == tutorial and host.record() == before)
+        return
+    end
+
+    local copier = host.launch("File_Copier")
+    host.select(copier)
+    local expected = source_log()
+    click(first)
+    assert(host.selected() == copier and host.copier("required") == 0)
+    assert(host.record() == expected and not host.modal(), host.diagnostic())
+
+    click("hud_memory")
+    advance(1000)
+    local slot = host.placement()
+    assert(slot >= 0)
+    local before = host.record()
+    click("memory_block " .. slot)
+    assert(host.selected() == 0 and host.last_target(copier) and host.copier("required") == 0)
+    assert(host.record() == before and not host.modal(), host.diagnostic())
+end
+
 local function run(name, development, capture)
     local disk = host.disk()
     local observer = login(name)
@@ -405,6 +435,11 @@ local function run(name, development, capture)
         return nil
     end
     check_rows(name, capture)
+    if name == "target-policy" or name == "target-policy-invalid" then
+        target_policy(name == "target-policy-invalid")
+        assert(host.disk() == disk)
+        return nil
+    end
     local full = name == "default" or name == "observations"
     if full then no_tool() end
     local tutorial = observer or host.tutorial(false)

@@ -50,6 +50,9 @@ void nameInput(std::string_view name) {
 } // namespace
 class GameSession::PasswordTask final : public Task {
   public:
+    FileTargetBinding fileTargetBinding() const noexcept override {
+        return {.kind = "password-breaker"};
+    }
     PasswordTask(GameSession &session, const ContentSet &content, bool dictionary, const Resources::Reader &resources)
         : _session(session), _content(content), _registry(session._tasks),
           _token(std::make_shared<std::atomic_bool>(false)) {

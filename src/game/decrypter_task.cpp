@@ -30,6 +30,9 @@ FileBank *bank(SessionState &state, std::optional<std::string_view> address) {
 }
 class GameSession::DecrypterTask final : public Task {
   public:
+    FileTargetBinding fileTargetBinding() const noexcept override {
+        return {"decrypter", FileTargetOutcome::Decrypter, &GameSession::prepareDecrypterTarget};
+    }
     DecrypterTask(GameSession &session, const ContentSet &content, float version)
         : _session(session), _content(content), _registry(session._tasks),
           _token(std::make_shared<std::atomic_bool>(false)),
