@@ -29,6 +29,14 @@ struct LegacyRecurringOperations {
 void bindLegacyRecurringEvent(std::vector<ScriptHostFunction> &actions, LegacyRecurringOperations operations,
                              std::optional<std::uint32_t> recordedDeadline);
 
+struct PackSchedulerRules {
+    std::string_view flow, legacyOrder, legacyPass;
+};
+
+void dispatchPackBatches(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
+                         const PackSchedulerRules &rules, const ScriptCancellation &cancellation,
+                         const std::function<void(const WorldEvent &)> &dispatchEvent);
+
 void seedPackOpeningEvents(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
                            ScriptCancellation cancellation);
 void runPackAction(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,

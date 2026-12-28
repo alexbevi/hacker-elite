@@ -213,8 +213,10 @@ Player's security update at the Player node. The selected
 recipient batches and dispatches due events through the same checked queue
 operation used by the disconnected sweep.
 
-Each scheduler pass detaches the complete strictly due prefix before invoking
-its callbacks. For a nonempty batch, the selected
+The [pack scheduler](../../src/game/pack_simulation.cpp) detaches each
+complete strictly due prefix before invoking its callbacks. It sequences the
+private queue at the update's captured date. Session security supplies the
+event callback and owns game effects and publication. For a nonempty batch, the selected
 [ordering behavior](../../packs/hacker-elite/src/game/world/scheduler_order.lua)
 exports `order(count: integer) -> nil` with a null state schema. The provider
 can read `host.event_key(index)` as an `owner:name` string and

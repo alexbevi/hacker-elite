@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Separate checked scheduler sequencing from session security.**
-Move batch admission, Lua flow and ordering invocation into the pack scheduler.
-Keep game effects behind the event callback. Verify the extracted scheduler
-against saved tied events, deferred batches and rollback.
+**Separate legacy opening registration from pack scheduler preparation.**
+Isolate the fixed event-name and deadline tables used by older schedule
+providers. Keep current opening driven by Lua registration and retain the
+existing save conversion. Verify both paths preserve known deadlines and
+reject failed candidates without writing.
 
 ## Desktop and core simulation priorities
 

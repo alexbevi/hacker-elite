@@ -594,8 +594,6 @@ public:
 private:
     friend class SessionSecurity;
     static WorldSchedule detachSchedule(SessionState &candidate);
-    void sequenceBatches(std::span<const WorldEvent> firstBatch);
-    void dispatchDue(std::span<const WorldEvent> due, std::string_view target);
     void dispatchEvent(const WorldEvent &event);
     void evaluate(const WorldEvent &event);
     void addNpcAttemptBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, const ResolvedBehavior &handler,
@@ -647,69 +645,6 @@ WorldSchedule SessionSecurity::ScheduledDispatch::detachSchedule(SessionState &c
     return schedule;
 }
 
-void SessionSecurity::ScheduledDispatch::dispatchDue(std::span<const WorldEvent> due, std::string_view target) {
-    if (due.empty()) return;
-    if (std::ranges::any_of(due, [](const WorldEvent &event) { return !event.pack; }))
-        throw std::runtime_error("World dispatch requires pack event identities");
-
-    using enum ScriptKind;
-    const auto &content = *_security._content;
-    const auto cancellation = _security._cancellation;
-    const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
-    const auto operation = exports.find("order");
-    if (selected.declaration.stateSchema || exports.size() != 1 || operation == exports.end() ||
-        operation->second.arguments != std::vector{Integer} || operation->second.result != Nil)
-        throw std::runtime_error("Invalid due world-event order contract");
-
-    const auto indexOf = [due](auto args) {
-        const auto index = std::get<std::int64_t>(args[0]);
-        if (index < 1 || index > static_cast<std::int64_t>(due.size()))
-            throw std::runtime_error("Due world-event order index is out of range");
-        return static_cast<std::size_t>(index - 1);
-    };
-    const bool direct = selected.requirements.contains("world-scheduler-dispatch-v1");
-    std::vector<std::size_t> legacyOrder;
-    std::vector<bool> visited(due.size(), false);
-    std::size_t count = 0;
-    std::exception_ptr failure;
-    auto rule = content.activate(target, {
-        {"event_key", {Integer}, String, [&](auto args) -> ScriptValue {
-            const auto &event = *due[indexOf(args)].pack;
-            return event.owner + ":" + event.name;
-        }},
-        {"event_deadline", {Integer}, Integer, [&](auto args) -> ScriptValue {
-            return std::int64_t(due[indexOf(args)].date);
-        }},
-        {direct ? "dispatch_event" : "append_event", {Integer}, Nil, [&](auto args) -> ScriptValue {
-            const auto index = indexOf(args);
-            if (visited[index]) throw std::runtime_error("Due world-event order repeats an index");
-            visited[index] = true;
-            ++count;
-            if (!direct) {
-                legacyOrder.push_back(index);
-                return {};
-            }
-            try {
-                dispatchEvent(due[index]);
-            } catch (...) {
-                failure = std::current_exception();
-                throw;
-            }
-            return {};
-        }},
-    }, cancellation);
-    const std::array<ScriptValue, 1> args{static_cast<std::int64_t>(due.size())};
-    try {
-        rule->invoke("order", args, cancellation);
-    } catch (const ScriptError &) {
-        if (failure) std::rethrow_exception(failure);
-        throw;
-    }
-    if (count != due.size()) throw std::runtime_error("Due world-event order omits an event");
-    for (const auto index : legacyOrder) dispatchEvent(due[index]);
-}
-
 void SessionSecurity::ScheduledDispatch::dispatchEvent(const WorldEvent &event) {
     const WorldDispatchTiming timing(event.pack->name);
     const bool preserveNpcFailure = isNpcAttemptEvent(event) ||
@@ -729,88 +664,12 @@ void SessionSecurity::ScheduledDispatch::dispatchEvent(const WorldEvent &event) 
     }
 }
 
-void SessionSecurity::ScheduledDispatch::sequenceBatches(std::span<const WorldEvent> firstBatch) {
-    using enum ScriptKind;
-    constexpr auto target = "hacker-elite:world.scheduler-flow";
-    const auto &content = *_security._content;
-    const auto cancellation = _security._cancellation;
-    const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
-    const auto operation = exports.find("run");
-    if (selected.declaration.stateSchema || exports.size() != 1 || operation == exports.end() ||
-        !operation->second.arguments.empty() || operation->second.result != Nil)
-        throw std::runtime_error("Invalid world scheduler flow contract");
-
-    const auto remaining = _schedule.events.size();
-    unsigned batches = 0;
-    bool consulted = false;
-    const bool selectsRules = selected.requirements.contains("world-scheduler-flow-rules-v1");
-    std::exception_ptr failure;
-    const auto checked = [&](auto action) {
-        return [&, action](std::string_view rule) -> ScriptValue {
-            try {
-                return action(rule);
-            } catch (...) {
-                failure = std::current_exception();
-                throw;
-            }
-        };
-    };
-    const auto dispatch = checked([&](std::string_view rule) -> ScriptValue {
-        switch (++batches) {
-        case 1:
-            dispatchDue(firstBatch, rule);
-            break;
-        case 2:
-            dispatchDue(_schedule.detachDue(_after.date), rule);
-            break;
-        default:
-            throw std::runtime_error("World scheduler flow exceeds two batches");
-        }
-        return {};
-    });
-    const auto followUp = checked([&](std::string_view rule) {
-        if (batches != 1 || std::exchange(consulted, true))
-            throw std::runtime_error("World scheduler flow consulted the pass rule out of sequence");
-        if (selectsRules) {
-            const auto policy = content.behavior(rule);
-            const auto &exports = policy.declaration.exports;
-            const auto decision = exports.find("second_pass");
-            if (policy.declaration.stateSchema || exports.size() != 1 || decision == exports.end() ||
-                decision->second.arguments != std::vector{Integer, Integer} || decision->second.result != Boolean)
-                throw std::runtime_error("World scheduler flow selected an invalid pass rule");
-        }
-        const std::array<ScriptValue, 2> counts{std::int64_t(remaining), std::int64_t(_schedule.events.size())};
-        return content.activate(rule, {}, cancellation)->invoke("second_pass", counts, cancellation);
-    });
-
-    std::vector<ScriptHostFunction> hosts;
-    if (selectsRules) {
-        hosts.push_back(packRuleOperation("dispatch_ordered_batch", Nil, "hacker-elite", selected,
-                                          "World scheduler flow selected an unavailable order rule", dispatch));
-        hosts.push_back(packRuleOperation("should_dispatch_follow_up", Boolean, "hacker-elite", selected,
-                                          "World scheduler flow selected an unavailable pass rule", followUp));
-    } else {
-        hosts.push_back({"dispatch_batch", {}, Nil, [dispatch](auto) {
-            return dispatch("hacker-elite:world.scheduler-order");
-        }});
-        hosts.push_back({"follow_up_requested", {}, Boolean, [followUp](auto) {
-            return followUp("hacker-elite:world.scheduler-pass");
-        }});
-    }
-    try {
-        auto flow = content.activate(target, std::move(hosts), cancellation);
-        flow->invoke("run", {}, cancellation);
-    } catch (const ScriptError &error) {
-        if (failure) std::rethrow_exception(failure);
-        throw ScriptError(error.reason, "World scheduler flow evaluation failed");
-    }
-    if (batches == 0) throw std::runtime_error("World scheduler flow omitted the first batch");
-}
-
 SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run() {
-    const auto due = _schedule.detachDue(_after.date);
-    if (!due.empty()) sequenceBatches(due);
+    constexpr PackSchedulerRules rules{"hacker-elite:world.scheduler-flow",
+                                       "hacker-elite:world.scheduler-order",
+                                       "hacker-elite:world.scheduler-pass"};
+    dispatchPackBatches(*_security._content, _schedule, _after.date, rules, _security._cancellation,
+                        [this](const WorldEvent &event) { dispatchEvent(event); });
     _after.loanInterestNext = _schedule.firstLoanInterestDeadline();
     _after.worldSchedule = std::move(_schedule);
     if (_after.obituary) _after.speed = 0;
