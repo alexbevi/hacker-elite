@@ -5,7 +5,7 @@ end
 
 local records = {option("records", 5), option("logs", 4)}
 local server = {option("files", 4), option("logs", 5), option("console", 6)}
-return {
+local options = {
   ["internal.menu"] = {
     option("news", 11), option("missions", 4), option("software", 6),
     option("hardware", 7), option("gateway", 8), option("rankings", 12),
@@ -23,3 +23,9 @@ return {
   ["company.admin"] = {option("logs", 3), option("security", 5), option("console", 8), option("exit", 1)},
   ["stock-market.admin"] = {option("logs", 10), option("exit", 5)},
 }
+
+local function operation(site, admin)
+  return site .. (admin and ".admin" or ".menu")
+end
+
+return {options = options, operation = operation}

@@ -72,9 +72,9 @@ local function handle(state, action)
 end
 
 local function compose(state, address, initial, count, selected, changed, site, admin, company, reports)
-  local route = site .. (admin and ".admin" or ".menu")
+  local route = menus.operation(site, admin)
   local prefix = remote.prefix .. route .. "."
-  local rows = menu_rows(assert(menus[route]), reports, site, prefix)
+  local rows = menu_rows(assert(menus.options[route]), reports, site, prefix)
   menu.draw(address, remote.title(site, company), prefix .. "subtitle", rows)
   return "form"
 end

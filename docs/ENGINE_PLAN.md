@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move authenticated computer menu route selection into Lua.**
-Let the pack choose a registered menu operation from the current site and
-menu role. Preserve the checked source, principal and administration grant
-through publication. Exercise a replacement and a cross-site rejection.
+**Move opening event eligibility into pack declarations.**
+Let the selected schedule decide which ready recurring handlers to seed from
+the available world facts. Keep queue identity, deadline and state integrity
+checks in the host. Preserve old schedules through the legacy adapter and
+verify the resulting queue across a save and reopen.
 
 ## Desktop and core simulation priorities
 

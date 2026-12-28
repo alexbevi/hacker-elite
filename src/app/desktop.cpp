@@ -1033,8 +1033,8 @@ void Desktop::prepareAccountRegistration(HostedForm &registration, const ViewCom
             destination(bankCustomerMenu);
             installCustomerBank(_now);
         } else {
-            const auto route = destination("stock-market.menu");
-            installRemoteView({.destination = RemoteMenu::Main, .branch = {std::string(route), {}}});
+            destination("stock-market.menu");
+            installComputerMenu();
         }
     } else if (command.name == "cancel" && !scope.confirmed) {
         installPublicService(_now, {.operation = destination(bank ? "bank.public-menu" : "stock-market.public-menu")});
@@ -2304,7 +2304,12 @@ void Desktop::RemoteLogin::commit(GameSession &session) const {
 void Desktop::installComputerMenu(RemoteMenu menu, RemoteLogin login) {
     const auto kind = connectedRemoteComputerKind(*_session, *_session->state());
     if (!kind) throw std::logic_error("Missing remote computer");
-    installRemoteView({.destination = menu, .login = login, .branch = {RemoteView::menuRoute(*kind, menu), {}}});
+    const std::array<ScriptValue, 2> inputs{remoteSiteName(*kind), menu == RemoteMenu::Administration};
+    auto policy = _shared->content->activateView("hacker-elite:remote-menu-route");
+    auto operation = std::get<std::string>(policy->invoke("handle", inputs));
+    if (operation.empty() || operation.size() > 128 || operation.find('\0') != operation.npos)
+        throw std::runtime_error("Invalid remote menu operation");
+    installRemoteView({.destination = menu, .login = login, .branch = {std::move(operation), {}}});
 }
 void Desktop::installComputer(std::uint32_t now, std::string_view operation) {
     if (!live()) throw std::logic_error("Remote login requires an active session");

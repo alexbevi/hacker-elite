@@ -12,6 +12,12 @@
 
 namespace HackerElite {
 namespace {
+bool matchesMenuRoute(RemoteComputerKind kind, RemoteMenu menu, std::string_view operation) {
+    const auto scope = remoteSiteName(kind) + (menu == RemoteMenu::Main ? ".menu" : ".admin");
+    if (operation == scope) return true;
+    return operation.starts_with(scope + ".") && operation.size() > scope.size() + 1;
+}
+
 bool hasOperatorMenu(RemoteComputerKind kind) {
     return kind == RemoteComputerKind::CompanyInternal || kind == RemoteComputerKind::StockMarket;
 }
@@ -123,7 +129,7 @@ struct RemoteView::State final : RemotePanels {
         if (!operation) {
             menuSite = connectedRemoteComputerKind(game, *state);
             const auto menu = std::get<RemoteMenu>(destination);
-            if (!menuSite || branch.name.empty() || branch.name != menuRoute(*menuSite, menu))
+            if (!menuSite || !matchesMenuRoute(*menuSite, menu, branch.name))
                 throw std::logic_error("Menu does not match the current computer");
             if (hasOperatorMenu(*menuSite) && menu == RemoteMenu::Administration &&
                 !game.permitsRemote(RemoteOperation::AdministerHost))
@@ -542,9 +548,6 @@ struct RemoteView::State final : RemotePanels {
         return true;
     }
 };
-std::string RemoteView::menuRoute(RemoteComputerKind kind, RemoteMenu menu) {
-    return remoteSiteName(kind) + (menu == RemoteMenu::Main ? ".menu" : ".admin");
-}
 std::string_view RemoteView::routeName(RemoteRoute destination, std::string_view branch) {
     return branch.empty() ? remoteOperationName(std::get<RemoteOperation>(destination)) : branch;
 }

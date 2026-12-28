@@ -206,6 +206,28 @@ return {{open = empty, handle = empty, compose = compose}}
             end
             return {{open = empty, compose = empty, handle = handle}}
             ''', encoding="utf-8")
+        for name, operation in (("menu-route-choice", "test.menu.shortcuts"), ("menu-route-mismatch", "company.menu")):
+            route = view_pack(root, model["version"], name, "remote-menu-route")
+            (route / "layout.lua").write_text(f"""
+local function handle(site, admin)
+    assert(site == "test" and not admin)
+    return "{operation}"
+end
+return {{handle = handle}}
+""", encoding="utf-8")
+        entry = model["entry"]
+        modules = {name: base / model["view_modules"][name]["script"] for name in entry["imports"]}
+        shortcuts = view_pack(root, model["version"], "menu-route-entry", "entry", modules=modules)
+        source = (base / entry["script"]).read_text(encoding="utf-8")
+        source = source.replace(
+            '    if menus[operation] then return menu end',
+            '    if operation == "test.menu.shortcuts" or menus[operation] then return menu end',
+        ).replace(
+            '    if operation == "startup" then',
+            '    if operation == "test.menu.shortcuts" and kind == "key" and key == "Space" then return "files" end\n'
+            '    if operation == "startup" then',
+        )
+        (shortcuts / "layout.lua").write_text(source, encoding="utf-8")
         denied = root / "userid-files-denied"
         manifest = gameplay_pack(denied)
         manifest["id"] = "userid-files-denied"

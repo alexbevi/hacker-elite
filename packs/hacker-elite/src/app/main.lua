@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local menus = (...).remote_menus
+local menus = (...).remote_menus.options
 local landings = (...).remote_landings.defaults
 local topics = (...).service_topics
 local startup = (...).startup

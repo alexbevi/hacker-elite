@@ -44,6 +44,8 @@ local function cases(synthetic)
     host.scenario("authentication-cue-view-failure", "en", "authentication-cue", "menu-failure", "", 12345, false)
     add("userid-files", "userid-files")
     add("userid-incompatible", "userid-incompatible")
+    add("menu-route-mismatch", "menu-route-mismatch")
+    host.scenario("menu-route-choice", "en", "menu-route-choice", "menu-route-entry", "", 12345, false)
     host.scenario("userid-files-denied", "en", "userid-files", "userid-files-denied", "", 12345, false)
     for _, name in ipairs({"map", "malformed-code", "admin-code", "multiple-codes", "no-known-code"}) do add(name) end
     return nil
@@ -391,7 +393,11 @@ local function run(name)
         return nil
     end
     if name == "menu-failure" or name == "permission-error" or name == "authentication-bad-cue" or
-        name == "authentication-cue-view-failure" then
+        name == "authentication-cue-view-failure" or name == "menu-route-mismatch" then
+        if name == "menu-route-mismatch" then
+            local error = host.diagnostic()
+            assert(host.contains(error, "Menu does not match the current computer"), error)
+        end
         assert(host.principal() == "" and host.control(account) == field and host.modal())
         assert(not host.exists("menuscreen_subtitle") and not host.tracing() and host.sounds(feedback, -1) == 0)
         assert(host.record() == world and host.disk() == disk)
@@ -419,11 +425,16 @@ local function run(name)
         click(logs)
         assert(host.control(files) == row and not host.modal())
     end
-    click(files)
+    if name == "menu-route-choice" then key("Space") else click(files) end
     assert(not host.modal() and host.exists("fileserverscreen_file 0") and not host.exists(files))
     if name == "default" then host.capture("uplink-test-files") end
     click(close)
     assert(host.control(files) ~= row and not host.exists("fileserverscreen_file 0"))
+    if name == "menu-route-choice" then
+        key("Space")
+        assert(host.exists("fileserverscreen_file 0") and not host.exists(files))
+        click(close)
+    end
     assert(host.fact("access") == epoch and host.diagnostic() == "")
     assert(host.record() == world and host.disk() == disk)
     click("worldmap_connect")

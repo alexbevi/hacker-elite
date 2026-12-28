@@ -2491,12 +2491,19 @@ selection in place.
 
 ### Remote computer menus
 
-The [game entry](runtime.md#game-entry) and
+The [menu route policy](../../packs/hacker-elite/src/app/remote_menu_route.lua)
+receives `handle(site, admin)` when a checked transition requests a menu.
+It returns an operation registered through the [game entry](runtime.md#game-entry).
+The [bundled definitions](../../packs/hacker-elite/src/app/remote_menus.lua)
+map `<site>.menu` and `<site>.admin` to the shared
 [remote menu](../../packs/hacker-elite/src/ui/screens/remote_menu.lua)
-share the [menu definitions](../../packs/hacker-elite/src/app/remote_menus.lua).
-Each key registers a route to `hacker-elite:remote-menu`. Its value lists
-the ordered actions and page numbers. Registering a route grants no access.
-Each route retains its own accepted reload selection on return from a child.
+and supply ordered actions and page numbers.
+
+A replacement may use a scoped variant such as `test.menu.shortcuts`.
+The operation is limited to 128 bytes. The host validates the site, menu
+role and operations collection before publishing the view or its pending
+grant. Reload uses the published operation. Returning from a child
+selects the menu again and applies that route's accepted reload selection.
 
 `compose(state, address, initial, count, selected, changed, site, admin, name, reports)`
 returns `"form"`. The first six arguments follow the [form contract](runtime.md#sheets-and-forms).

@@ -37,13 +37,11 @@ struct RemoteTransition {
     const SessionState *preview = nullptr;
 };
 
-enum class RemoteComputerKind;
 enum class RemoteMenu { Main, Administration };
 using RemoteRoute = std::variant<RemoteMenu, RemoteOperation>;
 
 class RemoteView final : public RemotePageInput {
   public:
-    static std::string menuRoute(RemoteComputerKind kind, RemoteMenu menu);
     static std::string_view routeName(RemoteRoute destination, std::string_view branch);
     std::string_view routeName() const { return routeName(destination(), branch().name); }
     static ViewRoute lookup(const ContentSet &content, RemoteRoute destination, std::string_view branch = {});
