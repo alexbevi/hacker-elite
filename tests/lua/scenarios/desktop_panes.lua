@@ -14,6 +14,9 @@ local function cases()
     host.scenario("shell_order", "en", "", "", "", 12345, false)
     host.scenario("shell_reordered", "en", "shell-notifications-first", "", "", 12345, false)
     host.scenario("shell_invalid", "en", "shell-invalid-order", "", "", 12345, false)
+    host.scenario("request_order", "en", "", "", "", 12345, false)
+    host.scenario("request_order_replaced", "en", "requests-local-first", "", "", 12345, false)
+    host.scenario("request_order_invalid", "en", "requests-invalid-order", "", "", 12345, false)
     host.scenario("pack_form", "en", "", "", "local-form", 12345, false)
     return nil
 end
@@ -110,6 +113,56 @@ function check.shell_invalid()
     local diagnostic = host.diagnostic()
     assert(host.contains(diagnostic, "Invalid Desktop shell request order"), diagnostic)
     shell_order(false)
+end
+
+local function competing_requests(local_first, flush)
+    host.set("speed", 0)
+    click(message)
+    assert(host.exists("email_title"))
+    local count = host.fact("messages")
+    local function queue()
+        host.activate("email_delete")
+        host.activate(mission)
+        assert(host.fact("messages") == count and host.exists("email_title"))
+    end
+
+    queue()
+    assert(host.show_message("hacker-elite:login.retire.title", "hacker-elite:ui.retirement.unavailable.body"))
+    host.tick(1)
+    assert(host.modal() and host.fact("messages") == count and host.exists("email_title"),
+        "A queued request published under the modal")
+    host.dismiss()
+    host.activate(mission)
+    flush()
+    assert(host.exists("mission_title") and not host.exists("email_title"),
+        "The mission did not replace the mail reader")
+    assert(host.fact("messages") == count - (local_first and 1 or 0),
+        "The reader deletion did not respect the request order")
+    assert(not host.modal() and host.diagnostic() == "")
+end
+
+local function after_input()
+    host.point_at("hud_sendmail")
+end
+
+local function on_tick()
+    host.tick(1)
+end
+
+function check.request_order()
+    assert(host.diagnostic() == "")
+    competing_requests(false, after_input)
+end
+
+function check.request_order_replaced()
+    assert(host.diagnostic() == "")
+    competing_requests(true, on_tick)
+end
+
+function check.request_order_invalid()
+    local diagnostic = host.diagnostic()
+    assert(host.contains(diagnostic, "Invalid Desktop request order"), diagnostic)
+    competing_requests(false, on_tick)
 end
 
 local function edit(button)

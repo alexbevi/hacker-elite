@@ -301,7 +301,7 @@ return {open = function() return "toolbar" end, compose = compose, handle = hand
         target.write_bytes(tiff(24, 24, 3, bytes(rgb) * (24 * 24)))
 
 
-def shell_request_fixtures(root):
+def request_order_fixtures(root):
     from view_fixture import view_pack
 
     for name, order in (
@@ -309,6 +309,15 @@ def shell_request_fixtures(root):
         ("shell-invalid-order", "logoff notifications lan-view connection-analysis toolbar compact-map"),
     ):
         pack = view_pack(root, "0.1.0", name, "desktop-shell-requests")
+        (pack / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
+
+    first = "remote view-errors local-after-layout shell bank-menu bank-account"
+    rest = "local-before-layout gateway-layout links public-form raise-overlays"
+    for name, order in (
+        ("requests-local-first", f"{first} {rest}"),
+        ("requests-invalid-order", f"{first} {rest} shell"),
+    ):
+        pack = view_pack(root, "0.1.0", name, "desktop-requests")
         (pack / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
 
 
@@ -422,7 +431,7 @@ if __name__ == "__main__":
             tests = Path(__file__).parent.resolve()
             args = [runner, temp, data, base, tests / "fixtures/pseudo-fallback.ttf"]
             if "--gateway" not in sys.argv:
-                shell_request_fixtures(Path(temp))
+                request_order_fixtures(Path(temp))
                 local_form_fixture(Path(temp))
                 local_action_fixture(Path(temp))
                 local_toolbar_fixtures(Path(temp))

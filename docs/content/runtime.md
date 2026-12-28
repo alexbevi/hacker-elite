@@ -790,15 +790,30 @@ abandonment still validate the captured notification, and draft publication
 still uses the checked session transaction. Modal delivery preserves each
 owner's existing behavior.
 
+### Desktop request order
+
+The [request order view](../../packs/hacker-elite/src/app/desktop_requests.lua)
+supplies `order()` when Desktop opens. Return a space-separated string with
+each operation in the module exactly once. Desktop uses the selected sequence
+after input and when frame services drain queued actions. An invalid order is
+reported once and uses the recovery sequence.
+
+The default first delivers remote requests, collects view errors and runs
+shell requests. It visits the bank menu and account, local forms on either
+side of gateway layout delivery, then Links and the public form. Finally it
+restores the launcher, dialler and message box stacking. Delivery finds the
+current owner at each step. If an earlier step retires a pane, its pending
+command goes with it. C++ retains typed commands, modal checks and transaction
+publication.
+
 ### Desktop shell requests
 
 [The shell request view](../../packs/hacker-elite/src/app/desktop_shell_requests.lua)
 supplies `order()` when Desktop opens. List each operation once. The default
 runs `logoff toolbar lan-view connection-analysis notifications compact-map
-expanded-map`. Desktop visits the owners in order after collecting remote
-requests and before visiting the remaining pane requests. Each operation
-checks and consumes its current pending request. Later navigation can replace
-a pane opened earlier in the same pass.
+expanded-map`. Desktop visits those owners at the `shell` step of the
+[request order](#desktop-request-order). Each operation checks and consumes
+its current pending request.
 
 C++ checks modal state, the current LAN owner and notification slot and ID
 before publishing the affected navigation. An invalid order is reported once

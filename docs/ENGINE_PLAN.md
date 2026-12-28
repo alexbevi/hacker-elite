@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move pending Desktop request order into Lua.**
-Use the same sequence after input and during frame services. Expose checked
-request delivery for each current owner. Preserve remote, shell, local
-form and gateway layout precedence when an earlier request replaces a view.
-Exercise competing requests, modal guards and order recovery.
+**Move remote request delivery order into Lua.**
+Resolve the live remote owner before each delivery. Preserve LAN retention,
+typed command validation and the precedence of navigation, errors and
+publication when a request replaces the page. Exercise page replacement
+and command retirement through Desktop.
 
 ## Desktop and core simulation priorities
 

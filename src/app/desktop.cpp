@@ -201,6 +201,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     prepareFallbackInput(content);
     prepareInputFollowup(content);
     prepareShellRequests(content);
+    prepareRequestOrder(content);
 }
 Desktop::~Desktop() {
     _taskWindows.clear();
@@ -3294,63 +3295,95 @@ void Desktop::consumeLocalPane(LocalPane::Phase phase, std::uint32_t now) {
     }, *command);
 }
 void Desktop::consume(std::uint32_t now) {
-    consumeRemoteRequests(now);
-    if (_software)
-        if (auto error = _software->takeError()) record("desktop.software", *error);
-    if (auto e = _header->takeError())
-        record("desktop.header", *e);
-    if (auto e = _toolbar->takeError())
-        record("desktop.toolbar", *e);
-    if (auto e = _notifications->takeError())
-        record("desktop.notifications", *e);
-    if (auto e = _map->takeError())
-        record("desktop.compact-map", *e);
-    if (_expanded)
-        if (auto e = _expanded->takeError())
-            record("desktop.expanded-map", *e);
-    if (auto *links = linksPage())
-        if (auto e = links->takeError())
-            record("desktop.links", *e);
-    for (const auto consumeRequest : _shellRequests)
-        consumeRequest(*this, now);
-    if (auto *bank = bankMenu()) {
-        if (auto error = bank->takeError(now))
-            record("desktop.bank-menu", *error);
-        if (auto action = bank->takeRequest())
-            request(*action, now);
-    }
-    if (auto *account = bankAccount()) {
-        if (auto error = account->takeError(now))
-            record("desktop.bank-account", *error);
-        if (auto action = account->takeRequest())
-            request(*action, now);
-    }
-    consumeLocalPane(LocalPane::Phase::BeforeLayout, now);
-    if (_layout) {
-        if (auto error = _layout->takeError())
-            record("desktop.gateway-layout", *error);
-        if (const auto action = _layout->takeCommand(); action && std::holds_alternative<LocalPane::Close>(*action))
-            request(LocalNavigation{LocalAction::CloseLayout}, now);
-    }
-    consumeLocalPane(LocalPane::Phase::AfterLayout, now);
-    if (auto *links = linksPage()) {
-        if (auto link = links->takeRequest())
-            request(std::move(*link), now);
-        if (auto *current = linksPage(); current && current->takeCloseRequest())
-            request(RemoteMenuReturn::LinkList, now);
-    }
-    if (auto *page = publicPage()) {
-        const auto action = page->takeRequest(_session->state()->speed, now);
-        if (auto error = page->takeError())
-            record("public-server", *error);
-        if (action) request(std::get<PublicNavigation>(*action), now);
-    }
-    if (_software) {
-        _software->raise();
-        if (_dialler) _dialler->raise();
-        _messages.raise();
+    for (const auto deliver : _requestOrder)
+        deliver(*this, now);
+}
+
+void Desktop::prepareRequestOrder(const ContentSet &content) {
+    static constexpr DesktopOperation<RequestDelivery> operations[]{
+        {"remote", [](Desktop &d, std::uint32_t now) {
+            d.consumeRemoteRequests(now);
+        }},
+        {"view-errors", [](Desktop &d, std::uint32_t) {
+            if (d._software)
+                if (auto error = d._software->takeError()) d.record("desktop.software", *error);
+            if (auto error = d._header->takeError()) d.record("desktop.header", *error);
+            if (auto error = d._toolbar->takeError()) d.record("desktop.toolbar", *error);
+            if (auto error = d._notifications->takeError()) d.record("desktop.notifications", *error);
+            if (auto error = d._map->takeError()) d.record("desktop.compact-map", *error);
+            if (d._expanded)
+                if (auto error = d._expanded->takeError()) d.record("desktop.expanded-map", *error);
+            if (auto *links = d.linksPage())
+                if (auto error = links->takeError()) d.record("desktop.links", *error);
+        }},
+        {"shell", [](Desktop &d, std::uint32_t now) {
+            for (const auto deliver : d._shellRequests)
+                deliver(d, now);
+        }},
+        {"bank-menu", [](Desktop &d, std::uint32_t now) {
+            if (auto *bank = d.bankMenu()) {
+                if (auto error = bank->takeError(now))
+                    d.record("desktop.bank-menu", *error);
+                if (auto action = bank->takeRequest())
+                    d.request(*action, now);
+            }
+        }},
+        {"bank-account", [](Desktop &d, std::uint32_t now) {
+            if (auto *account = d.bankAccount()) {
+                if (auto error = account->takeError(now))
+                    d.record("desktop.bank-account", *error);
+                if (auto action = account->takeRequest())
+                    d.request(*action, now);
+            }
+        }},
+        {"local-before-layout", [](Desktop &d, std::uint32_t now) {
+            d.consumeLocalPane(LocalPane::Phase::BeforeLayout, now);
+        }},
+        {"gateway-layout", [](Desktop &d, std::uint32_t now) {
+            if (d._layout) {
+                if (auto error = d._layout->takeError())
+                    d.record("desktop.gateway-layout", *error);
+                if (const auto action = d._layout->takeCommand(); action && std::holds_alternative<LocalPane::Close>(*action))
+                    d.request(LocalNavigation{LocalAction::CloseLayout}, now);
+            }
+        }},
+        {"local-after-layout", [](Desktop &d, std::uint32_t now) {
+            d.consumeLocalPane(LocalPane::Phase::AfterLayout, now);
+        }},
+        {"links", [](Desktop &d, std::uint32_t now) {
+            if (auto *links = d.linksPage()) {
+                if (auto link = links->takeRequest())
+                    d.request(std::move(*link), now);
+                if (auto *current = d.linksPage(); current && current->takeCloseRequest())
+                    d.request(RemoteMenuReturn::LinkList, now);
+            }
+        }},
+        {"public-form", [](Desktop &d, std::uint32_t now) {
+            if (auto *page = d.publicPage()) {
+                const auto action = page->takeRequest(d._session->state()->speed, now);
+                if (auto error = page->takeError())
+                    d.record("public-server", *error);
+                if (action) d.request(std::get<PublicNavigation>(*action), now);
+            }
+        }},
+        {"raise-overlays", [](Desktop &d, std::uint32_t) {
+            if (d._software) {
+                d._software->raise();
+                if (d._dialler) d._dialler->raise();
+                d._messages.raise();
+            }
+        }},
+    };
+    constexpr auto target = "hacker-elite:desktop-requests";
+    try {
+        _requestOrder = desktopOrder(content, target, operations);
+    } catch (const std::exception &) {
+        record(target, "Invalid Desktop request order; using recovery order");
+        for (const auto &operation : operations)
+            _requestOrder.push_back(operation.action);
     }
 }
+
 bool Desktop::deliverCapturedPointer(Desktop &desktop, const SDL_Event &event, std::uint32_t, bool) {
     if (event.type != SDL_EVENT_MOUSE_MOTION && event.type != SDL_EVENT_MOUSE_BUTTON_UP) return false;
     const auto window = SDL_GetWindowID(SDL_GetRenderWindow(desktop._renderer));
@@ -3681,7 +3714,7 @@ void Desktop::prepareInputFollowup(const ContentSet &content) {
 }
 
 void Desktop::prepareShellRequests(const ContentSet &content) {
-    static constexpr DesktopOperation<ShellRequest> operations[]{
+    static constexpr DesktopOperation<RequestDelivery> operations[]{
         {"logoff", [](Desktop &d, std::uint32_t) {
             if (d._header->takeLogoffRequest())
                 d._logoff = true;
