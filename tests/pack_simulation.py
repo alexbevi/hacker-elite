@@ -564,31 +564,34 @@ def interest_events(root):
         before, custom = state, successor
 
 
-def gateway_order_admission(root):
-    authored = root / "gateway-order-pack"
+def purchase_order_admission(root):
+    authored = root / "purchase-order-pack"
     shutil.copytree(base, authored)
     manifest_file = authored / "manifest.json"
     manifest = json.loads(manifest_file.read_text())
     manifest["requires"].append("pack-opening-events-v1")
     manifest["behaviors"]["opening-events"] = {
-        "script": "src/gateway_order_test.lua",
+        "script": "src/purchase_order_test.lua",
         "state_schema": None,
         "exports": {"seed": {"function": "seed", "arguments": ["integer"], "result": "nil"}},
     }
     manifest_file.write_text(json.dumps(manifest))
-    script = authored / "src/gateway_order_test.lua"
+    script = authored / "src/purchase_order_test.lua"
     script.write_text("return {seed=function() return nil end}\n")
-    valid = root / "gateway-order-admitted-opening"
+    valid = root / "purchase-order-admitted-opening"
     valid.mkdir()
     run(valid, "new", base_pack=authored)
 
-    payload = json.dumps({"cpus": 1, "definition": "Gateway", "memory": 8, "security": 0, "value": 1000})
-    script.write_text(
-        f"return {{seed=function(now) host.schedule('gateway-exchange', {json.dumps(payload)}, now + 86400); return nil end}}\n"
-    )
-    rejected = root / "gateway-order-rejected-opening"
-    rejected.mkdir()
-    run(rejected, "new", reject=True, base_pack=authored)
+    gateway = {"cpus": 1, "definition": "Gateway", "memory": 8, "security": 0, "value": 1000}
+    hardware = {"category": "memory", "amount": 1, "price": 100}
+    for event, payload in (("gateway-exchange", gateway), ("hardware-warning", hardware), ("hardware-install", hardware)):
+        wire = json.dumps(json.dumps(payload))
+        script.write_text(
+            f"return {{seed=function(now) host.schedule('{event}', {wire}, now + 86400); return nil end}}\n"
+        )
+        rejected = root / f"{event}-rejected-opening"
+        rejected.mkdir()
+        run(rejected, "new", reject=True, base_pack=authored)
 
 
 with tempfile.TemporaryDirectory(prefix="pack simulation ") as directory:
@@ -598,4 +601,4 @@ with tempfile.TemporaryDirectory(prefix="pack simulation ") as directory:
     follow_up(Path(directory))
     opening_events(Path(directory))
     interest_events(Path(directory))
-    gateway_order_admission(Path(directory))
+    purchase_order_admission(Path(directory))

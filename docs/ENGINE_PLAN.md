@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move hardware warnings and deliveries onto shared pack dispatch.**
-Route both events by pack and event name. Preserve saved order details, delivery
-or refund, notice order, and rollback on failure.
+**Move bank robbery consequences onto shared pack dispatch.**
+Route the consequence by pack and event name. Preserve the captured transfer,
+attempt date, outcome order and rollback on failure.
 
 ## Desktop and core simulation priorities
 

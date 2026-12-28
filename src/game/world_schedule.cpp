@@ -19,7 +19,7 @@ constexpr std::size_t reservedSlots = 4;
 constexpr std::string_view baseOwner = "hacker-elite";
 constexpr std::string_view attachedEventPayload = "v1";
 constexpr std::array statelessKinds{
-    WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall, WorldEventKind::BankRobbery, WorldEventKind::PlotScene,
+    WorldEventKind::BankRobbery, WorldEventKind::PlotScene,
     WorldEventKind::GatewaySeizureWarning, WorldEventKind::GatewaySeizure,
     WorldEventKind::ArrestWarning, WorldEventKind::Arrest, WorldEventKind::ShotByFedsWarning, WorldEventKind::ShotByFeds,
 };
@@ -143,7 +143,7 @@ void validateEvent(const WorldEvent &event) {
             require(missionDeadlineAssignment(event).has_value());
         } else if (isGatewayExchangeEvent(event)) {
             (void)gatewayExchangeOrder(event);
-        } else if (isHardwareEvent(kind)) {
+        } else if (isHardwareOrderEvent(event)) {
             hardwareEventOrder(event).validate();
         } else if (kind == WorldEventKind::BankRobbery) {
             validateRobbery(bankRobberyEventData(event).value());
@@ -208,7 +208,7 @@ bool usesStatelessPackEvent(WorldEventKind kind) {
         kind == WorldEventKind::OfferExpiry || kind == WorldEventKind::MissionGeneration ||
         kind == WorldEventKind::NpcMissionDispatch || kind == WorldEventKind::MissionDueCheck ||
         kind == WorldEventKind::LoanInterest || kind == WorldEventKind::NpcMissionAttempt ||
-        kind == WorldEventKind::MissionDeadline || kind == WorldEventKind::GatewayExchange ||
+        kind == WorldEventKind::MissionDeadline || kind == WorldEventKind::GatewayExchange || isHardwareEvent(kind) ||
         std::ranges::find(statelessKinds, kind) != statelessKinds.end();
 }
 
@@ -246,7 +246,17 @@ std::size_t packPayloadLimit(const WorldEvent &event) {
     return PackRecord::maxTextBytes;
 }
 
+bool isHardwareWarningEvent(const WorldEvent &event) {
+    return event.kind == WorldEventKind::HardwareWarning || isStatelessPackEvent(event, baseOwner, hardwareWarningEventName);
+}
+
+bool isHardwareOrderEvent(const WorldEvent &event) {
+    return isHardwareWarningEvent(event) || event.kind == WorldEventKind::HardwareInstall ||
+        isStatelessPackEvent(event, baseOwner, hardwareInstallEventName);
+}
+
 HardwareOrder hardwareEventOrder(const WorldEvent &event) {
+    require(isHardwareOrderEvent(event));
     if (event.hardware) return *event.hardware;
     const auto &payload = event.pack.value().payload;
     require(payload.size() <= packPayloadLimit(event));
@@ -322,8 +332,8 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     case WorldEventKind::ShotByFeds: return "shot-by-feds";
     case WorldEventKind::ShotByFedsWarning: return "shot-by-feds-warning";
     case WorldEventKind::BankRobbery: return "bank-robbery";
-    case WorldEventKind::HardwareWarning: return "hardware-warning";
-    case WorldEventKind::HardwareInstall: return "hardware-install";
+    case WorldEventKind::HardwareWarning: return hardwareWarningEventName;
+    case WorldEventKind::HardwareInstall: return hardwareInstallEventName;
     }
     return {};
 }
@@ -489,10 +499,6 @@ void WorldSchedule::insertStatelessPackEvent(WorldEventKind kind, std::uint32_t 
 }
 void WorldSchedule::insertBankRobbery(std::uint32_t date, BankRobberyEventData data) {
     insertPack(date, statelessEvent(WorldEventKind::BankRobbery, SessionRecordCodec::robberyJson(data).dump()));
-}
-void WorldSchedule::insertHardware(WorldEventKind kind, std::uint32_t date, HardwareOrder order) {
-    require(isHardwareEvent(kind));
-    insertPack(date, statelessEvent(kind, SessionRecordCodec::hardwareJson(order).dump()));
 }
 void WorldSchedule::retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene) {
     require(date && act && scene && pendingPlots.empty() && nextSequence && nextSequence != UINT64_MAX);

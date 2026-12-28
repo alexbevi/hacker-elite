@@ -331,8 +331,8 @@ fits. Successful memory growth retains file IDs, placements and the next ID.
 Modem installation replaces bandwidth after the order-time check. Capacity comes
 from the retained resource mount and the gateway's exact definition name.
 
-Both stages carry the captured order price, category and amount. They dispatch
-through the [Lua delivery handler](../../packs/hacker-elite/src/game/hardware/delivery_event.lua) for
+Both stages carry the captured order price, category and amount. The shared
+queue dispatches by pack and event name through the [Lua delivery handler](../../packs/hacker-elite/src/game/hardware/delivery_event.lua) for
 `hacker-elite:events.hardware-warning` and `hacker-elite:events.hardware-install`.
 The handler reads the stage with `host.hardware_warning()` and the captured
 fields with `host.order_kind()`, `host.order_amount()` and `host.order_price()`.

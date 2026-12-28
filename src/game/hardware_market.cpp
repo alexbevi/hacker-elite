@@ -4,6 +4,7 @@
 #include "game/incoming_mail.h"
 #include "game/player_balance_change.h"
 #include "game/player_financial.h"
+#include "game/session_record_codec.h"
 #include "game/session_state.h"
 #include "resources/gateway_definitions.h"
 #include <algorithm>
@@ -140,8 +141,9 @@ HardwarePurchaseOutcome prepareHardwareOrder(const ContentSet &content, SessionS
     require(dates.has_value());
     candidate = preparePlayerBalanceChange(content, candidate, -order.price, marketText("charge"), cancellation);
     auto &schedule = *candidate.worldSchedule;
-    schedule.insertHardware(WorldEventKind::HardwareWarning, dates->first, order);
-    schedule.insertHardware(WorldEventKind::HardwareInstall, dates->second, order);
+    auto payload = SessionRecordCodec::hardwareJson(order).dump();
+    schedule.insertPack(dates->first, {"hacker-elite", std::string(hardwareWarningEventName), payload, true});
+    schedule.insertPack(dates->second, {"hacker-elite", std::string(hardwareInstallEventName), std::move(payload), true});
     candidate.validate(content);
     return HardwarePurchaseOutcome::Ordered;
 }
@@ -151,7 +153,7 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
     : _order(hardwareEventOrder(event)), _definition(state.gateway.definition), _instance(state.gateway.instanceId),
       _observedProximity(state.gateway.proximity), _cpus(state.gateway.cpus), _memory(state.gateway.memory),
       _securityCount(state.gateway.security.size()) {
-    const bool warning = worldEventKind(event) == WorldEventKind::HardwareWarning;
+    const bool warning = isHardwareWarningEvent(event);
     const auto limits = warning ? Capacity{} : capacity(resources, state.gateway);
     const auto &order = _order;
     bool running = false;

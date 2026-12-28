@@ -971,15 +971,15 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
             "The initial recent-hack deadline must belong to a pack event on the first of the following month");
     auto fullLegacy = state;
     std::erase_if(fullLegacy.worldSchedule->events, isRecentHack);
-    const HardwareOrder order{HardwareKind::Memory, 1, 100};
+    const PackEvent order{"hacker-elite", "hardware-install", R"({"category":"memory","amount":1,"price":100})", true};
     while (fullLegacy.worldSchedule->events.size() < 256)
-        fullLegacy.worldSchedule->insertHardware(WorldEventKind::HardwareInstall, date(7, 1), order);
+        fullLegacy.worldSchedule->insertPack(date(7, 1), order);
     auto migrated = prepareWorldSchedule(content, fullLegacy, false);
     const auto migratedBytes = encodeSessionRecord(migrated, content);
     require(migrated.worldSchedule->events.size() == 257 &&
                 decodeSessionRecord(migratedBytes, fixture.profile, content).worldSchedule == migrated.worldSchedule,
             "Full legacy queue lost an event during migration or serialization");
-    rejects([&] { migrated.worldSchedule->insertHardware(WorldEventKind::HardwareInstall, date(7, 1), order); });
+    rejects([&] { migrated.worldSchedule->insertPack(date(7, 1), order); });
     rejects([&] { migrated.worldSchedule->insert(WorldEventKind::RecentHackCheck, first); });
 
     for (const bool rollover : {false, true}) {

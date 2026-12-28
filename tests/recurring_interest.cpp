@@ -519,9 +519,9 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
             unknown.population->people.back().ratings.uplink.reset();
             require(prepareWorldSchedule(*fixture.content, unknown, false).sameWorld(unknown),
                     "Opening inferred an unknown membership rating or seeded an unusable fee");
-            const HardwareOrder order{HardwareKind::Memory, 1, 100};
+            const PackEvent order{"hacker-elite", "hardware-install", R"({"category":"memory","amount":1,"price":100})", true};
             while (older.worldSchedule->events.size() < 257)
-                older.worldSchedule->insertHardware(WorldEventKind::HardwareInstall, due + 3 * period, order);
+                older.worldSchedule->insertPack(due + 3 * period, order);
             const auto migrated = prepareWorldSchedule(*fixture.content, older, false);
             require(migrated.worldSchedule->events.size() == 258 && scheduledEvent(migrated, isMembershipFee).date == due &&
                         decodeSessionRecord(encodeSessionRecord(migrated, *fixture.content), state.profile,
@@ -530,7 +530,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
             auto repeat = *migrated.worldSchedule;
             rejects([&] { repeat.insertStatelessPackEvent(MembershipFee, due); });
             require(repeat == *migrated.worldSchedule, "Extra fee took another reserved slot or consumed a sequence ID");
-            repeat.events.erase(std::ranges::find(repeat.events, WorldEventKind::HardwareInstall, worldEventKind));
+            repeat.events.erase(std::ranges::find_if(repeat.events, isHardwareOrderEvent));
             repeat.insertStatelessPackEvent(MembershipFee, due);
             repeat.validate();
         }

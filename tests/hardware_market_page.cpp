@@ -2,6 +2,7 @@
 #include "app/frontend.h"
 #include "game/session_creation.h"
 #include "inspection_scenario.h"
+#include "scheduled_event_fixture.h"
 #include "profiles/onboarding_identity.h"
 #include "sdl_wide_main.h"
 #include <algorithm>
@@ -23,12 +24,12 @@ std::string utf8(const std::filesystem::path &path) {
 std::vector<WorldEvent> hardwareEvents(const SessionState &state) {
     std::vector<WorldEvent> found;
     for (const auto &event : state.worldSchedule->events)
-        if (isHardwareEvent(worldEventKind(event))) found.push_back(event);
+        if (isHardwareOrderEvent(event)) found.push_back(event);
     return found;
 }
 void deferOtherEvents(SessionState &state, std::uint32_t until) {
     for (auto &event : state.worldSchedule->events) {
-        if (isHardwareEvent(worldEventKind(event))) continue;
+        if (isHardwareOrderEvent(event)) continue;
         event.date = until;
         if (isLoanInterestEvent(event)) state.loanInterestNext = until;
     }
@@ -720,9 +721,9 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         for (std::size_t i = 0; i < count; ++i) {
             const auto &warning = pending[i];
             const auto &install = pending[i + count];
-            require(warning.pack && install.pack &&
-                        worldEventKind(warning) == WorldEventKind::HardwareWarning && warning.date == date + warningDelay &&
-                        worldEventKind(install) == WorldEventKind::HardwareInstall && install.date == date + installDelay &&
+            require(worldEventKind(warning) == WorldEventKind::Pack && worldEventKind(install) == WorldEventKind::Pack &&
+                        isStatelessPackEvent(warning, "hacker-elite", "hardware-warning") && warning.date == date + warningDelay &&
+                        isStatelessPackEvent(install, "hacker-elite", "hardware-install") && install.date == date + installDelay &&
                         hardwareEventOrder(warning) == hardwareEventOrder(install),
                     "Captured warning, delivery or purchase values differ from the contract");
         }
@@ -737,7 +738,7 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
                     "Saved hardware pack events changed order or payload");
             auto legacy = packed->state;
             for (auto &event : legacy.worldSchedule->events) {
-                const auto kind = worldEventKind(event);
+                const auto kind = Test::legacyFixtureEventKind(event);
                 if (!isHardwareEvent(kind)) continue;
                 event.hardware = hardwareEventOrder(event);
                 event.kind = kind;

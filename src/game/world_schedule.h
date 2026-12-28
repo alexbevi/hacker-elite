@@ -104,6 +104,10 @@ constexpr bool isArrestEvent(WorldEventKind kind) {
 constexpr bool isPersonLegalEvent(WorldEventKind kind) {
     return isArrestEvent(kind) || kind == WorldEventKind::ShotByFeds || kind == WorldEventKind::ShotByFedsWarning;
 }
+inline constexpr std::string_view hardwareWarningEventName = "hardware-warning";
+inline constexpr std::string_view hardwareInstallEventName = "hardware-install";
+bool isHardwareWarningEvent(const WorldEvent &event);
+bool isHardwareOrderEvent(const WorldEvent &event);
 HardwareOrder hardwareEventOrder(const WorldEvent &event);
 std::optional<BankRobberyEventData> bankRobberyEventData(const WorldEvent &event);
 std::size_t packPayloadLimit(const WorldEvent &event);
@@ -140,7 +144,6 @@ struct WorldSchedule {
     void insertSeizure(WorldEventKind kind, std::uint32_t date, GatewaySeizureEventData data);
     void insertLegal(WorldEventKind kind, std::uint32_t date, PersonLegalEventData data);
     void insertBankRobbery(std::uint32_t date, BankRobberyEventData data);
-    void insertHardware(WorldEventKind kind, std::uint32_t date, HardwareOrder order);
     void retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene);
     void insertPlotScene(std::uint32_t date, PlotScene scene);
     void selectPlotScenes(const std::function<bool(PlotScene)> &runnable);

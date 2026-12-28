@@ -596,9 +596,10 @@ private:
     void addLoanInterestBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool available, bool staged,
                                  std::optional<BankLoanInterest::Settlement> &pending,
                                  std::optional<std::uint32_t> &nextDeadline);
-    void addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect,
-                                     std::optional<HardwareDeliveryText> &deliveryText, bool &installStaged,
-                                     std::optional<PreparedHardwareDelivery> &preparedDelivery);
+    void addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
+                                     const ResolvedBehavior &handler, const std::string &target,
+                                     std::optional<bool> &requiredEffect, std::optional<HardwareDeliveryText> &deliveryText,
+                                     bool &installStaged, std::optional<PreparedHardwareDelivery> &preparedDelivery);
     void addGatewayExchangeBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
                                     const ResolvedBehavior &handler, const std::string &target,
                                     std::optional<bool> &requiredEffect, bool &exchangeStaged);
@@ -865,15 +866,14 @@ void SessionSecurity::ScheduledDispatch::addLoanInterestBindings(
 }
 
 void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions,
-    const WorldEvent &event, std::optional<bool> &requiredEffect, std::optional<HardwareDeliveryText> &deliveryText,
+    const WorldEvent &event, const ResolvedBehavior &handler, const std::string &target,
+    std::optional<bool> &requiredEffect, std::optional<HardwareDeliveryText> &deliveryText,
     bool &installStaged, std::optional<PreparedHardwareDelivery> &preparedDelivery) {
     auto &applied = requiredEffect.emplace(false);
     using enum ScriptKind;
     const auto order = hardwareEventOrder(event);
     const auto category = hardwareKindName(order.kind);
-    const bool warning = worldEventKind(event) == WorldEventKind::HardwareWarning;
-    const auto target = event.pack->owner + ":events." + event.pack->name;
-    const auto handler = _security._content->behavior(target);
+    const bool warning = isHardwareWarningEvent(event);
     const bool authoredWarning = warning && handler.requirements.contains("hardware-warning-notice-v1");
     const bool authoredInstall = !warning && handler.requirements.contains("hardware-install-notice-v1");
     const auto noticeText = [](auto args) {
@@ -1232,6 +1232,9 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         }
         if (isGatewayExchangeEvent(event))
             addGatewayExchangeBindings(actions, event, handler, target, requiredEffect, exchangeStaged);
+        if (isHardwareOrderEvent(event))
+            addHardwareDeliveryBindings(actions, event, handler, target, requiredEffect, deliveryText,
+                                        installStaged, preparedDelivery);
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
         if (namedNotice || handler.requirements.contains("pack-event-notice-v1"))
             notice.bind(actions, _after, target, namedNotice);
@@ -1511,8 +1514,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             }});
             actions.push_back({"complete_plot_scene", {}, Nil, [complete](auto) { return complete(); }});
         }
-    } else if (isHardwareEvent(kind)) {
-        addHardwareDeliveryBindings(actions, event, requiredEffect, deliveryText, installStaged, preparedDelivery);
     } else if (isGatewaySeizureEvent(kind)) {
         addGatewaySeizureBindings(actions, event, requiredEffect, seizureOutcome);
     } else if (kind == WorldEventKind::BankRobbery) {
