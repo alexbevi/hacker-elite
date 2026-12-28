@@ -377,6 +377,24 @@ The inspected Linux launch had a gated burst renderer
 whose visibility button was never created on cold launch.
 [Native release path](../evidence/ordinary-missions.md#grand-tour-victory)
 
+### Revelation task clock
+
+The selected
+[`hacker-elite:tasks.revelation-clock`](../../packs/hacker-elite/src/game/software/revelation_clock.lua)
+provider requires `revelation-clock-v1` and has no persistent schema. Each
+automatic or manual release task has a private instance.
+`initialize(launch_sample) -> nil` receives the unsigned 32-bit monotonic
+millisecond sample, or `-1` if the launcher has no sample. In that case the
+bundled rule takes its first admitted sample as the starting time.
+
+`sample(now) -> integer` returns a whole-second observation, or `-1` to
+keep the pending observation as it is. The bundled rule carries the launch
+sample's millisecond offset into the whole-second calculation, uses a
+32-bit modular difference across clock rollover, and suppresses duplicate
+seconds. C++ keeps the latest observation for the
+[campaign task router](#campaign-task-routing) through deferred world
+publication.
+
 ## Local Faith executable
 
 The [installed software rule](software.md#installed-software-launch-rule)

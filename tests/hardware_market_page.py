@@ -138,7 +138,7 @@ end}
     manifest["id"] = "org.example.hardware-market"
     manifest["requires"].extend(("hardware-market-v2", "gateway-devices-v1", "gateway-revelation-v1",
                                  "faith-local-v1", "software-launch-v1", "hardware-warning-notice-v1",
-                                 "hardware-install-notice-v1"))
+                                 "hardware-install-notice-v1", "revelation-clock-v1"))
     manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     base_manifest = json.loads((base / "manifest.json").read_text())
     manifest["behaviors"] = {
@@ -149,6 +149,7 @@ end}
         "drivers": base_manifest["behaviors"]["software.gateway-drivers"],
         "campaign": base_manifest["behaviors"]["software.campaign-programs"],
         "faith": base_manifest["behaviors"]["tasks.faith"],
+        "release-clock": base_manifest["behaviors"]["tasks.revelation-clock"],
     }
     for name, declaration in manifest["behaviors"].items():
         declaration["script"] = f"scripts/{name}.lua"
@@ -160,6 +161,7 @@ end}
         "hacker-elite:software.gateway-drivers": "drivers",
         "hacker-elite:software.campaign-programs": "campaign",
         "hacker-elite:tasks.faith": "faith",
+        "hacker-elite:tasks.revelation-clock": "release-clock",
     }
     write_json(custom / "manifest.json", manifest)
     shutil.copyfile(Path(__file__).parent / "fixtures/rule-packs/gateway_driver_launch.lua",
@@ -230,6 +232,9 @@ end}
     )
     faith = behavior_script(base, "tasks.faith").read_text()
     behavior_script(custom, "faith").write_text(faith.replace("version < revelation_version", "version + 0.5 < revelation_version"))
+
+    release_clock = behavior_script(base, "tasks.revelation-clock").read_text()
+    behavior_script(custom, "release-clock").write_text(release_clock.replace("return elapsed", "return elapsed + 1"))
 
 
 if __name__ == "__main__":

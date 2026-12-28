@@ -185,12 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Revelation task clock observations into Lua.**
-Let the pack convert monotonic tick samples into the whole-second
-observations consumed by the gateway rule. Preserve each task's launch
-sample, the first-tick fallback, sample wraparound and delivery after
-a pending world publication. Check the strict reset deadline and
-independent task instances.
+**Move deferred campaign task dispatch into Lua.**
+Give the pack the pending task observations and let it choose the service
+order before the next CPU cycle. Keep live handles and session authority
+inside checked host commands. Verify ordered delivery, task retirement and
+deferred work across a world publication.
 
 ## Desktop and core simulation priorities
 

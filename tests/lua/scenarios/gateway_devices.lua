@@ -275,8 +275,11 @@ local function revelation_deadline(custom, gateway, seconds, program)
   local files = host.files_snapshot()
   local task = launch_campaign(program)
   local reset_at = deadline(seconds)
+  host.tick(2000)
+  local younger = launch_campaign(program)
   host.tick(reset_at - 100 - host.millis())
-  assert(host.gateway_snapshot() == gateway and host.task_live(task), "Gateway reset before the selected deadline")
+  assert(host.gateway_snapshot() == gateway and host.task_live(task) and host.task_live(younger),
+         "Gateway reset before the first launch reached its selected deadline")
   host.tick(100)
   if custom then
     assert(host.gateway_snapshot() == gateway and host.task_live(task),
@@ -288,6 +291,8 @@ local function revelation_deadline(custom, gateway, seconds, program)
          and host.gateway_number("devices") == 0 and host.files_snapshot() ~= files and not host.connected()
          and not host.task_live(task) and host.exists("disconnectedscreen_click 0 127.0.0.1"),
          "Revelation did not replace the Gateway and retire at its deadline without an installed device")
+  assert(host.task_live(younger), "The younger Revelation shared the first launch's deadline")
+  host.remove_task(younger)
   starter_files()
   host.tick(1000)
   assert(host.gateway_number("instance") == 9 and host.diagnostic() == "", "Revelation repeated the reset")
@@ -311,7 +316,7 @@ local function campaign_programs()
     host.dismiss()
     assert(host.erase_program(declined))
   end
-  local seconds = custom and 13 or 11
+  local seconds = custom and 12 or 11
   released_revelation(seconds, programs.revelation)
   local gateway = faith_purge(custom, faith_without_revelation(programs.faith, custom), programs)
   cpu_order_after_purge(gateway, programs)

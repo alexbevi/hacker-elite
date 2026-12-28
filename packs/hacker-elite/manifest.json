@@ -69,6 +69,7 @@
     "gateway-devices-v1",
     "gateway-revelation-v1",
     "revelation-launch-v1",
+    "revelation-clock-v1",
     "faith-local-v1",
     "security-bypass-v1",
     "bank-loan-interest-v3",
@@ -943,6 +944,15 @@
       "state_schema": null,
       "exports": {
         "prepare": { "function": "prepare", "arguments": [], "result": "nil" }
+      }
+    },
+    "tasks.revelation-clock": {
+      "script": "src/game/software/revelation_clock.lua",
+      "state_schema": null,
+      "limits": { "heap_bytes": 1048576, "instructions": 20000, "host_calls": 8 },
+      "exports": {
+        "initialize": { "function": "initialize", "arguments": ["integer"], "result": "nil" },
+        "sample": { "function": "sample", "arguments": ["integer"], "result": "integer" }
       }
     },
     "tasks.cpu-cycle-flow": {

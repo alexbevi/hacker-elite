@@ -563,16 +563,32 @@ private:
 }
 class GameSession::RevelationReleaseTask final : public Task {
 public:
-    RevelationReleaseTask(const GameSession &session, std::optional<std::uint32_t> start)
-        : _session(session), _start(start) {}
+    RevelationReleaseTask(const ContentSet &content, const GameSession &session, std::optional<std::uint32_t> start)
+        : _session(session) {
+        constexpr auto target = "hacker-elite:tasks.revelation-clock";
+        const auto selected = content.behavior(target);
+        const auto &exports = selected.declaration.exports;
+        const auto initialize = exports.find("initialize");
+        const auto sample = exports.find("sample");
+        using enum ScriptKind;
+        const std::array signature{Integer};
+        if (!selected.requirements.contains("revelation-clock-v1") || selected.declaration.stateSchema ||
+            exports.size() != 2 || initialize == exports.end() || sample == exports.end() ||
+            !std::ranges::equal(initialize->second.arguments, signature) || initialize->second.result != Nil ||
+            !std::ranges::equal(sample->second.arguments, signature) || sample->second.result != Integer)
+            throw std::runtime_error("Invalid Revelation clock contract");
+        _clock = content.activate(target);
+        const std::array<ScriptValue, 1> launchSample{start ? std::int64_t(*start) : std::int64_t{-1}};
+        _clock->invoke("initialize", launchSample);
+    }
 
     void tick(std::int32_t) override {
-        const auto now = (*_session._taskDispatchClock)();
-        if (!_start) _start = now;
-        const auto elapsed = (std::uint64_t(now - *_start) + *_start % 1000) / 1000;
-        if (elapsed == _lastSecond) return;
-        _lastSecond = elapsed;
-        _pending = static_cast<std::int64_t>(elapsed);
+        const std::array<ScriptValue, 1> sample{std::int64_t((*_session._taskDispatchClock)())};
+        const auto elapsed = std::get<std::int64_t>(_clock->invoke("sample", sample));
+        constexpr auto maxSeconds = (std::int64_t(UINT32_MAX) + 999) / 1000;
+        if (elapsed < -1 || elapsed > maxSeconds)
+            throw std::runtime_error("Revelation clock observation is out of range");
+        if (elapsed >= 0) _pending = elapsed;
     }
     void cancel() noexcept override { _pending.reset(); }
     bool pending() const noexcept { return _pending.has_value(); }
@@ -580,8 +596,7 @@ public:
 
 private:
     const GameSession &_session;
-    std::optional<std::uint32_t> _start;
-    std::uint64_t _lastSecond = UINT64_MAX;
+    std::unique_ptr<BehaviorInstance> _clock;
     std::optional<std::int64_t> _pending;
 };
 bool GameSession::PublicationScope::matches(const GameSession &session) const noexcept {
@@ -1600,7 +1615,7 @@ void GameSession::startRevelationRelease(const ContentSet &content, std::uint32_
     rule->invoke("prepare", {});
     if (!launch) throw std::runtime_error("Missing Revelation launch declaration");
 
-    _tasks->add(std::move(launch->title), launch->version, std::make_unique<RevelationReleaseTask>(*this, now));
+    _tasks->add(std::move(launch->title), launch->version, std::make_unique<RevelationReleaseTask>(content, *this, now));
 }
 std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view title, float version,
                                                             const ContentSet &content, std::string locale,
@@ -1649,7 +1664,7 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     if (capability == "revelation-release") {
         if (!content.behavior(gatewayDeviceTarget).requirements.contains("gateway-revelation-v1")) return {};
         const auto start = launchClock ? std::optional{launchClock()} : std::nullopt;
-        return _tasks->add(program.title, program.version, std::make_unique<RevelationReleaseTask>(*this, start));
+        return _tasks->add(program.title, program.version, std::make_unique<RevelationReleaseTask>(content, *this, start));
     }
     if (capability == "faith")
         return _tasks->add(program.title, program.version, std::make_unique<FaithTask>(content));
