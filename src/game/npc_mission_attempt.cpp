@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/npc_mission_attempt.h"
-#include "game/caught_immediate.h"
-#include "game/caught_response.h"
-#include "game/caught_legal.h"
+#include "game/caught_consequences.h"
 #include "game/mission_generation.h"
 #include <array>
 #include <exception>
@@ -110,62 +108,14 @@ NpcMissionAttemptCandidate prepareNpcMissionAttempt(const ContentSet &content, c
                 queue->missions.front().traceHacker = facts->name;
                 stage = "culprit-status"; require(facts->status.has_value());
                 result.observation.outcome = NpcAttemptOutcome::Skipped;
-                const auto status = *facts->status;
-                constexpr auto flowTarget = "hacker-elite:missions.npc-trace-consequences";
-                const auto flow = content.behavior(flowTarget);
-                nested("trace-consequences", flow.provider, [&] {
-                    using enum ScriptKind;
-                    const auto &exports = flow.declaration.exports;
-                    const auto run = exports.find("run");
-                    require(!flow.declaration.stateSchema && exports.size() == 1 && run != exports.end() &&
-                            run->second.arguments.empty() && run->second.result == Nil);
-
-                    enum class Step { Admission, Prefix, Connection, Response, Legal, Done };
-                    auto next = Step::Admission;
-                    std::string_view target;
-                    const auto effect = [&](Step current, Step following, const char *name,
-                                            std::string_view behavior, auto apply) {
-                        return [&, current, following, name, behavior, apply](auto) -> ScriptValue {
-                            require(next == current);
-                            nested(name, content.behavior(behavior).provider, apply);
-                            next = following;
-                            return {};
-                        };
-                    };
-                    auto script = content.activate(flowTarget, {
-                        {"caught_allowed", {}, Boolean, [&](auto) -> ScriptValue {
-                            require(next == Step::Admission);
-                            result.observation.admission = content.behavior(caughtImmediateTarget).provider;
-                            bool allowed = false;
-                            nested("caught-admission", result.observation.admission, [&] {
-                                allowed = traceCaughtAllowed(content, status, cancellation);
-                            });
-                            next = allowed ? Step::Prefix : Step::Done;
-                            return allowed;
-                        }},
-                        {"apply_prefix", {}, Nil, effect(Step::Prefix, Step::Connection,
-                            "caught-prefix", caughtImmediateTarget, [&] {
-                                target = state.computerAddressAt(mission.links.front());
-                                after = prepareCaughtImmediate(content, after, actor, target, cancellation);
-                            })},
-                        {"apply_connection", {}, Nil, effect(Step::Connection, Step::Response,
-                            "caught-connection", caughtResponseTarget, [&] {
-                                after = prepareCaughtConnection(content, after, actor, target, disconnectPlayer, cancellation);
-                            })},
-                        {"apply_response", {}, Nil, effect(Step::Response, Step::Legal,
-                            "caught-response", caughtResponseTarget, [&] {
-                                after = prepareCaughtResponse(content, after, actor, target, source, cancellation);
-                            })},
-                        {"apply_legal", {}, Nil, effect(Step::Legal, Step::Done,
-                            "caught-legal", caughtLegalTarget, [&] {
-                                result.schedule = prepareCaughtLegal(content, after, result.schedule, actor, target, cancellation);
-                                result.observation.caught = true;
-                                result.observation.outcome = NpcAttemptOutcome::Caught;
-                            })},
-                    }, cancellation);
-                    script->invoke("run", {}, cancellation);
-                    require(next == Step::Admission || next == Step::Prefix || next == Step::Done);
-                });
+                auto caught = applyCaughtConsequences(content, after,
+                    {npcTraceConsequencesTarget, actor, mission.links.front(), facts->status},
+                    source, disconnectPlayer, cancellation, &result.schedule);
+                result.observation.admission = std::move(caught.admissionProvider);
+                if (caught.applied) {
+                    result.observation.caught = true;
+                    result.observation.outcome = NpcAttemptOutcome::Caught;
+                }
             }
         };
         std::vector<ScriptHostFunction> hosts{
@@ -252,6 +202,8 @@ NpcMissionAttemptCandidate prepareNpcMissionAttempt(const ContentSet &content, c
         if(result.observation.consumed)queue->missions.erase(queue->missions.begin());
         else result.observation.outcome=NpcAttemptOutcome::Retained;
         stage = "validation"; stopped(); after.validate(content); result.schedule.validate(); stopped(); return result;
+    } catch (const CaughtConsequencesError &error) {
+        throw ScriptError(error.reason, std::string("NPC mission attempt failed: ") + error.what());
     } catch (const NpcConnectionError &error) {
         throw ScriptError(error.reason,"NPC mission attempt failed: connection/"+error.stage+" provider="+error.provider);
     } catch (const ScriptError &error) {

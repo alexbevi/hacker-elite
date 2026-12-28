@@ -21,13 +21,22 @@ if __name__=='__main__':
         model=json.loads((base/'manifest.json').read_text())
         for name,target,feature,source in [
             ('projected','world.security','world-security-v10',behavior_script(base, 'world.security').read_text().replace('host.computer(host.computer_type(), host.trace_speed(), host.trace_action())','host.computer(host.computer_type(), host.trace_speed(), 1)')),
-            ('no-admission','world.caught-immediate','caught-immediate-v2',behavior_script(base, 'world.security').read_text().replace('return status == 0','return false')),
+            ('no-admission','world.caught-immediate','caught-immediate-v2',behavior_script(base, 'world.caught-immediate').read_text().replace('return status == 0','return false')),
             ('omitted','world.caught-response','caught-response-v3',behavior_script(base, 'world.caught-response').read_text().replace('if action & 1 ~= 0 and host.target_matches() then host.disconnect() end','if false then host.disconnect() end')),
             ('forced','world.caught-response','caught-response-v3',behavior_script(base, 'world.caught-response').read_text().replace('if action & 1 ~= 0 and host.target_matches() then','if host.target_matches() then')),
             ('late','world.caught-legal','caught-legal-v1',behavior_script(base, 'world.caught-legal').read_text().replace('return nil','error("active-caught-private")')),
+            ('skipped-flow', 'world.active-trace-consequences', None, 'return {run=function() return nil end}'),
+            ('partial-flow', 'world.active-trace-consequences', None, """return {run=function()
+                assert(host.caught_allowed())
+                host.apply_prefix()
+                host.apply_connection()
+                return nil
+            end}"""),
         ]:
             path=root/name;m=gameplay_pack(path);m['id']='org.example.active-'+name
-            m['requires'].append(feature);m['dependencies']={'hacker-elite':model['version']}
+            if feature:
+                m['requires'].append(feature)
+            m['dependencies']={'hacker-elite':model['version']}
             d=copy.deepcopy(model['behaviors'][target]);d['script']='scripts/flow.lua'
             m['behaviors']={'rule':d};m['replacements']={'hacker-elite:'+target:'rule'}
             write_json(path/'manifest.json',m);(path/'scripts/flow.lua').write_text(source)

@@ -727,20 +727,21 @@ Retired feature declarations, including v9, reject at pack load.
 
 ### Active caught publication
 
-On an accepted Update result with caught=true, GameSession composes the selected
-world.caught-immediate prefix, world.caught-response disconnect, response and
-world.caught-legal scheduling in that order. Each phase reads the current private
-world. The caught action is the canonical SessionComputer.security.action, not a
-replacement world.security trace description. The latter controls trace timing,
-eligibility and progress; replacing it does not replace consequence policy.
-Required computer, company, rating, account and schedule history must be known
-when a selected operation needs it. Missing history rejects the complete command
-without a counter-only fallback.
+On an accepted Update result with caught=true, GameSession invokes the selected
+[`world.active-trace-consequences`](../../packs/hacker-elite/src/game/security/caught_consequences.lua)
+flow. It exports `run() -> nil` with a null state schema and shares the
+[checked caught operations](npc.md#saved-trace-attempt-execution) with NPC
+tracing. Here `host.caught_allowed()` reports the active catch as admitted.
+The flow must call the prefix, connection, response and legal operations in
+order and complete all four before publication. Each phase reads the current
+private world. The canonical computer action supplies consequence policy.
+The selected `world.security` description supplies trace timing, eligibility
+and progress. Required computer, company, rating, account and schedule history
+must be known when a selected operation needs it.
 
-The active caller does not invoke passive status admission. A fully traced Player
-who remains connected can be caught again on a later eligible update, even if
-no hop advances. A selected response may suppress or request disconnect; C++
-does not reapply bit 1. The live operation uses the already prepared terminal
+A fully traced Player who remains connected can be caught again on a later
+eligible update, even if no hop advances. The selected response controls whether
+the live operation disconnects. That operation uses the already prepared terminal
 cursor and RNG for disconnect evidence, monitor retirement, exposed-route reset
 and the local route. Subsequent warning/code, fine and independent legal effects
 observe that result, including the current gateway identity.

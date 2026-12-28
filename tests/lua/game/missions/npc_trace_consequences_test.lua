@@ -4,6 +4,7 @@ local function cases()
   local target = "hacker-elite:missions.npc-trace-consequences"
   host.test("admitted", target, "")
   host.test("declined", target, "")
+  host.test("active", "hacker-elite:world.active-trace-consequences", "")
   return nil
 end
 
@@ -21,4 +22,4 @@ local function declined()
   return host.run()
 end
 
-return { cases = cases, admitted = admitted, declined = declined }
+return { cases = cases, admitted = admitted, declined = declined, active = admitted }

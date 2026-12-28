@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move active trace consequence sequencing into Lua.**
-Share checked caught operations with NPC attempts and leave each caller in
-charge of admission. Preserve active teardown, fine and legal ordering,
-diagnostics, and rollback after a later failure.
+**Move Player Trace User claim consequences into Lua.**
+Reuse the checked caught operations after an attributed claim. Preserve passive
+admission, claim rewards and the recipient sweep's private publication boundary.
 
 ## Desktop and core simulation priorities
 

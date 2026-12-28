@@ -766,7 +766,7 @@ lookup and attribution. All canonical actors participate; missing required
 cohort/hosts or unavailable target evidence reject. Exhaustion retains accepted
 bank recovery/clearing and removes the head. Attribution updates the private
 head's hacker and invokes the selected
-[consequence flow](../../packs/hacker-elite/src/game/missions/npc_trace_consequences.lua)
+[consequence flow](../../packs/hacker-elite/src/game/security/caught_consequences.lua)
 with that culprit and the first-link computer. Non-Player and Player caught
 effects are supported. A matching Player teardown
 uses the synchronous live-owner operation; a standalone caller without that
@@ -814,8 +814,8 @@ its own due tick and resolves the remaining queue head. Checked uptake supplies
 new named attempts.
 [Warm-up and first-save evidence](../evidence/session-start-date.md#comparing-npc-attempts-during-warm-up).
 ALL-file, bank-transfer and shutdown execution are described below.
-Active tracing composes the same caught phases without
-this caller's selected status admission.
+[Active tracing](security.md#active-caught-publication) uses the same checked
+operations with its own flow selection and admission.
 [Native order](../evidence/npc-trace-publication.md#native-call-order),
 [checked default/custom coverage](../../tests/npc_mission_attempt.py).
 

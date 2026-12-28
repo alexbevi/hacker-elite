@@ -14,7 +14,12 @@ using namespace HackerElite;
 namespace fs=std::filesystem;
 void require(bool value,const char *why) {if(!value)throw std::runtime_error(why);}
 enum class Teardown { Native, Omitted, Forced };
-struct Scenario { int action=9; Teardown teardown=Teardown::Native; bool failure=false, unknownGateway=false; };
+struct Scenario {
+    int action = 9;
+    Teardown teardown = Teardown::Native;
+    bool failure = false, unknownGateway = false;
+    std::string_view failureStage;
+};
 void exercise(const ContentSet &content,const Resources::Reader &reader,const fs::path &home,Scenario scenario={}) {
     fs::create_directories(home);
     OnboardingProfile profile{{"Agent","active-caught-private"},{3,true},OnboardingProfile::Stage::GatewaySelected,captureOnboardingIdentity(content)};
@@ -43,7 +48,11 @@ void exercise(const ContentSet &content,const Resources::Reader &reader,const fs
     const auto original=encodeSessionRecord(before,content);const auto progress=game.security()->progress;
     if(scenario.failure) {
         bool failed=false;try{(void)game.prepareWorldUpdate();}catch(const std::exception &error){
-            require(std::string_view(error.what()).find("active-caught-private")==std::string_view::npos,"Active failure leaked rule text");failed=true;
+            const std::string_view message = error.what();
+            require(message.find("active-caught-private") == message.npos, "Active failure leaked rule text");
+            require(scenario.failureStage.empty() || message.find(scenario.failureStage) != message.npos,
+                    "Active failure lost its consequence stage");
+            failed = true;
         }
         require(failed && encodeSessionRecord(before,content)==original && game.security() && game.security()->progress==progress && game.remotePrincipal(),
             "Late active failure published prefix, codes, trace retirement or legal requests");return;
@@ -104,7 +113,12 @@ int main(int argc,char **argv) {
         exercise(forced,assets.reader(),root/argv[4]/"forced",{.action=2,.teardown=Teardown::Forced});
         if(argc==5) {
             const auto late=ContentSet::load({base,root/"late"},&data);
-            exercise(late,assets.reader(),root/"late-run",{.action=31,.failure=true});
+            exercise(late,assets.reader(),root/"late-run",{.action=31,.failure=true,.failureStage="Caught legal preparation failed"});
+            for (const auto *name : {"skipped-flow", "partial-flow"}) {
+                const auto flow = ContentSet::load({base, root / name}, &data);
+                exercise(flow, assets.reader(), root / (std::string(name) + "-run"),
+                         {.action=31,.failure=true,.failureStage="trace-consequences"});
+            }
             exercise(content,assets.reader(),root/"unknown-id",{.failure=true,.unknownGateway=true});
         }
         return 0;

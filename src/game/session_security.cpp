@@ -16,6 +16,7 @@
 #include "game/membership_fee.h"
 #include "game/fine_expiry.h"
 
+#include "game/caught_consequences.h"
 #include "game/caught_immediate.h"
 #include "game/caught_legal.h"
 #include "game/company_world.h"
@@ -2215,10 +2216,9 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         const auto initialFines = std::ranges::count(data->after->missions,20,&SessionMission::type);
         const auto initialNotices = data->after->messages.size();
         const auto initialRequests = data->after->worldSchedule ? data->after->worldSchedule->events.size() : 0;
-        *data->after = prepareCaughtImmediate(content,*data->after,PlayerActor{},target->address,owner->_cancellation);
-        *data->after = prepareCaughtConnection(content,*data->after,PlayerActor{},target->address,activeDisconnect,owner->_cancellation);
-        *data->after = prepareCaughtResponse(content,*data->after,PlayerActor{},target->address,resetSource,owner->_cancellation);
-        *data->after = prepareCaughtLegal(content,*data->after,PlayerActor{},target->address,owner->_cancellation);
+        applyCaughtConsequences(content, *data->after,
+            {activeTraceConsequencesTarget, PlayerActor{}, target->address, {}},
+            resetSource, activeDisconnect, owner->_cancellation);
         data->caughtRules->fines = std::ranges::count(data->after->missions,20,&SessionMission::type)-initialFines;
         data->caughtRules->notices = data->after->messages.size()-initialNotices;
         data->caughtRules->requests = data->after->worldSchedule->events.size()-initialRequests;
