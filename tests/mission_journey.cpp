@@ -759,8 +759,7 @@ struct Tour {
         require(found != offers.end() && (filter.payment ? found->mission.payment==*filter.payment : !custom || found->mission.payment == 777),
                 "Recurring offer lost its selected Lua terms");
         const auto job = *found;
-        const auto event = std::ranges::find(session.state()->worldSchedule->events, WorldEventKind::MissionGeneration,
-                                             worldEventKind);
+        const auto event = std::ranges::find_if(session.state()->worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration));
         require(event != session.state()->worldSchedule->events.end() &&
                     event->date == job.date - 1 + filter.period.value_or(custom ? 1800 : 43200),
                 "Default/custom cadence did not use the clock-mutated prior event date");
@@ -882,12 +881,12 @@ Json academicContinuation(GameSession &projection,const ContentSet &content) {
     Json hashes=Json::array();
     for (unsigned boundary=0;boundary<3;++boundary) {
         auto &state=*projection.state();
-        const auto event=std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionGeneration,worldEventKind);
+        const auto event=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration));
         require(event!=state.worldSchedule->events.end(),"Academic continuation lost its generation event");
         const auto deadline=event->date;
         state.date=std::max(state.date,deadline)+1;
         auto pending=projection.prepareWorldUpdate();
-        const auto next=std::ranges::find(pending.state().worldSchedule->events,WorldEventKind::MissionGeneration,worldEventKind);
+        const auto next=std::ranges::find_if(pending.state().worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration));
         require(next!=pending.state().worldSchedule->events.end() && next->date>deadline,"Academic continuation did not pass its due boundary");
         hashes.push_back(recordHash(pending.state(),content));
         projection.commitSecurity(pending);
@@ -2376,8 +2375,8 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
     t.views(views,restart?"restored-paid-":"paid-");
     Json result{{"paid",theftState(state,*shared->content)}};
     for(unsigned i=0;i<2;++i) {
-        const auto previous=std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionGeneration,worldEventKind)->date;
-        t.clockRuns=true;state.speed=4;t.until([&]{return std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionGeneration,worldEventKind)->date>previous+1;},"Saved ALL recurrence did not advance",30);state.speed=1;t.clockRuns=false;
+        const auto previous=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration))->date;
+        t.clockRuns=true;state.speed=4;t.until([&]{return std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration))->date>previous+1;},"Saved ALL recurrence did not advance",30);state.speed=1;t.clockRuns=false;
         result["boundaries"].push_back(theftState(state,*shared->content));
     }
     std::ofstream(root/(scenario+(restart?"-resumed.json":"-continuous.json")))<<result.dump();
@@ -2750,7 +2749,7 @@ void removeUserJourney(const fs::path &root, const fs::path &data, const fs::pat
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
         auto initial = traceJourneyWorld(content, profile, 8, 28800);
         auto &events = initial.worldSchedule->events;
-        const auto generation = std::ranges::find(events, WorldEventKind::MissionGeneration, worldEventKind);
+        const auto generation = std::ranges::find_if(events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration));
         events.erase(generation);
         initial.worldSchedule->insert(WorldEventKind::MissionGeneration, initial.date + 1);
         std::ranges::find(initial.npcWorld->people, PersonId(7), &SessionNpcPerson::person)->status = 0;
@@ -3388,8 +3387,8 @@ void completeIsolatedMissionSchedule(SessionState &state, const ContentSet &cont
     state.worldSchedule = prepareWorldSchedule(content, state, false).worldSchedule;
     auto &events = state.worldSchedule->events;
     for (auto &event : events) {
-        const auto kind = worldEventKind(event);
-        if (kind != WorldEventKind::MissionGeneration && !isStatelessPackEvent(event, "hacker-elite", "security-reset"))
+        if (!isStatelessPackEvent(event, "hacker-elite", "mission-generation") &&
+            !isStatelessPackEvent(event, "hacker-elite", "security-reset"))
             event.date = *state.loanInterestNext;
     }
     std::ranges::sort(events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
@@ -3478,7 +3477,7 @@ void accountChangeJourney(const fs::path &root, const fs::path &data, const fs::
     Tour t{*renderer, *shared, session, capture ? fs::path(capture)/scenario/std::string(mode) : fs::path{}, false};
     auto &state = *session.state();
     const auto deadline = [&] {
-        const auto event = std::ranges::find(state.worldSchedule->events, WorldEventKind::MissionGeneration, worldEventKind);
+        const auto event = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration));
         require(event != state.worldSchedule->events.end(), "Missing account-change generation event"); return event->date;
     };
     std::unique_ptr<SessionStorage> replayStorage;

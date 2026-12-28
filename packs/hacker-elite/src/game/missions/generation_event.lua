@@ -4,10 +4,10 @@ local function accepts(payload)
   return payload == ""
 end
 
-local function dispatch(_, deadline)
+local function dispatch()
   host.prepare_mission_generation()
   host.complete_mission_generation()
-  host.reschedule(host.mission_generation_deadline(deadline))
+  host.reschedule(host.event_deadline("missions.generate"))
   return nil
 end
 

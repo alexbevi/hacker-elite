@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "company_world_fixture.h"
 #include "generated_offer_expiry_fixture.h"
 #include "generated_offer_npc_fixture.h"
@@ -177,7 +178,7 @@ void live(const fs::path &data,const fs::path &base,const fs::path &root,std::st
     const auto address=accepted.state().missionBoard->offers.front().mission.target;game.commitSecurity(accepted);
     require(&*state.findHost(Test::companyInternal)->files==borrowed&&state.findComputer(address)&&state.findComputer(address)->highSecurity,
         "Birth publication replaced a borrowed bank or omitted requirements");
-    require(worldEventKind(state.worldSchedule->events.front()) == WorldEventKind::MissionGeneration &&
+    require(isStatelessPackEvent(state.worldSchedule->events.front(), "hacker-elite", "mission-generation") &&
             state.worldSchedule->events.front().date == date + 720 * 60,
             "Birth publication lost the recurring generation event");
     if (offline) {
@@ -267,7 +268,7 @@ void emptyBankRecurrence(GameSession &game, const fs::path &root) {
 
     const auto next = [&] {
         const auto &events = world.worldSchedule->events;
-        const auto event = std::ranges::find(events, WorldEventKind::MissionGeneration, worldEventKind);
+        const auto event = std::ranges::find_if(events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration));
         require(event != events.end(), "Missing generation successor");
         return *event;
     };
@@ -489,7 +490,7 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
         phase = "Remove User after the framing decline";
         game.publish(reopened, content);
         auto &resumed = *game.state();
-        const auto next = resumed.worldSchedule->firstDeadline(WorldEventKind::MissionGeneration);
+        const auto next = Test::firstScheduledDeadline(*resumed.worldSchedule, WorldEventKind::MissionGeneration);
         require(next == due + 720 * 60, "The restored framing deadline changed");
         resumed.date = *next + 1;
         resumed.worldNextUpdate = *next - 1;
@@ -503,7 +504,7 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
                     offer.mission.id == beforeRemoval.missionBoard->nextMissionId &&
                     offer.mission.links.empty() && offer.mission.codes.empty() &&
                     resumed.financial == beforeRemoval.financial && resumed.actorWorld == beforeRemoval.actorWorld &&
-                    resumed.worldSchedule->firstDeadline(WorldEventKind::MissionGeneration) == *next + 720 * 60,
+                    Test::firstScheduledDeadline(*resumed.worldSchedule, WorldEventKind::MissionGeneration) == *next + 720 * 60,
                 "Remove User lost its target, changed the retained world or failed to recur");
         game.save(storage, content);
         auto outcome = prepareSession(storage, content, profile, {}, {}, nullptr, resources.reader());

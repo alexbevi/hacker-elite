@@ -57,12 +57,13 @@ void phase(const ContentSet &content,PhaseOptions options={}) {
             require(after.worldSchedule->missionDueEnabled==true&&event!=after.worldSchedule->events.end()&&
                 event->date==options.initialDate.value_or(seed.date+(fresh?0:86400)),"Default fine opening phase differs");
             if(fresh&&!options.initialDate) {
-                const std::vector<WorldEventKind> expected{WorldEventKind::MissionGeneration,WorldEventKind::Pack,
+                const std::vector<WorldEventKind> expected{WorldEventKind::Pack,WorldEventKind::Pack,
                     WorldEventKind::MissionDueCheck,WorldEventKind::NpcMissionDispatch,
                     WorldEventKind::Pack,WorldEventKind::LoanInterest,
                     WorldEventKind::Pack};
                 std::vector<WorldEventKind> actual;for(const auto &e:after.worldSchedule->events)actual.push_back(worldEventKind(e));
                 require(actual==expected &&
+                        isStatelessPackEvent(after.worldSchedule->events[0], "hacker-elite", "mission-generation") &&
                         isStatelessPackEvent(after.worldSchedule->events[1], "hacker-elite", "security-reset") &&
                         isStatelessPackEvent(after.worldSchedule->events[4], "hacker-elite", "offer-expiry") &&
                         isStatelessPackEvent(after.worldSchedule->events.back(), "hacker-elite", "recent-hack-check"),

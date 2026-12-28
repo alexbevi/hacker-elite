@@ -9,7 +9,7 @@ local function attempt_and_reschedule()
   local deadline, successor = 100, 43300
   host.expect_call("prepare_mission_generation")
   host.expect_call("complete_mission_generation")
-  host.stub_index_integer("mission_generation_deadline", deadline, successor)
+  host.stub_integer("event_deadline", "missions.generate", successor)
   host.expect_integer("reschedule", successor)
   host.dispatch("", deadline, deadline + 2)
   assert(host.accepts(""))

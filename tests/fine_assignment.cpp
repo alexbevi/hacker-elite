@@ -40,7 +40,7 @@ SessionState fixture(const ContentSet &content,const Json &test) {
     if(test.value("unknown_board",false)) {
         state.missionBoard.reset();
         if(state.worldSchedule)std::erase_if(state.worldSchedule->events,[](const auto &event){
-            return worldEventKind(event)==WorldEventKind::MissionGeneration||isStatelessPackEvent(event, "hacker-elite", "offer-expiry");
+            return isStatelessPackEvent(event, "hacker-elite", "mission-generation")||isStatelessPackEvent(event, "hacker-elite", "offer-expiry");
         });
     }
     if(test.value("no_bank",false))for(auto &c:state.companyWorld->computers)if(c.security.type&8)c.running=false;

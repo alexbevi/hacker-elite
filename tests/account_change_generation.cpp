@@ -171,7 +171,7 @@ void scheduledEmptyBank(const ContentSet &content, SessionState initial, const S
     auto &schedule = *game.state()->worldSchedule;
     // Keep recurring events restored on opening outside the two generation ticks.
     for (auto &event : schedule.events)
-        if (worldEventKind(event) != WorldEventKind::MissionGeneration) event.date = later;
+        if (!isStatelessPackEvent(event, "hacker-elite", "mission-generation")) event.date = later;
     std::ranges::sort(schedule.events, {}, [](const auto &event) {
         return std::pair{event.date, event.sequence};
     });

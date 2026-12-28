@@ -504,7 +504,8 @@ void SessionState::validate(const ContentSet &content) const {
             const auto kind = worldEventKind(event);
             if (kind == WorldEventKind::PlotScene) {
                 require(campaignPrograms.has_value());
-            } else if (kind == WorldEventKind::MissionGeneration) {
+            } else if (event.kind == WorldEventKind::MissionGeneration ||
+                       isStatelessPackEvent(event, "hacker-elite", "mission-generation")) {
                 require(companyWorld.has_value() && missionBoard.has_value());
             } else if (kind == WorldEventKind::MissionDueCheck) {
                 hasMissionDueCheck = true;

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "fixtures/opening_financial_index.h"
 #include "game/world_limits.h"
 #include "debug/log.h"
@@ -1373,7 +1374,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     liveGame.publish(liveOpening, liveRules);
     auto &liveState = *liveGame.state();
     liveState.bootComplete = true;
-    const auto next = std::ranges::find(liveState.worldSchedule->events, WorldEventKind::MissionGeneration, worldEventKind);
+    const auto next = std::ranges::find_if(liveState.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration));
     require(next != liveState.worldSchedule->events.end(), "Live financial fixture lacks its generation deadline");
     liveState.date = std::max(liveState.worldNextUpdate, next->date) + 1;
     const auto accepted = encodeSessionRecord(liveState, liveRules);
@@ -1405,7 +1406,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         failedGame.publish(known, bad);
         auto &state = *failedGame.state();
         state.bootComplete = true;
-        const auto generation = std::ranges::find(state.worldSchedule->events, WorldEventKind::MissionGeneration, worldEventKind);
+        const auto generation = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration));
         state.date = std::max(state.worldNextUpdate, generation->date) + 1;
         const auto before = encodeSessionRecord(state, bad);
         const auto stored = liveStorage.load(profile, bad)->record;

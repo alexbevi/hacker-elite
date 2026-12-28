@@ -239,12 +239,14 @@ runs as `hacker-elite:events.mission-generation`. With
 `host.prepare_mission_generation()` and then calls
 `host.complete_mission_generation()` to capture Contact facts and mark the
 effects for publication. This sequence also applies to no-offer attempts.
-`host.mission_generation_deadline(date)` queries the selected
-`hacker-elite:missions.generate` rule independently. Earlier handlers can call
-`host.generate_mission_offer()` or the original event's `host.apply()` followed
-by `host.next_deadline()`. Opening
-converts legacy typed generation rows to [stateless pack events](sessions.md#stateless-pack-events)
-in place. Each pending generation event gets one attempt on the state left by
+The bundled handler obtains its successor through the
+[shared cadence operation](sessions.md#recurring-cadence) with
+`host.event_deadline("missions.generate")`. Earlier handlers can use
+`host.generate_mission_offer()` and `host.mission_generation_deadline(date)`
+or the original event's `host.apply()` and `host.next_deadline()`. The live
+scheduler routes generation by pack and event name. Opening converts older
+typed generation rows to [stateless pack events](sessions.md#stateless-pack-events)
+in place, preserving their deadlines and insertion sequences. Each pending generation event gets one attempt on the state left by
 the preceding callbacks. A no-offer result keeps its draws and schedules a
 successor, just as a published offer does. Multiple pending events and their
 successors use ordinary queue capacity and retain independent insertion IDs.

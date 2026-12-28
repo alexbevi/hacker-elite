@@ -354,9 +354,9 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         Registration{std::nullopt, growthData,
                      [&](bool initial) { return companyGrowthDeadline(content, state.date, initial, cancellation); },
                      "world-schedule-stateless-v1", "company-growth"},
-        Registration{Kind::MissionGeneration, companyWorld, [&](bool initial) {
+        Registration{std::nullopt, companyWorld, [&](bool initial) {
             return MissionGeneration(content, cancellation).nextDeadline(state.date, initial);
-        }, "world-schedule-stateless-v3"},
+        }, "world-schedule-stateless-v3", "mission-generation"},
         Registration{std::nullopt, companyWorld,
                      [&](bool) { return recentHackDeadline(content, state.date, true, cancellation); },
                      "world-schedule-stateless-v7", "recent-hack-check"},
