@@ -1743,9 +1743,11 @@ std::optional<int> Frontend::waitTimeout(std::uint32_t now) {
     std::optional<int> timeout;
     if (_wakeView) {
         try {
-            const std::array<ScriptValue, 8> args{
+            const auto screen = activeScreen();
+            const std::array<ScriptValue, 10> args{
                 std::int64_t(now), animation, openingClock, music, saving, autosave, worldHeld,
                 std::int64_t(audio ? serviceDelay : 0),
+                std::string(screenName(screen)), std::string(screenOperation(screen)),
             };
             const auto request = _wakeView->invoke("wake", args);
             if (!std::holds_alternative<std::monostate>(request))

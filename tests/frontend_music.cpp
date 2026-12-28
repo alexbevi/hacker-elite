@@ -158,7 +158,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
                 "Recovery Login placeholder requested music after rejected startup");
     }
     for (const bool returning : {false, true}) {
-        auto custom = shared({"startup-form", "operation-music"});
+        auto custom = shared({"startup-form", "operation-music", "operation-wake"});
         const auto preferences = root / (returning ? "notice-preferences" : "welcome-preferences");
         fs::create_directory(preferences);
         custom->preferences.emplace(preferences);
@@ -177,6 +177,18 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
             }},
             {"failed", {}, Boolean, [&](Args) { return frontend.failed(); }},
             {"dialog", {}, Boolean, [&](Args) { return frontend.menu() && frontend.menu()->messages.visible(); }},
+            {"wait_timeout", {Integer}, Integer, [&](Args args) -> std::int64_t {
+                return frontend.waitTimeout(static_cast<std::uint32_t>(std::get<std::int64_t>(args[0]))).value_or(-1);
+            }},
+            {"wait_with_effect", {Integer}, Integer, [&](Args args) -> std::int64_t {
+                auto &output = frontend.audioOutput();
+                output.loadEffect("test-tone", custom->resources->read("music-packs/game/sounds/tone.wav"));
+                const auto voice = output.playEffect("test-tone");
+                require(voice.has_value(), "Could not start the cadence test effect");
+                const auto timeout = frontend.waitTimeout(static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
+                output.stopEffect(*voice);
+                return timeout.value_or(-1);
+            }},
             {"click", {String, Integer}, Nil, [&](Args args) -> ScriptValue {
                 require(frontend.menu(), "No music fixture form");
                 click(frontend, frontend.menu()->buttons, std::get<std::string>(args[0]).c_str(),

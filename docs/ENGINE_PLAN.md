@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua choose wake cadence for each published operation.**
-Pass the shared Frontend screen identity to the wake policy. Exercise two
-standalone forms with different wait intervals while retaining the host's
-earliest native deadline for audio, worker completion and saves.
+**Let the initial loading sequence open a pack-declared form.**
+Use the shared form host for a standalone destination selected by the entry's
+sequence policy. Prepare its first frame before retiring the loading sequence.
+Exercise a custom landing, a rejected destination and the bundled public-server
+handoff.
 
 ## Desktop and core simulation priorities
 

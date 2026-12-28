@@ -78,6 +78,16 @@ return {request = function(previous, current, previous_operation, operation)
   return true
 end}
 """, encoding="utf-8")
+        cadence = view_pack(root, "0.1.0", "operation-wake", "frontend-wake")
+        (cadence / "layout.lua").write_text("""
+return {wake = function(now, animation, opening_clock, music, saving, autosave, world_held, audio_delay,
+                        screen, operation)
+  assert(screen == "menu")
+  if operation == "welcome" then return 400 end
+  assert(operation == "notice")
+  return 7
+end}
+""", encoding="utf-8")
         reject = view_pack(root, "0.1.0", "reject-loading", "initial-loading")
         (reject / "layout.lua").write_text('error("rejected loading screen")', encoding="utf-8")
         env = os.environ | {"SDL_AUDIO_DRIVER": "dummy"}

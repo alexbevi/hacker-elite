@@ -195,7 +195,8 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"music_request", {String, String, String, String}, Boolean, [&](Args args) {
             return content.activateView(test.target, {})->invoke("request", args);
         }},
-        {"frontend_wake", {Integer, Boolean, Boolean, Boolean, Boolean, Boolean, Boolean, Integer}, Integer, [&](Args args) {
+        {"frontend_wake", {Integer, Boolean, Boolean, Boolean, Boolean, Boolean, Boolean, Integer, String, String},
+         Integer, [&](Args args) {
             auto program = content.activateView(test.target, {});
             const auto request = program->invoke("wake", args);
             return std::holds_alternative<std::monostate>(request) ? ScriptValue(std::int64_t{-1}) : request;

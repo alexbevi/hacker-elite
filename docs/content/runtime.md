@@ -1539,9 +1539,11 @@ ICU data file and enabled pack directories in its usage order.
 ### Frontend wake policy
 
 The retained [frontend wake view](../../packs/hacker-elite/src/app/frontend_wake.lua)
-receives `wake(now, animation, opening_clock, music, saving, autosave, world_held, audio_delay)`.
-The inputs are the SDL millisecond tick, activity flags and a native audio
-service deadline. `music` indicates an enabled playlist request.
+receives
+`wake(now, animation, opening_clock, music, saving, autosave, world_held, audio_delay, screen, operation)`.
+The inputs include the SDL millisecond tick, activity flags, a native audio
+service deadline and the [published screen identity](#frontend-screen-identity).
+`music` indicates an enabled playlist request.
 `audio_delay` is zero when no audio service is due. An enabled request,
 a pending music decision, a live stream or a queued audio failure supplies
 a positive delay. Return a positive timeout in milliseconds, or nil when
