@@ -106,20 +106,32 @@ std::int32_t recentHackInteger(const ScriptValue &input) {
     return static_cast<std::int32_t>(value);
 }
 
+ScriptHostFunction calendarDateBinding(const bool &invoking) {
+    using enum ScriptKind;
+    return {"date", std::vector(6, Integer), Integer, [&invoking](std::span<const ScriptValue> args) -> ScriptValue {
+        if (!invoking) throw std::runtime_error("Calendar conversion requires a deadline invocation");
+        const auto field = [&](std::size_t index) {
+            const auto value = std::get<std::int64_t>(args[index]);
+            if (value < INT32_MIN || value > INT32_MAX) throw std::runtime_error("Invalid calendar field");
+            return static_cast<std::int32_t>(value);
+        };
+        const auto chosen = GameDate::fromFields({field(0), field(1), field(2), field(3), field(4), field(5)});
+        if (!chosen) throw std::runtime_error("Invalid deadline date");
+        return std::int64_t(chosen->seconds());
+    }};
+}
+
+std::array<ScriptValue, 5> calendarDeadlineInputs(std::uint32_t date, bool initial) {
+    const auto fields = GameDate(date).fields();
+    return {std::int64_t(date), std::int64_t(fields.year), std::int64_t(fields.month),
+            std::int64_t(fields.day), initial};
+}
+
 std::uint32_t recentHackDeadline(const ContentSet &content, std::uint32_t date, bool initial,
                                 ScriptCancellation cancellation) {
     bool invoking = false;
-    auto rule = activateRecentHacks(content, {{"date", std::vector(6, ScriptKind::Integer), ScriptKind::Integer,
-        [&](std::span<const ScriptValue> args) -> ScriptValue {
-            if (!invoking) throw std::runtime_error("Recent-hack date requires a deadline invocation");
-            const auto chosen = GameDate::fromFields({recentHackInteger(args[0]), recentHackInteger(args[1]),
-                recentHackInteger(args[2]), recentHackInteger(args[3]), recentHackInteger(args[4]), recentHackInteger(args[5])});
-            if (!chosen) throw std::runtime_error("Invalid recent-hack deadline date");
-            return std::int64_t(chosen->seconds());
-        }}}, cancellation);
-    const auto fields = GameDate(date).fields();
-    const std::array<ScriptValue, 5> args{std::int64_t(date), std::int64_t(fields.year), std::int64_t(fields.month),
-        std::int64_t(fields.day), initial};
+    auto rule = activateRecentHacks(content, {calendarDateBinding(invoking)}, cancellation);
+    const auto args = calendarDeadlineInputs(date, initial);
     invoking = true;
     const auto next = std::get<std::int64_t>(rule->invoke("next_deadline", args, cancellation));
     if (next <= date || next > UINT32_MAX) throw std::runtime_error("Recent-hack deadline did not advance");
@@ -268,7 +280,8 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             return MissionGeneration(content, cancellation).nextDeadline(state.date, initial);
         }, "world-schedule-stateless-v3"},
         Registration{Kind::RecentHackCheck, companyWorld,
-                     [&](bool initial) { return recentHackDeadline(content, state.date, initial, cancellation); }},
+                     [&](bool initial) { return recentHackDeadline(content, state.date, initial, cancellation); },
+                     "world-schedule-stateless-v7"},
         Registration{Kind::SecurityReset, true,
                      [&](bool initial) { return SecurityResetRule(content, cancellation).nextDeadline(state.date, initial); },
                      "world-schedule-stateless-v4"},
@@ -298,6 +311,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     const bool selectsFromFacts = selected.requirements.contains("world-schedule-facts-v1");
     const bool selectsDeadlines = selected.requirements.contains("world-schedule-deadlines-v1");
     const bool seedsStateless = selected.requirements.contains("world-schedule-stateless-v1");
+    const bool supportsCalendarCadence = selected.requirements.contains("world-schedule-stateless-v7");
     const auto usesStatelessSeed = [&](const Registration &registration) {
         return !registration.statelessFeature.empty() &&
             selected.requirements.contains(std::string(registration.statelessFeature));
@@ -394,15 +408,27 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             const auto provider = content.behavior(target);
             const auto deadline = provider.declaration.exports.find(exportName);
             if (provider.declaration.stateSchema || deadline == provider.declaration.exports.end() ||
-                deadline->second.arguments != std::vector{Integer, Boolean} || deadline->second.result != Integer)
+                deadline->second.result != Integer)
+                throw std::runtime_error("Invalid opening event cadence");
+            const auto &arguments = deadline->second.arguments;
+            const bool calendar = supportsCalendarCadence && !initializesPhase &&
+                arguments == std::vector{Integer, Integer, Integer, Integer, Boolean};
+            if (!calendar && arguments != std::vector{Integer, Boolean})
                 throw std::runtime_error("Invalid opening event cadence");
             try {
-                auto cadence = content.activate(target, {}, cancellation);
-                const std::array<ScriptValue, 2> inputs{std::int64_t(state.date), args[1]};
-                const auto date = std::get<std::int64_t>(cadence->invoke(exportName, inputs, cancellation));
+                bool invoking = false;
+                std::vector<ScriptHostFunction> bindings;
+                if (calendar) bindings.push_back(calendarDateBinding(invoking));
+                auto cadence = content.activate(target, std::move(bindings), cancellation);
                 const bool initial = std::get<bool>(args[1]);
-                if (date < 0 || date > UINT32_MAX ||
-                    (!initializesPhase && (date == 0 || date < state.date || (!initial && date == state.date))))
+                const std::array<ScriptValue, 2> inputs{std::int64_t(state.date), initial};
+                invoking = true;
+                const auto result = calendar
+                    ? cadence->invoke(exportName, calendarDeadlineInputs(state.date, initial), cancellation)
+                    : cadence->invoke(exportName, inputs, cancellation);
+                const auto date = std::get<std::int64_t>(result);
+                const bool invalidCadence = date == 0 || date < state.date || ((!initial || calendar) && date == state.date);
+                if (date < 0 || date > UINT32_MAX || (!initializesPhase && invalidCadence))
                     throw std::runtime_error("Invalid opening event deadline");
                 return date;
             } catch (const ScriptError &) {

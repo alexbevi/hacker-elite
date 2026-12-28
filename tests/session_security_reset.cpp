@@ -943,6 +943,11 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
     state.date = date(2, 24);
     const auto isRecentHack = [](const WorldEvent &event) { return worldEventKind(event) == WorldEventKind::RecentHackCheck; };
     std::erase_if(state.worldSchedule->events, isRecentHack);
+    const auto customCadence = ContentSet::load({base, root / "recent-hacks-custom"}, &data);
+    const auto restored = prepareWorldSchedule(customCadence, state, false);
+    require(recentHackEvent(restored).date == state.date + 7 &&
+                recentHackEvent(restored).sequence == state.worldSchedule->nextSequence,
+            "Missing recent-hack event lost the selected opening calendar phase");
     state = prepareWorldSchedule(content, state, true);
     const auto first = date(3, 1);
     require(recentHackEvent(state).date == first, "Initial deadline is not the first of the following month");

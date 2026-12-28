@@ -25,6 +25,7 @@ local stateless_cadences = {
   ["company-growth"] = "world.company-growth",
   ["mission-generation"] = "missions.generate",
   ["security-reset"] = "world.security-reset",
+  ["recent-hack-check"] = "world.recent-hacks",
   ["npc-dispatch"] = "missions.npc-dispatch",
   ["membership-fee"] = "world.membership-fee",
   ["offer-expiry"] = "missions.expire",
@@ -37,7 +38,7 @@ local function expect_event(kind, initial, deadline)
     host.expect_string_string_integer("seed_event", kind, "", deadline)
   elseif cadence then
     host.expect_string_flag_integer("event_deadline", cadence, initial, deadline)
-    if kind == "membership-fee" then host.stub_count("date", 1201) end
+    if kind == "membership-fee" or kind == "recent-hack-check" then host.stub_count("date", 1201) end
     host.expect_string_string_integer("seed_event", kind, "", deadline)
   else
     host.expect_string_flag_integer("deadline", kind, initial, deadline)

@@ -132,8 +132,13 @@ adds `host.event_initial_date(behavior, initial)` to query the selected
 `initialize(date, initial)` for the fine-check phase. Seeding
 `mission-due-check` with an empty payload and zero records a disabled phase.
 A positive uint32 date records an active phase and queues the check, even if
-the date is overdue. A known phase cannot be seeded again. Earlier providers
-still use `host.register` for events outside their version of the contract.
+the date is overdue. A known phase cannot be seeded again.
+The `world-schedule-stateless-v7` contract adds recent-hack checks and supports
+`next_deadline(date, year, month, day, initial)` through `host.event_deadline`.
+Calendar rules can convert fields with `host.date(year, month, day, hour,
+minute, second)` during the deadline call and must return a later date.
+Earlier providers still use `host.register` for events outside their version
+of the contract.
 
 The default order follows [native notification registration](../evidence/proxy-disable.md#saved-breach-recurrence)
 and uses the nine names in the Lua source. Registration reuses the

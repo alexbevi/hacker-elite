@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the opening recent-hack check onto the shared event interface.**
-Let the pack select the calendar cadence and seed the event. Preserve the
-company-world requirement, the calendar boundary and existing queue entries
-through save and restore.
+**Move opening loan-interest registration onto the shared event interface.**
+Let Lua seed the prepared interest deadline. Preserve overdue dates, the
+required interest entry and its equality with the saved banking deadline.
 
 ## Desktop and core simulation priorities
 
