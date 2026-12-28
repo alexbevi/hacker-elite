@@ -475,6 +475,7 @@ and checked submission.
 | `caption_route(phase, recipe)` | Declare a suggested caption recipe for `target`, `editing`, `working` or `finished`. Supply all four routes or omit them all. |
 | `editor_panel(dx, dy, w, h, background, field, active, ink)` | Panel offset from the task title and four packed RGB colors. |
 | `editor_control(role, x, y, w, h)` | One rectangle for each of `from`, `data`, `type`, and `submit`, relative to the editor. |
+| `editor_command(role, command)` | Bind `type` or `submit` once to `cycle-type`, `submit`, or the empty string to disable pointer activation. |
 | `editor_label(role, x, baseline, width, key)` | Declare `from`, `details`, `to`, `type`, `type-value`, and `submit`. Supply qualified catalog keys or an empty key for the dynamic `type-value` label. |
 | `editor_type(value, key, destination_label)` | Declare each type ID from −1 through 7 once. The boolean chooses whether the second field uses the `to` or `details` label. |
 
@@ -525,6 +526,16 @@ reload retains unsaved field values and the selected type in the window.
 Hiding clears focus and ends native text input. Showing the editor again
 creates fresh controls and restores the field values and type. Retargeting or
 retiring the task discards the suspended edit.
+
+If a layout omits a command, the
+[editor commands view](../../packs/hacker-elite/src/ui/tasks/log_modifier_editor_commands.lua)
+supplies it through `compose()`. The view exports `open`, `handle` and
+`compose`, declares both roles with `host.editor_command` and returns
+`"editor-commands"`. The bundled bindings cycle the type and submit the draft,
+respectively. The adapter validates the candidate map before publishing it.
+Retained controls read the accepted map when clicked and send the selected
+request through the editor input policy. Changing a pointer binding leaves
+keyboard Enter routing with the input policy.
 
 The [editor input view](../../packs/hacker-elite/src/ui/tasks/log_modifier_editor_input.lua)
 exports `accept(action, field, type_id, running)`. The actions are `key`,

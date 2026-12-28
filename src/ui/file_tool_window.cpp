@@ -363,6 +363,43 @@ std::vector<EditorDraw> prepareEditorDrawing(const ContentSet &views, bool desti
     return drawing;
 }
 
+enum class EditorCommand { None, CycleType, Submit };
+constexpr std::array<std::string_view, 3> editorCommandNames{"", "cycle-type", "submit"};
+constexpr std::array editorCommandControls{Type, Submit};
+
+struct EditorCommands {
+    std::array<std::optional<EditorCommand>, EditorControlCount> byControl;
+
+    ScriptHostFunction binding() {
+        using enum ScriptKind;
+        return {"editor_command", {String, String}, Nil, [this](auto args) -> ScriptValue {
+            const auto role = static_cast<EditorControl>(roleIndex(editorRoles, ViewArguments::string(args[0])));
+            if (std::ranges::find(editorCommandControls, role) == editorCommandControls.end())
+                throw std::runtime_error("Invalid file editor command control");
+            const auto &name = ViewArguments::string(args[1]);
+            const auto command = std::ranges::find(editorCommandNames, name);
+            if (byControl[role] || command == editorCommandNames.end())
+                throw std::runtime_error("Invalid or repeated file editor command: " + name);
+            byControl[role] = static_cast<EditorCommand>(command - editorCommandNames.begin());
+            return {};
+        }};
+    }
+
+    bool complete() const {
+        return std::ranges::all_of(editorCommandControls, [&](auto role) { return byControl[role].has_value(); });
+    }
+
+    void fillMissing(const ContentSet &content) {
+        if (complete()) return;
+        EditorCommands defaults;
+        if (content.invokeView("hacker-elite:log-modifier-editor-commands", "compose", {}, {defaults.binding()})
+                != "editor-commands" || !defaults.complete())
+            throw std::runtime_error("Incomplete default file editor commands");
+        for (const auto role : editorCommandControls)
+            if (!byControl[role]) byControl[role] = defaults.byControl[role];
+    }
+};
+
 struct EditorLayout {
     std::array<SDL_Rect, EditorControlCount> controls{};
     std::array<SDL_Rect, EditorLabelCount> labels{};
@@ -371,6 +408,7 @@ struct EditorLayout {
     std::array<bool, 9> destinationLabel{};
     std::array<int, 9> nextType{};
     Rgb background{}, field{}, active{}, ink{};
+    EditorCommands commands;
 
     void prepareTypeTraversal(const ContentSet &content, std::span<const ScriptValue> order) {
         using enum ScriptKind;
@@ -559,6 +597,7 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
     std::ranges::move(tooltipBindings(layout.tooltips), std::back_inserter(bindings));
     std::ranges::move(layout.travel.bindings(!defrag), std::back_inserter(bindings));
     bindings.push_back(captionOffsetBinding(layout.captionOffset));
+    if (kind == FileToolKind::LogModifier) bindings.push_back(layout.editor.commands.binding());
     if (defrag) std::ranges::move(labelStyleBindings(layout.labelStyles), std::back_inserter(bindings));
     const auto result = content.invokeView(target, "compose", args, std::move(bindings));
     const auto usableLabel = [&](std::size_t role) {
@@ -617,6 +656,7 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
             std::ranges::any_of(editor.typeKeys, [](const auto &key) { return key.empty(); }))
             throw std::runtime_error("Incomplete file editor layout");
         layout.editor.prepareTypeTraversal(content, typeOrder);
+        layout.editor.commands.fillMissing(content);
     }
     if (!layout.travel.complete(!defrag)) {
         FileToolTravel defaults;
@@ -997,14 +1037,15 @@ struct FileToolWindow::State final : FileToolPresentation,
         editedType = std::clamp(draft.type, -1, 7);
         editor[Type]->caption = editorView->types[editedType + 1];
         const auto weak = weak_from_this();
-        const auto bindCommand = [&](EditorControl control, std::string_view action) {
-            editor[control]->on(PointerAction::Up, [weak, control, action](Button &button) {
-                if (const auto self = weak.lock(); self && self->editor[control].get() == &button)
-                    self->deliverEditorCommand(action);
+        for (const auto control : editorCommandControls) {
+            editor[control]->on(PointerAction::Up, [weak, control](Button &button) {
+                const auto self = weak.lock();
+                if (!self || self->editor[control].get() != &button) return;
+                const auto command = self->editorView->layout.commands.byControl[control].value();
+                if (command != EditorCommand::None)
+                    self->deliverEditorCommand(editorCommandNames[static_cast<std::size_t>(command)]);
             });
-        };
-        bindCommand(Type, "cycle-type");
-        bindCommand(Submit, "submit");
+        }
         buttons.makeEditable(editor[From]->id());
         buttons.makeEditable(editor[Data]->id());
         layoutEditor();

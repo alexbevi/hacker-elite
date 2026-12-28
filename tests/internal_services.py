@@ -385,6 +385,17 @@ return {open = empty, handle = empty, compose = compose}
         }
         write_json(modifier / (name + ".json"), drawing_manifest)
         (modifier / (name + ".lua")).write_text(composition, encoding="utf-8")
+    command_manifest = json.loads((modifier / "replacement.json").read_text())
+    commands = revised.replace("local function editor()",
+                               'local function editor()\n    host.editor_command("type", "")\n'
+                               '    host.editor_command("submit", "cycle-type")')
+    for name, script in (
+        ("remapped-editor", commands),
+        ("bad-editor-command", commands.replace('"submit", "cycle-type"', '"submit", "unknown"')),
+    ):
+        command_manifest["views"]["window"]["script"] = name + ".lua"
+        write_json(modifier / (name + ".json"), command_manifest)
+        (modifier / (name + ".lua")).write_text(script, encoding="utf-8")
     editor_policy_manifest = json.loads((modifier / "replacement.json").read_text())
     for name, policy in (
         ("restricted-input", """

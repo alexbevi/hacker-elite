@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Log Modifier editor command bindings into Lua.**
-Let the layout associate an editor control with a checked command. Preserve
-the stock type and submit behavior. Verify that a live replacement can
-change a binding without replacing the draft or leaving an old callback active.
+**Move CPU task traversal into Lua.**
+Let the selected CPU policy choose the next task from the live list.
+Keep clock sampling, handle validation and checked publication native.
+Verify the bundled callback order across removal and insertion, and exercise
+a replacement order through the task registry.
 
 ## Desktop and core simulation priorities
 
