@@ -410,8 +410,7 @@ private:
     TaskWindowActionHandler taskWindowActions(TaskHandle task, std::string_view capability);
     bool applyTaskWindowAction(const ContentSet &content, TaskHandle task, std::string_view capability,
                                TaskWindowAction action);
-    void showTask(TaskHandle handle, std::uint32_t now);
-    enum class TaskWindowEntry { Launch, Reopen };
+    enum class TaskWindowEntry { Launch, Reopen, Attach };
     void presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindowEntry entry);
     template <typename Window, typename Update>
     void serviceTaskWindows(std::string_view component, Update update);

@@ -379,6 +379,34 @@ def task_service_fixtures(root):
         (pack / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
 
 
+def task_presenter_fixtures(root):
+    from view_fixture import view_pack
+
+    for name, route in (
+        ("presenter-reopen", 'return phase == "reopen" and offered or ""'),
+        ("presenter-attach", 'return phase == "attach" and offered or ""'),
+        ("presenter-invalid", 'return "trace-tracker"'),
+    ):
+        pack = view_pack(root, "0.1.0", name, "task-window-presenter")
+        (pack / "layout.lua").write_text(f"""
+return {{select = function(title, phase, _, offered)
+    assert(title == "Motion_Sensor" and offered == "motion-sensor")
+    {route}
+end}}
+""", encoding="utf-8")
+        manifest_path = pack / "manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest["views"]["attachment"] = {
+            "script": "attachment.lua",
+            "replaces": "hacker-elite:desktop-task-view-attachment",
+        }
+        write_json(manifest_path, manifest)
+        (pack / "attachment.lua").write_text(
+            'return {attach = function(kind) return kind == "links" and "attach" or "keep" end}',
+            encoding="utf-8",
+        )
+
+
 def form_input_fixtures(root):
     from view_fixture import view_pack
 
@@ -477,6 +505,9 @@ if __name__ == "__main__":
                                cwd=temp, check=True, timeout=120)
                 task_service_fixtures(Path(temp))
                 subprocess.run([*args, temp, tests / "lua/scenarios/desktop_task_view_services.lua"],
+                               cwd=temp, check=True, timeout=120)
+                task_presenter_fixtures(Path(temp))
+                subprocess.run([*args, temp, tests / "lua/scenarios/desktop_task_presenter.lua"],
                                cwd=temp, check=True, timeout=120)
             if "--core" not in sys.argv:
                 reload_fixture(Path(temp), "prompt")

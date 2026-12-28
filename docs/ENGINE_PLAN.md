@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move task presenter selection into Lua.**
-Pass the live task capability and available native presenter bindings to
-the pack. Use the same selection for launch, CPU reopen and page attachment.
-Preserve checked task identity, replacement views and rollback when a
-presenter rejects the request.
+**Move task-window input priority into Lua.**
+Expose the live window capability and normalized input facts. Keep
+pointer capture, focus and lifetime checks native. Exercise competing
+window input, modal precedence and the resulting queued actions.
 
 ## Desktop and core simulation priorities
 

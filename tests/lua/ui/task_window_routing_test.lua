@@ -1,10 +1,20 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local function cases()
+  host.test("presenter", "hacker-elite:task-window-presenter", "")
   host.test("route", "hacker-elite:entry", "")
   host.test("windows", "hacker-elite:task-window-routing", "")
   host.test("foreground", "hacker-elite:task-window-routing", "")
   host.test("devices", "hacker-elite:task-window-routing", "")
+  return nil
+end
+
+local function presenter()
+  local select_presenter = host.task_window_presenter
+  assert(select_presenter("Device", "launch", false, "motion-sensor", "") == "motion-sensor")
+  assert(select_presenter("Tool", "attach", false, "ip-lookup", "file-copier") == "file-copier")
+  assert(select_presenter("Tool", "reopen", true, "file-copier", "ip-lookup") == "file-copier")
+  assert(select_presenter("Unknown", "launch", false, "unavailable", "") == "")
   return nil
 end
 
@@ -87,4 +97,4 @@ local function devices()
   return nil
 end
 
-return {cases = cases, route = route, windows = windows, foreground = foreground, devices = devices}
+return {cases = cases, presenter = presenter, route = route, windows = windows, foreground = foreground, devices = devices}

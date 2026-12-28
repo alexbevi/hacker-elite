@@ -1,0 +1,68 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+local function cases()
+  host.scenario("presenter_reopen", "en", "presenter-reopen", "", "", 12345, false)
+  host.scenario("presenter_attach", "en", "presenter-attach", "", "", 12345, false)
+  host.scenario("presenter_invalid", "en", "presenter-invalid", "", "", 12345, false)
+  return nil
+end
+
+local function click(id)
+  host.mouse(id, false)
+end
+
+local function launch(program)
+  click("hud_software")
+  host.tick(600)
+  host.point_at("hud_swmenu 2")
+  host.tick(600)
+  local row = host.find_control("hud_software ", program)
+  assert(row ~= "", "The device driver is absent from Software")
+  click(row)
+end
+
+local function reopen()
+  host.activate("svb_priority 0")
+  host.point_at("hud_sendmail")
+end
+
+local function run(name)
+  local program = "Motion_Sensor"
+  host.install_gateway_device("Gateway Motion Sensor")
+  host.install(program, 2)
+  host.sounds("sounds/runsoftware.wav", -1)
+  launch(program)
+
+  if name == "presenter_invalid" then
+    local diagnostic = host.diagnostic()
+    assert(host.contains(diagnostic, "Unavailable task window presenter"), diagnostic)
+    assert(host.modal() and host.instance(program) == 0 and not host.exists("svb_priority 0"))
+    assert(host.sounds("sounds/runsoftware.wav", -1) == 0)
+    host.dismiss()
+    assert(host.run_software(program, 1) > 0)
+    host.tick(1)
+    reopen()
+    diagnostic = host.diagnostic()
+    assert(host.contains(diagnostic, "Unavailable task window presenter"), diagnostic)
+    assert(host.instance(program) > 0 and host.exists("svb_priority 0"))
+    assert(not host.exists("motionsensor_main " .. host.instance(program)))
+    return nil
+  end
+
+  local task = host.instance(program)
+  local control = "motionsensor_main " .. task
+  assert(task > 0, "Software did not launch: " .. host.diagnostic())
+  assert(not host.exists(control), "Presenter opened on launch")
+  assert(host.exists("svb_priority 0"), "CPU row missing after launch")
+  click("okbutton 0 0 127.0.0.1")
+  assert(host.exists("linksscreen_link 0"))
+  assert(host.exists(control) == (name == "presenter_attach"))
+  reopen()
+  assert(host.instance(program) == task and host.exists(control))
+  local window = host.control(control)
+  reopen()
+  assert(host.control(control) == window and host.diagnostic() == "" and not host.modal())
+  return nil
+end
+
+return {cases = cases, run = run}
