@@ -185,12 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Faith's local target selection into Lua.**
-Offer live Revelation task candidates in registry order and let the
-[Faith rule](content/tasks.md#local-faith-executable) choose the target.
-Keep version snapshots and checked pair retirement in the host. Verify
-the bundled first-target choice, a replacement choice, and CPU cursor
-behavior after a purge.
+**Move Desktop dialler completion decisions into Lua.**
+Let the [dialler flow](content/runtime.md#desktop-dialler) select completion,
+waiting or error presentation from its current observations. Keep checked
+connection publication and control ownership in the host. Verify pause,
+completion under an existing dialog, and cleanup after a rejected route.
 
 ## Desktop and core simulation priorities
 

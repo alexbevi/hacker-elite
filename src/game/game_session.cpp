@@ -514,6 +514,12 @@ std::string softwareTaskCapability(const ContentSet &content, const SessionGatew
 }
 
 constexpr std::string_view faithTarget = "hacker-elite:tasks.faith";
+constexpr std::string_view faithSelectionTarget = "hacker-elite:tasks.faith-target";
+struct RevelationCandidate {
+    TaskHandle handle;
+    float version;
+};
+
 class FaithTask final : public Task {
 public:
     explicit FaithTask(const ContentSet &content) {
@@ -525,11 +531,40 @@ public:
             exports.at("tick").result != String)
             throw std::runtime_error("Faith requires a stateless tick(version, revelation_version) -> string rule");
         _rule = content.activate(faithTarget, {});
+        const auto selection = content.behavior(faithSelectionTarget);
+        const auto &choices = selection.declaration.exports;
+        const auto select = choices.find("select");
+        if (!selection.requirements.contains("faith-target-v1") || selection.declaration.stateSchema ||
+            choices.size() != 1 || select == choices.end() || select->second.result != Integer ||
+            !std::ranges::equal(select->second.arguments, std::array{Number, Integer}))
+            throw std::runtime_error("Invalid Faith target selection contract");
+        _selection = content.activate(faithSelectionTarget, {
+            {"revelation_version", {Integer}, Number, [this](auto args) -> ScriptValue {
+                const auto slot = std::get<std::int64_t>(args[0]);
+                if (slot < 1 || std::uint64_t(slot) > _candidates.size())
+                    throw std::runtime_error("Invalid Revelation candidate slot");
+                return double(_candidates[slot - 1].version);
+            }},
+        });
     }
     void tick(std::int32_t) override { _ready = true; }
     void cancel() noexcept override { _ready = false; }
     bool pending() const noexcept { return _ready; }
     bool takeTick() { return std::exchange(_ready, false); }
+    std::optional<RevelationCandidate> selectTarget(float version, std::span<const RevelationCandidate> candidates) {
+        _candidates = candidates;
+        struct ClearCandidates {
+            std::span<const RevelationCandidate> &current;
+            ~ClearCandidates() { current = {}; }
+        } clear{_candidates};
+        const std::array<ScriptValue, 2> input{double(version), std::int64_t(candidates.size())};
+        const auto slot = std::get<std::int64_t>(_selection->invoke("select", input));
+        if (slot < 0 || std::uint64_t(slot) > candidates.size() || (slot == 0 && !candidates.empty()))
+            throw std::runtime_error("Faith selected an invalid Revelation target");
+        if (slot == 0) return {};
+        return candidates[slot - 1];
+    }
+
     std::string outcome(float version, float revelation) {
         const std::array<ScriptValue, 2> input{double(version), double(revelation)};
         return std::get<std::string>(_rule->invoke("tick", input));
@@ -537,6 +572,8 @@ public:
 
 private:
     std::unique_ptr<BehaviorInstance> _rule;
+    std::unique_ptr<BehaviorInstance> _selection;
+    std::span<const RevelationCandidate> _candidates;
     bool _ready = false;
 };
 class RevelationTrackerTask final : public Task {
@@ -1746,11 +1783,11 @@ std::optional<FaithOutcome> GameSession::applyFaithTick(TaskHandle handle) {
     const auto faith = _tasks ? _tasks->find(handle) : nullptr;
     auto *task = faith ? dynamic_cast<FaithTask *>(faith->task.get()) : nullptr;
     if (!task || !task->takeTick()) return {};
-    const auto &entries = _tasks->_entries;
-    const auto target = std::ranges::find_if(entries, [](const auto &entry) {
-        return dynamic_cast<const RevelationReleaseTask *>(entry->task.get()) != nullptr;
-    });
-    const auto *revelation = target == entries.end() ? nullptr : &(*target)->record;
+    std::vector<RevelationCandidate> candidates;
+    for (const auto &entry : _tasks->_entries)
+        if (dynamic_cast<const RevelationReleaseTask *>(entry->task.get()))
+            candidates.push_back({entry->record.handle, entry->record.version});
+    const auto revelation = task->selectTarget(faith->record.version, candidates);
     const auto outcome = task->outcome(faith->record.version, revelation ? revelation->version : 0.f);
     if (outcome == "wait") return FaithOutcome::Waiting;
     if (outcome == "absent" && !revelation && _tasks->remove(handle, TaskRetirement::Finished))

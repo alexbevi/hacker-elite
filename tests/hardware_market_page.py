@@ -172,7 +172,7 @@ end}}
     manifest = gameplay_pack(custom)
     manifest["id"] = "org.example.hardware-market"
     manifest["requires"].extend(("hardware-market-v2", "gateway-devices-v1", "gateway-revelation-v1",
-                                 "faith-local-v1", "software-launch-v1", "hardware-warning-notice-v1",
+                                 "faith-local-v1", "faith-target-v1", "software-launch-v1", "hardware-warning-notice-v1",
                                  "hardware-install-notice-v1", "revelation-clock-v1"))
     manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     base_manifest = json.loads((base / "manifest.json").read_text())
@@ -184,6 +184,7 @@ end}}
         "drivers": base_manifest["behaviors"]["software.gateway-drivers"],
         "campaign": base_manifest["behaviors"]["software.campaign-programs"],
         "faith": base_manifest["behaviors"]["tasks.faith"],
+        "faith-target": base_manifest["behaviors"]["tasks.faith-target"],
         "release-clock": base_manifest["behaviors"]["tasks.revelation-clock"],
     }
     for name, declaration in manifest["behaviors"].items():
@@ -196,6 +197,7 @@ end}}
         "hacker-elite:software.gateway-drivers": "drivers",
         "hacker-elite:software.campaign-programs": "campaign",
         "hacker-elite:tasks.faith": "faith",
+        "hacker-elite:tasks.faith-target": "faith-target",
         "hacker-elite:tasks.revelation-clock": "release-clock",
     }
     write_json(custom / "manifest.json", manifest)
@@ -267,6 +269,21 @@ end}}
     )
     faith = behavior_script(base, "tasks.faith").read_text()
     behavior_script(custom, "faith").write_text(faith.replace("version < revelation_version", "version + 0.5 < revelation_version"))
+
+    behavior_script(custom, "faith-target").write_text("""
+return {select = function(_, count)
+    local newest = 0
+    local highest = 0
+    for slot = 1, count do
+        local version = host.revelation_version(slot)
+        if version >= highest then
+            highest = version
+            newest = slot
+        end
+    end
+    return newest
+end}
+""", encoding="utf-8")
 
     release_clock = behavior_script(base, "tasks.revelation-clock").read_text()
     behavior_script(custom, "release-clock").write_text(release_clock.replace("return elapsed", "return elapsed + 1"))

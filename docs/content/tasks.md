@@ -400,19 +400,29 @@ publication.
 The [installed software rule](software.md#installed-software-launch-rule)
 selects the Faith capability for its bundled executable or a replacement
 title. Its only running control is its CPU row. On each serviced CPU tick it
-plays `sounds/faith.wav` and checks the first running Revelation release task
-in launch order by task type. If Revelation is absent, Faith reports that and retires. An older
-Faith version keeps running. An equal or newer version retires both tasks
-and reports the purge. The version comparison uses the two live CPU records.
-A purge before the local Revelation reset prevents that task from resetting
-the gateway.
+plays `sounds/faith.wav` and checks a running Revelation release task. If
+Revelation is absent, Faith reports that and retires. An older Faith version
+keeps running. An equal or newer version retires both tasks and reports
+the purge. A purge before the local Revelation reset prevents that task from
+resetting the gateway.
 
-Runtime v438 exposes `hacker-elite:tasks.faith`, a stateless
-`faith-local-v1` behavior with `tick(version, revelation_version) -> string`.
-Both arguments are the captured binary32 task versions supplied as numbers. A
-target version of zero means the task lookup found no Revelation. The result
-is `wait`, `absent` or `purge`. C++ checks that `absent` has no target and
-`purge` has a live target. The task registry prepares both CPU reallocations
+The selected
+[`hacker-elite:tasks.faith-target`](../../packs/hacker-elite/src/game/software/faith_target.lua)
+behavior requires `faith-target-v1` and has no persistent schema.
+`select(faith_version, candidate_count) -> integer` returns a one-based
+candidate slot, or zero when the list is empty. The host snapshots live
+Revelation tasks in registry order and exposes
+`host.revelation_version(slot) -> number` during selection. The bundled
+rule chooses the first candidate. An invalid slot fails the Faith task.
+
+The stateless
+[`hacker-elite:tasks.faith`](../../packs/hacker-elite/src/game/software/faith.lua)
+behavior still uses `faith-local-v1` and
+`tick(version, revelation_version) -> string`. Both arguments are
+captured binary32 task versions supplied as numbers. A target version of
+zero means no Revelation was available. The result is `wait`, `absent`
+or `purge`. C++ checks that `absent` has no target and `purge` has a
+live target. The task registry prepares both CPU reallocations
 before removing a pair. Desktop applies each Faith or Revelation result
 before the scheduler visits the next live task index. A task shifted behind
 that index waits until the next cycle. The [campaign task router](#campaign-task-routing)

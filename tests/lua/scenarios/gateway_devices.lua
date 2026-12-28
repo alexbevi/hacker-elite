@@ -246,11 +246,13 @@ local function faith_purge(custom, old_file, programs)
   host.tick(110)
   host.update_notice(host.millis())
   local notice = custom and "Local release retired." or "Faith purged the local Revelation task."
-  assert(not host.task_live(faith) and not host.task_live(first_release) and host.task_live(next_release)
+  local selected = custom and next_release or first_release
+  local surviving = custom and first_release or next_release
+  assert(not host.task_live(faith) and not host.task_live(selected) and host.task_live(surviving)
          and host.task_live(old_faith) and faith_cues(custom) == 2 and host.gateway_snapshot() == gateway
          and host.modal() and host.notice() == notice,
-         "Faith did not purge the first running Revelation at the selected version boundary")
-  host.remove_task(next_release)
+         "Faith did not purge the selected Revelation at the selected version boundary")
+  host.remove_task(surviving)
   host.remove_task(old_faith)
   host.dismiss()
   host.tick(15000)

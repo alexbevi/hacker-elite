@@ -73,6 +73,7 @@
     "campaign-deferred-v1",
     "campaign-task-routing-v1",
     "faith-local-v1",
+    "faith-target-v1",
     "security-bypass-v1",
     "bank-loan-interest-v3",
     "bank-loan-interest-staged-v1",
@@ -1487,12 +1488,20 @@
       "state_schema": null
     },
     "tasks.faith": {
-      "script": "src/faith.lua",
+      "script": "src/game/software/faith.lua",
       "exports": {
         "tick": {"function": "tick", "arguments": ["number", "number"], "result": "string"}
       },
       "state_schema": null,
       "limits": {"heap_bytes": 1048576, "instructions": 20000, "host_calls": 16}
+    },
+    "tasks.faith-target": {
+      "script": "src/game/software/faith_target.lua",
+      "state_schema": null,
+      "limits": {"heap_bytes": 1048576, "instructions": 20000, "host_calls": 256},
+      "exports": {
+        "select": {"function": "select", "arguments": ["number", "integer"], "result": "integer"}
+      }
     },
     "tasks.file-copier-reselect": {
       "script": "src/game/software/file_copier_reselect.lua",
