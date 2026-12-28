@@ -28,4 +28,27 @@ local function retry()
     return nil
 end
 
-return {empty = empty, returning = returning, retry = retry}
+local function form_input()
+    assert(host.screen() == "welcome" and not host.failed())
+    host.shortcut(false, 100)
+    assert(not host.closed() and not host.failed())
+
+    host.click("notice", 101)
+    assert(host.screen() == "notice")
+    host.click("leave", 102)
+    assert(host.screen() == "notice" and not host.failed())
+    host.shortcut(true, 103)
+    assert(not host.closed() and not host.failed())
+    host.shortcut(false, 104)
+    assert(host.closed() and not host.failed())
+    return nil
+end
+
+local function platform_close()
+    assert(host.screen() == "welcome" and not host.failed())
+    host.close_window(100)
+    assert(host.closed() and host.failed())
+    return nil
+end
+
+return {empty = empty, returning = returning, retry = retry, form_input = form_input, platform_close = platform_close}

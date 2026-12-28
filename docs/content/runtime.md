@@ -1456,18 +1456,27 @@ owners before publishing pending actions. Native handlers apply window,
 modal and lifetime checks. An invalid order is reported once and uses the
 default order for recovery.
 
-### Frontend input routing
-
-The retained [`hacker-elite:frontend-input`](../../packs/hacker-elite/src/app/frontend_input.lua)
-view receives `handle(event, screen)`. The event is `close-request` for
-platform quit or this window's close request, `close-shortcut` for the first
-F12 press on this window, `repeated-close-shortcut` for held F12, or `event`
-for other input. The default closes on either close request, ignores held F12,
-and returns the current screen for ordinary input.
+### Frontend screen identity
 
 Frontend shares one visible screen owner for input, updates, drawing and
 frame policies. Options owns the screen while Login remains available
 underneath it. A prepared destination participates after publication.
+
+The screen category uses the [frontend update vocabulary](#frontend-update-order).
+Forms and loading sequences carry their entry operation. Login carries
+`login`. Desktop carries an empty operation because its shell has no
+registered top-level route.
+
+### Frontend input routing
+
+The retained [`hacker-elite:frontend-input`](../../packs/hacker-elite/src/app/frontend_input.lua)
+view receives `handle(event, screen, operation)` with the
+[active screen identity](#frontend-screen-identity). The event is
+`close-request` for platform quit or this window's close request,
+`close-shortcut` for the first F12 press on this window,
+`repeated-close-shortcut` for held F12, or `event` for other input.
+The default closes on either close request, ignores held F12, and returns
+the current screen category for ordinary input.
 
 A view may return the current screen, `"ignore"`, or `"close"` when the
 request allows closing. The frontend enforces platform close and accepts
@@ -1498,11 +1507,9 @@ current screen usable.
 The [frontend music request policy](../../packs/hacker-elite/src/app/frontend_music_request.lua)
 receives `request(previous, current, previous_operation, operation)` when the
 music phase first observes a different published category or operation.
-`previous` and `current` use the
-[frontend update vocabulary](#frontend-update-order). The first observation
-uses `startup` and an empty operation for the previous screen. Login uses
-`login` as its operation. Desktop has no registered top-level operation and
-uses an empty string. Forms and loading sequences use their entry operation.
+The arguments identify the [previous and current screens](#frontend-screen-identity).
+The first observation uses `startup` and an empty operation for the previous
+screen.
 
 Return a boolean to request the playlist. The default policy applies its
 category transitions. Packs can distinguish two forms in the same category by

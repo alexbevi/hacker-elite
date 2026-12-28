@@ -38,6 +38,16 @@ def fixtures(root, base):
             return screen
         end }"""),
         ("startup-bad-input", 'return { handle = function() return "desktop" end }'),
+        ("startup-form-input", """return { handle = function(event, screen, operation)
+            assert(screen == "menu" and (operation == "welcome" or operation == "notice"))
+            if event == "close-request" or event == "repeated-close-shortcut" then
+                return "ignore"
+            end
+            if event == "close-shortcut" then
+                return operation == "notice" and "close" or "ignore"
+            end
+            return operation == "notice" and "ignore" or screen
+        end }"""),
     ]:
         pack = view_pack(root, "0.1.0", name, "frontend-input")
         (pack / "layout.lua").write_text(source, encoding="utf-8")

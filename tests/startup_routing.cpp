@@ -71,6 +71,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             argv.push_back(s.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
         std::vector<fs::path> packs{variant=="loading-failed" ? root/"startup-loading-failed" : base};
+        if (variant == "form-input") packs.push_back(root / "startup-form");
         if (!variant.empty() && variant!="loading-failed")
             packs.push_back(root / ("startup-" + std::string(variant)));
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
@@ -200,10 +201,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             rejects([&] { ContentSet::load({base, root / name}, &runtime); },
                     std::string_view(name) == "retired-feature" ? "onboarding-startup-v1" : "onboarding.startup");
     }
-    for (const auto entry : {"empty", "returning", "retry"}) {
-        auto f = fixture(std::string_view(entry) == "returning", "form");
+    for (const std::string_view entry : {"empty", "returning", "retry", "form_input", "platform_close"}) {
+        const bool customInput = entry == "form_input" || entry == "platform_close";
+        auto f = fixture(entry == "returning", customInput ? "form-input" : "form");
         const auto opaque = f.active / "Opaque.usr";
-        if (std::string_view(entry) == "retry") std::ofstream(opaque) << "opaque";
+        if (entry == "retry") std::ofstream(opaque) << "opaque";
         const auto before = snapshot(f.config);
         Frontend frontend(*window, *renderer, *f.shared, 0);
         const auto bytes = Detail::readFile(root / "startup_forms.lua", 65536);
@@ -228,6 +230,24 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 frontend.update(static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
                 return {};
             }},
+            {"shortcut", {Boolean, Integer}, Nil, [&](Args args) -> ScriptValue {
+                SDL_Event event{};
+                event.type = SDL_EVENT_KEY_DOWN;
+                event.key.windowID = SDL_GetWindowID(window.get());
+                event.key.key = SDLK_F12;
+                event.key.repeat = std::get<bool>(args[0]);
+                frontend.event(event, static_cast<std::uint32_t>(std::get<std::int64_t>(args[1])));
+                return {};
+            }},
+            {"close_window", {Integer}, Nil, [&](Args args) -> ScriptValue {
+                SDL_Event event{};
+                event.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+                event.window.windowID = SDL_GetWindowID(window.get());
+                frontend.event(event, static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
+                return {};
+            }},
+            {"closed", {}, Boolean, [&](Args) { return frontend.closeRequested(); }},
+            {"failed", {}, Boolean, [&](Args) { return frontend.failed(); }},
             {"preferences_unchanged", {}, Boolean, [&](Args) {
                 return snapshot(f.config) == before;
             }},

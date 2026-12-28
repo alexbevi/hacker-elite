@@ -254,7 +254,8 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
                 offered.emplace_back(std::move(candidate));
             return content.invokeView(test.target, "handle", offered, {});
         }},
-        {"frontend_route", {String, String}, String, [&](Args args) { return callRetainedView("handle", args); }},
+        {"frontend_route", {String, String, String}, String, [&](Args args) { return callRetainedView("handle", args); }},
+        {"onboarding_route", {String, String}, String, [&](Args args) { return callRetainedView("handle", args); }},
         {"expect_service", {String, Boolean}, Nil, [&](Args args) -> ScriptValue {
             cues.expected.push_back({std::get<std::string>(args[0]), {}, args[1]});
             return {};

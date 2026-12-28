@@ -1856,8 +1856,9 @@ Frontend::InputRoute Frontend::selectInputRoute(InputKind kind, Screen screen) {
         };
         try {
             const auto owner = screenName(screen);
-            const std::array<ScriptValue, 2> args{
+            const std::array<ScriptValue, 3> args{
                 std::string(kinds[static_cast<std::size_t>(kind)]), std::string(owner),
+                std::string(screenOperation(screen)),
             };
             const auto route = std::get<std::string>(_inputView->invoke("handle", args));
             if (route == "close" && (kind == CloseRequest || kind == CloseShortcut)) return Close;

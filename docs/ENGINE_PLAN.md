@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Give Lua input policy the published screen operation.**
-Use the same operation identity as music so two forms in one category can
-choose different input routing. Keep SDL event delivery, focus and close
-enforcement in the host. Verify that a pack can change routing for one form
-without changing its sibling.
+**Let Lua plan frame updates for each published operation.**
+Use the shared Frontend screen identity to select the update order for
+pack-declared forms. Renew the plan on an operation change within a category.
+Preserve the complete-phase validation and exercise a same-category handoff
+with two different Lua update orders.
 
 ## Desktop and core simulation priorities
 
