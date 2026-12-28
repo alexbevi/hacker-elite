@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move scheduled recent-hack rule selection into Lua.**
-Let the event choose the counter update rule and cadence from its pack.
-Keep counter validation and updates in the checked transaction. Verify that
-a replacement preserves saved ordering and that rejected updates leave the
-original counters and queue intact.
+**Let the Lua scheduler flow select ordering and follow-up rules.**
+Let each flow choose the provider for due-event order and the decision to
+run another batch. Keep index validation, rollback and the two-batch limit
+in C++. Verify a replacement across saved tied events and reject invalid
+rules before publishing any effects.
 
 ## Desktop and core simulation priorities
 

@@ -106,6 +106,23 @@ update_hosts=function(day,count)
     end
     return nil
 end}'''
+    selected_counters = """local rule = "org.example.flow:alternate.counters"
+return {
+  accepts = function(payload) return payload == "" end,
+  dispatch = function(_, deadline)
+    for _ = 1, host.select_recent_hack_updates(rule) do
+      host.apply_recent_hack_update()
+    end
+    host.reschedule(host.event_deadline(rule))
+    return nil
+  end
+}
+"""
+    scripts['recent-hacks-selected'] = (
+        'events.recent-hack-check', 'pack-recent-hack-effects-v1', selected_counters)
+    scripts['recent-hacks-selected-failure'] = (
+        'events.recent-hack-check', 'pack-recent-hack-effects-v1',
+        selected_counters.replace('host.reschedule(host.event_deadline(rule))', 'host.reschedule(deadline)'))
     scripts['recent-hacks-custom'] = ('world.recent-hacks', 'recent-hacks-v1', recent_hosts)
     scripts['recent-hacks-error'] = ('world.recent-hacks', 'recent-hacks-v1', recent_hosts.replace(
         'current,0)\n', 'current,0)\n        if current==10 then host.set_counters(index,0,0,0) end\n'))
@@ -151,9 +168,9 @@ end}''')
         manifest['requires'].append(feature)
         if feature in {'security-reset-effects-v1', 'pack-security-reset-effects-v1'}:
             manifest['requires'].append('security-reset-v3')
-        if feature == 'pack-security-reset-effects-v1':
+        if feature in {'pack-security-reset-effects-v1', 'pack-recent-hack-effects-v1'}:
             manifest['requires'].append('pack-event-cadence-v1')
-        if feature in {'recent-hack-event-counters-v1', 'recent-hack-effects-v1'}:
+        if feature in {'recent-hack-event-counters-v1', 'recent-hack-effects-v1', 'pack-recent-hack-effects-v1'}:
             manifest['requires'].append('recent-hacks-v1')
         manifest['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors'][target])
@@ -174,6 +191,13 @@ end}''')
                 sweep = sweep.replace('host.enable_all(1);return nil',
                                       'host.enable_all(1);error("reset-publication-private-marker")')
             (folder / alternate['script']).write_text(sweep)
+        if feature == 'pack-recent-hack-effects-v1':
+            alternate = copy.deepcopy(model['behaviors']['world.recent-hacks'])
+            alternate['script'] = 'scripts/counters.lua'
+            del alternate['exports']['update']
+            alternate['exports']['update_hosts'].pop('optional')
+            manifest['behaviors']['alternate.counters'] = alternate
+            (folder / alternate['script']).write_text(recent_hosts)
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
     seed = 12345

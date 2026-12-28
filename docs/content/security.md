@@ -1706,16 +1706,20 @@ world. It can also read and write the indexed counters described below.
 Direct writes and an invocation of the selected rule are mutually exclusive
 within an event.
 
-With `recent-hack-effects-v1`, the bundled handler runs the selected rule
-through `host.prepare_recent_hack_updates()`, which returns the number of
-staged writes. It applies each write in order with
-`host.apply_recent_hack_update()`. The bundled handler gets its successor
-from the [shared cadence operation](sessions.md#recurring-cadence) with
-`host.event_deadline("world.recent-hacks")`. An incomplete batch or a changed
-counter rejects the event. Earlier handlers declaring `recent-hacks-v1` can
-still use `host.update_recent_hacks()` once per event and query
-`host.recent_hack_deadline(date)` independently. Existing built-in event
-replacements can also call `host.apply()` followed by `host.next_deadline()`.
+The recent-hack handler can declare `pack-recent-hack-effects-v1`,
+`recent-hacks-v1` and `pack-event-cadence-v1` to call
+`host.select_recent_hack_updates(rule)` once. The rule uses the
+[shared cadence namespace](sessions.md#recurring-cadence). The call returns the
+number of staged writes, which the handler applies in order with
+`host.apply_recent_hack_update()`. The bundled handler selects
+`world.recent-hacks` for both counter updates and `host.event_deadline(rule)`.
+An incomplete batch or a changed counter rejects the event.
+
+Legacy handlers keep the fixed `world.recent-hacks` target. They can stage
+writes with `host.prepare_recent_hack_updates()` under `recent-hack-effects-v1`,
+or use `host.update_recent_hacks()` once per event and query
+`host.recent_hack_deadline(date)` independently. Replacements of the original
+event can also use `host.apply()` followed by `host.next_deadline()`.
 
 The rule requires `recent-hacks-v1` and has no provider state.
 `next_deadline(date, year, month, day, initial) -> integer` receives the current

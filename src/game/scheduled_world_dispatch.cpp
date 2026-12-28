@@ -67,9 +67,9 @@ void addRecurringEventBindings(std::vector<ScriptHostFunction> &actions, const W
         legacy ? std::optional{event.date} : std::nullopt);
 }
 
-std::unique_ptr<BehaviorInstance> activateRecentHacks(const ContentSet &content,
+std::unique_ptr<BehaviorInstance> activateRecentHacks(const ContentSet &content, std::string_view target,
         std::vector<ScriptHostFunction> hosts, ScriptCancellation cancellation) {
-    const auto selected = content.behavior(recentHackTarget);
+    const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto matches = [&](const char *name, std::vector<ScriptKind> arguments, ScriptKind result) {
         const auto at = exports.find(name);
@@ -84,7 +84,7 @@ std::unique_ptr<BehaviorInstance> activateRecentHacks(const ContentSet &content,
         (single && !matches("update", {Integer, Integer, Integer, Integer}, Nil)) ||
         (batch && !matches("update_hosts", {Integer, Integer}, Nil)))
         throw std::runtime_error("Invalid recent-hack rule contract");
-    return content.activate(recentHackTarget, std::move(hosts), std::move(cancellation));
+    return content.activate(target, std::move(hosts), std::move(cancellation));
 }
 
 std::int32_t recentHackInteger(const ScriptValue &input) {
@@ -148,7 +148,7 @@ std::int64_t eventCadence(const ContentSet &content, std::string_view target, st
 std::uint32_t recentHackDeadline(const ContentSet &content, std::uint32_t date, bool initial,
                                 ScriptCancellation cancellation) {
     bool invoking = false;
-    auto rule = activateRecentHacks(content, {calendarDateBinding(invoking)}, cancellation);
+    auto rule = activateRecentHacks(content, recentHackTarget, {calendarDateBinding(invoking)}, cancellation);
     const auto args = calendarDeadlineInputs(date, initial);
     invoking = true;
     const auto next = std::get<std::int64_t>(rule->invoke("next_deadline", args, cancellation));
@@ -257,24 +257,24 @@ void addRecentHackCounterBindings(std::vector<ScriptHostFunction> &hosts,
 }
 
 void selectRecentHackCounters(const ContentSet &content, RecentHackCounters &computers, std::uint32_t date,
-                              ScriptCancellation cancellation) {
+                              std::string_view target, ScriptCancellation cancellation) {
     using enum ScriptKind;
     const std::int64_t day = GameDate(date).fields().day;
     bool invoking = false;
-    if (content.behavior(recentHackTarget).declaration.exports.contains("update_hosts")) {
+    if (content.behavior(target).declaration.exports.contains("update_hosts")) {
         std::vector<ScriptHostFunction> hosts;
         addRecentHackCounterBindings(hosts, [&](bool) -> RecentHackCounters & {
             if (!invoking) throw std::runtime_error("Recent-hack counters require an update invocation");
             return computers;
         });
-        auto rule = activateRecentHacks(content, std::move(hosts), cancellation);
+        auto rule = activateRecentHacks(content, target, std::move(hosts), cancellation);
         invoking = true;
         rule->invoke("update_hosts", std::array<ScriptValue, 2>{day, std::int64_t(computers.size())}, cancellation);
         return;
     }
 
     std::optional<RecentHacks> after;
-    auto rule = activateRecentHacks(content, {{"counters", {Integer, Integer, Integer}, Nil,
+    auto rule = activateRecentHacks(content, target, {{"counters", {Integer, Integer, Integer}, Nil,
         [&](std::span<const ScriptValue> args) -> ScriptValue {
             if (!invoking || after) throw std::runtime_error("Recent-hack update requires one set of counters");
             after = recentHackValues(args);
@@ -294,7 +294,7 @@ void selectRecentHackCounters(const ContentSet &content, RecentHackCounters &com
 
 void updateRecentHacks(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
     RecentHackCounters counters(candidate);
-    selectRecentHackCounters(content, counters, candidate.date, cancellation);
+    selectRecentHackCounters(content, counters, candidate.date, recentHackTarget, cancellation);
 }
 
 std::optional<std::uint32_t> legacyOpeningDeadline(const ContentSet &content, const SessionState &state,
@@ -1298,16 +1298,26 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                     return {};
                 }});
         }
-        if (handler.requirements.contains("recent-hack-effects-v1")) {
+        const bool selectsRecentHackRule = handler.requirements.contains("pack-recent-hack-effects-v1") &&
+            isStatelessPackEvent(event, "hacker-elite", "recent-hack-check");
+        if (selectsRecentHackRule || handler.requirements.contains("recent-hack-effects-v1")) {
             using enum ScriptKind;
-            actions.push_back({"prepare_recent_hack_updates", {}, Integer,
-                [this, &recentCounters, &pendingRecentCounters, &recentHacksApplied, &content, cancellation](auto) -> ScriptValue {
-                    if ((recentCounters && recentCounters->changed()) || std::exchange(recentHacksApplied, true))
-                        throw std::runtime_error("Invalid or duplicate recent-hack update");
-                    pendingRecentCounters.emplace(_after, RecentHackCounters::Publication::Staged);
-                    selectRecentHackCounters(content, *pendingRecentCounters, _after.date, cancellation);
-                    return std::int64_t(pendingRecentCounters->pendingCount());
+            const auto prepare = [this, &recentCounters, &pendingRecentCounters, &recentHacksApplied, &content,
+                                  cancellation](std::string_view rule) -> ScriptValue {
+                if ((recentCounters && recentCounters->changed()) || std::exchange(recentHacksApplied, true))
+                    throw std::runtime_error("Invalid or duplicate recent-hack update");
+                pendingRecentCounters.emplace(_after, RecentHackCounters::Publication::Staged);
+                selectRecentHackCounters(content, *pendingRecentCounters, _after.date, rule, cancellation);
+                return std::int64_t(pendingRecentCounters->pendingCount());
+            };
+            if (selectsRecentHackRule) {
+                actions.push_back(packRuleOperation("select_recent_hack_updates", Integer, event, handler,
+                                                   "Unavailable recent-hack provider", prepare));
+            } else {
+                actions.push_back({"prepare_recent_hack_updates", {}, Integer, [prepare](auto) {
+                    return prepare(recentHackTarget);
                 }});
+            }
             actions.push_back({"apply_recent_hack_update", {}, Nil, [&pendingRecentCounters](auto) -> ScriptValue {
                 if (!pendingRecentCounters) throw std::runtime_error("Recent-hack effects require preparation");
                 pendingRecentCounters->applyNext();

@@ -15,7 +15,7 @@ local function payload()
 end
 
 local function successor()
-  host.expect_count("prepare_recent_hack_updates", 2)
+  host.stub_integer("select_recent_hack_updates", "world.recent-hacks", 2)
   host.expect_call("apply_recent_hack_update")
   host.expect_call("apply_recent_hack_update")
   host.stub_integer("event_deadline", "world.recent-hacks", 600)
