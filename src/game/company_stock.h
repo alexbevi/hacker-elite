@@ -14,6 +14,33 @@ bool companyGrowthSeedAllowed(const ContentSet &content, const SessionState &sta
                               ScriptCancellation cancellation = {});
 std::uint32_t companyGrowthDeadline(const ContentSet &content, std::uint32_t date, bool initial,
                                     ScriptCancellation cancellation = {});
+class CompanyGrowthPlan {
+public:
+    CompanyGrowthPlan(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation);
+    std::size_t size() const { return _updates.size(); }
+    bool finished() const { return _published; }
+    void applyNext(SessionState &state);
+    void publishRandom(SessionState &state);
+
+private:
+    struct Stock {
+        std::int32_t size, growth;
+        CompanyStockHistory history;
+        bool operator==(const Stock &) const = default;
+    };
+    struct Update {
+        std::size_t index;
+        std::string name;
+        Stock before, after;
+    };
+
+    static Stock currentStock(const SessionCompany &company);
+    std::vector<Update> _updates;
+    std::size_t _next = 0;
+    SessionRandomState _seedBefore, _seedAfter;
+    bool _published = false;
+};
+
 void applyMonthlyCompanyGrowth(const ContentSet &content, SessionState &candidate,
                                ScriptCancellation cancellation = {});
 }

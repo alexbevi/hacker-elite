@@ -94,8 +94,9 @@ def growth_pack(root, model, script, *, legacy=False):
     (root / "scripts/flow.lua").write_text(script, encoding="utf-8")
 
 
-def handler_pack(root, model, event, body):
+def handler_pack(root, model, event, body, *, requires=()):
     manifest = gameplay_pack(root)
+    manifest["requires"].extend(requires)
     manifest["dependencies"] = {"hacker-elite": model["version"]}
     manifest["behaviors"] = {"event": dict(model["behaviors"][event], script="scripts/flow.lua")}
     manifest["replacements"] = {f"hacker-elite:{event}": "event"}
@@ -158,6 +159,10 @@ end}
         handler_pack(root / "growth-handler-legacy", model, growth, legacy)
         handler_pack(root / "growth-handler-defer", model, growth,
                      "host.reschedule(host.company_growth_deadline(deadline) + 45)")
+        handler_pack(root / "growth-handler-partial", model, growth,
+                     "assert(host.prepare_company_growth() > 1); host.apply_company_growth(); "
+                     "host.reschedule(host.company_growth_deadline(deadline))",
+                     requires=("company-growth-v1", "company-growth-effects-v1"))
         handler_pack(root / "fee-handler-legacy", model, fee, legacy)
         handler_pack(root / "fee-handler-defer", model, fee,
                      "host.reschedule(host.membership_fee_deadline(deadline) + 45)")

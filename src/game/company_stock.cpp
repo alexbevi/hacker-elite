@@ -124,18 +124,25 @@ std::uint32_t companyGrowthDeadline(const ContentSet &content, std::uint32_t dat
     return static_cast<std::uint32_t>(next);
 }
 
-void applyMonthlyCompanyGrowth(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
-    require(companyGrowthFactsKnown(candidate));
+CompanyGrowthPlan::Stock CompanyGrowthPlan::currentStock(const SessionCompany &company) {
+    require(company.stock.has_value());
+    return {company.size, company.growth, *company.stock};
+}
+
+CompanyGrowthPlan::CompanyGrowthPlan(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation)
+    : _seedBefore(state.randomSeed) {
+    require(companyGrowthFactsKnown(state));
     using enum ScriptKind;
-    auto &companies = candidate.companyWorld->companies;
+    const auto &captured = state.companyWorld->companies;
+    auto companies = captured;
     const auto order = namePreorder(companies.size(), [&](auto i) { return companies[i].nativeName(); });
     const bool batch = content.behavior(companyGrowthTarget).declaration.exports.contains("apply");
-    SessionRandom random(candidate.randomSeed);
+    SessionRandom random(_seedBefore);
     ScriptExtendedMath math;
     auto hosts = math.bindings();
     hosts.push_back(math.binary32StoreBinding());
-    enum class Update { Pending, StockGrown, Complete };
-    std::vector<Update> updates(order.size(), Update::Pending);
+    enum class UpdateStatus { Pending, StockGrown, Complete };
+    std::vector<UpdateStatus> updates(order.size(), UpdateStatus::Pending);
     bool invoking = false;
     std::size_t current = 0;
     const auto company = [&](std::size_t at) -> SessionCompany & { return companies[order[at]]; };
@@ -146,15 +153,18 @@ void applyMonthlyCompanyGrowth(const ContentSet &content, SessionState &candidat
     };
     const auto grow = [&](std::size_t at, const ScriptValue &value) {
         const auto days = std::get<std::int64_t>(value);
-        require(invoking && updates[at] == Update::Pending && days >= 0 && days <= INT32_MAX);
-        growCompanyStock(content, company(at), candidate.date, static_cast<std::int32_t>(days), random, cancellation);
-        updates[at] = Update::StockGrown;
+        require(invoking && updates[at] == UpdateStatus::Pending && days >= 0 && days <= INT32_MAX);
+        growCompanyStock(content, company(at), state.date, static_cast<std::int32_t>(days), random, cancellation);
+        updates[at] = UpdateStatus::StockGrown;
     };
     const auto setRate = [&](std::size_t at, const ScriptValue &value) {
         const auto rate = std::get<std::int64_t>(value);
-        require(updates[at] == Update::StockGrown && rate >= INT32_MIN && rate <= INT32_MAX);
+        require(updates[at] == UpdateStatus::StockGrown && rate >= INT32_MIN && rate <= INT32_MAX);
         company(at).growth = static_cast<std::int32_t>(rate);
-        updates[at] = Update::Complete;
+        const auto originalIndex = order[at];
+        const auto &original = captured[originalIndex];
+        _updates.push_back({originalIndex, original.name, currentStock(original), currentStock(company(at))});
+        updates[at] = UpdateStatus::Complete;
     };
     hosts.push_back({"random31", {}, Integer, [&](auto) -> ScriptValue {
         require(invoking);
@@ -189,7 +199,7 @@ void applyMonthlyCompanyGrowth(const ContentSet &content, SessionState &candidat
         const std::array<ScriptValue, 1> args{std::int64_t(order.size())};
         rule->invoke("apply", args, cancellation);
         math.end();
-        require(std::ranges::find(updates, Update::StockGrown) == updates.end());
+        require(std::ranges::find(updates, UpdateStatus::StockGrown) == updates.end());
     } else {
         for (; current < order.size(); ++current) {
             math.begin();
@@ -198,6 +208,29 @@ void applyMonthlyCompanyGrowth(const ContentSet &content, SessionState &candidat
             math.end();
         }
     }
-    candidate.randomSeed = random.state();
+    _seedAfter = random.state();
+}
+
+void CompanyGrowthPlan::applyNext(SessionState &state) {
+    require(!_published && _next < _updates.size() && state.companyWorld.has_value());
+    const auto &update = _updates[_next];
+    auto &company = state.companyWorld->companies.at(update.index);
+    require(company.name == update.name && currentStock(company) == update.before);
+    company.size = update.after.size;
+    company.growth = update.after.growth;
+    company.stock = update.after.history;
+    ++_next;
+}
+
+void CompanyGrowthPlan::publishRandom(SessionState &state) {
+    require(!_published && _next == _updates.size() && state.randomSeed == _seedBefore);
+    state.randomSeed = _seedAfter;
+    _published = true;
+}
+
+void applyMonthlyCompanyGrowth(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
+    CompanyGrowthPlan plan(content, candidate, cancellation);
+    for (std::size_t i = 0; i < plan.size(); ++i) plan.applyNext(candidate);
+    plan.publishRandom(candidate);
 }
 }

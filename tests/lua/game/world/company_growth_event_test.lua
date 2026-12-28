@@ -7,7 +7,10 @@ end
 
 local function effect_before_successor()
   local deadline, next_deadline = 100, 2592100
-  host.expect_call("grow_companies")
+  host.expect_count("prepare_company_growth", 2)
+  host.expect_call("apply_company_growth")
+  host.expect_call("apply_company_growth")
+  host.expect_call("publish_company_growth_rng")
   host.stub_index_integer("company_growth_deadline", deadline, next_deadline)
   host.expect_integer("reschedule", next_deadline)
   host.dispatch("", deadline, 140)

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the monthly company-growth effects into the Lua event handler.**
-Let the pack apply prepared company and stock updates through checked
-operations. Preserve company order, the RNG stream and deadline publication
-through save and restore.
+**Move mission generation publication into the Lua event handler.**
+Let the pack publish the prepared offer and its associated effects through
+checked operations. Preserve no-offer outcomes, the RNG stream and equal-date
+dispatch order across save and restore.
 
 ## Desktop and core simulation priorities
 

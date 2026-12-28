@@ -925,6 +925,17 @@ void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::pa
             Fixture tied(*shared, packs, root / "growth-tied-profiles", true,
                          [](SessionState &state) { seedGrowthWorld(state, true); });
             checkTiedGrowth(tied, vectors.at("tied"));
+
+            Fixture partial(*shared, {base, root / "growth-handler-partial"}, home, false);
+            auto &partialState = *partial.session->state();
+            partialState.date = scheduledEvent(partialState, CompanyGrowth).date + 1;
+            partialState.worldNextUpdate = partialState.date - 1;
+            const auto saved = disk(home);
+            const auto beforePartial = partial.encoded();
+            rejects([&] { (void)partial.session->prepareWorldUpdate(); });
+            require(partial.encoded() == beforePartial && disk(home) == saved,
+                    "Incomplete growth published a company update, RNG draw or successor");
+
             Fixture broken(*shared, {base, root / "growth-error"}, root / "growth-error-profiles", true, [](SessionState &state) { seedGrowthWorld(state); });
             auto &brokenState = *broken.session->state();
             brokenState.worldSchedule = state.worldSchedule;

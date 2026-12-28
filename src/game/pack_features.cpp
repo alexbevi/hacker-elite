@@ -127,6 +127,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "company-administrators-v2",
     "company-factory-v1",
     "company-growth-v1",
+    "company-growth-effects-v1",
     "company-lan-creation-v1",
     "company-mainframe-creation-v1",
     "company-stock-v1",
@@ -719,6 +720,8 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         fail(context, "financial-record-bank-index-v1 requires financial-record-v1");
     if (features.contains("financial-record-bank-birth-v1") && !features.contains("financial-record-bank-index-v1"))
         fail(context, "financial-record-bank-birth-v1 requires financial-record-bank-index-v1");
+    if (features.contains("company-growth-effects-v1") && !features.contains("company-growth-v1"))
+        fail(context, "company-growth-effects-v1 requires company-growth-v1");
     if (features.contains("membership-fee-effects-v1") && !features.contains("membership-fee-v1"))
         fail(context, "membership-fee-effects-v1 requires membership-fee-v1");
     if (features.contains("membership-fee-notice-v1") && !features.contains("membership-fee-v1"))
@@ -809,7 +812,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"starter-missions-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v924";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v925";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

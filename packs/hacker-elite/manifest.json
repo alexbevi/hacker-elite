@@ -140,6 +140,7 @@
     "membership-fee-effects-v1",
     "company-stock-v1",
     "company-growth-v1",
+    "company-growth-effects-v1",
     "initialized-computers-v3",
     "criminal-record-v1",
     "criminal-world-v1",
@@ -2387,6 +2388,7 @@
     },
     "events.company-growth": {
       "script": "src/game/world/company_growth_event.lua",
+      "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 512},
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}

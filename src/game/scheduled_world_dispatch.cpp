@@ -955,6 +955,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
 
     std::vector<ScriptHostFunction> actions;
     bool growthApplied = false;
+    std::optional<CompanyGrowthPlan> companyGrowth;
     bool feeApplied = false;
     std::optional<MembershipFeePlan> membershipFee;
     bool recentHacksApplied = false;
@@ -987,6 +988,26 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
              "grow_companies", "company_growth_deadline", growthApplied,
              [this, &content, cancellation] { applyMonthlyCompanyGrowth(content, _after, cancellation); },
              [&content, cancellation](auto date) { return companyGrowthDeadline(content, date, false, cancellation); }});
+        if (handler.requirements.contains("company-growth-effects-v1")) {
+            using enum ScriptKind;
+            actions.push_back({"prepare_company_growth", {}, Integer, [this, &companyGrowth, &growthApplied, &content, cancellation](auto) -> ScriptValue {
+                if (std::exchange(growthApplied, true)) throw std::runtime_error("Duplicate company growth preparation");
+                companyGrowth.emplace(content, _after, cancellation);
+                return std::int64_t(companyGrowth->size());
+            }});
+            const auto prepared = [&companyGrowth]() -> CompanyGrowthPlan & {
+                if (!companyGrowth) throw std::runtime_error("Company growth effects require preparation");
+                return *companyGrowth;
+            };
+            actions.push_back({"apply_company_growth", {}, Nil, [this, prepared](auto) -> ScriptValue {
+                prepared().applyNext(_after);
+                return {};
+            }});
+            actions.push_back({"publish_company_growth_rng", {}, Nil, [this, prepared](auto) -> ScriptValue {
+                prepared().publishRandom(_after);
+                return {};
+            }});
+        }
         addRecurringEventBindings(actions, event,
             {"membership-fee", handler.requirements.contains("membership-fee-v1"),
              "collect_membership_fee", "membership_fee_deadline", feeApplied,
@@ -1194,6 +1215,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     }
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
+    if (companyGrowth && !companyGrowth->finished()) throw std::runtime_error("Prepared company growth was not completed");
     if (offerExpiry && !offerExpiry->finished()) throw std::runtime_error("Prepared offer expiry was not completed");
     if (membershipFee && !membershipFee->finished()) throw std::runtime_error("Prepared membership fee was not completed");
     if (pendingInterest) throw std::runtime_error("Prepared loan interest was not settled");

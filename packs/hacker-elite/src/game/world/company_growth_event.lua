@@ -5,7 +5,11 @@ local function accepts(payload)
 end
 
 local function dispatch(_, deadline)
-  host.grow_companies()
+  local count = host.prepare_company_growth()
+  for _ = 1, count do
+    host.apply_company_growth()
+  end
+  host.publish_company_growth_rng()
   host.reschedule(host.company_growth_deadline(deadline))
   return nil
 end
