@@ -3854,6 +3854,13 @@
       },
       "state_schema": null
     },
+    "missions.player-trace-consequences": {
+      "script": "src/game/security/caught_consequences.lua",
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": [], "result": "nil"}
+      }
+    },
     "missions.npc-trace-consequences": {
       "script": "src/game/security/caught_consequences.lua",
       "state_schema": null,

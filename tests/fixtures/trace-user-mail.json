@@ -203,6 +203,20 @@
       "abandon": true
     },
     {
+      "name": "trace-only-flow",
+      "answer": "hacker",
+      "complete": true,
+      "payment": 101,
+      "lives": 1,
+      "caught": false
+    },
+    {
+      "name": "partial-caught-flow",
+      "answer": "hacker",
+      "error": true,
+      "script_error": true
+    },
+    {
       "name": "caught-declined",
       "answer": "hacker",
       "complete": true,

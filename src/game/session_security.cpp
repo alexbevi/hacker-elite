@@ -670,12 +670,11 @@ MailDispatch SessionSecurity::prepareRecipients(const SessionState &state, const
             throw std::runtime_error("Trace-user completion requires a non-Player culprit");
         const auto facts = after.actorFacts(*actor);
         if (!facts || !facts->status) throw std::runtime_error("Trace-user culprit status is unknown");
-        if (!traceCaughtAllowed(*_content,*facts->status,_cancellation)) return after;
-        const auto &target = computer->address;
-        auto caught = prepareCaughtImmediate(*_content,after,*actor,target,_cancellation);
-        caught = prepareCaughtConnection(*_content,caught,*actor,target,{},_cancellation);
-        caught = prepareCaughtResponse(*_content,caught,*actor,target,source,_cancellation);
-        return prepareCaughtLegal(*_content,caught,*actor,target,_cancellation);
+        auto candidate = after;
+        applyCaughtConsequences(*_content, candidate,
+            {playerTraceConsequencesTarget, *actor, mission.links.front(), facts->status},
+            source, {}, _cancellation);
+        return candidate;
     }, recipients);
 }
 void SessionSecurity::sweepOpening(SessionState &state, std::uint32_t next, const CompanyWorldSource &source,

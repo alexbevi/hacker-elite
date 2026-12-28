@@ -6,6 +6,7 @@
 
 namespace HackerElite {
 inline constexpr std::string_view npcTraceConsequencesTarget = "hacker-elite:missions.npc-trace-consequences";
+inline constexpr std::string_view playerTraceConsequencesTarget = "hacker-elite:missions.player-trace-consequences";
 inline constexpr std::string_view activeTraceConsequencesTarget = "hacker-elite:world.active-trace-consequences";
 
 struct CaughtConsequencesRequest {

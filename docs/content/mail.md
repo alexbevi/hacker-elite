@@ -194,7 +194,7 @@ recipient-process operations for captured type-6 assignments:
 | --- | --- |
 | `trace_user_result(index: integer) -> string` | Run the selected missions.trace-user query over captured culprit/receiver names and the submitted body. Return completed, receiver-only, not-responsible or unsupported. An absent culprit returns unsupported. Remember completed results for this invocation. |
 | `identify_hacker(index: integer) -> nil` | Require sender PLAYER, a completed query for this assignment and a bound identification mechanism. At most once per assignment. C++ increments the known lives-ruined counter with signed-32 wrapping before rewards. Unknown progress stays unknown. |
-| `trace_consequence(index: integer) -> nil` | Require prior identification and a bound caught mechanism. At most once per assignment. Apply the parent's current private effects before composing the selected caught stages against the captured culprit and first link. Child failure rejects the parent even through pcall. |
+| `trace_consequence(index: integer) -> nil` | Require prior identification and a bound caught mechanism. At most once per assignment. Apply the parent's current private effects before running the selected claim consequence flow against the captured culprit and first link. A child failure rejects the parent. |
 
 The default requires exact contact/mailbox equality, a captured claim and its
 description substring before querying. A culprit match completes even when the
@@ -215,9 +215,15 @@ owner resolves the captured non-Player culprit and first-link computer. For a
 dial-up link, the caught stages use the owning LAN and link hiding uses the
 original modem location.
 [Native modem resolution](../evidence/npc-trace-publication.md#investigations-linked-to-a-dial-up-modem).
-Selected world.caught-immediate admission owns the status gate, zero in the default rule.
-An admitted consequence composes the existing immediate, connection, response
-and legal stages. C++ publishes replies, money/logs, ratings, the existing
+The selected
+[`missions.player-trace-consequences`](../../packs/hacker-elite/src/game/security/caught_consequences.lua)
+flow exports `run() -> nil` with a null state schema and uses the
+[checked caught operations](npc.md#saved-trace-attempt-execution). Its admission
+query invokes `world.caught-immediate` with the culprit's status. The bundled
+admission accepts status zero. The bundled flow runs the immediate, connection,
+response and legal stages when admitted. A replacement may keep the completed
+claim and omit the caught effects. Once it starts the caught prefix it must
+finish all phases in order. C++ publishes replies, money/logs, ratings, the existing
 SessionProgress counter, caught world/queue changes, hidden links and removal in
 one checked world transaction. Failed, cancelled or stale candidates publish
 none of these effects. Publication adopts Player progress and the culprit

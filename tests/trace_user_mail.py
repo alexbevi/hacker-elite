@@ -30,6 +30,22 @@ def fixtures(root, base, case=None):
         'late-query-error': [('missions.trace-user', 'trace-user-mission-v1', 'return {evaluate=function(_,_,r)if r=="late" then error("trace-mail-private-query")end return "completed" end}')],
         'caught-error': [('world.caught-legal', 'caught-legal-v1', 'return {schedule=function()error("trace-mail-private-caught")end}')],
     }
+    flow = 'missions.player-trace-consequences'
+    variants['trace-only-flow'] = [(flow, None, """
+        return {run = function()
+          assert(host.caught_allowed())
+          return nil
+        end}
+    """)]
+    variants['partial-caught-flow'] = [(flow, None, """
+        return {run = function()
+          assert(host.caught_allowed())
+          host.apply_prefix()
+          host.apply_connection()
+          host.apply_response()
+          return nil
+        end}
+    """)]
     caught = (base / model['behaviors']['world.caught-immediate']['script']).read_text()
     for name, allowed in [('caught-declined', 'false'), ('caught-admitted', 'true')]:
         source = 'local m=(function()\n' + caught + '\nend)();m.admit=function()return ' + allowed + ' end;return m'
@@ -59,7 +75,8 @@ def fixtures(root, base, case=None):
         pack['dependencies'] = {'hacker-elite': model['version']}
         pack['behaviors'], pack['replacements'] = {}, {}
         for index, (target, feature, source) in enumerate(replacements):
-            pack['requires'].append(feature)
+            if feature:
+                pack['requires'].append(feature)
             key = 'rule' + str(index)
             declaration = copy.deepcopy(model['behaviors'][target])
             declaration['script'] = 'scripts/' + key + '.lua'

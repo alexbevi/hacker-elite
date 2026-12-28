@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Player Trace User claim consequences into Lua.**
-Reuse the checked caught operations after an attributed claim. Preserve passive
-admission, claim rewards and the recipient sweep's private publication boundary.
+**Move recipient sweep ordering into Lua.**
+Let the selected rule order captured recipients and locate the Player boundary.
+Preserve the bundled actor traversal, legacy mailbox order, and the order of
+recipient delivery around the connected Player update.
 
 ## Desktop and core simulation priorities
 
