@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move task CPU cycle sequencing into Lua.**
-Let the selected flow request task traversal and work for an admitted cycle.
-Preserve callback-driven registry changes, owner retirement and the held clock.
-Compare the existing task-cycle workload before and after moving the loop.
+**Move task failure presentation into Lua.**
+Let the Desktop view choose the notice for a retired task using its diagnostic
+category and public reference. Preserve task retirement, the first notice
+filter and the existing input boundary.
 
 ## Desktop and core simulation priorities
 

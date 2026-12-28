@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/task_cpu_policy.h"
+#include <exception>
 #include <functional>
 
 namespace HackerElite {
@@ -63,6 +64,14 @@ private:
         std::unique_ptr<Task> task;
         bool rememberTarget = false, clearOnRetire = false, visited = false;
     };
+    struct CycleDispatch {
+        const TaskTickCompletion &afterTick;
+        std::int32_t budget;
+        unsigned gameSpeed;
+        std::size_t index = 0, visits = 0;
+        bool finished = false;
+        std::exception_ptr failure{};
+    };
     std::shared_ptr<Entry> find(TaskHandle handle) const;
     bool removeTogether(TaskHandle first, TaskHandle second, TaskRetirement reason);
     void retire(const Entry &entry, TaskRetirement reason) noexcept;
@@ -72,13 +81,15 @@ private:
     bool chooseSelection(std::string_view event, std::string_view title, float version);
     void observe(std::uint32_t now) noexcept;
     std::size_t nextTask(std::size_t previousIndex);
+    std::size_t dispatchNext(CycleDispatch &cycle);
     template <class F> auto evaluate(F operation) {
         try { return operation(); }
         catch (...) { if (!_policy.checkActive()) _failed = true; throw; }
     }
     TaskCpuPolicy _policy;
     ScriptCancellation _cancellation;
-    std::unique_ptr<BehaviorInstance> _traversal, _selectionPolicy;
+    std::unique_ptr<BehaviorInstance> _traversal, _selectionPolicy, _cycleFlow;
+    CycleDispatch *_dispatch = nullptr;
     // A dispatch retains its current entry across self-removal/reset. Task
     // payloads still have unique ownership inside each entry.
     std::vector<std::shared_ptr<Entry>> _entries;

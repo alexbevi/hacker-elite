@@ -382,6 +382,10 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
         {"expect_three_integers", {String, Integer, Integer, Integer}, Nil, expect},
         {"expect_four_integers", {String, Integer, Integer, Integer, Integer}, Nil, expect},
         {"expect_four_integers_string", {String, Integer, Integer, Integer, Integer, String}, Nil, expect},
+        {"expect_index_integer", {String, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
+            calls.expected.push_back({std::get<std::string>(args[0]), {args[1]}, args[2]});
+            return {};
+        }},
         {"expect_binary_integer", {String, Integer, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
             calls.expected.push_back({std::get<std::string>(args[0]), {args[1], args[2]}, args[3]});
             return {};

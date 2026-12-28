@@ -153,6 +153,40 @@ void traversalContracts(const fs::path &base, const fs::path &fixtures, const Ic
                 "Invalid traversal changed committed work or resumed dispatch");
     }
 }
+void cycleFlowContracts(const fs::path &base, const fs::path &fixtures, const IcuData &data) {
+    const auto limited = ContentSet::load({base, fixtures / "cycle-single"}, &data);
+    TaskRegistry paced(limited);
+    const auto first = std::make_shared<Calls>(), second = std::make_shared<Calls>();
+    paced.add("First", 1, task(first));
+    paced.add("Second", 1, task(second));
+    unsigned samples = 0;
+    paced.update(120, 1, [&] { return samples++ ? 137u : 100u; });
+    dispatch(paced, 236, 120);
+    require(samples == 2 && first->units.size() == 1 && second->units.empty(),
+            "Flow changed task limits or the post-cycle clock");
+    dispatch(paced, 237, 120);
+    require(first->units.size() == 2 && second->units.empty(), "Flow did not restart at the first task");
+
+    const auto invalid = ContentSet::load({base, fixtures / "cycle-repeat-index"}, &data);
+    TaskRegistry stopped(invalid);
+    const auto visited = std::make_shared<Calls>(), untouched = std::make_shared<Calls>();
+    stopped.add("First", 1, task(visited));
+    stopped.add("Second", 1, task(untouched));
+    rejects([&] { dispatch(stopped, 100, 120); }, "org.example.cycle-repeat-index:cycle");
+    require(!stopped.active() && visited->units.size() == 1 && untouched->units.empty(),
+            "Invalid flow replayed committed work or reached another task");
+
+    const auto content = ContentSet::load({base}, &data);
+    const auto token = std::make_shared<std::atomic_bool>(false);
+    TaskRegistry cancelled(content, token);
+    const auto last = std::make_shared<Calls>(), waiting = std::make_shared<Calls>();
+    cancelled.add("Cancel", 1, task(last, [&] { token->store(true); }));
+    cancelled.add("Waiting", 1, task(waiting));
+    unsigned reads = 0;
+    cancelled.update(120, 1, [&] { ++reads; return 100u; });
+    require(reads == 1 && !cancelled.active() && last->units.size() == 1 && waiting->units.empty(),
+            "Cancellation during a task resumed the cycle or sampled the retired clock");
+}
 void selectionContracts(const ContentSet &content) {
     TaskRegistry registry(content);
     const auto first = registry.add("Foreground", 1, task(std::make_shared<Calls>()));
@@ -466,6 +500,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root,
     const auto content = ContentSet::load({base}, &data);
     const auto custom = ContentSet::load({base, cpuExample, tutorialExample}, &data);
     registryContracts(content, custom, base, root, data);
+    cycleFlowContracts(base, root, data);
     sessionContracts(content, custom, root, base, data);
     std::cout << "Shared task ownership/dispatch, live mutations, clocks, selected tutorial/CPU, session save/restore and cancellation passed\n";
 }

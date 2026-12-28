@@ -831,6 +831,24 @@ callbacks. See the [native order](../evidence/task-registry.md#recovered-order-a
 [Lua rule checks](../../tests/lua/game/software/cpu_traversal_test.lua) and
 [registry checks](../../tests/task_registry.cpp).
 
+### Task CPU cycle flow
+
+The selected [cycle flow](../../packs/hacker-elite/src/game/software/cpu_cycle_flow.lua)
+`hacker-elite:tasks.cpu-cycle-flow` requires `task-cpu-policy-v1`, has a null
+state schema and exports `run(visit_limit: integer) -> nil`. It runs once per
+admitted cycle with a nonempty registry. `host.dispatch_next(previous_index)`
+invokes the independent traversal provider, evaluates work at the selected
+live index, and returns that index. Pass zero on the first call and the last
+returned index thereafter. A returned zero ends the cycle. The engine enforces
+the 256-visit limit and rejects repeated or out-of-sequence requests.
+
+The default requests each step until traversal ends or reaches the limit.
+A replacement flow may stop after fewer visits. C++ retains the active task
+through callbacks, then publishes the remainder to its surviving handle.
+It samples the clock after the flow returns while the owner is live, including
+after retirement of a failed payload. A retired owner skips the final sample.
+A bad flow freezes the registry and preserves work already dispatched.
+
 ### Extended numeric operations
 
 T3a1's [finite binary80 helper](../evidence/task-arithmetic.md) now has narrow

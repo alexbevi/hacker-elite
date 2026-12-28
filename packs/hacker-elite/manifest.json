@@ -934,6 +934,14 @@
         "heap_bytes": 8388608
       }
     },
+    "tasks.cpu-cycle-flow": {
+      "script": "src/game/software/cpu_cycle_flow.lua",
+      "state_schema": null,
+      "limits": { "heap_bytes": 1048576, "instructions": 20000, "host_calls": 512 },
+      "exports": {
+        "run": { "function": "run", "arguments": ["integer"], "result": "nil" }
+      }
+    },
     "tasks.cpu-traversal": {
       "script": "src/game/software/cpu_traversal.lua",
       "state_schema": null,

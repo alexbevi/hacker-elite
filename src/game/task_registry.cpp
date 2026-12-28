@@ -10,6 +10,7 @@
 
 namespace HackerElite {
 namespace {
+constexpr std::string_view cycleFlowTarget = "hacker-elite:tasks.cpu-cycle-flow";
 constexpr std::string_view traversalTarget = "hacker-elite:tasks.cpu-traversal";
 constexpr std::string_view selectionTarget = "hacker-elite:tasks.selection";
 
@@ -50,6 +51,7 @@ const char *retirementReason(TaskRetirement reason) {
 TaskRegistry::TaskRegistry(const ContentSet &content, ScriptCancellation cancellation)
     : _policy(content, cancellation), _cancellation(std::move(cancellation)), _owner(nextOwner()) {
     using enum ScriptKind;
+    validateRule(content, cycleFlowTarget, "run", {Integer}, Nil);
     validateRule(content, traversalTarget, "next_task", {Integer, Integer}, Integer);
     validateRule(content, selectionTarget, "choose", {String, String, Number}, Boolean);
     _traversal = content.activate(traversalTarget, {
@@ -61,6 +63,20 @@ TaskRegistry::TaskRegistry(const ContentSet &content, ScriptCancellation cancell
         }},
     }, _cancellation);
     _selectionPolicy = content.activate(selectionTarget, {}, _cancellation);
+    _cycleFlow = content.activate(cycleFlowTarget, {
+        {"dispatch_next", {Integer}, Integer, [this](auto args) -> ScriptValue {
+            const auto previous = std::get<std::int64_t>(args[0]);
+            if (!_dispatch || _dispatch->finished || _dispatch->visits == TaskCpuPolicy::maxTasks ||
+                previous != static_cast<std::int64_t>(_dispatch->index))
+                throw std::runtime_error("Invalid task CPU cycle flow operation");
+            try {
+                return std::int64_t(dispatchNext(*_dispatch));
+            } catch (...) {
+                _dispatch->failure = std::current_exception();
+                throw;
+            }
+        }},
+    }, _cancellation);
     _entries.reserve(TaskCpuPolicy::maxTasks);
 }
 TaskRegistry::~TaskRegistry() { cancel(); }
@@ -232,6 +248,44 @@ std::size_t TaskRegistry::nextTask(std::size_t previousIndex) {
         throw std::runtime_error("Task CPU traversal provider '" + _traversal->provider() + "' failed: " + error.what());
     }
 }
+std::size_t TaskRegistry::dispatchNext(CycleDispatch &cycle) {
+    cycle.index = _entries.empty() || !active() ? 0 : nextTask(cycle.index);
+    if (!cycle.index) {
+        cycle.finished = true;
+        return 0;
+    }
+    ++cycle.visits;
+    const auto entry = _entries[cycle.index - 1];
+    entry->visited = true;
+    const auto work = evaluate([&] { return _policy.work(cycle.budget, entry->record.cpu); });
+    entry->record.cpu.accumulator = work.accumulated;
+    if (!work.units) return cycle.index;
+    try {
+        entry->task->tick(work.units);
+        if (cycle.afterTick) cycle.afterTick(entry->record);
+    } catch (...) {
+        HE_DEBUG(1, Debug::Component::Tasks,
+                 "Task tick failed owner=%llu instance=%llu title=%s work-units=%d cycle-budget=%d speed=%u cpu-policy=%s",
+                 static_cast<unsigned long long>(_owner), static_cast<unsigned long long>(entry->record.handle.instance),
+                 entry->record.title.c_str(), work.units, cycle.budget, cycle.gameSpeed, _policy.provider().c_str());
+        cycle.failure = std::current_exception();
+        try {
+            if (find(entry->record.handle)) {
+                if (active()) remove(entry->record.handle, TaskRetirement::Failed);
+                else cancel();
+            }
+        } catch (...) {
+            // Failed CPU redistribution cannot leave live payloads behind
+            // or replace the original work error with an inactive-owner error.
+            cancel();
+        }
+        cycle.finished = true;
+        return 0;
+    }
+    if (find(entry->record.handle)) entry->record.cpu.accumulator = work.remainder;
+    return cycle.index;
+}
+
 void TaskRegistry::update(std::int32_t cpuSpeed, unsigned gameSpeed, const TaskClock &clock,
                           const TaskTickCompletion &afterTick) {
     if (_updating) throw std::logic_error("Task dispatch cannot be reentered");
@@ -242,39 +296,29 @@ void TaskRegistry::update(std::int32_t cpuSpeed, unsigned gameSpeed, const TaskC
     observe(clock());
     const auto cycle = evaluate([&] { return _policy.cycle(cpuSpeed, _elapsed, gameSpeed); });
     if (!cycle.due) return;
-    std::exception_ptr failure;
-    for (const auto &entry : _entries) entry->visited = false;
-    std::size_t index = 0;
-    for (std::size_t visits = 0; visits < TaskCpuPolicy::maxTasks && !_entries.empty() && active(); ++visits) {
-        index = nextTask(index);
-        if (!index) break;
-        const auto entry = _entries[index - 1];
-        entry->visited = true;
-        const auto work = evaluate([&] { return _policy.work(cycle.budget, entry->record.cpu); });
-        entry->record.cpu.accumulator = work.accumulated;
-        if (!work.units) continue;
+
+    CycleDispatch dispatch{afterTick, cycle.budget, gameSpeed};
+    if (!_entries.empty() && active()) {
+        for (const auto &entry : _entries) entry->visited = false;
+        _dispatch = &dispatch;
+        struct ClearDispatch {
+            CycleDispatch *&current;
+            ~ClearDispatch() { current = nullptr; }
+        } clearDispatch{_dispatch};
+        const std::array<ScriptValue, 1> args{std::int64_t(TaskCpuPolicy::maxTasks)};
         try {
-            entry->task->tick(work.units);
-            if (afterTick) afterTick(entry->record);
-        } catch (...) {
-            HE_DEBUG(1, Debug::Component::Tasks,
-                     "Task tick failed owner=%llu instance=%llu title=%s work-units=%d cycle-budget=%d speed=%u cpu-policy=%s",
-                     static_cast<unsigned long long>(_owner), static_cast<unsigned long long>(entry->record.handle.instance),
-                     entry->record.title.c_str(), work.units, cycle.budget, gameSpeed, _policy.provider().c_str());
-            failure = std::current_exception();
-            try {
-                if (find(entry->record.handle)) {
-                    if (active()) remove(entry->record.handle, TaskRetirement::Failed);
-                    else cancel();
-                }
-            } catch (...) {
-                // Failed CPU redistribution cannot leave live payloads behind
-                // or replace the original work error with an inactive-owner error.
-                cancel();
+            _cycleFlow->invoke("run", args, _cancellation);
+        } catch (const ScriptError &error) {
+            if (dispatch.failure) {
+                _failed = true;
+            } else if (error.reason != ScriptFailure::Cancelled || active()) {
+                _failed = true;
+                throw ScriptError(error.reason, "Task CPU cycle flow failed: " + _cycleFlow->provider());
             }
-            break;
+        } catch (...) {
+            _failed = true;
+            throw;
         }
-        if (find(entry->record.handle)) entry->record.cpu.accumulator = work.remainder;
     }
     // A callback may cancel/reset this owner. Never resume it or sample another
     // owner on its behalf. The caller's retained registry keeps this frame safe.
@@ -282,7 +326,7 @@ void TaskRegistry::update(std::int32_t cpuSpeed, unsigned gameSpeed, const TaskC
         try { _lastSample = clock(); _elapsed = 0; }
         catch (...) { _failed = true; throw; }
     }
-    if (failure) std::rethrow_exception(failure);
+    if (dispatch.failure) std::rethrow_exception(dispatch.failure);
 }
 void TaskRegistry::cancel() noexcept {
     if (_stopped) return;

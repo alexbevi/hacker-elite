@@ -40,6 +40,25 @@ def traversal_fixtures(root, base):
         )
 
 
+def cycle_flow_fixtures(root, base):
+    target = "tasks.cpu-cycle-flow"
+    model = json.loads((base / "manifest.json").read_text())
+    for name, body in {
+        "cycle-single": "host.dispatch_next(0)",
+        "cycle-repeat-index": "host.dispatch_next(0); host.dispatch_next(0)",
+    }.items():
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack["id"] = f"org.example.{name}"
+        pack["dependencies"] = {"hacker-elite": model["version"]}
+        pack["requires"].append("task-cpu-policy-v1")
+        declaration = dict(model["behaviors"][target], script="scripts/flow.lua")
+        pack["behaviors"] = {"cycle": declaration}
+        pack["replacements"] = {f"hacker-elite:{target}": "cycle"}
+        (folder / "manifest.json").write_text(json.dumps(pack), encoding="utf-8")
+        (folder / declaration["script"]).write_text(f"return {{run = function() {body}; return nil end}}", encoding="utf-8")
+
+
 def selection_fixture(folder, base):
     manifest = gameplay_pack(folder)
     model = json.loads((base / "manifest.json").read_text())
@@ -74,6 +93,7 @@ if __name__ == "__main__":
         tutorial_fixtures(root / "tutorial", base)
         traversal_fixtures(root / "traversal", base)
         selection_fixture(root / "selection", base)
+        cycle_flow_fixtures(root, base)
         result = subprocess.run([str(contract), str(data), str(base), directory,
                                  str(examples / "org.example.cpu-policy"), str(examples / "org.example.tutorial")],
                                 cwd=directory, capture_output=True, encoding="utf-8", timeout=100, check=False)
