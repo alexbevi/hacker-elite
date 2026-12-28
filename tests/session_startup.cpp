@@ -9245,7 +9245,7 @@ void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const Ses
 
     auto &queue = *candidate.worldSchedule;
     std::erase_if(queue.events, [&](const WorldEvent &event) {
-        return withOrdinary || worldEventKind(event) == WorldEventKind::PlotScene || worldEventKind(event) == WorldEventKind::NpcMissionAttempt;
+        return withOrdinary || worldEventKind(event) == WorldEventKind::PlotScene || isNpcAttemptEvent(event);
     });
     queue.pendingPlots.clear();
     if (withOrdinary) {
@@ -9338,7 +9338,7 @@ void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const Ses
                     state.account.balance == before.account.balance - 300 &&
                     state.account.loan == before.account.loan + 50 &&
                     std::ranges::none_of(events, [&](const WorldEvent &event) {
-                        return event.plotScene() == followUp || worldEventKind(event) == WorldEventKind::NpcMissionAttempt;
+                        return event.plotScene() == followUp || isNpcAttemptEvent(event);
                     }), "The full Directory batch lost a recovery, ordinary charge or due callback");
         for (const auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
             const auto next = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationKind);

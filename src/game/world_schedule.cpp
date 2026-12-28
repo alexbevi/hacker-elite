@@ -19,7 +19,7 @@ constexpr std::size_t reservedSlots = 4;
 constexpr std::string_view baseOwner = "hacker-elite";
 constexpr std::string_view attachedEventPayload = "v1";
 constexpr std::array statelessKinds{
-    WorldEventKind::NpcMissionAttempt, WorldEventKind::MissionDeadline, WorldEventKind::GatewayExchange,
+    WorldEventKind::MissionDeadline, WorldEventKind::GatewayExchange,
     WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall, WorldEventKind::BankRobbery, WorldEventKind::PlotScene,
     WorldEventKind::GatewaySeizureWarning, WorldEventKind::GatewaySeizure,
     WorldEventKind::ArrestWarning, WorldEventKind::Arrest, WorldEventKind::ShotByFedsWarning, WorldEventKind::ShotByFeds,
@@ -137,7 +137,7 @@ void validateEvent(const WorldEvent &event) {
         require(validContentPackId(event.pack->owner) && validStateKey(event.pack->name));
         if (event.seizure || event.legal) {
             require(event.pack->payload == attachedEventPayload);
-        } else if (kind == WorldEventKind::NpcMissionAttempt) {
+        } else if (isNpcAttemptEvent(event)) {
             require(!event.pack->payload.empty());
             validateText(event.pack->payload, 127);
         } else if (kind == WorldEventKind::MissionDeadline) {
@@ -208,7 +208,7 @@ bool usesStatelessPackEvent(WorldEventKind kind) {
         kind == WorldEventKind::CompanyGrowth || kind == WorldEventKind::SecurityReset ||
         kind == WorldEventKind::OfferExpiry || kind == WorldEventKind::MissionGeneration ||
         kind == WorldEventKind::NpcMissionDispatch || kind == WorldEventKind::MissionDueCheck ||
-        kind == WorldEventKind::LoanInterest ||
+        kind == WorldEventKind::LoanInterest || kind == WorldEventKind::NpcMissionAttempt ||
         std::ranges::find(statelessKinds, kind) != statelessKinds.end();
 }
 
@@ -272,8 +272,12 @@ GatewayExchange gatewayExchangeOrder(const WorldEvent &event) {
                                              SessionRecordCodec::statelessEventRecordVersion);
 }
 
+bool isNpcAttemptEvent(const WorldEvent &event) {
+    return event.kind == WorldEventKind::NpcMissionAttempt || isStatelessPackEvent(event, baseOwner, npcAttemptEventName);
+}
+
 std::string_view npcAttemptInvestigator(const WorldEvent &event) {
-    if (worldEventKind(event) != WorldEventKind::NpcMissionAttempt) return {};
+    if (!isNpcAttemptEvent(event)) return {};
     if (event.pack) return event.pack->payload;
     if (event.agent) return *event.agent;
     return {};
@@ -307,7 +311,7 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     case WorldEventKind::OfferExpiry: return "offer-expiry";
     case WorldEventKind::SecurityReset: return "security-reset";
     case WorldEventKind::NpcMissionDispatch: return "npc-dispatch";
-    case WorldEventKind::NpcMissionAttempt: return "npc-attempt";
+    case WorldEventKind::NpcMissionAttempt: return npcAttemptEventName;
     case WorldEventKind::GatewaySeizure: return "gateway-seizure";
     case WorldEventKind::GatewaySeizureWarning: return "gateway-seizure-warning";
     case WorldEventKind::Arrest: return "arrest";

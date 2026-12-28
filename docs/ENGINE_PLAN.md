@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move scheduled NPC mission attempts onto shared pack dispatch.**
-Route attempts by pack and name. Preserve investigator identity in saved
-payloads, attempt ordering and rollback when a selected handler fails.
+**Move authored mission deadlines onto shared pack dispatch.**
+Route deadlines by pack and name. Preserve the saved assignment reference,
+deadline ordering, and assignment removal when the selected rule approves it.
 
 ## Desktop and core simulation priorities
 

@@ -246,7 +246,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (uptake) {
             const auto &events = state.worldSchedule->events;
             const auto attempt =
-                std::ranges::find(events, WorldEventKind::NpcMissionAttempt, worldEventKind);
+                std::ranges::find_if(events, isNpcAttemptEvent);
             const auto next =
                 std::ranges::find_if(events, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch));
             require(attempt != events.end() && next != events.end() &&

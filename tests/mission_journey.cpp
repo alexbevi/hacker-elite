@@ -3960,7 +3960,7 @@ CareerNpcAssignment awaitCareerNpcAssignment(Tour &t, Matches matches) {
     }, "The recurring dispatcher did not assign the expected NPC job");
     const auto &name = state.findPerson(assignment->investigator)->name;
     require(std::ranges::any_of(state.worldSchedule->events, [&](const auto &event) {
-        return worldEventKind(event) == WorldEventKind::NpcMissionAttempt && npcAttemptInvestigator(event) == name && event.date > state.date;
+        return isNpcAttemptEvent(event) && npcAttemptInvestigator(event) == name && event.date > state.date;
     }), "The recurring NPC assignment has no attempt scheduled");
     return *assignment;
 }
@@ -4086,7 +4086,7 @@ void reopenExperiencedCareer(Tour &t, const fs::path &home, const std::string &r
     require(investigator->missions.front().id == id, "The priority investigation is not the investigator's first job");
     const auto name = state.findPerson(investigator->person)->name;
     require(std::ranges::any_of(state.worldSchedule->events, [&](const auto &event) {
-        return event.sequence >= firstAttemptEvent && worldEventKind(event) == WorldEventKind::NpcMissionAttempt &&
+        return event.sequence >= firstAttemptEvent && isNpcAttemptEvent(event) &&
                npcAttemptInvestigator(event) == name && event.date > state.date;
     }), "NPC uptake did not schedule the investigator's attempt");
 

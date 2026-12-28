@@ -308,7 +308,7 @@ void inspectLogs(const ContentSet &content, const fs::path &root) {
                 state.missions.back().fine->payer == "Captured old payer é" &&
                 state.missionBoard->offers.back().mission.fine &&
                 std::ranges::count_if(state.worldSchedule->events, [&](const auto &event) {
-                    return worldEventKind(event) == WorldEventKind::NpcMissionAttempt &&
+                    return isNpcAttemptEvent(event) &&
                            npcAttemptInvestigator(event) == state.population->people[0].name;
                 }) == 2,
             "Fresh-process inspection lost NPC status, reordered queues or rebound attempt events");

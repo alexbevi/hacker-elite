@@ -136,7 +136,7 @@ void staggered(const ContentSet &content, const ContentSet &rejected, const Reso
     initial.generation = 0;
     auto legacy = initial;
     for (auto &event : legacy.worldSchedule->events) {
-        if (worldEventKind(event) != WorldEventKind::NpcMissionAttempt) continue;
+        if (!isNpcAttemptEvent(event)) continue;
         event.agent = std::string(npcAttemptInvestigator(event));
         event.kind = WorldEventKind::NpcMissionAttempt;
         event.pack.reset();
@@ -206,10 +206,11 @@ void replayNamedHandlers(const IcuData &data, const ContentSet &content, const f
     const auto p = profile(content);
     const auto checkpoint = storage.load(p, content);
     require(checkpoint.has_value(), "Named attempt replay checkpoint is missing");
-    const auto kind = WorldEventKind::NpcMissionAttempt;
     const auto &queue = *checkpoint->state.worldSchedule;
-    const auto savedAttempt = std::ranges::find(queue.events, kind, worldEventKind);
-    require(savedAttempt != queue.events.end(), "Named attempt replay requires a saved event");
+    const auto savedAttempt = std::ranges::find_if(queue.events, isNpcAttemptEvent);
+    require(savedAttempt != queue.events.end() && worldEventKind(*savedAttempt) == WorldEventKind::Pack &&
+                isStatelessPackEvent(*savedAttempt, "hacker-elite", "npc-attempt"),
+            "Named attempt replay requires a saved pack event");
     const auto replay = [&](const ContentSet &selected, std::string_view failure = {}) {
         auto opened = prepareSession(storage, selected, p, {}, {}, nullptr, reader);
         GameSession game;
@@ -279,14 +280,14 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
             initial.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, initial.date,
                                           initial.population->people[1].name);
         std::ranges::copy_if(initial.worldSchedule->events, std::back_inserter(savedAttempts),
-            [](const auto &event) { return worldEventKind(event) == WorldEventKind::NpcMissionAttempt; });
+            [](const auto &event) { return isNpcAttemptEvent(event); });
     }
     initial.generation=0;storage.save(initial,content);
     auto opening=prepareSession(storage,content,p,{}, {},nullptr,reader);GameSession game;game.publish(opening,content);
     auto &state=*game.state();state.loanInterestNext=state.date+100000;
     // Leave recurring phases present so restore does not have to add them.
     for (auto &event : state.worldSchedule->events)
-        if (worldEventKind(event) != WorldEventKind::NpcMissionAttempt) event.date = *state.loanInterestNext;
+        if (!isNpcAttemptEvent(event)) event.date = *state.loanInterestNext;
     std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
         return std::pair{event.date, event.sequence};
     });
@@ -318,7 +319,7 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
     if (options.tied) {
         const auto waiting = game.prepareWorldUpdate();
         const auto &after = waiting.state();
-        const auto schedulesAttempt = [](const auto &event) { return worldEventKind(event) == WorldEventKind::NpcMissionAttempt; };
+        const auto schedulesAttempt = [](const auto &event) { return isNpcAttemptEvent(event); };
         require(savedAttempts.size() == 3 &&
                     std::ranges::equal(savedAttempts, after.worldSchedule->events | std::views::filter(schedulesAttempt)) &&
                     after.npcWorld->people[1].missions == state.npcWorld->people[1].missions,
@@ -336,7 +337,7 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
     require(expected.npcWorld->people[1].missions.size()==unsigned(options.retained),"Selected NPC head consumption changed");
     if (options.tied) {
         require(std::ranges::none_of(expected.worldSchedule->events, [](const auto &event) {
-                    return worldEventKind(event) == WorldEventKind::NpcMissionAttempt;
+                    return isNpcAttemptEvent(event);
                 }) && expected.findHost(target)->recentHacks.recent == state.findHost(target)->recentHacks.recent + 1 &&
                     expected.randomSeed == state.randomSeed,
                 "Tied attempts did not consume both heads and the empty attempt exactly once");

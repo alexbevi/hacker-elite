@@ -1752,7 +1752,7 @@ void verifyFaithTiedWithNpcDispatch(const fs::path &root, const fs::path &data,
                     after.randomSeed == (faithFirst ? 3352895682u : 3639025601u),
                 "The tied callbacks did not share the RNG in saved order");
         require(after.worldSchedule == expected && after.missionBoard->offers.empty() &&
-                    !after.worldSchedule->firstDeadline(attempt),
+                    !Test::firstScheduledDeadline(*after.worldSchedule, attempt),
                 "The tied callbacks changed the defeat, successor order or empty NPC board");
         reopen();
     }

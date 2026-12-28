@@ -192,7 +192,7 @@ void generatedUptake(const ContentSet &content, const Resources::Reader &reader,
             "The NPC callback did not leave the offer on the board at exactly seven days");
     sweepAt(due + 1);
     const auto &assigned = *game.state();
-    const auto event = std::ranges::find(assigned.worldSchedule->events, attempt, worldEventKind);
+    const auto event = std::ranges::find_if(assigned.worldSchedule->events, isNpcAttemptEvent);
     require(assigned.missionBoard->offers.empty() && queue(assigned).missions == std::vector{offer.mission} &&
                 event != assigned.worldSchedule->events.end() && npcAttemptInvestigator(*event) == assigned.findPerson(actor)->name &&
                 event->date > due && target(assigned).running,
@@ -207,7 +207,7 @@ void generatedUptake(const ContentSet &content, const Resources::Reader &reader,
     sweepAt(attemptDate + 1);
     const auto &after = *game.state();
     require(!target(after).running && queue(after).missions.empty() &&
-                !after.worldSchedule->firstDeadline(attempt) && after.financial == before.financial &&
+                !Test::firstScheduledDeadline(*after.worldSchedule, attempt) && after.financial == before.financial &&
                 after.account == before.account && after.missions == before.missions && after.news == before.news,
             "Generated shutdown lost its target or created an unrelated consequence");
     reopen();
@@ -235,7 +235,7 @@ void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,cons
         const auto step=[&](GameSession &game,const fs::path &home) {
             auto &state=*game.state();auto event=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch));
             require(event!=state.worldSchedule->events.end(),"Missing recurring uptake");state.date=event->date+3;state.worldNextUpdate=0;
-            auto uptake=game.prepareWorldUpdate();game.commitSecurity(uptake);event=std::ranges::find(state.worldSchedule->events,WorldEventKind::NpcMissionAttempt,worldEventKind);
+            auto uptake=game.prepareWorldUpdate();game.commitSecurity(uptake);event=std::ranges::find_if(state.worldSchedule->events, isNpcAttemptEvent);
             require(event!=state.worldSchedule->events.end(),"Uptake omitted shutdown attempt");state.date=event->date+3;state.worldNextUpdate=0;
             auto attempt=game.prepareWorldUpdate();game.commitSecurity(attempt);game.save(SessionStorage(home),content);
         };

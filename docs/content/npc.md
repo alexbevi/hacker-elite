@@ -788,8 +788,10 @@ detached for the same batch. It recombines the schedule before full validation.
 This preserves loan-interest and fine-check invariants without inventing events.
 
 The [Lua event handler](../../packs/hacker-elite/src/game/missions/npc_attempt_event.lua)
-runs as `hacker-elite:events.npc-attempt`. It receives the investigator's
-saved name as the event payload. With `npc-attempt-effects-v1`,
+runs as `hacker-elite:events.npc-attempt`. The queue dispatches by pack and
+event name, with the investigator's saved name as the payload. Opening converts
+legacy typed rows in place, preserving dates and insertion order. With
+`npc-attempt-effects-v1`,
 `host.prepare_npc_attempt(investigator)` runs the selected attempt rule once
 against the named investigator's live queue head. It returns whether that
 head should be consumed. The handler must pass the returned decision to

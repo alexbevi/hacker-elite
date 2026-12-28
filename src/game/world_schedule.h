@@ -108,6 +108,8 @@ HardwareOrder hardwareEventOrder(const WorldEvent &event);
 std::optional<BankRobberyEventData> bankRobberyEventData(const WorldEvent &event);
 std::size_t packPayloadLimit(WorldEventKind kind);
 GatewayExchange gatewayExchangeOrder(const WorldEvent &event);
+inline constexpr std::string_view npcAttemptEventName = "npc-attempt";
+bool isNpcAttemptEvent(const WorldEvent &event);
 std::string_view npcAttemptInvestigator(const WorldEvent &event);
 std::optional<std::uint32_t> missionDeadlineAssignment(const WorldEvent &event);
 bool usesStatelessPackEvent(WorldEventKind kind);

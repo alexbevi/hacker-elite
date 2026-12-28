@@ -2212,8 +2212,8 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         const auto attempt = lanInvestigationDate(content, after.date, after.randomSeed, owner->_cancellation);
         lan.date = attempt.date;
         after.randomSeed = attempt.random;
-        after.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, lan.date,
-                                    after.findPerson(lan.investigator)->name);
+        after.worldSchedule->insertPack(lan.date, {"hacker-elite", std::string(npcAttemptEventName),
+                                                  after.findPerson(lan.investigator)->name, true});
         data->world = true;
         data->terminalTrace = afterMonitor ? *afterMonitor : owner->_connection->snapshot;
         lost = preparePlayerDisconnect(*data, after, previous);

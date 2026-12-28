@@ -149,7 +149,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
             const bool plot = kind == "plot-scene";
             const bool exchange = kind == "gateway-exchange";
             const bool missionDeadline = kind == "mission-deadline";
-            fields(item, {"kind", "date", "sequence"}, version >= 28 && kind == "npc-attempt" ? "agent" : nullptr,
+            fields(item, {"kind", "date", "sequence"}, version >= 28 && kind == npcAttemptEventName ? "agent" : nullptr,
                 version >= 36 && seizure ? "seizure" : nullptr, version >= 46 && legal ? "legal" : nullptr,
                 version >= 51 && robbery ? "robbery" : nullptr, version >= 64 && hardware ? "hardware" : nullptr,
                 version >= 98 && plot ? "plot" : nullptr, version >= 119 && exchange ? "exchange" : nullptr,

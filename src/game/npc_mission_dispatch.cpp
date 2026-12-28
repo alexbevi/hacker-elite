@@ -448,7 +448,7 @@ void queueNpcDispatchAttempt(const ContentSet &content, const SessionState &cand
         const auto owner = std::ranges::find(people, observation.investigator, &SessionNpcPerson::person);
         require(owner != people.end() &&
                 std::ranges::find(owner->missions, observation.mission, &SessionMission::id) != owner->missions.end());
-        schedule.insert(WorldEventKind::NpcMissionAttempt, observation.attemptDate, person->name);
+        schedule.insertPack(observation.attemptDate, {"hacker-elite", std::string(npcAttemptEventName), person->name, true});
         schedule.validate();
         stopped();
     } catch (const ScriptError &error) {

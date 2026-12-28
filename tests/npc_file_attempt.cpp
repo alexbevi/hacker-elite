@@ -221,7 +221,7 @@ void generatedFileUptake(const ContentSet &content, const Resources::Reader &rea
     };
     auto &waiting = tick(cutoff);
     require(waiting.missionBoard->offers == std::vector{offer} && queue(waiting).missions.empty() &&
-                Test::firstScheduledDeadline(*waiting.worldSchedule, dispatch) == cutoff && !waiting.worldSchedule->firstDeadline(attempt),
+                Test::firstScheduledDeadline(*waiting.worldSchedule, dispatch) == cutoff && !Test::firstScheduledDeadline(*waiting.worldSchedule, attempt),
             "NPC took the generated ALL-file offer at exactly seven days");
 
     const auto before = waiting;
@@ -230,13 +230,13 @@ void generatedFileUptake(const ContentSet &content, const Resources::Reader &rea
     expectedCodes.insert(expectedCodes.end(), offer.mission.codes.begin(), offer.mission.codes.end());
     auto &assigned = tick(cutoff + 1);
     const auto &events = assigned.worldSchedule->events;
-    const auto named = std::ranges::find(events, attempt, worldEventKind);
+    const auto named = std::ranges::find_if(events, isNpcAttemptEvent);
     require(assigned.missionBoard->offers.empty() && queue(assigned).missions == std::vector{offer.mission} &&
                 queue(assigned).links == expectedLinks && queue(assigned).codes == expectedCodes &&
                 assigned.missions == before.missions &&
                 assigned.financial == before.financial && assigned.account == before.account &&
                 named != events.end() && npcAttemptInvestigator(*named) == assigned.findPerson(investigator)->name &&
-                named->date > assigned.date && std::ranges::count(events, attempt, worldEventKind) == 1,
+                named->date > assigned.date && std::ranges::count_if(events, isNpcAttemptEvent) == 1,
             "ALL-file uptake lost the objective, access grant or named attempt, or paid an advance");
     const auto attemptDate = named->date;
     const auto files = *assigned.findHost(offer.mission.target)->files;
@@ -246,11 +246,11 @@ void generatedFileUptake(const ContentSet &content, const Resources::Reader &rea
     auto &atDeadline = tick(attemptDate);
     require(queue(atDeadline).missions == std::vector{offer.mission} &&
                 *atDeadline.findHost(offer.mission.target)->files == files &&
-                atDeadline.worldSchedule->firstDeadline(attempt) == attemptDate,
+                Test::firstScheduledDeadline(*atDeadline.worldSchedule, attempt) == attemptDate,
             "The reopened ALL-file attempt ran at its exact deadline");
     const auto beforeAttempt = atDeadline;
     auto &after = tick(attemptDate + 1);
-    require(queue(after).missions.empty() && !after.worldSchedule->firstDeadline(attempt) &&
+    require(queue(after).missions.empty() && !Test::firstScheduledDeadline(*after.worldSchedule, attempt) &&
                 after.account == beforeAttempt.account && after.financial == beforeAttempt.financial &&
                 after.missions == beforeAttempt.missions,
             "Saved ALL-file attempt did not consume its objective or changed player assignments or finances");
@@ -555,7 +555,7 @@ void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,cons
             auto &state=*game.state();auto due=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch));
             require(due!=state.worldSchedule->events.end(),"Uptake phase missing");state.date=due->date+3;state.worldNextUpdate=0;
             auto uptake=game.prepareWorldUpdate();game.commitSecurity(uptake);
-            due=std::ranges::find(state.worldSchedule->events,WorldEventKind::NpcMissionAttempt,worldEventKind);require(due!=state.worldSchedule->events.end(),"Uptake omitted its file attempt");
+            due=std::ranges::find_if(state.worldSchedule->events, isNpcAttemptEvent);require(due!=state.worldSchedule->events.end(),"Uptake omitted its file attempt");
             state.date=due->date+3;state.worldNextUpdate=0;auto attempt=game.prepareWorldUpdate();game.commitSecurity(attempt);game.save(SessionStorage(home),content);
         };
         const auto expected=root/(std::string(name)+"-continuous.bin");

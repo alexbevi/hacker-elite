@@ -591,6 +591,8 @@ private:
     void dispatchDue(std::span<const WorldEvent> due);
     void dispatchEvent(const WorldEvent &event);
     void evaluate(const WorldEvent &event);
+    void addNpcAttemptBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool staged,
+                               bool &npcAttempted, std::optional<NpcAttemptObservation> &pendingNpcAttempt);
     void addLoanInterestBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool available, bool staged,
                                  std::optional<BankLoanInterest::Settlement> &pending,
                                  std::optional<std::uint32_t> &nextDeadline);
@@ -699,9 +701,8 @@ void SessionSecurity::ScheduledDispatch::dispatchDue(std::span<const WorldEvent>
 }
 
 void SessionSecurity::ScheduledDispatch::dispatchEvent(const WorldEvent &event) {
-    const auto kind = worldEventKind(event);
-    const WorldDispatchTiming timing(event.pack ? std::string_view(event.pack->name) : worldEventKindName(kind));
-    const bool preserveNpcFailure = kind == WorldEventKind::NpcMissionAttempt ||
+    const WorldDispatchTiming timing(event.pack ? std::string_view(event.pack->name) : worldEventKindName(event.kind));
+    const bool preserveNpcFailure = isNpcAttemptEvent(event) ||
         isStatelessPackEvent(event, "hacker-elite", "npc-dispatch");
     try {
         evaluate(event);
@@ -783,6 +784,39 @@ SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run() {
     if (_after.obituary) _after.speed = 0;
     _after.validate(*_security._content);
     return std::move(_effects);
+}
+
+void SessionSecurity::ScheduledDispatch::addNpcAttemptBindings(
+    std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool staged,
+    bool &npcAttempted, std::optional<NpcAttemptObservation> &pendingNpcAttempt) {
+    using enum ScriptKind;
+    const auto investigator = npcAttemptInvestigator(event);
+    const auto prepare = [this, &npcAttempted, investigator](std::string_view name) {
+        if (name != investigator) throw std::runtime_error("NPC attempt requires the saved investigator");
+        if (std::exchange(npcAttempted, true)) throw std::runtime_error("Duplicate pack event effect");
+        return stageNpcAttempt(name);
+    };
+    const auto attempt = [this, &event, prepare](std::string_view name) -> ScriptValue {
+        completeNpcAttempt(event, prepare(name));
+        return {};
+    };
+    actions.push_back({"attempt_npc_mission", {String}, Nil, [attempt](auto args) {
+        return attempt(std::get<std::string>(args[0]));
+    }});
+    actions.push_back({"apply", {}, Nil, [attempt, investigator](auto) { return attempt(investigator); }});
+    if (staged) {
+        actions.push_back({"prepare_npc_attempt", {String}, Boolean, [prepare, &pendingNpcAttempt](auto args) -> ScriptValue {
+            pendingNpcAttempt.emplace(prepare(std::get<std::string>(args[0])));
+            return pendingNpcAttempt->consumed;
+        }});
+        actions.push_back({"complete_npc_attempt", {Boolean}, Nil, [this, &event, &pendingNpcAttempt](auto args) -> ScriptValue {
+            if (!pendingNpcAttempt || pendingNpcAttempt->consumed != std::get<bool>(args[0]))
+                throw std::runtime_error("NPC attempt completion requires the selected queue-head outcome");
+            completeNpcAttempt(event, std::move(*pendingNpcAttempt));
+            pendingNpcAttempt.reset();
+            return {};
+        }});
+    }
 }
 
 void SessionSecurity::ScheduledDispatch::addLoanInterestBindings(
@@ -1137,6 +1171,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     std::optional<PreparedReset> pendingReset;
     bool npcDispatchApplied = false;
     bool npcAttemptQueued = false;
+    bool npcAttempted = false;
+    std::optional<NpcAttemptObservation> pendingNpcAttempt;
     std::optional<NpcDispatchObservation> pendingNpcDispatch;
     EventNotice notice;
     std::optional<HardwareDeliveryText> deliveryText;
@@ -1166,6 +1202,9 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         addLoanInterestBindings(actions, event, handler.requirements.contains("bank-loan-interest-v3"),
                                 handler.requirements.contains("bank-loan-interest-staged-v1"),
                                 pendingInterest, interestDeadline);
+        if (isStatelessPackEvent(event, "hacker-elite", npcAttemptEventName))
+            addNpcAttemptBindings(actions, event, handler.requirements.contains("npc-attempt-effects-v1"),
+                                  npcAttempted, pendingNpcAttempt);
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
         if (namedNotice || handler.requirements.contains("pack-event-notice-v1"))
             notice.bind(actions, _after, target, namedNotice);
@@ -1404,9 +1443,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         }
     }
     std::optional<bool> requiredEffect;
-    bool npcAttempted = false;
     std::optional<PreparedPlotScene> pendingPlotScene;
-    std::optional<NpcAttemptObservation> pendingNpcAttempt;
     const auto kind = worldEventKind(event);
     std::optional<bool> expiryAllowed;
     if (kind == WorldEventKind::MissionDeadline) {
@@ -1432,36 +1469,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             if (std::get<bool>(check({}))) remove({});
             return {};
         }});
-    } else if (kind == WorldEventKind::NpcMissionAttempt) {
-        using enum ScriptKind;
-        const auto investigator = npcAttemptInvestigator(event);
-        const auto prepare = [this, &npcAttempted, investigator](std::string_view name) {
-            if (name != investigator) throw std::runtime_error("NPC attempt requires the saved investigator");
-            if (std::exchange(npcAttempted, true)) throw std::runtime_error("Duplicate pack event effect");
-            return stageNpcAttempt(name);
-        };
-        const auto attempt = [this, &event, prepare](std::string_view name) -> ScriptValue {
-            completeNpcAttempt(event, prepare(name));
-            return {};
-        };
-        actions.push_back({"attempt_npc_mission", {String}, Nil, [attempt](auto args) {
-            return attempt(std::get<std::string>(args[0]));
-        }});
-        actions.push_back({"apply", {}, Nil, [attempt, investigator](auto) { return attempt(investigator); }});
-        const auto handler = _security._content->behavior(event.pack->owner + ":events." + event.pack->name);
-        if (handler.requirements.contains("npc-attempt-effects-v1")) {
-            actions.push_back({"prepare_npc_attempt", {String}, Boolean, [prepare, &pendingNpcAttempt](auto args) -> ScriptValue {
-                pendingNpcAttempt.emplace(prepare(std::get<std::string>(args[0])));
-                return pendingNpcAttempt->consumed;
-            }});
-            actions.push_back({"complete_npc_attempt", {Boolean}, Nil, [this, &event, &pendingNpcAttempt](auto args) -> ScriptValue {
-                if (!pendingNpcAttempt || pendingNpcAttempt->consumed != std::get<bool>(args[0]))
-                    throw std::runtime_error("NPC attempt completion requires the selected queue-head outcome");
-                completeNpcAttempt(event, std::move(*pendingNpcAttempt));
-                pendingNpcAttempt.reset();
-                return {};
-            }});
-        }
     } else if (kind == WorldEventKind::PlotScene) {
         using enum ScriptKind;
         const auto scene = event.plotScene().value();

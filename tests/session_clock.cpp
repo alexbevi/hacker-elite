@@ -227,11 +227,9 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         full.insert(WorldEventKind::RecentHackCheck, 110);
         full.insert(WorldEventKind::MembershipFee, 110);
         for (auto &event : full.events) {
-            const auto kind = worldEventKind(event);
-            if (!usesStatelessPackEvent(kind)) continue;
-            if (kind == WorldEventKind::NpcMissionAttempt)
-                event.agent = std::string(npcAttemptInvestigator(event));
-            event.kind = kind;
+            if (!isNpcAttemptEvent(event)) continue;
+            event.agent = std::string(npcAttemptInvestigator(event));
+            event.kind = WorldEventKind::NpcMissionAttempt;
             event.pack.reset();
         }
         full.retainPlotScene(110, 1, 2);

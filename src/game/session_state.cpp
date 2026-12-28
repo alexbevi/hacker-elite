@@ -529,7 +529,7 @@ void SessionState::validate(const ContentSet &content) const {
             } else if (event.kind == WorldEventKind::NpcMissionDispatch ||
                        isStatelessPackEvent(event, "hacker-elite", "npc-dispatch")) {
                 require(npcWorld.has_value());
-            } else if (kind == WorldEventKind::NpcMissionAttempt) {
+            } else if (isNpcAttemptEvent(event)) {
                 require(npcWorld.has_value() && population.has_value());
                 const auto person = std::ranges::find(population->people, npcAttemptInvestigator(event), &SessionPerson::name);
                 require(person != population->people.end() && std::ranges::any_of(npcWorld->people,

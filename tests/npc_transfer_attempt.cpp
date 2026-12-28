@@ -203,7 +203,7 @@ void settleGeneratedOffer(const ContentSet &content, const Resources::Reader &re
                 assigned.missionBoard->nextMissionId == beforeUptake.missionBoard->nextMissionId &&
                 assigned.financial == beforeUptake.financial && assigned.account == beforeUptake.account,
             "Expiry or dispatch lost the cursor or changed accounts before settlement");
-    const auto event = std::ranges::find(assigned.worldSchedule->events, attempt, worldEventKind);
+    const auto event = std::ranges::find_if(assigned.worldSchedule->events, isNpcAttemptEvent);
     if (order == GeneratedOfferOrder::ExpiryFirst) {
         require(queue(assigned).missions.empty() && event == assigned.worldSchedule->events.end(),
                 "Expiry-first sent the retired offer to an NPC");
@@ -387,7 +387,7 @@ void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,cons
         const auto step=[&](GameSession &game,const fs::path &home) {
             auto &state=*game.state();auto event=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch));
             require(event!=state.worldSchedule->events.end(),"NPC uptake deadline missing");state.date=event->date+3;state.worldNextUpdate=0;
-            auto uptake=game.prepareWorldUpdate();game.commitSecurity(uptake);event=std::ranges::find(state.worldSchedule->events,WorldEventKind::NpcMissionAttempt,worldEventKind);
+            auto uptake=game.prepareWorldUpdate();game.commitSecurity(uptake);event=std::ranges::find_if(state.worldSchedule->events, isNpcAttemptEvent);
             require(event!=state.worldSchedule->events.end(),"NPC uptake omitted bank attempt");state.date=event->date+3;state.worldNextUpdate=0;
             auto attempt=game.prepareWorldUpdate();game.commitSecurity(attempt);game.save(SessionStorage(home),content);
         };

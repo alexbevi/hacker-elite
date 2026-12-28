@@ -76,7 +76,7 @@ inline void verifyGeneratedOfferNpc(const ContentSet &content, const Resources::
     tick(eligibleDate + 1);
     const auto &assigned = *game.state();
     const auto &events = assigned.worldSchedule->events;
-    const auto pending = std::ranges::find(events, attempt, worldEventKind);
+    const auto pending = std::ranges::find_if(events, isNpcAttemptEvent);
     require(assigned.missionBoard->offers.empty() && queue(assigned).missions == std::vector{offer.mission} &&
                 assigned.missionBoard->nextMissionId == checkpoint.missionBoard->nextMissionId &&
                 queue(assigned).links == expectedLinks && assigned.missions == checkpoint.missions &&
@@ -90,7 +90,7 @@ inline void verifyGeneratedOfferNpc(const ContentSet &content, const Resources::
     tick(attemptDate);
     const auto &before = *game.state();
     require(queue(before).missions == std::vector{offer.mission} &&
-                before.worldSchedule->firstDeadline(attempt) == attemptDate,
+                Test::firstScheduledDeadline(*before.worldSchedule, attempt) == attemptDate,
             "The reopened NPC attempt ran at its exact deadline");
     auto expected = before;
     expected.date = attemptDate + 1;
