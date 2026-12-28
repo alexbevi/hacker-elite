@@ -70,6 +70,21 @@ local function matches(query, name)
     return true
 end
 
+local function scan(current, count, query)
+    if current > 0 and matches(query, host.record_name(current)) then
+        host.select_record(current, false)
+        return
+    end
+    for ordinal = current + 1, count do
+        local name = host.record_name(ordinal)
+        if name ~= "admin" and name ~= "readwrite" and name ~= "readonly" then
+            host.select_record(ordinal, true)
+            return
+        end
+    end
+    host.select_record(0, false)
+end
+
 local feedback = {
     proxy = "proxy",
     denied = "denied",
@@ -77,11 +92,11 @@ local feedback = {
     ["arrest-allowed"] = "arrest.approved",
 }
 
-local function handle(state, action, first, second)
+local function handle(state, action, first, second, third)
     if action == "scan-delay" then
         host.command("delay", "101")
-    elseif action == "compare" then
-        host.command(matches(first, second) and "match" or "advance", "")
+    elseif action == "scan" and state == "record" then
+        scan(first, second, third)
     elseif action == "photo" then
         host.command("image", "photos/image" .. first .. ".tif")
     elseif action == "value" then
@@ -89,8 +104,10 @@ local function handle(state, action, first, second)
     elseif action == "feedback" and feedback[first] then
         host.command("notice", prefix .. feedback[first])
     elseif action == "close" or action == "escape" then
-        host.command("close", "")
-    elseif action == "search" or action == "add" or action == "clear" or action == "arrest" then
+        return "closed"
+    elseif action == "search" and state == "search" then
+        return "record"
+    elseif state == "record" and (action == "add" or action == "clear" or action == "arrest") then
         host.command(action, "")
     else
         return ""
@@ -98,4 +115,4 @@ local function handle(state, action, first, second)
     return state
 end
 
-return { open = function() return "records" end, compose = compose, handle = handle }
+return { open = function() return "search" end, compose = compose, handle = handle }

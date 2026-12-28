@@ -179,6 +179,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"expect_call", {String}, Nil, cues.expect()},
         {"expect_integer", {String, Integer}, Nil, cues.expect()},
         {"expect_integers", {String, Integer, Integer}, Nil, cues.expect()},
+        {"expect_integer_flag", {String, Integer, Boolean}, Nil, cues.expect()},
         {"expect_string_integer", {String, String, Integer}, Nil, cues.expect()},
         {"expect_strings", {String, String, String}, Nil, cues.expect()},
         {"expect_region", {String, String, Integer, Integer, Integer, Integer, String, String}, Nil, cues.expect()},
@@ -327,6 +328,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"viewport", {String, String, Integer, Integer}, String, callView},
         {"viewport_with_kind", {String, String, Integer, Integer, String}, String, callView},
         {"step_row", {String, String, Integer, String}, String, callView},
+        {"step_selection", {String, String, String, Integer, Integer, String}, String, callView},
         {"step_flags", {String, String, String, Boolean, Boolean, Boolean}, String, callView},
         {"step_text", {String, String, String}, String, callView},
         {"expect_message", {String, String}, Nil, [&](Args args) -> ScriptValue {

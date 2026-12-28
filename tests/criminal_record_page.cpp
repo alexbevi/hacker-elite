@@ -521,6 +521,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         desktop->buttons().highlighted() == field &&
                         t.button("criminal_name")->caption == "Agent" && game.state()->sameWorld(state),
                     "Layout reload lost the selected record, draft, or editor focus");
+            reload("invalid.json");
+            require(desktop->messages().visible() && !desktop->buttons().get("criminal_partial") &&
+                        t.button("criminal_newconvictiontext") == field && field->caption == "Charge é" &&
+                        game.state()->sameWorld(state),
+                    "Rejected layout published controls or changed world state");
+            desktop->messages().close();
             reload("original.json");
             require(t.button("criminal_newconvictiontext")->bounds.x == 180 &&
                         t.button("criminal_newconvictiontext")->caption == "Charge é" &&

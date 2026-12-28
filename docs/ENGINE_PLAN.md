@@ -186,9 +186,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 ## Next checkpoint
 
 **Retire the Criminal Records controller.**
-Expose captured record browsing and checked mutations to the shared remote
-form path. Let Lua select the scan cursor and own page transitions. A failed
-edit or reload must retain the live record, draft and pending queue.
+Host editable record views in the shared remote form path. Give that path
+captured record commands, focused input and timed updates so it can replace
+the dedicated controller. A failed edit or reload must retain the live record,
+draft and pending queue.
 
 ## Desktop and core simulation priorities
 

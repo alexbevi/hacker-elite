@@ -52,6 +52,19 @@ def layout_fixture(root, base):
     pack = view_pack(root, version, 'criminal-layout', 'criminal-records')
     manifest = json.loads((pack/'manifest.json').read_text())
     write_json(pack/'replacement.json', manifest)
+    invalid = copy.deepcopy(manifest)
+    invalid['views']['window']['script'] = 'invalid.lua'
+    write_json(pack/'invalid.json', invalid)
+    (pack/'invalid.lua').write_text("""
+return {
+    open = function() return "record" end,
+    compose = function()
+        host.region("criminal_partial", 20, 40, 60, 15, "", "")
+        error("Rejected layout")
+    end,
+    handle = function() return "" end,
+}
+""")
     del manifest['views']['window']['replaces']
     write_json(pack/'original.json', manifest)
     write_json(pack/'manifest.json', manifest)

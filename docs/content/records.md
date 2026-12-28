@@ -839,9 +839,18 @@ lays out the query and result forms, selects captions and portraits, and maps
 actions to checked requests. Cancel, Done or an unconsumed Escape returns to the
 [pack menu](software.md#criminal-entry-presentation). The
 [native adapter](../../src/app/criminal_record_page.cpp) owns the captured
-bank and cursor and validates the publication of edits and arrest orders.
+bank and validates the publication of edits and arrest orders. The view
+selects the scan cursor and requests the transition from search to results.
 Press F5 during development to recompose the active form with the displayed
 record, draft and focus intact. Catalog-only changes retain gameplay identity.
+
+The scan passes the current ordinal, record count and query to the view.
+`record_name(ordinal)` reads one Name from the captured bank using a one-based
+ordinal. Zero represents no selection. `select_record(ordinal, scanning)`
+returns the next mutation cursor and whether to keep scanning. A zero result
+ends the scan. The default view excludes the three built-in account names.
+The adapter resolves each accepted ordinal to the corresponding record ID in
+the captured bank before preparing an edit or arrest.
 
 The scan clock starts at zero. The default view requests a 101 ms interval
 and shows one record per admitted presentation update, even during game pause.

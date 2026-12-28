@@ -23,24 +23,41 @@ struct Frame {
     std::unique_ptr<ViewForm> view;
     std::string valueKey;
     std::uint32_t scanDelay = 0;
-    bool search = true;
+    std::string page;
 };
 
-std::optional<RecordId> next(const RecordBank &bank, std::optional<RecordId> after) {
-    bool eligible = !after;
-    for (const auto &record : bank.entries()) {
-        if (!eligible) {
-            if (record.id == after)
-                eligible = true;
-            continue;
-        }
-        const auto *name = record.field("Name");
-        if (!name)
-            throw std::runtime_error("Criminal scan requires named records");
-        if (*name != "admin" && *name != "readwrite" && *name != "readonly")
-            return record.id;
-    }
-    return {};
+struct ScanPosition {
+    std::size_t ordinal = 0;
+    bool scanning = false;
+};
+
+ScanPosition selectRecord(const ViewForm &view, const RecordBank &bank, ScanPosition current,
+                          std::string_view query) {
+    using enum ScriptKind;
+    const auto &records = bank.entries();
+    std::optional<ScanPosition> result;
+    const auto size = std::int64_t(records.size());
+    const std::array<ScriptValue, 5> args{std::string("record"), std::string("scan"),
+                                          std::int64_t(current.ordinal), size, std::string(query)};
+    const auto state = view.content().invokeView(view.target(), "handle", args, {
+        {"record_name", {Integer}, String, [&](auto values) -> ScriptValue {
+            const auto ordinal = std::get<std::int64_t>(values[0]);
+            if (ordinal < 1 || ordinal > size) throw std::runtime_error("Invalid record ordinal");
+            const auto *name = records[static_cast<std::size_t>(ordinal - 1)].field("Name");
+            if (!name) throw std::runtime_error("Criminal record has no name");
+            return *name;
+        }},
+        {"select_record", {Integer, Boolean}, Nil, [&](auto values) -> ScriptValue {
+            const auto ordinal = std::get<std::int64_t>(values[0]);
+            const auto scanning = std::get<bool>(values[1]);
+            if (result || ordinal < 0 || ordinal > size || (ordinal == 0 && scanning))
+                throw std::runtime_error("Invalid record scan result");
+            result = ScanPosition{static_cast<std::size_t>(ordinal), scanning};
+            return {};
+        }}
+    }, {.instructions = 250000, .hostCalls = RecordBank::maxRecords + 2});
+    if (state != "record" || !result) throw std::runtime_error("Expected record scan result");
+    return *result;
 }
 } // namespace
 struct CriminalRecordPage::State {
@@ -57,8 +74,9 @@ struct CriminalRecordPage::State {
     std::uint64_t revision, access, generation = 0;
     std::uint32_t now, scanTick = 0;
     RecordBank captured;
-    std::optional<RecordId> cursor;
-    std::optional<std::string> query, error;
+    ScanPosition cursor;
+    std::string query;
+    std::optional<std::string> error;
     bool alive = true, started = false, returning = false, reveal = false, failed = false;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &g,
           std::uint32_t time)
@@ -93,23 +111,38 @@ struct CriminalRecordPage::State {
     }
     bool interactive() const { return live() && !messages.visible(); }
     const RecordBank &bank() const { return session.state()->findComputer(route.back())->records; }
+    std::optional<RecordId> selectedRecord() const {
+        if (cursor.ordinal) return captured.entries().at(cursor.ordinal - 1).id;
+        return std::nullopt;
+    }
+
     static std::optional<ViewCommand> command(const ViewForm &view, std::string action,
                                               std::vector<ScriptValue> args = {}) {
-        args.insert(args.begin(), {view.page(), std::move(action)});
+        args.insert(args.begin(), {std::string("record"), std::move(action)});
         return handleView(view.content(), view.target(), args).command;
     }
 
     void dispatch(const ViewForm::Event &event) {
-        const auto result = frame->view->handle(event, {});
-        if (!result.command) return;
-        const auto &name = result.command->name;
-        if (!result.command->argument.empty()) throw std::runtime_error("Invalid criminal page command");
-        if (name == "close") returning = true;
-        else if (name == "search" && frame->search) search();
-        else if (name == "add" && !frame->search && frame->view->input()) change(CriminalEditAction::Add);
-        else if (name == "clear" && !frame->search && frame->view->input()) change(CriminalEditAction::Clear);
-        else if (name == "arrest" && !frame->search) authoriseArrest();
-        else throw std::runtime_error("Invalid criminal page action");
+        const auto &view = *frame->view;
+        const auto action = GameEntry::handle(view.content(), view.operation(), event.input, event.repeated);
+        if (action.empty()) return;
+        const std::array<ScriptValue, 2> args{frame->page, action};
+        const auto result = handleView(view.content(), view.target(), args);
+        if (result.state == "closed") {
+            returning = true;
+        } else if (result.state == "record" && frame->page == "search") {
+            search(result.state);
+        } else if (result.command) {
+            const auto &name = result.command->name;
+            if (frame->page != "record" || !result.command->argument.empty())
+                throw std::runtime_error("Invalid criminal page command");
+            if (name == "add" && frame->view->input()) change(CriminalEditAction::Add);
+            else if (name == "clear" && frame->view->input()) change(CriminalEditAction::Clear);
+            else if (name == "arrest") authoriseArrest();
+            else throw std::runtime_error("Invalid criminal page action");
+        } else if (!result.state.empty() && result.state != frame->page) {
+            throw std::runtime_error("Invalid criminal page transition");
+        }
     }
 
     std::unique_ptr<ImageTexture> photo(ViewForm &view, std::int32_t index) {
@@ -124,9 +157,11 @@ struct CriminalRecordPage::State {
                                                 {{"value", value}});
     }
 
-    void prepare(const ContentSet &views, bool search, bool retain = false) {
+    void prepare(const ContentSet &views, std::string page, bool retain = false,
+                 const RecordBank *initial = nullptr, std::string_view query = {}) {
         if (!scope() || generation == UINT64_MAX)
             throw std::logic_error("Criminal page replacement is stale");
+        const bool search = page == "search";
         const auto token = generation + 1;
         const bool canEdit = !search && session.canEditCriminalRecords(*shared.content);
         const bool canArrest = !search && session.canAuthoriseArrest(*shared.content);
@@ -139,9 +174,9 @@ struct CriminalRecordPage::State {
             focused = buttons.highlighted() == field;
         }
         auto f = std::make_shared<Frame>();
-        f->search = search;
+        f->page = std::move(page);
         ViewForm::Model model{std::string(CriminalRecordPage::operation), route.back(),
-            {std::string(search ? "search" : "record"), session.state()->findComputer(route.back())->name,
+            {f->page, session.state()->findComputer(route.back())->name,
              canEdit, canArrest}, {}, now};
         if (search || canEdit) model.editors.push_back({editor, false, std::move(draft)});
         ViewList::Model layout{0, false, false, {}, {}};
@@ -163,7 +198,9 @@ struct CriminalRecordPage::State {
                     catch (...) { s->error = "Criminal view action failed"; }
                 }
             }, std::vector<ScriptHostFunction>{}, std::move(layout));
+        auto nextCursor = cursor;
         if (!search) {
+            if (initial) nextCursor = selectRecord(*f->view, *initial, {}, query);
             if (retain) f->record = frame->record;
             const auto delay = command(*f->view, "scan-delay");
             if (!delay || delay->name != "delay") throw std::runtime_error("Expected a scan delay");
@@ -183,6 +220,7 @@ struct CriminalRecordPage::State {
             f->view->draw();
         }
         frame = std::move(f);
+        cursor = nextCursor;
         generation = token;
         replacement.commit(ButtonManager::Replacement::Interaction::Reset,
                            retain ? ButtonManager::Replacement::Placement::PreviousLayer
@@ -218,7 +256,7 @@ struct CriminalRecordPage::State {
         frame->photo.swap(value.photo);
         frame->record = std::move(value.record);
     }
-    void search() {
+    void search(const std::string &page) {
         try {
             if (!session.permitsRemote(RemoteOperation::ReadRecords))
                 throw std::runtime_error("Criminal search denied");
@@ -229,18 +267,16 @@ struct CriminalRecordPage::State {
                 value.resize(*std::prev(std::upper_bound(ends.begin(), ends.end(), std::size_t(127))));
             }
             auto bankCopy = bank();
-            const auto first = next(bankCopy, {});
-            prepare(frame->view->content(), false);
+            prepare(frame->view->content(), page, false, &bankCopy, value);
             captured = std::move(bankCopy);
-            cursor = first;
-            query = first ? std::optional(std::move(value)) : std::nullopt;
+            query = std::move(value);
             reveal = true;
         } catch (...) {
             error = "Criminal search preparation failed";
         }
     }
     void update() {
-        if (!live() || !query)
+        if (!live() || !cursor.scanning)
             return;
         const auto elapsed = now - scanTick;
         if (elapsed < frame->scanDelay || elapsed >= 0x80000000U)
@@ -248,29 +284,18 @@ struct CriminalRecordPage::State {
         try {
             if (bank() != captured)
                 throw std::runtime_error("Criminal search bank changed");
-            if (!cursor) {
-                query.reset();
-                return;
-            }
-            const auto *record = captured.find(*cursor);
-            if (!record || !record->field("Name"))
-                throw std::runtime_error("Criminal scan record changed");
-            auto shown = preview(*session.state(), *cursor);
-            const auto match = command(*frame->view, "compare", {*query, *record->field("Name")});
-            if (!match || (match->name != "match" && match->name != "advance") || !match->argument.empty())
-                throw std::runtime_error("Invalid scan decision");
-            const bool found = match->name == "match";
-            const auto following = found ? cursor : next(captured, cursor);
+            const auto current = selectedRecord();
+            if (!current) throw std::runtime_error("Criminal scan has no selected record");
+            auto shown = preview(*session.state(), *current);
+            const auto following = selectRecord(*frame->view, captured, cursor, query);
             if (!live())
                 throw std::runtime_error("Criminal scan was retired during preparation");
             publish(shown);
-            if (found)
-                query.reset();
             cursor = following;
             scanTick = now;
         } catch (...) {
             failed = true;
-            query.reset();
+            cursor.scanning = false;
             error = "Criminal scan presentation failed";
         }
     }
@@ -299,10 +324,11 @@ struct CriminalRecordPage::State {
         }
     }
     void authoriseArrest() {
-        if (!cursor || failed) return;
+        const auto selected = selectedRecord();
+        if (!selected || failed) return;
         try {
             if (bank() != captured) throw std::logic_error("Criminal arrest record bank changed");
-            const auto record = *cursor;
+            const auto record = *selected;
             auto arrest = session.prepareCriminalArrest(record, *shared.content);
             if (arrest.outcome() != RecordEditAccess::Allowed) {
                 modal(arrest.outcome() == RecordEditAccess::ProxyDenied ? "proxy" : "arrest-denied");
@@ -317,7 +343,7 @@ struct CriminalRecordPage::State {
             const auto scheduled = formatGameDate(shared.content->catalogs(), shared.locale, GameDate(due->date))
                                        .longText.message.text;
             modal("arrest-allowed", [&] {
-                if (!live() || generation != token || cursor != record || bank() != captured)
+                if (!live() || generation != token || selectedRecord() != record || bank() != captured)
                     throw std::logic_error("Criminal arrest record changed during presentation");
                 session.commitCriminalEdit(arrest, *shared.content);
             }, {{"scheduled", scheduled}});
@@ -326,12 +352,13 @@ struct CriminalRecordPage::State {
         }
     }
     void change(CriminalEditAction action) {
-        if (!cursor || failed)
+        const auto record = selectedRecord();
+        if (!record || failed)
             return;
         try {
             if (bank() != captured)
                 throw std::runtime_error("Criminal form bank changed");
-            const auto selected = *cursor;
+            const auto selected = *record;
             const auto token = generation;
             const auto conviction =
                 action == CriminalEditAction::Add ? frame->view->field("conviction")->caption : std::string{};
@@ -347,7 +374,7 @@ struct CriminalRecordPage::State {
                 const std::array values{InputFieldReplacement{frame->view->field("conviction")->id(), {}}};
                 inputChange = frame->view->input()->prepareReplacements(values);
             }
-            if (!interactive() || generation != token || cursor != selected ||
+            if (!interactive() || generation != token || selectedRecord() != selected ||
                 (inputChange && !inputChange->current()))
                 throw std::runtime_error("Criminal source changed during preparation");
             session.commitCriminalEdit(edit, *shared.content);
@@ -365,7 +392,7 @@ CriminalRecordPage::CriminalRecordPage(SDL_Renderer &renderer, const CatalogLogi
                                        std::uint32_t now, const ContentSet *views)
     : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now)) {
     _state->self = _state;
-    _state->prepare(views ? *views : *shared.content, true);
+    _state->prepare(views ? *views : *shared.content, "search");
 }
 CriminalRecordPage::~CriminalRecordPage() { _state->retire(); }
 void CriminalRecordPage::start() noexcept { _state->started = true; }
@@ -393,7 +420,7 @@ void CriminalRecordPage::reload(const ContentSet &views, std::uint32_t now) {
     auto &s = *_state;
     if (!s.interactive()) throw std::logic_error("Criminal page reload is stale");
     s.now = now;
-    s.prepare(views, s.frame->search, true);
+    s.prepare(views, s.frame->page, true);
 }
 void CriminalRecordPage::draw() {
     auto &s = *_state;
@@ -402,7 +429,7 @@ void CriminalRecordPage::draw() {
 }
 bool CriminalRecordPage::animating() const {
     auto &s = *_state;
-    return s.live() && (s.query || (s.frame->view->animating()));
+    return s.live() && (s.cursor.scanning || s.frame->view->animating());
 }
 bool CriminalRecordPage::takeMenuRequest() { return std::exchange(_state->returning, false); }
 bool CriminalRecordPage::takeTaskRevealRequest() { return std::exchange(_state->reveal, false); }
