@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_security.h"
 
-#include "engine/state_key.h"
-
 #include "game/mission_generation_version.h"
 #include "game/all_deletion_news.h"
 #include "game/bank_robbery_outcome.h"
@@ -114,36 +112,7 @@ std::array<ScriptValue, 5> calendarDeadlineInputs(std::uint32_t date, bool initi
             std::int64_t(fields.day), initial};
 }
 
-std::int64_t eventCadence(const ContentSet &content, std::string_view target, std::uint32_t date,
-                          bool initial, bool calendarAllowed, bool initializesPhase, ScriptCancellation cancellation) {
-    using enum ScriptKind;
-    const auto exportName = initializesPhase ? "initialize" : "next_deadline";
-    const auto provider = content.behavior(target);
-    const auto deadline = provider.declaration.exports.find(exportName);
-    if (provider.declaration.stateSchema || deadline == provider.declaration.exports.end() ||
-        deadline->second.result != Integer)
-        throw std::runtime_error("Invalid event cadence");
-    const auto &arguments = deadline->second.arguments;
-    const bool calendar = calendarAllowed && !initializesPhase &&
-        arguments == std::vector{Integer, Integer, Integer, Integer, Boolean};
-    if (!calendar && arguments != std::vector{Integer, Boolean})
-        throw std::runtime_error("Invalid event cadence");
-
-    bool invoking = false;
-    std::vector<ScriptHostFunction> bindings;
-    if (calendar) bindings.push_back(calendarDateBinding(invoking));
-    auto cadence = content.activate(target, std::move(bindings), cancellation);
-    const std::array<ScriptValue, 2> inputs{std::int64_t(date), initial};
-    invoking = true;
-    const auto result = calendar
-        ? cadence->invoke(exportName, calendarDeadlineInputs(date, initial), cancellation)
-        : cadence->invoke(exportName, inputs, cancellation);
-    const auto next = std::get<std::int64_t>(result);
-    const bool invalidCadence = next == 0 || next < date || ((!initial || calendar) && next == date);
-    if (next < 0 || next > UINT32_MAX || (!initializesPhase && invalidCadence))
-        throw std::runtime_error("Invalid event deadline");
-    return next;
-}
+constexpr PackCadenceCalendar eventCalendar{calendarDeadlineInputs, calendarDateBinding};
 
 std::uint32_t recentHackDeadline(const ContentSet &content, std::uint32_t date, bool initial,
                                 ScriptCancellation cancellation) {
@@ -467,21 +436,9 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         {"new-world", newWorld},
     };
     std::vector<OpeningRequest> requests;
-    std::set<std::string, std::less<>> seededEvents;
-    struct SeedTarget {
-        std::string_view owner, name;
-        std::string handler;
-    };
-    const auto missingStateless = [&](std::string_view id) -> std::optional<SeedTarget> {
-        const auto resolved = resolvePackBehavior(id, openingScheduleOwner, selected.provider);
-        if (!seedsStateless || !resolved || !validStateKey(resolved->name)) return {};
-        const auto [owner, name] = *resolved;
-        if (legacy && owner == openingScheduleOwner && !legacy->allowsNamedEvent(name)) return {};
-        auto handler = std::string(owner) + ":events." + std::string(name);
-        if (seededEvents.contains(handler) || !content.providers().contains(handler) || hasPackEvent(owner, name))
-            return {};
-        return SeedTarget{owner, name, std::move(handler)};
-    };
+    NamedPackOpeningEvents named(content, queue, openingScheduleOwner, selected.provider, [&](const PackBehaviorId &id) {
+        return !legacy || id.owner != openingScheduleOwner || legacy->allowsNamedEvent(id.name);
+    });
     std::exception_ptr seedFailure;
     bool preparing = false;
     std::vector<ScriptHostFunction> hosts;
@@ -495,11 +452,9 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     if (seedsStateless) {
         const auto openingDate = [&](std::span<const ScriptValue> args, bool initializesPhase) -> ScriptValue {
             verifySchedulePreparation(preparing);
-            const auto target = requirePackBehavior(std::get<std::string>(args[0]), openingScheduleOwner, selected.provider,
-                                                    "Unavailable opening cadence");
             try {
-                return eventCadence(content, target, state.date, std::get<bool>(args[1]),
-                                    supportsCalendarCadence, initializesPhase, cancellation);
+                return named.cadence(std::get<std::string>(args[0]), state.date, std::get<bool>(args[1]),
+                                     initializesPhase, supportsCalendarCadence ? &eventCalendar : nullptr, cancellation);
             } catch (const ScriptError &) {
                 seedFailure = std::current_exception();
                 throw;
@@ -521,27 +476,23 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         }
         hosts.push_back({"seed_event", {String, String, Integer}, Nil, [&](auto args) -> ScriptValue {
             verifySchedulePreparation(preparing);
-            auto seed = missingStateless(std::get<std::string>(args[0]));
-            const auto &payload = std::get<std::string>(args[1]);
-            const auto date = std::get<std::int64_t>(args[2]);
-            if (!seed || date < 0 || date > UINT32_MAX)
-                throw std::runtime_error("Unavailable stateless opening event or deadline");
-            const bool baseEvent = seed->owner == openingScheduleOwner;
-            if (legacy && baseEvent && !legacy->eligible(seed->name))
-                throw std::runtime_error("Unavailable stateless opening event or deadline");
-            const bool finePhase = baseEvent && seed->name == fineDueEvent;
-            const bool interest = baseEvent && seed->name == loanInterestEventName;
-            if (finePhase && finePhaseKnown)
-                throw std::runtime_error("Opening cannot reset the fine-check phase");
-            if ((finePhase || interest) && !payload.empty())
-                throw std::runtime_error("Unexpected opening event payload");
-            if (interest && (date == 0 || date != *state.loanInterestNext))
-                throw std::runtime_error("Opening interest must keep its prepared deadline");
-            if (!finePhase && !interest && (date == 0 || date < state.date))
-                throw std::runtime_error("Opening event deadline precedes the session");
-            seededEvents.insert(std::move(seed->handler));
-            requests.push_back({PackEvent{std::string(seed->owner), std::string(seed->name), payload, true},
-                                static_cast<std::uint32_t>(date)});
+            auto [pendingEvent, deadline] = named.seed(std::get<std::string>(args[0]), std::get<std::string>(args[1]),
+                std::get<std::int64_t>(args[2]), [&](const PackEvent &event, std::uint32_t date) {
+                    const bool baseEvent = event.owner == openingScheduleOwner;
+                    if (legacy && baseEvent && !legacy->eligible(event.name))
+                        throw std::runtime_error("Unavailable stateless opening event or deadline");
+                    const bool finePhase = baseEvent && event.name == fineDueEvent;
+                    const bool interest = baseEvent && event.name == loanInterestEventName;
+                    if (finePhase && finePhaseKnown)
+                        throw std::runtime_error("Opening cannot reset the fine-check phase");
+                    if ((finePhase || interest) && !event.payload.empty())
+                        throw std::runtime_error("Unexpected opening event payload");
+                    if (interest && (date == 0 || date != *state.loanInterestNext))
+                        throw std::runtime_error("Opening interest must keep its prepared deadline");
+                    if (!finePhase && !interest && (date == 0 || date < state.date))
+                        throw std::runtime_error("Opening event deadline precedes the session");
+                });
+            requests.push_back({std::move(pendingEvent), deadline});
             return {};
         }});
     }
@@ -549,7 +500,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         hosts.push_back({"missing", {String}, Boolean, [&](auto args) -> ScriptValue {
             verifySchedulePreparation(preparing);
             const auto &name = std::get<std::string>(args[0]);
-            return (legacy && legacy->missing(name)) || missingStateless(name).has_value();
+            return (legacy && legacy->missing(name)) || (seedsStateless && named.missing(name));
         }});
         hosts.push_back({"fact", {String}, Boolean, [&](auto args) -> ScriptValue {
             verifySchedulePreparation(preparing);
@@ -1098,7 +1049,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             actions.push_back(packRuleOperation("event_deadline", Integer, event.pack->owner, handler, "Unavailable recurring cadence",
                 [&content, date = event.date, cancellation](std::string_view target) -> ScriptValue {
                     try {
-                        return eventCadence(content, target, date, false, true, false, cancellation);
+                        return packEventCadence(content, target, date, false, false, &eventCalendar, cancellation);
                     } catch (const ScriptError &error) {
                         throw ScriptError(error.reason, "Scheduled event cadence failed: " + content.behavior(target).provider);
                     }

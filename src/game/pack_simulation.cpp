@@ -38,6 +38,78 @@ ScriptHostFunction packRuleOperation(std::string name, ScriptKind result, std::s
         }};
 }
 
+std::int64_t packEventCadence(const ContentSet &content, std::string_view target, std::uint32_t date,
+                          bool initial, bool initializesPhase, const PackCadenceCalendar *calendar,
+                              ScriptCancellation cancellation) {
+    using enum ScriptKind;
+    const auto exportName = initializesPhase ? "initialize" : "next_deadline";
+    const auto provider = content.behavior(target);
+    const auto deadline = provider.declaration.exports.find(exportName);
+    if (provider.declaration.stateSchema || deadline == provider.declaration.exports.end() ||
+        deadline->second.result != Integer)
+        throw std::runtime_error("Invalid event cadence");
+    const auto &arguments = deadline->second.arguments;
+    const bool usesCalendar = calendar && !initializesPhase &&
+        arguments == std::vector{Integer, Integer, Integer, Integer, Boolean};
+    if (!usesCalendar && arguments != std::vector{Integer, Boolean})
+        throw std::runtime_error("Invalid event cadence");
+
+    bool invoking = false;
+    std::vector<ScriptHostFunction> bindings;
+    if (usesCalendar) bindings.push_back(calendar->dateBinding(invoking));
+    auto cadence = content.activate(target, std::move(bindings), cancellation);
+    const std::array<ScriptValue, 2> inputs{std::int64_t(date), initial};
+    invoking = true;
+    const auto result = usesCalendar
+        ? cadence->invoke(exportName, calendar->deadlineInputs(date, initial), cancellation)
+        : cadence->invoke(exportName, inputs, cancellation);
+    const auto next = std::get<std::int64_t>(result);
+    const bool invalidCadence = next == 0 || next < date || ((!initial || usesCalendar) && next == date);
+    if (next < 0 || next > UINT32_MAX || (!initializesPhase && invalidCadence))
+        throw std::runtime_error("Invalid event deadline");
+    return next;
+}
+
+NamedPackOpeningEvents::NamedPackOpeningEvents(const ContentSet &content, const WorldSchedule &queue,
+        std::string_view owner, std::string_view provider, std::function<bool(const PackBehaviorId &)> allowsEvent)
+    : _content(content), _queue(queue), _owner(owner), _provider(provider), _allowsEvent(std::move(allowsEvent)) {}
+
+std::optional<NamedPackOpeningEvents::SeedTarget> NamedPackOpeningEvents::missingTarget(std::string_view id) const {
+    const auto event = resolvePackBehavior(id, _owner, _provider);
+    if (!event || !validStateKey(event->name) || !_allowsEvent(*event)) return {};
+
+    auto handler = std::string(event->owner) + ":events." + std::string(event->name);
+    if (_seeded.contains(handler) || !_content.providers().contains(handler) ||
+        std::ranges::any_of(_queue.events, [&](const auto &queued) {
+            return isStatelessPackEvent(queued, event->owner, event->name);
+        }))
+        return {};
+    return SeedTarget{*event, std::move(handler)};
+}
+
+bool NamedPackOpeningEvents::missing(std::string_view id) const {
+    return missingTarget(id).has_value();
+}
+
+std::pair<PackEvent, std::uint32_t> NamedPackOpeningEvents::seed(std::string_view id, const std::string &payload,
+        std::int64_t date, const std::function<void(const PackEvent &, std::uint32_t)> &validate) {
+    auto target = missingTarget(id);
+    if (!target || date < 0 || date > UINT32_MAX)
+        throw std::runtime_error("Unavailable stateless opening event or deadline");
+
+    PackEvent event{std::string(target->event.owner), std::string(target->event.name), payload, true};
+    const auto deadline = static_cast<std::uint32_t>(date);
+    validate(event, deadline);
+    _seeded.insert(std::move(target->handler));
+    return {std::move(event), deadline};
+}
+
+std::int64_t NamedPackOpeningEvents::cadence(std::string_view id, std::uint32_t now, bool initial,
+        bool initializesPhase, const PackCadenceCalendar *calendar, ScriptCancellation cancellation) const {
+    const auto target = requirePackBehavior(id, _owner, _provider, "Unavailable opening cadence");
+    return packEventCadence(_content, target, now, initial, initializesPhase, calendar, std::move(cancellation));
+}
+
 void bindLegacyRecurringEvent(std::vector<ScriptHostFunction> &actions, LegacyRecurringOperations operations,
                              std::optional<std::uint32_t> recordedDeadline) {
     using enum ScriptKind;

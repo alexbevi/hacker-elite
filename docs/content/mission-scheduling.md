@@ -96,8 +96,10 @@ supplies `host.missing(kind)`, `host.fact(name)`, `host.date()`,
 `host.seed_event(name, payload, date)`, the cadence queries and the prepared
 interest deadline described below. Registered event handlers define which
 identities can be seeded. Lua decides which to seed using the available world
-facts. The host validates the payload, deadline, queue identity and candidate
-session references before publication.
+facts. The [pack scheduler](../../src/game/pack_simulation.cpp) resolves named
+handlers, rejects duplicate requests and invokes cadence providers. The game
+supplies world facts, calendar conversion and session-specific seed checks
+before validating the candidate for publication.
 
 `host.missing(kind)` checks whether a recognized event is absent and has yet to
 be requested. `host.fact(name)` supplies the booleans `company-world`,

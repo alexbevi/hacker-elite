@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move named opening registration into the pack scheduler.**
-Give the pack scheduler ownership of handler lookup, duplicate requests and
-selected cadence invocation. Supply the opening facts and session-specific
-validations from the game. Verify named, mixed and restored opening queues.
+**Make queue policy inputs explicit at the game boundary.**
+Supply reservation and insertion providers to the checked queue instead of
+looking up Hacker Elite rule IDs inside it. Preserve retained-scene handling,
+saved positions and capacity checks. Verify replacements and restored queues.
 
 ## Desktop and core simulation priorities
 
