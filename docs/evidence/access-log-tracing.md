@@ -313,13 +313,13 @@ The scrollbar and fifteen row registrations survive updates and scrolling.
 
 Standalone GameSession::remoteComputerLogs returns a copied canonical bank under
 selected logs.read permission. The [Lua view](../content/logs.md#remote-computer-logs)
-chooses navigation, row layout and scrolling. LogScreenPage checks source
+chooses navigation, row layout and scrolling. The shared remote view checks source
 lifetime and preflights publication. Its title binds SessionComputer.name
 for direct initialized/record-computer entries; company administration uses the
 company title recovered below. Native LogScreen stores its own title rather than
 deriving it from the bank. Calendar.short and remote.logs.* own the text.
 The existing direct Logs entries on test/academic/social/criminal menus open it.
-Customer statements share the controller under their captured financial reference;
+Customer statements share the log adapter under their captured financial reference;
 company administration also reaches it. Other administration routes remain separate.
 
 The view preserves visible slots and raw data1/data2 formatting, including signed

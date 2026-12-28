@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Log screens onto the shared remote view lifecycle.**
-Reuse the same renderer, reload and input handling for computer logs and bank
-statements. Preserve the captured account and host authority, retained LAN
-access, and atomic refresh when a scheduled event changes a visible log.
-Verify those paths before removing the dedicated screen controller.
+**Move File Server screens onto the shared remote view lifecycle.**
+Preserve captured file rows, access grants, task launches and atomic bank
+refresh across navigation and development reload. Exercise connected and
+retained LAN entry before removing the dedicated screen controller.
 
 ## Desktop and core simulation priorities
 

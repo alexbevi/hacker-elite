@@ -204,18 +204,15 @@ bank. The copy grants no subsequent read/edit authority and preserves the curren
 account, financial banks, RNG and evidence. No new Lua host, feature, provider,
 runtime identity or saved field is added by this C++ read boundary.
 
-Desktop's existing test/academic/social/criminal Logs entries open LogScreenPage
-after permission and presentation preflight. Close/Escape returns to the same
-authenticated menu. The view captures session revision, registration, route,
-access epoch and principal. An enabled retained LAN menu row can open Logs
-as Guest without writing an entry. A retained LAN Logs page can still target
-its physical computer bank at Guest security. The Proxy gate and tool checks
-still apply. Failed entry preserves the previous page and world. Native company
-administration reaches the same controller and returns to its submenu.
-InterNIC's [password-only administration](authentication.md#public-company-bank-and-internic-entry)
-also opens this controller with its native Log Screen subtitle and returns to
-administration. Bank administration remains separate. [Customer statements](authentication.md#customer-bank-pages)
-reuse this controller with their own account binding and selected permission.
+The [shared remote view](../../src/app/remote_view.cpp) hosts computer Logs
+and [customer statements](authentication.md#customer-bank-pages). It checks
+session revision, registration, route, access epoch and principal. The
+[log adapter](../../src/app/remote_log_rows.cpp) binds the captured computer
+or account. A retained LAN menu may open computer Logs as Guest without
+writing an entry. The retained page can still target its own physical bank
+after Proxy and tool checks. Close returns to the authenticated menu or bank
+account menu for the current source. Failed entry keeps the prior page and
+world. Company, InterNIC and bank administration use the same host.
 
 The [remote-logs view](../../packs/hacker-elite/src/ui/screens/remote_logs.lua)
 lays out fifteen stable rows in reverse physical order. Visible first/last
@@ -232,11 +229,11 @@ view.
 
 The [game entry](runtime.md#game-entry) routes `logs.read` and
 `bank.statement.read` independently. Both select `hacker-elite:remote-logs`
-by default and report `other` for the `list` role. The entry maps button
-actions and Escape. The [sparse list](runtime.md#sparse-lists) keeps the
+with the `logs` collection by default. Both report `other` for the `list`
+role. The entry maps button actions and Escape. The [sparse list](runtime.md#sparse-lists) keeps the
 row slot or scroll offset with the action. The captured computer or account
 determines which bank the view can read and target.
-The [adapter](../../src/app/log_screen_page.cpp) supplies the common list
+The [adapter](../../src/app/remote_log_rows.cpp) supplies the common list
 arguments followed by `site, name, last, previous, base, offset, scroll`.
 
 - Site is `computer`, `statement`, `internic`, `uplink`, `lan-main` or

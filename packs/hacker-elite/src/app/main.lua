@@ -61,7 +61,7 @@ local registration = form("hacker-elite:account-registration", "other", nil, ack
 local public_menu = form("hacker-elite:public-menu", "none")
 local menu = form("hacker-elite:remote-menu", "main-menu", "operations", navigation)
 
-local logs = list("hacker-elite:remote-logs", nil, "other", escape_only)
+local logs = list("hacker-elite:remote-logs", "logs", "other", escape_only)
 
 local links = form("hacker-elite:links", "none", "links")
 local ending = form("hacker-elite:ending", "none")

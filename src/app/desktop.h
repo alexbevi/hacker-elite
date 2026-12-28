@@ -42,7 +42,6 @@
 #include "app/stock_market_page.h"
 #include "app/password_screen_page.h"
 #include "app/file_server_page.h"
-#include "app/log_screen_page.h"
 #include "app/console_page.h"
 #include "resources/gateway_definitions.h"
 #include "app/remote_view.h"
@@ -206,7 +205,7 @@ private:
     struct VoiceAccess {};
     struct OpenUserId { std::string operation; };
     enum class RemoteMenuReturn {
-        LinkList, StockQuotes, Files, Logs, Console,
+        LinkList, StockQuotes, Files, Console,
         View
     };
     using NavigationRequest = std::variant<Entry, ViewForm::Event, PublicNavigation,
@@ -330,7 +329,7 @@ private:
     void prepareNavigationPublication();
     void installFiles(std::uint32_t now, RemoteLogin login = {},
                       const RetainedLanMenuChoice *choice = nullptr);
-    void installLogs(std::uint32_t now, SessionAuthentication *authentication = nullptr,
+    void installLogs(SessionAuthentication *authentication = nullptr,
                      const RetainedLanMenuChoice *choice = nullptr, std::string_view operation = {});
     void installConsole(std::uint32_t now, const RetainedLanMenuChoice *choice);
     void installRecords(std::string_view operation = {});
@@ -346,6 +345,7 @@ private:
         RemoteLogin login{};
         RemoteTransition *transition = nullptr;
         RemoteBranch branch{};
+        const RetainedLanMenuChoice *retainedChoice = nullptr;
     };
     bool installRemoteView(RemoteEntry entry);
     bool reloadView(SDL_Keymod modifiers);
@@ -528,7 +528,7 @@ private:
 
         std::variant<std::monostate, std::unique_ptr<RemoteView>,
                      std::unique_ptr<FileServerPage>,
-                     std::unique_ptr<LogScreenPage>, std::unique_ptr<ConsolePage>,
+                     std::unique_ptr<ConsolePage>,
                      std::unique_ptr<StockMarketPage>,
                      std::unique_ptr<DialogForm>,
                      std::unique_ptr<HighSecurityPage>, std::unique_ptr<PasswordScreenPage>,
@@ -569,7 +569,7 @@ private:
     std::optional<DiagnosticNotice> _taskDiagnostic;
     bool _diagnosticFailure = false;
     bool _clockFailure = false, _clockReported = false, _taskFailure = false,
-         _fileFailure = false, _logsFailure = false, _consoleFailure = false, _viewFailure = false, _mailFailure = false;
+         _fileFailure = false, _consoleFailure = false, _viewFailure = false, _mailFailure = false;
     bool _securityFailureReported = false;
     QuicksaveBar _quicksaves;
     std::unique_ptr<CompactMap> _map;

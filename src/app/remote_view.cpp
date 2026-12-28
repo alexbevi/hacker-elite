@@ -4,6 +4,7 @@
 #include "app/remote_rows.h"
 #include "app/remote_computer.h"
 #include "app/remote_record_form.h"
+#include "app/remote_log_rows.h"
 #include "content/view_action.h"
 #include <algorithm>
 #include <utility>
@@ -24,6 +25,7 @@ struct RemoteView::State final : RemotePanels {
     std::shared_ptr<ViewList> frame, rootFrame;
     std::shared_ptr<ViewForm> form;
     std::unique_ptr<RemoteRecordForm> recordForm;
+    std::optional<RemoteLogRows> logs;
     std::shared_ptr<Button> reloadFocus;
     std::string formCollection;
     SoundCommandQueue sounds;
@@ -55,19 +57,26 @@ struct RemoteView::State final : RemotePanels {
     bool started = false, returning = false, failed = false, revealTasks = false;
     State(SDL_Renderer &r, ViewSource s, ButtonManager &b, MessageBox &m, GameSession &game,
           std::uint32_t time, RemoteRoute dest, ViewRoute view, const State *previous,
-          std::optional<RemoteActions> purchases, RemoteBranch child, const SessionAuthentication *login)
+          std::optional<RemoteActions> purchases, RemoteBranch child, const SessionAuthentication *login,
+          const RetainedLanMenuChoice *choice)
         : renderer(&r), shared(s), session(&game), buttons(&b), messages(&m), destination(dest),
           branch(std::move(child)), target(view.target), revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
         const auto *operation = std::get_if<RemoteOperation>(&destination);
         const bool devices = branch.open && operation && *operation == RemoteOperation::AdministerHost;
         const bool records = operation && *operation == RemoteOperation::ReadRecords;
+        const bool logSource = operation && (*operation == RemoteOperation::ReadLogs ||
+                                              *operation == RemoteOperation::ReadBankStatement);
+        if (logSource && (branch.open || !view.snapshot.empty() ||
+                          (!view.collection.empty() && view.collection != "logs")))
+            throw std::runtime_error("Expected a log source");
+        if (choice && !logSource) throw std::logic_error("Retained log grant requires Logs");
         const bool editableRecords = records && RemoteRecordForm::supports(view.collection);
         if (records && (branch.open || (view.snapshot != "record" && !editableRecords)))
             throw std::runtime_error("Expected a record source");
         const auto *state = game.state();
         if (!state || !state->bootComplete || !game.usesGameplay(s.content) || !state->connected ||
-            state->route.size() < 2 || (operation && !devices && !records && !state->isInternalServices(state->route.back())) ||
-            (operation && !game.permitsRemote(*operation))) {
+            state->route.size() < 2 || (operation && !devices && !records && !logSource && !state->isInternalServices(state->route.back())) ||
+            (operation && !logSource && !game.permitsRemote(*operation))) {
             if (records) throw std::logic_error("Host records require current records permission");
             if (devices) throw std::logic_error("Security requires current administrator access");
             throw std::logic_error("Remote view requires current Internal Services access");
@@ -84,8 +93,11 @@ struct RemoteView::State final : RemotePanels {
         }
         const auto *active = login ? &login->principal() : game.remotePrincipal();
         if (active) principal = *active;
-        if (const auto *node = game.lanMainServerPage(); !operation && node)
-            lan = LanMenu{node->id, game.lanConnectionEpoch().value()};
+        if (!operation || (logSource && *operation == RemoteOperation::ReadLogs)) {
+            const auto *node = logSource ? game.lanLogServerPage() : nullptr;
+            if (!node) node = game.lanMainServerPage();
+            if (node) lan = LanMenu{node->id, game.lanConnectionEpoch().value()};
+        }
         if (!principal && !retained())
             throw std::logic_error("Remote access was cancelled");
         route = state->route;
@@ -95,7 +107,8 @@ struct RemoteView::State final : RemotePanels {
             if (previous->session != session || previous->destination != destination ||
                 previous->principal != principal || !previous->scope())
                 throw std::logic_error("Cannot reload a stale view");
-            if (previous->snapshot.has_value() != wantsSnapshot || bool(previous->recordForm) != editableRecords ||
+            if (bool(previous->logs) != logSource || previous->snapshot.has_value() != wantsSnapshot ||
+                bool(previous->recordForm) != editableRecords ||
                 (editableRecords && previous->formCollection != view.collection))
                 throw std::runtime_error("Cannot change a data source during reload");
         }
@@ -108,6 +121,16 @@ struct RemoteView::State final : RemotePanels {
                 !game.permitsRemote(RemoteOperation::AdministerHost))
                 throw std::logic_error("Administration requires current administrator access");
             if (view.collection != "operations" || branch.open) throw std::runtime_error("Expected a service menu");
+            return;
+        }
+        if (logSource) {
+            if (previous) {
+                if (previous->failed || previous->returning || !previous->started || messages->visible())
+                    throw std::logic_error("Logs are unavailable");
+                logs.emplace(*previous->logs, shared);
+            } else {
+                logs.emplace(game, shared, *operation, login, choice);
+            }
             return;
         }
         if (editableRecords) {
@@ -126,7 +149,7 @@ struct RemoteView::State final : RemotePanels {
 
     void failure(const std::exception &why) {
         error = why.what();
-        failed = world() || (rows && rows->stopsOnError());
+        failed = bool(logs) || world() || (rows && rows->stopsOnError());
         sounds.discardStaged();
     }
     WorldRows *world() const { return rows ? rows->world() : nullptr; }
@@ -145,7 +168,8 @@ struct RemoteView::State final : RemotePanels {
             session->revision() != revision || state->route != route || state->profile.registration != registration)
             return false;
         if (lan) {
-            const auto *node = session->lanMainServerPage();
+            const auto *node = logs && logs->lanLogServer() ? session->lanLogServerPage()
+                                                            : session->lanMainServerPage();
             if (!node || node->id != lan->owner || session->lanConnectionEpoch() != lan->connection) return false;
             if (retained()) return true;
         }
@@ -383,7 +407,20 @@ struct RemoteView::State final : RemotePanels {
         try {
             const auto event = GameEntry::handle(shared.content, routeName(destination, branch.name), input, repeated);
             if (event.empty()) return false;
-            std::vector<ScriptValue> args{page, event, bool(session->state()->speed)};
+            std::vector<ScriptValue> args{page, event};
+            if (logs) {
+                if (failed) return false;
+                const bool guest = retained();
+                logs->arguments(args, value, !guest, guest);
+                const auto [next, command] = handleView(shared.content, target, args);
+                if (!next.empty() && next != page) throw std::runtime_error("Unexpected Logs transition");
+                if (command) {
+                    if (logs->close(*command, guest)) returning = true;
+                    else logs->apply(*frame, page, now, value, *command, guest ? std::optional(lan->owner) : std::nullopt);
+                }
+                return !next.empty();
+            }
+            args.emplace_back(bool(session->state()->speed));
             if (rows) {
                 if (!branch.open) args.emplace_back(std::int64_t(value));
                 rows->arguments(args);
@@ -450,10 +487,18 @@ ViewRoute RemoteView::lookup(const ContentSet &content, RemoteRoute destination,
 RemoteView::RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
                        GameSession &session, std::uint32_t now, RemoteRoute destination, ViewRoute route,
                        const RemoteView *previous, std::optional<RemoteActions> checkout, RemoteBranch branch,
-                       const SessionAuthentication *login)
+                       const SessionAuthentication *login, const RetainedLanMenuChoice *choice)
     : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now, destination, std::move(route),
-                                     previous ? previous->_state.get() : nullptr, std::move(checkout), std::move(branch), login)) {
+                                     previous ? previous->_state.get() : nullptr, std::move(checkout), std::move(branch), login, choice)) {
     _state->self = _state;
+    if (_state->logs) {
+        const auto offset = previous ? std::optional(previous->_state->frame->offset()) : std::nullopt;
+        _state->page = _state->initial();
+        _state->observation = _state->observe("list");
+        _state->frame = _state->makeList(0, true);
+        _state->logs->compose(*_state->frame, _state->page, now, offset);
+        return;
+    }
     if (!_state->formCollection.empty()) {
         _state->prepareForm(previous ? previous->_state->page : _state->initial(),
                             previous ? previous->_state.get() : nullptr);
@@ -474,6 +519,11 @@ void RemoteView::commitEntry() {
 }
 void RemoteView::publishWorld(const SessionState &preview, const std::function<void()> &publish) {
     auto &s = *_state;
+    if (s.logs) {
+        if (!s.current() || s.failed || !preview.connected || preview.route != s.route)
+            throw std::logic_error("World publication has stale Logs");
+        return s.logs->publishWorld(*s.frame, s.page, s.now, preview, publish);
+    }
     if (s.menuSite == RemoteComputerKind::Uplink && s.destination == RemoteRoute{RemoteMenu::Main} &&
         s.reports != preview.campaignVersionReportEntries()) {
         if (!s.current()) throw std::logic_error("Cannot refresh a stale menu");
@@ -493,10 +543,12 @@ std::optional<RemoteTransition> RemoteView::takeTransition() {
     return next;
 }
 void RemoteView::start() noexcept {
-    if (std::holds_alternative<RemoteMenu>(_state->destination)) _state->access = _state->session->remoteAccessEpoch();
+    if (_state->logs || std::holds_alternative<RemoteMenu>(_state->destination))
+        _state->access = _state->session->remoteAccessEpoch();
     _state->started = true;
 }
 bool RemoteView::editableForm() const { return bool(_state->form); }
+bool RemoteView::logView() const { return _state->logs.has_value(); }
 void RemoteView::restoreFocus() {
     if (_state->reloadFocus) _state->buttons->highlight(std::exchange(_state->reloadFocus, {}));
 }
@@ -531,6 +583,7 @@ void RemoteView::update(std::uint32_t now) {
         return;
     }
     try {
+        if (s.logs) s.logs->refresh(*s.frame, s.page, now, s.retained());
         if (s.frame->queued() && !s.frame->animating()) return s.prepare(s.page);
         s.frame->update(now);
         if (!s.rows) return;

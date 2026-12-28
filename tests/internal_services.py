@@ -34,8 +34,8 @@ return {open = function() return "document" end, handle = handle, compose = comp
 """
     return_first = ("gateway-form voice-analysis company-contacts password public-service "
                     "retained-lan view-selection view-command view-return view-errors view-transition "
-                    "criminal-records person-records stock-market account-registration bank-transfer "
-                    "console logs file-server challenge-errors computer-errors computer-continue "
+                    "stock-market account-registration bank-transfer "
+                    "console file-server challenge-errors computer-errors computer-continue "
                     "computer-login challenge-choice")
     for name, order in (
         ("remote-requests-default", None),

@@ -50,7 +50,8 @@ class RemoteView final : public RemotePageInput {
     RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
                GameSession &session, std::uint32_t now, RemoteRoute destination, ViewRoute route,
                const RemoteView *previous = nullptr, std::optional<RemoteActions> checkout = {},
-               RemoteBranch branch = {}, const SessionAuthentication *login = nullptr);
+               RemoteBranch branch = {}, const SessionAuthentication *login = nullptr,
+               const RetainedLanMenuChoice *choice = nullptr);
     ~RemoteView() override;
     RemoteView(const RemoteView &) = delete;
     RemoteView &operator=(const RemoteView &) = delete;
@@ -60,6 +61,7 @@ class RemoteView final : public RemotePageInput {
     const RemoteBranch &branch() const;
     void start() noexcept;
     bool editableForm() const;
+    bool logView() const;
     void restoreFocus();
     bool takeTaskRevealRequest();
     bool event(const SDL_Event &event, std::uint32_t now) override;

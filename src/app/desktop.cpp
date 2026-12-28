@@ -722,7 +722,7 @@ void Desktop::handleAction(const PublicServicePage::Request &request, FailureRou
             break;
         if (!_session->permitsRemote(RemoteOperation::ReadLogs))
             throw std::runtime_error("Administration log permission changed");
-        installLogs(_now, nullptr, nullptr, request.operation);
+        installLogs(nullptr, nullptr, request.operation);
         return;
     case Records:
         if (!service->isAdministration() || kind != PublicServiceKind::Bank)
@@ -867,7 +867,7 @@ void Desktop::preparePasswordSubmission(std::string_view attempt) {
     stageAuthenticationCue("password", site.key);
 
     if (destination == "logs") {
-        installLogs(_now, &*authentication, nullptr, operation);
+        installLogs(&*authentication, nullptr, operation);
     } else if (destination == "resume-lan") {
         prepareNavigationPublication();
         if (!_lanNavigation || !_lanNavigation->currentLan() || !_session->lanPasswordNode())
@@ -1177,7 +1177,7 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
         installRemoteView({.destination = operation, .branch = RemoteBranch::devices(*_session)});
     } else if (operation == RemoteOperation::ReadLogs &&
              _session->remoteComputerLogs(nullptr, choice))
-        installLogs(_now, nullptr, choice);
+        installLogs(nullptr, choice);
     else if (operation == RemoteOperation::OpenConsole &&
              (destination() == Destination::TestMachine || destination() == Destination::CompanyInternal || destination() == Destination::Mainframe || _session->lanMainServerPage()))
         installConsole(_now, choice);
@@ -1232,9 +1232,6 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
                                             destination() == Destination::Mainframe || _session->lanMainServerPage());
         break;
     }
-    case Logs:
-        current = connected() && _remotePage.get<LogScreenPage>();
-        break;
     case Console:
         current = connected() && _remotePage.get<ConsolePage>();
         break;
@@ -1242,28 +1239,29 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
         const auto *view = _remotePage.get<RemoteView>();
         if (!connected() || !view) throw std::logic_error("Remote view requires its current connection");
         if (view->stopsOnError()) failure = FailureRoute::Desktop;
-        if (destination() == Destination::BankPublic && view->destination() == RemoteRoute{RemoteOperation::ReadRecords})
+        if (view->destination() == RemoteRoute{RemoteOperation::ReadBankStatement}) {
+            handleAction(BankNavigation{BankAction::ReturnToMenu, "bank.customer-menu"}, failure);
+        } else if ((view->logView() && destination() == Destination::InterNic) ||
+                   (destination() == Destination::BankPublic &&
+                    (view->logView() || view->destination() == RemoteRoute{RemoteOperation::ReadRecords}))) {
             installPublicService(_now, {.entry = PublicServicePage::Entry::Administration,
                                         .administration = serviceAdministrationAccess()});
-        else
-            installComputerMenu(view->parentMenu());
+        } else {
+            auto menu = view->parentMenu();
+            if (view->logView() && (destination() == Destination::CompanyInternal ||
+                                   destination() == Destination::InternalServices ||
+                                   (destination() == Destination::StockMarket &&
+                                    _session->permitsRemote(RemoteOperation::AdministerHost))))
+                menu = RemoteMenu::Administration;
+            installComputerMenu(menu);
+        }
         return;
     }
     }
     if (!current)
         throw std::runtime_error("Remote menu return requires its current connection");
 
-    if (action == Logs && (destination() == Destination::InterNic || destination() == Destination::BankPublic)) {
-        installPublicService(_now, {.entry = PublicServicePage::Entry::Administration,
-                                    .administration = serviceAdministrationAccess()});
-        return;
-    }
-    if (action == Logs && destination() == Destination::StockMarket) {
-        const bool admin = _session->permitsRemote(RemoteOperation::AdministerHost);
-        installComputerMenu(admin ? RemoteMenu::Administration : RemoteMenu::Main);
-        return;
-    }
-    if ((action == Logs || action == Console) &&
+    if (action == Console &&
         (destination() == Destination::CompanyInternal || destination() == Destination::InternalServices)) {
         installComputerMenu(RemoteMenu::Administration);
         return;
@@ -1574,9 +1572,10 @@ void Desktop::installCustomerBank(std::uint32_t now, SessionAuthentication *auth
     commitRemotePage(replacement, authentication ? "authentication" : "account-opening");
 }
 bool Desktop::bankAvailable() const {
-    const auto *logs = _remotePage.get<LogScreenPage>();
+    const auto *view = _remotePage.get<RemoteView>();
+    const bool statement = view && view->destination() == RemoteRoute{RemoteOperation::ReadBankStatement};
     const bool atBank = bankMenu() || bankAccount();
-    if (live() && _bankCustomer && (atBank || _remotePage.get<DialogForm>() || (logs && logs->isStatement())))
+    if (live() && _bankCustomer && (atBank || _remotePage.get<DialogForm>() || statement))
         return _bankCustomer->current(*_session);
     if (!live() || !_bankAccess || !matchesAccount(*_bankAccess) || !atBank)
         return false;
@@ -1587,6 +1586,13 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now, std::string_
     prepareNavigationPublication();
     if (!bankAvailable())
         throw std::runtime_error("Bank grant changed before page publication");
+    if (action == BankAction::Statement) {
+        if (!_bankCustomer) throw std::logic_error("Statements require a canonical customer login");
+        if (!installRemoteView({.destination = RemoteOperation::ReadBankStatement,
+                                .branch = {std::string(operation), {}}}))
+            throw std::runtime_error("No statement view registered");
+        return;
+    }
     auto access = _bankAccess;
     auto customer = _bankCustomer;
     const auto address = customer ? customer->bank : access->bank;
@@ -1603,7 +1609,6 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now, std::string_
     }
     std::unique_ptr<HostedForm> menu;
     std::unique_ptr<SnapshotForm> account;
-    std::unique_ptr<LogScreenPage> statement;
     std::unique_ptr<DialogForm> transfer;
     const auto &shared = *_shared;
     if (action == BankAction::Transfer || action == BankAction::Repay || action == BankAction::Borrow) {
@@ -1614,11 +1619,6 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now, std::string_
         const auto route = operation.empty() ? bankPaymentOperation : operation;
         transfer = prepareBankPayment(*_renderer, shared, _buttons, _messages, *_session, now, loan,
                                       selectedView(route), route);
-    } else if (action == BankAction::Statement) {
-        if (!customer) throw std::logic_error("Statements require a canonical customer login");
-        statement = std::make_unique<LogScreenPage>(*_renderer, shared, _buttons, _messages, *_session, now,
-                                                    LogScreenSource::BankStatement, nullptr, nullptr,
-                                                    [this](std::string_view route) { return selectedView(route); }, operation);
     } else if (action == BankAction::Account) {
         std::optional<FinancialAccountReference> remote;
         if (customer) {
@@ -1640,8 +1640,6 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now, std::string_
         _remotePage.install(std::move(account));
     } else if (transfer) {
         _remotePage.install(std::move(transfer)).start();
-    } else if (statement) {
-        _remotePage.install(std::move(statement)).start();
     } else {
         _remotePage.install(std::move(menu)).start();
     }
@@ -1929,7 +1927,6 @@ std::string_view Desktop::ActiveRemotePage::kind() const {
         using Page = std::remove_cvref_t<decltype(*pageTarget(page))>;
         if constexpr (std::is_same_v<Page, RemoteView>) return "remote-view";
         else if constexpr (std::is_same_v<Page, FileServerPage>) return "file-server";
-        else if constexpr (std::is_same_v<Page, LogScreenPage>) return "log-screen";
         else if constexpr (std::is_same_v<Page, ConsolePage>) return "console";
         else if constexpr (std::is_same_v<Page, StockMarketPage>) return "stock-market";
         else if constexpr (std::is_same_v<Page, DialogForm>) return "bank-transfer";
@@ -2155,7 +2152,7 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
                              destination() == Destination::BankPublic;
     if (!live() ||
         (!connection && !stockInformation && !contactLanding && !fromAuthentication &&
-         !_remotePage.get<LogScreenPage>() && !fromRecords && !_remotePage.registration() &&
+         !(view && view->logView()) && !fromRecords && !_remotePage.registration() &&
          !(_remotePage.get<FileServerPage>() && landing.topic && destination() == Destination::PlotPersonal) &&
          !(links && links->form().operation==LinkSource::directory) &&
          (!service || (!service->isContact() && !service->isWelcome() && !service->isAdministration() && !landing.topic)) &&
@@ -2466,19 +2463,11 @@ void Desktop::installFiles(std::uint32_t now, RemoteLogin login, const RetainedL
         _session->recordFileServerEntry(choice);
     replacement.publish(std::move(next));
 }
-void Desktop::installLogs(std::uint32_t now, SessionAuthentication *authentication,
-                          const RetainedLanMenuChoice *choice, std::string_view operation) {
-    prepareNavigationPublication();
-    // Keep the registered password controls until the grant commits.
-    const auto sourceControls = authentication ? RemotePageReplacement::SourceControls::Keep
-                                               : RemotePageReplacement::SourceControls::Replace;
-    RemotePageReplacement replacement(*this, sourceControls);
-    auto next = std::make_unique<LogScreenPage>(*_renderer, *_shared, _buttons, _messages, *_session, now,
-                                                LogScreenSource::Computer, authentication, choice,
-                                                [this](std::string_view route) { return selectedView(route); }, operation);
-    if (authentication)
-        _session->commitAuthentication(*authentication);
-    replacement.publish(std::move(next));
+void Desktop::installLogs(SessionAuthentication *authentication, const RetainedLanMenuChoice *choice,
+                          std::string_view operation) {
+    if (!installRemoteView({.destination = RemoteOperation::ReadLogs, .login = {authentication},
+                            .branch = {std::string(operation), {}}, .retainedChoice = choice}))
+        throw std::runtime_error("No Logs view registered");
 }
 void Desktop::installConsole(std::uint32_t now, const RetainedLanMenuChoice *choice) {
     prepareNavigationPublication();
@@ -2585,7 +2574,7 @@ RemoteActions Desktop::remoteActions() {
 }
 
 bool Desktop::installRemoteView(RemoteEntry entry) {
-    auto &[target, previous, login, transition, branch] = entry;
+    auto &[target, previous, login, transition, branch, choice] = entry;
     const bool menu = std::holds_alternative<RemoteMenu>(target);
     if (previous) branch = previous->branch();
     if (transition) branch = transition->branch;
@@ -2602,18 +2591,29 @@ bool Desktop::installRemoteView(RemoteEntry entry) {
     prepareNavigationPublication();
     auto notifications = transition && transition->preview ? prepareWorldPresentation(*transition->preview) : std::nullopt;
     const auto *grant = login.grant();
-    const auto controls = grant && _remotePage.get<HighSecurityPage>() ? RemotePageReplacement::SourceControls::Keep
-                                                                      : RemotePageReplacement::SourceControls::Replace;
+    const bool pendingAuthentication = grant && (_remotePage.get<HighSecurityPage>() || _remotePage.get<PasswordScreenPage>());
+    const auto controls = pendingAuthentication ? RemotePageReplacement::SourceControls::Keep
+                                                : RemotePageReplacement::SourceControls::Replace;
+    const bool statement = target == RemoteRoute{RemoteOperation::ReadBankStatement};
+    if (statement && (!_bankCustomer || !bankAvailable()))
+        throw std::logic_error("Statement requires its current bank grant");
+    auto customer = statement ? _bankCustomer : nullptr;
+    auto access = statement ? _bankAccess : std::nullopt;
     RemotePageReplacement replacement(*this, controls);
     const ViewSource view(*_shared, content);
     auto next = std::make_unique<RemoteView>(*_renderer, view, _buttons, _messages, *_session, _now,
-                                             target, std::move(route), previous, remoteActions(), std::move(branch), grant);
+                                             target, std::move(route), previous, remoteActions(), std::move(branch), grant,
+                                             choice);
     if (!live()) throw std::logic_error("Session changed before view publication");
     if (grant) login.commit(*_session);
     else if (transition && transition->preview) next->publishWorld(*transition->preview, transition->publish);
     else if (transition && transition->publish) transition->publish();
     else next->commitEntry();
     replacement.publish(std::move(next), candidate ? "reload" : "navigation");
+    if (statement) {
+        _bankCustomer = std::move(customer);
+        _bankAccess = std::move(access);
+    }
     if (candidate) _remotePage.get<RemoteView>()->restoreFocus();
     if (notifications) _notifications->publishChange(*notifications);
     if (candidate) accepted = std::move(candidate);
@@ -2745,8 +2745,6 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             reload(*account, bankOverviewOperation);
         } else if (auto *form = _remotePage.get<DialogForm>(); form && bankAvailable()) {
             reload(*form, form->operation());
-        } else if (auto *logs = _remotePage.get<LogScreenPage>()) {
-            reload(*logs, logs->operation());
         } else if (auto *files = _remotePage.get<FileServerPage>()) {
             reload(*files, FileServerPage::operation());
         } else if (auto *console = _remotePage.get<ConsolePage>()) {
@@ -3473,20 +3471,6 @@ void Desktop::prepareRemoteRequestOrder(const ContentSet &content) {
                     d.request(RemoteMenuReturn::Console, now);
                 else
                     d.request(CompactMapAction::Disconnect, now);
-            }
-        }},
-        {"logs", [](Desktop &d, std::uint32_t now) {
-            if (auto *logs = d._remotePage.get<LogScreenPage>()) {
-                if (auto error = logs->takeError()) {
-                    d.record("desktop.logs", *error);
-                    d._logsFailure = true;
-                }
-                if (auto operation = logs->takeReturn()) {
-                    if (*operation == "bank.customer-menu")
-                        d.request(BankNavigation{BankAction::ReturnToMenu, std::move(*operation)}, now);
-                    else
-                        d.request(RemoteMenuReturn::Logs, now);
-                }
             }
         }},
         {"file-server", [](Desktop &d, std::uint32_t now) {
@@ -4834,13 +4818,12 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
     const bool dispatched = change.dispatchesWorld();
     auto *view = dispatched ? _remotePage.get<RemoteView>() : nullptr;
     auto *files = dispatched ? _remotePage.get<FileServerPage>() : nullptr;
-    auto *logs = dispatched ? _remotePage.get<LogScreenPage>() : nullptr;
-    if (!personalMail && !view && !files && !logs) {
+    if (!personalMail && !view && !files) {
         accept();
         return;
     }
 
-    const std::array<ScriptValue, 4> args{personalMail, bool(view), bool(files), bool(logs)};
+    const std::array<ScriptValue, 3> args{personalMail, bool(view), bool(files)};
     const auto route = _shared->content->invokeView("hacker-elite:remote-world-refresh", "handle", args, {});
     if (route == "personal-mail" && personalMail)
         service->publishPersonalMail(after, mailDeliveries, accept);
@@ -4848,8 +4831,6 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
         view->publishWorld(after, accept);
     else if (route == "file-server" && files)
         files->publishWorld(after, accept);
-    else if (route == "logs" && logs)
-        logs->publishWorld(after, accept);
     else
         throw std::runtime_error("Invalid remote world refresh route");
 }
@@ -5039,7 +5020,6 @@ void Desktop::prepareErrorNoticeOrder(const ContentSet &content) {
             return true;
         }},
         {"file", deliverActionError<&Desktop::_fileFailure>},
-        {"logs", deliverActionError<&Desktop::_logsFailure>},
         {"console", deliverActionError<&Desktop::_consoleFailure>},
         {"view", deliverActionError<&Desktop::_viewFailure>},
         {"mail", deliverActionError<&Desktop::_mailFailure>},
@@ -5235,8 +5215,6 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = payment->observation();
     } else if (const auto *quotes = _remotePage.get<StockMarketPage>()) {
         page = quotes->observation();
-    } else if (const auto *logs = _remotePage.get<LogScreenPage>()) {
-        page = logs->observation();
     } else if (publicPage()) {
         page = TutorialRemotePage::Other;
     }
@@ -5364,7 +5342,8 @@ void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::strin
             if (!live()) throw std::logic_error("File mutation requires a live Desktop");
             const auto remote = [&] {
                 if (auto *files = _remotePage.get<FileServerPage>()) files->publishWorld(preview, publish);
-                else if (auto *logs = _remotePage.get<LogScreenPage>()) logs->publishWorld(preview, publish);
+                else if (auto *view = _remotePage.get<RemoteView>(); view && view->logView())
+                    view->publishWorld(preview, publish);
                 else publish();
             };
             if (memoryPane()) memoryPane()->publishWorld(preview, remote);

@@ -2313,7 +2313,7 @@ Console uses the shared [command interface](../../src/app/console_page.h).
 [RemoteView](../../src/app/remote_view.cpp) captures the grant epoch for both
 menus. Authenticating the same principal again retires the old actions.
 
-View logs opens the shared LogScreenPage over the canonical computer bank.
+View Logs opens the shared remote view over the canonical computer bank.
 Its title is the company name, rather than the computer's longer raw name.
 Close/Escape preflights the administration menu and its current child permissions;
 Exit then preflights the main menu. Navigation changes no grant, evidence, RNG or

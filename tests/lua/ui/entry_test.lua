@@ -115,9 +115,9 @@ local function console()
 end
 
 local function sparse_lists()
-    local function check(operation, target, observation)
+    local function check(operation, target, observation, collection)
         assert(host.lookup(operation) == target)
-        assert(host.collection() == "" and host.snapshot() == "")
+        assert(host.collection() == (collection or "") and host.snapshot() == "")
         assert(host.observe(operation, "list") == observation)
         assert(event(operation, "key", "Escape") == "escape")
         assert(event(operation, "key", "Escape", true) == "escape")
@@ -127,8 +127,8 @@ local function sparse_lists()
         end
     end
     check("files.list", "hacker-elite:remote-files", "file-server")
-    check("logs.read", "hacker-elite:remote-logs", "other")
-    check("bank.statement.read", "hacker-elite:remote-logs", "other")
+    check("logs.read", "hacker-elite:remote-logs", "other", "logs")
+    check("bank.statement.read", "hacker-elite:remote-logs", "other", "logs")
     return nil
 end
 
