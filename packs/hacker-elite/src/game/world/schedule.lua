@@ -6,7 +6,7 @@ local recurring = {
   { kind = "security-reset", cadence = "world.security-reset" },
   { kind = "mission-due-check", fact = "fine-phase-unknown" },
   { kind = "recent-hack-check", fact = "company-world", calendar_start = true },
-  { kind = "npc-dispatch", fact = "npc-world" },
+  { kind = "npc-dispatch", fact = "npc-world", cadence = "missions.npc-dispatch" },
   { kind = "membership-fee", fact = "membership-data", calendar_start = true, cadence = "world.membership-fee" },
   { kind = "offer-expiry", cadence = "missions.expire" },
   { kind = "loan-interest" },

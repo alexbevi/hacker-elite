@@ -200,6 +200,11 @@ void opening(const IcuData &data,const fs::path &base,const fs::path &root,const
         require(migrating.state()->npcWorld==SessionNpcWorld{INT32_MIN,{{7,-7,{},{},{}},{9,-9,{},{},{}}}}&&
             migrating.state()->randomSeed==legacyRandom&&disk(home)==legacyFiles,
             "Restored missing NPC facts reran RNG, skipped selected migration or rewrote saved records");
+        const auto &restoredQueue = migrating.state()->worldSchedule->events;
+        const auto dispatch = std::ranges::find(restoredQueue, WorldEventKind::NpcMissionDispatch, worldEventKind);
+        require(dispatch != restoredQueue.end() && dispatch->date == migrating.state()->date + 17 &&
+                    dispatch->sequence == session.state()->worldSchedule->nextSequence,
+                "Missing NPC dispatch did not use the restored cadence or preserve insertion order");
         session.publish(migrating,custom);
         require(disk(home)==legacyFiles,"Publishing restored NPC preparation wrote a save implicitly");
         std::erase_if(session.state()->worldSchedule->events,[](const auto &event){return worldEventKind(event)==WorldEventKind::NpcMissionDispatch;});

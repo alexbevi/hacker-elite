@@ -276,7 +276,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
                      [&](bool initial) { return fineExpiryInitialDeadline(content, state.date, initial, cancellation); }},
         Registration{Kind::NpcMissionDispatch, npcWorld, [&](bool initial) {
             return NpcMissionDispatchRule(content, cancellation).nextDeadline(state.date, initial);
-        }},
+        }, "world-schedule-stateless-v5"},
         Registration{Kind::MembershipFee, membershipData,
                      [&](bool initial) { return membershipFeeDeadline(content, state.date, initial, cancellation); },
                      "world-schedule-stateless-v1"},

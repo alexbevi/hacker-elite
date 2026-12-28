@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Register NPC mission dispatch through the shared stateless event interface.**
-Have the Lua opening schedule seed NPC mission dispatch when the session has
-NPC world data. Preserve the selected cadence, equal-date ordering and
-existing queue entries through save and restore.
+**Move the opening fine-check phase into the Lua schedule.**
+Let the pack choose whether to queue the first fine check or record a disabled
+phase. Preserve the saved distinction between unknown, disabled and active
+phases, including when the selected provider changes.
 
 ## Desktop and core simulation priorities
 
