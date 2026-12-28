@@ -23,13 +23,14 @@ Generic C++ admission requires a nonempty canonical ASCII title of at most
 63 bytes without whitespace and a finite version in (0,1000], matching the
 supported session-software domain. These are engine bounds, not native caps.
 
-Dispatch samples a monotonic uint32 clock, asks selected cycle once, then visits
-the live list in increasing index order. Each task gets current priority/work
-inputs immediately before selected work. C++ publishes accumulated work before
-one callback and the remainder only if that handle survives. Removal can skip
-an entry shifted behind the current index; appending can run a new entry later
-in the same cycle. Entries remain alive through their own callback even after
-removal/reset. The count bound also bounds traversal. Update cannot reenter.
+Dispatch samples a monotonic uint32 clock and asks selected cycle once. The
+[selected traversal](#task-cpu-traversal) then chooses each task from the live
+list. The bundled traversal advances the index after every visit. Each task
+gets current priority and accumulator inputs immediately before work. C++
+publishes accumulated work before one callback and the remainder only if that
+handle survives. A removal can shift an entry behind the current index. An
+append can add a visit later in the same cycle. Entries remain alive through their own callback even after
+removal/reset. Each cycle visits at most 256 tasks. Update cannot reenter.
 
 After one due dispatch, including an empty list, C++ samples time again and
 consumes the shared timestamp. It preserves elapsed time through pause and uint32
@@ -713,8 +714,9 @@ cycle(cpu_speed: integer, elapsed_ms: integer, game_speed: integer) -> nil
 Return explicit `nil`; returning no values is a contract error. The game-owned
 [TaskCpuPolicy](../../src/game/task_cpu_policy.h) selects/activates through
 ContentSet::activate. It owns a VM and numeric scratch arena, independent of
-views and of the selection/files after activation. The policy prepares checked candidates. The session registry publishes them
-and dispatches tasks in order.
+views and of the selection/files after activation. The policy prepares checked
+candidates. The registry publishes them in the order selected by the traversal
+behavior.
 
 ### Cycle, allocation and work outcomes
 
@@ -784,6 +786,28 @@ registry publishes accumulated before calling Tick once with units, then publish
 remainder only if the same task still exists. This API does not invoke callbacks
 or determine list mutation order. A custom policy may grant a different count;
 there is no C++ permission or fallback calculation hiding behind this host.
+
+### Task CPU traversal
+
+The [traversal behavior](../../packs/hacker-elite/src/game/software/cpu_traversal.lua)
+is selected independently as `hacker-elite:tasks.cpu-traversal`. It requires
+`task-cpu-policy-v1` and `behaviors-v1`, a null state schema, and the export
+`next_task(previous_index: integer, count: integer) -> integer`.
+
+Each call receives the current live count and the index selected by the
+preceding call, or zero at the start of a due cycle. The previous index can
+exceed the current count after a callback removes entries. Return a one-based
+live index or zero to finish the cycle. `host.visited(index) -> boolean` reports
+whether the task now at that index has received work evaluation in this cycle,
+including an evaluation that produced zero units. Appended tasks start
+unvisited. The bundled policy advances to the next index while it exists.
+
+The registry rejects out-of-range indices or repeats of a previously visited
+task. An invalid decision freezes the registry and preserves completed work.
+An empty list or 256 visits ends the cycle. Lua receives no task handles or
+callbacks. See the [native order](../evidence/task-registry.md#recovered-order-and-safety-adapters),
+[Lua rule checks](../../tests/lua/game/software/cpu_traversal_test.lua) and
+[registry checks](../../tests/task_registry.cpp).
 
 ### Extended numeric operations
 

@@ -1,12 +1,43 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Exercise actual registry dispatch and session-owned selected Tutorial tasks."""
+import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 
+from gameplay_pack_fixture import gameplay_pack
 from task_cpu_policy import fixtures as cpu_fixtures
 from tutorial_progression import fixtures as tutorial_fixtures
+
+
+def traversal_fixtures(root, base):
+    target = "tasks.cpu-traversal"
+    model = json.loads((base / "manifest.json").read_text())
+    declaration = model["behaviors"][target]
+    declaration["script"] = "scripts/flow.lua"
+    for name, body in {
+        "reverse": """
+  for index = count, 1, -1 do
+    if not host.visited(index) then return index end
+  end
+  return 0
+""",
+        "repeated": "  return 1\n",
+        "out-of-range": "  return count + 1\n",
+    }.items():
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["requires"].append("task-cpu-policy-v1")
+        manifest["behaviors"] = {"traversal": declaration}
+        manifest["replacements"] = {f"hacker-elite:{target}": "traversal"}
+        (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        (folder / declaration["script"]).write_text(
+            "local function next_task(previous, count)\n" + body + "end\n"
+            "return {next_task = next_task}\n",
+            encoding="utf-8",
+        )
 
 
 if __name__ == "__main__":
@@ -19,6 +50,7 @@ if __name__ == "__main__":
         faulty_work = root / "cpu/work-partial/scripts/flow.lua"
         faulty_work.write_text(faulty_work.read_text().replace("host.publish_cycle(false,0)", "host.publish_cycle(true,2)"))
         tutorial_fixtures(root / "tutorial", base)
+        traversal_fixtures(root / "traversal", base)
         result = subprocess.run([str(contract), str(data), str(base), directory,
                                  str(examples / "org.example.cpu-policy"), str(examples / "org.example.tutorial")],
                                 cwd=directory, capture_output=True, encoding="utf-8", timeout=100, check=False)

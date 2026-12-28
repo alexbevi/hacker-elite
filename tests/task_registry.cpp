@@ -123,10 +123,41 @@ void targetingContracts(const ContentSet &content) {
     require(interrupted.selected() == selected && !interrupted.isLastTarget(selected),
             "Inactive completion published target ownership");
 }
+void traversalContracts(const fs::path &base, const fs::path &fixtures, const IcuData &data) {
+    const auto reverse = ContentSet::load({base, fixtures / "reverse"}, &data);
+    TaskRegistry live(reverse);
+    std::vector<std::string> order;
+    live.add("A", 1, task(std::make_shared<Calls>(), [&] { order.push_back("A"); }));
+    const auto removed = live.add("B", 1, task(std::make_shared<Calls>(), [&] { order.push_back("B"); }));
+    live.add("C", 1, task(std::make_shared<Calls>(), [&] {
+        order.push_back("C");
+        if (live.remove(removed))
+            live.add("D", 1, task(std::make_shared<Calls>(), [&] { order.push_back("D"); }));
+    }));
+    dispatch(live, 100, 120);
+    require(order == std::vector<std::string>{"C", "D", "A"}, "Reverse traversal missed a live mutation");
+    order.clear();
+    dispatch(live, 200, 120);
+    require(order == std::vector<std::string>{"D", "C", "A"}, "The next cycle retained visited state");
+
+    for (const bool repeated : {false, true}) {
+        const auto invalid = ContentSet::load({base, fixtures / (repeated ? "repeated" : "out-of-range")}, &data);
+        TaskRegistry frozen(invalid);
+        const auto first = std::make_shared<Calls>(), later = std::make_shared<Calls>();
+        frozen.add("A", 1, task(first));
+        frozen.add("B", 1, task(later));
+        rejects([&] { dispatch(frozen, 100); }, "org.example.flow:traversal");
+        dispatch(frozen, 200);
+        const auto expected = repeated ? std::vector<std::int32_t>{3} : std::vector<std::int32_t>{};
+        require(!frozen.active() && first->units == expected && later->units.empty(),
+                "Invalid traversal changed committed work or resumed dispatch");
+    }
+}
 void registryContracts(const ContentSet &content, const ContentSet &custom, const fs::path &base,
                        const fs::path &root, const IcuData &data) {
     targetingContracts(content);
     targetingContracts(custom);
+    traversalContracts(base, root / "traversal", data);
     TaskRegistry registry(content);
     const auto a = std::make_shared<Calls>(), b = std::make_shared<Calls>();
     TaskHandle second;

@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move CPU task traversal into Lua.**
-Let the selected CPU policy choose the next task from the live list.
-Keep clock sampling, handle validation and checked publication native.
-Verify the bundled callback order across removal and insertion, and exercise
-a replacement order through the task registry.
+**Move automatic task selection policy into Lua.**
+Let the pack decide when launching or retiring a task changes selection and
+which completed target remains eligible for pickup. Keep task identities and
+checked publication native. Verify the stock transitions and a replacement
+through the registry and Desktop.
 
 ## Desktop and core simulation priorities
 

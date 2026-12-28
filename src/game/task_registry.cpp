@@ -2,6 +2,7 @@
 #include "game/task_registry.h"
 #include "debug/log.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <exception>
 #include <limits>
@@ -9,6 +10,8 @@
 
 namespace HackerElite {
 namespace {
+constexpr std::string_view traversalTarget = "hacker-elite:tasks.cpu-traversal";
+
 std::uint64_t nextOwner() {
     static std::atomic<std::uint64_t> next{1};
     auto value = next.load();
@@ -33,7 +36,23 @@ const char *retirementReason(TaskRetirement reason) {
 }
 }
 TaskRegistry::TaskRegistry(const ContentSet &content, ScriptCancellation cancellation)
-    : _policy(content, std::move(cancellation)), _owner(nextOwner()) {
+    : _policy(content, cancellation), _cancellation(std::move(cancellation)), _owner(nextOwner()) {
+    using enum ScriptKind;
+    const auto selected = content.behavior(traversalTarget);
+    const auto &exports = selected.declaration.exports;
+    const auto next = exports.find("next_task");
+    if (!selected.requirements.contains("task-cpu-policy-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || next == exports.end() || next->second.arguments != std::vector{Integer, Integer} ||
+        next->second.result != Integer)
+        throw std::runtime_error("Task CPU traversal requires task-cpu-policy-v1 with the next_task signature");
+    _traversal = content.activate(traversalTarget, {
+        {"visited", {Integer}, Boolean, [this](auto args) -> ScriptValue {
+            const auto index = std::get<std::int64_t>(args[0]);
+            if (index < 1 || index > static_cast<std::int64_t>(_entries.size()))
+                throw std::runtime_error("Task CPU traversal index is out of range");
+            return _entries[static_cast<std::size_t>(index - 1)]->visited;
+        }},
+    }, _cancellation);
     _entries.reserve(TaskCpuPolicy::maxTasks);
 }
 TaskRegistry::~TaskRegistry() { cancel(); }
@@ -179,6 +198,22 @@ void TaskRegistry::observe(std::uint32_t now) noexcept {
     }
     _lastSample = now;
 }
+std::size_t TaskRegistry::nextTask(std::size_t previousIndex) {
+    const auto count = static_cast<std::int64_t>(_entries.size());
+    const std::array<ScriptValue, 2> args{static_cast<std::int64_t>(previousIndex), count};
+    try {
+        const auto requested = std::get<std::int64_t>(_traversal->invoke("next_task", args, _cancellation));
+        if (requested < 0 || requested > count)
+            throw std::runtime_error("Task CPU traversal index is out of range");
+        if (requested && _entries[static_cast<std::size_t>(requested - 1)]->visited)
+            throw std::runtime_error("Task CPU traversal repeated a task");
+        return static_cast<std::size_t>(requested);
+    } catch (const std::exception &error) {
+        _failed = true;
+        _traversal->cancel();
+        throw std::runtime_error("Task CPU traversal provider '" + _traversal->provider() + "' failed: " + error.what());
+    }
+}
 void TaskRegistry::update(std::int32_t cpuSpeed, unsigned gameSpeed, const TaskClock &clock,
                           const TaskTickCompletion &afterTick) {
     if (_updating) throw std::logic_error("Task dispatch cannot be reentered");
@@ -190,8 +225,13 @@ void TaskRegistry::update(std::int32_t cpuSpeed, unsigned gameSpeed, const TaskC
     const auto cycle = evaluate([&] { return _policy.cycle(cpuSpeed, _elapsed, gameSpeed); });
     if (!cycle.due) return;
     std::exception_ptr failure;
-    for (std::size_t i = 0; i < _entries.size() && active(); ++i) {
-        const auto entry = _entries[i];
+    for (const auto &entry : _entries) entry->visited = false;
+    std::size_t index = 0;
+    for (std::size_t visits = 0; visits < TaskCpuPolicy::maxTasks && !_entries.empty() && active(); ++visits) {
+        index = nextTask(index);
+        if (!index) break;
+        const auto entry = _entries[index - 1];
+        entry->visited = true;
         const auto work = evaluate([&] { return _policy.work(cycle.budget, entry->record.cpu); });
         entry->record.cpu.accumulator = work.accumulated;
         if (!work.units) continue;

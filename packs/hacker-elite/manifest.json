@@ -934,6 +934,17 @@
         "heap_bytes": 8388608
       }
     },
+    "tasks.cpu-traversal": {
+      "script": "src/game/software/cpu_traversal.lua",
+      "state_schema": null,
+      "exports": {
+        "next_task": {
+          "function": "next_task",
+          "arguments": ["integer", "integer"],
+          "result": "integer"
+        }
+      }
+    },
     "world.authentication": {
       "script": "src/world_authentication.lua",
       "state_schema": null,

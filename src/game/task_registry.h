@@ -27,7 +27,7 @@ using TaskTickCompletion = std::function<void(const TaskRecord &)>;
 enum class TaskRetirement {
     Requested, Closed, Failed, Finished, SourceLost, Disconnected, ConnectionChanged, TargetRejected, RuleRetired
 };
-// Thread-confined ownership and dispatch. Rules remain in TaskCpuPolicy.
+// Thread-confined ownership and checked dispatch of selected CPU rules.
 // The caller keeps this registry alive until update and its callbacks return.
 class TaskRegistry {
 public:
@@ -61,6 +61,7 @@ private:
     struct Entry {
         TaskRecord record;
         std::unique_ptr<Task> task;
+        bool visited = false;
     };
     std::shared_ptr<Entry> find(TaskHandle handle) const;
     bool removeTogether(TaskHandle first, TaskHandle second, TaskRetirement reason);
@@ -70,11 +71,14 @@ private:
     void requireActive();
     void setSelected(TaskHandle handle) noexcept;
     void observe(std::uint32_t now) noexcept;
+    std::size_t nextTask(std::size_t previousIndex);
     template <class F> auto evaluate(F operation) {
         try { return operation(); }
         catch (...) { if (!_policy.checkActive()) _failed = true; throw; }
     }
     TaskCpuPolicy _policy;
+    ScriptCancellation _cancellation;
+    std::unique_ptr<BehaviorInstance> _traversal;
     // A dispatch retains its current entry across self-removal/reset. Task
     // payloads still have unique ownership inside each entry.
     std::vector<std::shared_ptr<Entry>> _entries;
