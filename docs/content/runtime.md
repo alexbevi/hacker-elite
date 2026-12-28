@@ -1358,6 +1358,22 @@ forms and Enter after them. Its host still checks SDL focus, modal state and
 the current edit session before applying a command. An invalid route retires
 the local policy and restores default delivery.
 
+The [early remote form view](../../packs/hacker-elite/src/app/desktop_early_remote_form.lua)
+supplies `route(kind, enter, running)` for keyboard events outside a modal.
+At the existing `public-form`, `computer-menu` and `public-service` slots,
+Desktop passes the current form kind. These are `gateway-form`, `public-menu`,
+`computer`, `routed-service`, `service-welcome`, `service-topic` and
+`service-page`. The simulation keeps its separate input owner.
+
+Return `form` to deliver to the current owner or `controls` to continue down
+the input order. A paused Enter can return `ignore` to consume the key.
+The default sends keys to gateway, public menu and routed service forms,
+and sends Enter to the remote computer and service welcome or topic forms.
+The latter two consume paused Enter without acknowledging the page. Window
+and focus checks stay with the live form. Desktop reuses the last decision
+while the facts match. On invalid output, it retires the early route and
+continues through the remaining input handlers.
+
 ### Desktop form input
 
 The [fallback input view](../../packs/hacker-elite/src/app/desktop_fallback_input.lua)

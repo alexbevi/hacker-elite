@@ -3704,34 +3704,14 @@ void Desktop::prepareEarlyInput(const ContentSet &content) {
         {"composer-edit", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool enter) {
             return d.deliverLocalInput(LocalInputSlot::ComposerEdit, event, now, enter);
         }},
-        {"public-form", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
-            if (event.type != SDL_EVENT_KEY_DOWN || d._messages.visible()) return false;
-            auto *page = d.publicPage();
-            auto *gateway = d._remotePage.get<GatewayForm>();
-            if (!gateway && (!page || page->input())) return false;
-            auto &form = gateway ? gateway->form : page->form;
-            form.event(event);
-            d.consume(now);
-            return true;
+        {"public-form", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool enter) {
+            return d.deliverEarlyRemoteForm(EarlyRemoteForm::PublicForm, event, now, enter);
         }},
         {"computer-menu", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool enter) {
-            auto *menu = d.computer();
-            if (!menu || !enter || d._messages.visible()) return false;
-            menu->event(event, now);
-            d.consume(now);
-            d.serviceErrors(now);
-            return true;
+            return d.deliverEarlyRemoteForm(EarlyRemoteForm::Computer, event, now, enter);
         }},
         {"public-service", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool enter) {
-            auto *service = d.publicService();
-            if (!service || service->isSimulation() || event.type != SDL_EVENT_KEY_DOWN || d._messages.visible()) return false;
-            const bool routed = !service->routeName().empty();
-            const bool acknowledge = enter && (service->isWelcome() || service->isTopic());
-            if (!routed && acknowledge && !d._session->state()->speed) return true;
-            if ((!routed && !acknowledge) || !service->event(event, now)) return false;
-            d.consume(now);
-            d.serviceErrors(now);
-            return true;
+            return d.deliverEarlyRemoteForm(EarlyRemoteForm::PublicService, event, now, enter);
         }},
         {"password", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
             auto *password = d._remotePage.get<PasswordScreenPage>();
@@ -3866,6 +3846,88 @@ void Desktop::prepareShellRequests(const ContentSet &content) {
     }
 }
 
+namespace {
+constexpr auto earlyFormTarget = "hacker-elite:desktop-early-remote-form";
+}
+
+Desktop::FormDelivery Desktop::checkedFormDelivery(std::string_view action, bool formAvailable, bool canIgnore) {
+    if (action == "controls") return FormDelivery::Controls;
+    if (action == "form" && formAvailable) return FormDelivery::Form;
+    if (action == "ignore" && canIgnore) return FormDelivery::Ignore;
+    throw std::runtime_error("Unavailable Desktop form delivery");
+}
+
+void Desktop::reportEarlyFormFailure() {
+    _earlyFormInputView.reset();
+    _earlyFormRoute.reset();
+    record(earlyFormTarget, "Invalid Desktop early remote form route; using fallback input");
+}
+
+Desktop::FormDelivery Desktop::selectEarlyFormDelivery(std::string_view kind, bool enter) {
+    const EarlyFormContext context{kind, enter, _session->state()->speed > 0};
+    if (!_earlyFormInputView) return FormDelivery::Controls;
+    if (_earlyFormRoute && _earlyFormRoute->first == context) return _earlyFormRoute->second;
+
+    try {
+        const std::array<ScriptValue, 3> args{std::string(kind), enter, context.running};
+        const auto action = std::get<std::string>(_earlyFormInputView->invoke("route", args));
+        const auto delivery = checkedFormDelivery(action, true, enter && !context.running);
+        _earlyFormRoute.emplace(context, delivery);
+        return delivery;
+    } catch (const std::exception &) {
+        reportEarlyFormFailure();
+        return FormDelivery::Controls;
+    }
+}
+
+bool Desktop::deliverEarlyRemoteForm(EarlyRemoteForm slot, const SDL_Event &event, std::uint32_t now, bool enter) {
+    if (event.type != SDL_EVENT_KEY_DOWN || _messages.visible()) return false;
+
+    const auto deliver = [&](std::string_view kind, auto send) {
+        switch (selectEarlyFormDelivery(kind, enter)) {
+        case FormDelivery::Controls: return false;
+        case FormDelivery::Ignore: return true;
+        case FormDelivery::Form: break;
+        }
+        if (!send()) return false;
+        consume(now);
+        if (slot != EarlyRemoteForm::PublicForm) serviceErrors(now);
+        return true;
+    };
+
+    switch (slot) {
+    case EarlyRemoteForm::PublicForm:
+        if (auto *gateway = _remotePage.get<GatewayForm>())
+            return deliver("gateway-form", [&] {
+                gateway->form.event(event);
+                return true;
+            });
+        if (auto *page = publicPage(); page && !page->input())
+            return deliver("public-menu", [&] {
+                page->form.event(event);
+                return true;
+            });
+        return false;
+    case EarlyRemoteForm::Computer:
+        if (auto *menu = computer())
+            return deliver("computer", [&] {
+                menu->event(event, now);
+                return true;
+            });
+        return false;
+    case EarlyRemoteForm::PublicService:
+        if (auto *service = publicService(); service && !service->isSimulation()) {
+            std::string_view kind = "service-page";
+            if (!service->routeName().empty()) kind = "routed-service";
+            else if (service->isWelcome()) kind = "service-welcome";
+            else if (service->isTopic()) kind = "service-topic";
+            return deliver(kind, [&] { return service->event(event, now); });
+        }
+        return false;
+    }
+    return false;
+}
+
 void Desktop::prepareFormInput(const ContentSet &content) {
     try {
         _formInputView = content.activateView("hacker-elite:desktop-form-input");
@@ -3873,6 +3935,13 @@ void Desktop::prepareFormInput(const ContentSet &content) {
         _formInputView->requireExports(exports);
     } catch (const std::exception &) {
         reportFormInputFailure();
+    }
+    try {
+        _earlyFormInputView = content.activateView(earlyFormTarget);
+        static const std::array<std::string, 1> exports{"route"};
+        _earlyFormInputView->requireExports(exports);
+    } catch (const std::exception &) {
+        reportEarlyFormFailure();
     }
 }
 
@@ -3896,10 +3965,7 @@ Desktop::FormDelivery Desktop::selectFormDelivery(FormInput owner, bool enter) {
                 std::string(names[static_cast<std::size_t>(owner)]), enter, context.running, context.modal,
             };
             const auto action = std::get<std::string>(_formInputView->invoke("route", args));
-            auto route = FormDelivery::Controls;
-            if (action == "form" && !modalBlocked && !pausedEnter) route = FormDelivery::Form;
-            else if (action == "ignore" && pausedEnter) route = FormDelivery::Ignore;
-            else if (action != "controls") throw std::runtime_error("Unavailable Desktop form delivery");
+            const auto route = checkedFormDelivery(action, !modalBlocked && !pausedEnter, pausedEnter);
             _formInputRoute.emplace(context, route);
             return route;
         } catch (const std::exception &) {

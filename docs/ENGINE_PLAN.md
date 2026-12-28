@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move remote form input eligibility into Lua.**
-Expose the current form and input facts through the checked delivery
-mechanism. Preserve modal and pause rules, native editing and focus,
-and the order of remote input relative to local forms and captured pointers.
+**Move task view servicing order into Lua.**
+Expose checked update and request delivery for current task windows.
+Preserve attach and retire order, paused presentation and modal checks when a
+service step changes the active task or view. Exercise a retained task window
+through a remote page handoff.
 
 ## Desktop and core simulation priorities
 

@@ -175,6 +175,16 @@ private:
     };
     FormDelivery selectFormDelivery(FormInput owner, bool enter);
     void reportFormInputFailure();
+    enum class EarlyRemoteForm { PublicForm, Computer, PublicService };
+    struct EarlyFormContext {
+        std::string_view kind;
+        bool enter, running;
+        bool operator==(const EarlyFormContext &) const = default;
+    };
+    static FormDelivery checkedFormDelivery(std::string_view action, bool formAvailable, bool canIgnore);
+    FormDelivery selectEarlyFormDelivery(std::string_view kind, bool enter);
+    bool deliverEarlyRemoteForm(EarlyRemoteForm slot, const SDL_Event &event, std::uint32_t now, bool enter);
+    void reportEarlyFormFailure();
     ScriptHostFunction frameOperation(const char *name, std::uint32_t &used, std::uint32_t bit,
                                       std::function<void()> action);
     void invokeFrameUpdate(std::unique_ptr<ScriptProgram> &program, std::string_view target,
@@ -612,6 +622,8 @@ private:
     std::vector<RequestDelivery> _shellRequests;
     std::vector<RequestDelivery> _requestOrder;
     std::unique_ptr<ScriptProgram> _formInputView;
+    std::unique_ptr<ScriptProgram> _earlyFormInputView;
+    std::optional<std::pair<EarlyFormContext, FormDelivery>> _earlyFormRoute;
     std::unique_ptr<ScriptProgram> _pointerCaptureView;
     std::optional<std::pair<FormInputContext, FormDelivery>> _formInputRoute;
     std::optional<std::string> _error;

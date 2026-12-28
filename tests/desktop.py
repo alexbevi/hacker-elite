@@ -356,6 +356,15 @@ return {{route = function(form)
 end}}
 """, encoding="utf-8")
 
+    for name, action in (("early-remote-controls", "controls"), ("early-remote-invalid", "unavailable")):
+        pack = view_pack(root, "0.1.0", name, "desktop-early-remote-form")
+        (pack / "layout.lua").write_text(f"""
+return {{route = function(kind, enter)
+    if kind == "gateway-form" and enter then return "{action}" end
+    return "form"
+end}}
+""", encoding="utf-8")
+
 
 def form_input_fixtures(root):
     from view_fixture import view_pack

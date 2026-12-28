@@ -5,6 +5,8 @@ local function cases()
   host.scenario("early_input_composer", "en", "early-input-composer", "", "", 12345, false)
   host.scenario("local_input_composer", "en", "local-input-composer", "", "", 12345, false)
   host.scenario("local_input_invalid", "en", "local-input-invalid", "", "", 12345, false)
+  host.scenario("early_remote_controls", "en", "early-remote-controls", "", "", 12345, false)
+  host.scenario("early_remote_invalid", "en", "early-remote-invalid", "", "", 12345, false)
   host.scenario("early_input_duplicate", "en", "early-input-duplicate", "", "", 12345, false)
   return nil
 end
@@ -30,6 +32,10 @@ local function run(name)
   end
   host.key("Return", true)
   assert(host.exists(gateway) and host.caption(body) == "draft")
+  if name == "early_remote_invalid" then
+    diagnostic = host.diagnostic()
+    assert(host.contains(diagnostic, "Invalid Desktop early remote form route"), diagnostic)
+  end
 
   assert(host.show_message("hacker-elite:login.retire.title", "hacker-elite:ui.retirement.unavailable.body"))
   host.key("Return", false)
@@ -37,7 +43,8 @@ local function run(name)
   host.dismiss()
   host.interact("hover", body)
   host.key("Return", false)
-  if name == "early_input_composer" or name == "local_input_composer" then
+  if name == "early_input_composer" or name == "local_input_composer" or
+      name == "early_remote_controls" or name == "early_remote_invalid" then
     assert(host.exists(gateway) and host.caption(body) == "draft\n")
   else
     assert(host.exists(gateway) and host.caption(body) == "draft")
