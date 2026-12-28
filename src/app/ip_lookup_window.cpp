@@ -202,7 +202,10 @@ void IpLookupWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
 bool IpLookupWindow::event(const SDL_Event &event, std::uint32_t now) {
     auto &s = *_state;
     s.now = now;
-    return s.active() && s.session.state()->speed && s.view->input->event(event);
+    if (!s.active() || !s.session.state()->speed) return false;
+    const bool windowEvent = event.type >= SDL_EVENT_WINDOW_FIRST && event.type <= SDL_EVENT_WINDOW_LAST;
+    if (s.messages.visible() && !windowEvent) return false;
+    return s.view->input->event(event);
 }
 
 void IpLookupWindow::update(std::uint32_t now, bool blocked) {

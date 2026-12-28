@@ -9,6 +9,7 @@
 #include "app/remote_page_input.h"
 #include "debug/log.h"
 #include "game/plot.h"
+#include <charconv>
 #include <sstream>
 #include <utility>
 #include <type_traits>
@@ -3642,6 +3643,72 @@ bool Desktop::deliverLocalInput(LocalInputSlot slot, const SDL_Event &event, std
     return true;
 }
 
+namespace {
+constexpr auto taskInputTarget = "hacker-elite:task-window-input";
+
+std::string_view taskInputKind(const SDL_Event &event) {
+    switch (event.type) {
+    case SDL_EVENT_KEY_DOWN:
+    case SDL_EVENT_KEY_UP: return "key";
+    case SDL_EVENT_TEXT_EDITING: return "composition";
+    case SDL_EVENT_TEXT_INPUT: return "text";
+    case SDL_EVENT_MOUSE_MOTION: return "motion";
+    case SDL_EVENT_MOUSE_BUTTON_DOWN: return "press";
+    case SDL_EVENT_MOUSE_BUTTON_UP: return "release";
+    case SDL_EVENT_MOUSE_WHEEL: return "wheel";
+    default: return "other";
+    }
+}
+}
+
+template<class Window, class Deliver>
+bool Desktop::deliverTaskInput(std::string_view slot, const SDL_Event &event, Deliver deliver) {
+    auto windows = _taskWindows.ofType<Window>();
+    if (windows.empty()) return false;
+
+    if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST || event.type == SDL_EVENT_WINDOW_FOCUS_GAINED) {
+        for (auto *window : windows)
+            if (deliver(*window)) return true;
+        return false;
+    }
+    if (!_taskInputView) return false;
+
+    std::vector<ScriptValue> facts{std::string(slot), std::string(taskInputKind(event)), _messages.visible()};
+    std::vector<TaskHandle> candidates;
+    for (const auto *window : windows) {
+        if (!window->active()) continue;
+        candidates.push_back(window->task());
+        facts.emplace_back(std::string(window->capability()));
+    }
+    if (candidates.empty()) return false;
+
+    std::vector<TaskHandle> order;
+    try {
+        std::istringstream result(std::get<std::string>(_taskInputView->invoke("order", facts)));
+        for (std::string token; result >> token;) {
+            std::size_t index = 0;
+            const auto [end, error] = std::from_chars(token.data(), token.data() + token.size(), index);
+            if (error != std::errc{} || end != token.data() + token.size() || index == 0 || index > candidates.size())
+                throw std::runtime_error("Unavailable task input binding");
+            const auto task = candidates[index - 1];
+            if (std::ranges::find(order, task) != order.end())
+                throw std::runtime_error("Repeated task input binding");
+            order.push_back(task);
+        }
+    } catch (const std::exception &error) {
+        _taskInputView.reset();
+        record(taskInputTarget, error.what());
+        _viewFailure = true;
+        return false;
+    }
+
+    for (auto task : order) {
+        auto *window = dynamic_cast<Window *>(_taskWindows.find(task));
+        if (window && window->active() && deliver(*window)) return true;
+    }
+    return false;
+}
+
 void Desktop::prepareEarlyInput(const ContentSet &content) {
     try {
         _localInputView = content.activateView(localInputTarget, {});
@@ -3649,6 +3716,14 @@ void Desktop::prepareEarlyInput(const ContentSet &content) {
         _localInputView->requireExports(exports);
     } catch (const std::exception &) {
         reportLocalInputFailure();
+    }
+    try {
+        _taskInputView = content.activateView(taskInputTarget);
+        static const std::array<std::string, 1> exports{"order"};
+        _taskInputView->requireExports(exports);
+    } catch (const std::exception &error) {
+        _taskInputView.reset();
+        record(taskInputTarget, error.what());
     }
     constexpr InputHandler tracker = [](Desktop &d, const SDL_Event &event, std::uint32_t, bool) {
         for (auto *view : d._taskWindows.ofType<RevelationTrackerWindow>()) view->event(event);
@@ -3674,23 +3749,21 @@ void Desktop::prepareEarlyInput(const ContentSet &content) {
         {"software-launcher", launcher},
         {"memory-pane", memory},
         {"file-tool", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
-            for (auto *tool : d._taskWindows.ofType<FileToolWindow>()) {
-                if (!tool->event(event)) continue;
-                d.serviceErrors(now);
-                d.serviceTasks(now);
-                return true;
-            }
-            return false;
+            if (!d.deliverTaskInput<FileToolWindow>("file-tool", event, [&](auto &tool) {
+                    return tool.event(event);
+                })) return false;
+            d.serviceErrors(now);
+            d.serviceTasks(now);
+            return true;
         }},
         {"ip-lookup", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
-            for (auto *tool : d._taskWindows.ofType<IpLookupWindow>()) {
-                if (!tool->event(event, now)) continue;
-                d.consume(now);
-                d.serviceErrors(now);
-                d.serviceTasks(now);
-                return true;
-            }
-            return false;
+            if (!d.deliverTaskInput<IpLookupWindow>("ip-lookup", event, [&](auto &tool) {
+                    return tool.event(event, now);
+                })) return false;
+            d.consume(now);
+            d.serviceErrors(now);
+            d.serviceTasks(now);
+            return true;
         }},
         {"remote-page", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
             using RemoteEvent = ActiveRemotePage::EventResult;

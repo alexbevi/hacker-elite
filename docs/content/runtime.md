@@ -1342,6 +1342,20 @@ consume ordinary input. Events that no early handler accepts continue to
 form and control delivery. An invalid order is reported once and uses the
 recovery order.
 
+The retained [task window input view](../../packs/hacker-elite/src/ui/tasks/window_input.lua)
+supplies `order(slot, kind, modal, ...)` for `file-tool` and `ip-lookup`. The
+trailing arguments are the live windows' capabilities in registration order.
+The input kind is `key`, `composition`, `text`, `motion`, `press`, `release`,
+`wheel` or `other`. Return whitespace-separated, one-based positions to
+try in order until a window handles the event. Omit a position to skip it.
+The bundled policy tries candidates in registration order. These positions
+are local to the current call. C++ checks task lifetime, editor focus and
+control eligibility during delivery. An open modal blocks editor input and
+keeps its controls available. Pointer capture and window focus
+changes use their existing native delivery. An invalid or duplicate position
+disables the policy for the current desktop, reports the error, and leaves
+ordinary form and control delivery available. Relaunch to load policy edits.
+
 The retained
 [local form input view](../../packs/hacker-elite/src/app/desktop_local_form_input.lua)
 supplies `route(form, enter, modal, cleanup)` the first time the early input

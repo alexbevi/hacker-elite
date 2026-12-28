@@ -407,6 +407,24 @@ end}}
         )
 
 
+def task_input_fixtures(root):
+    from view_fixture import view_pack
+
+    for name, order in (("task-input-second", "2"), ("task-input-invalid", "1 1")):
+        pack = view_pack(root, "0.1.0", name, "task-window-input")
+        (pack / "layout.lua").write_text(f"""
+return {{order = function(slot, kind, modal, ...)
+    local count = select("#", ...)
+    if slot == "ip-lookup" and kind == "key" and not modal and count == 2 then
+        local first, second = ...
+        assert(first == "ip-lookup" and second == "ip-lookup")
+        return "{order}"
+    end
+    return count == 2 and "1 2" or "1"
+end}}
+""", encoding="utf-8")
+
+
 def form_input_fixtures(root):
     from view_fixture import view_pack
 
@@ -508,6 +526,9 @@ if __name__ == "__main__":
                                cwd=temp, check=True, timeout=120)
                 task_presenter_fixtures(Path(temp))
                 subprocess.run([*args, temp, tests / "lua/scenarios/desktop_task_presenter.lua"],
+                               cwd=temp, check=True, timeout=120)
+                task_input_fixtures(Path(temp))
+                subprocess.run([*args, temp, tests / "lua/scenarios/desktop_task_window_input.lua"],
                                cwd=temp, check=True, timeout=120)
             if "--core" not in sys.argv:
                 reload_fixture(Path(temp), "prompt")

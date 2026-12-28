@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move task-window input priority into Lua.**
-Expose the live window capability and normalized input facts. Keep
-pointer capture, focus and lifetime checks native. Exercise competing
-window input, modal precedence and the resulting queued actions.
+**Move task startup effects into Lua.**
+Expose checked operations for selecting a newly launched task and starting
+its post-launch work. Let the pack choose the effects by capability.
+Verify the Agent Directory startup, Security Bypass selection and rollback
+when a startup effect fails.
 
 ## Desktop and core simulation priorities
 
