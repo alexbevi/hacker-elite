@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "player_financial_fixture.h"
 #include "game/bank_robbery_outcome.h"
 #include "game/game_date_text.h"
@@ -29,7 +30,7 @@ void run(const IcuData &icu, const fs::path &basePath, const fs::path &root, con
     base.uplinkRating = 9; base.neuromancerRating = 4;
     base.mail->uplinkScore = 160; base.mail->neuromancerScore = -16;
     base.worldSchedule = WorldSchedule{};
-    base.worldSchedule->insert(WorldEventKind::LoanInterest, base.date + 1000);
+    base.worldSchedule->insertPack(base.date + 1000, Test::basePackEvent("loan-interest"));
     base.loanInterestNext = base.date + 1000;
     Json cases; std::ifstream(root / "cases.json") >> cases; Json output = Json::array();
     for (const auto &test : cases) {

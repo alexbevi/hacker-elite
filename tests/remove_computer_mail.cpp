@@ -132,7 +132,7 @@ struct Fixture {
         state.loanInterestNext=state.date+100000;
         for(const auto kind:{WorldEventKind::LoanInterest,WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,
                             WorldEventKind::OfferExpiry,WorldEventKind::NpcMissionDispatch})
-            state.worldSchedule->insert(kind,*state.loanInterestNext);
+            state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(worldEventKindName(kind)));
         news(state,test.at("news"),test,mission.data);
         if(test.value("offline",false))
             std::ranges::find(state.companyWorld->computers,Test::companyInternal,&SessionComputer::address)->running=false;
@@ -150,7 +150,7 @@ struct Fixture {
             bank.format();
             auto &schedule = *state.worldSchedule;
             std::erase_if(schedule.events, [](const WorldEvent &event) { return isStatelessPackEvent(event, "hacker-elite", "security-reset"); });
-            schedule.insert(WorldEventKind::SecurityReset, state.date - 1);
+            schedule.insertPack(state.date - 1, Test::basePackEvent("security-reset"));
         }
         state.generation=0;
         SessionStorage(home).save(state,content);

@@ -42,8 +42,8 @@ inline void verifyGeneratedOfferNpc(const ContentSet &content, const Resources::
     std::erase_if(schedule.events, [](const auto &event) { return Test::matchesScheduledEvent(dispatch)(event); });
     for (auto &event : schedule.events) event.date = deferred;
     std::ranges::sort(schedule.events, {}, &WorldEvent::sequence);
-    schedule.insert(dispatch, eligibleDate - 1);
-    schedule.insert(dispatch, eligibleDate);
+    schedule.insertPack(eligibleDate - 1, Test::basePackEvent(worldEventKindName(dispatch)));
+    schedule.insertPack(eligibleDate, Test::basePackEvent(worldEventKindName(dispatch)));
     world.loanInterestNext = deferred;
 
     const auto reopen = [&] {

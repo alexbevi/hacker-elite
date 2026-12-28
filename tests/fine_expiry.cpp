@@ -24,7 +24,7 @@ SessionState fixture(const ContentSet &content,const Json &test) {
     Test::addAdministratorWorld(state);for(auto &company:state.companyWorld->companies)company.administrator="";
     state.population->people[0].ratings.uplink=0;state.news.emplace();state.gateway.instanceId=INT32_MIN;
     state.date=test.value("now",100000u);state.worldSchedule.emplace();state.loanInterestNext=200000u;
-    state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
+    state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("loan-interest"));
     const auto ordinary=state.missions.front();state.missions.clear();std::uint32_t id=1;
     for(const auto &row:test.value("missions",Json::array())) {
         auto mission=ordinary;mission.id=id++;

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "npc_trace_fixture.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
@@ -137,7 +138,7 @@ struct Fixture {
         for (const auto kind :
              {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration, WorldEventKind::SecurityReset,
               WorldEventKind::OfferExpiry, WorldEventKind::NpcMissionDispatch})
-            state.worldSchedule->insert(kind, *state.loanInterestNext);
+            state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(worldEventKindName(kind)));
         if (test.contains("admission")) {
             SessionComputer market{
                 "128.185.0.8", "Fixture market", "Fixture Company", {0, 5, 9, {}}, 300, true, true, {}};

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "scheduled_event_fixture.h"
 #include "administrator_world_fixture.h"
 #include <algorithm>
 
@@ -34,7 +35,7 @@ inline void addNpcTraceWorld(SessionState &state,int action=31,bool mailbox=fals
     mission.target=target;mission.links={target};mission.data.clear();mission.displayFile.clear();mission.traceHacker=suspect;
     state.npcWorld->people[1].missions.push_back(std::move(mission));
     state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;
-    state.loanInterestNext=state.date+100000;state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
+    state.loanInterestNext=state.date+100000;state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("loan-interest"));
     state.gateway.instanceId=17;state.worldNextUpdate=0;state.bootComplete=true;state.speed=1;
 }
 inline constexpr auto npcTraceModem = "0123-456789";

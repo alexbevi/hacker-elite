@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "scheduled_event_fixture.h"
 #include "game/session_state.h"
 #include <algorithm>
 
@@ -30,11 +31,11 @@ inline void addNpcWorld(SessionState &state) {
     agent.missions = {std::move(first), std::move(second)};
     if (!state.worldSchedule) {
         state.worldSchedule.emplace();
-        state.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
+        state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("loan-interest"));
     }
-    state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch, state.date + 10);
+    state.worldSchedule->insertPack(state.date + 10, Test::basePackEvent("npc-dispatch"));
     const auto &name = state.population->people.front().name;
-    state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, state.date + 20, name);
-    state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, state.date + 20, name);
+    state.worldSchedule->insertPack(state.date + 20, Test::basePackEvent("npc-attempt", name));
+    state.worldSchedule->insertPack(state.date + 20, Test::basePackEvent("npc-attempt", name));
 }
 } // namespace HackerElite::Test

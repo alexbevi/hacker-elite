@@ -163,10 +163,10 @@ void live(const fs::path &data,const fs::path &base,const fs::path &root,std::st
     }, {},nullptr,resources.reader());
     game.publish(opening,content);auto &state=*game.state();state.bootComplete=true;state.speed=1;state.uplinkRating=10;
     const auto date=state.date;state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;
-    state.worldSchedule->insert(WorldEventKind::MissionGeneration,date);
+    state.worldSchedule->insertPack(date, Test::basePackEvent("mission-generation"));
     for(const auto kind:{WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest,
-                         WorldEventKind::RecentHackCheck})state.worldSchedule->insert(kind,date+1000000);
-    if (state.npcWorld) state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch, date + 1000000);
+                         WorldEventKind::RecentHackCheck})state.worldSchedule->insertPack(date+1000000, Test::basePackEvent(worldEventKindName(kind)));
+    if (state.npcWorld) state.worldSchedule->insertPack(date + 1000000, Test::basePackEvent("npc-dispatch"));
     state.loanInterestNext=date+1000000;state.date=date+1;state.worldNextUpdate=date;
     Json config;std::ifstream(root/"live.json")>>config;state.randomSeed=config.at("seed").get<std::uint32_t>();
     const auto before=state;const auto *borrowed=&*state.findHost(Test::companyInternal)->files;
@@ -444,11 +444,11 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
     const auto calendar = std::move(state.worldSchedule->events);
     state.worldSchedule = WorldSchedule{};
     state.worldSchedule->missionDueEnabled = false;
-    state.worldSchedule->insert(WorldEventKind::MissionGeneration, due);
+    state.worldSchedule->insertPack(due, Test::basePackEvent("mission-generation"));
     state.loanInterestNext = due + 1000000;
     for (const auto kind : {WorldEventKind::SecurityReset, WorldEventKind::OfferExpiry, WorldEventKind::LoanInterest,
                             WorldEventKind::NpcMissionDispatch})
-        state.worldSchedule->insert(kind, *state.loanInterestNext);
+        state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(worldEventKindName(kind)));
     for (const auto &event : calendar) {
         if (isStatelessPackEvent(event, "hacker-elite", "recent-hack-check") ||
             isStatelessPackEvent(event, "hacker-elite", "membership-fee"))
@@ -575,7 +575,7 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
         npcMission.id = world.missionBoard->nextMissionId++;
         world.npcWorld->people.front().missions.push_back(npcMission);
         const auto person = world.population->people.front().name;
-        world.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, world.date, person);
+        world.worldSchedule->insertPack(world.date, Test::basePackEvent("npc-attempt", person));
         world.date += 1;
         world.worldNextUpdate = world.date - 2;
         const auto beforeAttempt = world;

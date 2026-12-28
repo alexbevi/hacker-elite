@@ -77,7 +77,7 @@ struct Fixture {
             state.codes.push_back({Test::companyInternal,userIdAccessCode("admin","ordinary-private-key")});
             state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;
             for(const auto kind:{WorldEventKind::SecurityReset,WorldEventKind::MissionGeneration,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest})
-                state.worldSchedule->insert(kind,state.date+(kind==WorldEventKind::SecurityReset?100000:10000000));
+                state.worldSchedule->insertPack(state.date+(kind==WorldEventKind::SecurityReset?100000:10000000), Test::basePackEvent(worldEventKindName(kind)));
             state.loanInterestNext=state.date+10000000;
             if(options.sparse) {
                 target.logs=AccessLogBank::restore({{{},AccessLog{state.date,"retained","PLAYER",2,0,{}}}});
@@ -923,7 +923,7 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
                 return event.plotScene() || isStatelessPackEvent(event, "hacker-elite", "security-reset");
             });
             if (raidFirst) schedule.insertPlotScene(cutoff, {5, 6});
-            schedule.insert(WorldEventKind::SecurityReset, cutoff);
+            schedule.insertPack(cutoff, Test::basePackEvent("security-reset"));
             if (!raidFirst) schedule.insertPlotScene(cutoff, {5, 6});
 
             auto host = std::ranges::find(candidate.hosts, address, &SessionHost::address);
@@ -1714,7 +1714,7 @@ void verifyFaithTiedWithNpcDispatch(const fs::path &root, const fs::path &data,
         }
         std::ranges::sort(schedule.events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
         if (faithFirst) schedule.insertPlotScene(due, faithTick);
-        schedule.insert(dispatch, due);
+        schedule.insertPack(due, Test::basePackEvent(worldEventKindName(dispatch)));
         if (!faithFirst) schedule.insertPlotScene(due, faithTick);
         schedule.insertPlotScene(due + 900, defeatScene);
         auto expected = schedule;
@@ -1741,7 +1741,7 @@ void verifyFaithTiedWithNpcDispatch(const fs::path &root, const fs::path &data,
 
         (void)expected.detachDue(due + 1);
         if (faithFirst) expected.insertPlotScene(due + 181, faithTick);
-        expected.insert(dispatch, due + 28800);
+        expected.insertPack(due + 28800, Test::basePackEvent(worldEventKindName(dispatch)));
         if (!faithFirst) expected.insertPlotScene(due + 181, faithTick);
         const auto &after = *game.state();
         const std::vector<std::string> remaining = faithFirst ?
@@ -2012,7 +2012,7 @@ void desktopScenario(Fixture &f, SDL_Renderer &renderer, const fs::path &root,
         {"schedule_reset", {}, Nil, [&](Args) -> ScriptValue {
             auto &queue = *state.worldSchedule;
             std::erase_if(queue.events, [](const auto &event) { return isStatelessPackEvent(event, "hacker-elite", "security-reset"); });
-            queue.insert(WorldEventKind::SecurityReset, state.date);
+            queue.insertPack(state.date, Test::basePackEvent("security-reset"));
             state.worldNextUpdate = state.date - 1;
             return {};
         }},

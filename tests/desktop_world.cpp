@@ -107,12 +107,12 @@ struct Fixture {
             auto restored=prepareSession(*shared->sessions,*shared->content,profile,{});session.publish(restored,*shared->content);
             auto &state=*session.state();state.account.balance=0;state.speed=1;
             state.loanInterestNext=4000000000u;state.worldSchedule.emplace();
-            state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
+            state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("loan-interest"));
             state.worldSchedule->missionDueEnabled=true;
-            state.worldSchedule->insert(WorldEventKind::MissionDueCheck,4000000001u);
-            state.worldSchedule->insert(WorldEventKind::MissionGeneration,4000000002u);
-            state.worldSchedule->insert(WorldEventKind::SecurityReset,4000000003u);
-            state.worldSchedule->insert(WorldEventKind::OfferExpiry,4000000004u);
+            state.worldSchedule->insertPack(4000000001u, Test::basePackEvent("mission-due-check"));
+            state.worldSchedule->insertPack(4000000002u, Test::basePackEvent("mission-generation"));
+            state.worldSchedule->insertPack(4000000003u, Test::basePackEvent("security-reset"));
+            state.worldSchedule->insertPack(4000000004u, Test::basePackEvent("offer-expiry"));
         }
     }
     void enqueue(unsigned count = 1) {
@@ -619,7 +619,7 @@ void programDelivery(SDL_Renderer &renderer, const fs::path &root, const fs::pat
     state.worldNextUpdate = 0;
     state.worldSchedule->insertPlotScene(state.date - 1, {7, 2});
     if (disconnect)
-        state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, state.date - 1, state.population->people[1].name);
+        state.worldSchedule->insertPack(state.date - 1, Test::basePackEvent("npc-attempt", state.population->people[1].name));
     const FileData program{"Survey tool", 2, 2, 0, 0, 1.25f, 24};
     const auto position = state.gateway.files.findPlacement(program);
     require(position && *position < 48, "The program must fit in the visible memory rows");
@@ -677,7 +677,7 @@ void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,c
             state.npcWorld->playerStatus=17;
             auto request=f.session.prepareSecurity(SecurityEvent::PasswordTarget);f.session.commitSecurity(request);
             state.date=f.session.security()->progress.deadline+1;
-        } else state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-1,state.population->people[1].name);
+        } else state.worldSchedule->insertPack(state.date-1, Test::basePackEvent("npc-attempt", state.population->people[1].name));
         state.worldNextUpdate=0;state.validate(*f.shared->content);
         const auto original=f.encoded();const auto files=disk(root/"active");
         std::shared_ptr<Button> collision;
@@ -757,7 +757,7 @@ void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f, const fs::path &root,
     const auto deadline = state.date;
     auto &queue = *state.worldSchedule;
     std::erase_if(queue.events, Test::matchesScheduledEvent(kind));
-    queue.insert(kind, deadline);
+    queue.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
     state.worldNextUpdate = deadline - 1;
     if (rejectsRefresh) f.enqueue();
     const auto before = f.encoded();
@@ -808,7 +808,7 @@ void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f, const fs::path &root,
                 "Mandatory sign-in replacement did not publish the accepted mail");
 
     const auto next = state.worldNextUpdate;
-    queue.insert(kind, next);
+    queue.insertPack(next, Test::basePackEvent(worldEventKindName(kind)));
     state.date = next + 1;
     desktop.update(++now);
     require(state.worldNextUpdate > next && Test::firstScheduledDeadline(queue, kind) == deadline + 28800 &&

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "lan_scenario.h"
 #include "financial_scenario.h"
 #include "debug/log.h"
@@ -382,7 +383,7 @@ struct Fixture {
             std::erase_if(queue.events, [](const auto &event) {
                 return isStatelessPackEvent(event, "hacker-elite", "company-growth");
             });
-            queue.insertStatelessPackEvent(WorldEventKind::CompanyGrowth, world.date + 86400);
+            queue.insertPack(world.date + 86400, Test::basePackEvent("company-growth"));
         }
         if(restore) {
             require(stored.has_value() && !session.state()->connected && !session.remotePrincipal() &&
@@ -1336,7 +1337,7 @@ void stockJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &
         }},
         {"grow", {}, Nil, [&](Args) -> ScriptValue {
             auto &state = *game.state();
-            state.worldSchedule->insertStatelessPackEvent(WorldEventKind::CompanyGrowth, state.date - 1);
+            state.worldSchedule->insertPack(state.date - 1, Test::basePackEvent("company-growth"));
             state.worldNextUpdate = state.date - 1;
             auto growth = game.prepareWorldUpdate();
             game.commitSecurity(growth);

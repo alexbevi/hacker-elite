@@ -1575,7 +1575,7 @@ void verifyShinyHammerSecurityDeadline(const ContentSet &content, const Resource
     auto &schedule = *checkpoint.worldSchedule;
     std::erase_if(schedule.events, [](const auto &event) { return isStatelessPackEvent(event, "hacker-elite", "security-reset"); });
     const auto due = checkpoint.date;
-    schedule.insert(WorldEventKind::SecurityReset, due);
+    schedule.insertPack(due, Test::basePackEvent("security-reset"));
 
     SessionMail mail(content);
     for (const bool queuedBeforeSweep : {true, false}) {
@@ -1786,7 +1786,7 @@ void verifyShinyHammerOrdinaryNotifications(const ContentSet &content, const Res
             branch.campaignState.set(baseCampaignOwner, campaignFactionKey, arc ? -1 : 1);
             auto &schedule = *branch.worldSchedule;
             if (hammerFirst) schedule.insertPlotScene(deadline, issue);
-            for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insert(kind, deadline);
+            for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
             if (!hammerFirst) schedule.insertPlotScene(deadline, issue);
             const auto storage = saveCampaignBranch(content, branch,
                 std::string(arc ? "arc-shiny-hammer" : "arunmor-shiny-hammer") + (hammerFirst ? "-first" : "-last"));
@@ -2654,7 +2654,7 @@ void verifyJuryOrdinaryNotifications(const ContentSet &content, const Resources:
         auto branch = checkpoint;
         auto &schedule = *branch.worldSchedule;
         if (juryFirst) schedule.insertPlotScene(deadline, jury);
-        for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insert(kind, deadline);
+        for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
         if (!juryFirst) schedule.insertPlotScene(deadline, jury);
         const auto storage = saveCampaignBranch(content, branch,
             juryFirst ? "jury-before-dispatch" : "dispatch-before-jury");
@@ -3111,7 +3111,7 @@ void verifyArunmorDeliveryOrdinaryNotifications(const ContentSet &content, const
             branch.campaignState.set(baseCampaignOwner, campaignFactionKey, allied ? 1 : -1);
             auto &schedule = *branch.worldSchedule;
             if (plotFirst) schedule.insertPlotScene(deadline, issue);
-            for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insert(kind, deadline);
+            for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
             if (!plotFirst) schedule.insertPlotScene(deadline, issue);
             const auto storage = saveCampaignBranch(content, branch,
                 std::string(infiltration ? "infiltration" : "controlled-test") +
@@ -3556,7 +3556,7 @@ void verifyDarwinOrdinaryNotifications(const ContentSet &content, const Resource
             branch.campaignState.set(baseCampaignOwner, campaignFactionKey, arc ? -1 : 1);
             auto &schedule = *branch.worldSchedule;
             if (darwinFirst) schedule.insertPlotScene(deadline, issue);
-            for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insert(kind, deadline);
+            for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
             if (!darwinFirst) schedule.insertPlotScene(deadline, issue);
             const auto storage = saveCampaignBranch(content, branch,
                 std::string(arc ? "arc-darwin" : "arunmor-darwin") + (darwinFirst ? "-first" : "-last"));
@@ -4128,7 +4128,7 @@ void verifyArunmorExpiryOrdinaryNotifications(const ContentSet &content, const R
         auto branch = checkpoint;
         auto &schedule = *branch.worldSchedule;
         if (plotFirst) schedule.insertPlotScene(deadline, expiry);
-        for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insert(kind, deadline);
+        for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
         if (!plotFirst) schedule.insertPlotScene(deadline, expiry);
         const auto name = std::string(expected.branchName) + (plotFirst ? "-expiry-first" : "-housekeeping-first");
         const auto storage = saveCampaignBranch(content, branch, name);
@@ -4224,7 +4224,7 @@ void verifyTracerOrdinaryNotifications(const ContentSet &content, const Resource
             branch.campaignState.set(baseCampaignOwner, campaignFactionKey, allied ? 1 : 0);
             auto &schedule = *branch.worldSchedule;
             if (tracerFirst) schedule.insertPlotScene(deadline, issue);
-            for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insert(kind, deadline);
+            for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
             if (!tracerFirst) schedule.insertPlotScene(deadline, issue);
             const auto storage = saveCampaignBranch(content, branch,
                 std::string(allied ? "allied-tracer" : "tracer-offer") + (tracerFirst ? "-first" : "-last"));
@@ -4673,7 +4673,7 @@ void verifyBulletinOrdinaryNotifications(const ContentSet &content, const Resour
         auto branch = checkpoint;
         auto &schedule = *branch.worldSchedule;
         if (bulletinFirst) schedule.insertPlotScene(deadline, expected.scene);
-        for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insert(kind, deadline);
+        for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
         if (!bulletinFirst) schedule.insertPlotScene(deadline, expected.scene);
         const bool immediate = bulletinFirst && expected.immediateSuccessorWhenFirst;
         if (immediate) {
@@ -8390,7 +8390,7 @@ void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &
         auto branch = fixture;
         auto &schedule = *branch.worldSchedule;
         if (sceneFirst) schedule.insertPlotScene(deadline, loss);
-        for (const auto kind : notifications) schedule.insert(kind, deadline);
+        for (const auto kind : notifications) schedule.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
         if (!sceneFirst) schedule.insertPlotScene(deadline, loss);
 
         const auto branchName = ordinaryBatch ? "inquiry-loss-ordinary-batch" :
@@ -8731,7 +8731,7 @@ void verifyInquiryNotificationTies(const ContentSet &content, const Resources::R
         auto branch = fixture;
         auto &schedule = *branch.worldSchedule;
         if (sceneFirst) schedule.insertPlotScene(deadline, response);
-        for (auto kind : kinds) schedule.insert(kind, deadline);
+        for (auto kind : kinds) schedule.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
         if (!sceneFirst) schedule.insertPlotScene(deadline, response);
         const auto storage = saveCampaignBranch(content, branch,
             housekeepingOnly ? (sceneFirst ? "inquiry-before-housekeeping" : "housekeeping-before-inquiry") :
@@ -8940,7 +8940,7 @@ void verifyQueuedOpeningOrdinaryNotifications(const ContentSet &content, const R
         auto &queue = *branch.worldSchedule;
         if (sceneFirst) queue.insertPlotScene(deadline, opening);
         for (const auto kind : Test::StartupCampaign::ordinaryNotificationKinds)
-            queue.insert(kind, deadline);
+            queue.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
         if (!sceneFirst) queue.insertPlotScene(deadline, opening);
         const auto admitted = queue;
         queue.selectPlotScenes([&](PlotScene scene) { return scene != opening; });
@@ -9100,7 +9100,7 @@ void verifyDirectoryAssignmentOrdinaryNotifications(const ContentSet &content, c
         auto branch = checkpoint;
         const auto scheduleOrdinary = [&](SessionState &state, std::uint32_t date) {
             for (const auto kind : Test::StartupCampaign::ordinaryNotificationKinds)
-                state.worldSchedule->insert(kind, date);
+                state.worldSchedule->insertPack(date, Test::basePackEvent(worldEventKindName(kind)));
             state.loanInterestNext = date;
         };
         scheduleOrdinary(branch, directoryFirst ? due + 86400 : due);
@@ -9255,14 +9255,14 @@ void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const Ses
     }
     const auto addOrdinary = [&] {
         // Let the dispatcher select an investigator before generation adds offers.
-        queue.insert(WorldEventKind::NpcMissionDispatch, deadline);
+        queue.insertPack(deadline, Test::basePackEvent("npc-dispatch"));
         for (const auto kind : Test::StartupCampaign::ordinaryNotificationKinds)
             if (kind != WorldEventKind::NpcMissionDispatch)
-                queue.insert(kind, deadline);
+                queue.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
     };
     if (withOrdinary && !retirementFirst) addOrdinary();
     if (retirementFirst) queue.insertPlotScene(deadline, followUp);
-    queue.insert(WorldEventKind::NpcMissionAttempt, deadline, candidate.findPerson(last)->name);
+    queue.insertPack(deadline, Test::basePackEvent("npc-attempt", candidate.findPerson(last)->name));
     if (!retirementFirst) queue.insertPlotScene(deadline, followUp);
     if (withOrdinary && retirementFirst) addOrdinary();
     queue.insertPlotScene(deadline + 86400, {1, 2});
@@ -10391,7 +10391,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             std::erase_if(schedule.events, [](const auto &event) {
                 return isLoanInterestEvent(event);
             });
-            schedule.insert(WorldEventKind::LoanInterest, *menuWorld.loanInterestNext);
+            schedule.insertPack(*menuWorld.loanInterestNext, Test::basePackEvent("loan-interest"));
             const auto reader = shared->resources->reader();
             const CompanyWorldSource source{[&] { return loadSessionMask(reader, menuWorld.profile.gateway.defcon); },
                                             [&](std::string_view key) { return reader.read(key); }};

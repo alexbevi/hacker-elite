@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "game/incoming_mail.h"
 #include "game/plot.h"
 #include "game/console_operation.h"
@@ -1254,7 +1255,7 @@ void campaignSpecials(const ContentSet &selected, const ContentSet &failing,
     });
     schedule.missionDueEnabled = false;
     reopened.loanInterestNext = followUpDate + 86400;
-    schedule.insert(WorldEventKind::LoanInterest, *reopened.loanInterestNext);
+    schedule.insertPack(*reopened.loanInterestNext, Test::basePackEvent("loan-interest"));
     reopened.date = followUpDate + 1;
     auto followUp = game.prepareWorldUpdate();
     game.commitSecurity(followUp);

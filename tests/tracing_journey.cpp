@@ -145,11 +145,11 @@ SessionState fixture(const ContentSet &content, const OnboardingProfile &profile
     for (auto &location : state.hosts) location.display = 2;
     require(state.gateway.files.insert({"Log_Deleter",2,1,0,0,compact ? 4.0f : 1.0f,3}).has_value(), "Cannot provision trace tool");
     state.worldSchedule = WorldSchedule{}; state.worldSchedule->missionDueEnabled = false;
-    state.worldSchedule->insert(WorldEventKind::SecurityReset, state.date + 28800);
-    state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch, state.date + 57660);
+    state.worldSchedule->insertPack(state.date + 28800, Test::basePackEvent("security-reset"));
+    state.worldSchedule->insertPack(state.date + 57660, Test::basePackEvent("npc-dispatch"));
     state.loanInterestNext = state.date + 1000000;
     for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration, WorldEventKind::OfferExpiry})
-        state.worldSchedule->insert(kind, *state.loanInterestNext);
+        state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(worldEventKindName(kind)));
     state.generation = 0; state.bootComplete = true; state.speed = 1; state.validate(content); return state;
 }
 

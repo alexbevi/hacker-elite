@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "player_financial_fixture.h"
 #include "game/bank_robbery_admission.h"
 #include "game/session_creation.h"
@@ -19,7 +20,7 @@ void run(const ContentSet &content, const fs::path &root) {
     auto base = createSession(content, profile, {594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
     Test::addFinancialWorld(base); base.generation = 1;
     base.loanInterestNext = base.date + 1000; base.worldSchedule = WorldSchedule{};
-    base.worldSchedule->insert(WorldEventKind::LoanInterest, *base.loanInterestNext);
+    base.worldSchedule->insertPack(*base.loanInterestNext, Test::basePackEvent("loan-interest"));
     base.financial->playerAccounts = std::vector{FinancialAccountReference{base.account.bank, std::int32_t(base.account.number)}};
     Json cases; std::ifstream(root / "cases.json") >> cases; Json output = Json::array();
     for (const auto &test : cases) {

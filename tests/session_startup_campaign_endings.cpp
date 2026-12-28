@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "scheduled_event_fixture.h"
 #include "session_startup_campaign_endings.h"
 
 #include "debug/log.h"
@@ -160,7 +161,7 @@ void verifyArcLaunchOrdinaryNotifications(const ContentSet &content, const Resou
         schedule.missionDueEnabled = true;
         fixture.loanInterestNext = due;
         if (plotFirst) schedule.insertPlotScene(due, {5, 2});
-        for (auto kind : ordinaryNotificationKinds) schedule.insert(kind, due);
+        for (auto kind : ordinaryNotificationKinds) schedule.insertPack(due, Test::basePackEvent(worldEventKindName(kind)));
         if (!plotFirst) schedule.insertPlotScene(due, {5, 2});
         const auto pending = schedule;
         const auto firstSuccessor = schedule.nextSequence;
@@ -216,7 +217,7 @@ void verifyContainmentReportOrdinaryNotifications(const ContentSet &content, con
         schedule.missionDueEnabled = true;
         fixture.loanInterestNext = due;
         if (plotFirst) schedule.insertPlotScene(due, {5, 3});
-        for (auto kind : ordinaryNotificationKinds) schedule.insert(kind, due);
+        for (auto kind : ordinaryNotificationKinds) schedule.insertPack(due, Test::basePackEvent(worldEventKindName(kind)));
         if (!plotFirst) schedule.insertPlotScene(due, {5, 3});
         const auto pending = schedule;
         const auto firstSuccessor = schedule.nextSequence;
@@ -279,7 +280,7 @@ void verifyOutbreakStopOrdinaryNotifications(const ContentSet &content, const Re
         schedule.missionDueEnabled = true;
         fixture.loanInterestNext = due;
         if (plotFirst) schedule.insertPlotScene(due, outbreakScene);
-        for (auto kind : ordinaryNotificationKinds) schedule.insert(kind, due);
+        for (auto kind : ordinaryNotificationKinds) schedule.insertPack(due, Test::basePackEvent(worldEventKindName(kind)));
         if (!plotFirst) schedule.insertPlotScene(due, outbreakScene);
         auto control = fixture;
         std::erase_if(control.worldSchedule->events, [outbreakScene](const auto &event) { return event.plotScene() == outbreakScene; });
@@ -349,7 +350,7 @@ void verifyCloseWindowOrdinaryNotifications(const ContentSet &content, const Res
         auto branch = checkpoint;
         auto &schedule = *branch.worldSchedule;
         if (closeFirst) schedule.insertPlotScene(deadline, close);
-        for (auto kind : ordinaryNotificationKinds) schedule.insert(kind, deadline);
+        for (auto kind : ordinaryNotificationKinds) schedule.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
         if (!closeFirst) schedule.insertPlotScene(deadline, close);
         const auto name = std::string(arc ? "arc-close-window" : "arunmor-close-window") +
             (closeFirst ? "-first" : "-last");
@@ -465,7 +466,7 @@ void verifyGrandTourVictoryOrdinaryNotifications(const ContentSet &content, cons
         auto branch = checkpoint;
         auto &schedule = *branch.worldSchedule;
         if (victoryFirst) schedule.insertPlotScene(deadline, victory);
-        for (auto kind : ordinaryNotificationKinds) schedule.insert(kind, deadline);
+        for (auto kind : ordinaryNotificationKinds) schedule.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
         if (!victoryFirst) schedule.insertPlotScene(deadline, victory);
         const auto name = std::string(victoryFirst ? "grandtour-victory-first" : "grandtour-victory-last");
         const auto storage = saveCampaignBranch(content, branch, name);
@@ -613,7 +614,7 @@ void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Rea
     std::erase_if(events, [](const auto &event) {
         return isStatelessPackEvent(event, "hacker-elite", "membership-fee");
     });
-    live.worldSchedule->insertStatelessPackEvent(WorldEventKind::MembershipFee, defeat.date);
+    live.worldSchedule->insertPack(defeat.date, Test::basePackEvent("membership-fee"));
 
     game.save(storage, content);
     auto reopened = prepareSession(storage, content, firstSave.profile, {}, {}, nullptr, reader);
@@ -658,7 +659,7 @@ void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Rea
     game.acknowledgeAutosave(snapshot.generation);
     (void)game.completeTerminal(ending, storage, content);
     (void)expectedQueue.detachDue(world.date);
-    expectedQueue.insertStatelessPackEvent(WorldEventKind::MembershipFee, defeat.date + 30 * 86400);
+    expectedQueue.insertPack(defeat.date + 30 * 86400, Test::basePackEvent("membership-fee"));
     require(world.obituary && world.obituary->reason.key == "hacker-elite:plot.revelation-victory.ending" &&
                 world.plotPhase == PlotScene{5, 7} && world.speed == 0 && world.plotRecoveryGate == true &&
                 world.plotVictory && world.plotVictory->code && world.plotVictory->code->starts_with("ARC") &&

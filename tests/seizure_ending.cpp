@@ -57,7 +57,7 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
         seed.worldSchedule.emplace();
         seed.worldSchedule->missionDueEnabled = false;
         seed.loanInterestNext = seed.date + 1000;
-        seed.worldSchedule->insert(WorldEventKind::LoanInterest,*seed.loanInterestNext);
+        seed.worldSchedule->insertPack(*seed.loanInterestNext, Test::basePackEvent("loan-interest"));
         const auto payload=[&](std::string name,std::int32_t id) {
             return GatewaySeizureEventData{std::move(name),id,seed.missions.front().description};
         };
@@ -118,7 +118,7 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
         }
         if (!declined) {
             const auto originalQueue = *state.worldSchedule;
-            state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,state.date-1);
+            state.worldSchedule->insertPack(state.date-1, Test::basePackEvent("npc-dispatch"));
             const auto blocked=encodeSessionRecord(state,rules);
             rejects([&]{game.prepareWorldUpdate();});
             require(encodeSessionRecord(state,rules)==blocked && files(home)==disk,
@@ -219,7 +219,7 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
         state.uplinkRating=5;state.neuromancerRating=5;state.creditRating=9;
         state.mail->uplinkScore=35;state.mail->neuromancerScore=0;
         state.worldSchedule->events.clear();state.worldSchedule->missionDueEnabled=false;state.loanInterestNext=state.date+1000;
-        state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
+        state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("loan-interest"));
         GatewaySeizureEventData fatal{"PLAYER",7,state.missions.front().description};
         auto escaped=fatal;escaped.gatewayId=6;
         if(terminal) state.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,state.date-2,fatal);

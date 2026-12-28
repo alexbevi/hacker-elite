@@ -38,7 +38,7 @@ SessionState model(const ContentSet &content) {
     state.links.insert(state.links.begin(),Test::npcTraceTarget);
     state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;state.loanInterestNext=state.date+1000000;
     for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,
-            WorldEventKind::LoanInterest,WorldEventKind::NpcMissionDispatch})state.worldSchedule->insert(kind,*state.loanInterestNext);
+            WorldEventKind::LoanInterest,WorldEventKind::NpcMissionDispatch})state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(worldEventKindName(kind)));
     state.generation=1;state.randomSeed=12345;state.validate(content);return state;
 }
 struct Fixture {
@@ -53,7 +53,7 @@ struct Fixture {
     }
 };
 void due(GameSession &game) {
-    auto &state=*game.state();state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-1,state.findPerson(actor)->name);state.worldNextUpdate=0;
+    auto &state=*game.state();state.worldSchedule->insertPack(state.date-1, Test::basePackEvent("npc-attempt", state.findPerson(actor)->name));state.worldNextUpdate=0;
 }
 struct Options {bool already=false,retained=false,omitted=false,noRoute=false,connected=false,recovery=false,modem=false;};
 void live(const ContentSet &content,const Resources::Reader &reader,const fs::path &home,Options options={}) {
@@ -165,8 +165,8 @@ void generatedUptake(const ContentSet &content, const Resources::Reader &reader,
     const auto deferred = due + 1000000;
     for (auto &event : schedule.events) event.date = deferred;
     std::ranges::sort(schedule.events, {}, &WorldEvent::sequence);
-    schedule.insert(uptake, due - 1);
-    schedule.insert(uptake, due);
+    schedule.insertPack(due - 1, Test::basePackEvent(worldEventKindName(uptake)));
+    schedule.insertPack(due, Test::basePackEvent(worldEventKindName(uptake)));
     game.state()->loanInterestNext = deferred;
     const SessionStorage storage(home);
     const auto reopen = [&] {
@@ -245,7 +245,7 @@ void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,cons
             for(auto &person:state.population->people)person.targetable=person.id==actor;
             queue(state).status=0;
             for(unsigned i=0;i<3;++i) {mission.id=state.missionBoard->nextMissionId++;mission.npcPriority=true;state.missionBoard->offers.push_back({mission,state.date,mission.details,0,-1});}
-            std::erase_if(state.worldSchedule->events,[](const auto &event){return isStatelessPackEvent(event, "hacker-elite", "npc-dispatch");});state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,state.date-1);
+            std::erase_if(state.worldSchedule->events,[](const auto &event){return isStatelessPackEvent(event, "hacker-elite", "npc-dispatch");});state.worldSchedule->insertPack(state.date-1, Test::basePackEvent("npc-dispatch"));
             Fixture f(content,reader,root/(std::string(name)+"-"+mode),std::move(state));step(f.game,f.home);
             if(std::string_view(mode)=="continuous") {step(f.game,f.home);step(f.game,f.home);const auto saved=bytes(*f.game.state(),content);
                 std::ofstream out(expected,std::ios::binary);out.write(reinterpret_cast<const char*>(saved.data()),saved.size());}
@@ -279,7 +279,7 @@ void recovery(const IcuData &icu,const fs::path &base,const fs::path &root,const
             require(!target(*f.game.state()).running&&f.game.state()->news->empty(),"NPC attempt did not earn a pending offline recovery");
             auto &events=f.game.state()->worldSchedule->events;
             std::erase_if(events,[](const auto &e){return isStatelessPackEvent(e, "hacker-elite", "security-reset");});
-            f.game.state()->worldSchedule->insert(WorldEventKind::SecurityReset,f.game.state()->date+5);
+            f.game.state()->worldSchedule->insertPack(f.game.state()->date+5, Test::basePackEvent("security-reset"));
             f.game.save(SessionStorage(f.home),content);
             if(std::string_view(mode)=="continuous") {
                 recover(f.game,f.home);require(target(*f.game.state()).running&&f.game.state()->news->front().type==(custom?5:6),

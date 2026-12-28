@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "financial_world_fixture.h"
 #include "game/bank_robbery_admission.h"
 #include "game/bank_robbery_outcome.h"
@@ -57,7 +58,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
         for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration,
                 WorldEventKind::SecurityReset, WorldEventKind::RecentHackCheck,
                 WorldEventKind::NpcMissionDispatch, WorldEventKind::OfferExpiry})
-            seed.worldSchedule->insert(kind, seed.date + 1000);
+            seed.worldSchedule->insertPack(seed.date + 1000, Test::basePackEvent(worldEventKindName(kind)));
         const BankTransferSubmission request{{Test::companyInternal,"50"},
             {seed.account.bank,std::to_string(seed.account.number)},500};
         const auto receipt = scenario == Scenario::Caught || scenario == Scenario::Repeated;
@@ -100,7 +101,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
         require(opening.state()->worldSchedule == queue && files(home) == disk, "Opening consumed a saved robbery or wrote slots");
         GameSession game; game.publish(opening,rules); auto &state = *game.state();
         if (scenario == Scenario::LaterUnsupported)
-            state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,state.date-1);
+            state.worldSchedule->insertPack(state.date-1, Test::basePackEvent("npc-dispatch"));
         if (scenario == Scenario::MailFirst) {
             const auto mailbox = state.companyWorld->companies.front().mailbox;
             const auto actor = state.findActor(mailbox);

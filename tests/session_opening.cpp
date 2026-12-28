@@ -219,7 +219,7 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
         require(state.worldSchedule.has_value(), "Missing prepared queue fixture");
         std::erase_if(state.worldSchedule->events,[](const auto &event){return isStatelessPackEvent(event, "hacker-elite", "mission-due-check");});
         state.worldSchedule->missionDueEnabled = enabled;
-        if (enabled) state.worldSchedule->insert(WorldEventKind::MissionDueCheck, 1);
+        if (enabled) state.worldSchedule->insertPack(1, Test::basePackEvent("mission-due-check"));
         const SessionStorage dueStorage(dueRoot);
         dueStorage.save(state, content);
         dueStorage.save(state, content);

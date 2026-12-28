@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "financial_world_fixture.h"
 #include "fixtures/financial_bank_birth.h"
 #include "software_market_world_fixture.h"
@@ -160,9 +161,9 @@ void scheduledEmptyBank(const ContentSet &content, SessionState initial, const S
     initial.loanInterestNext = later;
     initial.worldSchedule.emplace();
     initial.worldSchedule->missionDueEnabled = false;
-    initial.worldSchedule->insert(WorldEventKind::MissionGeneration, due);
+    initial.worldSchedule->insertPack(due, Test::basePackEvent("mission-generation"));
     for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset})
-        initial.worldSchedule->insert(kind, later);
+        initial.worldSchedule->insertPack(later, Test::basePackEvent(worldEventKindName(kind)));
     const SessionStorage storage(home);
     storage.save(initial, content);
     auto opening = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
@@ -178,7 +179,7 @@ void scheduledEmptyBank(const ContentSet &content, SessionState initial, const S
     const auto before = *game.state();
     auto queue = *before.worldSchedule;
     queue.events.erase(queue.events.begin());
-    queue.insert(WorldEventKind::MissionGeneration, due + 43200);
+    queue.insertPack(due + 43200, Test::basePackEvent("mission-generation"));
     auto update = game.prepareLiveWorldUpdate();
     require(game.state()->sameWorld(before), "Preparing a no-offer bank birth changed the live world");
     game.commitSecurity(update);
@@ -212,7 +213,7 @@ void scheduledEmptyBank(const ContentSet &content, SessionState initial, const S
         live.worldNextUpdate = next;
     }
     (void)queue.detachDue(next + 1);
-    queue.insert(WorldEventKind::MissionGeneration, next + 43200);
+    queue.insertPack(next + 43200, Test::basePackEvent("mission-generation"));
     const auto beforeNext = *game.state();
     auto uninterrupted = game.prepareLiveWorldUpdate();
     auto replay = resumed.prepareLiveWorldUpdate();

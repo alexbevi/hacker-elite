@@ -35,7 +35,7 @@ SessionState fixture(const ContentSet &content) {
     state.actorWorld->mailboxes[0].status=INT32_MAX;state.population->people[0].ratings.uplink=0;
     state.gateway.instanceId=INT32_MIN;state.news.emplace();state.bootComplete=true;state.speed=1;state.generation=1;
     state.worldSchedule.emplace();state.loanInterestNext=state.date+30000;
-    state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
+    state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("loan-interest"));
     state.validate(content);return state;
 }
 Json observe(const ContentSet &content,const SessionState &before,const SessionState &after) {

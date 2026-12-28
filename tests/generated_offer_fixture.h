@@ -120,7 +120,7 @@ inline void prepareSavedOffer(SessionState &checkpoint) {
     checkpoint.worldSchedule->missionDueEnabled = false;
     for (const auto kind : {WorldEventKind::MissionGeneration, WorldEventKind::LoanInterest,
                            WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset})
-        checkpoint.worldSchedule->insert(kind, *checkpoint.loanInterestNext);
+        checkpoint.worldSchedule->insertPack(*checkpoint.loanInterestNext, Test::basePackEvent(worldEventKindName(kind)));
 }
 
 inline void verifySavedAdmission(const ContentSet &content, SessionState checkpoint, const std::filesystem::path &home) {

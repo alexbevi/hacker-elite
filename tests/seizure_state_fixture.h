@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "scheduled_event_fixture.h"
 #include "game/session_state.h"
 
 namespace HackerElite::Test {
@@ -9,7 +10,7 @@ inline void addSeizureState(SessionState &state) {
     if (!state.worldSchedule) {
         state.loanInterestNext = state.date + 100;
         state.worldSchedule = WorldSchedule{};
-        state.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
+        state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("loan-interest"));
     }
     const GatewaySeizureEventData data{"Unresolved target é", INT32_MAX, reason};
     state.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure, state.date + 20, data);

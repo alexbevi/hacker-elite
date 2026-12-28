@@ -4,6 +4,10 @@
 #include <algorithm>
 
 namespace HackerElite::Test {
+inline PackEvent basePackEvent(std::string_view name, std::string payload = {}) {
+    return {"hacker-elite", std::string(name), std::move(payload), true};
+}
+
 inline WorldEventKind legacyFixtureEventKind(const WorldEvent &event) {
     for (const auto kind : {WorldEventKind::RecentHackCheck, WorldEventKind::MembershipFee,
                            WorldEventKind::CompanyGrowth, WorldEventKind::SecurityReset, WorldEventKind::OfferExpiry,

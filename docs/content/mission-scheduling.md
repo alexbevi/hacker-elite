@@ -89,10 +89,9 @@ On creation and restore, the stateless
 exports `prepare() -> nil`. It requests missing recurring events in insertion
 order. A replacement can change ties or omit optional registrations. Existing
 entries keep their dates and identities, including multiple entries of one kind.
-The live queue and reservations use pack and event names. Session
-preparation converts older typed rows in place before the opening provider
-runs, preserving their payloads, dates and insertion sequences. Due dispatch
-requires pack event identities.
+Queue insertion, reservations and due dispatch use pack and event names.
+Session preparation converts older typed rows in place before the opening
+provider runs, preserving their payloads, dates and insertion sequences.
 
 Providers declaring `world-schedule-facts-v1` use `host.missing(kind)` to
 check whether a recognized event is absent from the queue and has yet to be

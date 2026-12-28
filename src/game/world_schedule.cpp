@@ -469,14 +469,6 @@ void swap(WorldSchedule &left, WorldSchedule &right) noexcept {
     left._insertion.swap(right._insertion);
 }
 
-void WorldSchedule::insert(WorldEventKind kind, std::uint32_t date, std::optional<std::string> agent) {
-    if (usesStatelessPackEvent(kind)) {
-        require(agent.has_value() == (kind == WorldEventKind::NpcMissionAttempt));
-        insertPack(date, statelessEvent(kind, agent ? std::move(*agent) : std::string{}));
-    } else {
-        insert(WorldEvent{kind, date, nextSequence, std::move(agent)});
-    }
-}
 void WorldSchedule::insertSeizure(WorldEventKind kind, std::uint32_t date, GatewaySeizureEventData data) {
     require(isGatewaySeizureKind(kind));
     insert(WorldEvent{.kind = WorldEventKind::Pack, .date = date, .sequence = nextSequence,
@@ -518,10 +510,6 @@ void WorldSchedule::migrateLegacyPackEvents() {
         event.agent.reset();
         event.kind = WorldEventKind::Pack;
     }
-}
-void WorldSchedule::insertStatelessPackEvent(WorldEventKind kind, std::uint32_t date) {
-    require(usesStatelessPackEvent(kind));
-    insertPack(date, statelessEvent(kind));
 }
 void WorldSchedule::retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene) {
     require(date && act && scene && pendingPlots.empty() && nextSequence && nextSequence != UINT64_MAX);

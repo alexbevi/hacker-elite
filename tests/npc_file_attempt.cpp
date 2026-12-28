@@ -37,7 +37,7 @@ void quiet(SessionState &state) {
     state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;state.loanInterestNext=state.date+1000000;
     for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,
             WorldEventKind::LoanInterest,WorldEventKind::NpcMissionDispatch,WorldEventKind::RecentHackCheck})
-        state.worldSchedule->insert(kind,*state.loanInterestNext);
+        state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(worldEventKindName(kind)));
 }
 SessionState fixture(const ContentSet &content,int kind=2,bool background=false,unsigned relays=10) {
     auto state=createSession(content,profile(content),{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));
@@ -198,8 +198,8 @@ void generatedFileUptake(const ContentSet &content, const Resources::Reader &rea
     quiet(generated);
     auto &schedule = *generated.worldSchedule;
     std::erase_if(schedule.events, [](const auto &event) { return Test::matchesScheduledEvent(dispatch)(event); });
-    schedule.insert(dispatch, cutoff - 1);
-    schedule.insert(dispatch, cutoff);
+    schedule.insertPack(cutoff - 1, Test::basePackEvent(worldEventKindName(dispatch)));
+    schedule.insertPack(cutoff, Test::basePackEvent(worldEventKindName(dispatch)));
 
     Fixture saved(content, reader, home, std::move(generated));
     const SessionStorage storage(home);
@@ -289,7 +289,7 @@ void reopenPendingDeletion(const ContentSet &content, const Resources::Reader &r
     queue(initial).status = 0;
     queue(initial).missions.front().allDeletionCategory = "SCIENTIFIC";
     const auto name = initial.findPerson(investigator)->name;
-    initial.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, due, name);
+    initial.worldSchedule->insertPack(due, Test::basePackEvent("npc-attempt", name));
     initial.worldNextUpdate = 0;
 
     auto target = std::ranges::find(initial.hosts, Test::npcTraceTarget, &SessionHost::address);
@@ -361,7 +361,7 @@ void one(const ContentSet &content,const Resources::Reader &reader,const fs::pat
     }
     initial.findPerson(investigator)->ratings.uplink=options.skill;
     Fixture f(content,reader,home,std::move(initial));auto &state=*f.game.state();quiet(state);
-    state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-1,state.findPerson(investigator)->name);state.worldNextUpdate=0;
+    state.worldSchedule->insertPack(state.date-1, Test::basePackEvent("npc-attempt", state.findPerson(investigator)->name));state.worldNextUpdate=0;
     if (options.modem) {
         auto probe = state;
         std::uint32_t seed = 1;
@@ -429,7 +429,7 @@ void failures(const IcuData &icu,const fs::path &base,const Resources::Reader &r
             "connection-phase","connection-bank","connection-incomplete","attempt-budget","attempt-result","attempt-double"}) {
         phase=name;
         const auto content=ContentSet::load({base,root/name},&icu);Fixture f(content,reader,root/(std::string(name)+"-profiles"),fixture(content));
-        auto &state=*f.game.state();quiet(state);state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-1,state.findPerson(investigator)->name);
+        auto &state=*f.game.state();quiet(state);state.worldSchedule->insertPack(state.date-1, Test::basePackEvent("npc-attempt", state.findPerson(investigator)->name));
         const auto before=hash(state,content);bool rejected=false;
         try{(void)f.game.prepareWorldUpdate();}catch(const std::exception &error) {
             const std::string text=error.what();require(text.find("npc-files-private")==text.npos,"Private child error escaped");rejected=true;
@@ -444,7 +444,7 @@ void failures(const IcuData &icu,const fs::path &base,const Resources::Reader &r
     phase="cancelled-candidate";
     {
         Fixture f(content,reader,root/"cancelled-profiles",fixture(content));auto &state=*f.game.state();quiet(state);
-        state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-1,state.findPerson(investigator)->name);
+        state.worldSchedule->insertPack(state.date-1, Test::basePackEvent("npc-attempt", state.findPerson(investigator)->name));
         const auto before=hash(state,content);auto prepared=f.game.prepareWorldUpdate();f.cancellation->store(true);bool rejected=false;
         try{f.game.commitSecurity(prepared);}catch(...){rejected=true;}
         require(rejected&&hash(state,content)==before,"Cancelled file candidate published effects");
@@ -569,7 +569,7 @@ void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,cons
             for(auto &person:initial.population->people)person.targetable=false;initial.findPerson(investigator)->targetable=true;queue(initial).status=0;
             initial.missionBoard->offers.clear();for(unsigned i=0;i<3;++i) {mission.id=initial.missionBoard->nextMissionId++;mission.npcPriority=true;initial.missionBoard->offers.push_back({mission,initial.date,mission.details,0,-1});}
             Fixture f(content,reader,root/(std::string(name)+"-"+mode),std::move(initial));auto &state=*f.game.state();quiet(state);
-            std::erase_if(state.worldSchedule->events,[](const auto &event){return isStatelessPackEvent(event, "hacker-elite", "npc-dispatch");});state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,state.date-1);
+            std::erase_if(state.worldSchedule->events,[](const auto &event){return isStatelessPackEvent(event, "hacker-elite", "npc-dispatch");});state.worldSchedule->insertPack(state.date-1, Test::basePackEvent("npc-dispatch"));
             step(f.game,f.home);
             if(std::string_view(mode)=="continuous") {step(f.game,f.home);step(f.game,f.home);const auto bytes=encodeSessionRecord(*f.game.state(),content);std::ofstream out(expected,std::ios::binary);out.write(reinterpret_cast<const char*>(bytes.data()),bytes.size());require(bool(out),"Cannot save recurring comparison");showFiles(*renderer,icu,root,base,font,f.game,{.custom=custom});}
         } else {

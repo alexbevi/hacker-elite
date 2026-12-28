@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "mission_generation_world_fixture.h"
 #include "game/game_session.h"
 #include "game/world_limits.h"
@@ -64,10 +65,10 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     auto &state=*game.state();state.bootComplete=true;state.speed=1;
     const auto first=state.date;
     state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;
-    state.worldSchedule->insert(WorldEventKind::MissionGeneration,first);
+    state.worldSchedule->insertPack(first, Test::basePackEvent("mission-generation"));
     for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset,
                             WorldEventKind::RecentHackCheck})
-        state.worldSchedule->insert(kind,first+1000000);
+        state.worldSchedule->insertPack(first+1000000, Test::basePackEvent(worldEventKindName(kind)));
     state.loanInterestNext=first+1000000;state.date=first+1;state.worldNextUpdate=first;state.randomSeed=test.value("seed",11u);
     game.save(storage,content);
     const auto before=state;const auto snapshot=files(home);

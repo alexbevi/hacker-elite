@@ -35,7 +35,7 @@ SessionState fixture(const ContentSet &content) {
     state.gateway.instanceId = INT32_MIN;
     state.news.emplace(); state.bootComplete = true; state.speed = 1; state.generation = 1;
     state.worldSchedule.emplace(); state.loanInterestNext = state.date+20000;
-    state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
+    state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("loan-interest"));
     state.validate(content); return state;
 }
 void action(SessionState &state, std::int32_t value) {

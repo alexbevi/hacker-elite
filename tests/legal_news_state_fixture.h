@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "scheduled_event_fixture.h"
 #include "game/session_state.h"
 
 namespace HackerElite::Test {
@@ -8,7 +9,7 @@ inline void addLegalNewsState(SessionState &state) {
     if (!state.worldSchedule) {
         state.loanInterestNext = state.date + 100;
         state.worldSchedule.emplace();
-        state.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
+        state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("loan-interest"));
     }
     PersonLegalEventData arrest{"Captured person é", reason, "unresolved-host", state.date + 9};
     state.worldSchedule->insertLegal(arrestWarningEventName, state.date + 4, arrest);

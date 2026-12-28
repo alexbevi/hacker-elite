@@ -248,7 +248,7 @@ void invalidScheduledContext(const ContentSet &content, const fs::path &root) {
     // Dispatch is implemented, but it cannot invent a missing canonical actor cohort.
     const auto actors = s.state()->actorWorld;
     s.state()->actorWorld.reset();
-    s.state()->worldSchedule->insert(WorldEventKind::NpcMissionDispatch, now - 1);
+    s.state()->worldSchedule->insertPack(now - 1, Test::basePackEvent("npc-dispatch"));
     s.state()->worldNextUpdate = 0;
     s.state()->validate(content);
     const auto before = *s.state();

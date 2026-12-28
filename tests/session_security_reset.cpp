@@ -87,8 +87,8 @@ struct Fixture {
             state.news.emplace();
             state.loanInterestNext=state.date+1000;
             state.worldSchedule.emplace();
-            state.worldSchedule->insert(WorldEventKind::SecurityReset,*state.loanInterestNext);
-            state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
+            state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("security-reset"));
+            state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("loan-interest"));
             return state;
         };
         // Reset scenarios retain captured history without generating initial offers.
@@ -97,10 +97,10 @@ struct Fixture {
                                     options.resources?reader(root):Resources::Reader{});
         session.publish(opening,content);session.state()->bootComplete=true;session.state()->randomSeed=12345;
         auto &state=*session.state();state.worldSchedule=WorldSchedule{};state.worldSchedule->missionDueEnabled=false;
-        state.worldSchedule->insert(WorldEventKind::MissionGeneration,state.date+1000);
-        state.worldSchedule->insert(WorldEventKind::SecurityReset,state.date+1000);
-        state.worldSchedule->insert(WorldEventKind::OfferExpiry,state.date+1000);
-        state.worldSchedule->insert(WorldEventKind::LoanInterest,state.date+1000);
+        state.worldSchedule->insertPack(state.date+1000, Test::basePackEvent("mission-generation"));
+        state.worldSchedule->insertPack(state.date+1000, Test::basePackEvent("security-reset"));
+        state.worldSchedule->insertPack(state.date+1000, Test::basePackEvent("offer-expiry"));
+        state.worldSchedule->insertPack(state.date+1000, Test::basePackEvent("loan-interest"));
         state.loanInterestNext=state.date+1000;
         state.worldSchedule=prepareWorldSchedule(content,state,false).worldSchedule;
         state.codes.push_back({Test::companyInternal,userIdAccessCode("reader","read-code")});
@@ -131,9 +131,9 @@ const WorldEvent &resetEvent(const SessionState &state) {
 }
 void resetCalendar(SessionState &state,std::uint32_t first) {
     state.worldSchedule=WorldSchedule{};state.worldSchedule->missionDueEnabled=false;
-    state.worldSchedule->insert(WorldEventKind::SecurityReset,first);
+    state.worldSchedule->insertPack(first, Test::basePackEvent("security-reset"));
     for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest})
-        state.worldSchedule->insert(kind,first+100*28800);
+        state.worldSchedule->insertPack(first+100*28800, Test::basePackEvent(worldEventKindName(kind)));
     state.loanInterestNext=first+100*28800;state.worldNextUpdate=state.date;
 }
 void quietConnection(GameSession &session,const ContentSet &content) {
@@ -280,7 +280,7 @@ void runRecovery(const fs::path &dataPath,const fs::path &base,const fs::path &r
             if(std::string_view(name)=="later-error") {
                 if(!scheduled)continue;
                 std::erase_if(state.worldSchedule->events,[](const auto &e){return isStatelessPackEvent(e, "hacker-elite", "offer-expiry");});
-                state.worldSchedule->insert(WorldEventKind::OfferExpiry,state.date-1);
+                state.worldSchedule->insertPack(state.date-1, Test::basePackEvent("offer-expiry"));
             }
             const auto before=f.record();const auto prepare=[&]{return scheduled?f.session.prepareWorldUpdate():f.session.prepareSecurityReset();};
             rejects([&]{(void)prepare();});require(f.record()==before,"Failed recovery published partial running state, news, flags, RNG or schedule");
@@ -787,7 +787,7 @@ void runBreach(const fs::path &dataPath,const fs::path &base,const fs::path &roo
         for(auto &c:state.companyWorld->computers)c.logs.emplace();
         computer(state).logs->append({state.date,Test::companyPublic,"PLAYER",2,1,{}});
         state.randomSeed=12345;const auto first=state.date+100;resetCalendar(state,first);
-        state.worldSchedule->insert(WorldEventKind::RecentHackCheck, first + 100 * 28800);
+        state.worldSchedule->insertPack(first + 100 * 28800, Test::basePackEvent("recent-hack-check"));
         state.date=first;state.worldNextUpdate=first-1;const auto bank=computer(state).logs;const auto seed=state.randomSeed;
         auto equality=s.prepareWorldUpdate();s.commitSecurity(equality);
         require(computer(state).logs==bank&&state.randomSeed==seed&&state.missionBoard->offers.empty(),"Deadline equality ran a breach sweep");
@@ -839,7 +839,7 @@ void runBreach(const fs::path &dataPath,const fs::path &base,const fs::path &roo
         const auto first=state.date+100;resetCalendar(state,first);
         if(std::string_view(name)=="later-error") {
             std::erase_if(state.worldSchedule->events,[](const auto &e){return isStatelessPackEvent(e, "hacker-elite", "offer-expiry");});
-            state.worldSchedule->insert(WorldEventKind::OfferExpiry,first);
+            state.worldSchedule->insertPack(first, Test::basePackEvent("offer-expiry"));
         }
         state.date=first+1;state.worldNextUpdate=first-1;const auto original=f.record();
         bool typed=false;
@@ -980,7 +980,7 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
                 decodeSessionRecord(migratedBytes, fixture.profile, content).worldSchedule == migrated.worldSchedule,
             "Full legacy queue lost an event during migration or serialization");
     rejects([&] { migrated.worldSchedule->insertPack(date(7, 1), order); });
-    rejects([&] { migrated.worldSchedule->insert(WorldEventKind::RecentHackCheck, first); });
+    rejects([&] { migrated.worldSchedule->insertPack(first, Test::basePackEvent("recent-hack-check")); });
 
     for (const bool rollover : {false, true}) {
         const auto due = date(3, rollover ? 29 : 15);
@@ -1000,7 +1000,7 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
         std::ranges::sort(pending.worldSchedule->events, {}, [](const WorldEvent &event) {
             return std::pair{event.date, event.sequence};
         });
-        pending.worldSchedule->insert(WorldEventKind::RecentHackCheck, due);
+        pending.worldSchedule->insertPack(due, Test::basePackEvent("recent-hack-check"));
         counters(pending, Test::companyInternal) = {56, 20, 4};
         const auto queue = *pending.worldSchedule;
         const auto rng = pending.randomSeed;
@@ -1059,7 +1059,7 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
     }
 
     resetCalendar(state, date(7, 1));
-    state.worldSchedule->insert(WorldEventKind::RecentHackCheck, first);
+    state.worldSchedule->insertPack(first, Test::basePackEvent("recent-hack-check"));
     const auto internal = Test::companyInternal;
     const auto publicHost = Test::companyPublic;
     const auto peer = "10.20.30.42";
@@ -1121,7 +1121,7 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
         Fixture failure(broken, root / (std::string(name) + "-profiles"), root);
         auto &failed = *failure.session.state();
         resetCalendar(failed, date(7, 1));
-        failed.worldSchedule->insert(WorldEventKind::RecentHackCheck, first);
+        failed.worldSchedule->insertPack(first, Test::basePackEvent("recent-hack-check"));
         failed.date = date(3, 2);
         failed.worldNextUpdate = first;
         counters(failed, Test::companyPublic) = {21, 0, 16};
@@ -1134,7 +1134,7 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
 
     // The day of execution can differ from the day in the event's saved deadline.
     resetCalendar(state, date(7, 1));
-    state.worldSchedule->insert(WorldEventKind::RecentHackCheck, first);
+    state.worldSchedule->insertPack(first, Test::basePackEvent("recent-hack-check"));
     counters(state, internal) = {40, 12, 20};
     auto late = prepare(date(3, 2));
     session.commitSecurity(late);
@@ -1155,7 +1155,7 @@ void checkPairedResets(const IcuData &data, const ContentSet &content, const fs:
         const auto seed = initial.randomSeed;
         resetCalendar(initial, due);
         initial.worldSchedule = prepareWorldSchedule(content, initial, false).worldSchedule;
-        initial.worldSchedule->insert(kind, due + gap);
+        initial.worldSchedule->insertPack(due + gap, Test::basePackEvent(worldEventKindName(kind)));
         auto queue = *initial.worldSchedule;
 
         const SessionStorage storage(fixture.home);
@@ -1197,15 +1197,15 @@ void checkPairedResets(const IcuData &data, const ContentSet &content, const fs:
                 "Paired resets ran at equality");
         if (gap) {
             queue.events.erase(queue.events.begin());
-            queue.insert(kind, due + period);
+            queue.insertPack(due + period, Test::basePackEvent(worldEventKindName(kind)));
             checkReset(advance(due + 1));
             reopen();
             queue.events.erase(queue.events.begin());
         } else {
             queue.events.erase(queue.events.begin(), queue.events.begin() + 2);
-            queue.insert(kind, due + period);
+            queue.insertPack(due + period, Test::basePackEvent(worldEventKindName(kind)));
         }
-        queue.insert(kind, due + gap + period);
+        queue.insertPack(due + gap + period, Test::basePackEvent(worldEventKindName(kind)));
         const auto &reference = advance(due + gap + 1);
         checkReset(reference);
         if (!gap) {
@@ -1267,15 +1267,15 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
                     event.pack = PackEvent{"hacker-elite", std::string(worldEventKindName(event.kind)), "", true};
                     event.kind = WorldEventKind::Pack;
                 }
-                after.worldSchedule->insert(WorldEventKind::SecurityReset,after.date+28800);
+                after.worldSchedule->insertPack(after.date+28800, Test::basePackEvent("security-reset"));
                 after.worldSchedule->missionDueEnabled=true;
-                after.worldSchedule->insert(WorldEventKind::MissionDueCheck,after.date+86400);
+                after.worldSchedule->insertPack(after.date+86400, Test::basePackEvent("mission-due-check"));
                 for(auto &c:after.companyWorld->computers) {
                     require(!c.logs,"Body-18 inspection fabricated an access-log bank");
                     c.logs.emplace();
                 }
             }
-            after.worldSchedule->insert(WorldEventKind::RecentHackCheck, nextMonth(after));
+            after.worldSchedule->insertPack(nextMonth(after), Test::basePackEvent("recent-hack-check"));
             auto opening=prepareSession(storage,chosen,profile,{}, {},nullptr,reader(root));GameSession session;session.publish(opening,chosen);
             require(encodeSessionRecord(*session.state(),chosen)==encodeSessionRecord(after,chosen),"Restore reseeded a known event or changed banks/RNG");
             const auto event=resetEvent(*session.state());session.state()->date=event.date+1;session.state()->worldNextUpdate=event.date;
@@ -1340,7 +1340,7 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
             expectedWorld.randomSeed=value.at("seed").get<std::uint32_t>();expectedWorld.worldNextUpdate=deadline+5;
             const auto oldSequence=expectedWorld.worldSchedule->nextSequence;
             std::erase_if(expectedWorld.worldSchedule->events,[](const auto &e){return isStatelessPackEvent(e, "hacker-elite", "security-reset");});
-            expectedWorld.worldSchedule->insert(WorldEventKind::SecurityReset,deadline+period);
+            expectedWorld.worldSchedule->insertPack(deadline+period, Test::basePackEvent("security-reset"));
             require(resetEvent(change.state()).sequence==oldSequence&&encodeSessionRecord(change.state(),chosen)==encodeSessionRecord(expectedWorld,chosen),
                     "Periodic publication changed unrelated records, queue order or sequence");
             s.commitSecurity(change);rejects([&]{s.commitSecurity(discarded);});
@@ -1367,7 +1367,7 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
         auto &s=f.session;const auto first=s.state()->date+1;resetCalendar(*s.state(),first);
         if(std::string_view(name)=="later-error") {
             std::erase_if(s.state()->worldSchedule->events,[](const auto &e){return isStatelessPackEvent(e, "hacker-elite", "offer-expiry");});
-            s.state()->worldSchedule->insert(WorldEventKind::OfferExpiry,first);
+            s.state()->worldSchedule->insertPack(first, Test::basePackEvent("offer-expiry"));
         }
         s.state()->date=first+1;const auto original=f.record();rejects([&]{s.prepareWorldUpdate();});
         require(f.record()==original,"Failed sweep/cadence/later recipient published partial bank/RNG/queue state");

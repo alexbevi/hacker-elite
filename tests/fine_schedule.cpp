@@ -43,8 +43,8 @@ void phase(const ContentSet &content,PhaseOptions options={}) {
             require(encodeSessionRecord(seed,content)==source,"Failed initialization mutated its source");
             require(failed,"Missing fine phase ignored a broken initializer");
             for(const bool enabled:{false,true}) {
-                auto known=seed;known.worldSchedule.emplace();known.worldSchedule->insert(WorldEventKind::LoanInterest,*known.loanInterestNext);
-                known.worldSchedule->missionDueEnabled=enabled;if(enabled)known.worldSchedule->insert(WorldEventKind::MissionDueCheck,seed.date+77);
+                auto known=seed;known.worldSchedule.emplace();known.worldSchedule->insertPack(*known.loanInterestNext, Test::basePackEvent("loan-interest"));
+                known.worldSchedule->missionDueEnabled=enabled;if(enabled)known.worldSchedule->insertPack(seed.date+77, Test::basePackEvent("mission-due-check"));
                 const auto kept=prepareWorldSchedule(content,known,fresh);
                 require(kept.worldSchedule->missionDueEnabled==enabled,"Known phase activated a broken initializer");
                 if(enabled)require(std::ranges::find_if(kept.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionDueCheck))->date==seed.date+77,"Known deadline was reseeded");

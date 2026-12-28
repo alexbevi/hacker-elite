@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "game/game_session.h"
 #include "game/mission_generation.h"
 #include "game/session_creation.h"
@@ -81,10 +82,10 @@ void scheduledAfterDecline(const ContentSet &content, const fs::path &root) {
     initial.loanInterestNext = later;
     initial.worldSchedule.emplace();
     initial.worldSchedule->missionDueEnabled = false;
-    initial.worldSchedule->insert(WorldEventKind::MissionGeneration, deadline);
-    initial.worldSchedule->insert(WorldEventKind::MissionGeneration, deadline);
+    initial.worldSchedule->insertPack(deadline, Test::basePackEvent("mission-generation"));
+    initial.worldSchedule->insertPack(deadline, Test::basePackEvent("mission-generation"));
     for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset})
-        initial.worldSchedule->insert(kind, later);
+        initial.worldSchedule->insertPack(later, Test::basePackEvent(worldEventKindName(kind)));
 
     const auto home = root / "scheduled-academic";
     fs::create_directory(home);
@@ -102,7 +103,7 @@ void scheduledAfterDecline(const ContentSet &content, const fs::path &root) {
     const auto before = *game.state();
     auto expectedQueue = *before.worldSchedule;
     expectedQueue.events.erase(expectedQueue.events.begin(), expectedQueue.events.begin() + 2);
-    for (int i = 0; i < 2; ++i) expectedQueue.insert(WorldEventKind::MissionGeneration, deadline + 43200);
+    for (int i = 0; i < 2; ++i) expectedQueue.insertPack(deadline + 43200, Test::basePackEvent("mission-generation"));
 
     auto update = game.prepareLiveWorldUpdate();
     require(game.state()->sameWorld(before), "Academic batch published before commit");

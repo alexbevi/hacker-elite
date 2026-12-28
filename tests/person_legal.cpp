@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "administrator_world_fixture.h"
 #include "game/game_session.h"
 #include "game/person_legal.h"
@@ -51,7 +52,7 @@ SessionState fixture(const ContentSet &content, const Json &test) {
     if (test.value("full", false)) state.news->resize(4096, state.news->front());
     state.randomSeed = test.value("seed", 12345u);
     state.worldSchedule.emplace(); state.loanInterestNext = state.date + 100;
-    state.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
+    state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("loan-interest"));
     state.validate(content); return state;
 }
 Json observe(const ContentSet &content, const SessionState &before, const SessionState &after, const Json &test) {

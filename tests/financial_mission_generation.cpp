@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "generated_offer_expiry_fixture.h"
 #include "generated_offer_fixture.h"
 #include "generated_offer_npc_fixture.h"
@@ -163,10 +164,10 @@ void scheduledDecline(const ContentSet &content, const fs::path &root, const Jso
     const auto later = deadline + 1000000;
     fixture.worldSchedule = WorldSchedule{};
     fixture.worldSchedule->missionDueEnabled = false;
-    fixture.worldSchedule->insert(WorldEventKind::MissionGeneration, deadline);
+    fixture.worldSchedule->insertPack(deadline, Test::basePackEvent("mission-generation"));
     for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry,
                             WorldEventKind::SecurityReset, WorldEventKind::RecentHackCheck})
-        fixture.worldSchedule->insert(kind, later);
+        fixture.worldSchedule->insertPack(later, Test::basePackEvent(worldEventKindName(kind)));
     fixture.loanInterestNext = later;
     storage.save(fixture, content);
     GameSession session;
@@ -198,7 +199,7 @@ void scheduledDecline(const ContentSet &content, const fs::path &root, const Jso
         expected.worldNextUpdate = pending.state().worldNextUpdate;
         (void)expected.worldSchedule->detachDue(state.date);
         deadline += 43200;
-        expected.worldSchedule->insert(WorldEventKind::MissionGeneration, deadline);
+        expected.worldSchedule->insertPack(deadline, Test::basePackEvent("mission-generation"));
         require(state.sameWorld(before) && pending.state().sameWorld(expected),
                 "Scheduled financial generation differs from direct generation or cadence");
         if (i == 0)
@@ -254,7 +255,7 @@ void verifyFinancialOfferLifecycle(const ContentSet &content, SessionState check
     checkpoint.worldSchedule->missionDueEnabled = false;
     for (const auto kind : {WorldEventKind::MissionGeneration, WorldEventKind::LoanInterest,
                            WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset})
-        checkpoint.worldSchedule->insert(kind, *checkpoint.loanInterestNext);
+        checkpoint.worldSchedule->insertPack(*checkpoint.loanInterestNext, Test::basePackEvent(worldEventKindName(kind)));
 
     const SessionStorage storage(home);
     storage.save(checkpoint, content);

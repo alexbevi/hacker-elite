@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "app/desktop.h"
 #include "game/access_codes.h"
 #include "game/company_world.h"
@@ -177,7 +178,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             std::erase_if(schedule.events, [](const auto &event) {
                 return isStatelessPackEvent(event, "hacker-elite", "npc-dispatch");
             });
-            schedule.insert(WorldEventKind::NpcMissionDispatch, state.date + 7 * 86400);
+            schedule.insertPack(state.date + 7 * 86400, Test::basePackEvent("npc-dispatch"));
             session.state()->links.push_back(address);session.state()->codes.push_back({address,userIdAccessCode(user,code)});
             auto &computers=session.state()->companyWorld->computers;
             auto &bank=std::ranges::find(computers,address,&SessionComputer::address)->records;

@@ -656,7 +656,7 @@ void credentialReset(Fixture &f, SDL_Renderer &renderer) {
         event.date = std::max(event.date, due + 60);
     std::ranges::sort(queue.events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
     state.loanInterestNext = queue.firstLoanInterestDeadline();
-    queue.insert(kind, due);
+    queue.insertPack(due, Test::basePackEvent(worldEventKindName(kind)));
     state.speed = 1;
     state.worldNextUpdate = due - 1;
     t.frame();
@@ -691,7 +691,7 @@ void credentialReset(Fixture &f, SDL_Renderer &renderer) {
     const auto priorChallenge = t.button("highsecurity_proceed");
     const auto secondDue = state.worldNextUpdate;
     disableDevice();
-    queue.insert(kind, secondDue);
+    queue.insertPack(secondDue, Test::basePackEvent(worldEventKindName(kind)));
     state.date = secondDue + 1;
     t.frame();
     require(!t.desktop.buttons().contains(priorChallenge) && t.desktop.buttons().get("highsecurity_proceed") &&
@@ -1134,7 +1134,7 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
         std::erase_if(state.worldSchedule->events, [](const auto &event) {
             return isStatelessPackEvent(event, "hacker-elite", "offer-expiry");
         });
-        state.worldSchedule->insert(WorldEventKind::OfferExpiry, overdue);
+        state.worldSchedule->insertPack(overdue, Test::basePackEvent("offer-expiry"));
         state.worldNextUpdate = overdue;
         t.frame();
         require(state.worldNextUpdate > overdue &&
@@ -1835,7 +1835,7 @@ void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         std::erase_if(state.worldSchedule->events, [](const auto &event) {
             return isStatelessPackEvent(event, "hacker-elite", "offer-expiry");
         });
-        state.worldSchedule->insert(WorldEventKind::OfferExpiry, overdue);
+        state.worldSchedule->insertPack(overdue, Test::basePackEvent("offer-expiry"));
         state.worldNextUpdate = overdue;
         t.frame();
         require(state.worldNextUpdate > overdue &&
@@ -2161,7 +2161,7 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     if (queuedAttempt) {
         auto &schedule = *game.state()->worldSchedule;
         dueAttempt = schedule.nextSequence;
-        schedule.insert(WorldEventKind::NpcMissionAttempt, game.state()->date - 1, "Speaker");
+        schedule.insertPack(game.state()->date - 1, Test::basePackEvent("npc-attempt", "Speaker"));
     }
     const auto before = f.record();
     if (failure) {
@@ -2378,7 +2378,7 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
         computer.revelationVersion = 0.5f;
         computer.revelationDate = infectedDate;
         state.plotInfections = std::vector{f.address};
-        state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, state.date - 1, person.name);
+        state.worldSchedule->insertPack(state.date - 1, Test::basePackEvent("npc-attempt", person.name));
         state.worldNextUpdate = state.date - 1;
         const auto beforeShutdown = bank;
         auto update = game.prepareWorldUpdate();

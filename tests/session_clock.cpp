@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "game/game_date.h"
 #include "game/game_session.h"
 #include "game/plot.h"
@@ -48,7 +49,7 @@ void verifyDefaultSceneAdmission(const ContentSet &content, const fs::path &root
 
     constexpr std::uint32_t deadline = 100;
     WorldSchedule schedule;
-    schedule.insert(WorldEventKind::OfferExpiry, deadline);
+    schedule.insertPack(deadline, Test::basePackEvent("offer-expiry"));
     auto ready = schedule.events;
     std::vector<PlotSceneEvent> pending;
     for (std::uint32_t act = 1; act <= 14; ++act) {
@@ -87,18 +88,18 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         const auto selected = ContentSet::load({base, root / "reserved-event"}, &data);
         WorldSchedule full;
         for (unsigned i = 0; i < 256; ++i)
-            full.insertStatelessPackEvent(WorldEventKind::SecurityReset, 400);
+            full.insertPack(400, Test::basePackEvent("security-reset"));
         auto bundled = full;
         bundled.selectInsertion(content);
         for (const auto kind : {WorldEventKind::RecentHackCheck, WorldEventKind::MembershipFee,
                                WorldEventKind::CompanyGrowth})
-            bundled.insertStatelessPackEvent(kind, 400);
+            bundled.insertPack(400, Test::basePackEvent(worldEventKindName(kind)));
         bundled.retainPlotScene(400, 1, 2);
         bundled.validate();
         require(bundled.events.size() + bundled.pendingPlots.size() == 260,
                 "Bundled reservations did not coexist with the full ordinary queue");
         const auto fullSequence = bundled.nextSequence;
-        rejects([&] { bundled.insertStatelessPackEvent(WorldEventKind::SecurityReset, 401); });
+        rejects([&] { bundled.insertPack(401, Test::basePackEvent("security-reset")); });
         require(bundled.nextSequence == fullSequence, "Capacity rejection consumed a sequence ID");
 
         full.selectInsertion(selected);
@@ -107,7 +108,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         require(full.events.size() == 257 && full.events.back().pack == notice,
                 "Pack reservation did not accept its event in a full ordinary queue");
         rejects([&] { full.insertPack(400, notice); });
-        rejects([&] { full.insertStatelessPackEvent(WorldEventKind::MembershipFee, 400); });
+        rejects([&] { full.insertPack(400, Test::basePackEvent("membership-fee")); });
         for (const auto name : {"duplicate-reservation", "excess-reservations"}) {
             const auto invalid = ContentSet::load({base, root / name}, &data);
             rejects([&] { full.selectInsertion(invalid); });
@@ -214,7 +215,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         SessionState state;
         state.date = 100; state.speed = 4; state.worldNextUpdate = 900;
         state.worldSchedule.emplace();
-        state.worldSchedule->insert(WorldEventKind::LoanInterest, 110);
+        state.worldSchedule->insertPack(110, Test::basePackEvent("loan-interest"));
         state.loanInterestNext = 110;
         const auto before = state.worldSchedule;
         rejects([&] { clock.update(state, 151); });
@@ -229,10 +230,10 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     }
     {
         WorldSchedule full;
-        for (int i = 0; i < 255; ++i) full.insert(WorldEventKind::NpcMissionAttempt, 110, "Investigator");
-        full.insert(WorldEventKind::CompanyGrowth, 110);
-        full.insert(WorldEventKind::RecentHackCheck, 110);
-        full.insert(WorldEventKind::MembershipFee, 110);
+        for (int i = 0; i < 255; ++i) full.insertPack(110, Test::basePackEvent("npc-attempt", "Investigator"));
+        full.insertPack(110, Test::basePackEvent("company-growth"));
+        full.insertPack(110, Test::basePackEvent("recent-hack-check"));
+        full.insertPack(110, Test::basePackEvent("membership-fee"));
         for (auto &event : full.events) {
             if (!isNpcAttemptEvent(event)) continue;
             event.agent = std::string(npcAttemptInvestigator(event));
@@ -249,7 +250,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
             full.validate();
             const auto before = full;
             rejects([&] { full.insertPlotScene(110, {1, 4}); });
-            rejects([&] { full.insert(WorldEventKind::LoanInterest, 110); });
+            rejects([&] { full.insertPack(110, Test::basePackEvent("loan-interest")); });
             require(full == before, "A scene over capacity changed the queue or consumed its insertion ID");
         }
     }
@@ -259,8 +260,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         state.date = 100; state.speed = 4;
         state.worldSchedule.emplace();
         state.worldSchedule->retainPlotScene(105, 1, 2);
-        state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, 110, "Saved investigator é");
-        state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, 110, "Saved investigator é");
+        state.worldSchedule->insertPack(110, Test::basePackEvent("npc-attempt", "Saved investigator é"));
+        state.worldSchedule->insertPack(110, Test::basePackEvent("npc-attempt", "Saved investigator é"));
         npcClock.update(state, 151);
         require(state.date == 112 && state.worldSchedule->events[0].date == 111 &&
                     state.worldSchedule->events[1].date == 110 &&
@@ -269,24 +270,25 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
                 "Fast clock sorted tied NPC attempts or dropped the captured identity");
         state.worldSchedule->validate();
         const auto before = *state.worldSchedule;
-        for (const auto &[kind, name] : std::vector<std::pair<WorldEventKind, std::optional<std::string>>>{
-            {WorldEventKind::NpcMissionAttempt, {}}, {WorldEventKind::NpcMissionAttempt, ""},
-            {WorldEventKind::NpcMissionAttempt, std::string(128, 'x')},
-            {WorldEventKind::NpcMissionAttempt, std::string(1, char(0xff))},
-            {WorldEventKind::NpcMissionAttempt, std::string("bad\0name", 8)},
-            {WorldEventKind::LoanInterest, "unexpected"}, {static_cast<WorldEventKind>(99), {}}}) {
-            rejects([&] { state.worldSchedule->insert(kind, 120, name); });
+        for (const auto &event : {
+                 Test::basePackEvent("npc-attempt"),
+                 Test::basePackEvent("npc-attempt", std::string(128, 'x')),
+                 Test::basePackEvent("npc-attempt", std::string(1, char(0xff))),
+                 Test::basePackEvent("npc-attempt", std::string("bad\0name", 8)),
+                 Test::basePackEvent(""),
+             }) {
+            rejects([&] { state.worldSchedule->insertPack(120, event); });
             require(*state.worldSchedule == before, "Invalid event insertion consumed an identity or changed the queue");
         }
         auto inserted = before;
-        inserted.insert(WorldEventKind::MissionDueCheck, 110);
+        inserted.insertPack(110, Test::basePackEvent("mission-due-check"));
         const WorldEvent newTie{.kind = WorldEventKind::Pack, .date = 110, .sequence = before.nextSequence,
                  .pack = PackEvent{"hacker-elite", "mission-due-check", "", true}};
         inserted.validate();
         require(inserted.events == std::vector{newTie, before.events[0], before.events[1]},
                 "A new event did not stop at the first later date or moved an existing row");
         require(inserted.detachDue(110).empty(), "Insertion ran at deadline equality");
-        inserted.insert(WorldEventKind::OfferExpiry, 109);
+        inserted.insertPack(109, Test::basePackEvent("offer-expiry"));
         inserted.validate();
         const auto earlier = inserted.detachDue(110);
         require(earlier == std::vector{WorldEvent{.kind = WorldEventKind::Pack, .date = 109,
@@ -382,10 +384,10 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         captured.worldSchedule.emplace();
         captured.worldSchedule->missionDueEnabled = false;
         captured.worldSchedule->retainPlotScene(captured.date + 10, 1, 2);
-        captured.worldSchedule->insert(WorldEventKind::OfferExpiry, captured.date + 10);
+        captured.worldSchedule->insertPack(captured.date + 10, Test::basePackEvent("offer-expiry"));
         captured.worldSchedule->insertPlotScene(captured.date + 900, {9, 1});
-        captured.worldSchedule->insert(WorldEventKind::LoanInterest, *captured.loanInterestNext);
-        captured.worldSchedule->insert(WorldEventKind::SecurityReset, captured.date + 1000);
+        captured.worldSchedule->insertPack(*captured.loanInterestNext, Test::basePackEvent("loan-interest"));
+        captured.worldSchedule->insertPack(captured.date + 1000, Test::basePackEvent("security-reset"));
         running.save(sceneStorage, selected);
         auto sceneOpening = prepareSession(sceneStorage, selected, sceneProfile, {});
         running.publish(sceneOpening, selected);
@@ -514,8 +516,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         const auto deadline = captured.date + 10;
         captured.worldSchedule->insertPlotScene(deadline, {2, 2});
         captured.worldSchedule->insertPlotScene(deadline, {2, 3});
-        captured.worldSchedule->insert(WorldEventKind::LoanInterest, *captured.loanInterestNext);
-        captured.worldSchedule->insert(WorldEventKind::SecurityReset, deadline + 1000);
+        captured.worldSchedule->insertPack(*captured.loanInterestNext, Test::basePackEvent("loan-interest"));
+        captured.worldSchedule->insertPack(deadline + 1000, Test::basePackEvent("security-reset"));
         session.save(storage, selected);
         auto staged = prepareSession(storage, selected, profile, {});
         session.publish(staged, selected);

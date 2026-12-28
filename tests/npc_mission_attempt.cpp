@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "npc_trace_fixture.h"
 #include "game/access_codes.h"
 #include "game/npc_mission_attempt.h"
@@ -131,8 +132,8 @@ void staggered(const ContentSet &content, const ContentSet &rejected, const Reso
     const auto firstDeadline = initial.date + 10;
     const auto secondDeadline = initial.date + 20;
     const auto &investigator = initial.population->people[1].name;
-    initial.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, firstDeadline, investigator);
-    initial.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, secondDeadline, investigator);
+    initial.worldSchedule->insertPack(firstDeadline, Test::basePackEvent("npc-attempt", investigator));
+    initial.worldSchedule->insertPack(secondDeadline, Test::basePackEvent("npc-attempt", investigator));
     initial.generation = 0;
     auto legacy = initial;
     for (auto &event : legacy.worldSchedule->events) {
@@ -277,8 +278,7 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
         auto &missions = initial.npcWorld->people[1].missions;
         missions.insert(missions.begin(), traceTransferHead(initial));
         for (int i = 0; i < 3; ++i)
-            initial.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, initial.date,
-                                          initial.population->people[1].name);
+            initial.worldSchedule->insertPack(initial.date, Test::basePackEvent("npc-attempt", initial.population->people[1].name));
         std::ranges::copy_if(initial.worldSchedule->events, std::back_inserter(savedAttempts),
             [](const auto &event) { return isNpcAttemptEvent(event); });
     }
@@ -308,12 +308,12 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
         }
     }
     if (!options.tied)
-        state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-2,state.population->people[1].name);
+        state.worldSchedule->insertPack(state.date-2, Test::basePackEvent("npc-attempt", state.population->people[1].name));
     if(options.batch) {
         std::erase_if(state.worldSchedule->events,[](const auto &event){return isLoanInterestEvent(event);});
-        state.loanInterestNext=state.date-1;state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
+        state.loanInterestNext=state.date-1;state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("loan-interest"));
         state.worldSchedule->missionDueEnabled=true;
-        state.worldSchedule->insert(WorldEventKind::MissionDueCheck,state.date-1);
+        state.worldSchedule->insertPack(state.date-1, Test::basePackEvent("mission-due-check"));
     }
     state.worldNextUpdate=0;state.validate(content);
     if (options.tied) {

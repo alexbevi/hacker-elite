@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "player_financial_fixture.h"
 #include "game/bank_robbery_admission.h"
 #include "game/bank_transfer.h"
@@ -39,7 +40,7 @@ void run(const IcuData &icu,const fs::path &basePath,const fs::path &root,const 
         {"hacker-elite:session.initialize","hacker-elite:session.mail.welcome.subject",{}}});
     base.financial->playerAccounts=std::vector{FinancialAccountReference{base.account.bank,std::int32_t(base.account.number)}};
     base.worldSchedule=WorldSchedule{};base.loanInterestNext=base.date+1000;
-    base.worldSchedule->insert(WorldEventKind::LoanInterest,*base.loanInterestNext);
+    base.worldSchedule->insertPack(*base.loanInterestNext, Test::basePackEvent("loan-interest"));
     Json cases;std::ifstream(root/"cases.json")>>cases;Json output=Json::array();
     for(const auto &test:cases) {
         auto state=base;

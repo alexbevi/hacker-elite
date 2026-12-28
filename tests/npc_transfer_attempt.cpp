@@ -61,7 +61,7 @@ SessionState model(const ContentSet &content) {
     queue(state).missions={mission};editAccount(state,50,[](auto &value){value.balance=2000;});editAccount(state,3,[](auto &value){value.balance=100;});
     state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;state.loanInterestNext=state.date+1000000;
     for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,
-            WorldEventKind::LoanInterest,WorldEventKind::NpcMissionDispatch})state.worldSchedule->insert(kind,*state.loanInterestNext);
+            WorldEventKind::LoanInterest,WorldEventKind::NpcMissionDispatch})state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(worldEventKindName(kind)));
     state.generation=1;state.validate(content);return state;
 }
 std::uint32_t admittedSeed(const ContentSet &content,const SessionState &state) {
@@ -85,7 +85,7 @@ struct Fixture {
     }
 };
 void due(GameSession &game,PersonId who=actor) {
-    auto &state=*game.state();state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-1,state.findPerson(who)->name);state.worldNextUpdate=0;
+    auto &state=*game.state();state.worldSchedule->insertPack(state.date-1, Test::basePackEvent("npc-attempt", state.findPerson(who)->name));state.worldNextUpdate=0;
 }
 struct Options {bool refused=false,self=false,player=false,retained=false,skip=false,forced=false,noConsequence=false;};
 void live(const ContentSet &content,const Resources::Reader &reader,const fs::path &home,Options options={}) {
@@ -160,10 +160,10 @@ void settleGeneratedOffer(const ContentSet &content, const Resources::Reader &re
     const auto deferred = dueDate + 1000000;
     for (auto &event : schedule.events) event.date = deferred;
     std::ranges::sort(schedule.events, {}, &WorldEvent::sequence);
-    if (!tied) schedule.insert(uptake, dueDate - 1);
-    if (order == GeneratedOfferOrder::ExpiryFirst) schedule.insert(expiry, dueDate);
-    schedule.insert(uptake, dueDate);
-    if (order == GeneratedOfferOrder::UptakeFirst) schedule.insert(expiry, dueDate);
+    if (!tied) schedule.insertPack(dueDate - 1, Test::basePackEvent(worldEventKindName(uptake)));
+    if (order == GeneratedOfferOrder::ExpiryFirst) schedule.insertPack(dueDate, Test::basePackEvent(worldEventKindName(expiry)));
+    schedule.insertPack(dueDate, Test::basePackEvent(worldEventKindName(uptake)));
+    if (order == GeneratedOfferOrder::UptakeFirst) schedule.insertPack(dueDate, Test::basePackEvent(worldEventKindName(expiry)));
     game.state()->loanInterestNext = deferred;
     auto expected = schedule;
     const SessionStorage storage(home);
@@ -208,8 +208,8 @@ void settleGeneratedOffer(const ContentSet &content, const Resources::Reader &re
         require(queue(assigned).missions.empty() && event == assigned.worldSchedule->events.end(),
                 "Expiry-first sent the retired offer to an NPC");
         (void)expected.detachDue(dueDate + 1);
-        expected.insert(expiry, dueDate + 7 * day);
-        expected.insert(uptake, dueDate + 28800);
+        expected.insertPack(dueDate + 7 * day, Test::basePackEvent(worldEventKindName(expiry)));
+        expected.insertPack(dueDate + 28800, Test::basePackEvent(worldEventKindName(uptake)));
         require(assigned.worldSchedule == expected, "Expiry-first lost a recurring successor");
         reopen();
         sweep(dueDate + 7201);
@@ -228,9 +228,9 @@ void settleGeneratedOffer(const ContentSet &content, const Resources::Reader &re
         require(attemptDate == dueDate + 3600 || attemptDate == dueDate + 7200,
                 "Uptake-first scheduled the attempt at the wrong deadline");
         (void)expected.detachDue(dueDate + 1);
-        expected.insert(attempt, attemptDate, std::string(npcAttemptInvestigator(*event)));
-        expected.insert(uptake, dueDate + 28800);
-        expected.insert(expiry, dueDate + 7 * day);
+        expected.insertPack(attemptDate, Test::basePackEvent(worldEventKindName(attempt), std::string(npcAttemptInvestigator(*event))));
+        expected.insertPack(dueDate + 28800, Test::basePackEvent(worldEventKindName(uptake)));
+        expected.insertPack(dueDate + 7 * day, Test::basePackEvent(worldEventKindName(expiry)));
         require(assigned.worldSchedule == expected, "Uptake-first lost its attempt or successor order");
     }
 
@@ -396,7 +396,7 @@ void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,cons
             auto state=model(content);auto mission=queue(state).missions.front();queue(state).missions.clear();
             for(auto &person:state.population->people)person.targetable=person.id==actor;
             state.missionBoard->offers.clear();for(unsigned i=0;i<3;++i) {mission.id=state.missionBoard->nextMissionId++;mission.npcPriority=true;state.missionBoard->offers.push_back({mission,state.date,mission.details,0,-1});}
-            std::erase_if(state.worldSchedule->events,[](const auto &event){return isStatelessPackEvent(event, "hacker-elite", "npc-dispatch");});state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,state.date-1);
+            std::erase_if(state.worldSchedule->events,[](const auto &event){return isStatelessPackEvent(event, "hacker-elite", "npc-dispatch");});state.worldSchedule->insertPack(state.date-1, Test::basePackEvent("npc-dispatch"));
             Fixture f(content,reader,root/(std::string(name)+"-"+mode),std::move(state));step(f.game,f.home);
             if(std::string_view(mode)=="continuous") {
                 step(f.game,f.home);step(f.game,f.home);const auto bytes=record(*f.game.state(),content);std::ofstream out(expected,std::ios::binary);out.write(reinterpret_cast<const char*>(bytes.data()),bytes.size());

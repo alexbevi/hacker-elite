@@ -260,7 +260,7 @@ void pairedInterest(const IcuData &data, const ContentSet &content, const fs::pa
         std::ranges::sort(initial.worldSchedule->events, [](const auto &a, const auto &b) {
             return std::tie(a.date, a.sequence) < std::tie(b.date, b.sequence);
         });
-        initial.worldSchedule->insert(kind, due + gap);
+        initial.worldSchedule->insertPack(due + gap, Test::basePackEvent(worldEventKindName(kind)));
 
         const SessionStorage storage(f.home);
         const auto reopen = [&](bool legacy = false) {

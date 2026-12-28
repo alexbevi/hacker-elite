@@ -46,8 +46,8 @@ void quiet(const ContentSet &content,SessionState &state,std::uint32_t dispatchD
     state.worldSchedule=WorldSchedule{};state.worldSchedule->missionDueEnabled=false;
     state.loanInterestNext=state.date+100000;
     for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest})
-        state.worldSchedule->insert(kind,*state.loanInterestNext);
-    state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,dispatchDate);
+        state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(worldEventKindName(kind)));
+    state.worldSchedule->insertPack(dispatchDate, Test::basePackEvent("npc-dispatch"));
     state.worldSchedule=prepareWorldSchedule(content,state,false).worldSchedule;
     for(auto &event:state.worldSchedule->events)
         if(!isStatelessPackEvent(event, "hacker-elite", "npc-dispatch"))event.date=*state.loanInterestNext;
@@ -240,7 +240,7 @@ void skipUptake(const ContentSet &content, const Resources::Reader &reader, cons
     require(due.size() == 1 && isStatelessPackEvent(due.front(), "hacker-elite", "npc-dispatch") &&
                 due.front().kind == WorldEventKind::Pack,
             "Skip-flow fixture did not admit its uptake event");
-    schedule.insert(WorldEventKind::NpcMissionDispatch, fixture.notified + 28800);
+    schedule.insertPack(fixture.notified + 28800, Test::basePackEvent("npc-dispatch"));
 
     auto update = fixture.game.prepareWorldUpdate();
     fixture.game.commitSecurity(update);
@@ -279,7 +279,7 @@ void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path
         const std::array notifications{due, due + gap};
         const auto owner = initial.findPerson(f.investigator)->name;
         quiet(content, initial, due);
-        initial.worldSchedule->insert(kind, due + gap);
+        initial.worldSchedule->insertPack(due + gap, Test::basePackEvent(worldEventKindName(kind)));
         const auto original = *initial.worldSchedule;
         const auto activitySource = source(reader);
         const SessionStorage storage(f.home);
@@ -366,8 +366,8 @@ void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path
             auto expected = original;
             expected.events.erase(expected.events.begin(), expected.events.begin() + dispatched);
             for (std::size_t i = 0; i < dispatched; ++i) {
-                if (i < attemptDates.size()) expected.insert(WorldEventKind::NpcMissionAttempt, attemptDates[i], owner);
-                expected.insert(kind, notifications[i] + period);
+                if (i < attemptDates.size()) expected.insertPack(attemptDates[i], Test::basePackEvent("npc-attempt", owner));
+                expected.insertPack(notifications[i] + period, Test::basePackEvent(worldEventKindName(kind)));
             }
             const auto assignedCount = attemptDates.size();
             const auto &assigned = queue(state, f.investigator).missions;
@@ -473,8 +473,8 @@ void tiedExpiryAndUptake(const ContentSet &content, const Resources::Reader &rea
         quiet(content, initial, due);
         auto &schedule = *initial.worldSchedule;
         std::erase_if(schedule.events, [](const auto &event) { return Test::matchesScheduledEvent(expiry)(event) || Test::matchesScheduledEvent(uptake)(event); });
-        schedule.insert(expiryFirst ? expiry : uptake, due);
-        schedule.insert(expiryFirst ? uptake : expiry, due);
+        schedule.insertPack(due, Test::basePackEvent(worldEventKindName(expiryFirst ? expiry : uptake)));
+        schedule.insertPack(due, Test::basePackEvent(worldEventKindName(expiryFirst ? uptake : expiry)));
         auto expected = schedule;
         const SessionStorage storage(home);
         const auto reopen = [&] {
@@ -523,17 +523,17 @@ void tiedExpiryAndUptake(const ContentSet &content, const Resources::Reader &rea
         std::optional<std::uint32_t> attemptDate;
         expected.events.erase(expected.events.begin(), expected.events.begin() + 2);
         if (expiryFirst) {
-            expected.insert(expiry, due + 7 * day);
-            expected.insert(uptake, due + 28800);
+            expected.insertPack(due + 7 * day, Test::basePackEvent(worldEventKindName(expiry)));
+            expected.insertPack(due + 28800, Test::basePackEvent(worldEventKindName(uptake)));
         } else {
             const auto event = std::ranges::find_if(after.worldSchedule->events, isNpcAttemptEvent);
             require(event != after.worldSchedule->events.end() && npcAttemptInvestigator(*event) == investigator &&
                         (event->date == due + 3600 || event->date == due + 7200),
                     "Uptake did not schedule a named attempt relative to its notification");
             attemptDate = event->date;
-            expected.insert(attempt, *attemptDate, investigator);
-            expected.insert(uptake, due + 28800);
-            expected.insert(expiry, due + 7 * day);
+            expected.insertPack(*attemptDate, Test::basePackEvent(worldEventKindName(attempt), investigator));
+            expected.insertPack(due + 28800, Test::basePackEvent(worldEventKindName(uptake)));
+            expected.insertPack(due + 7 * day, Test::basePackEvent(worldEventKindName(expiry)));
         }
         require(after.worldSchedule == expected, "Tied expiry and uptake lost successor insertion order");
         reopen();

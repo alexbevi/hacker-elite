@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "financial_world_fixture.h"
 #include "player_financial_fixture.h"
 #include "game/bank_transfer.h"
@@ -96,7 +97,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     state = prepareLoanInterestSchedule(content, state);
     state.financial->playerAccounts = std::vector{FinancialAccountReference{state.account.bank,std::int32_t(state.account.number)}};
     state.worldSchedule = WorldSchedule{};
-    state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
+    state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("loan-interest"));
     state.generation = 1;
     const FinancialAccountReference source{Test::companyInternal,50}, destination{Test::companyInternal,3};
     const auto selected = [&](std::string_view name) { return ContentSet::load({base,root/name}, &icu); };

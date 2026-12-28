@@ -108,7 +108,7 @@ void clockSchedule(const ContentSet &content, const SessionState &initial) {
             "New-world generation did not use selected opening phase");
     auto older = initial;
     older.worldSchedule.emplace();
-    older.worldSchedule->insert(WorldEventKind::LoanInterest, *older.loanInterestNext);
+    older.worldSchedule->insertPack(*older.loanInterestNext, Test::basePackEvent("loan-interest"));
     const auto upgraded = prepareWorldSchedule(content, older, false);
     const auto generation = std::ranges::find_if(upgraded.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration));
     require(generation != upgraded.worldSchedule->events.end() && generation->date == initial.date + 43200 &&
@@ -122,8 +122,8 @@ void clockSchedule(const ContentSet &content, const SessionState &initial) {
         const auto start = state.date;
         const auto deadline = static_cast<std::uint32_t>(start + test.offset);
         state.worldSchedule.emplace();
-        state.worldSchedule->insert(WorldEventKind::LoanInterest, deadline);
-        state.worldSchedule->insert(WorldEventKind::MissionGeneration, deadline + 1000);
+        state.worldSchedule->insertPack(deadline, Test::basePackEvent("loan-interest"));
+        state.worldSchedule->insertPack(deadline + 1000, Test::basePackEvent("mission-generation"));
         state.loanInterestNext = deadline;
         state.worldNextUpdate = start + 500;
         state.speed = test.speed;
@@ -138,8 +138,8 @@ void clockSchedule(const ContentSet &content, const SessionState &initial) {
     auto state = initial;
     const auto start = state.date;
     state.worldSchedule.emplace();
-    state.worldSchedule->insert(WorldEventKind::MissionGeneration, start + 10);
-    state.worldSchedule->insert(WorldEventKind::LoanInterest, start + 10);
+    state.worldSchedule->insertPack(start + 10, Test::basePackEvent("mission-generation"));
+    state.worldSchedule->insertPack(start + 10, Test::basePackEvent("loan-interest"));
     state.loanInterestNext = start + 10;
     state.speed = 4;
     SessionClock clock(content);
@@ -184,10 +184,10 @@ void scheduled(const IcuData &data, const fs::path &base, const fs::path &root) 
         state.worldSchedule.emplace();
         // Keep this isolated recurrence unchanged across restored openings.
         state.worldSchedule->missionDueEnabled = false;
-        state.worldSchedule->insert(WorldEventKind::MissionGeneration, first);
-        state.worldSchedule->insert(WorldEventKind::LoanInterest, first);
-        state.worldSchedule->insert(WorldEventKind::OfferExpiry, first + 5 * 2592000);
-        state.worldSchedule->insert(WorldEventKind::SecurityReset, first + 6 * 2592000);
+        state.worldSchedule->insertPack(first, Test::basePackEvent("mission-generation"));
+        state.worldSchedule->insertPack(first, Test::basePackEvent("loan-interest"));
+        state.worldSchedule->insertPack(first + 5 * 2592000, Test::basePackEvent("offer-expiry"));
+        state.worldSchedule->insertPack(first + 6 * 2592000, Test::basePackEvent("security-reset"));
         state.loanInterestNext = first;
         state.date += 100;
         state.worldNextUpdate = state.date - 1;
@@ -229,7 +229,7 @@ void scheduled(const IcuData &data, const fs::path &base, const fs::path &root) 
         rejects([&] { session.commitSecurity(stale); });
         require(encodeSessionRecord(state, content) == changed, "Stale queue candidate overwrote live changes");
         state.date = savedDate;
-        state.worldSchedule->insert(WorldEventKind::RecentHackCheck, first + 7 * 2592000);
+        state.worldSchedule->insertPack(first + 7 * 2592000, Test::basePackEvent("recent-hack-check"));
         storage.save(state, content);
         const auto saved = encodeSessionRecord(state, content);
         const auto changedProvider = ContentSet::load({base, root / "cadence-error"}, &data);
@@ -329,10 +329,10 @@ void scheduledNoOffer(const IcuData &data, const fs::path &base, const fs::path 
         const auto later = start + 1000000;
         fixture.worldSchedule = WorldSchedule{};
         fixture.worldSchedule->missionDueEnabled = false;
-        fixture.worldSchedule->insert(WorldEventKind::MissionGeneration, start);
+        fixture.worldSchedule->insertPack(start, Test::basePackEvent("mission-generation"));
         for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset,
                                 WorldEventKind::RecentHackCheck})
-            fixture.worldSchedule->insert(kind, later);
+            fixture.worldSchedule->insertPack(later, Test::basePackEvent(worldEventKindName(kind)));
         fixture.loanInterestNext = later;
         if (name == "default") replayGenerationHandlers(data, content, base, root, storage, fixture);
         storage.save(fixture, content);
@@ -366,7 +366,7 @@ void scheduledNoOffer(const IcuData &data, const fs::path &base, const fs::path 
             expected.randomSeed = pending.state().randomSeed;
             expected.worldSchedule->events.erase(expected.worldSchedule->events.begin());
             deadline += cadence;
-            expected.worldSchedule->insert(WorldEventKind::MissionGeneration, deadline);
+            expected.worldSchedule->insertPack(deadline, Test::basePackEvent("mission-generation"));
             require(encodeSessionRecord(state, content) == before && pending.state().sameWorld(expected),
                     "No-offer candidate changed world data or scheduled more than one successor");
             if (i == 0) {
@@ -412,7 +412,7 @@ void scheduledNoOffer(const IcuData &data, const fs::path &base, const fs::path 
             auto expectedQueue = *session.state()->worldSchedule;
             expectedQueue.events.erase(expectedQueue.events.begin());
             ++expectedQueue.nextSequence;
-            expectedQueue.insert(WorldEventKind::MissionGeneration, start + 2 * cadence);
+            expectedQueue.insertPack(start + 2 * cadence, Test::basePackEvent("mission-generation"));
             auto pending = session.prepareWorldUpdate();
             require(pending.state().randomSeed == expectedSeed && pending.state().missionBoard->offers.empty() &&
                         pending.state().worldSchedule == expectedQueue,
@@ -438,12 +438,12 @@ void pairedGeneration(const ContentSet &content, SessionState initial, const fs:
     initial.worldNextUpdate = due - 1;
     initial.worldSchedule = WorldSchedule{};
     initial.worldSchedule->missionDueEnabled = false;
-    initial.worldSchedule->insert(WorldEventKind::MissionGeneration, due);
-    initial.worldSchedule->insert(WorldEventKind::MissionGeneration, due);
+    initial.worldSchedule->insertPack(due, Test::basePackEvent("mission-generation"));
+    initial.worldSchedule->insertPack(due, Test::basePackEvent("mission-generation"));
     const auto backlogDate = due + 1000000;
     for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset,
                             WorldEventKind::RecentHackCheck})
-        initial.worldSchedule->insert(kind, backlogDate);
+        initial.worldSchedule->insertPack(backlogDate, Test::basePackEvent(worldEventKindName(kind)));
     initial.loanInterestNext = backlogDate;
     auto legacy = initial;
     for (auto &event : legacy.worldSchedule->events) {
@@ -498,7 +498,7 @@ void pairedGeneration(const ContentSet &content, SessionState initial, const fs:
     initial.worldSchedule->events.erase(initial.worldSchedule->events.begin() + 1);
     auto linuxQueue = *initial.worldSchedule;
     linuxQueue.events.erase(linuxQueue.events.begin());
-    linuxQueue.insert(WorldEventKind::MissionGeneration, due + 43200);
+    linuxQueue.insertPack(due + 43200, Test::basePackEvent("mission-generation"));
     storage.save(initial, content);
     auto linuxOpening = prepareSession(storage, content, profile, {});
     session.publish(linuxOpening, content);
@@ -552,10 +552,10 @@ void scheduledTargetWithBypasses(const ContentSet &content, const SessionState &
         const auto later = start + 1000000;
         fixture.worldSchedule.emplace();
         fixture.worldSchedule->missionDueEnabled = false;
-        fixture.worldSchedule->insert(WorldEventKind::MissionGeneration, start);
+        fixture.worldSchedule->insertPack(start, Test::basePackEvent("mission-generation"));
         for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset,
                                 WorldEventKind::RecentHackCheck})
-            fixture.worldSchedule->insert(kind, later);
+            fixture.worldSchedule->insertPack(later, Test::basePackEvent(worldEventKindName(kind)));
         fixture.loanInterestNext = later;
 
         const auto caseHome = home / std::to_string(entry.seed);
@@ -631,10 +631,10 @@ void generationAtSecurityReset(const ContentSet &content, const SessionState &in
         input.worldSchedule->missionDueEnabled = false;
         constexpr auto reset = WorldEventKind::SecurityReset;
         constexpr auto generate = WorldEventKind::MissionGeneration;
-        input.worldSchedule->insert(resetFirst ? reset : generate, start);
-        input.worldSchedule->insert(resetFirst ? generate : reset, start);
+        input.worldSchedule->insertPack(start, Test::basePackEvent(worldEventKindName(resetFirst ? reset : generate)));
+        input.worldSchedule->insertPack(start, Test::basePackEvent(worldEventKindName(resetFirst ? generate : reset)));
         for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::RecentHackCheck})
-            input.worldSchedule->insert(kind, later);
+            input.worldSchedule->insertPack(later, Test::basePackEvent(worldEventKindName(kind)));
         input.loanInterestNext = later;
 
         const auto home = root / (resetFirst ? "reset-before-generation" : "generation-before-reset");
@@ -791,7 +791,7 @@ void verifySingleFileLifecycle(const ContentSet &content, SessionState checkpoin
     checkpoint.worldSchedule->missionDueEnabled = false;
     for (const auto kind : {WorldEventKind::MissionGeneration, WorldEventKind::LoanInterest,
                            WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset})
-        checkpoint.worldSchedule->insert(kind, *checkpoint.loanInterestNext);
+        checkpoint.worldSchedule->insertPack(*checkpoint.loanInterestNext, Test::basePackEvent(worldEventKindName(kind)));
 
     const SessionStorage storage(home);
     storage.save(checkpoint, content);
@@ -932,10 +932,10 @@ void scheduledSameOwnerFileBirth(const ContentSet &content, const SessionState &
         input.bootComplete = true;
         input.worldSchedule.emplace();
         input.worldSchedule->missionDueEnabled = false;
-        input.worldSchedule->insert(WorldEventKind::MissionGeneration, due);
+        input.worldSchedule->insertPack(due, Test::basePackEvent("mission-generation"));
         for (const auto event : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset,
                                  WorldEventKind::RecentHackCheck})
-            input.worldSchedule->insert(event, deferred);
+            input.worldSchedule->insertPack(deferred, Test::basePackEvent(worldEventKindName(event)));
         input.loanInterestNext = deferred;
         storage.save(input, content);
         auto opening = prepareSession(storage, content, input.profile, {}, {}, nullptr, reader);
@@ -958,7 +958,7 @@ void scheduledSameOwnerFileBirth(const ContentSet &content, const SessionState &
         auto scheduledBirth = prepareInternalServices(content, childInput,
             input.companyWorld->companies[employer].name, source);
         queue.detachDue(world.date);
-        queue.insert(WorldEventKind::MissionGeneration, due + 43200);
+        queue.insertPack(due + 43200, Test::basePackEvent("mission-generation"));
         const auto beforeUpdate = world;
         auto pending = game.prepareWorldUpdate();
         scheduledBirth.state.worldSchedule = queue;
@@ -1172,10 +1172,10 @@ void dispatchAll(const fs::path &dataFile,const fs::path &base,const fs::path &r
         } else {
             auto &state=*session.state();const auto first=state.date;
             state.worldSchedule=WorldSchedule{};state.worldSchedule->missionDueEnabled=false;
-            state.worldSchedule->insert(WorldEventKind::MissionGeneration,first);
+            state.worldSchedule->insertPack(first, Test::basePackEvent("mission-generation"));
             for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry,
                                     WorldEventKind::SecurityReset, WorldEventKind::RecentHackCheck})
-                state.worldSchedule->insert(kind, first + 1000000);
+                state.worldSchedule->insertPack(first + 1000000, Test::basePackEvent(worldEventKindName(kind)));
             state.loanInterestNext=first+1000000;state.date=first+1;state.worldNextUpdate=first;state.randomSeed=deletion?4:8;
             if(name=="capacity-prepare")state.hosts.shrink_to_fit();
             const auto before=encodeSessionRecord(state,content);const auto files=savedFiles(home);
@@ -1340,7 +1340,7 @@ void verifyWarmupStarterRedraw(const ContentSet &content, const SessionState &in
         const auto later = world.date + 1000000;
         for (auto kind : {generation, WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry,
                           WorldEventKind::SecurityReset, WorldEventKind::RecentHackCheck})
-            world.worldSchedule->insert(kind, later);
+            world.worldSchedule->insertPack(later, Test::basePackEvent(worldEventKindName(kind)));
         world.loanInterestNext = later;
 
         auto expected = world;

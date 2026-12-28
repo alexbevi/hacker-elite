@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "app/desktop.h"
 #include "actor_world_fixture.h"
 #include "financial_world_fixture.h"
@@ -528,10 +529,10 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
                                             *fixture.content).sameWorld(migrated),
                     "Membership migration could not retain a full body-81 queue");
             auto repeat = *migrated.worldSchedule;
-            rejects([&] { repeat.insertStatelessPackEvent(MembershipFee, due); });
+            rejects([&] { repeat.insertPack(due, Test::basePackEvent("membership-fee")); });
             require(repeat == *migrated.worldSchedule, "Extra fee took another reserved slot or consumed a sequence ID");
             repeat.events.erase(std::ranges::find_if(repeat.events, isHardwareOrderEvent));
-            repeat.insertStatelessPackEvent(MembershipFee, due);
+            repeat.insertPack(due, Test::basePackEvent("membership-fee"));
             repeat.validate();
         }
         const auto initialMessages = state.messages.size();
@@ -576,7 +577,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
             std::ranges::sort(player.worldSchedule->events, {}, [](const auto &event) {
                 return std::pair{event.date, event.sequence};
             });
-            player.worldSchedule->insertStatelessPackEvent(MembershipFee, due);
+            player.worldSchedule->insertPack(due, Test::basePackEvent("membership-fee"));
             const auto pending = *player.worldSchedule;
             for (auto &event : player.worldSchedule->events) {
                 if (!isMembershipFee(event)) continue;
@@ -731,7 +732,7 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
     std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
         return std::pair{event.date, event.sequence};
     });
-    state.worldSchedule->insertStatelessPackEvent(CompanyGrowth, deadline);
+    state.worldSchedule->insertPack(deadline, Test::basePackEvent("company-growth"));
     state.loanInterestNext = deadline + 3 * period;
     state.date = deadline;
     state.worldNextUpdate = deadline - 1;

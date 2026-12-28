@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Retire typed event insertion from the live queue API.**
-Use pack event IDs when inserting synthetic scheduler events. Exercise
-reservations, payload admission and equal-deadline order through Lua pack
-events. Keep independent typed rows in the save compatibility fixtures.
+**Use pack-selected reservations throughout live queue preparation.**
+Trace opening and restore producers that run before reservation selection.
+Select the Lua policy before the first live insertion. Preserve old queue
+capacity checks at the save boundary and exercise a full queue with custom
+reservations.
 
 ## Desktop and core simulation priorities
 

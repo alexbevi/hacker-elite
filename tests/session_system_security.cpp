@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "company_world_fixture.h"
 #include "game/access_codes.h"
 #include "game/game_session.h"
@@ -64,7 +65,7 @@ struct Fixture {
         // Keep periodic resets outside this flag-only transaction scenario.
         auto &schedule=*session.state()->worldSchedule;
         std::erase_if(schedule.events,[](const auto &e){return isStatelessPackEvent(e, "hacker-elite", "security-reset");});
-        schedule.insert(WorldEventKind::SecurityReset,session.state()->date+86400);
+        schedule.insertPack(session.state()->date+86400, Test::basePackEvent("security-reset"));
     }
     void connect(std::string target=Test::companyInternal) {
         auto change=session.prepareConnection({"127.0.0.1","234.773.0.666",Test::companyPublic,std::move(target)},true,content);

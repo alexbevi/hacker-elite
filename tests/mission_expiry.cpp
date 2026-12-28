@@ -322,8 +322,8 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
             "Opening event order differs from types 2/3/4/5/8/9");
     auto older = seeded;
     older.worldSchedule.emplace();
-    older.worldSchedule->insert(WorldEventKind::LoanInterest, older.date);
-    older.worldSchedule->insert(WorldEventKind::MissionGeneration, older.date + 3600);
+    older.worldSchedule->insertPack(older.date, Test::basePackEvent("loan-interest"));
+    older.worldSchedule->insertPack(older.date + 3600, Test::basePackEvent("mission-generation"));
     const auto upgraded = prepareWorldSchedule(content, older, false);
     require(upgraded.worldSchedule->events == std::vector<WorldEvent>{
                 {.kind = WorldEventKind::Pack, .date = older.date, .sequence = 1,
@@ -356,9 +356,9 @@ void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
         auto &state = *session.state(); state.bootComplete = true;
         const auto first = state.date - 1;
         state.worldSchedule.emplace();
-        state.worldSchedule->insert(WorldEventKind::MissionGeneration, first);
-        state.worldSchedule->insert(WorldEventKind::OfferExpiry, first);
-        state.worldSchedule->insert(WorldEventKind::LoanInterest, first);
+        state.worldSchedule->insertPack(first, Test::basePackEvent("mission-generation"));
+        state.worldSchedule->insertPack(first, Test::basePackEvent("offer-expiry"));
+        state.worldSchedule->insertPack(first, Test::basePackEvent("loan-interest"));
         state.loanInterestNext = first;
         state.worldNextUpdate = first;
         seedHousekeeping(state, state.date);
@@ -415,7 +415,7 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
     std::ranges::sort(initial.worldSchedule->events, {}, [](const WorldEvent &event) {
         return std::pair{event.date, event.sequence};
     });
-    initial.worldSchedule->insertStatelessPackEvent(WorldEventKind::OfferExpiry, due + 1);
+    initial.worldSchedule->insertPack(due + 1, Test::basePackEvent("offer-expiry"));
     auto expected = *initial.worldSchedule;
     require(isStatelessPackEvent(expected.events.front(), "hacker-elite", "offer-expiry") &&
                 expected.events.front().kind == WorldEventKind::Pack,
@@ -580,7 +580,7 @@ void process(const IcuData &data, const fs::path &base, const fs::path &root, st
             auto expectedQueue = *state.worldSchedule;
             const auto deadline = expectedQueue.events.front().date;
             expectedQueue.events.erase(expectedQueue.events.begin());
-            expectedQueue.insertStatelessPackEvent(WorldEventKind::OfferExpiry, deadline + 7);
+            expectedQueue.insertPack(deadline + 7, Test::basePackEvent("offer-expiry"));
             auto update = switched.prepareLiveWorldUpdate();
             switched.commitSecurity(update);
             require(restored.worldSchedule == expectedQueue && restored.missionBoard->offers.empty() &&

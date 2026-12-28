@@ -148,8 +148,6 @@ struct WorldSchedule {
     void selectInsertion(const ContentSet &content);
     void insertPack(std::uint32_t date, PackEvent event);
     void migrateLegacyPackEvents();
-    void insertStatelessPackEvent(WorldEventKind kind, std::uint32_t date);
-    void insert(WorldEventKind kind, std::uint32_t date, std::optional<std::string> agent = {});
     void insertSeizure(WorldEventKind kind, std::uint32_t date, GatewaySeizureEventData data);
     void insertLegal(std::string_view name, std::uint32_t date, PersonLegalEventData data);
     void retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene);

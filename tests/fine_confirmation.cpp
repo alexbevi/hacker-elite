@@ -126,9 +126,9 @@ void sessionChecks(const ContentSet &content, const fs::path &root) {
         pending.generation = 0;
         pending.worldSchedule.emplace();
         pending.loanInterestNext = expiry + 172800;
-        pending.worldSchedule->insert(WorldEventKind::LoanInterest, *pending.loanInterestNext);
+        pending.worldSchedule->insertPack(*pending.loanInterestNext, Test::basePackEvent("loan-interest"));
         pending.worldSchedule->missionDueEnabled = true;
-        pending.worldSchedule->insert(WorldEventKind::MissionDueCheck, expiry);
+        pending.worldSchedule->insertPack(expiry, Test::basePackEvent("mission-due-check"));
         pending = queued(std::move(pending));
 
         const auto directory = root / (paid ? "paid-on-expiry-tick" : "unpaid-on-expiry-tick");

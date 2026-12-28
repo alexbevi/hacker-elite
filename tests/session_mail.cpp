@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "debug/session_encoding.h"
 #include "game/access_codes.h"
 #include "mail_rule_fixture.h"
@@ -184,8 +185,8 @@ void accountChangeMail(const IcuData &icu, const fs::path &base, const fs::path 
         state.worldSchedule = WorldSchedule{}; state.worldSchedule->missionDueEnabled = due;
         for (const auto kind : {WorldEventKind::MissionGeneration, WorldEventKind::SecurityReset, WorldEventKind::OfferExpiry,
                                 WorldEventKind::LoanInterest, WorldEventKind::NpcMissionDispatch, WorldEventKind::RecentHackCheck})
-            state.worldSchedule->insert(kind, state.date + 100000);
-        if (due && *due) state.worldSchedule->insert(WorldEventKind::MissionDueCheck, state.date + 100000);
+            state.worldSchedule->insertPack(state.date + 100000, Test::basePackEvent(worldEventKindName(kind)));
+        if (due && *due) state.worldSchedule->insertPack(state.date + 100000, Test::basePackEvent("mission-due-check"));
         state.loanInterestNext = state.date + 100000;
         auto &bank = state.financial->banks.front(); auto entries = bank.accounts.entries();
         for (auto &entry : entries) if (entry.number == 50 || entry.number == 3) {
@@ -649,7 +650,7 @@ void allDeletion(const IcuData &icu, const fs::path &base, const fs::path &root,
         state.news->insert(state.news->begin(),{state.date-10000,custom?42:6,targetAddress,{},std::string("Damage"),{}});
         if(std::string_view(name)=="default") {
             std::erase_if(state.worldSchedule->events,[](const auto &event){return isStatelessPackEvent(event, "hacker-elite", "security-reset");});
-            state.worldSchedule->insert(WorldEventKind::SecurityReset,state.date-1);
+            state.worldSchedule->insertPack(state.date-1, Test::basePackEvent("security-reset"));
         }
         session.save(SessionStorage(home),content);
         const auto before=encodeSessionRecord(state,content);const auto files=disk(home);

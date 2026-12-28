@@ -58,18 +58,18 @@ Json run(const ContentSet &content, const fs::path &root, const Json &cases) {
         initial.gateway.instanceId = 17;
         initial.loanInterestNext = 4000000000u;
         initial.worldSchedule.emplace(); auto &schedule = *initial.worldSchedule;
-        schedule.insert(WorldEventKind::LoanInterest, *initial.loanInterestNext);
-        schedule.insert(WorldEventKind::MissionDueCheck, test.value("event",99999u));
+        schedule.insertPack(*initial.loanInterestNext, Test::basePackEvent("loan-interest"));
+        schedule.insertPack(test.value("event",99999u), Test::basePackEvent("mission-due-check"));
         schedule.missionDueEnabled = true;
         const bool paired = test.contains("second_event");
-        if (paired) schedule.insert(WorldEventKind::MissionDueCheck, test.at("second_event").get<std::uint32_t>());
+        if (paired) schedule.insertPack(test.at("second_event").get<std::uint32_t>(), Test::basePackEvent("mission-due-check"));
         const auto continueAt = test.value("continue_at", 0u);
         const bool reload = test.value("reload", false);
         if (paired || reload || continueAt) {
             // Retain every other startup phase so opening cannot synthesize one.
-            if (initial.companyWorld) schedule.insert(WorldEventKind::MissionGeneration, 4000000001u);
-            schedule.insert(WorldEventKind::SecurityReset, 4000000002u);
-            schedule.insert(WorldEventKind::OfferExpiry, 4000000003u);
+            if (initial.companyWorld) schedule.insertPack(4000000001u, Test::basePackEvent("mission-generation"));
+            schedule.insertPack(4000000002u, Test::basePackEvent("security-reset"));
+            schedule.insertPack(4000000003u, Test::basePackEvent("offer-expiry"));
         }
         if (test.value("capacity", false)) while (schedule.events.size() < 256)
             schedule.insertLegal(arrestEventName, 4000000004u, {"Captured", ordinary.details, {}, {}});

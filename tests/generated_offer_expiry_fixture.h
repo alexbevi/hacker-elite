@@ -39,8 +39,8 @@ inline void verifyGeneratedOfferExpiry(const ContentSet &content, const Resource
     std::erase_if(schedule.events, Test::matchesScheduledEvent(expiry));
     for (auto &event : schedule.events) event.date = deferred;
     std::ranges::sort(schedule.events, {}, &WorldEvent::sequence);
-    schedule.insert(expiry, cutoff - 1);
-    schedule.insert(expiry, cutoff);
+    schedule.insertPack(cutoff - 1, Test::basePackEvent(worldEventKindName(expiry)));
+    schedule.insertPack(cutoff, Test::basePackEvent(worldEventKindName(expiry)));
     live.loanInterestNext = deferred;
 
     auto connection = game.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, content);

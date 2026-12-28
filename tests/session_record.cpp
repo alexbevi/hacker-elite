@@ -1664,9 +1664,9 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     }
     state.generation = 1;
     state.worldSchedule.emplace();
-    state.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
+    state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("loan-interest"));
     useLegacyScheduleRows(state);
-    state.worldSchedule->insert(WorldEventKind::OfferExpiry, *state.loanInterestNext + 604800);
+    state.worldSchedule->insertPack(*state.loanInterestNext + 604800, Test::basePackEvent("offer-expiry"));
     auto &legacyExpiry = state.worldSchedule->events.back();
     legacyExpiry.kind = WorldEventKind::OfferExpiry;
     legacyExpiry.pack.reset();
@@ -1707,7 +1707,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
             "Body-18 structural decode seeded a reset event");
     const auto insertLegacyReset = [](WorldSchedule &queue, std::uint32_t date) {
         const auto sequence = queue.nextSequence;
-        queue.insert(WorldEventKind::SecurityReset, date);
+        queue.insertPack(date, Test::basePackEvent("security-reset"));
         auto &event = *std::ranges::find(queue.events, sequence, &WorldEvent::sequence);
         event.kind = WorldEventKind::SecurityReset;
         event.pack.reset();
@@ -1977,7 +1977,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
 void missionDueRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
     state.worldSchedule.emplace();
-    state.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
+    state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("loan-interest"));
     useLegacyScheduleRows(state);
     const auto unknownBytes = encodeSessionRecord(state, content);
     const auto unknown = Json::parse(unknownBytes.begin() + 8, unknownBytes.end() - 4);
@@ -1994,7 +1994,7 @@ void missionDueRecords(SessionState state, const ContentSet &content) {
     };
     const auto insertLegacyDue = [](WorldSchedule &queue, std::uint32_t date) {
         const auto sequence = queue.nextSequence;
-        queue.insert(WorldEventKind::MissionDueCheck, date);
+        queue.insertPack(date, Test::basePackEvent("mission-due-check"));
         auto &row = *std::ranges::find(queue.events, sequence, &WorldEvent::sequence);
         row.kind = WorldEventKind::MissionDueCheck;
         row.pack.reset();
@@ -3562,7 +3562,7 @@ void bankRobberyRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
     state.loanInterestNext = state.date + 100;
     state.worldSchedule = WorldSchedule{};
-    state.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
+    state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("loan-interest"));
     useLegacyScheduleRows(state);
     const auto before = state;
     BankRobberyEventData payload{{{"Captured retired bank", "0012"}, {"", "+012"}, INT32_MIN}, UINT32_MAX};
