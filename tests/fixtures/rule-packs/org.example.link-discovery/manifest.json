@@ -1,0 +1,27 @@
+{
+  "format_version": 1,
+  "id": "org.example.link-discovery",
+  "version": "1.0.0",
+  "title": "Custom phone markers",
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original test fixture; contains no retail assets."
+  },
+  "requires": ["catalogs-v1", "behaviors-v1"],
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {"hacker-elite": "0.1.0"},
+  "script_api": 1,
+  "lua": "5.5",
+  "behaviors": {
+    "discovery": {
+      "script": "scripts/discovery.lua",
+      "state_schema": null,
+      "exports": {
+        "choose_display": {"function": "choose_display", "arguments": ["string", "boolean", "integer"], "result": "integer"}
+      }
+    }
+  },
+  "replacements": {"hacker-elite:world.link-discovery": "discovery"}
+}

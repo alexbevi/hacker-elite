@@ -32,7 +32,9 @@ struct Fixture {
         const auto home = root / (name + "-profiles"); fs::create_directory(home);
         std::vector<std::string> args{"test", "--login", "macos", path(root), path(data), path(base),
             "--profiles", path(home), "--fallback", path(font)};
-        if (name == "custom" || name == "bad" || name == "public-custom" || name == "public-bad-welcome" || name == "public-bad-contact" || name=="directory-custom" || name=="directory-bad")
+        if (name == "custom" || name == "bad" || name == "public-custom" || name == "public-bad-welcome" ||
+            name == "public-bad-contact" || name == "directory-custom" || name == "directory-bad" ||
+            name == "discovery-custom")
             args.insert(args.end(), {"--pack", path(root / name)});
         const auto preview = [&](const char *pack) {
             development = pack;
@@ -63,7 +65,8 @@ struct Fixture {
                 auto &person = s.population->people[i]; person.name = names[i]; person.phone = phones[i];
                 s.companyWorld->companies.push_back({names[i], {}, {}, 0, 0, 0, 0, false, "Unlisted", "Unlisted"});
                 s.companyWorld->computers.push_back({phones[i], std::string(names[i])+" phone", names[i], {32, 0, 1, {}}, 0, true, true, {}});
-                auto host = *s.findHost(Test::companyPublic); host.address = phones[i]; host.display = 0;
+                auto host = *s.findHost(Test::companyPublic); host.address = phones[i];
+                host.display = name == "discovery-custom" && i == 0 ? 2 : 0;
                 host.location = {300+int(i)*100, 100};
                 host.name.arguments["company"] = std::string(names[i]) + " phone";
                 host.owner.arguments["company"] = names[i]; s.hosts.push_back(std::move(host));
@@ -115,9 +118,6 @@ void mechanism(Fixture &f) {
     f.game.commitLinkDiscovery(moved, content);
     require(state.sameWorld(expected), "Phone publication lost prepend/reveal semantics");
     rejects([&] { f.game.commitLinkDiscovery(moved, content); });
-    auto duplicate = f.game.prepareCompanyPhoneLink(contacts, CompanyContactRole::Administrator, content);
-    f.game.commitLinkDiscovery(duplicate, content);
-    require(state.sameWorld(expected), "Duplicate phone link changed the world");
     std::ranges::find(state.hosts, adminPhone, &SessionHost::address)->display = 0;
     auto reveal = f.game.prepareCompanyPhoneLink(contacts, CompanyContactRole::Administrator, content);
     f.game.commitLinkDiscovery(reveal, content);

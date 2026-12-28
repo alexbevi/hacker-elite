@@ -196,8 +196,9 @@ page does not infer them from mailbox identities or Player.
 
 [GameSession's contact action](../../src/game/session_company_contacts.cpp)
 captures the complete before/after world, session revision and connection epoch.
-A valid phone is prepended only when missing, and its location is revealed even
-when the link already exists. A single-space phone or unresolved person is a no-op.
+The [link discovery rule](#link-discovery) handles a valid phone. The default
+reveals a hidden location even when the link already exists. A single-space
+phone or unresolved person is a no-op.
 Invalid candidate state rejects the whole operation. Desktop preflights replacement
 controls, images, catalogs and rendering before checked publication. Failure
 retains the source page, link list, map visibility and RNG. Publication swaps only
@@ -2077,6 +2078,24 @@ The [saved](../../tests/lua/scenarios/saved_links.lua) and
 [remote](../../tests/lua/scenarios/remote_links.lua) journeys cover all three
 routes and an independent two-row company layout.
 
+### Link discovery
+
+The [selected rule](../../packs/hacker-elite/src/game/world/link_discovery.lua)
+`hacker-elite:world.link-discovery` has no state schema and exports
+`choose_display(source: string, saved: boolean, display: integer) -> integer`.
+The source is `company-phone`, `company-links` or `internic-directory`.
+The host supplies only whether the validated target is already saved and its
+current map marker. The rule has no host operations.
+
+Return `-1` to keep both the link list and map marker as they are. Return
+`0`, `1` or `2` to store the link and set its marker to hidden, normal or
+colored. The host prepends only missing addresses, preserving the order of
+existing links. By default, Company Links and Directory store missing
+addresses with a normal marker and skip duplicates. Phone discovery reveals
+hidden markers and retains existing colors. An invalid result or provider
+failure rejects the entire candidate. The same saved link and host fields
+persist the result.
+
 ### InterNIC directory
 
 The directory captures listed SessionHosts
@@ -2096,13 +2115,10 @@ owning host's selected display recipe and retain UTF-8 rendering.
 
 GameSession::prepareDirectoryLink requires the current InterNIC connection and a
 listed target. Its SessionLinkDiscovery candidate captures the complete world,
-session revision and connection epoch. Missing links prepend and set normal map
-visibility, including previously colored locations; duplicate directory Add is
-a no-op even when the existing link is hidden. Company-phone discovery retains
-its independent reveal-on-duplicate
-semantics through the same checked publisher. Publication preserves borrowed
-file banks, credentials, connection, authority and RNG. Stale, consumed or foreign
-candidates reject before swapping prepared links and visibility.
+session revision and connection epoch. It applies the selected
+[link discovery rule](#link-discovery) to the checked target. Publication
+preserves borrowed file banks, credentials, connection, authority and RNG.
+Stale, consumed or foreign candidates reject before swapping prepared links and visibility.
 
 Clicking a directory row requests a direct dial, independent of saved Links.
 The old connection is retired through the existing checked dial flow. It does

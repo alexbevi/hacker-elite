@@ -6,7 +6,7 @@ local back, title = "companyscreen_back", "companyscreen_maintitle"
 local menu, welcome = "menuscreen_maintitle", "messagescreen_click 1 " .. company
 
 local function cases()
-    for _, name in ipairs({"persist", "public-persist", "public-custom", "saved-links"}) do
+    for _, name in ipairs({"persist", "public-persist", "public-custom", "saved-links", "discovery-custom"}) do
         host.scenario(name, true)
     end
     for _, name in ipairs({"shared", "legacy", "custom", "bad", "public-preview",
@@ -274,11 +274,32 @@ local function public_company(name)
     call()
 end
 
+local function custom_discovery()
+    dial(bank)
+    about()
+    local before, control = host.record(), host.control(director)
+    click(director)
+    assert(host.modal() and host.contains(host.diagnostic(), "Invalid link discovery display"))
+    assert(host.control(director) == control and host.record() == before)
+    assert(host.link(director_phone) < 0 and host.display(director_phone) == 2)
+    click("msgbox_close")
+
+    local seed = host.seed()
+    click(admin)
+    assert(not host.modal() and not host.exists(admin) and host.exists(director))
+    assert(host.link(admin_phone) == 0 and host.display(admin_phone) == 2)
+    assert(host.seed() == seed)
+    disconnect()
+    host.save()
+end
+
 local function run(name)
     start()
     assert(host.service(company) == "company" and host.service(bank) == "bank")
     if name == "directory-preview" then
         preview_menu()
+    elseif name == "discovery-custom" then
+        custom_discovery()
     elseif host.contains(name, "public-") then
         public_company(name)
     else
@@ -290,6 +311,11 @@ end
 local function resume(name)
     local seed = host.seed()
     assert(not host.connected())
+    if name == "discovery-custom" then
+        assert(host.link(admin_phone) == 0 and host.display(admin_phone) == 2)
+        assert(host.link(director_phone) < 0 and host.display(director_phone) == 2)
+        return nil
+    end
     discovered(admin_phone)
     start()
     if name ~= "persist" then

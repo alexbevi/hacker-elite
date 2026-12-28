@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move link discovery rules into Lua.**
-Give the pack ownership of how Company Contact, Company Links and InterNIC
-Directory add and reveal an entry. Keep source and target validation and
-atomic publication in C++. Check duplicate and hidden links, stale candidates
-and save/restore using the same link records.
+**Host the Company Contact screen on shared form mechanics.**
+Move its per-screen input and replacement state into the pack form. Reuse a
+checked link discovery command for Add and shared navigation for Back.
+Remove the dedicated C++ page when default and replacement forms preserve
+independent Add controls, failed publication and reload behavior.
 
 ## Desktop and core simulation priorities
 

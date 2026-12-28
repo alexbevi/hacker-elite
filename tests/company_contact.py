@@ -18,6 +18,8 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='hacker élite contacts ') as temporary:
         root = Path(temporary); prepare(root, base)
         links_scenario(root)
+        discovery = Path(__file__).resolve().parent / "fixtures/rule-packs/org.example.link-discovery"
+        shutil.copytree(discovery, root / "discovery-custom")
         reload_fixture(root, "addressbook", routing=True)
         pack = root / "addressbook"
         invalid = json.loads((pack / "routing.json").read_text())

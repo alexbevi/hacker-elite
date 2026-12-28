@@ -906,8 +906,8 @@ private:
                                           ScriptCancellation cancellation);
     std::unique_ptr<SessionBankTransfer::Data> captureBankTransaction(ScriptCancellation cancellation);
     std::optional<RemoteBankAccount> readRemoteBankAccount(RemoteOperation operation);
-    enum class LinkReveal { Normal, PreserveColour };
-    SessionLinkDiscovery prepareLinkDiscovery(std::optional<std::string> address, const ContentSet &content, LinkReveal reveal);
+    SessionLinkDiscovery prepareLinkDiscovery(std::optional<std::string> address, const ContentSet &content,
+                                              std::string_view source);
     HostRecordView captureHostRecord(const SessionState &state, const SessionComputer &computer, std::size_t ordinal) const;
     SessionHostRecords prepareHostRecordsChange(const HostRecordView *view, const ContentSet &content,
                                                 ScriptCancellation cancellation);

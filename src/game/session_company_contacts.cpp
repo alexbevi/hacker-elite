@@ -3,6 +3,7 @@
 #include "game/game_session.h"
 #include "debug/log.h"
 #include <algorithm>
+#include <array>
 
 namespace HackerElite {
 namespace {
@@ -40,7 +41,7 @@ SessionLinkDiscovery GameSession::prepareCompanyPhoneLink(const CompanyContacts 
     if (index >= source.people.size()) throw std::invalid_argument("Unknown company contact role");
     auto phone = source.people[index].phone;
     if (phone && *phone == " ") phone.reset();
-    return prepareLinkDiscovery(std::move(phone), content, LinkReveal::PreserveColour);
+    return prepareLinkDiscovery(std::move(phone), content, "company-phone");
 }
 SessionLinkDiscovery GameSession::prepareDirectoryLink(std::string_view address, const ContentSet &content) {
     if (!_state || !_state->bootComplete || _state->obituary || !_state->connected || _state->route.size()<2 || !usesGameplay(content))
@@ -50,8 +51,7 @@ SessionLinkDiscovery GameSession::prepareDirectoryLink(std::string_view address,
         throw std::runtime_error("Directory link requires InterNIC");
     const auto *host=_state->findHost(address);
     if (!host || !host->listed) throw std::runtime_error("Directory target is not listed");
-    const bool missing=std::ranges::find(_state->links,address)==_state->links.end();
-    return prepareLinkDiscovery(missing?std::optional(std::string(address)):std::nullopt,content,LinkReveal::Normal);
+    return prepareLinkDiscovery(std::string(address), content, "internic-directory");
 }
 std::vector<std::string> GameSession::remoteCompanyLinks() {
     const auto *source = _state ? companyLinkSource(*_state) : nullptr;
@@ -69,16 +69,36 @@ SessionLinkDiscovery GameSession::prepareCompanyLink(std::string_view address, c
     const auto *target = _state->findComputer(address);
     if (!target || !matchesCompanyLinkName(target->name,source->company))
         throw std::invalid_argument("Store link target is outside this company's Links page");
-    const bool missing = std::ranges::find(_state->links,address) == _state->links.end();
-    return prepareLinkDiscovery(missing ? std::optional(std::string(address)) : std::nullopt,content,LinkReveal::Normal);
+    return prepareLinkDiscovery(std::string(address), content, "company-links");
 }
-SessionLinkDiscovery GameSession::prepareLinkDiscovery(std::optional<std::string> address, const ContentSet &content, LinkReveal reveal) {
+SessionLinkDiscovery GameSession::prepareLinkDiscovery(std::optional<std::string> address, const ContentSet &content,
+                                                       std::string_view source) {
     auto before = std::make_unique<SessionState>(*_state), after = std::make_unique<SessionState>(*_state);
     if (address) {
         const auto host = std::ranges::find(after->hosts, *address, &SessionHost::address);
         if (host == after->hosts.end()) throw std::runtime_error("Discovered link target is unavailable");
-        if (std::ranges::find(after->links, *address) == after->links.end()) after->links.insert(after->links.begin(), *address);
-        if (reveal == LinkReveal::Normal || !host->display) host->display = 1;
+        const bool saved = std::ranges::find(after->links, *address) != after->links.end();
+
+        using enum ScriptKind;
+        constexpr auto target = "hacker-elite:world.link-discovery";
+        constexpr auto operation = "choose_display";
+        const auto selected = content.behavior(target);
+        const auto &exports = selected.declaration.exports;
+        const auto entry = exports.find(operation);
+        if (selected.declaration.stateSchema || exports.size() != 1 || entry == exports.end() ||
+            entry->second.arguments != std::vector{String, Boolean, Integer} || entry->second.result != Integer)
+            throw std::runtime_error("Invalid link discovery contract");
+
+        const std::array<ScriptValue, 3> args{std::string(source), saved, std::int64_t(host->display)};
+        auto rule = content.activate(target, {});
+        const auto display = std::get<std::int64_t>(rule->invoke(operation, args));
+        if (display < -1 || display > 2) throw std::runtime_error("Invalid link discovery display");
+        if (display == -1) {
+            address.reset();
+        } else {
+            if (!saved) after->links.insert(after->links.begin(), *address);
+            host->display = static_cast<unsigned>(display);
+        }
     }
     after->validate(content);
     return SessionLinkDiscovery(this, _revision, _accessEpoch, std::move(before), std::move(after), std::move(address));

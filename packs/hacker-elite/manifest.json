@@ -872,6 +872,13 @@
         }
       }
     },
+    "world.link-discovery": {
+      "script": "src/game/world/link_discovery.lua",
+      "state_schema": null,
+      "exports": {
+        "choose_display": {"function": "choose_display", "arguments": ["string", "boolean", "integer"], "result": "integer"}
+      }
+    },
     "world.link-policy": {
       "script": "src/world_link_policy.lua",
       "state_schema": null,
