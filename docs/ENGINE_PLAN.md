@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Desktop error notice ordering into Lua.**
-Let the selected view choose among pending save, clock, task and action
-errors. Preserve the bundled priority, modal input capture, and delivery
-of one notice at a time.
+**Move deferred Revelation release sequencing into Lua.**
+Drive accepted [release requests](content/tasks.md#revelation-release) from a
+pack policy. Preserve request order, terminal suppression and the distinction
+between a rejected presentation cue and a failed task registration. Verify
+that only a registered release publishes its cue.
 
 ## Desktop and core simulation priorities
 

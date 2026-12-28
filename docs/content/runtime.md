@@ -1640,11 +1640,26 @@ window, and attaches windows after a page handoff. The stacking phase runs
 afterward. C++ stops the pass when Desktop retires and keeps modal controls
 above the task windows.
 
+### Desktop error notice order
+
+The selected
+[`hacker-elite:desktop-error-notices`](../../packs/hacker-elite/src/app/desktop_error_notices.lua)
+view supplies `order()` when Desktop opens. Return each of the following
+operations once, separated by whitespace. The bundled list is
+`save clock task-diagnostic file logs console view mail task`.
+An invalid list is reported once and uses that recovery order.
+
+Desktop waits for the current modal to close, skips operations without a
+pending notice and publishes one notice per pass. It consumes only the
+published notice. Save failures retain the first pending reference. Clock
+failures are reported once per Desktop. Action failures from the remaining
+operations share the generic error text.
+
 ### Task failure notices
 
 Desktop queues the first pending task diagnostic after the task registry
-retires the failing payload. Once the modal is free and higher-priority save
-and clock errors are clear, the selected
+retires the failing payload. When the notice order selects the task
+diagnostic, the selected
 [`task-failure-notice`](../../packs/hacker-elite/src/ui/tasks/failure_notice.lua)
 view receives `handle(code, reference)`. It receives the engine diagnostic
 code and public reference as strings. Its `open` and `compose` exports return

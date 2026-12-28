@@ -56,7 +56,8 @@ struct Fixture {
             packs.push_back(root / name);
         if (name == "reward-swap" || name == "reward-glyph") packs.push_back(root / "reward-silent");
         if (name == "npc-program-disconnect") packs.push_back(root / "program-disconnect");
-        if (name == "npc-bad-notice" || name == "remote-refresh-rejected" || name.starts_with("world-cues-"))
+        if (name == "npc-bad-notice" || name == "remote-refresh-rejected" || name.starts_with("world-cues-") ||
+            name == "error-notices-clock-first" || name == "error-notices-invalid")
             packs.push_back(root / name);
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         OnboardingProfile profile{{std::string(name), "world-ui-private-key"},
@@ -790,6 +791,51 @@ void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f, bool rejectsRefresh) 
             "Could not renew access with the rotated credential on the same connection");
 }
 
+void errorNoticeOrder(SDL_Renderer &renderer, Fixture &fixture, bool clockFirst, bool invalidOrder) {
+    auto &shared = *fixture.shared;
+    Desktop desktop(renderer, shared, fixture.session, *fixture.session.state(), 0, Desktop::Entry::Restored);
+    const auto error = desktop.takeError();
+    if (invalidOrder)
+        require(error == "hacker-elite:desktop-error-notices: Invalid Desktop error notice order; using recovery order",
+                "Invalid notice order was not reported at startup");
+    else
+        require(!error, "Desktop rejected a valid notice order");
+    open(desktop, renderer);
+
+    const auto &catalogs = shared.content->catalogs();
+    const auto title = catalogs.lookup(shared.locale, "hacker-elite:ui.action.failed.title");
+    const auto saveBody = catalogs.lookup(shared.locale, "hacker-elite:desktop.logoff.failed");
+    const auto clockBody = catalogs.lookup(shared.locale, "hacker-elite:desktop.clock.failed");
+    auto &messages = desktop.messages();
+    require(messages.show(title, title, 1001), "Could not open blocking modal");
+    desktop.reportClockFailure(1002);
+    desktop.reportSaveFailure(1003, 41);
+    desktop.reportSaveFailure(1004, 42);
+
+    click(desktop, renderer, "hud_sendmail", 1005);
+    require(messages.visible() && !desktop.buttons().get("sendmail_to"),
+            "A pending notice released modal input to the Desktop");
+    desktop.update(20000);
+    require(messages.text() == title.message.text && messages.errorReference().empty(),
+            "A pending notice replaced the current modal");
+    messages.close();
+
+    const auto checkNotice = [&](bool clock, std::uint32_t now) {
+        desktop.update(now);
+        require(messages.visible(), "Pending notice did not open");
+        desktop.update(now + 20000);
+        const auto &body = clock ? clockBody : saveBody;
+        require(messages.text() == body.message.text && messages.errorReference() == (clock ? "" : "HE-41"),
+                "Notice order, body or reference differs");
+        messages.close();
+    };
+    checkNotice(clockFirst, 20001);
+    checkNotice(!clockFirst, 40002);
+    desktop.reportClockFailure(60003);
+    desktop.update(60004);
+    require(!messages.visible() && !desktop.takeError(), "An already delivered notice was reported again");
+}
+
 void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
          const fs::path &example) {
     {
@@ -1169,6 +1215,10 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         }
         desktop.draw();
         check(SDL_RenderPresent(&renderer));
+    }
+    for (const std::string_view name : {"error-notices-default", "error-notices-clock-first", "error-notices-invalid"}) {
+        Fixture fixture(root, data, base, font, example, name);
+        errorNoticeOrder(renderer, fixture, name == "error-notices-clock-first", name == "error-notices-invalid");
     }
     rewardIdentity(renderer,root,data,base,font,example);
     for (const std::string_view name : {"reset-files", "reset-dedicated", "remote-refresh-rejected"}) {

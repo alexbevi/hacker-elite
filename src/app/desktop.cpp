@@ -193,6 +193,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     }
     if (!_remotePage)
         throw std::runtime_error("Desktop start did not prepare a remote page");
+    prepareErrorNoticeOrder(content);
     preparePresentationUpdate(content);
     prepareServiceUpdate(content);
     prepareFrameUpdate(content);
@@ -4690,47 +4691,76 @@ std::pair<CatalogSelection, CatalogSelection> taskFailureNotice(const CatalogLog
 }
 }
 
-void Desktop::serviceErrors(std::uint32_t now) {
-    if (!live() || _messages.visible())
-        return;
-    const bool diagnostic = !_saveFailure && !_clockFailure && _taskDiagnostic.has_value();
-    const char *key = _saveFailure    ? "desktop.logoff.failed"
-                      : _clockFailure ? "desktop.clock.failed"
-                      : (diagnostic || _taskFailure || _fileFailure || _logsFailure || _consoleFailure ||
-                         _viewFailure || _mailFailure)
-                          ? "ui.action.failed.body"
-                          : nullptr;
-    if (!key)
-        return;
-    const auto reference = _saveFailure ? *_saveFailure : diagnostic ? _taskDiagnostic->reference : 0;
+bool Desktop::showErrorNotice(std::uint32_t now, std::string_view bodyKey, Debug::ErrorReference reference,
+                              std::optional<std::string_view> taskCode) {
     const auto referenceText = reference ? Debug::errorReferenceText(reference) : std::string{};
     std::optional<std::pair<CatalogSelection, CatalogSelection>> notice;
-    if (diagnostic) {
+    if (taskCode) {
         try {
-            notice = taskFailureNotice(*_shared, _taskDiagnostic->code, referenceText);
+            notice = taskFailureNotice(*_shared, *taskCode, referenceText);
         } catch (const std::exception &) {
             record(taskFailureNoticeTarget, "Task failure notice selection failed");
         }
     }
+
     const auto &catalogs = _shared->content->catalogs();
     const auto title = notice ? std::move(notice->first) :
         catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title");
-    const auto body = notice ? std::move(notice->second) :
-        catalogs.lookup(_shared->locale, std::string("hacker-elite:") + key);
-    if (reference) _messages.showDiagnostic(title, body, referenceText, now);
-    else _messages.showError(title, body, now);
-    if (_saveFailure)
-        _saveFailure.reset();
-    else if (_clockFailure)
-        _clockFailure = false;
-    else if (diagnostic) _taskDiagnostic.reset();
-    else if (_fileFailure) _fileFailure = false;
-    else if (_logsFailure) _logsFailure = false;
-    else if (_consoleFailure) _consoleFailure = false;
-    else if (_viewFailure) _viewFailure = false;
-    else if (_mailFailure)
-        _mailFailure = false;
-    else _taskFailure = false;
+    const auto body = notice ? std::move(notice->second) : catalogs.lookup(_shared->locale, bodyKey);
+    if (reference) return _messages.showDiagnostic(title, body, referenceText, now);
+    return _messages.showError(title, body, now);
+}
+
+template<bool Desktop::*Pending>
+bool Desktop::deliverActionError(Desktop &desktop, std::uint32_t now) {
+    if (!(desktop.*Pending)) return false;
+    if (desktop.showErrorNotice(now, "hacker-elite:ui.action.failed.body"))
+        desktop.*Pending = false;
+    return true;
+}
+
+void Desktop::prepareErrorNoticeOrder(const ContentSet &content) {
+    static constexpr DesktopOperation<ErrorDelivery> operations[]{
+        {"save", [](Desktop &d, std::uint32_t now) {
+            if (!d._saveFailure) return false;
+            if (d.showErrorNotice(now, "hacker-elite:desktop.logoff.failed", *d._saveFailure))
+                d._saveFailure.reset();
+            return true;
+        }},
+        {"clock", [](Desktop &d, std::uint32_t now) {
+            if (!d._clockFailure) return false;
+            if (d.showErrorNotice(now, "hacker-elite:desktop.clock.failed"))
+                d._clockFailure = false;
+            return true;
+        }},
+        {"task-diagnostic", [](Desktop &d, std::uint32_t now) {
+            if (!d._taskDiagnostic) return false;
+            const auto &diagnostic = *d._taskDiagnostic;
+            if (d.showErrorNotice(now, "hacker-elite:ui.action.failed.body", diagnostic.reference, diagnostic.code))
+                d._taskDiagnostic.reset();
+            return true;
+        }},
+        {"file", deliverActionError<&Desktop::_fileFailure>},
+        {"logs", deliverActionError<&Desktop::_logsFailure>},
+        {"console", deliverActionError<&Desktop::_consoleFailure>},
+        {"view", deliverActionError<&Desktop::_viewFailure>},
+        {"mail", deliverActionError<&Desktop::_mailFailure>},
+        {"task", deliverActionError<&Desktop::_taskFailure>},
+    };
+    constexpr auto target = "hacker-elite:desktop-error-notices";
+    try {
+        _errorNotices = desktopOrder(content, target, operations);
+    } catch (const std::exception &) {
+        record(target, "Invalid Desktop error notice order; using recovery order");
+        for (const auto &operation : operations)
+            _errorNotices.push_back(operation.action);
+    }
+}
+
+void Desktop::serviceErrors(std::uint32_t now) {
+    if (!live() || _messages.visible()) return;
+    for (const auto deliver : _errorNotices)
+        if (deliver(*this, now)) return;
 }
 bool Desktop::takeLogoffRequest() {
     const auto value = std::exchange(_logoff, false);

@@ -71,6 +71,12 @@ end }
         }
         write_json(directory / "manifest.json", pack)
         (directory / "scripts/update.lua").write_text(source)
+    for mode, order in (
+        ("clock-first", "clock save task-diagnostic file logs console view mail task"),
+        ("invalid", "clock save task-diagnostic file logs console view mail clock"),
+    ):
+        view = view_pack(root, manifest["version"], "error-notices-" + mode, "desktop-error-notices")
+        (view / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
     refresh_target = "desktop-world-refresh"
     refresh = (base / manifest["views"][refresh_target]["script"]).read_text()
     for mode, source in (

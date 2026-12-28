@@ -340,6 +340,7 @@
     "session-destination": {"script": "src/app/session_destination.lua"},
     "terminal-session-destination": {"script": "src/app/terminal_session_destination.lua"},
     "live-ending-destination": {"script": "src/app/live_ending_destination.lua"},
+    "desktop-error-notices": {"script": "src/app/desktop_error_notices.lua"},
     "desktop-frame": {"script": "src/app/desktop_frame.lua"},
     "desktop-layers": {"script": "src/app/desktop_layers.lua"},
     "desktop-update": {"script": "src/app/desktop_update.lua"},

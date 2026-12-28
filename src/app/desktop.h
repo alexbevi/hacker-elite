@@ -388,7 +388,12 @@ private:
     template <typename Page, typename Request>
     void consumeMenuRequest(Request action, std::string_view component, bool &failure, std::uint32_t now);
     void request(const NavigationRequest &navigation, std::uint32_t now);
+    void prepareErrorNoticeOrder(const ContentSet &content);
     void serviceErrors(std::uint32_t now);
+    bool showErrorNotice(std::uint32_t now, std::string_view bodyKey, Debug::ErrorReference reference = 0,
+                         std::optional<std::string_view> taskCode = {});
+    template<bool Desktop::*Pending>
+    static bool deliverActionError(Desktop &desktop, std::uint32_t now);
     void record(std::string_view target, const std::string &why);
     TutorialObservation tutorialObservation() const;
     void startTutorial(std::uint32_t now);
@@ -545,6 +550,8 @@ private:
         Debug::ErrorReference reference;
         std::string code;
     };
+    using ErrorDelivery = bool (*)(Desktop &, std::uint32_t);
+    std::vector<ErrorDelivery> _errorNotices;
     std::optional<Debug::ErrorReference> _saveFailure;
     std::optional<DiagnosticNotice> _taskDiagnostic;
     bool _diagnosticFailure = false;
