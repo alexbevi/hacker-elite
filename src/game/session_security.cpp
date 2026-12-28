@@ -475,7 +475,7 @@ InitializedSecurityFacts SessionSecurity::initializedFacts(std::string_view addr
 }
 SessionSecurity::PreparedReset SessionSecurity::prepareResetEffects(SessionState &after,
     std::optional<std::int32_t> cursor, std::span<const std::int32_t> accounts, WorldSchedule *schedule,
-    const SecurityResetSource *eventSource) {
+    const SecurityResetSource *eventSource, std::string_view target) {
     bool attemptedHack = false;
     try {
         std::vector<SecurityResetComputer> facts;
@@ -602,8 +602,14 @@ SessionSecurity::PreparedReset SessionSecurity::prepareResetEffects(SessionState
             apply(request.prefix);
             return after.randomSeed;
         };
+        std::optional<SecurityResetRule> alternate;
+        if (target != securityResetTarget) {
+            if (cursor || !_reset.checkActive()) throw std::runtime_error("Selected sweep is unavailable");
+            alternate.emplace(*_content, _cancellation, target);
+        }
+        auto &sweep = alternate ? *alternate : _reset;
         auto result = cursor ? _reset.disconnect(facts,route,*cursor,after.randomSeed,source)
-                             : _reset.sweep(facts,after.randomSeed,source,missions,admit,deletion,recover);
+                             : sweep.sweep(facts,after.randomSeed,source,missions,admit,deletion,recover);
         apply(result);
         PreparedReset prepared;
         prepared.seedBefore = after.randomSeed;

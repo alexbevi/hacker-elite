@@ -1143,7 +1143,8 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
 }
 
 void checkPairedResets(const IcuData &data, const ContentSet &content, const fs::path &base, const fs::path &root,
-                       const Json &expectedReset) {
+                       const Json &expected) {
+    const auto &expectedReset = expected.at("default")[0];
     constexpr auto kind = WorldEventKind::SecurityReset;
     constexpr std::uint32_t period = 28800;
     for (const auto gap : {0u, 1u}) {
@@ -1214,7 +1215,8 @@ void checkPairedResets(const IcuData &data, const ContentSet &content, const fs:
             auto deferredQueue = queue;
             for (auto &event : std::span(deferredQueue.events).first(2)) event.date += 45;
             for (const std::string_view provider : {"reset-handler-legacy", "reset-handler-defer", "reset-handler-error",
-                                                    "reset-handler-incomplete"}) {
+                                                    "reset-handler-incomplete", "reset-handler-selected",
+                                                    "reset-handler-selected-failure"}) {
                 const auto selected = ContentSet::load({base, root / provider}, &data);
                 auto opened = prepareSession(storage, selected, fixture.profile, {}, {}, nullptr, reader(root));
                 GameSession replay;
@@ -1222,7 +1224,8 @@ void checkPairedResets(const IcuData &data, const ContentSet &content, const fs:
                 auto &state = *replay.state();
                 state.date = due + 1;
                 state.worldNextUpdate = due;
-                if (provider == "reset-handler-error" || provider == "reset-handler-incomplete") {
+                if (provider == "reset-handler-error" || provider == "reset-handler-incomplete" ||
+                    provider == "reset-handler-selected-failure") {
                     const auto snapshot = encodeSessionRecord(state, selected);
                     rejects([&] { (void)replay.prepareWorldUpdate(); });
                     require(encodeSessionRecord(state, selected) == snapshot, "Rejected reset handler published the sweep");
@@ -1231,6 +1234,14 @@ void checkPairedResets(const IcuData &data, const ContentSet &content, const fs:
                     replay.commitSecurity(change);
                     if (provider == "reset-handler-legacy") {
                         require(state.sameWorld(reference), "Legacy handler diverged on the saved reset tie");
+                    } else if (provider == "reset-handler-selected") {
+                        auto selectedQueue = queue;
+                        for (auto &event : std::span(selectedQueue.events).first(2)) event.date = due + 9;
+                        const auto &custom = expected.at("recurring")[1];
+                        require(state.worldSchedule == selectedQueue &&
+                                    state.randomSeed == custom.at("seed").get<std::uint32_t>() &&
+                                    computer(state).records.find(1)->fields.at("Password") == custom.at("password").get<std::string>(),
+                                "Handler-selected sweep or cadence diverged on the saved reset tie");
                     } else {
                         require(state.worldSchedule == deferredQueue && computer(state) == before && state.randomSeed == seed,
                                 "Deferring both resets changed the computer, RNG or queue order");
@@ -1372,7 +1383,7 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
         s.state()->date=first+1;const auto original=f.record();rejects([&]{s.prepareWorldUpdate();});
         require(f.record()==original,"Failed sweep/cadence/later recipient published partial bank/RNG/queue state");
     }
-    checkPairedResets(data, content, base, root, expected.at("default")[0]);
+    checkPairedResets(data, content, base, root, expected);
     std::cout<<"Initial/missing/known phases, strict gate/order, repeated and paired resets, bounded jumps and rollback passed\n";
 }
 void run(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool restart) {

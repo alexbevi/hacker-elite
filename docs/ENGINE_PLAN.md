@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move scheduled security reset rule selection into Lua.**
-Let the event select the rule for preparing a security sweep. Keep completion
-and recurrence in the same checked transaction. Verify default and custom
-selections across a saved continuation, including a failed sweep.
+**Move remote desktop replacement decisions into Lua.**
+Let the remote desktop view choose when a world update replaces the current
+page after a site closes or authentication is revoked. Keep native page
+preparation and publication atomic. Verify that a rejected replacement leaves
+the previous page and world intact.
 
 ## Desktop and core simulation priorities
 

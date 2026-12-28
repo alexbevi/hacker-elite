@@ -7,7 +7,7 @@ end
 
 local function sweep_and_reschedule()
   local deadline, successor = 100, 28900
-  host.expect_call("prepare_security_reset")
+  host.expect_string("select_security_reset", "world.security-reset")
   host.expect_call("complete_security_reset")
   host.stub_integer("event_deadline", "world.security-reset", successor)
   host.expect_integer("reschedule", successor)

@@ -130,7 +130,8 @@ using SecurityRecoveryCallback = std::function<SessionRandomState(const Security
 using SecurityResetSource = std::function<std::vector<std::uint8_t>(std::string_view)>;
 class SecurityResetRule {
   public:
-    explicit SecurityResetRule(const ContentSet &content, ScriptCancellation cancellation = {});
+    explicit SecurityResetRule(const ContentSet &content, ScriptCancellation cancellation = {},
+                               std::string_view target = securityResetTarget);
     SecurityResetRule(const SecurityResetRule &) = delete;
     SecurityResetRule &operator=(const SecurityResetRule &) = delete;
     SecurityResetCandidate sweep(std::span<const SecurityResetComputer> computers, SessionRandomState seed,
@@ -155,6 +156,7 @@ class SecurityResetRule {
         const SecurityBreachCallback &breach = {}, const SecurityDeletionCallback &deletion = {},
         const SecurityRecoveryCallback &recover = {});
     const ContentSet *_content;
+    std::string _target;
     std::string _provider;
     ScriptCancellation _cancellation;
     bool _failed = false;

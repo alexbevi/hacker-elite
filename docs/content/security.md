@@ -1343,19 +1343,26 @@ ones, survive provider changes. Opening preserves existing sequences, banks and
 RNG. A missing phase is eligible for preparation on restore.
 
 The [Lua event handler](../../packs/hacker-elite/src/game/world/security_reset_event.lua)
-runs as `hacker-elite:events.security-reset`. With `security-reset-effects-v1`,
-`host.prepare_security_reset()` runs the selected reset rule once. Intermediate
+runs as `hacker-elite:events.security-reset`. Handlers declaring
+`pack-security-reset-effects-v1`, `security-reset-v3` and `pack-event-cadence-v1`
+can call `host.select_security_reset(rule)` once to prepare a sweep with a
+stateless reset provider. The rule name follows the
+[event cadence namespace rules](sessions.md#recurring-cadence). Intermediate
 changes stay in the private candidate so later checks in the sweep can see
-them. The handler must call `host.complete_security_reset()` to apply the final
-log banks, observations and RNG. The default handler uses the
-[shared cadence operation](sessions.md#recurring-cadence) with
-`host.event_deadline("world.security-reset")`. Earlier handlers can call
-`host.sweep_security()` and `host.security_reset_deadline(date)` or the
-original event's `host.apply()` and `host.next_deadline()`. World admission processes
-mail before the strictly due event prefix in saved order. Each reset sees the
-current candidate facts and RNG, including changes from earlier sweeps in the
-same batch. The default handler requests its successor using the selected
-`next_deadline(event.date, false)`. Cadence uses the event's saved date, including
+them. The handler calls `host.complete_security_reset()` to stage the final
+log banks, observations and RNG. The bundled handler uses
+`world.security-reset` for both the sweep and `host.event_deadline(rule)`.
+
+Legacy handlers keep the fixed `world.security-reset` target. With
+`security-reset-effects-v1` they can prepare with
+`host.prepare_security_reset()` and then complete. They can also call
+`host.sweep_security()` and `host.security_reset_deadline(date)`, or use
+the original event's `host.apply()` and `host.next_deadline()`.
+
+World admission processes mail before the strictly due event prefix in saved
+order. Each reset sees current candidate facts and RNG, including changes from
+earlier sweeps in the same batch. The default handler requests its successor
+using the selected `next_deadline(event.date, false)`. Cadence uses the event's saved date, including
 a fast-clock shift at the head. Equal deadlines follow insertion order. The
 two-pass bound leaves overdue successors queued for later admission.
 

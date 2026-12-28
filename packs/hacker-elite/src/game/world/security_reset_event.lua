@@ -5,9 +5,10 @@ local function accepts(payload)
 end
 
 local function dispatch()
-  host.prepare_security_reset()
+  local rule = "world.security-reset"
+  host.select_security_reset(rule)
   host.complete_security_reset()
-  host.reschedule(host.event_deadline("world.security-reset"))
+  host.reschedule(host.event_deadline(rule))
   return nil
 end
 

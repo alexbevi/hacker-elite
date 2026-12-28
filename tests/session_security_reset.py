@@ -78,6 +78,20 @@ end''')
         'dispatch=function(_, date) host.prepare_security_reset(); '
         'host.reschedule(host.security_reset_deadline(date)); return nil end}',
     )
+    selected_reset = """
+local rule = "org.example.flow:alternate.sweep"
+return {
+  accepts = function(payload) return payload == "" end,
+  dispatch = function()
+    host.select_security_reset(rule)
+    host.complete_security_reset()
+    host.reschedule(host.event_deadline(rule))
+    return nil
+  end
+}
+"""
+    for name in ('reset-handler-selected', 'reset-handler-selected-failure'):
+        scripts[name] = ('events.security-reset', 'pack-security-reset-effects-v1', selected_reset)
     recent_hacks = '''return {next_deadline=function(d,y,m,n,i)return d+(i and 7 or 17)end,
 update=function(day,recent,current,previous)
     host.counters(math.max(0,recent-39),current,0)
@@ -135,8 +149,10 @@ end}''')
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['requires'].append(feature)
-        if feature == 'security-reset-effects-v1':
+        if feature in {'security-reset-effects-v1', 'pack-security-reset-effects-v1'}:
             manifest['requires'].append('security-reset-v3')
+        if feature == 'pack-security-reset-effects-v1':
+            manifest['requires'].append('pack-event-cadence-v1')
         if feature in {'recent-hack-event-counters-v1', 'recent-hack-effects-v1'}:
             manifest['requires'].append('recent-hacks-v1')
         manifest['dependencies'] = {'hacker-elite': model['version']}
@@ -149,6 +165,15 @@ end}''')
             exports['update' if legacy else 'update_hosts'].pop('optional')
         manifest['behaviors'] = {'rule': declaration}
         manifest['replacements'] = {f'hacker-elite:{target}': 'rule'}
+        if feature == 'pack-security-reset-effects-v1':
+            alternate = copy.deepcopy(model['behaviors']['world.security-reset'])
+            alternate['script'] = 'scripts/sweep.lua'
+            manifest['behaviors']['alternate.sweep'] = alternate
+            sweep = scripts['recurring'][2]
+            if name == 'reset-handler-selected-failure':
+                sweep = sweep.replace('host.enable_all(1);return nil',
+                                      'host.enable_all(1);error("reset-publication-private-marker")')
+            (folder / alternate['script']).write_text(sweep)
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
     seed = 12345

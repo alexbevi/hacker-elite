@@ -1353,21 +1353,36 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 return {};
             }});
         }
-        addRecurringEventBindings(actions, event,
-            {"security-reset", handler.requirements.contains("security-reset-v3"),
-             "sweep_security", "security_reset_deadline", resetApplied,
-             [this] {
-                 (void)_security.prepareReset(_after, std::nullopt, {}, &_breaches, &_schedule, &_source.read);
-                 _effects.reset = true;
-             },
-             [this](auto date) { return _security._reset.nextDeadline(date); }});
-        if (handler.requirements.contains("security-reset-effects-v1")) {
+        const bool selectsSweep = handler.requirements.contains("pack-security-reset-effects-v1");
+        if (!selectsSweep) {
+            addRecurringEventBindings(actions, event,
+                {"security-reset", handler.requirements.contains("security-reset-v3"),
+                 "sweep_security", "security_reset_deadline", resetApplied,
+                 [this] {
+                     (void)_security.prepareReset(_after, std::nullopt, {}, &_breaches, &_schedule, &_source.read);
+                     _effects.reset = true;
+                 },
+                 [this](auto date) { return _security._reset.nextDeadline(date); }});
+        }
+        if (selectsSweep || handler.requirements.contains("security-reset-effects-v1")) {
             using enum ScriptKind;
-            actions.push_back({"prepare_security_reset", {}, Nil, [this, &resetApplied, &pendingReset](auto) -> ScriptValue {
+            const auto prepare = [this, &resetApplied, &pendingReset](std::string_view rule) -> ScriptValue {
                 if (std::exchange(resetApplied, true)) throw std::runtime_error("Duplicate security reset preparation");
-                pendingReset.emplace(_security.prepareResetEffects(_after, std::nullopt, {}, &_schedule, &_source.read));
+                pendingReset.emplace(_security.prepareResetEffects(_after, std::nullopt, {}, &_schedule, &_source.read, rule));
                 return {};
-            }});
+            };
+            if (selectsSweep) {
+                actions.push_back({"select_security_reset", {String}, Nil,
+                    [owner = event.pack->owner, provider = handler.provider, prepare](auto args) -> ScriptValue {
+                        const auto rule = resolvePackBehavior(std::get<std::string>(args[0]), owner, provider);
+                        if (!rule) throw std::runtime_error("Unavailable security reset provider");
+                        return prepare(rule->qualified());
+                    }});
+            } else {
+                actions.push_back({"prepare_security_reset", {}, Nil, [prepare](auto) {
+                    return prepare(securityResetTarget);
+                }});
+            }
             actions.push_back({"complete_security_reset", {}, Nil, [this, &pendingReset](auto) -> ScriptValue {
                 if (!pendingReset) throw std::runtime_error("Security reset requires a prepared sweep");
                 _security.completeReset(_after, *pendingReset, &_breaches);

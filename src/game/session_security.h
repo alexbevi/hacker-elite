@@ -89,7 +89,8 @@ class SessionSecurity {
     };
     PreparedReset prepareResetEffects(SessionState &after, std::optional<std::int32_t> cursor,
                                       std::span<const std::int32_t> accounts, WorldSchedule *schedule,
-                                      const SecurityResetSource *eventSource);
+                                      const SecurityResetSource *eventSource,
+                                      std::string_view target = securityResetTarget);
     void completeReset(SessionState &after, PreparedReset &prepared, std::vector<SecurityBreachObservation> *breaches);
     std::vector<std::string> prepareReset(SessionState &after, std::optional<std::int32_t> cursor,
                                         std::span<const std::int32_t> accounts = {},
