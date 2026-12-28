@@ -21,6 +21,8 @@ local function cases(synthetic)
         add("password-denied", "", "password-denied")
         add("password-direct-logs", "password-direct-logs")
         add("password-invalid-landing", "password-invalid-landing")
+        add("password-legacy-menu", "password-legacy-menu")
+        add("password-cross-site-menu", "password-cross-site-menu")
         host.scenario("password-direct-denied", "en", "password-direct-logs", "password-denied", "", 12345, false)
         host.scenario("password-direct-view-failure", "en", "password-direct-logs", "password-logs-failure", "", 12345, false)
         for _, name in ipairs({"password-custom", "password-error", "password-entry-failure",
@@ -72,7 +74,7 @@ local function connect(name)
 end
 
 local function open_form(name, before)
-    local menu = host.control(admin)
+    local menu, access = host.control(admin), host.fact("access")
     if name == "password-default" then
         click("worldmap_smallmap")
         wait()
@@ -81,8 +83,13 @@ local function open_form(name, before)
     else
         click(admin)
     end
-    if name == "password-entry-failure" then
+    if name == "password-entry-failure" or name == "password-cross-site-menu" then
         assert(host.modal() and host.control(admin) == menu and not host.exists(field) and host.record() == before)
+        if name == "password-cross-site-menu" then
+            local error = host.diagnostic()
+            assert(host.contains(error, "Invalid public menu destination"), error)
+            assert(host.destination() == address and host.fact("access") == access and host.sound_events(cue) == "")
+        end
         return false
     end
     assert(host.exists(field) and not host.exists("worldmap_close"), host.diagnostic())

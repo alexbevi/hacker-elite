@@ -10,7 +10,7 @@ local menus = {
   },
   internic = {
     {name = "browse", page = 2, destination = "directory"},
-    {name = "admin", page = 3, destination = "password"},
+    {name = "admin", page = 3, destination = "password", operation = "internic.password"},
   },
   ["stock-market"] = {
     {name = "login", page = 4, destination = "login", operation = "stock-market.userid"},

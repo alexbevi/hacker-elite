@@ -586,6 +586,14 @@ return {
 """)
 
     model = json.loads((base / "manifest.json").read_text())
+    menu = model["views"]["public-menu"]
+    source = (base / menu["script"]).read_text(encoding="utf-8")
+    modules = {name: base / model["view_modules"][name]["script"] for name in menu["imports"]}
+    marker = 'operation = "internic.password"'
+    assert source.count(marker) == 1
+    for name, operation in (("password-legacy-menu", "password"), ("password-cross-site-menu", "introversion.password")):
+        pack = view_pack(root, model["version"], name, "public-menu", modules=modules)
+        (pack / "layout.lua").write_text(source.replace(marker, f'operation = "{operation}"'), encoding="utf-8")
     for name, destination in [("password-direct-logs", "logs"), ("password-invalid-landing", "resume-lan")]:
         landing = view_pack(root, model["version"], name, "password-landing")
         (landing / "layout.lua").write_text(f'''local function empty() return "" end

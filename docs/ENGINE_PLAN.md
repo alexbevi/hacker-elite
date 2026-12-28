@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move public Password form selection into Lua.**
-Pass the registered InterNIC and Introversion Password operations from their
-Lua menu or welcome form. Preserve the captured challenge, legacy actions and
-atomic navigation. Check that an incompatible form keeps the current controls
-and access state intact.
+**Move authenticated InterNIC landing form selection into Lua.**
+Let the Password landing policy select the registered administration or logs
+operation. Preserve the offered destinations, accepted proof and legacy
+policy results. Check that an incompatible form neither commits the proof
+nor publishes the login cue.
 
 ## Desktop and core simulation priorities
 

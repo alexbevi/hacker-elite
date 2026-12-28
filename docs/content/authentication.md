@@ -1183,7 +1183,7 @@ use fixed catalog messages.
 | --- | --- | --- |
 | `company` | `contacts` | 300, 370, 40, 20 |
 | `internic`, `stock-market` | `menu` | 300, 370, 40, 20 |
-| [`introversion`](#introversion-notebook) | `password` | 288, 365, 134, 27 |
+| [`introversion`](#introversion-notebook) | `introversion.password` (legacy `password`) | 288, 365, 134, 27 |
 | [`andromeda`](#andromeda-bulletin) | `menu` | 288, 365, 134, 27 |
 
 The [shared welcome widget](../../packs/hacker-elite/src/ui/widgets/welcome.lua)
@@ -1281,9 +1281,10 @@ label use the same action. Native page numbers identify controls only.
 `handle(state, action, running, site, admin)` requests
 `host.command("select", destination)`. [PublicServicePage](../../src/app/public_service_page.cpp)
 checks the destination against the current site and access before Desktop
-prepares navigation. Bank Manage and Stock Market Login select `bank.userid`
-and `stock-market.userid`. Older views can still return `customer` and
-`login`, respectively. Bank About requires a canonical company. Manage
+prepares navigation. Bank Manage, Stock Market Login and InterNIC Admin select
+`bank.userid`, `stock-market.userid` and `internic.password`, respectively.
+Older views can still return `customer`, `login` and `password`. Bank About
+requires a canonical company. Manage
 requires a financial bank. [Create](financial-world.md#opening-an-additional-bank-account)
 checks that the bank can open another account. InterNIC Admin needs a known
 password challenge. A failed transition keeps the current menu and connection.

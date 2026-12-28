@@ -580,7 +580,7 @@ void Desktop::handleAction(const PublicServicePage::Request &request, FailureRou
     case Password:
         if ((kind == PublicServiceKind::InterNic && !service->isWelcome() && !service->isAdministration()) ||
             (kind == PublicServiceKind::Introversion && service->isWelcome())) {
-            installPasswordScreen(_now);
+            installPasswordScreen(_now, CurrentRemotePage{}, request.operation);
             return;
         }
         break;

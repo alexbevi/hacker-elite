@@ -6,7 +6,7 @@ local sites = {
   internic = {destination = "menu"},
   ["stock-market"] = {destination = "menu"},
   andromeda = {destination = "menu", wide = true},
-  introversion = {destination = "password", wide = true},
+  introversion = {destination = "introversion.password", wide = true},
 }
 
 local function open()

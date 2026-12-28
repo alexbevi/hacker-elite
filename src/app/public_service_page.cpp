@@ -581,12 +581,15 @@ struct PublicServicePage::State {
         const auto operation = topicForm("topic", id);
         return !operation.empty() && !GameEntry::lookup(form->content, operation).target.empty();
     }
-    std::optional<PublicServiceRequest> destination(std::string_view name) const {
+    std::optional<Request> destination(std::string_view name) const {
         if (staticNotice()) return {};
         using enum PublicServiceRequest;
         if (welcome) {
             if (kind == PublicServiceKind::Company && name == "contacts") return About;
-            if (kind == PublicServiceKind::Introversion && name == "password") return Password;
+            if (kind == PublicServiceKind::Introversion) {
+                if (name == "password") return Password;
+                if (name == "introversion.password") return Request{Password, std::string(name)};
+            }
             const auto topics = topicSite(kind);
             if (name == "menu" && (kind == PublicServiceKind::InterNic || kind == PublicServiceKind::StockMarket ||
                                    (topics && !topics->permission)))
@@ -601,13 +604,20 @@ struct PublicServicePage::State {
         } else if (kind == PublicServiceKind::Bank) {
             if (name == "contacts") return About;
             if (name == "open-account" && bankOpening) return BankOpen;
-            if ((name == "customer" || name == "bank.userid") && customer) return Manage;
+            if (customer) {
+                if (name == "customer") return Manage;
+                if (name == "bank.userid") return Request{Manage, std::string(name)};
+            }
             if (name == "administration" && bankAdministration) return Administration;
         } else if (kind == PublicServiceKind::InterNic) {
             if (name == "directory") return Browse;
-            if (name == "password" && passwordAvailable) return Password;
+            if (passwordAvailable) {
+                if (name == "password") return Password;
+                if (name == "internic.password") return Request{Password, std::string(name)};
+            }
         } else if (kind == PublicServiceKind::StockMarket) {
-            if (name == "login" || name == "stock-market.userid") return StockLogin;
+            if (name == "login") return StockLogin;
+            if (name == "stock-market.userid") return Request{StockLogin, std::string(name)};
             if (name == "register") return StockRegister;
             if (name == "information") return StockInformation;
         }
@@ -661,15 +671,10 @@ struct PublicServicePage::State {
                 request = PublicServiceRequest::Topic;
                 return true;
             }
-            std::optional<PublicServiceRequest> action;
-            if (welcome && command->argument.empty()) action = destination(command->name);
-            if (!welcome && command->name == "select") action = destination(command->argument);
-            if (!action) throw std::runtime_error(welcome ? "Invalid public welcome destination" :
+            if (welcome && command->argument.empty()) request = destination(command->name);
+            if (!welcome && command->name == "select") request = destination(command->argument);
+            if (!request) throw std::runtime_error(welcome ? "Invalid public welcome destination" :
                                                            "Invalid public menu destination");
-            if (command->argument == "bank.userid" || command->argument == "stock-market.userid")
-                request.emplace(*action, command->argument);
-            else
-                request.emplace(*action);
         } catch (const std::exception &failure) {
             error = failure.what();
         }
