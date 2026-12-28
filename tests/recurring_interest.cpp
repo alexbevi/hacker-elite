@@ -494,8 +494,12 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         const auto initialDate = GameDate(state.date).fields();
         const auto expected = GameDate::fromFields({initialDate.year + (initialDate.month == 12),
             initialDate.month % 12 + 1, 1, 1, 1, 1})->seconds();
-        const auto recent = scheduledEvent(state, WorldEventKind::RecentHackCheck);
-        require(due == expected && recent.date == due && recent.sequence < scheduledEvent(state, MembershipFee).sequence,
+        const auto &openingEvents = state.worldSchedule->events;
+        const auto recent = std::ranges::find_if(openingEvents, [](const auto &event) {
+            return isStatelessPackEvent(event, "hacker-elite", "recent-hack-check");
+        });
+        require(due == expected && recent != openingEvents.end() && recent->date == due &&
+                    recent->sequence < scheduledEvent(state, MembershipFee).sequence,
                 "Membership fee has the wrong initial date or equal-date order");
         if (!custom) {
             auto older = state;
@@ -524,7 +528,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         const auto initialMessages = state.messages.size();
         for (auto &event : state.worldSchedule->events) {
             const auto kind = worldEventKind(event);
-            if (kind != MembershipFee && kind != WorldEventKind::RecentHackCheck)
+            if (kind != MembershipFee && !isStatelessPackEvent(event, "hacker-elite", "recent-hack-check"))
                 event.date = due + 3 * period;
         }
         std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
@@ -545,7 +549,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         checkMembershipWorld(state, charge, 1, random, initialMessages, custom);
         require(scheduledEvent(state, MembershipFee).date == due + cadence, "Fee recurrence used the processing date");
         for (auto &event : state.worldSchedule->events)
-            if (worldEventKind(event) == WorldEventKind::RecentHackCheck) event.date = due + 3 * period;
+            if (isStatelessPackEvent(event, "hacker-elite", "recent-hack-check")) event.date = due + 3 * period;
         std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
             return std::pair{event.date, event.sequence};
         });

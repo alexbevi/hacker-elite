@@ -25,6 +25,11 @@ inline constexpr std::array ordinaryNotificationKinds{WorldEventKind::CompanyGro
     WorldEventKind::NpcMissionDispatch, WorldEventKind::MembershipFee, WorldEventKind::OfferExpiry,
     WorldEventKind::LoanInterest};
 
+inline WorldEventKind fixtureNotificationKind(const WorldEvent &event) {
+    if (isStatelessPackEvent(event, "hacker-elite", "recent-hack-check")) return WorldEventKind::RecentHackCheck;
+    return worldEventKind(event);
+}
+
 inline void require(bool value, const char *why) {
     if (!value)
         throw std::runtime_error(why);

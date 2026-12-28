@@ -60,9 +60,11 @@ void phase(const ContentSet &content,PhaseOptions options={}) {
                 const std::vector<WorldEventKind> expected{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,
                     WorldEventKind::MissionDueCheck,WorldEventKind::NpcMissionDispatch,
                     WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest,
-                    WorldEventKind::RecentHackCheck};
+                    WorldEventKind::Pack};
                 std::vector<WorldEventKind> actual;for(const auto &e:after.worldSchedule->events)actual.push_back(worldEventKind(e));
-                require(actual==expected,"Opening type 2/3/4/6/8/9 order or deferred type 5 differs");
+                require(actual==expected &&
+                        isStatelessPackEvent(after.worldSchedule->events.back(), "hacker-elite", "recent-hack-check"),
+                        "Opening type 2/3/4/6/8/9 order or deferred type 5 differs");
             }
         }
         require(after.randomSeed==seed.randomSeed&&after.missions==seed.missions,"Phase preparation ran gameplay or RNG");

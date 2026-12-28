@@ -325,10 +325,13 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     using Kind = WorldEventKind;
     using Deadline = std::function<std::optional<std::uint32_t>(bool)>;
     struct Registration {
-        Kind kind;
+        std::optional<Kind> kind;
         bool hasInputs;
         Deadline seed;
-        std::string_view statelessFeature = {};
+        std::string_view statelessFeature;
+        std::string_view packName = {};
+
+        std::string_view name() const { return kind ? worldEventKindName(*kind) : packName; }
     };
     const bool companyWorld = state.companyWorld.has_value();
     const bool npcWorld = state.npcWorld.has_value();
@@ -349,9 +352,9 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         Registration{Kind::MissionGeneration, companyWorld, [&](bool initial) {
             return MissionGeneration(content, cancellation).nextDeadline(state.date, initial);
         }, "world-schedule-stateless-v3"},
-        Registration{Kind::RecentHackCheck, companyWorld,
-                     [&](bool initial) { return recentHackDeadline(content, state.date, initial, cancellation); },
-                     "world-schedule-stateless-v7"},
+        Registration{std::nullopt, companyWorld,
+                     [&](bool) { return recentHackDeadline(content, state.date, true, cancellation); },
+                     "world-schedule-stateless-v7", "recent-hack-check"},
         Registration{Kind::SecurityReset, true,
                      [&](bool initial) { return SecurityResetRule(content, cancellation).nextDeadline(state.date, initial); },
                      "world-schedule-stateless-v4"},
@@ -384,18 +387,24 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     const bool seedsStateless = selected.requirements.contains("world-schedule-stateless-v1");
     const bool supportsCalendarCadence = selected.requirements.contains("world-schedule-stateless-v7");
     const auto usesStatelessSeed = [&](const Registration &registration) {
-        return !registration.statelessFeature.empty() &&
-            selected.requirements.contains(std::string(registration.statelessFeature));
+        return selected.requirements.contains(std::string(registration.statelessFeature));
+    };
+    const auto hasPackEvent = [&](std::string_view name) {
+        return std::ranges::any_of(queue.events, [&](const auto &event) {
+            return isStatelessPackEvent(event, "hacker-elite", name);
+        });
     };
     if (!selectsFromFacts) (void)growthSeedAllowed();
     std::map<std::string_view, const Registration *> missing;
     for (const auto &registration : registrations) {
-        if (!usesStatelessSeed(registration) && !queue.firstDeadline(registration.kind))
-            missing.emplace(worldEventKindName(registration.kind), &registration);
+        if (usesStatelessSeed(registration)) continue;
+        const bool queued = registration.kind ? queue.firstDeadline(*registration.kind).has_value()
+                                              : hasPackEvent(registration.name());
+        if (!queued) missing.emplace(registration.name(), &registration);
     }
     const auto findRegistration = [&](std::string_view name) {
         return std::ranges::find_if(registrations, [&](const auto &registration) {
-            return worldEventKindName(registration.kind) == name;
+            return registration.name() == name;
         });
     };
 
@@ -422,10 +431,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             return false;
         const auto registration = findRegistration(name);
         if (registration != registrations.end() && !usesStatelessSeed(*registration)) return false;
-        return std::ranges::none_of(queue.events, [&](const auto &event) {
-            return event.pack && event.pack->stateless && event.pack->owner == "hacker-elite" &&
-                event.pack->name == name;
-        });
+        return !hasPackEvent(name);
     };
     std::exception_ptr seedFailure;
     bool preparing = false;
@@ -560,11 +566,15 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         const auto kind = registration->kind;
         auto date = requestedDate;
         if (!selectsDeadlines) {
-            const bool initial = newWorld || kind == Kind::RecentHackCheck || kind == Kind::MembershipFee;
+            const bool initial = newWorld || kind == Kind::MembershipFee;
             date = registration->seed(initial).value_or(0);
         }
         if (kind == Kind::MissionDueCheck) queue.missionDueEnabled = date != 0;
-        if (date) queue.insert(kind, date);
+        if (!date) continue;
+        if (kind)
+            queue.insert(*kind, date);
+        else
+            queue.insertPack(date, {"hacker-elite", std::string(registration->packName), "", true});
     }
     selectPlotSceneDispatch(content, queue);
     preparePackSimulations(content, queue, state.date, cancellation);
@@ -702,7 +712,7 @@ void SessionSecurity::ScheduledDispatch::dispatchDue(std::span<const WorldEvent>
 
 void SessionSecurity::ScheduledDispatch::dispatchEvent(const WorldEvent &event) {
     const auto kind = worldEventKind(event);
-    const WorldDispatchTiming timing(worldEventKindName(kind));
+    const WorldDispatchTiming timing(event.pack ? std::string_view(event.pack->name) : worldEventKindName(kind));
     try {
         evaluate(event);
     } catch (const ComputerDestructionNewsError &) {

@@ -88,6 +88,7 @@ struct WorldEvent {
     bool operator==(const WorldEvent &) const = default;
 };
 WorldEventKind worldEventKind(const WorldEvent &event);
+bool isStatelessPackEvent(const WorldEvent &event, std::string_view owner, std::string_view name);
 constexpr bool isGatewaySeizureEvent(WorldEventKind kind) {
     return kind == WorldEventKind::GatewaySeizure || kind == WorldEventKind::GatewaySeizureWarning;
 }

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Remove recent-hack dispatch's dependency on a native event kind.**
-Keep older typed rows readable and keep their deadline and sequence through
-conversion. Let the live scheduler identify the event by its pack and name,
-including its reserved queue slot.
+**Move membership fee recurrence onto shared pack scheduling.**
+Use the pack's cadence behavior for successors and route live membership fee
+entries by pack and name. Preserve older rows, ordered debits and notices,
+the reserved slot and the equal-date order with the recent-hack check.
 
 ## Desktop and core simulation priorities
 

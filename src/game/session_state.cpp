@@ -508,7 +508,8 @@ void SessionState::validate(const ContentSet &content) const {
                 require(companyWorld.has_value() && missionBoard.has_value());
             } else if (kind == WorldEventKind::MissionDueCheck) {
                 hasMissionDueCheck = true;
-            } else if (kind == WorldEventKind::RecentHackCheck) {
+            } else if (event.kind == WorldEventKind::RecentHackCheck ||
+                       isStatelessPackEvent(event, "hacker-elite", "recent-hack-check")) {
                 require(companyWorld.has_value());
             } else if (kind == WorldEventKind::MembershipFee) {
                 require(actorWorld && financial && mail);

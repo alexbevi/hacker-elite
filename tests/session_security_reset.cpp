@@ -862,7 +862,9 @@ std::uint32_t nextMonth(const SessionState &state) {
 
 const WorldEvent &recentHackEvent(const SessionState &state) {
     const auto &events = state.worldSchedule->events;
-    const auto event = std::ranges::find(events, WorldEventKind::RecentHackCheck, worldEventKind);
+    const auto event = std::ranges::find_if(events, [](const auto &entry) {
+        return isStatelessPackEvent(entry, "hacker-elite", "recent-hack-check");
+    });
     require(event != events.end(), "Recent-hack deadline is absent");
     return *event;
 }
@@ -953,7 +955,9 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
     auto &session = fixture.session;
     auto &state = *session.state();
     state.date = date(2, 24);
-    const auto isRecentHack = [](const WorldEvent &event) { return worldEventKind(event) == WorldEventKind::RecentHackCheck; };
+    const auto isRecentHack = [](const WorldEvent &event) {
+        return isStatelessPackEvent(event, "hacker-elite", "recent-hack-check");
+    };
     std::erase_if(state.worldSchedule->events, isRecentHack);
     const auto customCadence = ContentSet::load({base, root / "recent-hacks-custom"}, &data);
     const auto restored = prepareWorldSchedule(customCadence, state, false);
@@ -962,7 +966,8 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
             "Missing recent-hack event lost the selected opening calendar phase");
     state = prepareWorldSchedule(content, state, true);
     const auto first = date(3, 1);
-    require(recentHackEvent(state).date == first, "Initial deadline is not the first of the following month");
+    require(recentHackEvent(state).date == first && worldEventKind(recentHackEvent(state)) == WorldEventKind::Pack,
+            "The initial recent-hack deadline must belong to a pack event on the first of the following month");
     auto fullLegacy = state;
     std::erase_if(fullLegacy.worldSchedule->events, isRecentHack);
     const HardwareOrder order{HardwareKind::Memory, 1, 100};
@@ -990,7 +995,7 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
         pending.worldNextUpdate = due - 1;
         pending.loanInterestNext = date(7, 1);
         for (auto &event : pending.worldSchedule->events)
-            event.date = worldEventKind(event) == WorldEventKind::RecentHackCheck ? due : *pending.loanInterestNext;
+            event.date = isRecentHack(event) ? due : *pending.loanInterestNext;
         std::ranges::sort(pending.worldSchedule->events, {}, [](const WorldEvent &event) {
             return std::pair{event.date, event.sequence};
         });
