@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Expose task window attachment as a Lua routing phase.**
-Let a pack select the view action for an attached task independently of a
-CPU reopen. Preserve the current window and selection across page changes.
-Verify an older router and a replacement that distinguishes the phases.
+**Move task-window presenter registration into the pack.**
+Start with a presenter that already uses pack-owned composition. Let the
+pack register its view against the supported host capability, and remove
+the corresponding hard-coded view mapping. Verify launch, attachment and
+reload with an alternate registered view.
 
 ## Desktop and core simulation priorities
 

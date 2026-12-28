@@ -25,13 +25,14 @@ bool ownsLanView(const SessionState &state) {
     return std::ranges::find(state.gateway.upgrades, "HUD_LANView") != state.gateway.upgrades.end();
 }
 
-ViewAction taskWindowRoute(const ContentSet &content, std::span<const ScriptValue> args) {
+ViewAction taskWindowRoute(const ContentSet &content, std::span<const ScriptValue> args,
+                           std::vector<ScriptHostFunction> bindings = {}) {
     const auto route = GameEntry::lookup(content, "desktop.task-window");
     if (!route.collection.empty() || !route.snapshot.empty() || !route.parent.empty())
         throw std::runtime_error("Task window routing cannot request a data source or parent");
     std::string_view router = route.target;
     if (router.empty()) router = "hacker-elite:task-window-routing";
-    auto choice = handleView(content, router, args);
+    auto choice = handleView(content, router, args, std::move(bindings));
     if (choice.state != std::get<std::string>(args.front()))
         throw std::runtime_error("Unexpected task window route state");
     return choice;
@@ -39,13 +40,18 @@ ViewAction taskWindowRoute(const ContentSet &content, std::span<const ScriptValu
 
 ViewAction taskWindowRoute(const ContentSet &content, std::string_view capability, std::string_view phase,
                            bool visible, std::string_view deviceKind = {}) {
+    std::vector<ScriptHostFunction> bindings;
+    if (phase == "attach") {
+        bindings.push_back({"attaching", {}, ScriptKind::Boolean, [](auto) -> ScriptValue { return true; }});
+        phase = "reopen";
+    }
     if (!deviceKind.empty()) {
         const std::array<ScriptValue, 6> args{
             std::string(capability), std::string(phase), visible, false, false, std::string(deviceKind)};
-        return taskWindowRoute(content, args);
+        return taskWindowRoute(content, args, std::move(bindings));
     }
     const std::array<ScriptValue, 3> args{std::string(capability), std::string(phase), visible};
-    return taskWindowRoute(content, args);
+    return taskWindowRoute(content, args, std::move(bindings));
 }
 
 enum class TaskWindowCommand { Select, Raise, SelectAndRaise, Close };
@@ -5706,7 +5712,7 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         if (window && window->capability() != binding->capability)
             throw std::runtime_error("Task window presenter does not match the live window");
 
-        auto choice = taskWindowRoute(*_shared->content, binding->capability, reopening ? "reopen" : "launch",
+        auto choice = taskWindowRoute(*_shared->content, binding->capability, phase,
                                       visible, binding->deviceKind);
         if (!choice.command) return;
         auto &[action, target] = *choice.command;

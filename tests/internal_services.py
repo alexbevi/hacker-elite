@@ -56,7 +56,8 @@ return {open = function() return "document" end, handle = handle, compose = comp
         (pack / "order.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
 
 
-def task_attachment_fixtures(root, version):
+def task_attachment_fixtures(root, base, model):
+    version = model["version"]
     for name, action in (("task-attachment-news", "keep"), ("task-attachment-invalid", "unknown")):
         pack = view_pack(root, version, name, "desktop-task-view-attachment")
         (pack / "layout.lua").write_text(f"""
@@ -73,6 +74,26 @@ return {admit = function(phase, count)
     return phase ~= "service" or count < 2
 end}
 """, encoding="utf-8")
+
+    router = "task-window-routing"
+    routes = (base / model["views"][router]["script"]).read_text(encoding="utf-8")
+    entry = "local function handle(capability, phase, visible, following, running, device_kind)\n"
+    for name, policy in (
+        ("task-attachment-route", """
+  if capability == "ip-lookup" and host.attaching and host.attaching() then return capability end
+"""),
+        ("task-attachment-legacy-router", """
+  if capability == "ip-lookup" and not visible then
+    if phase == "launch" or phase == "reopen" then
+      host.command("show", "hacker-elite:ip-lookup-window")
+    end
+    return capability
+  end
+"""),
+    ):
+        pack = view_pack(root, version, name, router)
+        assert entry in routes
+        (pack / "layout.lua").write_text(routes.replace(entry, entry + policy, 1), encoding="utf-8")
 
 
 def variants(root, base, test_machine=False):
@@ -103,7 +124,7 @@ end}}
 """, encoding="utf-8")
     if not test_machine:
         remote_request_fixtures(root, model["version"])
-        task_attachment_fixtures(root, model["version"])
+        task_attachment_fixtures(root, base, model)
     for tool in ("log-deleter", "log-undeleter"):
         target = tool + "-window"
         panel = view_pack(root, model["version"], tool + "-layout", target, {

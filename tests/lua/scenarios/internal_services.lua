@@ -19,6 +19,8 @@ local function cases(synthetic)
         add("task-attachment-news", "task-attachment-news")
         add("task-attachment-invalid", "task-attachment-invalid")
         add("task-attachment-deferred", "task-attachment-deferred")
+        add("task-attachment-route", "task-attachment-route")
+        add("task-attachment-legacy-router", "task-attachment-legacy-router")
         for _, name in ipairs({"remote-requests-default", "remote-requests-return-first", "remote-requests-invalid"}) do
             add(name, name)
         end
@@ -297,8 +299,17 @@ local function task_attachment(name)
     click("useridscreen_proceed")
     assert(host.principal() == "Agent" and host.exists(menu) and host.control(sensor) == retained)
     diagnostic = host.diagnostic()
-    assert(host.exists(missing) == (name == "task-attachment-default"), diagnostic)
-    if name == "task-attachment-deferred" then
+    local attached_on_login = name == "task-attachment-default" or name == "task-attachment-legacy-router"
+    assert(host.exists(missing) == attached_on_login, diagnostic)
+    if name == "task-attachment-route" then
+        assert(diagnostic == "" and not host.exists(missing))
+        host.activate("svb_priority 1")
+        host.tick(1)
+        local opened = host.control(missing)
+        host.advance(1000)
+        click(first)
+        assert(host.exists("news_exit") and host.control(missing) == opened and host.control(sensor) == retained)
+    elseif name == "task-attachment-deferred" then
         assert(diagnostic == "" and not host.exists(missing))
         host.remove_task("Motion_Sensor")
         host.tick(1)

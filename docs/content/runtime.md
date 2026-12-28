@@ -1895,7 +1895,11 @@ view, so existing entry replacements can keep their other routes.
 
 The router receives `handle(capability, phase, visible)` and returns
 `capability`. The phase is `launch` from Software or `reopen` from the CPU
-panel or an attached Desktop. For those phases, `gateway.device` receives
+panel or an automatic attachment. Desktop offers `host.attaching()` only
+for automatic attachment. It returns true, so a router can distinguish that
+request while older routers continue to receive `reopen`. The bundled
+router handles attachment and reopen alike. For those phases,
+`gateway.device` receives
 `handle(capability, phase, visible, false, false, device_kind)`. The device kind
 is `motion-sensor` or `self-destruct` and determines which presenter bindings
 the selected view must use. Revelation Tracker, Decypher, Tutorial, Security

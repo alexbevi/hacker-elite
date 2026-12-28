@@ -49,6 +49,7 @@ local raise_when_selected = {
 }
 
 local function handle(capability, phase, visible, following, running, device_kind)
+  if host.attaching and host.attaching() then phase = "attach" end
   if phase == "focus" and visible then
     host.command(focus[capability] or "select", "")
   elseif phase == "close" and visible then
@@ -57,14 +58,14 @@ local function handle(capability, phase, visible, following, running, device_kin
     if raise_when_selected[capability] or (capability == "voice-analyser" and following and running) then
       host.command("raise", "")
     end
-  elseif phase == "launch" or phase == "reopen" then
+  elseif phase == "launch" or phase == "reopen" or phase == "attach" then
     if not visible then
       local target = layouts[capability]
       if capability == "gateway.device" then
         target = device_layouts[device_kind]
       end
       host.command("show", target or "")
-    elseif phase == "reopen" and raise_on_reopen[capability] then
+    elseif phase ~= "launch" and raise_on_reopen[capability] then
       host.command("raise", "")
     end
   end
