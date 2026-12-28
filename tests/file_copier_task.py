@@ -354,6 +354,32 @@ return {order = order}
     requirements_manifest["views"]["layers"]["script"] = "bad-layers.lua"
     (live / "bad-layers.lua").write_text(layers.replace("buttons editor", "buttons border"), encoding="utf-8")
     write_json(live / "bad-layers.json", requirements_manifest)
+    del requirements_manifest["views"]["layers"]
+    requirements_manifest["views"]["copier"]["script"] = "border-close.lua"
+    (live / "border-close.lua").write_text(
+        source.replace('"status.source"', '"status.reset"').replace(
+            'host.control("border", 275, 420, 90, 18, "")',
+            'host.control("border", 275, 420, 90, 18, "close")',
+        ),
+        encoding="utf-8",
+    )
+    requirements_manifest["views"]["pointer-order"] = {
+        "script": "pointer-order.lua", "replaces": "hacker-elite:file-tool-pointer-order",
+    }
+    pointer_order = """local function order(capability)
+    assert(capability == "file-copier")
+    return "title progress close border"
+end
+
+return {order = order}
+"""
+    (live / "pointer-order.lua").write_text(pointer_order, encoding="utf-8")
+    write_json(live / "border-over-close.json", requirements_manifest)
+    requirements_manifest["views"]["pointer-order"]["script"] = "bad-pointer-order.lua"
+    (live / "bad-pointer-order.lua").write_text(
+        pointer_order.replace("close border", "close"), encoding="utf-8"
+    )
+    write_json(live / "bad-pointer-order.json", requirements_manifest)
     manifest["views"]["resting-fill"]["script"] = "bad-resting-fill.lua"
     (live / "bad-resting-fill.lua").write_text(
         "return {fill = function() return 101 end}", encoding="utf-8"

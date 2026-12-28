@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move file-tool pointer precedence into Lua.**
-Let the pack prioritize overlapping controls inside a tool window.
-Keep pointer capture, cross-window stacking and callback lifetime native.
-Check that a replacement changes the hit target and that reload preserves
-an in-flight press.
+**Compose the Log Modifier editor in Lua.**
+Let the view arrange field backgrounds, labels and editable text as an ordered
+set of draw operations. Keep clipping, text input and focus native. Verify
+that changing the composition during reload preserves the draft and focus.
 
 ## Desktop and core simulation priorities
 

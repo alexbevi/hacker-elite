@@ -12,6 +12,7 @@
 #include "ui/view_image.h"
 #include <algorithm>
 #include <array>
+#include <functional>
 #include <iterator>
 #include <map>
 #include <span>
@@ -91,6 +92,31 @@ std::size_t roleIndex(const auto &roles, std::string_view role) {
     const auto found = std::ranges::find(roles, role);
     if (found == roles.end()) throw std::runtime_error("Unknown file window role");
     return static_cast<std::size_t>(found - roles.begin());
+}
+
+template<class Item, std::size_t Count, class Name = std::identity>
+std::array<std::size_t, Count> prepareOrder(const ContentSet &views, std::string_view target,
+    std::string_view capability, const std::array<Item, Count> &items, std::string_view description, Name nameOf = {}) {
+    const std::array<ScriptValue, 1> args{std::string(capability)};
+    auto policy = activateControlPolicy(views, target, "order");
+    const auto value = policy->invoke("order", args);
+    const auto *sequence = std::get_if<std::string>(&value);
+    if (!sequence) throw std::runtime_error("Expected a file tool " + std::string(description));
+
+    std::istringstream names(*sequence);
+    std::array<std::size_t, Count> order{};
+    std::array<bool, Count> seen{};
+    std::size_t count = 0;
+    for (std::string name; names >> name;) {
+        const auto item = std::ranges::find(items, name, nameOf);
+        const auto index = static_cast<std::size_t>(item - items.begin());
+        if (item == items.end() || seen[index])
+            throw std::runtime_error("Unknown or repeated file tool " + std::string(description) + " entry: " + name);
+        seen[index] = true;
+        order[count++] = index;
+    }
+    if (count != order.size()) throw std::runtime_error("Incomplete file tool " + std::string(description));
+    return order;
 }
 
 constexpr std::array<std::string_view, 3> appearances{"normal", "hover", "pressed"};
@@ -1482,22 +1508,11 @@ struct FileToolWindow::State final : FileToolPresentation,
             Layer{"buttons", &State::drawButtons},
             Layer{"editor", &State::drawEditor},
         };
+        const auto orderIndices = prepareOrder(views, "hacker-elite:file-tool-layers",
+                                               capability, layers, "draw order", &Layer::name);
         DrawOrder order{};
         static_assert(layers.size() == order.size());
-        const std::array<ScriptValue, 1> args{std::string(capability)};
-        auto policy = activateControlPolicy(views, "hacker-elite:file-tool-layers", "order");
-        const auto value = policy->invoke("order", args);
-        const auto *sequence = std::get_if<std::string>(&value);
-        if (!sequence) throw std::runtime_error("Expected a file tool draw order");
-        std::istringstream names(*sequence);
-        std::size_t count = 0;
-        for (std::string name; names >> name;) {
-            const auto layer = std::ranges::find(layers, name, &Layer::name);
-            if (layer == layers.end() || std::ranges::find(order, layer->draw) != order.end())
-                throw std::runtime_error("Unknown or repeated file tool layer: " + name);
-            order.at(count++) = layer->draw;
-        }
-        if (count != order.size()) throw std::runtime_error("Incomplete file tool draw order");
+        std::ranges::transform(orderIndices, order.begin(), [&](std::size_t index) { return layers[index].draw; });
         return order;
     }
 
@@ -1516,15 +1531,17 @@ struct FileToolWindow::State final : FileToolPresentation,
     };
     Chrome prepareChrome(const ContentSet &views, const FileToolLayout &layout, std::optional<SDL_Point> origin = {}) {
         Chrome next;
-        next.drawOrder = prepareDrawOrder(views, profile(values.kind).catalogs);
+        const auto tool = profile(values.kind);
+        next.drawOrder = prepareDrawOrder(views, tool.catalogs);
+        const auto pointerOrder = prepareOrder(views, "hacker-elite:file-tool-pointer-order",
+                                               tool.catalogs, controlRoles, "pointer order");
         next.progressBar.restingFill = prepareRestingFill(views);
         next.progressBar.conversion = prepareWidthConversion(views);
         next.captionOffset = layout.captionOffset.value();
         next.moveDuration = layout.travel.duration;
-        const auto tool = profile(values.kind);
         const std::string prefix(tool.controls);
         const auto weak = weak_from_this();
-        for (unsigned i = 0; i < 4; ++i) {
+        for (const auto i : pointerOrder) {
             auto id = prefix + std::string(controlRoles[i]) + " " + std::to_string(values.interaction.identity.task.instance);
             if (buttons.get(id)) throw std::runtime_error("File tool control is already registered");
             const auto &control = layout.controls[i];
@@ -1831,13 +1848,9 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
     }
 }
 void FileToolWindow::raise() {
-    if (active()) {
-        for (const auto &control : _state->controls)
-            _state->buttons.bringToFront(control->id());
-        if (_state->input)
-            for (const auto &control : _state->editor)
-                _state->buttons.bringToFront(control->id());
-    }
+    if (!active()) return;
+    _state->buttons.raiseGroup(_state->controls);
+    if (_state->input) _state->buttons.raiseGroup(_state->editor);
 }
 void FileToolWindow::draw() {
     if (!active()) return;

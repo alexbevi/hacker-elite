@@ -368,6 +368,7 @@
     "file-tool-legacy-work-progress": { "script": "src/ui/tasks/file_tool_legacy_work_progress.lua", "imports": ["file_tool_work_progress"] },
     "file-tool-tooltips": { "script": "src/ui/tasks/file_tool_tooltips.lua" },
     "file-tool-label-style": { "script": "src/ui/tasks/file_tool_label_style.lua" },
+    "file-tool-pointer-order": { "script": "src/ui/tasks/file_tool_pointer_order.lua" },
     "file-tool-layers": { "script": "src/ui/tasks/file_tool_layers.lua" },
     "file-tool-palette": { "script": "src/ui/tasks/file_tool_palette.lua" },
     "file-tool-progress-eligibility": { "script": "src/ui/tasks/file_tool_progress_eligibility.lua" },
