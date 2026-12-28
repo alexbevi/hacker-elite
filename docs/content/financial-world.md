@@ -579,14 +579,15 @@ account-name check and Agent bank codes.
 
 The [stateless pack event](sessions.md#stateless-pack-events) `membership-fee`
 dispatches through [its Lua handler](../../packs/hacker-elite/src/game/world/membership_fee_event.lua).
-The default handler uses `membership-fee-effects-v1`.
-`host.prepare_membership_fee()` runs the selected
-`hacker-elite:world.membership-fee` behavior once and returns its effect count.
-Each `host.apply_membership_fee_effect()` consumes the next requested debit or
-notice. A prepared event must consume every effect before returning.
-The default handler uses the [shared cadence operation](sessions.md#recurring-cadence)
-with `host.event_deadline("world.membership-fee")` to obtain its successor.
-Earlier handlers can use `host.collect_membership_fee()` and
+The default handler calls
+`host.collect_actor_account_effects("world.membership-fee")` through the
+[shared actor account operation](sessions.md#event-actor-account-effects).
+It then reads its successor through the
+[shared cadence operation](sessions.md#recurring-cadence).
+Earlier handlers declaring `membership-fee-effects-v1` can prepare the fee
+with `host.prepare_membership_fee()` and consume every effect with
+`host.apply_membership_fee_effect()`. Other earlier handlers can use
+`host.collect_membership_fee()` and
 `host.membership_fee_deadline(date)` or the original event's `host.apply()`
 and `host.next_deadline()`. The fee behavior requires
 `membership-fee-v1` and declares no provider state.

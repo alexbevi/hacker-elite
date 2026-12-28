@@ -72,6 +72,22 @@ if __name__ == "__main__":
         custom_debit = 'if host.has_account(actor) then host.debit(actor, 125, "org.example.flow:receipt") end'
         custom_notice = send_notice(125, "org.example.flow:body", "amount")
         replacement(custom, model, fee_rule(custom_debit + "\n        " + custom_notice), notice=True)
+        custom_manifest = json.loads((custom / "manifest.json").read_text())
+        custom_manifest["requires"].extend(["pack-actor-account-effects-v1", "pack-event-cadence-v1"])
+        custom_manifest["behaviors"]["event"] = dict(model["behaviors"]["events.membership-fee"],
+                                                     script="scripts/event.lua")
+        custom_manifest["replacements"]["hacker-elite:events.membership-fee"] = "event"
+        write_json(custom / "manifest.json", custom_manifest)
+        (custom / "scripts/event.lua").write_text("""
+return {
+  accepts = function(payload) return payload == "" end,
+  dispatch = function()
+    host.collect_actor_account_effects("org.example.flow:fee")
+    host.reschedule(host.event_deadline("world.membership-fee"))
+    return nil
+  end,
+}
+""", encoding="utf-8")
         body = replace_text(catalog["membership-fee.body"], catalog["membership-fee.body"]["text"].replace("{fee,", "{amount,"))
         body["arguments"] = {"amount": "integer"}
         write_json(custom / "locales/en.json", {"format_version": 1, "locale": "en", "messages": {

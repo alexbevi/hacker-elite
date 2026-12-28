@@ -1192,8 +1192,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     std::vector<ScriptHostFunction> actions;
     bool growthApplied = false;
     std::optional<CompanyGrowthPlan> companyGrowth;
-    bool feeApplied = false;
-    std::optional<MembershipFeePlan> membershipFee;
+    std::optional<ActorAccountEffects> actorAccounts;
     bool recentHacksApplied = false;
     std::optional<RecentHackCounters> recentCounters;
     std::optional<RecentHackCounters> pendingRecentCounters;
@@ -1308,24 +1307,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 return {};
             }});
         }
-        addRecurringEventBindings(actions, event,
-            {"membership-fee", handler.requirements.contains("membership-fee-v1"),
-             "collect_membership_fee", "membership_fee_deadline", feeApplied,
-             [this, &content, cancellation] { collectMembershipFee(content, _after, cancellation); },
-             [&content, cancellation](auto date) { return membershipFeeDeadline(content, date, false, cancellation); }});
-        if (handler.requirements.contains("membership-fee-effects-v1")) {
-            using enum ScriptKind;
-            actions.push_back({"prepare_membership_fee", {}, Integer, [this, &membershipFee, &feeApplied, &content, cancellation](auto) -> ScriptValue {
-                if (std::exchange(feeApplied, true)) throw std::runtime_error("Duplicate membership fee preparation");
-                membershipFee.emplace(content, _after, cancellation);
-                return std::int64_t(membershipFee->size());
-            }});
-            actions.push_back({"apply_membership_fee_effect", {}, Nil, [this, &membershipFee, &content, cancellation](auto) -> ScriptValue {
-                if (!membershipFee) throw std::runtime_error("Membership fee effects require preparation");
-                membershipFee->applyNext(content, _after, cancellation);
-                return {};
-            }});
-        }
+        bindActorAccountEvent(actions, actorAccounts, content, _after, event, handler, cancellation);
         const auto applyRecentHacks = [this, &content, cancellation, &recentCounters] {
             if (recentCounters && recentCounters->changed())
                 throw std::runtime_error("Recent-hack rule cannot follow direct writes");
@@ -1534,7 +1516,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     if (generationPeopleBefore) throw std::runtime_error("Prepared mission generation was not completed");
     if (companyGrowth && !companyGrowth->finished()) throw std::runtime_error("Prepared company growth was not completed");
     if (offerExpiry && !offerExpiry->finished()) throw std::runtime_error("Prepared offer expiry was not completed");
-    if (membershipFee && !membershipFee->finished()) throw std::runtime_error("Prepared membership fee was not completed");
+    if (actorAccounts && !actorAccounts->finished())
+        throw std::runtime_error("Prepared actor account effects were not completed");
     if (pendingInterest) throw std::runtime_error("Prepared loan interest was not settled");
     if (fineExpiry && !fineExpiry->finished()) throw std::runtime_error("Prepared fine expiry was not completed");
     notice.finish();

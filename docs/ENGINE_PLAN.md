@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Extract monthly membership fee dispatch from the native scheduler.**
-Let the pack handler stage the fee through checked account and mail
-operations. Keep queue ordering, session publication and save compatibility
-in the host. Verify charge, notice and successor across a checkpoint
-restore and remove the fee's special dispatch branch.
+**Extract monthly company growth dispatch from the native scheduler.**
+Let the pack handler select and sequence growth through checked company
+operations. Keep RNG and publication transactional. Verify replacement,
+rollback and tied ordering with the monthly membership fee after restore.
 
 ## Desktop and core simulation priorities
 

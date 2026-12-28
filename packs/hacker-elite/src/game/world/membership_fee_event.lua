@@ -5,10 +5,7 @@ local function accepts(payload)
 end
 
 local function dispatch()
-  local effects = host.prepare_membership_fee()
-  for _ = 1, effects do
-    host.apply_membership_fee_effect()
-  end
+  host.collect_actor_account_effects("world.membership-fee")
   host.reschedule(host.event_deadline("world.membership-fee"))
   return nil
 end

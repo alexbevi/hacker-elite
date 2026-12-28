@@ -9,9 +9,12 @@ inline constexpr std::string_view membershipFeeTarget = "hacker-elite:world.memb
 bool membershipFeeFactsKnown(const SessionState &state);
 std::uint32_t membershipFeeDeadline(const ContentSet &content, std::uint32_t date, bool initial,
                                    ScriptCancellation cancellation = {});
-class MembershipFeePlan {
+struct WorldEvent;
+class ActorAccountEffects {
 public:
-    MembershipFeePlan(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation);
+    ActorAccountEffects(const ContentSet &content, const SessionState &state, std::string_view target,
+                        ScriptCancellation cancellation);
+
     std::size_t size() const { return _effects.size(); }
     bool finished() const { return _next == _effects.size(); }
     void applyNext(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation);
@@ -30,6 +33,7 @@ private:
     std::vector<Effect> _effects;
     std::size_t _next = 0;
 };
-void collectMembershipFee(const ContentSet &content, SessionState &candidate,
-                          ScriptCancellation cancellation = {});
+void bindActorAccountEvent(std::vector<ScriptHostFunction> &actions, std::optional<ActorAccountEffects> &plan,
+                           const ContentSet &content, SessionState &candidate, const WorldEvent &event,
+                           const ResolvedBehavior &handler, ScriptCancellation cancellation);
 }
