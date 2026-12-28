@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Log Modifier editor input policy into Lua.**
-Let the pack choose which editor actions to accept from normalized input
-and the live draft state. Keep text composition, modal exclusion and
-checked draft publication native. Exercise rejected input and reload an
-in-progress edit.
+**Move file-tool pointer-follow decisions into Lua.**
+Use the live panel capability, selection and game speed to choose placement.
+Keep pointer coordinates and interpolation in the native movement primitive.
+Verify targeting and editor interactions across task-window reloads.
 
 ## Desktop and core simulation priorities
 

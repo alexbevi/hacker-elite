@@ -468,6 +468,17 @@ and checked submission.
 | `editor_label(role, x, baseline, width, key)` | Declare `from`, `details`, `to`, `type`, `type-value`, and `submit`. Supply qualified catalog keys or an empty key for the dynamic `type-value` label. |
 | `editor_type(value, key, destination_label)` | Declare each type ID from −1 through 7 once. Next Type follows declaration order and wraps to the first entry. The boolean chooses whether the second field uses the `to` or `details` label. |
 
+The [editor input view](../../packs/hacker-elite/src/ui/tasks/log_modifier_editor_input.lua)
+exports `accept(action, field, type_id, running) -> boolean`. The normalized
+actions are `key`, `enter`, `text`, `composition`, `cycle-type` and `submit`.
+The field is `from`, `data` or `none`. Lua receives the selected type ID
+and running flag. The draft text stays in the native editor. Return false
+to decline delivery or the queued edit action. The bundled view accepts
+keyboard and text input with focus in an editor field, and accepts Type
+and Commit actions. C++ handles ongoing IME composition, focus, modal
+exclusion and checked submission. An input policy failure disables that
+policy and preserves the draft for a later reload.
+
 Development reload can move, restyle or reorder the live form while preserving
 field values and the selected type ID. The next click follows the newly accepted
 order. Reload keeps the current caption. The next phase change uses the accepted

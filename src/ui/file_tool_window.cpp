@@ -500,6 +500,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         EditorLayout layout;
         std::array<std::string, EditorLabelCount> labels;
         std::array<std::string, 9> types;
+        std::unique_ptr<ScriptProgram> inputPolicy;
     };
     std::optional<EditorView> editorView;
     std::array<std::shared_ptr<Button>, EditorControlCount> editor;
@@ -547,7 +548,10 @@ struct FileToolWindow::State final : FileToolPresentation,
     }
     std::optional<EditorView> prepareEditor(const ContentSet &views, const EditorLayout &layout) const {
         if (values.kind != FileToolKind::LogModifier) return {};
-        EditorView result{layout, {}, {}};
+        auto policy = views.activateView("hacker-elite:log-modifier-editor-input");
+        static const std::array<std::string, 1> exports{"accept"};
+        policy->requireExports(exports);
+        EditorView result{layout, {}, {}, std::move(policy)};
         const auto label = [&](const std::string &key, SDL_Rect bounds) {
             const auto selected = views.viewText(layoutTarget, locale, key);
             const auto &text = selected.message.text;
@@ -562,6 +566,21 @@ struct FileToolWindow::State final : FileToolPresentation,
         for (std::size_t i = 0; i < result.types.size(); ++i)
             result.types[i] = label(layout.typeKeys[i], layout.labels[TypeValue]);
         return result;
+    }
+    bool acceptEditorAction(std::string_view action) {
+        if (!active() || !input || options.messages->visible() || !editorView->inputPolicy) return false;
+        const auto focus = buttons.highlighted();
+        const char *field = focus == editor[From] ? "from" : focus == editor[Data] ? "data" : "none";
+        const std::array<ScriptValue, 4> facts{
+            std::string(action), std::string(field), std::int64_t(editedType), values.interaction.running,
+        };
+        try {
+            return std::get<bool>(editorView->inputPolicy->invoke("accept", facts));
+        } catch (const std::exception &error) {
+            editorView->inputPolicy.reset();
+            options.reportEditorInputFailure(error.what());
+            return false;
+        }
     }
     void createEditor(const LogModificationDraft &draft) {
         removeEditor();
@@ -579,13 +598,13 @@ struct FileToolWindow::State final : FileToolPresentation,
         editor[Type]->caption = editorView->types[editedType + 1];
         const auto weak = weak_from_this();
         editor[Type]->on(PointerAction::Up, [weak](Button &button) {
-            if (const auto self = weak.lock(); self && self->input && self->active()) {
+            if (const auto self = weak.lock(); self && self->acceptEditorAction("cycle-type")) {
                 self->editedType = self->editorView->layout.nextType[self->editedType + 1];
                 button.caption = self->editorView->types[self->editedType + 1];
             }
         });
         editor[Submit]->on(PointerAction::Up, [weak](Button &) {
-            if (const auto self = weak.lock(); self && self->input && self->active())
+            if (const auto self = weak.lock(); self && self->acceptEditorAction("submit"))
                 self->submitEdit = true;
         });
         buttons.makeEditable(editor[From]->id());
@@ -1242,9 +1261,13 @@ bool FileToolWindow::event(const SDL_Event &event) {
     auto &s = *_state;
     if (!active() || !s.input || !s.values.interaction.running || s.options.messages->visible())
         return false;
-    if (event.type == SDL_EVENT_KEY_DOWN && s.buttons.highlighted() != s.editor[From] &&
-        s.buttons.highlighted() != s.editor[Data])
-        return false;
+    std::string_view action;
+    if (event.type == SDL_EVENT_KEY_DOWN)
+        action = event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER ? "enter" : "key";
+    else if (event.type == SDL_EVENT_TEXT_INPUT) action = "text";
+    else if (event.type == SDL_EVENT_TEXT_EDITING) action = "composition";
+
+    if (!action.empty() && !s.input->composing() && !s.acceptEditorAction(action)) return false;
     return s.input->event(event);
 }
 void FileToolWindow::update(std::uint32_t now, bool blocked) {

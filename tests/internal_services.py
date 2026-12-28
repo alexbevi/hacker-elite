@@ -290,6 +290,22 @@ def variants(root, base, test_machine=False):
         manifest["views"]["window"]["script"] = name + ".lua"
         write_json(modifier / (name + ".json"), manifest)
         (modifier / (name + ".lua")).write_text(editor)
+    editor_policy_manifest = json.loads((modifier / "replacement.json").read_text())
+    for name, policy in (
+        ("restricted-input", """
+return {accept = function(action, field, type_id, running)
+  assert(type_id == 5 and running)
+  if action == "enter" or action == "text" then assert(field == "from" or field == "data") end
+  return false
+end}
+"""),
+        ("bad-input", "return {}"),
+    ):
+        editor_policy_manifest["views"]["input"] = {
+            "script": name + ".lua", "replaces": "hacker-elite:log-modifier-editor-input",
+        }
+        write_json(modifier / (name + ".json"), editor_policy_manifest)
+        (modifier / (name + ".lua")).write_text(policy, encoding="utf-8")
     shutil.copyfile(modifier / "replacement.json", modifier / "manifest.json")
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/log_modifier_layout.lua", root / "log_modifier_layout.lua")
     router = "task-window-routing"
