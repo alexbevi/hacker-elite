@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Security Bypass panel visibility and pointer-follow decisions into Lua.**
-Pass task phase, selection, game speed and Analysis visibility to the pack.
-Keep pointer tracking, checked placement and movement interpolation native.
-Replay the idle, attached and paused panels with and without Analysis open.
+**Share native task panel movement.**
+Use one checked interpolation and pointer-offset primitive for panels that
+already choose placement independently. Keep timing and destination selection
+with the caller. Replay task anchoring, drag capture and reload during movement.
 
 ## Desktop and core simulation priorities
 

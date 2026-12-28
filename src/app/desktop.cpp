@@ -5159,7 +5159,7 @@ void Desktop::presentSecurityBypass(TaskHandle task, std::uint32_t now, std::str
     const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<SecurityBypassWindow>(
         *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages,
-        *_session, task, now, std::move(target), accepted == _viewSources.end() ? nullptr : accepted->second));
+        *_session, task, now, std::move(target), bool(analysisPane()), accepted == _viewSources.end() ? nullptr : accepted->second));
 }
 void Desktop::presentGatewayDevice(TaskHandle task, std::uint32_t now, std::string target) {
     if (!_shared->resources) throw std::logic_error("Gateway device needs mounted graphics");

@@ -9,24 +9,27 @@
 namespace HackerElite {
 SecurityBypassWindow::SecurityBypassWindow(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
                                            MessageBox &messages, GameSession &session, TaskHandle task,
-                                           std::uint32_t now, std::string target, std::shared_ptr<const ContentSet> accepted)
+                                           std::uint32_t now, std::string target, bool analysisVisible,
+                                           std::shared_ptr<const ContentSet> accepted)
     : _renderer(renderer), _source(std::move(source)), _buttons(buttons), _messages(messages),
       _session(session), _task(task), _target(std::move(target)) {
     using Replacement = ButtonManager::Replacement;
     Replacement replacement(_buttons, {});
-    _view = compose(std::move(accepted), now);
-    _origin = _view->origin;
+    _view = compose(std::move(accepted), now, analysisVisible);
+    position(_view->origin);
     replacement.commit(Replacement::Interaction::Retain);
 }
 
 std::unique_ptr<SecurityBypassWindow::Presentation> SecurityBypassWindow::compose(
-        std::shared_ptr<const ContentSet> accepted, std::uint32_t now) {
+        std::shared_ptr<const ContentSet> accepted, std::uint32_t now, bool analysisVisible) {
     const auto *device = _session.securityBypass(_task);
     if (!device) throw std::logic_error("Security bypass window requires a current task");
 
     auto next = std::make_unique<Presentation>();
     next->accepted = std::move(accepted);
     const auto &content = next->accepted ? *next->accepted : _source.content;
+    next->facts = placementFacts(*device, analysisVisible);
+    next->placement = resolvePlacement(content, next->facts);
     auto source = ViewSource(_source.data, content, _source.assets, _source.resources, _source.locale, _source.localized);
     next->canvas = std::make_unique<ViewCanvas>(_renderer, std::move(source), _buttons, _messages, _target, now,
         [owner = std::weak_ptr(next->request), messages = &_messages](const auto &button, std::string action) {
@@ -77,16 +80,16 @@ bool SecurityBypassWindow::active() const {
 
 bool SecurityBypassWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
     const auto &controls = _view->canvas->registrations();
-    return button && _visible && active() && std::ranges::find(controls, button) != controls.end();
+    return button && _view->placement != Placement::Hidden && active() && std::ranges::find(controls, button) != controls.end();
 }
 
 void SecurityBypassWindow::reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) {
-    if (!active() || !_visible || *_view->request)
+    if (!active() || _view->placement == Placement::Hidden || *_view->request)
         throw std::runtime_error("Security Bypass reload is inactive");
 
     using Replacement = ButtonManager::Replacement;
     Replacement replacement(_buttons, _view->canvas->registrations());
-    auto next = compose(std::move(content), now);
+    auto next = compose(std::move(content), now, _view->facts.analysisVisible);
     place(*next, _origin);
     _view = std::move(next);
     replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
@@ -104,7 +107,8 @@ void SecurityBypassWindow::place(Presentation &view, SDL_Point origin) {
     const auto &controls = view.canvas->registrations();
     for (std::size_t i = 0; i < view.offsets.size(); ++i) {
         const auto &offset = view.offsets[i];
-        controls[i]->bounds = {origin.x + offset.x, origin.y + offset.y, offset.w, offset.h};
+        controls[i]->bounds = view.placement == Placement::Hidden ? SDL_Rect{-1, -1, 0, 0} :
+            SDL_Rect{origin.x + offset.x, origin.y + offset.y, offset.w, offset.h};
     }
 }
 
@@ -120,12 +124,46 @@ void SecurityBypassWindow::anchor(SDL_Rect device, std::uint32_t now) {
     _moving = true;
 }
 
+SecurityBypassWindow::PlacementFacts SecurityBypassWindow::placementFacts(
+        const SecurityBypassState &device, bool analysisVisible) const {
+    return {device.phase, _session.tasks()->selected() == _task, _session.state()->speed, analysisVisible};
+}
+
+SecurityBypassWindow::Placement SecurityBypassWindow::resolvePlacement(
+        const ContentSet &content, const PlacementFacts &facts) {
+    static constexpr std::array<std::string_view, 3> phases{"idle", "active", "paused"};
+    const std::array<ScriptValue, 4> args{
+        std::string(phases.at(static_cast<std::size_t>(facts.phase))), facts.selected,
+        std::int64_t(facts.speed), facts.analysisVisible,
+    };
+    auto policy = content.activateView("hacker-elite:security-bypass-placement");
+    static const std::array<std::string, 1> exports{"placement"};
+    policy->requireExports(exports);
+    const auto choice = std::get<std::string>(policy->invoke("placement", args));
+    if (choice == "hidden") return Placement::Hidden;
+    if (choice == "fixed") return Placement::Fixed;
+    if (choice == "follow") return Placement::Follow;
+    throw std::runtime_error("Invalid Security Bypass placement");
+}
+
 void SecurityBypassWindow::update(std::uint32_t now, bool analysisVisible) {
     const auto *state = _session.securityBypass(_task);
-    const bool following = _session.state()->speed && _session.tasks()->selected() == _task;
-    _visible = analysisVisible || following || state->phase == SecurityBypassPhase::Idle;
-    if (!_visible) {
-        for (const auto &button : _view->canvas->registrations()) button->bounds = {-1, -1, 0, 0};
+    const auto facts = placementFacts(*state, analysisVisible);
+    if (_view->placementFailed) {
+        _view->facts = facts;
+        return;
+    }
+    if (_view->facts != facts) {
+        _view->facts = facts;
+        try {
+            _view->placement = resolvePlacement(actionContent(), facts);
+        } catch (...) {
+            _view->placementFailed = true;
+            throw;
+        }
+    }
+    if (_view->placement == Placement::Hidden) {
+        place(*_view, _origin);
         return;
     }
     if (_moving) {
@@ -136,7 +174,7 @@ void SecurityBypassWindow::update(std::uint32_t now, bool analysisVisible) {
     } else {
         position(_origin);
     }
-    if (following) {
+    if (_view->placement == Placement::Follow) {
         if (const auto point = _buttons.pointerPosition()) {
             _moving = false;
             position({point->x + 3, point->y});
@@ -149,7 +187,7 @@ void SecurityBypassWindow::raise() {
 }
 
 void SecurityBypassWindow::draw() {
-    if (!_visible || !active()) return;
+    if (_view->placement == Placement::Hidden || !active()) return;
     _view->canvas->signals(0, _session.securityBypass(_task)->effective);
     _view->canvas->draw();
 }

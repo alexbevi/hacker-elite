@@ -338,6 +338,49 @@ local function window_policy()
   return nil
 end
 
+local function placement_policy()
+  local custom = host.custom_placement()
+  assert(host.buy("proxy-bypass", 5))
+  local task = bypass("Proxy_Bypass")
+  local main = "sbypass_main " .. task
+  local control = host.control(main)
+  host.move_at(96, 320)
+  host.tick(1)
+  assert(host.bounds(main, "x") == (custom and 100 or 99))
+  assert(host.bounds(main, "y") == (custom and 100 or 320))
+  click(toolbar)
+  assert(not host.exists(title) and host.phase("Proxy_Bypass") == "idle" and host.bounds(main, "w") == 32)
+  click(toolbar)
+  click(proxy)
+  host.advance(1000)
+  assert(host.phase("Proxy_Bypass") == "active")
+  local x, y = host.bounds(main, "x"), host.bounds(main, "y")
+  assert(x == host.bounds(proxy, "x") and y == host.bounds(proxy, "y"))
+  click(toolbar)
+  assert(not host.exists(title))
+  assert(host.control(main) == control and host.bounds(main, "w") == (custom and 32 or 0))
+
+  click(toolbar)
+  assert(host.exists(title) and host.bounds(main, "x") == x and host.bounds(main, "y") == y)
+  task_button(task, "pause")
+  assert(host.phase("Proxy_Bypass") == "paused" and not host.bypassed(0))
+  click(toolbar)
+  assert(host.bounds(main, "w") == (custom and 32 or 0))
+  click(toolbar)
+  assert(host.control(main) == control and host.bounds(main, "x") == x and host.bounds(main, "y") == y)
+  if custom then
+    host.set_speed(4)
+    host.tick(1)
+    local error = host.diagnostic()
+    assert(host.contains(error, "Invalid Security Bypass placement"), error)
+    assert(host.bounds(main, "x") == x and host.bounds(main, "y") == y and host.task("Proxy_Bypass") == task)
+    if host.modal() then host.dismiss() end
+    host.tick(1)
+    assert(host.diagnostic() == "")
+  end
+  return nil
+end
+
 local function window_reload()
   assert(host.buy("proxy-bypass", 5))
   local first = bypass("Proxy_Bypass")
@@ -385,6 +428,13 @@ local function window_reload()
   assert(not host.modal() and host.diagnostic() == "")
   assert(host.task("Proxy_Bypass") == first and host.effective("Proxy_Bypass"))
   local accepted = host.control(toggle)
+  host.select_manifest("bypass-window-reload", "bad-placement")
+  host.point_at(toggle)
+  host.key("F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "Invalid Security Bypass placement"))
+  assert(host.control(toggle) == accepted and host.effective("Proxy_Bypass"))
+  host.dismiss()
+
   host.select_manifest("bypass-window-reload", "bad")
   host.point_at(toggle)
   host.key("F5", false)
@@ -447,6 +497,7 @@ end
 
 return {
   purchase = purchase, scan = scan, upgrades = upgrades, devices = devices,
-  report = report, target_policy = target_policy, window_policy = window_policy, window_reload = window_reload,
+  report = report, target_policy = target_policy, placement_policy = placement_policy,
+  window_policy = window_policy, window_reload = window_reload,
   disconnect = disconnect, restored = restored, replacement = replacement, reload = reload, custom = custom
 }

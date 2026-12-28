@@ -49,7 +49,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     for (const auto scenario :
          {"default", "shop", "custom", "fallback", "translated", "bad-entry", "bad-feedback", "rule-error", "discount", "access",
           "overdraft", "bad-fine-row", "analysis", "bypass-custom", "alternate-analysis", "analysis-reload", "dictionary",
-          "bypass-window-default", "bypass-window-replacement", "bypass-window-reload", "bypass-target-policy"}) {
+          "bypass-window-default", "bypass-window-replacement", "bypass-window-reload", "bypass-target-policy",
+          "bypass-window-placement-default", "bypass-window-placement-custom"}) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
         const bool bypassWindows = test.starts_with("bypass-window-");
@@ -68,7 +69,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             arguments.insert(arguments.end(), {"--pack", utf8(examples / "org.example.software-market")});
         if (test == "translated" || test == "bad-entry" || test == "bad-feedback" || test == "rule-error" || test == "discount" ||
             test == "overdraft" || test == "bad-fine-row" || test == "bypass-custom" || test == "alternate-analysis" ||
-            test == "bypass-window-replacement" || test == "bypass-target-policy")
+            test == "bypass-window-replacement" || test == "bypass-target-policy" ||
+            test == "bypass-window-placement-custom")
             arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
         if (test == "bypass-window-replacement")
             arguments.insert(arguments.end(), {"--pack", utf8(root / "bypass-panel")});
@@ -303,6 +305,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     return upper != drawing.end() && lower != drawing.end() && upper > lower;
                 }},
                 {"custom_window_policy", {}, Boolean, [&](auto) { return test == "bypass-window-replacement"; }},
+                {"custom_placement", {}, Boolean, [&](auto) { return test == "bypass-window-placement-custom"; }},
                 {"phase", {String}, String, [&](auto a) -> std::string {
                     const auto *state = session.securityBypass(task(a));
                     if (!state) return "";
@@ -373,7 +376,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 continue;
             }
             if (bypassWindows) {
-                inspect(test == "bypass-window-reload" ? "window_reload" : "window_policy");
+                if (test.starts_with("bypass-window-placement-")) inspect("placement_policy");
+                else inspect(test == "bypass-window-reload" ? "window_reload" : "window_policy");
                 require(diskSnapshot(home) == disk, "Task window routing wrote storage implicitly");
                 continue;
             }

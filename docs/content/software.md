@@ -263,6 +263,17 @@ Monitor. `host.program_name(key)` supplies the catalog label used to format
 `select`, `pause`, or `close`. `host.image_switch()` selects the normal
 image when the task is effective and the pressed image otherwise.
 
+The [panel placement view](../../packs/hacker-elite/src/ui/tasks/security_bypass_placement.lua)
+exports `placement(phase, selected, speed, analysis_visible)`. Phase is
+`idle`, `active` or `paused`. It returns `hidden`, `fixed` or `follow`.
+Fixed placement retains the origin or continues a pending move toward the
+device. Follow uses the pointer when available. The base policy follows
+selected tasks at nonzero speed. Otherwise it shows idle panels and panels
+over Connection Analysis. C++ reuses the decision while its inputs match.
+A bad policy rejects a launch or reload during preparation. A later failure
+keeps the last published controls and position until a successful reload or
+task retirement.
+
 `hacker-elite:tasks.security-bypass` declares `security-bypass-v1` and a
 stateless `target(kind, device, level, version)` export with integer kind,
 device and level plus a numeric version. It returns 0 to ignore the device,

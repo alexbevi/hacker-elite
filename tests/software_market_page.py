@@ -150,6 +150,13 @@ end}
 """
         route_pack = view_pack(root, model["version"], "bypass-window-replacement", router)
         (route_pack / "layout.lua").write_text(routes.replace(prefix, prefix + custom), encoding="utf-8")
+        placement = view_pack(root, model["version"], "bypass-window-placement-custom", "security-bypass-placement")
+        (placement / "layout.lua").write_text("""
+return {placement = function(phase, selected, speed, analysis_visible)
+  if speed == 4 then return "invalid" end
+  return "fixed"
+end}
+""", encoding="utf-8")
         panel_view = "security-bypass-window"
         panel = view_pack(root, model["version"], "bypass-panel", panel_view, {
             "pause": {"format": "icu-mf1", "text": "Hold {program}", "arguments": {"program": "string"}},
@@ -180,6 +187,14 @@ end}
             reload_manifest["views"]["window"]["script"] = name + ".lua"
             write_json(reload_panel / (name + ".json"), reload_manifest)
             (reload_panel / (name + ".lua")).write_text(source, encoding="utf-8")
+        bad_placement = json.loads((reload_panel / "moved.json").read_text(encoding="utf-8"))
+        bad_placement["views"]["placement"] = {
+            "script": "bad-placement.lua", "replaces": "hacker-elite:security-bypass-placement",
+        }
+        write_json(reload_panel / "bad-placement.json", bad_placement)
+        (reload_panel / "bad-placement.lua").write_text(
+            'return {placement = function() return "invalid" end}', encoding="utf-8"
+        )
         shutil.copyfile(reload_panel / "moved.json", reload_panel / "manifest.json")
         shutil.copyfile(repository / "tests/lua/scenarios/connection_analysis.lua", root / "connection_analysis.lua")
         shutil.copytree(repository / "tests/fixtures/view-packs/alternate-analysis", root / "alternate-analysis")

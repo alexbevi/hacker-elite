@@ -370,6 +370,7 @@
     "tutorial-window": { "script": "src/ui/tasks/tutorial.lua" },
     "password-panel": { "script": "src/ui/tasks/password_panel.lua" },
     "decypher-window": { "script": "src/ui/tasks/decypher.lua", "imports": ["progress_panel"] },
+    "security-bypass-placement": { "script": "src/ui/tasks/security_bypass_placement.lua" },
     "security-bypass-window": { "script": "src/ui/tasks/security_bypass.lua" },
     "voice-analyser-window": { "script": "src/ui/tasks/voice_analyser.lua" },
     "voice-analyser-audio": { "script": "src/ui/tasks/voice_analyser_audio.lua" },

@@ -190,8 +190,8 @@ Hacker Elite applies the flag to the live security description. It clears the
 departing connection's flags at publication so a rapid reconnect cannot
 inherit them. The existing CPU dispatch retires the task on its next tick.
 The three sold bypass programs reuse the same mounted task art. Lua chooses
-target routing and the type and version decision. C++ validates selection and
-owns control lifetime and movement.
+target routing, eligibility and panel placement. C++ validates selection and
+owns control lifetime and interpolation.
 [Software contract](../content/software.md#security-bypass-tasks)
 
 ## Payment and saved bank log

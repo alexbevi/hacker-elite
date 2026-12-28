@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "app/view_canvas.h"
+#include "game/security_bypass_task.h"
 #include "ui/task_window.h"
 
 namespace HackerElite {
@@ -11,7 +12,8 @@ public:
     enum class Request { Select, Pause, Close };
     SecurityBypassWindow(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
                          MessageBox &messages, GameSession &session, TaskHandle task,
-                         std::uint32_t now, std::string target, std::shared_ptr<const ContentSet> accepted = {});
+                         std::uint32_t now, std::string target, bool analysisVisible,
+                         std::shared_ptr<const ContentSet> accepted = {});
     TaskHandle task() const override { return _task; }
     bool active() const override;
     std::string_view layoutView() const override { return _target; }
@@ -25,14 +27,28 @@ public:
     void draw() override;
 
 private:
+    enum class Placement { Hidden, Fixed, Follow };
+    struct PlacementFacts {
+        SecurityBypassPhase phase = SecurityBypassPhase::Idle;
+        bool selected = false;
+        unsigned speed = 0;
+        bool analysisVisible = false;
+        bool operator==(const PlacementFacts &) const = default;
+    };
     struct Presentation {
         std::shared_ptr<const ContentSet> accepted;
         std::shared_ptr<std::optional<Request>> request = std::make_shared<std::optional<Request>>();
         std::unique_ptr<ViewCanvas> canvas;
         std::vector<SDL_Rect> offsets;
         SDL_Point origin{};
+        PlacementFacts facts;
+        Placement placement = Placement::Fixed;
+        bool placementFailed = false;
     };
-    std::unique_ptr<Presentation> compose(std::shared_ptr<const ContentSet> accepted, std::uint32_t now);
+    std::unique_ptr<Presentation> compose(std::shared_ptr<const ContentSet> accepted, std::uint32_t now,
+                                          bool analysisVisible);
+    PlacementFacts placementFacts(const SecurityBypassState &device, bool analysisVisible) const;
+    static Placement resolvePlacement(const ContentSet &content, const PlacementFacts &facts);
     static void place(Presentation &view, SDL_Point origin);
     void position(SDL_Point origin);
 
@@ -46,6 +62,6 @@ private:
     std::unique_ptr<Presentation> _view;
     SDL_Point _origin{}, _from{}, _to{};
     std::uint32_t _started = 0;
-    bool _moving = false, _visible = true;
+    bool _moving = false;
 };
 } // namespace HackerElite
