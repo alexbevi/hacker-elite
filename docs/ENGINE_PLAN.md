@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move CPU panel task request routing into Lua.**
-Let the desktop pack decide when to reopen a task window or request a
-priority change. Keep live task lookup, focus and checked mutation in the
-host. Verify stale requests, modal input and a running task across reload.
+**Move task window attachment sequencing into Lua.**
+Extend the desktop attachment policy to sequence its pending work from
+desktop entry through task service. Keep task handle checks and control
+registration in the host. Verify restore, page handoff and one attachment
+per live task.
 
 ## Desktop and core simulation priorities
 

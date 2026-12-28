@@ -375,6 +375,7 @@
     "desktop-layers": {"script": "src/app/desktop_layers.lua"},
     "desktop-update": {"script": "src/app/desktop_update.lua"},
     "desktop-task-view-attachment": {"script": "src/app/desktop_task_view_attachment.lua"},
+    "desktop-cpu-request": {"script": "src/app/desktop_cpu_request.lua"},
     "desktop-task-view-services": {"script": "src/app/desktop_task_view_services.lua"},
     "desktop-revelation-releases": {"script": "src/app/desktop_revelation_releases.lua"},
     "desktop-services": {"script": "src/app/desktop_services.lua"},

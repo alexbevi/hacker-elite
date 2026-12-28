@@ -4,6 +4,7 @@
 #include "app/view_source.h"
 #include "game/task_registry.h"
 #include "ui/button_manager.h"
+#include <functional>
 
 namespace HackerElite {
 class HudCpu {
@@ -19,7 +20,7 @@ public:
     HudCpu(const HudCpu &) = delete;
     HudCpu &operator=(const HudCpu &) = delete;
     void synchronize(std::span<const TaskRecord> tasks, std::uint32_t now);
-    std::optional<TaskRequest> takeTaskRequest();
+    std::optional<TaskRequest> takeTaskRequest(const std::function<bool(TaskHandle)> &available);
     bool animating() const;
     void draw();
     void cancel();

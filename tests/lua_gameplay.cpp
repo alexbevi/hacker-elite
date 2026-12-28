@@ -214,6 +214,9 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"desktop_tutorial_pane", {String, String, String}, String, [&](Args args) {
             return callRetainedView("classify", args);
         }},
+        {"desktop_cpu_request", {String, String, Boolean}, String, [&](Args args) {
+            return callRetainedView("handle", args);
+        }},
         {"desktop_task_attachment", {String, String, String}, String, [&](Args args) {
             return callRetainedView("attach", args);
         }},

@@ -6033,10 +6033,10 @@ void Desktop::serviceCpuPanel(std::uint32_t now) {
     if (auto *tasks = _session->tasks()) {
         try {
             using Action = HudCpu::TaskRequest::Action;
-            auto request = _cpu->takeTaskRequest();
-            if (_messages.visible() || !tasks->active())
-                request.reset();
-            if (request && request->action != Action::Show && tasks->record(request->task)) {
+            const auto request = _cpu->takeTaskRequest([&](TaskHandle task) {
+                return !_messages.visible() && tasks->active() && tasks->record(task).has_value();
+            });
+            if (request && request->action != Action::Show) {
                 const auto change = request->action == Action::DecreasePriority
                     ? TaskPriorityChange::Decrease : TaskPriorityChange::Increase;
                 tasks->changePriority(request->task, change);

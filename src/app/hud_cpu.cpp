@@ -6,6 +6,7 @@
 #include "ui/remote_text.h"
 #include "ui/render_state.h"
 #include <algorithm>
+#include <array>
 #include <utility>
 
 namespace HackerElite {
@@ -186,19 +187,24 @@ void HudCpu::synchronize(std::span<const TaskRecord> tasks, std::uint32_t now) {
     for (std::size_t i = 0; i < tasks.size(); ++i) rows[i].strip.update(tasks[i].cpu.priority, now);
 }
 
-std::optional<HudCpu::TaskRequest> HudCpu::takeTaskRequest() {
+std::optional<HudCpu::TaskRequest> HudCpu::takeTaskRequest(const std::function<bool(TaskHandle)> &available) {
     if (!_state) return {};
     auto click = std::exchange(_state->pending, {});
     if (!click || !_state->buttons.contains(click->control.lock())) return {};
     const auto command = _state->form.dispatch({"action", click->action}, false).command;
     if (!command) return {};
+    const bool offered = available(click->task);
+    const std::array<ScriptValue, 3> args{command->name, command->argument, offered};
+    auto policy = _state->form.content.activateView("hacker-elite:desktop-cpu-request");
+    const auto action = std::get<std::string>(policy->invoke("handle", args));
+    if (action.empty()) return {};
+    if (!offered) throw std::runtime_error("CPU task is unavailable");
+
     using enum TaskRequest::Action;
-    if (command->name == "show" && command->argument.empty()) return TaskRequest{click->task, Show};
-    if (command->name == "priority") {
-        if (command->argument == "increase") return TaskRequest{click->task, IncreasePriority};
-        if (command->argument == "decrease") return TaskRequest{click->task, DecreasePriority};
-    }
-    throw std::runtime_error("Invalid task action");
+    if (action == "show") return TaskRequest{click->task, Show};
+    if (action == "increase") return TaskRequest{click->task, IncreasePriority};
+    if (action == "decrease") return TaskRequest{click->task, DecreasePriority};
+    throw std::runtime_error("Invalid CPU task request");
 }
 
 bool HudCpu::animating() const {

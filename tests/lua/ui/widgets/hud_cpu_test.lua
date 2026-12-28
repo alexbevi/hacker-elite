@@ -4,6 +4,7 @@ local function cases()
   host.test("scale", "hacker-elite:hud-cpu", "")
   host.test("rows", "hacker-elite:hud-cpu", "")
   host.test("actions", "hacker-elite:hud-cpu", "")
+  host.test("request", "hacker-elite:desktop-cpu-request", "")
   host.test("replacement", "hacker-elite:hud-cpu", "compact-cpu")
   return nil
 end
@@ -60,4 +61,16 @@ local function replacement()
   return nil
 end
 
-return { cases = cases, route = route, scale = scale, rows = rows, actions = actions, replacement = replacement }
+local function request()
+  assert(host.desktop_cpu_request("show", "", true) == "show")
+  assert(host.desktop_cpu_request("priority", "increase", true) == "increase")
+  assert(host.desktop_cpu_request("priority", "decrease", true) == "decrease")
+  assert(host.desktop_cpu_request("show", "", false) == "")
+  assert(host.desktop_cpu_request("priority", "increase", false) == "")
+  return nil
+end
+
+return {
+  cases = cases, route = route, scale = scale, rows = rows, actions = actions,
+  replacement = replacement, request = request,
+}

@@ -1256,8 +1256,13 @@ the previous controls. Width changes do not invoke Lua.
 On release, `handle(state, action, false)` may issue one
 `host.command("show", "")` or `host.command("priority", direction)` with
 `increase` or `decrease`. Return the original state with a command, or omit
-the command to ignore the action. The host supplies the original task handle
-to the [registry](tasks.md#session-owned-transient-tasks). The
+the command to ignore the action. The desktop pack's
+[request policy](../../packs/hacker-elite/src/app/desktop_cpu_request.lua)
+receives `handle(command, argument, available)` from the accepted HUD
+selection. It returns `show`, `increase`, `decrease` or an empty string.
+Availability requires a live task, an active registry and no modal dialog.
+The host accepts actions only for the offered task and supplies its original
+handle to the [registry](tasks.md#session-owned-transient-tasks). The
 [replacement](../../tests/fixtures/view-packs/compact-cpu/src/ui/widgets/hud_cpu.lua)
 uses a wider meter that increases priority and an arrow that shows the task.
 

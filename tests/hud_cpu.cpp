@@ -76,6 +76,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         check(bool(image));
         return image;
     };
+    const auto available = [](TaskHandle) { return true; };
     ButtonManager buttons;
     auto unrelated = buttons.add("retained", {0, 100, 20, 20});
     {
@@ -196,7 +197,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         buttons.drawing().size() == count,
                     "Invalid task caption changed the retained row or leaked controls");
             buttons.activate("svb_priority 0");
-            const auto request = cpu.takeTaskRequest();
+            const auto request = cpu.takeTaskRequest(available);
             require(request && request->task == previous.front().handle &&
                         request->action == HudCpu::TaskRequest::Action::Show,
                     "Invalid task caption damaged retained task routing");
@@ -206,7 +207,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(buttons.get("svb_priority 0")->caption == "école",
                 "Tutorial CPU caption bypassed the selected catalog");
         buttons.activate("svb_priority 0");
-        const auto request = cpu.takeTaskRequest();
+        const auto request = cpu.takeTaskRequest(available);
         require(request && request->task == tutorial.handle && request->action == HudCpu::TaskRequest::Action::Show,
                 "Translated task caption changed task routing");
         clear();
@@ -233,7 +234,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         cpu.synchronize(tasks, 200);
         require(!cpu.animating() && second->bounds.w == 80, "Replacement width did not settle");
         buttons.activate("task 1");
-        const auto change = cpu.takeTaskRequest();
+        const auto change = cpu.takeTaskRequest(available);
         require(change && change->task == tasks[1].handle && change->action == HudCpu::TaskRequest::Action::IncreasePriority,
                 "Replacement did not route the meter to its task");
         const std::array broken{TaskRecord{{1, 3}, "Broken", 1.f, {}}};
@@ -241,7 +242,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(buttons.get("task 1") == second, "Composition failure lost the previous rows");
         buttons.activate("open 1");
         cpu.synchronize(std::span(tasks).last(1), 220);
-        require(!cpu.takeTaskRequest() && !buttons.contains(second), "Retired control dispatched a queued action");
+        require(!cpu.takeTaskRequest(available) && !buttons.contains(second), "Retired control dispatched a queued action");
         buttons.activate("open 0");
         ButtonManager retired;
         ButtonManager::Replacement attach(retired, {});
@@ -249,12 +250,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         attach.attach(detached);
         attach.commit();
         retired.activate(second->id());
-        const auto open = cpu.takeTaskRequest();
+        const auto open = cpu.takeTaskRequest(available);
         require(open && open->task == tasks[1].handle && open->action == HudCpu::TaskRequest::Action::Show,
                 "Retired control displaced the current task request");
         buttons.activate("task 0");
         cpu.cancel();
-        require(!cpu.takeTaskRequest() && !cpu.animating(), "Cancelled CPU retained work");
+        require(!cpu.takeTaskRequest(available) && !cpu.animating(), "Cancelled CPU retained work");
     }
     require(buttons.drawing().size() == 1 && buttons.contains(unrelated), "CPU destruction left controls behind");
     require(snapshot(root / "active") == files, "CPU presentation changed profiles/session storage");
