@@ -589,9 +589,17 @@ void Frontend::leaveSequence(const LoadingSequence &sequence, SequenceExit exit,
             enterLogin(now);
             return;
         }
-        if (!PublicServerForm::acceptsPage(sequence.operation(), target))
+        if (PublicServerForm::acceptsPage(sequence.operation(), target)) {
+            enterPublicForm(target, now);
+            return;
+        }
+        if (&sequence != _loading.get() || target.starts_with(PublicServerForm::pagePrefix))
             throw std::runtime_error("Invalid loading destination");
-        enterPublicForm(target, now);
+
+        auto next = prepareStandaloneForm(target, *_shared->content, now);
+        finishAutosave();
+        retireOnboarding();
+        publishStandaloneForm(std::move(next));
     } catch (const std::exception &) {
         _failed = true;
         std::fputs("Hacker Elite: Loading destination rejected\n", stderr);

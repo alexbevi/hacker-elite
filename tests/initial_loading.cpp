@@ -210,6 +210,55 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         Test::finishInitialLoading(menu, 100);
         require(menu.about(), "Rejected Return consumed the pending completion");
     }
+    {
+        auto menu = routed("startup-form");
+        std::shared_ptr<Button> retained;
+        const auto controls = [&]() -> const ButtonManager & {
+            if (menu.loading()) return menu.loading()->buttons;
+            if (menu.menu()) return menu.menu()->buttons;
+            require(menu.login(), "No loading scenario controls");
+            return menu.login()->controls.buttons;
+        };
+        const auto bytes = Detail::readFile(root / "initial_loading.lua", 65536);
+        using enum ScriptKind;
+        using Args = std::span<const ScriptValue>;
+        ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "initial_loading.lua", {
+            {"screen", {}, String, [&](Args) -> std::string {
+                if (menu.loading()) return std::string(menu.loading()->operation());
+                if (menu.menu()) return std::string(menu.menu()->form.operation());
+                return menu.login() ? "login" : "";
+            }},
+            {"click", {String, Integer}, Nil, [&](Args args) -> ScriptValue {
+                const auto button = controls().get(std::get<std::string>(args[0]));
+                require(bool(button), "Missing loading scenario control");
+                release(menu, button->bounds, static_cast<std::uint32_t>(std::get<std::int64_t>(args[1])));
+                return {};
+            }},
+            {"remember", {String}, Nil, [&](Args args) -> ScriptValue {
+                retained = controls().get(std::get<std::string>(args[0]));
+                require(bool(retained), "Missing retained loading control");
+                return {};
+            }},
+            {"retained", {}, Boolean, [&](Args) { return controls().contains(retained); }},
+            {"finish_loading", {Integer}, Nil, [&](Args args) -> ScriptValue {
+                Test::finishInitialLoading(menu, static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
+                return {};
+            }},
+            {"failed", {}, Boolean, [&](Args) { return menu.failed(); }},
+            {"session", {}, Boolean, [&](Args) { return bool(menu.session()); }},
+            {"pixel", {Integer, Integer}, Integer, [&](Args args) -> std::int64_t {
+                const SDL_Rect point{static_cast<int>(std::get<std::int64_t>(args[0])),
+                                     static_cast<int>(std::get<std::int64_t>(args[1])), 1, 1};
+                std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+                    SDL_RenderReadPixels(renderer.get(), &point), SDL_DestroySurface);
+                check(bool(pixels));
+                Uint8 red, green, blue, alpha;
+                check(SDL_ReadSurfacePixel(pixels.get(), 0, 0, &red, &green, &blue, &alpha));
+                return (red << 16) | (green << 8) | blue;
+            }},
+        });
+        std::get<std::monostate>(suite.invoke("standalone"));
+    }
     startup->content = std::move(originalContent);
     for (const auto start : {std::uint32_t{0}, std::uint32_t{0xfffffff0}}) {
         LoadingSequence screen(startup->data, defaults, "en", startup->assets->fonts, false, start, {}, startup->resources.get(), startup->resourceVariant);

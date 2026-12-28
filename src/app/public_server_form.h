@@ -10,6 +10,7 @@ class PublicServerForm final : public FormScreen {
     bool _submissionFailed = false;
 
 public:
+    static constexpr std::string_view pagePrefix = "public-server.";
     static constexpr auto about = "public-server.about";
     static constexpr auto menu = "public-server.menu";
     static constexpr auto membership = "public-server.membership";

@@ -2300,9 +2300,13 @@ See [initial loading](../evidence/initial-loading.md),
 
 The [game entry](../../packs/hacker-elite/src/app/main.lua) receives
 `handle(operation, "sequence", exit, 0, 0, false)` once for each navigation
-request. Return an operation name, using `login` or a registered
-[`public-server.*` page](#uplink-public-server-membership). The same access
-checks apply as between public pages. Only Membership can open registration.
+request. Return `login` or a registered
+[`public-server.*` page](#uplink-public-server-membership). The initial
+`onboarding.connect` sequence can also open a registered
+[standalone form](#standalone-forms) outside the public-server namespace.
+Frontend draws that form's first frame before retiring the sequence.
+Public pages use the same access checks as navigation between those pages.
+Only Membership can open registration.
 
 | Source operation | Exit | Default destination |
 | --- | --- | --- |

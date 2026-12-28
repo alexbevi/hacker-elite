@@ -147,8 +147,9 @@ if __name__ == "__main__":
         ) as temporary:
             root = Path(temporary)
             fixtures(root)
-            for pack in ("headline", "membership", "detour"):
+            for pack in ("headline", "membership", "detour", "startup-form"):
                 shutil.copytree(FIXTURES / "view-packs" / pack, root / pack)
+            shutil.copyfile(Path(__file__).parent / "lua/scenarios/initial_loading.lua", root / "initial_loading.lua")
             subprocess.run(
                 [
                     contract,

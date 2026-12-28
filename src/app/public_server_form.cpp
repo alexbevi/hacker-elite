@@ -69,9 +69,8 @@ void PublicServerForm::reload(const ContentSet &content, std::uint32_t now) {
 }
 
 bool PublicServerForm::acceptsPage(std::string_view source, std::string_view target) {
-    constexpr std::string_view prefix = "public-server.";
     return source != gateway && source != selected && (target != registration || source == membership) &&
-           target.starts_with(prefix) && target.size() > prefix.size() && target.size() <= 128 &&
+           target.starts_with(pagePrefix) && target.size() > pagePrefix.size() && target.size() <= 128 &&
            target.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789.-") == std::string_view::npos;
 }
 

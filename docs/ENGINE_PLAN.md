@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let the initial loading sequence open a pack-declared form.**
-Use the shared form host for a standalone destination selected by the entry's
-sequence policy. Prepare its first frame before retiring the loading sequence.
-Exercise a custom landing, a rejected destination and the bundled public-server
-handoff.
+**Let a standalone loading destination continue to the public server.**
+Use the pack's form navigation to enter a registered public-server page with
+the existing onboarding host. Check that a standalone landing can continue
+to About and that direct registration still requires Membership.
 
 ## Desktop and core simulation priorities
 
