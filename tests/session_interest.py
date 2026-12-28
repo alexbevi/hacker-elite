@@ -82,8 +82,18 @@ def fixtures(root, base):
         'host.seed_event("mission-generation", "", host.date())',
     })
 
+    registration_packs("world.schedule", ("world-schedule-facts-v1", "world-schedule-deadlines-v1",
+                                          "world-schedule-stateless-v1", "world-schedule-stateless-v2"), {
+        "mixed-opening": 'if host.missing("offer-expiry") then '
+        'host.seed_event("offer-expiry", "", host.date()) end; '
+        f'if host.missing("loan-interest") then host.register("loan-interest", {prepared_interest}) end',
+    })
     stateless_v8 = tuple(f"world-schedule-stateless-v{version}" for version in range(1, 9))
     registration_packs("world.schedule", ("world-schedule-facts-v1", "world-schedule-deadlines-v1", *stateless_v8), {
+        "named-opening": 'assert(host.register == nil and host.deadline == nil); '
+        'if host.missing("loan-interest") then host.seed_event("loan-interest", "", host.interest_deadline()) end; '
+        'if host.missing("offer-expiry") then '
+        'host.seed_event("offer-expiry", "", host.event_deadline("missions.expire", host.fact("new-world"))) end',
         "stateless-retimed-interest": 'host.seed_event("loan-interest", "", host.interest_deadline() + 1)',
         "stateless-omitted-interest": '',
     })

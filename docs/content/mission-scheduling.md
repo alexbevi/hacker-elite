@@ -101,10 +101,10 @@ selected [company growth rule](world.md#monthly-company-growth).
 Older providers keep `host.available(kind)`, which combines absence with
 the original eligibility checks.
 
-Providers declaring `world-schedule-deadlines-v1` also get `host.date()`
-and `host.deadline(kind, initial)`. The latter queries the selected cadence
-rule for a missing event at the opening date with the supplied phase flag.
-Submit the chosen date with `host.register(kind, date)`. Use a positive
+Providers declaring `world-schedule-deadlines-v1` get `host.date()`.
+For event kinds still using legacy registration, `host.deadline(kind, initial)`
+queries the selected cadence rule at the opening date with the supplied phase
+flag. Submit the chosen date with `host.register(kind, date)`. Use a positive
 32-bit unsigned date, or zero for `mission-due-check` to persist a disabled
 phase. The `loan-interest` date must match its prepared deadline.
 
@@ -140,9 +140,10 @@ Calendar rules can convert fields with `host.date(year, month, day, hour,
 minute, second)` during the deadline call and must return a later date.
 The `world-schedule-stateless-v8` contract exposes the prepared interest
 date as `host.interest_deadline()`. The schedule seeds `loan-interest` with
-an empty payload and that exact date, including when overdue. Earlier
-providers still use `host.register` for events outside their version of the
-contract.
+an empty payload and that exact date, including when overdue. Providers
+with legacy event kinds can still use `host.register` for those events.
+A provider using named seeds for all nine built-in kinds has no
+`host.register` or `host.deadline` binding.
 
 The default order follows [native notification registration](../evidence/proxy-disable.md#saved-breach-recurrence)
 and uses the nine names in the Lua source. Registration reuses the

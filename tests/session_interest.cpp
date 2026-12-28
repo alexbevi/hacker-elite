@@ -125,6 +125,20 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
     require(v1Opening.worldSchedule == opened.worldSchedule &&
                 prepareWorldSchedule(statelessV1, v1Opening, false).worldSchedule == opened.worldSchedule,
             "The original stateless API lost its offer expiry registration");
+    const auto named = ContentSet::load({base, root / "named-opening"}, &data);
+    const auto namedOpening = prepareWorldSchedule(named, seed, true);
+    require(namedOpening.worldSchedule == opened.worldSchedule &&
+                prepareWorldSchedule(named, namedOpening, false).worldSchedule == opened.worldSchedule,
+            "Named opening without legacy hosts changed order or restored deadlines");
+
+    const auto mixed = ContentSet::load({base, root / "mixed-opening"}, &data);
+    const auto mixedOpening = prepareWorldSchedule(mixed, seed, true);
+    auto mixedQueue = *opened.worldSchedule;
+    std::swap(mixedQueue.events[0].pack, mixedQueue.events[1].pack);
+    require(mixedOpening.worldSchedule == mixedQueue &&
+                prepareWorldSchedule(mixed, mixedOpening, false).worldSchedule == mixedQueue,
+            "Mixing a named seed and legacy registration changed their insertion order");
+
     const auto chosen = ContentSet::load({base, root / "chosen-opening-date"}, &data);
     const auto chosenOpening = prepareWorldSchedule(chosen, seed, true);
     auto expected = *opened.worldSchedule;

@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Separate legacy opening registrations from stateless Lua seeding.**
-Keep older schedule provider contracts at the adapter boundary. Follow the
-bundled world scheduler through its named event seeds and remove legacy-only
-deadline preparation from that path. Compare opening and restore with both
-provider contracts.
+**Let the opening schedule select qualified pack event IDs.**
+Extend named seeding so a replacement schedule can request its own declared
+handler through the same checked queue. Preserve built-in eligibility,
+provider ownership, equal-deadline ordering and the existing base event names.
 
 ## Desktop and core simulation priorities
 
