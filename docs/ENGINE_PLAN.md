@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let replacement event handlers select their own recurring cadence.**
-Keep bare cadence names scoped to the saved event's owner. Allow an explicit
-behavior ID from the selected replacement provider and verify a replacement
-successor's deadline across restore. Keep foreign cadence rules unavailable.
+**Move Desktop tutorial pane classification into Lua.**
+Use the active pane's operation and snapshot facts to report tutorial roles.
+Preserve the bundled pane observations and exercise a pack-defined mapping
+through the live tutorial. Keep tutorial rules independent of SDL input.
 
 ## Desktop and core simulation priorities
 

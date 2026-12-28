@@ -127,6 +127,21 @@ std::array<ScriptValue, 5> calendarDeadlineInputs(std::uint32_t date, bool initi
             std::int64_t(fields.day), initial};
 }
 
+struct ScheduleId {
+    std::string_view owner, name;
+};
+
+std::optional<ScheduleId> resolveScheduleId(std::string_view id, std::string_view defaultOwner,
+                                           std::string_view provider) {
+    const auto separator = id.find(':');
+    const auto owner = separator == id.npos ? defaultOwner : id.substr(0, separator);
+    const auto name = separator == id.npos ? id : id.substr(separator + 1);
+    const auto providerOwner = provider.substr(0, provider.find(':'));
+    if ((owner != defaultOwner && owner != providerOwner) || name.empty() || name.find(':') != name.npos)
+        return {};
+    return ScheduleId{owner, name};
+}
+
 std::int64_t eventCadence(const ContentSet &content, std::string_view target, std::uint32_t date,
                           bool initial, bool calendarAllowed, bool initializesPhase, ScriptCancellation cancellation) {
     using enum ScriptKind;
@@ -417,24 +432,12 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     };
     std::vector<Request> requests;
     std::set<std::string, std::less<>> seededEvents;
-    struct ScheduleId {
-        std::string_view owner, name;
-    };
-    const auto providerOwner = std::string_view(selected.provider).substr(0, selected.provider.find(':'));
-    const auto resolveScheduleId = [&](std::string_view id) -> std::optional<ScheduleId> {
-        const auto separator = id.find(':');
-        const auto owner = separator == id.npos ? baseOwner : id.substr(0, separator);
-        const auto name = separator == id.npos ? id : id.substr(separator + 1);
-        if ((owner != baseOwner && owner != providerOwner) || name.empty() || name.find(':') != name.npos)
-            return {};
-        return ScheduleId{owner, name};
-    };
     struct SeedTarget {
         std::string_view owner, name;
         std::string handler;
     };
     const auto missingStateless = [&](std::string_view id) -> std::optional<SeedTarget> {
-        const auto resolved = resolveScheduleId(id);
+        const auto resolved = resolveScheduleId(id, baseOwner, selected.provider);
         if (!seedsStateless || !resolved || !validStateKey(resolved->name)) return {};
         const auto [owner, name] = *resolved;
         if (owner == baseOwner) {
@@ -497,7 +500,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     if (seedsStateless) {
         const auto openingDate = [&](std::span<const ScriptValue> args, bool initializesPhase) -> ScriptValue {
             verifyPhase();
-            const auto id = resolveScheduleId(std::get<std::string>(args[0]));
+            const auto id = resolveScheduleId(std::get<std::string>(args[0]), baseOwner, selected.provider);
             if (!id) throw std::runtime_error("Unavailable opening cadence");
             const auto target = std::string(id->owner) + ":" + std::string(id->name);
             try {
@@ -1220,16 +1223,17 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         const bool sharedCadence = handler.requirements.contains("pack-event-cadence-v1");
         if (sharedCadence) {
             using enum ScriptKind;
-            actions.push_back({"event_deadline", {String}, Integer, [&content, &event, cancellation](auto args) -> ScriptValue {
-                const auto &name = std::get<std::string>(args[0]);
-                if (!validStateKey(name)) throw std::runtime_error("Invalid event cadence name");
-                const auto target = event.pack->owner + ":" + name;
-                try {
-                    return eventCadence(content, target, event.date, false, true, false, cancellation);
-                } catch (const ScriptError &error) {
-                    throw ScriptError(error.reason, "Scheduled event cadence failed: " + content.behavior(target).provider);
-                }
-            }});
+            actions.push_back({"event_deadline", {String}, Integer,
+                [&content, &event, cancellation, provider = handler.provider](auto args) -> ScriptValue {
+                    const auto id = resolveScheduleId(std::get<std::string>(args[0]), event.pack->owner, provider);
+                    if (!id) throw std::runtime_error("Unavailable recurring cadence");
+                    const auto target = std::string(id->owner) + ":" + std::string(id->name);
+                    try {
+                        return eventCadence(content, target, event.date, false, true, false, cancellation);
+                    } catch (const ScriptError &error) {
+                        throw ScriptError(error.reason, "Scheduled event cadence failed: " + content.behavior(target).provider);
+                    }
+                }});
         }
         addLoanInterestBindings(actions, event, handler.requirements.contains("bank-loan-interest-v3"),
                                 handler.requirements.contains("bank-loan-interest-staged-v1"),

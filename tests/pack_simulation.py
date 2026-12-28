@@ -597,6 +597,78 @@ def qualified_schedule_events(root):
         run(rejected, "new", pack, foreign, reject=True)
 
 
+def replacement_cadence(root):
+    owner = opening_pack(root / "cadence-origin", "cadence-origin", 'host.schedule("pulse", "repeat", now + 60)')
+    replacement = opening_pack(root / "cadence-replacement", "cadence-replacement", "")
+    foreign = opening_pack(root / "foreign-cadence", "foreign-cadence", "")
+    for folder, interval in ((owner, 23), (replacement, 123), (foreign, 300)):
+        path = folder / "manifest.json"
+        manifest = json.loads(path.read_text())
+        manifest["behaviors"]["cadence"] = {
+            "script": "cadence.lua",
+            "state_schema": None,
+            "exports": {
+                "next_deadline": {"function": "next_deadline", "arguments": ["integer", "boolean"],
+                                  "result": "integer"},
+            },
+        }
+        if folder == replacement:
+            manifest["requires"].remove("pack-opening-events-v1")
+            manifest["requires"].append("pack-event-cadence-v1")
+            del manifest["behaviors"]["opening-events"]
+            manifest["dependencies"]["cadence-origin"] = "1.0.0"
+            manifest["replacements"] = {"cadence-origin:events.pulse": "events.pulse"}
+        path.write_text(json.dumps(manifest))
+        (folder / "cadence.lua").write_text(f"""
+            return {{next_deadline = function(date, initial)
+                assert(not initial)
+                return date + {interval}
+            end}}
+        """)
+
+    def handler(body):
+        (replacement / "pulse.lua").write_text("""
+            return {
+              accepts = function(payload) return payload == "repeat" end,
+              dispatch = function(_, deadline, now)
+                assert(now > deadline)
+                """ + body + """
+                return nil
+              end
+            }
+        """)
+
+    def pending(home):
+        return next(event for event in latest(home)["state"]["world_schedule"]["events"]
+                    if event.get("pack", {}).get("owner") == "cadence-origin")
+
+    home = root / "cadence-replacement-profile"
+    home.mkdir()
+    run(home, "new", owner)
+    opening = pending(home)
+    handler('host.reschedule(host.event_deadline("foreign-cadence:cadence"))')
+    run(home, "reject", owner, replacement, foreign)
+    assert pending(home) == opening
+
+    handler("""
+        assert(host.event_deadline("cadence") == deadline + 23)
+        assert(host.event_deadline("cadence-origin:cadence") == deadline + 23)
+        host.reschedule(host.event_deadline("cadence-replacement:cadence"))
+    """)
+    run(home, "equal", owner, replacement)
+    assert pending(home) == opening
+    run(home, "advance", owner, replacement)
+    successor = pending(home)
+    assert successor["pack"] == opening["pack"] and successor["date"] == opening["date"] + 123
+    assert successor["sequence"] > opening["sequence"]
+
+    run(home, "equal", owner)
+    assert pending(home) == successor
+    run(home, "advance", owner)
+    restored = pending(home)
+    assert restored["pack"] == successor["pack"] and restored["date"] == successor["date"] + 180
+
+
 def opening_reservations(root):
     owner = "opening-capacity"
     pack = opening_pack(root / owner, owner, "")
@@ -797,6 +869,7 @@ with tempfile.TemporaryDirectory(prefix="pack simulation ") as directory:
     follow_up(Path(directory))
     opening_events(Path(directory))
     qualified_schedule_events(Path(directory))
+    replacement_cadence(Path(directory))
     opening_reservations(Path(directory))
     interest_events(Path(directory))
     captured_event_admission(Path(directory))

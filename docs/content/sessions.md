@@ -2820,8 +2820,10 @@ active event's deadline and leaves other queue entries intact.
 #### Recurring cadence
 
 A stateless handler declaring `pack-event-cadence-v1` can call
-`host.event_deadline(name)` with a local behavior name in the event's owning
-pack, such as `world.recent-hacks`. The selected stateless behavior exports
+`host.event_deadline(name)` with a bare behavior name in the event's owning
+pack, such as `world.recent-hacks`. A qualified `pack-id:behavior` can name a
+rule in the event's owning pack or the selected handler provider's pack.
+The selected stateless behavior exports
 `next_deadline(date, initial) -> integer` or
 `next_deadline(date, year, month, day, initial) -> integer`. The host passes the
 queued deadline and `initial = false`. The calendar signature can use
