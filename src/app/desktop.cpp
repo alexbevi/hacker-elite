@@ -1693,10 +1693,12 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
         installVoicePhone(connection);
         return;
     case Destination::Protovision:
-    case Destination::PlotPersonal:
-        prepareLanding(first == "password");
-        installPasswordScreen(now, PreparedConnection{connection});
+    case Destination::PlotPersonal: {
+        const auto operation = std::string(site.key) + ".password";
+        prepareLanding(first == operation || first == "password", "password");
+        installPasswordScreen(now, PreparedConnection{connection}, operation);
         return;
+    }
     case Destination::BankPublic:
     case Destination::InterNic:
     case Destination::StockMarket:
@@ -1724,11 +1726,20 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
     case Destination::Unavailable:
     case Destination::LanMainServer:
         throw std::runtime_error("Unknown connection destination");
-    case Destination::Mainframe:
-        prepareLanding(first == "challenges");
-        installHighSecurity(now, HighSecurityPage::Kind::Parent, PreparedConnection{connection},
-                            HighSecurityPage::ChallengeEntry::Connection);
+    case Destination::Mainframe: {
+        constexpr std::string_view operation = "mainframe.challenges";
+        constexpr std::string_view legacyPolicy = "hacker-elite:high-security-entry";
+        prepareLanding(first == operation || first == "challenges", "challenges");
+        const auto &views = _shared->content->views();
+        const auto policy = views.find(legacyPolicy);
+        const bool hasLegacyReplacement = views.find(GameEntry::target)->second == GameEntry::target &&
+            policy != views.end() && policy->second != legacyPolicy;
+        HighSecurityPage::FormRoute formRoute = operation;
+        if (first == "challenges" || hasLegacyReplacement)
+            formRoute = HighSecurityPage::ChallengeEntry::Connection;
+        installHighSecurity(now, HighSecurityPage::Kind::Parent, PreparedConnection{connection}, formRoute);
         return;
+    }
     default: {
         auto screen = RemoteComputerPage::Screen::connect(*_session, connection.candidate, first);
         prepareLanding(true, screen.entry == RemoteComputerPage::Entry::Welcome ? "welcome" : "userid");

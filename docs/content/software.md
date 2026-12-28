@@ -690,13 +690,15 @@ with other forms.
   with the child during F5. An invalid operation preserves the parent and its
   progress.
 - [`hacker-elite:high-security-entry`](../../packs/hacker-elite/src/app/challenge_list.lua)
-  receives `handle(site, reason)` during initial selection. The reason is
-  `connection` for direct Mainframe entry, `review` when a welcome, bank
-  or LAN page opens its challenge list, or `security-reset` when a scheduled
-  reset revokes Mainframe access. Return a registered operation of at most
-  128 bytes with the `challenges` collection. The default is
-  `<site>.challenges`. The host composes the chosen form before publishing
-  the connection, review or reset.
+  receives `handle(site, reason)` with `review` when a welcome, bank or LAN
+  page opens its challenge list, or `security-reset` when a scheduled reset
+  revokes Mainframe access. The default is `<site>.challenges`. For a
+  [Mainframe connection](runtime.md#game-entry), the pack can select
+  `mainframe.challenges` directly. The host invokes this selector with
+  `connection` for the legacy token `challenges`, or when the default entry
+  runs with an installed replacement for this selector. Return a registered
+  operation of at most 128 bytes with the `challenges` collection. The host
+  composes the chosen form before publishing the connection, review or reset.
 - [`hacker-elite:authentication-return`](../../packs/hacker-elite/src/app/challenge_list.lua)
   receives `handle(site, method)` after the host prepares a valid UserID,
   Password, Voice or Cypher proof. Return a registered operation of at most

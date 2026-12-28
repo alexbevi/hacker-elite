@@ -185,12 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move protected service landing operations into Lua.**
-Let the pack select the registered password form for Protovision and the
-personal computer, and the registered challenge list for the Mainframe.
-Keep proof requirements and admission in the session. Check default and
-replacement forms, rollback on a mismatched operation, and acceptance of
-existing short landing names.
+**Move Gateway and voice phone landing operations into Lua.**
+Let the pack select the registered Links and phone call forms. Preserve the
+Gateway disconnect transition, the phone playback lifecycle and the legacy
+landing tokens. Check that a mismatched operation leaves the previous pane
+and connection intact.
 
 ## Desktop and core simulation priorities
 

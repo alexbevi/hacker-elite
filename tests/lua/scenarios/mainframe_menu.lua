@@ -10,6 +10,8 @@ local function cases()
     host.scenario("files-denied", "en", "high-security-files", "", "", 12345, false)
     host.scenario("invalid-landing", "en", "high-security-incompatible", "", "", 12345, false)
     host.scenario("invalid-entry", "en", "high-security-bad-entry", "", "", 12345, false)
+    host.scenario("legacy-entry", "en", "legacy-challenge-entry", "", "", 12345, false)
+    host.scenario("cross-site-entry", "en", "cross-site-challenge-entry", "", "", 12345, false)
     return nil
 end
 
@@ -18,7 +20,7 @@ local function click(id)
     host.mouse(id, false)
 end
 
-local function dial(level, invalid_entry)
+local function dial(level, rejected)
     local address = host.mainframe(level)
     host.set("speed", 1)
     host.save()
@@ -26,17 +28,19 @@ local function dial(level, invalid_entry)
     host.plan_route("10.20.30.40", address)
     click("worldmap_smallmap")
     local origin, epoch, disk = host.destination(), host.fact("access"), host.disk()
+    host.sound_events("sounds/login.wav")
     click("worldmap_connect")
     for _ = 1, 50 do
         if host.exists(finish) or host.modal() then break end
         host.tick(110)
     end
     host.set("speed", 0)
-    if invalid_entry then
+    if rejected then
         local diagnostic = host.diagnostic()
-        assert(host.modal() and host.contains(diagnostic, "requires the challenges collection"), diagnostic)
+        assert(host.modal() and host.contains(diagnostic, rejected), diagnostic)
         assert(host.destination() == origin and host.fact("connected") == 0 and host.fact("access") == epoch)
         assert(not host.exists(finish) and host.principal() == "" and host.disk() == disk)
+        assert(host.sound_events("sounds/login.wav") == "")
         return nil
     end
     assert(host.destination() == address and host.exists(finish), host.diagnostic())
@@ -117,7 +121,11 @@ end
 
 local function run(name)
     local level = name == "files-denied" and 4 or levels[name] or 1
-    local address = dial(level, name == "invalid-entry")
+    local rejection = ({
+        ["invalid-entry"] = "requires the challenges collection",
+        ["cross-site-entry"] = "Unsupported connection landing for mainframe",
+    })[name]
+    local address = dial(level, rejection)
     if not address then return nil end
     local disk = host.disk()
     local files = "menuscreentext 0 4 " .. address

@@ -156,14 +156,19 @@ local function connect()
         assert(event("connect", "site", site) == "public-welcome", site)
     end
     for _, site in ipairs({"plot-personal", "protovision"}) do
-        assert(event("connect", "site", site) == "password", site)
+        local operation = event("connect", "site", site)
+        assert(operation == site .. ".password" and host.lookup(operation) == "hacker-elite:remote-password", site)
+        assert(host.collection() == "codes", site)
     end
     assert(event("connect", "site", "gateway") == "links")
     local public_landing = event("connect", "site", "public-server")
     assert(public_landing == "public-server.about")
     assert(host.lookup(public_landing) == "hacker-elite:public-server-about")
     assert(event("connect", "site", "phone") == "call")
-    assert(event("connect", "site", "mainframe") == "challenges")
+    local challenge_landing = event("connect", "site", "mainframe")
+    assert(challenge_landing == "mainframe.challenges")
+    assert(host.lookup(challenge_landing) == "hacker-elite:remote-challenges")
+    assert(host.collection() == "challenges")
     for _, site in ipairs({"lan-main-server", "unknown"}) do
         assert(event("connect", "site", site) == "", site)
     end

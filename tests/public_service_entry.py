@@ -729,7 +729,19 @@ if __name__ == '__main__':
             menu_scenarios(command, root, "lan_menu.lua")
             sys.exit(0)
         if '--mainframe-menu' in sys.argv:
-            version = json.loads((base / "manifest.json").read_text())["version"]
+            model = json.loads((base / "manifest.json").read_text())
+            version = model["version"]
+            entry_spec = model["entry"]
+            modules = {name: base / model["view_modules"][name]["script"] for name in entry_spec["imports"]}
+            for name, operation in (("legacy-challenge-entry", "challenges"),
+                                    ("cross-site-challenge-entry", "criminal.challenges")):
+                pack = view_pack(root, version, name, "entry", modules=modules)
+                landings = pack / "remote_landings.lua"
+                source = landings.read_text(encoding="utf-8")
+                marker = 'mainframe = "mainframe.challenges"'
+                assert source.count(marker) == 1
+                landings.write_text(source.replace(marker, f'mainframe = "{operation}"'), encoding="utf-8")
+                shutil.copyfile(base / entry_spec["script"], pack / "layout.lua")
             for name, destination in [("high-security-files", "files"), ("high-security-incompatible", "administration")]:
                 landing = view_pack(root, version, name, "high-security-landing")
                 (landing / "layout.lua").write_text(f'''local function empty() return "" end

@@ -11,9 +11,9 @@ return {
   academic = "academic.welcome",
   ["social-security"] = "social-security.welcome",
   criminal = "criminal.welcome",
-  mainframe = "challenges",
-  ["plot-personal"] = "password",
-  protovision = "password",
+  mainframe = "mainframe.challenges",
+  ["plot-personal"] = "plot-personal.password",
+  protovision = "protovision.password",
 
   bank = "bank.public-menu",
   ["stock-market"] = "stock-market.public-welcome",

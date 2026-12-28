@@ -235,8 +235,8 @@ are private to the game pack.
 | `phone` | `call` | |
 | `internal`, `company`, `files` | `<site>.userid` | registered `<site>.welcome` |
 | `test`, `academic`, `social-security`, `criminal` | `<site>.welcome` | `<site>.userid` when no challenge is required |
-| `mainframe` | `challenges` | |
-| `protovision`, `plot-personal` | `password` | |
+| `mainframe` | `mainframe.challenges` | |
+| `protovision`, `plot-personal` | `<site>.password` | |
 | `bank` | `bank.public-menu` | |
 | `internic`, `stock-market` | `<site>.public-welcome` | `<site>.public-menu` |
 | `company-public` | `company.public-welcome` | |
@@ -259,12 +259,16 @@ the admitted site's key and rejects full operations for a different site.
 Older public service entry packs may still return `public-welcome` or
 `public-menu` when the admitted service supports the corresponding form.
 A direct public service operation stays selected when the page reloads.
+Protected sites also accept the short `password` token. The Mainframe accepts
+`challenges` through the [challenge selector](software.md#high-security-challenge-view).
 
 Once Desktop validates a map or quick-link landing, the
 [landing audio policy](../../packs/hacker-elite/src/app/remote_landing_audio.lua)
 receives `handle(site, landing)`. It can request `host.cache(file)` with a
 canonical relative WAV name under `sounds/`, then returns an empty string.
-Public service forms pass the `public-welcome` or `public-menu` audio category.
+Audio categories stay stable when an operation ID matches. Public service forms
+pass `public-welcome` or `public-menu`. Protected service forms pass `password`
+or `challenges`.
 The default preloads `login.wav` for Welcome, UserID and Challenges.
 Desktop releases the staged requests after the connection and view publish.
 A rejected dial, invalid choice or failed view publishes no landing preloads.
