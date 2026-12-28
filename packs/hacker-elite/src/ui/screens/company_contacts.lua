@@ -48,7 +48,7 @@ end
 
 local function handle(state, action, bank)
   if bank and (action == "back" or action == "escape") then
-    host.command("back", "")
+    host.command("back", "bank.public-menu")
   elseif action == "director" or action == "administrator" then
     host.command("add", action)
   else

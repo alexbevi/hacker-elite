@@ -11,7 +11,6 @@
 #include "app/bank_menu.h"
 #include "app/voice_phone_page.h"
 #include "app/voice_analysis_page.h"
-#include "app/company_contact_page.h"
 #include "ui/button_flash.h"
 #include "app/compact_map.h"
 #include "ui/desktop_dialler.h"
@@ -124,7 +123,7 @@ private:
     enum class DialMode { Map, Link, Account };
     static std::string_view dialModeName(DialMode mode);
     enum class MessageOwner { Desktop, Bank, PublicService };
-    enum class FailureRoute { Navigation, Desktop, Bank, Password, CompanyContact, PublicService };
+    enum class FailureRoute { Navigation, Desktop, Bank, Password, PublicService };
     struct AccountIdentity {
         std::string agent, bank;
         std::int32_t number;
@@ -167,6 +166,7 @@ private:
     void prepareInputFollowup(const ContentSet &content);
     void prepareShellRequests(const ContentSet &content);
     void prepareRequestOrder(const ContentSet &content);
+    void consumePublicService(PublicServicePage &page, std::uint32_t now);
     void prepareRemoteRequestOrder(const ContentSet &content);
     void prepareFormInput(const ContentSet &content);
     enum class FormInput { Links, Computer, Quotes, BankAccount, Registration, PublicEditor };
@@ -207,7 +207,7 @@ private:
     };
     using NavigationRequest = std::variant<Entry, ViewForm::Event, PublicNavigation,
                                            CompactMapAction, ExpandedMapAction, LanNodePassword, LinkRequest, DialCompletion,
-                                           CompanyContactPage::Request, PublicServicePage::Request,
+                                           PublicServicePage::Request,
                                            LocalNavigation, PasswordSubmission, VoiceAccess, HighSecurityPage::Request,
                                            AccountRegistrationPage::Request, OpenUserId, AgentRegistration,
                                            RemoteOperation, RemoteMenuReturn, BankAction, FinanceAccountAction>;
@@ -220,7 +220,6 @@ private:
     void handleAction(LanNodePassword action, FailureRoute &failure);
     void handleAction(const LinkRequest &action, FailureRoute &failure);
     void handleAction(DialCompletion action, FailureRoute &failure);
-    void handleAction(CompanyContactPage::Request action, FailureRoute &failure);
     void handleAction(const PublicServicePage::Request &request, FailureRoute &failure);
     void handleAction(const LocalNavigation &action, FailureRoute &failure);
     void handleAction(const PasswordSubmission &action, FailureRoute &failure);
@@ -282,8 +281,9 @@ private:
         std::string_view operation = {};
         std::optional<PublicServicePage::AdministrationAccess> administration = {};
         std::optional<PublicServicePage::TopicAccess> topic = {};
+        std::optional<PublicServicePage::ContactVisit> contact = {};
         std::variant<std::monostate, Connection *, SessionAuthentication *, SessionHighSecurityChange *,
-                     SessionPersonalMailCancel *> transition = {};
+                     SessionPersonalMailCancel *, SessionLinkDiscovery *> transition = {};
     };
     void installPublicService(std::uint32_t now);
     void installPublicService(std::uint32_t now, PublicServiceLanding landing);
@@ -292,7 +292,6 @@ private:
     void installRemoteLinks(std::string_view operation = {});
     void reloadLinks(FilteredList &previous);
     void installVoicePhone(Connection &connection, std::string_view operation);
-    void installCompanyContacts(std::uint32_t now, std::string_view operation, std::optional<CompanyContactRole> role = {});
     struct CurrentRemotePage {};
     struct PreparedConnection {
         Connection &connection;
@@ -529,7 +528,7 @@ private:
                      std::unique_ptr<AccountRegistrationPage>, std::unique_ptr<BankTransferPage>,
                      std::unique_ptr<HighSecurityPage>, std::unique_ptr<PasswordScreenPage>,
                      std::unique_ptr<VoiceAnalysisPage>, std::unique_ptr<VoicePhonePage>,
-                     std::unique_ptr<CompanyContactPage>, std::unique_ptr<RemoteComputerPage>,
+                     std::unique_ptr<RemoteComputerPage>,
                      std::unique_ptr<PublicServicePage>, std::unique_ptr<FilteredList>, std::unique_ptr<BankMenu>,
                      std::unique_ptr<BankAccountPage>,
                      std::unique_ptr<GatewayForm>, std::unique_ptr<PublicServerForm>> _page;

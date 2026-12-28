@@ -336,6 +336,7 @@ struct PublicServicePage::State {
     std::shared_ptr<HighSecurityPresentation> source;
     std::optional<AdministrationAccess> administrationAccess;
     std::optional<TopicAccess> topicAccess;
+    std::optional<ContactVisit> contact;
     std::optional<LanView> lan;
     std::string company;
     std::unique_ptr<ViewList> view;
@@ -397,12 +398,12 @@ struct PublicServicePage::State {
     std::optional<std::string> error;
     State(SDL_Renderer &r,const CatalogLoginData &s,ButtonManager &b,MessageBox &m,GameSession &game,
           const SessionState &snapshot,std::uint32_t time,Entry entry,std::optional<AdministrationAccess> a,
-          std::optional<TopicAccess> details, std::string_view operation)
+          std::optional<TopicAccess> details, std::string_view operation, std::optional<ContactVisit> retainedContact)
         : shared(s),session(game),renderer(r),buttons(b),
           controls(s.data,s.content->catalogs(),s.assets->fonts,s.locale,s.localized,{&b,&m}),
           painter(r,s.assets->fonts,s.assets->theme),backgrounds(r,s.assets->theme),route(snapshot.route),
           roles(snapshot.initializedWorld),revision(game.revision()),now(time),startedAt(time),
-          landing(entry), landingOperation(operation) {
+          landing(entry), landingOperation(operation), contact(std::move(retainedContact)) {
         const auto target=publicServiceKind(snapshot,route.empty()?"":route.back());
         if (!snapshot.connected || route.size() < 2 || !target)
             throw std::logic_error("Public service page requires its prepared destination");
@@ -411,7 +412,9 @@ struct PublicServicePage::State {
         if ((welcome && kind == PublicServiceKind::Bank) ||
             (entry == Entry::BankMenu && kind != PublicServiceKind::Bank))
             throw std::logic_error("Public landing does not match the service");
-        if ((kind == PublicServiceKind::Company || kind == PublicServiceKind::LanRouter ||
+        if (entry == Entry::Contact && kind != PublicServiceKind::Company && kind != PublicServiceKind::Bank)
+            throw std::logic_error("Company contacts require a connected company or bank");
+        if (((kind == PublicServiceKind::Company && entry != Entry::Contact) || kind == PublicServiceKind::LanRouter ||
              staticNotice()) && !welcome)
             throw std::logic_error("Entry-only service requires its initial screen");
         administrationAccess = std::move(a);
@@ -444,7 +447,7 @@ struct PublicServicePage::State {
             }
         } else if (kind == PublicServiceKind::AccessTerminal || kind == PublicServiceKind::PlotPersonal) {
             company = computer->company;
-        } else if (kind == PublicServiceKind::Bank) {
+        } else if (kind == PublicServiceKind::Bank && entry != Entry::Contact) {
             bankAdministration=hasBankAdministration(snapshot,route.back());
             if (administrationAccess && !bankAdministration)
                 throw std::logic_error("Bank administration requires its captured parent");
@@ -468,6 +471,7 @@ struct PublicServicePage::State {
                (lan ? lanEpoch && session.lanConnectionEpoch() == lanEpoch : session.remoteAccessEpoch() == access) &&
                state->route == route &&
                state->initializedWorld == roles && publicServiceKind(*state, route.back()) == kind)) return false;
+        if (contact && state->obituary) return false;
         if (!administrationAccess && (!topicAccess || !topicAccess->principal)) return true;
         const auto *principal=session.remotePrincipal();
         return principal && *principal == (topicAccess ? *topicAccess->principal : administrationAccess->principal);
@@ -640,7 +644,31 @@ struct PublicServicePage::State {
         }
         return {};
     }
+    std::array<bool, 2> contactControls(std::span<const ScriptValue> args) const {
+        const auto state = form->content.invokeView("hacker-elite:company-contact-controls", "handle", args, {});
+        if (state.size() != 2 || state.find_first_not_of("01") != std::string::npos)
+            throw std::runtime_error("Invalid Contact controls");
+        return {state[0] == '1', state[1] == '1'};
+    }
+    Request contactAction(const ViewCommand &command) const {
+        using enum PublicServiceRequest;
+        if (kind == PublicServiceKind::Bank && command.name == "back" &&
+            (command.argument.empty() || command.argument == "bank.public-menu"))
+            return Request{ContactBack, command.argument};
+        if (command.name != "add" || (command.argument != "director" && command.argument != "administrator"))
+            throw std::runtime_error("Unknown contact command");
+
+        const auto role = command.argument == "director" ? CompanyContactRole::ManagingDirector
+                                                         : CompanyContactRole::Administrator;
+        const auto index = static_cast<std::size_t>(role);
+        if (!contact->available.at(index) || !contact->facts.people.at(index).phone)
+            throw std::runtime_error("Unavailable contact");
+        Request action{ContactAdd};
+        action.contactRole = role;
+        return action;
+    }
     ViewAction dispatch(const Engine::Input &input, bool repeated) const {
+        if (contact) return form->dispatch(input, kind == PublicServiceKind::Bank, repeated);
         const bool running = session.state()->speed > 0;
         if (simulationPage()) {
             const auto action = GameEntry::handle(form->content, form->operation, input, repeated);
@@ -662,6 +690,10 @@ struct PublicServicePage::State {
         try {
             const auto [next, command] = dispatch(input, repeated);
             if (!command) return !next.empty();
+            if (contact) {
+                request = contactAction(*command);
+                return true;
+            }
             if (simulationPage()) {
                 if (command->name != "close" || !command->argument.empty())
                     throw std::runtime_error("Invalid exercise command");
@@ -706,7 +738,29 @@ struct PublicServicePage::State {
     void presentView(const SessionState &snapshot, const GameEntry::SelectView &select, const std::string &site) {
         ViewList::Model model{0, false, false, {}, {}};
         model.layout = ViewList::Layout::Form;
-        if (staticNotice()) {
+        if (landing == Entry::Contact) {
+            form.emplace(*shared.content, select, landingOperation, "", "Company contacts");
+            auto facts = companyContacts(snapshot, route.back());
+            if (contact) {
+                if (contact->facts != facts) throw std::runtime_error("Company contacts changed");
+            } else {
+                const auto stored = [&](const auto &person) {
+                    return person.phone && std::ranges::find(snapshot.links, *person.phone) != snapshot.links.end();
+                };
+                const auto &director = facts.people[0];
+                const auto &admin = facts.people[1];
+                const std::array<ScriptValue, 5> args{std::string("open"), director.phone.has_value(),
+                                                      admin.phone.has_value(), stored(director), stored(admin)};
+                contact = ContactVisit{std::move(facts), contactControls(args)};
+            }
+            model.extra = {contact->facts.company, kind == PublicServiceKind::Bank};
+            for (std::size_t i = 0; i < contact->facts.people.size(); ++i) {
+                const auto &person = contact->facts.people[i];
+                model.extra.push_back(person.name ? ScriptValue(*person.name) : ScriptValue{});
+                model.extra.push_back(person.phone ? ScriptValue(*person.phone) : ScriptValue{});
+                model.extra.push_back(contact->available[i]);
+            }
+        } else if (staticNotice()) {
             form.emplace(*shared.content, select, landingOperation.empty() ? "service.notice" : landingOperation, "", "Service notice");
             model.extra = {site, company};
             if (closedSite) {
@@ -1700,9 +1754,10 @@ void PublicServicePage::State::LanView::draw(SDL_Renderer &renderer, ButtonBackg
 
 PublicServicePage::PublicServicePage(SDL_Renderer &r,const CatalogLoginData &s,ButtonManager &b,MessageBox &m,
     GameSession &game,const SessionState &snapshot,std::uint32_t now,Entry entry,std::optional<AdministrationAccess> access,
-    std::optional<TopicAccess> topicAccess, const GameEntry::SelectView &select, std::string_view landingOperation)
+    std::optional<TopicAccess> topicAccess, const GameEntry::SelectView &select, std::string_view landingOperation,
+    std::optional<ContactVisit> contact)
     : _state(std::make_shared<State>(r,s,b,m,game,snapshot,now,entry,std::move(access),std::move(topicAccess),
-                                    landingOperation)) {
+                                    landingOperation, std::move(contact))) {
     _state->self=_state;
     _state->source=std::make_shared<State::Source>(_state);
     ButtonManager::Replacement replacement(b,std::span<const std::shared_ptr<Button>>{});
@@ -1801,7 +1856,7 @@ void PublicServicePage::reload(const ContentSet &content, std::uint32_t now) {
     ButtonManager::Replacement replacement(s.buttons, registrations());
     PublicServicePage next(s.renderer, s.shared, s.buttons, s.controls.messages(), s.session,
                            *s.session.state(), s.startedAt, s.landing, s.administrationAccess, s.topicAccess,
-                           [&content](std::string_view) { return &content; }, s.landingOperation);
+                           [&content](std::string_view) { return &content; }, s.landingOperation, s.contact);
     const auto previous = s.view->textWindow();
     const auto current = next._state->view->textWindow();
     if (previous.first && current.last)
@@ -1815,6 +1870,15 @@ void PublicServicePage::reload(const ContentSet &content, std::uint32_t now) {
     replacement.commit();
 }
 bool PublicServicePage::isAdministration() const { return _state->administrationAccess.has_value(); }
+bool PublicServicePage::isContact() const { return _state->contact.has_value(); }
+const CompanyContacts &PublicServicePage::contactFacts() const { return _state->contact.value().facts; }
+PublicServicePage::ContactVisit PublicServicePage::afterContactAdd(CompanyContactRole role) const {
+    auto next = _state->contact.value();
+    const auto action = role == CompanyContactRole::ManagingDirector ? "director" : "administrator";
+    const std::array<ScriptValue, 3> args{std::string(action), next.available[0], next.available[1]};
+    next.available = _state->contactControls(args);
+    return next;
+}
 std::shared_ptr<HighSecurityPresentation> PublicServicePage::presentation() const {return _state->source;}
 void PublicServicePage::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
 bool PublicServicePage::simulationInput(const SDL_Event &input, std::uint32_t now) {
@@ -1940,9 +2004,10 @@ void PublicServicePage::showMessage(const CatalogSelection &title,const CatalogS
 }
 std::optional<std::string> PublicServicePage::takeError() {
     auto &s=*_state;
-    if(s.error)s.controls.showError(s.shared.content->catalogs().lookup(s.shared.locale,"hacker-elite:ui.action.failed.title"),
-        s.shared.content->catalogs().lookup(s.shared.locale,"hacker-elite:ui.action.failed.body"),s.now);
-    return std::exchange(s.error,{});
+    if (s.error && !s.contact)
+        s.controls.showError(s.shared.content->catalogs().lookup(s.shared.locale, "hacker-elite:ui.action.failed.title"),
+                             s.shared.content->catalogs().lookup(s.shared.locale, "hacker-elite:ui.action.failed.body"), s.now);
+    return std::exchange(s.error, {});
 }
 std::vector<std::shared_ptr<Button>> PublicServicePage::registrations() const {
     auto result = _state->registrations();

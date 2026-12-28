@@ -298,9 +298,7 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
             record(owner, failure == FailureRoute::Password ? "Password destination preparation failed" : why.what());
             const auto title=_shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.title");
             const auto body=_shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.body");
-            if (auto *contacts = _remotePage.get<CompanyContactPage>(); failure == FailureRoute::CompanyContact && contacts)
-                contacts->showError(now);
-            else if (auto *service = publicService(); failure == FailureRoute::PublicService && service)
+            if (auto *service = publicService(); failure == FailureRoute::PublicService && service)
                 service->showMessage(title, body, now);
             else if (auto *bank = bankMenu(); failure == FailureRoute::Bank && bank)
                 bank->showMessage(title, body, now);
@@ -402,14 +400,6 @@ void Desktop::handleAction(const PublicNavigation &action, FailureRoute &failure
     failure = FailureRoute::Desktop;
     prepareNavigationPublication();
     installPublic(action, _now);
-}
-void Desktop::handleAction(CompanyContactPage::Request action, FailureRoute &failure) {
-    auto *companyContacts = _remotePage.get<CompanyContactPage>();
-    failure = FailureRoute::CompanyContact;
-    if (!companyContacts || !companyContacts->current())
-        throw std::runtime_error("Company contact source retired");
-    if (action.add) installCompanyContacts(_now, companyContacts->routeName(), action.add);
-    else installPublicService(_now);
 }
 void Desktop::handleAction(const PasswordSubmission &action, FailureRoute &failure) {
     failure = FailureRoute::Password;
@@ -630,12 +620,24 @@ void Desktop::handleAction(const PublicServicePage::Request &request, FailureRou
             throw std::runtime_error("Bank record permission changed");
         installRecords(_now, request.operation);
         return;
+    case ContactAdd: {
+        if (!service->isContact() || !request.contactRole) break;
+        auto change = _session->prepareCompanyPhoneLink(service->contactFacts(), *request.contactRole, *_shared->content);
+        installPublicService(_now, {.entry = PublicServicePage::Entry::Contact, .operation = service->routeName(),
+                                    .contact = service->afterContactAdd(*request.contactRole), .transition = &change});
+        return;
+    }
+    case ContactBack:
+        if (!service->isContact() || kind != PublicServiceKind::Bank) break;
+        installPublicService(_now, {.operation = request.operation});
+        return;
     case About:
-        if (!service->isAdministration() &&
+        if (!service->isContact() && !service->isAdministration() &&
             ((kind == PublicServiceKind::Bank && !service->isWelcome()) ||
              (kind == PublicServiceKind::Company && service->isWelcome()))) {
             const std::string_view legacy = kind == PublicServiceKind::Bank ? "bank.contacts" : "company.contacts";
-            installCompanyContacts(_now, request.operation.empty() ? legacy : request.operation);
+            installPublicService(_now, {.entry = PublicServicePage::Entry::Contact,
+                                        .operation = request.operation.empty() ? legacy : request.operation});
             return;
         }
         break;
@@ -1790,9 +1792,8 @@ std::string_view Desktop::ActiveRemotePage::kind() const {
         else if constexpr (std::is_same_v<Page, PasswordScreenPage>) return "password";
         else if constexpr (std::is_same_v<Page, VoiceAnalysisPage>) return "voice-analysis";
         else if constexpr (std::is_same_v<Page, VoicePhonePage>) return "voice-phone";
-        else if constexpr (std::is_same_v<Page, CompanyContactPage>) return "company-contacts";
         else if constexpr (std::is_same_v<Page, RemoteComputerPage>) return "remote-computer";
-        else if constexpr (std::is_same_v<Page, PublicServicePage>) return "public-service";
+        else if constexpr (std::is_same_v<Page, PublicServicePage>) return page->isContact() ? "company-contacts" : "public-service";
         else if constexpr (std::is_same_v<Page, FilteredList>) return "links";
         else if constexpr (std::is_same_v<Page, BankMenu>) return "bank-menu";
         else if constexpr (std::is_same_v<Page, BankAccountPage>) return "bank-account";
@@ -1823,6 +1824,8 @@ void Desktop::ActiveRemotePage::update(std::uint32_t now) {
     }, _page);
 }
 Desktop::ActiveRemotePage::EventResult Desktop::ActiveRemotePage::earlyEvent(const SDL_Event &event, std::uint32_t now) {
+    if (auto *service = get<PublicServicePage>(); service && service->isContact() && event.type == SDL_EVENT_KEY_DOWN)
+        return service->event(event, now) ? EventResult::Handled : EventResult::Unhandled;
     auto *page = dynamic_cast<RemotePageInput *>(presentation<PanePresentation>(_page));
     if (!page)
         return EventResult::Unhandled;
@@ -1871,32 +1874,6 @@ void Desktop::clearRemote() {
         _remotePage.reset();
     _bankAccess.reset();
     _bankCustomer.reset();
-}
-void Desktop::installCompanyContacts(std::uint32_t now, std::string_view operation,
-                                     std::optional<CompanyContactRole> role) {
-    prepareNavigationPublication();
-    auto *service = publicService();
-    auto *companyContacts = _remotePage.get<CompanyContactPage>();
-    if (!live() || (role ? !companyContacts || !companyContacts->current() :
-        !service || service->isAdministration() ||
-        !((service->kind()==PublicServiceKind::Bank && !service->isWelcome()) ||
-          (service->kind()==PublicServiceKind::Company && service->isWelcome()))))
-        throw std::logic_error("Company contact publication requires its current source");
-    std::optional<SessionLinkDiscovery> change;
-    std::optional<CompanyContactPage::AddButtons> retained;
-    if (role) {
-        change.emplace(_session->prepareCompanyPhoneLink(companyContacts->contacts(), *role, *_shared->content));
-        retained = companyContacts->afterAdding(*role);
-    }
-    ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
-    auto next = std::make_unique<CompanyContactPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-        change ? change->state() : *_session->state(), now, retained, operation,
-        [this](std::string_view operation) { return selectedView(operation); });
-    next->draw();
-    if (change) _session->commitLinkDiscovery(*change, *_shared->content);
-    clearRemote();
-    _remotePage.install(std::move(next)).start();
-    commitRemotePage(replacement);
 }
 void Desktop::installVoicePhone(Connection &connection, std::string_view operation) {
     if (!live()) throw std::logic_error("Voice phone publication requires a live Desktop");
@@ -2005,12 +1982,20 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
     auto *securityChange = finish ? *finish : nullptr;
     const auto *cancel = std::get_if<SessionPersonalMailCancel *>(&landing.transition);
     auto *mailCancel = cancel ? *cancel : nullptr;
-
+    const auto *discovery = std::get_if<SessionLinkDiscovery *>(&landing.transition);
+    auto *link = discovery ? *discovery : nullptr;
 
     const auto *links = linksPage();
     auto *service = publicService();
     const bool stockInformation = landing.entry == PublicServicePage::Entry::Welcome && service &&
         service->kind() == PublicServiceKind::StockMarket && !service->isWelcome() && !service->isAdministration();
+    const bool contactLanding = landing.entry == PublicServicePage::Entry::Contact && service &&
+        !service->isAdministration() &&
+        (service->isContact() ? link && landing.contact.has_value() :
+            (service->kind() == PublicServiceKind::Bank && !service->isWelcome()) ||
+            (service->kind() == PublicServiceKind::Company && service->isWelcome()));
+    if (landing.entry == PublicServicePage::Entry::Contact && !contactLanding)
+        throw std::logic_error("Company contact publication requires its current source");
     const auto *passwordScreen = _remotePage.get<PasswordScreenPage>();
     const auto *highSecurity = _remotePage.get<HighSecurityPage>();
     const bool fromAuthentication = passwordScreen || highSecurity;
@@ -2018,11 +2003,11 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
     const bool fromRecords = view && view->destination() == RemoteRoute{RemoteOperation::ReadRecords} &&
                              destination() == Destination::BankPublic;
     if (!live() ||
-        (!connection && !stockInformation && !_remotePage.get<CompanyContactPage>() && !fromAuthentication &&
+        (!connection && !stockInformation && !contactLanding && !fromAuthentication &&
          !_remotePage.get<LogScreenPage>() && !fromRecords && !_remotePage.get<AccountRegistrationPage>() &&
          !(_remotePage.get<FileServerPage>() && landing.topic && destination() == Destination::PlotPersonal) &&
          !(links && links->form().operation==LinkSource::directory) &&
-         (!service || (!service->isWelcome() && !service->isAdministration() && !landing.topic)) &&
+         (!service || (!service->isContact() && !service->isWelcome() && !service->isAdministration() && !landing.topic)) &&
          !(_bankCustomer && bankAvailable())))
         throw std::logic_error("Public service publication requires its current source page");
     auto removed=_remotePage.registrations();
@@ -2041,12 +2026,14 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
         snapshot = &securityChange->state();
     else if (mailCancel)
         snapshot = &mailCancel->state();
+    else if (link)
+        snapshot = &link->state();
 
     auto next = std::make_unique<PublicServicePage>(*_renderer, *_shared, _buttons, _messages, *_session, *snapshot,
                                                     now, landing.entry, std::move(landing.administration),
                                                     std::move(landing.topic),
                                                     [this](std::string_view operation) { return selectedView(operation); },
-                                                    landing.operation);
+                                                    landing.operation, std::move(landing.contact));
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
@@ -2060,6 +2047,7 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
         _session->commitAuthentication(*authentication);
     } else if(securityChange) _session->commitHighSecurity(*securityChange);
     if (mailCancel) _session->commitPersonalMailCancel(*mailCancel);
+    if (link) _session->commitLinkDiscovery(*link, *_shared->content);
     if (_expandedActive) {_map->setAnimation(animation);_expanded->clearStatus();}
     _expandedActive = false;
     clearRemote();
@@ -2684,8 +2672,6 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             reload(*quotes, StockMarketPage::operation);
         } else if (auto *registration = _remotePage.get<AccountRegistrationPage>()) {
             reload(*registration, registration->operation());
-        } else if (auto *contacts = _remotePage.get<CompanyContactPage>()) {
-            reload(*contacts, contacts->routeName());
         } else if (auto *phone = _remotePage.get<VoicePhonePage>()) {
             reload(*phone, phone->operation());
         } else if (auto *voice = _remotePage.get<VoiceAnalysisPage>()) {
@@ -3269,6 +3255,12 @@ void Desktop::consumeMenuRequest(Request action, std::string_view component, boo
     if (pending.back)
         request(action, now);
 }
+void Desktop::consumePublicService(PublicServicePage &page, std::uint32_t now) {
+    if (auto error = page.takeError())
+        record(page.isContact() ? "desktop.company-contacts" : "desktop.public-service", *error);
+    if (auto action = page.takeRequest())
+        request(std::move(*action), now);
+}
 void Desktop::prepareRemoteRequestOrder(const ContentSet &content) {
     static constexpr DesktopOperation<RequestDelivery> operations[]{
         {"gateway-form", [](Desktop &d, std::uint32_t now) {
@@ -3282,10 +3274,8 @@ void Desktop::prepareRemoteRequestOrder(const ContentSet &content) {
                 d.request(VoiceAccess{}, now);
         }},
         {"company-contacts", [](Desktop &d, std::uint32_t now) {
-            if (auto error = d._remotePage.take(&CompanyContactPage::takeError))
-                d.record("desktop.company-contacts", *error);
-            if (auto action = d._remotePage.take(&CompanyContactPage::takeRequest))
-                d.request(*action, now);
+            auto *service = d.publicService();
+            if (service && service->isContact()) d.consumePublicService(*service, now);
         }},
         {"password", [](Desktop &d, std::uint32_t now) {
             if (auto error = d._remotePage.take(&PasswordScreenPage::takeError))
@@ -3294,10 +3284,8 @@ void Desktop::prepareRemoteRequestOrder(const ContentSet &content) {
                 d.request(PasswordSubmission{std::move(*attempt)}, now);
         }},
         {"public-service", [](Desktop &d, std::uint32_t now) {
-            if (auto error = d._remotePage.take(&PublicServicePage::takeError))
-                d.record("desktop.public-service", *error);
-            if (auto action = d._remotePage.take(&PublicServicePage::takeRequest))
-                d.request(std::move(*action), now);
+            auto *service = d.publicService();
+            if (service && !service->isContact()) d.consumePublicService(*service, now);
         }},
         {"retained-lan", [](Desktop &d, std::uint32_t now) {
             if (!d._lanNavigation) return;
@@ -4090,7 +4078,7 @@ bool Desktop::deliverEarlyRemoteForm(EarlyRemoteForm slot, const SDL_Event &even
             });
         return false;
     case EarlyRemoteForm::PublicService:
-        if (auto *service = publicService(); service && !service->isSimulation()) {
+        if (auto *service = publicService(); service && !service->isContact() && !service->isSimulation()) {
             std::string_view kind = "service-page";
             if (!service->routeName().empty()) kind = "routed-service";
             else if (service->isWelcome()) kind = "service-welcome";
@@ -5141,8 +5129,6 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = security->observation();
     } else if (const auto *voice = _remotePage.get<VoiceAnalysisPage>()) {
         page = voice->observation();
-    } else if (const auto *contacts = _remotePage.get<CompanyContactPage>()) {
-        page = contacts->observation();
     } else if (const auto *service = publicService()) {
         page = service->observation();
     } else if (const auto *phone = _remotePage.get<VoicePhonePage>()) {

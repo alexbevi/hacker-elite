@@ -168,14 +168,14 @@ The default entry forwards button actions and maps Escape to `escape` only at
 a bank.
 
 The selected [company-contacts view](../../packs/hacker-elite/src/ui/screens/company_contacts.lua)
-chooses the layout,
-catalog messages, Add artwork and navigation. The [adapter](../../src/app/company_contact_page.cpp)
-supplies the raw company name, a bank flag and two groups of facts in director
+chooses the layout, catalog messages, Add artwork and navigation. The
+[shared public-service host](../../src/app/public_service_page.cpp) supplies the
+raw company name, a bank flag and two groups of facts in director
 then administrator order. Each group contains the name, phone and Add availability.
-Unknown strings arrive as `nil`. The view's `handle(state, action, bank)` can emit
-`add` with `director` or `administrator`, or `back` with an empty argument.
-The adapter rejects unavailable roles and accepts `back` only at a bank.
-No command accepts an address from the script.
+Unknown strings arrive as `nil`. The view's `handle(state, action, bank)` can
+emit `add` with `director` or `administrator`, or `back` with `bank.public-menu`.
+The host checks the role against the visit's captured facts. The `back` command
+is available at a bank and accepts the legacy empty argument.
 
 Ordinary type-1 computers enter the public welcome described below, then open
 contacts on OK or Return. Their native contact page has no return destination,
@@ -205,11 +205,15 @@ retains the source page, link list, map visibility and RNG. Publication swaps on
 the prepared links and target visibility; it creates no login, access log or
 authentication grant. Save generation can advance without invalidating the world.
 
-The clicked Add control disappears after successful publication, including a
-no-op. The other role retains its original Add visibility when both share one
-phone. F5 retains that availability and rejects changed contact facts. Reopening
-recalculates both controls from current links. Replaced, disconnected or retired
-page callbacks cannot act. Changed role/phone facts reject
+The [controls policy](../../packs/hacker-elite/src/ui/screens/company_contact_controls.lua)
+`hacker-elite:company-contact-controls` returns two `0` or `1` flags in director,
+administrator order. On `handle("open", directorHasPhone, adminHasPhone,
+directorSaved, adminSaved)`, the default shows each Add control for a known
+phone without a saved link. On `handle(role, directorAvailable, adminAvailable)`
+it hides the selected role and keeps the other flag, including a shared phone
+or a successful no-op. The host preflights the flags and replacement form
+together with discovery. F5 retains the flags and rejects changed contact facts.
+Reopening reads current links. Replaced, disconnected or retired callbacks cannot act. Changed role/phone facts reject
 a captured Add request instead of granting a different phone behind stale text.
 That source check is a standalone integrity adaptation.
 

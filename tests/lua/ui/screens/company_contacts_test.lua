@@ -24,7 +24,7 @@ local function navigation()
   for _, action in ipairs({"escape", "back"}) do
     assert(host.handle(state, action, false) == "" and host.command() == "")
     assert(host.handle(state, action, true) == state)
-    assert(host.command() == "back" and host.argument() == "")
+    assert(host.command() == "back" and host.argument() == "bank.public-menu")
   end
   return nil
 end

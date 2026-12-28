@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Host the Company Contact screen on shared form mechanics.**
-Move its per-screen input and replacement state into the pack form. Reuse a
-checked link discovery command for Add and shared navigation for Back.
-Remove the dedicated C++ page when default and replacement forms preserve
-independent Add controls, failed publication and reload behavior.
+**Use the pack discovery rule for Links Store.**
+Remove the adapter's early duplicate check so admitted Store requests use the
+same selected rule as Contact. Keep row and connection checks in the host.
+Verify that the default leaves stored rows alone and that a replacement can
+reveal a stored hidden row without duplicating its saved link.
 
 ## Desktop and core simulation priorities
 

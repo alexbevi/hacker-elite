@@ -4,6 +4,7 @@
 #include "app/game_entry.h"
 #include "audio/sound_command.h"
 #include "game/game_session.h"
+#include "game/company_contacts.h"
 #include "ui/public_server_controls.h"
 #include "ui/pane_presentation.h"
 
@@ -13,10 +14,11 @@ enum class PublicServiceKind { InterNic, Bank, Company, LanRouter, AccessTermina
 std::optional<PublicServiceKind> publicServiceKind(const SessionState &state, std::string_view address);
 enum class PublicServiceRequest { Menu, Browse, About, Manage, Password, Logs, Records, Unavailable, Administration, LanAuthenticate, LanNodePassword, LanResume,
                                   LanEnableLocks, LanDisableLocks, StockLogin, StockRegister, StockInformation, BankOpen,
-                                  Topic, OpenSimulation, CloseSimulation, ViewPersonalMail, CancelPersonalMail, BackToPersonalMail };
+                                  Topic, OpenSimulation, CloseSimulation, ViewPersonalMail, CancelPersonalMail, BackToPersonalMail,
+                                  ContactAdd, ContactBack };
 class PublicServicePage final : public PanePresentation {
 public:
-    enum class Entry { Welcome, BankMenu, Menu, Administration };
+    enum class Entry { Welcome, BankMenu, Menu, Administration, Contact };
     struct ConnectionLanding {
         Entry entry;
         std::string_view operation;
@@ -31,6 +33,10 @@ public:
         // An absent list starts a new Mail Settings visit. An empty list can continue one.
         std::optional<std::vector<std::uint32_t>> personalMailRows{};
     };
+    struct ContactVisit {
+        CompanyContacts facts;
+        std::array<bool, 2> available;
+    };
     struct TopicSite {
         std::string_view name;
         std::optional<RemoteOperation> permission;
@@ -41,7 +47,8 @@ public:
                       MessageBox &messages, GameSession &session, const SessionState &snapshot,
                       std::uint32_t now, Entry entry = Entry::Welcome,
                       std::optional<AdministrationAccess> access = {}, std::optional<TopicAccess> topicAccess = {},
-                      const GameEntry::SelectView &select = {}, std::string_view landingOperation = {});
+                      const GameEntry::SelectView &select = {}, std::string_view landingOperation = {},
+                      std::optional<ContactVisit> contact = {});
     ~PublicServicePage() override;
     PublicServicePage(const PublicServicePage &) = delete;
     PublicServicePage &operator=(const PublicServicePage &) = delete;
@@ -61,6 +68,9 @@ public:
     TutorialRemotePage observation() const;
     void reload(const ContentSet &content, std::uint32_t now);
     bool isAdministration() const;
+    bool isContact() const;
+    const CompanyContacts &contactFacts() const;
+    ContactVisit afterContactAdd(CompanyContactRole role) const;
     bool isTopic() const;
     bool isPersonalMail() const;
     bool isSimulation() const;
@@ -81,6 +91,7 @@ public:
     struct Request {
         PublicServiceRequest action;
         std::string operation;
+        std::optional<CompanyContactRole> contactRole{};
         Request(PublicServiceRequest action, std::string operation = {})
             : action(action), operation(std::move(operation)) {}
     };
