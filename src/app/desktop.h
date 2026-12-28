@@ -162,6 +162,7 @@ private:
     void prepareInputFollowup(const ContentSet &content);
     void prepareShellRequests(const ContentSet &content);
     void prepareRequestOrder(const ContentSet &content);
+    void prepareRemoteRequestOrder(const ContentSet &content);
     void prepareFormInput(const ContentSet &content);
     enum class FormInput { Links, Computer, Quotes, BankAccount, Registration, PublicEditor };
     enum class FormDelivery { Controls, Form, Ignore };
@@ -368,11 +369,10 @@ private:
     void openLayout(PaneHandoff handoff, std::string_view requested, std::string_view overlay);
     void closeLayout();
     void consume(std::uint32_t now);
-    void consumeRemoteRequests(std::uint32_t now);
     void consumeLocalPane(LocalPane::Phase phase, std::uint32_t now);
     void runViewPackAction(std::string_view provider, std::string name);
-    template <typename Page>
-    void consumeMenuRequest(RemoteMenuReturn action, std::string_view component, bool &failure, std::uint32_t now);
+    template <typename Page, typename Request>
+    void consumeMenuRequest(Request action, std::string_view component, bool &failure, std::uint32_t now);
     void request(const NavigationRequest &navigation, std::uint32_t now);
     void serviceErrors(std::uint32_t now);
     void record(std::string_view target, const std::string &why);
@@ -606,6 +606,7 @@ private:
     using InputFollowup = void (*)(Desktop &, const SDL_Event &);
     std::vector<InputFollowup> _inputFollowups;
     using RequestDelivery = void (*)(Desktop &, std::uint32_t);
+    std::vector<RequestDelivery> _remoteRequests;
     std::vector<RequestDelivery> _shellRequests;
     std::vector<RequestDelivery> _requestOrder;
     std::unique_ptr<ScriptProgram> _formInputView;

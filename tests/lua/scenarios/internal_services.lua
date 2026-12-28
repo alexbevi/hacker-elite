@@ -13,7 +13,12 @@ local function cases(synthetic)
     end
     add("default", "", "shortcuts")
     add("admin-code", "", "signin")
-    if synthetic then add("form-failure") end
+    if synthetic then
+        add("form-failure")
+        for _, name in ipairs({"remote-requests-default", "remote-requests-return-first", "remote-requests-invalid"}) do
+            add(name, name)
+        end
+    end
     add("stale")
     add("custom", "org.example.authentication")
     add("fallback", "", "", "fr")
@@ -229,9 +234,40 @@ local function replace_menu()
     reload("original")
 end
 
+local function competing_remote_requests(name)
+    local menu = "menuscreentext 6 20 " .. address
+    host.advance(1000)
+    click(menu)
+    local retired = host.control("request-fail")
+    local epoch = host.fact("access")
+    host.set("speed", 0)
+    local world = host.record()
+    host.activate("request-fail")
+    host.activate("request-close")
+    assert(host.control("request-fail") == retired and not host.modal())
+    host.tick(1)
+
+    local diagnostic = host.diagnostic()
+    if name == "remote-requests-return-first" then
+        assert(diagnostic == "" and not host.modal(), diagnostic)
+    else
+        assert(host.contains(diagnostic, "Fixture remote view action failed") and host.modal(), diagnostic)
+        host.dismiss()
+    end
+    assert(host.exists(menu) and not host.exists("request-fail"))
+    host.activate_retired(retired)
+    host.tick(1)
+    assert(host.record() == world and host.fact("access") == epoch)
+    assert(not host.modal() and host.diagnostic() == "")
+end
+
 local function run(name)
     local disk = connect(name)
     if not disk then return nil end
+    if name == "remote-requests-invalid" then
+        local diagnostic = host.diagnostic()
+        assert(host.contains(diagnostic, "Invalid Desktop remote request order"), diagnostic)
+    end
     local world, field = host.record(), host.control(account)
     if name == "admin-code" and host.development() then
         replace_login()
@@ -249,6 +285,10 @@ local function run(name)
     assert(host.principal() == "Agent" and host.fact("security") == (name == "custom" and 8 or 5))
     assert(host.exists("menuscreen_subtitle") and not host.exists(account) and not host.tracing())
     assert(host.sounds(login_cue, 25) == 1)
+    if host.contains(name, "remote-requests-") then
+        competing_remote_requests(name)
+        return nil
+    end
     if name == "default" then
         arrivals()
         if host.development() then replace_menu() end

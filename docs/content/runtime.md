@@ -806,6 +806,20 @@ current owner at each step. If an earlier step retires a pane, its pending
 command goes with it. C++ retains typed commands, modal checks and transaction
 publication.
 
+### Desktop remote requests
+
+The [remote request order view](../../packs/hacker-elite/src/app/desktop_remote_requests.lua)
+supplies `order()` for the `remote` step of the Desktop request order.
+It lists each operation in the module once. Desktop resolves the current
+remote page for each operation. The retained LAN view has its own delivery
+step even while another page is visible.
+
+In the default order, remote view selection runs before checked command
+publication, error delivery, menu return and page transition. Returning to
+the menu first retires the child and discards its undelivered requests.
+Diagnostics and typed request validation stay with their native owners.
+An invalid order is reported once and uses the recovery order.
+
 ### Desktop shell requests
 
 [The shell request view](../../packs/hacker-elite/src/app/desktop_shell_requests.lua)

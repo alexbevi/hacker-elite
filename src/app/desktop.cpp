@@ -200,6 +200,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     prepareFormInput(content);
     prepareFallbackInput(content);
     prepareInputFollowup(content);
+    prepareRemoteRequestOrder(content);
     prepareShellRequests(content);
     prepareRequestOrder(content);
 }
@@ -3133,8 +3134,8 @@ void Desktop::updateGatewayForm(std::uint32_t now) {
         navigationFailure(why, now);
     }
 }
-template <typename Page>
-void Desktop::consumeMenuRequest(RemoteMenuReturn action, std::string_view component, bool &failure, std::uint32_t now) {
+template <typename Page, typename Request>
+void Desktop::consumeMenuRequest(Request action, std::string_view component, bool &failure, std::uint32_t now) {
     const auto pending = _remotePage.takeMenuRequest<Page>();
     if (pending.error) {
         record(component, *pending.error);
@@ -3143,112 +3144,181 @@ void Desktop::consumeMenuRequest(RemoteMenuReturn action, std::string_view compo
     if (pending.back)
         request(action, now);
 }
-void Desktop::consumeRemoteRequests(std::uint32_t now) {
-    if (auto event = _remotePage.take(&GatewayForm::takeRequest))
-        request(*event, now);
-    if (auto error = _remotePage.take(&VoiceAnalysisPage::takeError))
-        record("desktop.voice-analysis", *error);
-    if (_remotePage.take(&VoiceAnalysisPage::takeAccessRequest))
-        request(VoiceAccess{}, now);
-    if (auto error = _remotePage.take(&CompanyContactPage::takeError))
-        record("desktop.company-contacts", *error);
-    if (auto action = _remotePage.take(&CompanyContactPage::takeRequest))
-        request(*action, now);
-    if (auto error = _remotePage.take(&PasswordScreenPage::takeError))
-        record("desktop.password-screen", *error);
-    if (auto attempt = _remotePage.take(&PasswordScreenPage::takeAttempt))
-        request(PasswordSubmission{std::move(*attempt)}, now);
-    if (auto error = _remotePage.take(&PublicServicePage::takeError))
-        record("desktop.public-service", *error);
-    if (auto action = _remotePage.take(&PublicServicePage::takeRequest))
-        request(*action, now);
-
-    if (_lanNavigation) {
-        if (auto error = _lanNavigation->takeError()) record("desktop.lan-view", *error);
-        const auto action = _lanNavigation->takeRequest();
-        if (action == PublicServiceRequest::LanNodePassword)
-            request(LanNodePassword{}, now);
-        else if (action == PublicServiceRequest::LanResume) {
-            clearRemote();
-            _remotePage.install(std::move(_lanNavigation)).resumeLan();
-            _buttons.resetInteraction();
-        }
+void Desktop::prepareRemoteRequestOrder(const ContentSet &content) {
+    static constexpr DesktopOperation<RequestDelivery> operations[]{
+        {"gateway-form", [](Desktop &d, std::uint32_t now) {
+            if (auto event = d._remotePage.take(&GatewayForm::takeRequest))
+                d.request(*event, now);
+        }},
+        {"voice-analysis", [](Desktop &d, std::uint32_t now) {
+            if (auto error = d._remotePage.take(&VoiceAnalysisPage::takeError))
+                d.record("desktop.voice-analysis", *error);
+            if (d._remotePage.take(&VoiceAnalysisPage::takeAccessRequest))
+                d.request(VoiceAccess{}, now);
+        }},
+        {"company-contacts", [](Desktop &d, std::uint32_t now) {
+            if (auto error = d._remotePage.take(&CompanyContactPage::takeError))
+                d.record("desktop.company-contacts", *error);
+            if (auto action = d._remotePage.take(&CompanyContactPage::takeRequest))
+                d.request(*action, now);
+        }},
+        {"password", [](Desktop &d, std::uint32_t now) {
+            if (auto error = d._remotePage.take(&PasswordScreenPage::takeError))
+                d.record("desktop.password-screen", *error);
+            if (auto attempt = d._remotePage.take(&PasswordScreenPage::takeAttempt))
+                d.request(PasswordSubmission{std::move(*attempt)}, now);
+        }},
+        {"public-service", [](Desktop &d, std::uint32_t now) {
+            if (auto error = d._remotePage.take(&PublicServicePage::takeError))
+                d.record("desktop.public-service", *error);
+            if (auto action = d._remotePage.take(&PublicServicePage::takeRequest))
+                d.request(*action, now);
+        }},
+        {"retained-lan", [](Desktop &d, std::uint32_t now) {
+            if (!d._lanNavigation) return;
+            if (auto error = d._lanNavigation->takeError()) d.record("desktop.lan-view", *error);
+            const auto action = d._lanNavigation->takeRequest();
+            if (action == PublicServiceRequest::LanNodePassword)
+                d.request(LanNodePassword{}, now);
+            else if (action == PublicServiceRequest::LanResume) {
+                d.clearRemote();
+                d._remotePage.install(std::move(d._lanNavigation)).resumeLan();
+                d._buttons.resetInteraction();
+            }
+        }},
+        {"view-selection", [](Desktop &d, std::uint32_t now) {
+            if (auto selection = d._remotePage.take(&RemoteView::takeSelection))
+                d.request(*selection, now);
+        }},
+        {"view-command", [](Desktop &d, std::uint32_t) {
+            if (auto command = d._remotePage.take(&RemoteView::takeCommand)) {
+                try {
+                    d.publishMail(*command);
+                } catch (const std::exception &error) {
+                    d.record("desktop.remote.command", error.what());
+                    d._mailFailure = true;
+                }
+            }
+        }},
+        {"view-errors", [](Desktop &d, std::uint32_t) {
+            if (auto error = d._remotePage.take(&RemoteView::takeError)) {
+                d.record("desktop.remote.view", *error);
+                d._viewFailure = true;
+            }
+        }},
+        {"view-return", [](Desktop &d, std::uint32_t now) {
+            if (d._remotePage.take(&RemoteView::takeMenuRequest))
+                d.request(RemoteMenuReturn::View, now);
+        }},
+        {"view-transition", [](Desktop &d, std::uint32_t) {
+            auto *view = d._remotePage.get<RemoteView>();
+            if (!view) return;
+            if (auto transition = view->takeTransition()) {
+                try {
+                    d.installRemoteView({.destination = view->destination(), .transition = &*transition});
+                } catch (const std::exception &error) {
+                    d.record("desktop.remote.transition", error.what());
+                    d._viewFailure = true;
+                }
+            }
+        }},
+        {"criminal-records", [](Desktop &d, std::uint32_t now) {
+            if (auto *records = d._remotePage.get<CriminalRecordPage>()) {
+                if (auto error = records->takeError()) {
+                    d.record("desktop.criminal-records", *error);
+                    d._fileFailure = true;
+                }
+                if (records->takeTaskRevealRequest()) d._attachTaskViews = true;
+                if (records->takeMenuRequest()) d.request(RemoteMenuReturn::Criminal, now);
+            }
+        }},
+        {"person-records", [](Desktop &d, std::uint32_t now) {
+            if (auto *records = d._remotePage.get<PersonRecordPage>()) {
+                if (auto error = records->takeError()) {
+                    d.record("desktop.records", *error);
+                    d._fileFailure = true;
+                }
+                if (records->takeMenuRequest())
+                    d.request(records->kind() == PersonRecordKind::Academic ? RemoteMenuReturn::Academic
+                                                                           : RemoteMenuReturn::SocialSecurity, now);
+            }
+        }},
+        {"stock-market", [](Desktop &d, std::uint32_t now) {
+            d.consumeMenuRequest<StockMarketPage>(RemoteMenuReturn::StockQuotes, "desktop.stock-market", d._fileFailure, now);
+        }},
+        {"account-registration", [](Desktop &d, std::uint32_t now) {
+            if (auto error = d._remotePage.take(&AccountRegistrationPage::takeError)) {
+                d.record("desktop.account-registration", *error);
+                d._fileFailure = true;
+            }
+            if (const auto action = d._remotePage.take(&AccountRegistrationPage::takeRequest))
+                d.request(*action, now);
+        }},
+        {"bank-transfer", [](Desktop &d, std::uint32_t now) {
+            d.consumeMenuRequest<BankTransferPage>(BankAction::ReturnToMenu, "desktop.bank-transfer", d._fileFailure, now);
+        }},
+        {"console", [](Desktop &d, std::uint32_t now) {
+            if (auto error = d._remotePage.take(&ConsolePage::takeError)) {
+                d.record("desktop.console", *error);
+                d._consoleFailure = true;
+            }
+            if (auto change = d._remotePage.take(&ConsolePage::takeDisconnection)) {
+                d.publishConsoleDisconnection(*change);
+            } else if (const auto action = d._remotePage.take(&ConsolePage::takeRequest)) {
+                if (*action == ConsoleNavigation::Menu)
+                    d.request(RemoteMenuReturn::Console, now);
+                else
+                    d.request(CompactMapAction::Disconnect, now);
+            }
+        }},
+        {"logs", [](Desktop &d, std::uint32_t now) {
+            if (auto *logs = d._remotePage.get<LogScreenPage>()) {
+                if (auto error = logs->takeError()) {
+                    d.record("desktop.logs", *error);
+                    d._logsFailure = true;
+                }
+                if (logs->takeMenuRequest()) {
+                    if (logs->isStatement())
+                        d.request(BankAction::ReturnToMenu, now);
+                    else
+                        d.request(RemoteMenuReturn::Logs, now);
+                }
+            }
+        }},
+        {"file-server", [](Desktop &d, std::uint32_t now) {
+            d.consumeMenuRequest<FileServerPage>(RemoteMenuReturn::Files, "desktop.file-server", d._fileFailure, now);
+        }},
+        {"challenge-errors", [](Desktop &d, std::uint32_t) {
+            if (auto error = d._remotePage.take(&HighSecurityPage::takeError))
+                d.record("desktop.challenges", *error);
+        }},
+        {"computer-errors", [](Desktop &d, std::uint32_t) {
+            if (auto error = d._remotePage.take(&RemoteComputerPage::takeError))
+                d.record("desktop.remote-computer", *error);
+        }},
+        {"computer-continue", [](Desktop &d, std::uint32_t now) {
+            if (d._remotePage.take(&RemoteComputerPage::takeUserIdRequest))
+                d.request(OpenUserId{}, now);
+        }},
+        {"computer-login", [](Desktop &d, std::uint32_t now) {
+            if (auto credentials = d._remotePage.take(&RemoteComputerPage::takeCredentials))
+                d.request(std::move(*credentials), now);
+        }},
+        {"challenge-choice", [](Desktop &d, std::uint32_t now) {
+            if (const auto action = d._remotePage.take(&HighSecurityPage::takeRequest))
+                d.request(*action, now);
+        }},
+    };
+    constexpr auto target = "hacker-elite:desktop-remote-requests";
+    try {
+        _remoteRequests = desktopOrder(content, target, operations);
+    } catch (const std::exception &) {
+        record(target, "Invalid Desktop remote request order; using recovery order");
+        for (const auto &operation : operations)
+            _remoteRequests.push_back(operation.action);
     }
-    if (auto selection = _remotePage.take(&RemoteView::takeSelection))
-        request(*selection, now);
-    if (auto command = _remotePage.take(&RemoteView::takeCommand)) {
-        try {
-            publishMail(*command);
-        } catch (const std::exception &error) {
-            record("desktop.remote.command", error.what());
-            _mailFailure = true;
-        }
-    }
-    consumeMenuRequest<RemoteView>(RemoteMenuReturn::View, "desktop.remote.view", _viewFailure, now);
-    if (auto transition = _remotePage.take(&RemoteView::takeTransition)) {
-        try {
-            installRemoteView({.destination = _remotePage.get<RemoteView>()->destination(), .transition = &*transition});
-        } catch (const std::exception &error) {
-            record("desktop.remote.transition", error.what());
-            _viewFailure = true;
-        }
-    }
-    if (auto *criminalRecords = _remotePage.get<CriminalRecordPage>()) {
-        if (auto error=criminalRecords->takeError()) { record("desktop.criminal-records",*error); _fileFailure=true; }
-        if (criminalRecords->takeTaskRevealRequest()) _attachTaskViews=true;
-        if (criminalRecords->takeMenuRequest()) request(RemoteMenuReturn::Criminal, now);
-    }
-    if (auto *records = _remotePage.get<PersonRecordPage>()) {
-        if (auto error=records->takeError()) { record("desktop.records",*error); _fileFailure=true; }
-        if (records->takeMenuRequest())
-            request(records->kind() == PersonRecordKind::Academic ? RemoteMenuReturn::Academic :
-                                                                    RemoteMenuReturn::SocialSecurity, now);
-    }
-    consumeMenuRequest<StockMarketPage>(RemoteMenuReturn::StockQuotes, "desktop.stock-market", _fileFailure, now);
-    if (auto error = _remotePage.take(&AccountRegistrationPage::takeError)) {
-        record("desktop.account-registration", *error);
-        _fileFailure = true;
-    }
-    if (const auto action = _remotePage.take(&AccountRegistrationPage::takeRequest))
-        request(*action, now);
-    if (auto *transfer = _remotePage.get<BankTransferPage>()) {
-        if (auto error = transfer->takeError()) { record("desktop.bank-transfer", *error); _fileFailure = true; }
-        if (transfer->takeMenuRequest()) request(BankAction::ReturnToMenu, now);
-    }
-    if (auto error = _remotePage.take(&ConsolePage::takeError)) {
-        record("desktop.console", *error);
-        _consoleFailure = true;
-    }
-    if (auto change = _remotePage.take(&ConsolePage::takeDisconnection)) {
-        publishConsoleDisconnection(*change);
-    } else if (const auto action = _remotePage.take(&ConsolePage::takeRequest)) {
-        if (*action == ConsoleNavigation::Menu)
-            request(RemoteMenuReturn::Console, now);
-        else
-            request(CompactMapAction::Disconnect, now);
-    }
-    if (auto *logs = _remotePage.get<LogScreenPage>()) {
-        if (auto error = logs->takeError()) { record("desktop.logs", *error); _logsFailure = true; }
-        if (logs->takeMenuRequest()) {
-            if (logs->isStatement())
-                request(BankAction::ReturnToMenu, now);
-            else
-                request(RemoteMenuReturn::Logs, now);
-        }
-    }
-    consumeMenuRequest<FileServerPage>(RemoteMenuReturn::Files, "desktop.file-server", _fileFailure, now);
-    if (auto error = _remotePage.take(&HighSecurityPage::takeError))
-        record("desktop.challenges", *error);
-    if (auto error = _remotePage.take(&RemoteComputerPage::takeError))
-        record("desktop.remote-computer", *error);
-    // Each request can replace the current page before the next request is read.
-    if (_remotePage.take(&RemoteComputerPage::takeUserIdRequest))
-        request(OpenUserId{}, now);
-    if (auto credentials = _remotePage.take(&RemoteComputerPage::takeCredentials))
-        request(std::move(*credentials), now);
-    if (const auto action = _remotePage.take(&HighSecurityPage::takeRequest))
-        request(*action, now);
 }
+
 void Desktop::runViewPackAction(std::string_view provider, std::string name) {
     const auto owner = provider.substr(0, provider.find(':'));
     auto prepared = prepareSessionCommand(*_session,
@@ -3302,7 +3372,8 @@ void Desktop::consume(std::uint32_t now) {
 void Desktop::prepareRequestOrder(const ContentSet &content) {
     static constexpr DesktopOperation<RequestDelivery> operations[]{
         {"remote", [](Desktop &d, std::uint32_t now) {
-            d.consumeRemoteRequests(now);
+            for (const auto deliver : d._remoteRequests)
+                deliver(d, now);
         }},
         {"view-errors", [](Desktop &d, std::uint32_t) {
             if (d._software)

@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move remote request delivery order into Lua.**
-Resolve the live remote owner before each delivery. Preserve LAN retention,
-typed command validation and the precedence of navigation, errors and
-publication when a request replaces the page. Exercise page replacement
-and command retirement through Desktop.
+**Choose remote and retained LAN presentation priority in Lua.**
+Expose the active remote page's kind so the pack decides which view updates
+first. Preserve timing relative to local forms and game pause, and verify
+the retained LAN view through a remote page handoff.
 
 ## Desktop and core simulation priorities
 

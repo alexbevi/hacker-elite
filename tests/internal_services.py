@@ -17,6 +17,44 @@ from tiff_probe import tiff
 from view_fixture import entry_fixture, reload_fixture, view_pack
 
 
+def remote_request_fixtures(root, version):
+    help_view = """local function handle(state, action)
+    if action == "close" then host.command("close", "") end
+    if action == "fail" then error("Fixture remote view action failed") end
+    return state
+end
+local function compose()
+    local label = "hacker-elite:remote.help.gateways.title"
+    host.text("request-close", label, "button", 155, 135, 310, 25, "close", "")
+    host.text("request-fail", label, "button", 155, 170, 310, 25, "fail", "")
+    return "document"
+end
+return {open = function() return "document" end, handle = handle, compose = compose}
+"""
+    return_first = ("gateway-form voice-analysis company-contacts password public-service "
+                    "retained-lan view-selection view-command view-return view-errors view-transition "
+                    "criminal-records person-records stock-market account-registration bank-transfer "
+                    "console logs file-server challenge-errors computer-errors computer-continue "
+                    "computer-login challenge-choice")
+    for name, order in (
+        ("remote-requests-default", None),
+        ("remote-requests-return-first", return_first),
+        ("remote-requests-invalid", "view-return view-return"),
+    ):
+        pack = view_pack(root, version, name, "help")
+        (pack / "layout.lua").write_text(help_view, encoding="utf-8")
+        if order is None:
+            continue
+        manifest_path = pack / "manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest["views"]["requests"] = {
+            "script": "order.lua",
+            "replaces": "hacker-elite:desktop-remote-requests",
+        }
+        write_json(manifest_path, manifest)
+        (pack / "order.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
+
+
 def variants(root, base, test_machine=False):
     entry_failure, _ = translation_fixture(root / "logs-entry-failure", namespace="hacker-elite", locale="en",
         messages={"remote.logs.header.action":message("private-heading-marker\ninvalid")}, replaces=["remote.logs.header.action"])
@@ -29,6 +67,8 @@ def variants(root, base, test_machine=False):
     bad_recovery["dependencies"]={"hacker-elite":json.loads((base/"manifest.json").read_text())["version"]}
     write_json(root / "logs-undeleter-bad-caption/manifest.json",bad_recovery)
     model=json.loads((base / "manifest.json").read_text())
+    if not test_machine:
+        remote_request_fixtures(root, model["version"])
     for tool in ("log-deleter", "log-undeleter"):
         target = tool + "-window"
         panel = view_pack(root, model["version"], tool + "-layout", target, {
