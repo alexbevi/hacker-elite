@@ -270,7 +270,8 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         Registration{Kind::RecentHackCheck, companyWorld,
                      [&](bool initial) { return recentHackDeadline(content, state.date, initial, cancellation); }},
         Registration{Kind::SecurityReset, true,
-                     [&](bool initial) { return SecurityResetRule(content, cancellation).nextDeadline(state.date, initial); }},
+                     [&](bool initial) { return SecurityResetRule(content, cancellation).nextDeadline(state.date, initial); },
+                     "world-schedule-stateless-v4"},
         Registration{Kind::MissionDueCheck, !finePhaseKnown,
                      [&](bool initial) { return fineExpiryInitialDeadline(content, state.date, initial, cancellation); }},
         Registration{Kind::NpcMissionDispatch, npcWorld, [&](bool initial) {

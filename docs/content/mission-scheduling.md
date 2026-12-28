@@ -125,8 +125,9 @@ payloads before publication. Seeded and regular registrations keep their
 requested order. The default schedule uses this path for company growth and
 membership fees. The `world-schedule-stateless-v2` contract adds offer expiry.
 The `world-schedule-stateless-v3` contract adds mission generation, which
-requires company data. Earlier providers still use `host.register` for events
-outside their version of the stateless contract.
+requires company data. The `world-schedule-stateless-v4` contract adds security
+reset. Earlier providers still use `host.register` for events outside their
+version of the stateless contract.
 
 The default order follows [native notification registration](../evidence/proxy-disable.md#saved-breach-recurrence)
 and uses the nine names in the Lua source. Registration reuses the

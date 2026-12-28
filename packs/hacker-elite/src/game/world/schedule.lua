@@ -3,7 +3,7 @@
 local recurring = {
   { kind = "company-growth", fact = "growth-seed-allowed", cadence = "world.company-growth" },
   { kind = "mission-generation", fact = "company-world", cadence = "missions.generate" },
-  { kind = "security-reset" },
+  { kind = "security-reset", cadence = "world.security-reset" },
   { kind = "mission-due-check", fact = "fine-phase-unknown" },
   { kind = "recent-hack-check", fact = "company-world", calendar_start = true },
   { kind = "npc-dispatch", fact = "npc-world" },

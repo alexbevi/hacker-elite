@@ -23,6 +23,7 @@ end
 local stateless_cadences = {
   ["company-growth"] = "world.company-growth",
   ["mission-generation"] = "missions.generate",
+  ["security-reset"] = "world.security-reset",
   ["membership-fee"] = "world.membership-fee",
   ["offer-expiry"] = "missions.expire",
 }
