@@ -68,6 +68,8 @@ def fixtures(root, base):
         "stateless-interest-bypass": 'host.seed_event("loan-interest", "", host.date() + 200)',
         "stateless-unknown-membership": f'host.register("loan-interest", {prepared_interest}); '
         'host.seed_event("membership-fee", "", host.date() + 60)',
+        "stateless-unknown-growth": f'host.register("loan-interest", {prepared_interest}); '
+        'host.seed_event("company-growth", "", host.date())',
     })
 
     registration_packs("world.event-handlers", ("world-event-handlers-v1",), {

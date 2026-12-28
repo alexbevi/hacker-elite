@@ -116,13 +116,14 @@ Cancellation, a failed provider or a queue without interest discards the candida
 Providers declaring `world-schedule-stateless-v1` can also seed a missing
 stateless base-pack event. `host.event_deadline(behavior, initial)` invokes
 the selected base-pack behavior's `next_deadline(date, initial)` with the
-opening date and no effect bindings. It must return a later uint32 date.
+opening date and no effect bindings. It must return a nonzero uint32 date.
+An initial deadline may equal the opening date. A later phase must advance.
 `host.seed_event(name, payload, date)` stages the named event for a positive
 date at or after opening. Native registrations keep their checked paths.
 The host checks completeness where applicable and validates handlers and
 payloads before publication. Seeded and regular registrations keep their
-requested order. The default schedule uses this path for membership fees. Earlier
-schedule providers retain the original membership fee registration.
+requested order. The default schedule uses this path for company growth and
+membership fees. Earlier schedule providers retain both original registrations.
 
 The default order follows [native notification registration](../evidence/proxy-disable.md#saved-breach-recurrence)
 and uses the nine names in the Lua source. Registration reuses the

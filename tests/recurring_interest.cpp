@@ -860,6 +860,10 @@ void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::pa
         auto incomplete = older;
         incomplete.companyWorld->companies.front().stock.reset();
         if (name == "default") {
+            const auto legacy = ContentSet::load({base, root / "growth-legacy-opening"}, &shared->data);
+            const auto seeded = prepareWorldSchedule(*fixture.content, older, false);
+            require(prepareWorldSchedule(legacy, older, false).sameWorld(seeded),
+                    "Legacy registration did not preserve company growth seeding");
             const auto selected = ContentSet::load({base, root / "growth-seed-override"}, &shared->data);
             require(prepareWorldSchedule(selected, older, false).sameWorld(older),
                     "The growth provider could not decline seeding with complete histories");

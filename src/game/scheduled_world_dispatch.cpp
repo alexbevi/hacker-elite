@@ -250,6 +250,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     const bool companyWorld = state.companyWorld.has_value();
     const bool npcWorld = state.npcWorld.has_value();
     const bool membershipData = membershipFeeFactsKnown(state);
+    const bool growthData = companyGrowthFactsKnown(state);
     const bool finePhaseKnown = queue.missionDueEnabled.has_value();
     std::optional<bool> growthAllowed;
     const auto growthSeedAllowed = [&] {
@@ -259,8 +260,6 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         return *growthAllowed;
     };
     const std::array registrations{
-        Registration{Kind::CompanyGrowth, companyGrowthFactsKnown(state),
-                     [&](bool initial) { return companyGrowthDeadline(content, state.date, initial, cancellation); }},
         Registration{Kind::MissionGeneration, companyWorld, [&](bool initial) {
             return MissionGeneration(content, cancellation).nextDeadline(state.date, initial);
         }},
@@ -289,16 +288,20 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     const bool selectsFromFacts = selected.requirements.contains("world-schedule-facts-v1");
     const bool selectsDeadlines = selected.requirements.contains("world-schedule-deadlines-v1");
     const bool seedsStateless = selected.requirements.contains("world-schedule-stateless-v1");
-    const Registration legacyMembership{Kind::MembershipFee, membershipData,
-        [&](bool initial) { return membershipFeeDeadline(content, state.date, initial, cancellation); }};
+    const std::array legacyRegistrations{
+        Registration{Kind::CompanyGrowth, growthData,
+                     [&](bool initial) { return companyGrowthDeadline(content, state.date, initial, cancellation); }},
+        Registration{Kind::MembershipFee, membershipData,
+                     [&](bool initial) { return membershipFeeDeadline(content, state.date, initial, cancellation); }},
+    };
     if (!selectsFromFacts) (void)growthSeedAllowed();
     std::map<std::string_view, const Registration *> missing;
-    for (const auto &registration : registrations) {
-        if (std::ranges::find(queue.events, registration.kind, worldEventKind) == queue.events.end())
+    const auto addMissing = [&](const Registration &registration) {
+        if (!queue.firstDeadline(registration.kind))
             missing.emplace(worldEventKindName(registration.kind), &registration);
-    }
-    if (!seedsStateless && !queue.firstDeadline(legacyMembership.kind))
-        missing.emplace(worldEventKindName(legacyMembership.kind), &legacyMembership);
+    };
+    std::ranges::for_each(registrations, addMissing);
+    if (!seedsStateless) std::ranges::for_each(legacyRegistrations, addMissing);
 
     const auto canRegister = [&](const Registration &registration) {
         return registration.hasInputs &&
@@ -386,7 +389,8 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
                 auto cadence = content.activate(target, {}, cancellation);
                 const std::array<ScriptValue, 2> inputs{std::int64_t(state.date), args[1]};
                 const auto date = std::get<std::int64_t>(cadence->invoke("next_deadline", inputs, cancellation));
-                if (date <= state.date || date > UINT32_MAX)
+                const bool initial = std::get<bool>(args[1]);
+                if (date <= 0 || date < state.date || (!initial && date == state.date) || date > UINT32_MAX)
                     throw std::runtime_error("Invalid opening event deadline");
                 return date;
             } catch (const ScriptError &) {
@@ -399,7 +403,8 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             const auto &name = std::get<std::string>(args[0]);
             const auto date = std::get<std::int64_t>(args[2]);
             if (!missingStateless(name) || date < state.date || date <= 0 || date > UINT32_MAX ||
-                (name == worldEventKindName(Kind::MembershipFee) && !membershipData))
+                (name == worldEventKindName(Kind::MembershipFee) && !membershipData) ||
+                (name == worldEventKindName(Kind::CompanyGrowth) && !growthData))
                 throw std::runtime_error("Unavailable stateless opening event or deadline");
             seededEvents.insert(name);
             requests.push_back({PackEvent{"hacker-elite", name, std::get<std::string>(args[1]), true},

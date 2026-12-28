@@ -21,8 +21,9 @@ local function set_missing(missing)
 end
 
 local function expect_event(kind, initial, deadline)
-  if kind == "membership-fee" then
-    host.expect_string_flag_integer("event_deadline", "world.membership-fee", initial, deadline)
+  if kind == "membership-fee" or kind == "company-growth" then
+    host.expect_string_flag_integer("event_deadline", "world." .. kind, initial, deadline)
+    if kind == "membership-fee" then host.stub_count("date", 1201) end
     host.expect_string_string_integer("seed_event", kind, "", deadline)
   else
     host.expect_string_flag_integer("deadline", kind, initial, deadline)

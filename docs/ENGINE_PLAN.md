@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Register company growth through the shared stateless event interface.**
-Let the Lua opening schedule select the growth cadence and seed the event.
-Preserve company history eligibility, initial and restored dates, and the
-published order when growth is due with other events.
+**Register offer ageing through the shared stateless event interface.**
+Have the Lua opening schedule seed the offer expiry event. Preserve the
+selected cadence, equal-date ordering and existing queue entries through
+save and restore.
 
 ## Desktop and core simulation priorities
 

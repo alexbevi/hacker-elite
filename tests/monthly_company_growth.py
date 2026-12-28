@@ -135,6 +135,23 @@ end}""")
 next_deadline = function() error("deadline should not be requested") end,
 apply = function() error("growth should not run during opening") end,
 seed_allowed = function(companies, histories) return companies ~= histories end}""")
+        legacy_schedule = root / "growth-legacy-opening"
+        manifest = gameplay_pack(legacy_schedule)
+        manifest["requires"].extend(["world-schedule-facts-v1", "world-schedule-deadlines-v1"])
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["behaviors"] = {
+            "schedule": dict(model["behaviors"]["world.schedule"], script="scripts/flow.lua"),
+        }
+        manifest["replacements"] = {"hacker-elite:world.schedule": "schedule"}
+        write_json(legacy_schedule / "manifest.json", manifest)
+        (legacy_schedule / "scripts/flow.lua").write_text("""
+return {prepare = function()
+  if host.missing("company-growth") and host.fact("growth-seed-allowed") then
+    host.register("company-growth", host.deadline("company-growth", host.fact("new-world")))
+  end
+  return nil
+end}
+""", encoding="utf-8")
         growth = "events.company-growth"
         fee = "events.membership-fee"
         legacy = "host.apply(); host.reschedule(host.next_deadline())"
