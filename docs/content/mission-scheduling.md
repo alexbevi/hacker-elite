@@ -239,9 +239,10 @@ change from the update.
 Older ordering providers call `host.append_event(index)`. The engine checks
 their full permutation before executing the selected sequence.
 
-For a nonempty due prefix, the selected
+For a nonempty due prefix, the [engine](../../src/engine/queue_flow.cpp)
+runs the selected
 [`hacker-elite:world.scheduler-flow`](../../packs/hacker-elite/src/game/world/scheduler_flow.lua)
-exports `run() -> nil` with a null state schema. With
+behavior, which exports `run() -> nil` with a null state schema. With
 `world-scheduler-flow-rules-v1`, the flow calls
 `host.dispatch_ordered_batch(order_rule)` for the admitted batch and may call
 it once more. It can ask `host.should_dispatch_follow_up(pass_rule)` once after

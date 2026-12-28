@@ -8,38 +8,10 @@
 
 #include <algorithm>
 #include <array>
-#include <exception>
 #include <stdexcept>
 #include <utility>
 
 namespace HackerElite {
-std::optional<PackBehaviorId> resolvePackBehavior(std::string_view id, std::string_view defaultOwner,
-                                                 std::string_view provider) {
-    const auto separator = id.find(':');
-    const auto owner = separator == id.npos ? defaultOwner : id.substr(0, separator);
-    const auto name = separator == id.npos ? id : id.substr(separator + 1);
-    const auto providerOwner = provider.substr(0, provider.find(':'));
-    if ((owner != defaultOwner && owner != providerOwner) || name.empty() || name.find(':') != name.npos)
-        return {};
-    return PackBehaviorId{owner, name};
-}
-
-std::string requirePackBehavior(std::string_view id, std::string_view owner, std::string_view provider,
-                                const char *unavailable) {
-    const auto target = resolvePackBehavior(id, owner, provider);
-    if (!target) throw std::runtime_error(unavailable);
-    return target->qualified();
-}
-
-ScriptHostFunction packRuleOperation(std::string name, ScriptKind result, std::string_view owner,
-                                     const ResolvedBehavior &handler, const char *unavailable,
-                                     std::function<ScriptValue(std::string_view)> apply) {
-    return {std::move(name), {ScriptKind::String}, result,
-        [owner = std::string(owner), provider = handler.provider, unavailable, apply = std::move(apply)](auto args) {
-            return apply(requirePackBehavior(std::get<std::string>(args[0]), owner, provider, unavailable));
-        }};
-}
-
 std::int64_t packEventCadence(const ContentSet &content, std::string_view target, std::uint32_t date,
                           bool initial, bool initializesPhase, const PackCadenceCalendar *calendar,
                               ScriptCancellation cancellation) {
@@ -320,79 +292,12 @@ void dispatchPackBatches(const ContentSet &content, WorldSchedule &schedule, std
     const auto firstBatch = schedule.detachDue(now);
     if (firstBatch.empty()) return;
 
-    using enum ScriptKind;
-    const auto selected = content.behavior(rules.flow);
-    const auto &exports = selected.declaration.exports;
-    const auto operation = exports.find("run");
-    if (selected.declaration.stateSchema || exports.size() != 1 || operation == exports.end() ||
-        !operation->second.arguments.empty() || operation->second.result != Nil)
-        throw std::runtime_error("Invalid world scheduler flow contract");
-
-    const auto remaining = schedule.events.size();
-    unsigned batches = 0;
-    bool consulted = false;
-    const bool selectsRules = selected.requirements.contains("world-scheduler-flow-rules-v1");
-    std::exception_ptr failure;
-    const auto checked = [&](auto action) {
-        return [&, action](std::string_view rule) -> ScriptValue {
-            try {
-                return action(rule);
-            } catch (...) {
-                failure = std::current_exception();
-                throw;
-            }
-        };
-    };
-    const auto dispatch = checked([&](std::string_view rule) -> ScriptValue {
-        switch (++batches) {
-        case 1:
-            dispatchDueBatch(content, firstBatch, rule, cancellation, dispatchEvent);
-            break;
-        case 2:
-            dispatchDueBatch(content, schedule.detachDue(now), rule, cancellation, dispatchEvent);
-            break;
-        default:
-            throw std::runtime_error("World scheduler flow exceeds two batches");
-        }
-        return {};
-    });
-    const auto followUp = checked([&](std::string_view rule) {
-        if (batches != 1 || std::exchange(consulted, true))
-            throw std::runtime_error("World scheduler flow consulted the pass rule out of sequence");
-        if (selectsRules) {
-            const auto policy = content.behavior(rule);
-            const auto &exports = policy.declaration.exports;
-            const auto decision = exports.find("second_pass");
-            if (policy.declaration.stateSchema || exports.size() != 1 || decision == exports.end() ||
-                decision->second.arguments != std::vector{Integer, Integer} || decision->second.result != Boolean)
-                throw std::runtime_error("World scheduler flow selected an invalid pass rule");
-        }
-        const std::array<ScriptValue, 2> counts{std::int64_t(remaining), std::int64_t(schedule.events.size())};
-        return content.activate(rule, {}, cancellation)->invoke("second_pass", counts, cancellation);
-    });
-
-    std::vector<ScriptHostFunction> hosts;
-    if (selectsRules) {
-        const auto owner = rules.flow.substr(0, rules.flow.find(':'));
-        hosts.push_back(packRuleOperation("dispatch_ordered_batch", Nil, owner, selected,
-                                          "World scheduler flow selected an unavailable order rule", dispatch));
-        hosts.push_back(packRuleOperation("should_dispatch_follow_up", Boolean, owner, selected,
-                                          "World scheduler flow selected an unavailable pass rule", followUp));
-    } else {
-        hosts.push_back({"dispatch_batch", {}, Nil, [dispatch, order = rules.legacyOrder](auto) {
-            return dispatch(order);
-        }});
-        hosts.push_back({"follow_up_requested", {}, Boolean, [followUp, pass = rules.legacyPass](auto) {
-            return followUp(pass);
-        }});
-    }
-    try {
-        auto flow = content.activate(rules.flow, std::move(hosts), cancellation);
-        flow->invoke("run", {}, cancellation);
-    } catch (const ScriptError &error) {
-        if (failure) std::rethrow_exception(failure);
-        throw ScriptError(error.reason, "World scheduler flow evaluation failed");
-    }
-    if (batches == 0) throw std::runtime_error("World scheduler flow omitted the first batch");
+    invokeQueueFlow(content, rules, cancellation, [&] { return schedule.events.size(); },
+                    [&](unsigned batch, std::string_view rule) {
+                        if (batch == 1)
+                            dispatchDueBatch(content, firstBatch, rule, cancellation, dispatchEvent);
+                        else
+                            dispatchDueBatch(content, schedule.detachDue(now), rule, cancellation, dispatchEvent);
+                    });
 }
 }

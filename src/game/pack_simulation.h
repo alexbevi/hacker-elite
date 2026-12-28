@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "content/content_set.h"
+#include "engine/pack_rule.h"
+#include "engine/queue_flow.h"
 #include "game/world_schedule.h"
 
 #include <array>
@@ -9,18 +11,6 @@
 #include <utility>
 
 namespace HackerElite {
-struct PackBehaviorId {
-    std::string_view owner, name;
-    std::string qualified() const { return std::string(owner) + ":" + std::string(name); }
-};
-std::optional<PackBehaviorId> resolvePackBehavior(std::string_view id, std::string_view defaultOwner,
-                                                 std::string_view provider);
-std::string requirePackBehavior(std::string_view id, std::string_view owner, std::string_view provider,
-                                const char *unavailable);
-ScriptHostFunction packRuleOperation(std::string name, ScriptKind result, std::string_view owner,
-                                     const ResolvedBehavior &handler, const char *unavailable,
-                                     std::function<ScriptValue(std::string_view)> apply);
-
 struct PackCadenceCalendar {
     std::array<ScriptValue, 5> (*deadlineInputs)(std::uint32_t, bool);
     ScriptHostFunction (*dateBinding)(const bool &);
@@ -63,10 +53,6 @@ struct LegacyRecurringOperations {
 
 void bindLegacyRecurringEvent(std::vector<ScriptHostFunction> &actions, LegacyRecurringOperations operations,
                              std::optional<std::uint32_t> recordedDeadline);
-
-struct PackSchedulerRules {
-    std::string_view flow, legacyOrder, legacyPass;
-};
 
 void dispatchPackBatches(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
                          const PackSchedulerRules &rules, const ScriptCancellation &cancellation,

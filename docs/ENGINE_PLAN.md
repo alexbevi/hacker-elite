@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Extract due batch sequencing into the engine.**
-Run the Lua flow and follow-up rules with callbacks for dispatch and queue
-counts. The game supplies policy IDs, detaches due events and owns publication.
-Verify the batch limit, rule selection, restart and rollback.
+**Move CPU panel task request routing into Lua.**
+Let the desktop pack decide when to reopen a task window or request a
+priority change. Keep live task lookup, focus and checked mutation in the
+host. Verify stale requests, modal input and a running task across reload.
 
 ## Desktop and core simulation priorities
 
