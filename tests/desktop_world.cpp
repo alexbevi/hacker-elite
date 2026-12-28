@@ -639,7 +639,7 @@ void programDelivery(SDL_Renderer &renderer, const fs::path &root, const fs::pat
                 desktop.takeSoundCommands().empty() && desktop.takeError().has_value(),
             "Memory rejected the incoming program after the disconnect or notice was published");
     desktop.messages().close();
-    const auto scene = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, worldEventKind);
+    const auto scene = std::ranges::find_if(state.worldSchedule->events, isPlotSceneEvent);
     require(scene != state.worldSchedule->events.end(), "The rejected Memory update consumed its notice");
     scene->pack = plotScenePackEvent({scene->plotScene()->act, 1});
     desktop.update(1003);

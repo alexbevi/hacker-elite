@@ -461,7 +461,7 @@ void cleanupChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         expected.draw(0, INT32_MAX);
         const auto newsType = expected.draw(100, 999);
         const auto *computer = state.findComputer(target);
-        const auto due = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, worldEventKind);
+        const auto due = std::ranges::find_if(state.worldSchedule->events, isPlotSceneEvent);
         require(state.randomSeed == expected.state() && state.news->size() == 1 && state.news->front().type == newsType &&
                     due != state.worldSchedule->events.end() && due->date == state.date + 7 &&
                     due->plotScene() == PlotScene{8, 2} && due->sequence == before.worldSchedule->nextSequence &&
@@ -2116,7 +2116,7 @@ void deliveryChecks(const fs::path &root, const fs::path &data, const fs::path &
     require(rejected && game.state()->sameWorld(beforeFailure), "A full delivery bank published a partial scene");
 
     auto &initial = *game.state();
-    std::erase_if(initial.worldSchedule->events, [](const WorldEvent &event) { return worldEventKind(event) == WorldEventKind::PlotScene; });
+    std::erase_if(initial.worldSchedule->events, [](const WorldEvent &event) { return isPlotSceneEvent(event); });
     schedule(1);
     const auto before = initial;
     auto stale = game.prepareWorldUpdate();
@@ -2175,7 +2175,7 @@ void deliveryChecks(const fs::path &root, const fs::path &data, const fs::path &
     require(state.gateway.files.atMemory(*slot) && state.gateway.files.atMemory(*slot)->data == program && bank->find(fileId),
             "File Copier lost the delivered program or changed its source");
 
-    const auto sequel = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, worldEventKind);
+    const auto sequel = std::ranges::find_if(state.worldSchedule->events, isPlotSceneEvent);
     require(sequel != state.worldSchedule->events.end(), "Program delivery lost its successor scene");
     state.date = sequel->date + 1;
     state.worldNextUpdate = state.date - 1;

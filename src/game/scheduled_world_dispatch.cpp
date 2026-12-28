@@ -605,6 +605,8 @@ private:
                                     std::optional<bool> &requiredEffect, bool &exchangeStaged);
     void addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
                                    std::optional<bool> &requiredEffect, std::optional<GatewaySeizureOutcome> &prepared);
+    void addPlotSceneBindings(std::vector<ScriptHostFunction> &actions, PlotScene scene, bool staged,
+                              std::optional<bool> &requiredEffect, std::optional<PreparedPlotScene> &pendingPlotScene);
     void publishPlotScene(PreparedPlotScene prepared);
     void addBankRobberyBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
     void addPersonLegalBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
@@ -1180,6 +1182,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     bool installStaged = false;
     bool exchangeStaged = false;
     std::optional<bool> requiredEffect;
+    std::optional<PreparedPlotScene> pendingPlotScene;
     std::optional<GatewaySeizureOutcome> seizureOutcome;
     std::optional<PreparedHardwareDelivery> preparedDelivery;
     if (event.pack->stateless) {
@@ -1237,6 +1240,9 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                                         installStaged, preparedDelivery);
         if (isBankRobberyEvent(event))
             addBankRobberyBindings(actions, event, requiredEffect);
+        if (const auto scene = event.plotScene())
+            addPlotSceneBindings(actions, *scene, handler.requirements.contains("plot-scene-effects-v1"),
+                                 requiredEffect, pendingPlotScene);
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
         if (namedNotice || handler.requirements.contains("pack-event-notice-v1"))
             notice.bind(actions, _after, target, namedNotice);
@@ -1474,49 +1480,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             }});
         }
     }
-    std::optional<PreparedPlotScene> pendingPlotScene;
     const auto kind = worldEventKind(event);
-    if (kind == WorldEventKind::PlotScene) {
-        using enum ScriptKind;
-        const auto scene = event.plotScene().value();
-        auto &applied = requiredEffect.emplace(false);
-        const auto &content = *_security._content;
-        const auto prepare = [this, &applied, &pendingPlotScene, &content, scene] {
-            if (applied || pendingPlotScene) throw std::runtime_error("Duplicate pack event effect");
-            pendingPlotScene.emplace(preparePlotScene(content, _after, _schedule, scene, _source, _security._cancellation));
-        };
-        const auto complete = [this, &applied, &pendingPlotScene]() -> ScriptValue {
-            if (!pendingPlotScene) throw std::runtime_error("Plot scene completion requires a prepared scene");
-            publishPlotScene(std::move(*pendingPlotScene));
-            pendingPlotScene.reset();
-            applied = true;
-            return {};
-        };
-        const auto checkIdentity = [scene](auto args) {
-            if (std::get<std::int64_t>(args[0]) != scene.act || std::get<std::int64_t>(args[1]) != scene.scene)
-                throw std::runtime_error("Plot dispatch requires the saved act and scene");
-        };
-        const auto play = [prepare, complete]() -> ScriptValue {
-            prepare();
-            return complete();
-        };
-        actions.push_back({"plot_act", {}, Integer, [scene](auto) -> ScriptValue { return std::int64_t(scene.act); }});
-        actions.push_back({"plot_scene", {}, Integer, [scene](auto) -> ScriptValue { return std::int64_t(scene.scene); }});
-        actions.push_back({"run_plot_scene", {Integer, Integer}, Nil, [play, checkIdentity](auto args) -> ScriptValue {
-            checkIdentity(args);
-            return play();
-        }});
-        actions.push_back({"apply", {}, Nil, [play](auto) { return play(); }});
-        const auto handler = content.behavior(event.pack->owner + ":events." + event.pack->name);
-        if (handler.requirements.contains("plot-scene-effects-v1")) {
-            actions.push_back({"prepare_plot_scene", {Integer, Integer}, Nil, [prepare, checkIdentity](auto args) -> ScriptValue {
-                checkIdentity(args);
-                prepare();
-                return {};
-            }});
-            actions.push_back({"complete_plot_scene", {}, Nil, [complete](auto) { return complete(); }});
-        }
-    } else if (isGatewaySeizureEvent(kind)) {
+    if (isGatewaySeizureEvent(kind)) {
         addGatewaySeizureBindings(actions, event, requiredEffect, seizureOutcome);
     } else if (isPersonLegalEvent(kind)) {
         addPersonLegalBindings(actions, event, requiredEffect);
@@ -1563,6 +1528,47 @@ bool SessionSecurity::ScheduledDispatch::missionExpiryAllowed(const SessionMissi
                                           std::int64_t(_after.date), std::int64_t(deadline)};
     auto rule = content.activate(missionDeadlineTarget, {}, _security._cancellation);
     return std::get<bool>(rule->invoke("expire", args, _security._cancellation));
+}
+
+void SessionSecurity::ScheduledDispatch::addPlotSceneBindings(
+    std::vector<ScriptHostFunction> &actions, PlotScene scene, bool staged,
+    std::optional<bool> &requiredEffect, std::optional<PreparedPlotScene> &pendingPlotScene) {
+    using enum ScriptKind;
+    auto &applied = requiredEffect.emplace(false);
+    const auto prepare = [this, &applied, &pendingPlotScene, scene] {
+        if (applied || pendingPlotScene) throw std::runtime_error("Duplicate pack event effect");
+        pendingPlotScene.emplace(preparePlotScene(*_security._content, _after, _schedule, scene, _source, _security._cancellation));
+    };
+    const auto complete = [this, &applied, &pendingPlotScene]() -> ScriptValue {
+        if (!pendingPlotScene) throw std::runtime_error("Plot scene completion requires a prepared scene");
+        publishPlotScene(std::move(*pendingPlotScene));
+        pendingPlotScene.reset();
+        applied = true;
+        return {};
+    };
+    const auto checkIdentity = [scene](auto args) {
+        if (std::get<std::int64_t>(args[0]) != scene.act || std::get<std::int64_t>(args[1]) != scene.scene)
+            throw std::runtime_error("Plot dispatch requires the saved act and scene");
+    };
+    const auto play = [prepare, complete]() -> ScriptValue {
+        prepare();
+        return complete();
+    };
+    actions.push_back({"plot_act", {}, Integer, [scene](auto) -> ScriptValue { return std::int64_t(scene.act); }});
+    actions.push_back({"plot_scene", {}, Integer, [scene](auto) -> ScriptValue { return std::int64_t(scene.scene); }});
+    actions.push_back({"run_plot_scene", {Integer, Integer}, Nil, [play, checkIdentity](auto args) -> ScriptValue {
+        checkIdentity(args);
+        return play();
+    }});
+    actions.push_back({"apply", {}, Nil, [play](auto) { return play(); }});
+    if (staged) {
+        actions.push_back({"prepare_plot_scene", {Integer, Integer}, Nil, [prepare, checkIdentity](auto args) -> ScriptValue {
+            checkIdentity(args);
+            prepare();
+            return {};
+        }});
+        actions.push_back({"complete_plot_scene", {}, Nil, [complete](auto) { return complete(); }});
+    }
 }
 
 void SessionSecurity::ScheduledDispatch::publishPlotScene(PreparedPlotScene prepared) {

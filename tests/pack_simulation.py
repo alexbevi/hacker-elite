@@ -591,6 +591,7 @@ def captured_event_admission(root):
         ("hardware-warning", hardware),
         ("hardware-install", hardware),
         ("bank-robbery", transfer),
+        ("plot-scene", {"act": 1, "scene": 2}),
     ):
         wire = json.dumps(json.dumps(payload))
         script.write_text(

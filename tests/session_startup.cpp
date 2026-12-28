@@ -8378,7 +8378,7 @@ void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &
 
     auto &queue = *fixture.worldSchedule;
     std::erase_if(queue.events, [&](const auto &event) {
-        return worldEventKind(event) == WorldEventKind::PlotScene ||
+        return isPlotSceneEvent(event) ||
                std::ranges::find(notifications, Test::StartupCampaign::fixtureNotificationKind(event)) != notifications.end();
     });
     queue.pendingPlots.clear();
@@ -8719,7 +8719,7 @@ void verifyInquiryNotificationTies(const ContentSet &content, const Resources::R
     target->logs = AccessLogBank::restore({{agedLog, agedLog}, {retainedLog, retainedLog}});
     auto &queue = *fixture.worldSchedule;
     std::erase_if(queue.events, [&](const auto &event) {
-        return worldEventKind(event) == WorldEventKind::PlotScene || std::ranges::find(kinds, Test::StartupCampaign::fixtureNotificationKind(event)) != kinds.end();
+        return isPlotSceneEvent(event) || std::ranges::find(kinds, Test::StartupCampaign::fixtureNotificationKind(event)) != kinds.end();
     });
     queue.pendingPlots.clear();
     if (std::ranges::find(kinds, WorldEventKind::LoanInterest) != kinds.end()) fixture.loanInterestNext = deadline;
@@ -9245,7 +9245,7 @@ void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const Ses
 
     auto &queue = *candidate.worldSchedule;
     std::erase_if(queue.events, [&](const WorldEvent &event) {
-        return withOrdinary || worldEventKind(event) == WorldEventKind::PlotScene || isNpcAttemptEvent(event);
+        return withOrdinary || isPlotSceneEvent(event) || isNpcAttemptEvent(event);
     });
     queue.pendingPlots.clear();
     if (withOrdinary) {

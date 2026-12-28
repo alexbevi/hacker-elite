@@ -435,7 +435,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 }
             }
             terminalScene = custom ? PlotScene{7, 2} : PlotScene{5, victoryLast ? 7u : 6u};
-            std::erase_if(schedule.events, [](const auto &event) { return worldEventKind(event) == WorldEventKind::PlotScene; });
+            std::erase_if(schedule.events, [](const auto &event) { return isPlotSceneEvent(event); });
             if (tied)
                 schedule.insertPlotScene(state.date - 1, {5, victoryLast ? 6u : 7u});
             schedule.insertPlotScene(state.date - 1, *terminalScene);

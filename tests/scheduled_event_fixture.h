@@ -11,7 +11,7 @@ inline WorldEventKind legacyFixtureEventKind(const WorldEvent &event) {
                            WorldEventKind::MissionDueCheck, WorldEventKind::LoanInterest,
                            WorldEventKind::NpcMissionAttempt, WorldEventKind::MissionDeadline,
                            WorldEventKind::GatewayExchange, WorldEventKind::HardwareWarning,
-                           WorldEventKind::HardwareInstall, WorldEventKind::BankRobbery}) {
+                           WorldEventKind::HardwareInstall, WorldEventKind::BankRobbery, WorldEventKind::PlotScene}) {
         if (isStatelessPackEvent(event, "hacker-elite", worldEventKindName(kind))) return kind;
     }
     return worldEventKind(event);

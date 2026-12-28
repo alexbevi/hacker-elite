@@ -158,7 +158,7 @@ void plotStatus(const ContentSet &content, const fs::path &home, Resources::Read
         expected.draw(7, 7);
     }
     expected.draw(8, 8);
-    const auto scene = std::ranges::find(world.worldSchedule->events, WorldEventKind::PlotScene, worldEventKind);
+    const auto scene = std::ranges::find_if(world.worldSchedule->events, isPlotSceneEvent);
     require(world.randomSeed == expected.state() && scene != world.worldSchedule->events.end() &&
                 scene->plotScene() == PlotScene{8, 2} && scene->date == before.date + 60 &&
                 world.news == before.news && world.messages == before.messages,

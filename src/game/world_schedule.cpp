@@ -19,7 +19,6 @@ constexpr std::size_t reservedSlots = 4;
 constexpr std::string_view baseOwner = "hacker-elite";
 constexpr std::string_view attachedEventPayload = "v1";
 constexpr std::array statelessKinds{
-    WorldEventKind::PlotScene,
     WorldEventKind::GatewaySeizureWarning, WorldEventKind::GatewaySeizure,
     WorldEventKind::ArrestWarning, WorldEventKind::Arrest, WorldEventKind::ShotByFedsWarning, WorldEventKind::ShotByFeds,
 };
@@ -30,14 +29,14 @@ PackEvent statelessEvent(WorldEventKind kind, std::string payload = {}) {
 
 using Reservation = std::pair<std::string, std::string>;
 using EventKey = std::pair<std::string_view, std::string_view>;
-constexpr EventKey retainedPlot{baseOwner, "plot-scene"};
+constexpr EventKey retainedPlot{baseOwner, plotSceneEventName};
 
 // An unprepared queue still accepts insertions from legacy callers.
 const std::array<Reservation, reservedSlots> legacyReservations{{
     {std::string(baseOwner), "recent-hack-check"},
     {std::string(baseOwner), "membership-fee"},
     {std::string(baseOwner), "company-growth"},
-    {std::string(baseOwner), "plot-scene"},
+    {std::string(baseOwner), std::string(plotSceneEventName)},
 }};
 
 EventKey reservationKey(const WorldEvent &event) {
@@ -147,7 +146,7 @@ void validateEvent(const WorldEvent &event) {
             hardwareEventOrder(event).validate();
         } else if (isBankRobberyEvent(event)) {
             validateRobbery(bankRobberyEventData(event).value());
-        } else if (kind == WorldEventKind::PlotScene) {
+        } else if (isPlotSceneEvent(event)) {
             const auto scene = event.plotScene().value();
             require(scene.act && scene.scene);
         } else {
@@ -209,7 +208,8 @@ bool usesStatelessPackEvent(WorldEventKind kind) {
         kind == WorldEventKind::NpcMissionDispatch || kind == WorldEventKind::MissionDueCheck ||
         kind == WorldEventKind::LoanInterest || kind == WorldEventKind::NpcMissionAttempt ||
         kind == WorldEventKind::MissionDeadline || kind == WorldEventKind::GatewayExchange || isHardwareEvent(kind) ||
-        kind == WorldEventKind::BankRobbery || std::ranges::find(statelessKinds, kind) != statelessKinds.end();
+        kind == WorldEventKind::BankRobbery || kind == WorldEventKind::PlotScene ||
+        std::ranges::find(statelessKinds, kind) != statelessKinds.end();
 }
 
 bool isStatelessPackEvent(const WorldEvent &event, std::string_view owner, std::string_view name) {
@@ -228,12 +228,16 @@ WorldEventKind worldEventKind(const WorldEvent &event) {
     return event.kind;
 }
 
+bool isPlotSceneEvent(const WorldEvent &event) {
+    return event.kind == WorldEventKind::PlotScene || isStatelessPackEvent(event, baseOwner, plotSceneEventName);
+}
+
 PackEvent plotScenePackEvent(PlotScene scene) {
-    return statelessEvent(WorldEventKind::PlotScene, SessionRecordCodec::plotSceneJson(scene).dump());
+    return {std::string(baseOwner), std::string(plotSceneEventName), SessionRecordCodec::plotSceneJson(scene).dump(), true};
 }
 
 std::optional<PlotScene> WorldEvent::plotScene() const {
-    if (worldEventKind(*this) != WorldEventKind::PlotScene) return std::nullopt;
+    if (!isPlotSceneEvent(*this)) return std::nullopt;
     if (legacyPlot) return legacyPlot;
     const auto &payload = pack.value().payload;
     require(payload.size() <= packPayloadLimit(*this));
@@ -323,7 +327,7 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     case WorldEventKind::RecentHackCheck: return "recent-hack-check";
     case WorldEventKind::MembershipFee: return "membership-fee";
     case WorldEventKind::CompanyGrowth: return "company-growth";
-    case WorldEventKind::PlotScene: return "plot-scene";
+    case WorldEventKind::PlotScene: return plotSceneEventName;
     case WorldEventKind::GatewayExchange: return gatewayExchangeEventName;
     case WorldEventKind::OfferExpiry: return "offer-expiry";
     case WorldEventKind::SecurityReset: return "security-reset";
@@ -503,7 +507,7 @@ void WorldSchedule::insertStatelessPackEvent(WorldEventKind kind, std::uint32_t 
 }
 void WorldSchedule::retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene) {
     require(date && act && scene && pendingPlots.empty() && nextSequence && nextSequence != UINT64_MAX);
-    require(std::ranges::find(events, WorldEventKind::PlotScene, worldEventKind) == events.end());
+    require(std::ranges::none_of(events, isPlotSceneEvent));
     requireRoom(retainedPlot.first, retainedPlot.second);
     placeRetained({date, nextSequence, act, scene});
     ++nextSequence;
@@ -583,13 +587,6 @@ std::optional<std::uint32_t> WorldSchedule::firstLoanInterestDeadline() const {
     return first->date;
 }
 
-std::optional<std::uint32_t> WorldSchedule::firstDeadline(WorldEventKind kind) const {
-    const auto first = std::ranges::find_if(events, [kind](const WorldEvent &event) {
-        return event.kind == kind || worldEventKind(event) == kind;
-    });
-    if (first == events.end()) return std::nullopt;
-    return first->date;
-}
 std::vector<WorldEvent> WorldSchedule::detachDue(std::uint32_t now) {
     const auto end = std::ranges::find_if(events, [&](const auto &event) { return event.date >= now; });
     std::vector<WorldEvent> result(events.begin(), end);

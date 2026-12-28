@@ -501,8 +501,7 @@ void SessionState::validate(const ContentSet &content) const {
         bool hasMissionDueCheck = false;
         std::set<std::uint32_t> missionDeadlines;
         for (const auto &event : worldSchedule->events) {
-            const auto kind = worldEventKind(event);
-            if (kind == WorldEventKind::PlotScene) {
+            if (isPlotSceneEvent(event)) {
                 require(campaignPrograms.has_value());
             } else if (event.kind == WorldEventKind::MissionGeneration ||
                        isStatelessPackEvent(event, "hacker-elite", "mission-generation")) {

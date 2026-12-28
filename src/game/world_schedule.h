@@ -94,6 +94,8 @@ bool isStatelessPackEvent(const WorldEvent &event, std::string_view owner, std::
 constexpr bool isGatewaySeizureEvent(WorldEventKind kind) {
     return kind == WorldEventKind::GatewaySeizure || kind == WorldEventKind::GatewaySeizureWarning;
 }
+inline constexpr std::string_view plotSceneEventName = "plot-scene";
+bool isPlotSceneEvent(const WorldEvent &event);
 PackEvent plotScenePackEvent(PlotScene scene);
 constexpr bool isHardwareEvent(WorldEventKind kind) {
     return kind == WorldEventKind::HardwareWarning || kind == WorldEventKind::HardwareInstall;
@@ -148,7 +150,6 @@ struct WorldSchedule {
     void retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene);
     void insertPlotScene(std::uint32_t date, PlotScene scene);
     void selectPlotScenes(const std::function<bool(PlotScene)> &runnable);
-    std::optional<std::uint32_t> firstDeadline(WorldEventKind kind) const;
     std::optional<std::uint32_t> firstLoanInterestDeadline() const;
     std::vector<WorldEvent> detachDue(std::uint32_t now);
     bool hasLegacyEventOrder() const;

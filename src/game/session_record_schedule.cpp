@@ -146,7 +146,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
             const bool legal = arrest || shooting;
             const bool robbery = kind == bankRobberyEventName;
             const bool hardware = kind == hardwareWarningEventName || kind == hardwareInstallEventName;
-            const bool plot = kind == "plot-scene";
+            const bool plot = kind == plotSceneEventName;
             const bool exchange = kind == gatewayExchangeEventName;
             const bool missionDeadline = kind == missionDeadlineEventName;
             fields(item, {"kind", "date", "sequence"}, version >= 28 && kind == npcAttemptEventName ? "agent" : nullptr,
@@ -218,7 +218,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
         result.pendingPlots = array(value.at("pending_plots"), pendingValue, 260);
         require(result.pendingPlots.size() > 1);
     }
-    const auto runnableScenes = std::ranges::count(result.events, WorldEventKind::PlotScene, worldEventKind);
+    const auto runnableScenes = std::ranges::count_if(result.events, isPlotSceneEvent);
     require(version >= 114 || runnableScenes <= 1);
     require(version >= 120 || result.pendingPlots.empty() || runnableScenes == 0);
     require(version >= 138 || result.hasLegacyEventOrder());

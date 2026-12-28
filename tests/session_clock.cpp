@@ -68,6 +68,13 @@ void verifyDefaultSceneAdmission(const ContentSet &content, const fs::path &root
     require(schedule.events == ready && schedule.pendingPlots == pending && schedule.nextSequence == nextSequence,
             "Default scene admission changed a native scene, a retained deadline or tie order");
 
+    for (const auto &event : schedule.events) {
+        if (!isPlotSceneEvent(event)) continue;
+        require(worldEventKind(event) == WorldEventKind::Pack &&
+                    isStatelessPackEvent(event, "hacker-elite", "plot-scene"),
+                "A promoted campaign scene did not use named pack dispatch");
+    }
+
     const auto first = schedule;
     selectPlotSceneDispatch(content, schedule);
     require(schedule == first, "Repeated default scene admission changed the saved queue");

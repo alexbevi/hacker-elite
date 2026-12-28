@@ -525,7 +525,7 @@ void publicScenario(Tour &tour, const fs::path &root, std::string_view entry, co
     };
     const auto nextScene = [&] {
         auto &events = game.state()->worldSchedule.value().events;
-        return std::ranges::find(events, WorldEventKind::PlotScene, worldEventKind);
+        return std::ranges::find_if(events, isPlotSceneEvent);
     };
     Snapshots<SessionNews> articles;
     const auto article = [&](Args a) -> const SessionNews & {
@@ -1466,7 +1466,7 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
         try { (void)f.session.prepareWorldUpdate(); }
         catch (const std::exception &) { rejected = true; }
         require(rejected && state.sameWorld(before), "Failed scene published personal-computer or queue changes");
-        auto event = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, worldEventKind);
+        auto event = std::ranges::find_if(state.worldSchedule->events, isPlotSceneEvent);
         event->pack = plotScenePackEvent({event->plotScene()->act, 1});
         auto configured = f.session.prepareWorldUpdate();
         require(!state.findComputer(personalAddress)->layout && !state.findHost(sparePersonalAddress)->files &&
@@ -1480,7 +1480,7 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
                     state.findHost(sparePersonalAddress)->files &&
                     state.findHost(sparePersonalAddress)->files->memory().size() == 8 &&
                     state.findComputer(sparePersonalAddress)->layout == ComputerLayout::PlotPersonal &&
-                    std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, worldEventKind) ==
+                    std::ranges::find_if(state.worldSchedule->events, isPlotSceneEvent) ==
                         state.worldSchedule->events.end(),
                 "Scene did not retain the original bank or publish the second Agent's new bank");
         const auto &captured = state.findComputer(personalAddress)->logs->entries();
@@ -1493,7 +1493,7 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
         try { (void)f.session.prepareWorldUpdate(); }
         catch (const std::exception &) { rejected = true; }
         require(rejected && state.sameWorld(beforeAction), "Failed scene published Agent connection or file effects");
-        event = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, worldEventKind);
+        event = std::ranges::find_if(state.worldSchedule->events, isPlotSceneEvent);
         event->pack = plotScenePackEvent({event->plotScene()->act, 4});
         const auto beforeSuccess = state;
         auto routeInput = state;

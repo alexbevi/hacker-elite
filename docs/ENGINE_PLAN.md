@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move campaign scenes onto shared pack dispatch.**
-Route runnable scenes by pack and event name. Preserve act and scene identity,
-retained deadlines, tie order, and rollback on failure.
+**Move gateway seizure warnings and outcomes onto shared pack dispatch.**
+Route both events by pack and event name. Preserve the captured gateway and
+reason, warning and terminal ordering, and rollback on failure.
 
 ## Desktop and core simulation priorities
 

@@ -297,7 +297,8 @@ When a provider declares multiple scene versions, its highest supported
 version determines the cumulative host surface and phase behavior. Optional
 features still require their own declarations.
 
-The [Lua handler](../../packs/hacker-elite/src/game/campaign/plot_scene_event.lua)
+The shared queue dispatches runnable scenes by pack and event name. The
+[Lua handler](../../packs/hacker-elite/src/game/campaign/plot_scene_event.lua)
 for `hacker-elite:events.plot-scene` reads the captured IDs through
 `host.plot_act()` and `host.plot_scene()`. With `plot-scene-effects-v1`,
 `host.prepare_plot_scene(act, scene)` runs the selected rule with the current
