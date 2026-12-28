@@ -968,8 +968,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
 
     for (const auto &[pack, scenario] : {std::pair{"tutorial-layout", "replacement"},
                                         std::pair{"tutorial-pane", "classified"},
-                                        std::pair{"tutorial-pane-invalid", "invalid_classification"}}) {
-        auto [shared, home] = sharedData("en", false, false, root / pack);
+                                        std::pair{"tutorial-pane-invalid", "invalid_classification"},
+                                        std::pair{"", "default_remote"},
+                                        std::pair{"tutorial-remote", "classified_remote"}}) {
+        auto [shared, home] = sharedData("en", false, false, *pack ? root / pack : fs::path{});
         const auto profile = put(*shared);
         GameSession session;
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
@@ -980,6 +982,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto task = session.tasks()->first("Tutorial");
         require(bool(task) && session.tutorial(task)->lesson.has_value(), "Replacement tutorial did not open");
         const auto prompt = session.tutorial(task)->lesson->narrative.message.text;
+        if (std::string_view(scenario).ends_with("_remote"))
+            session.tutorialEvent(task, TutorialEvent::SelectHack);
         const Test::InspectionScenario layout(*renderer, *window, root, "tutorial_window.lua");
         layout(scenario, desktop, *shared, 0, {
             {"instance", {}, ScriptKind::String, [&](auto) { return std::to_string(task.instance); }},

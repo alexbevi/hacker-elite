@@ -413,6 +413,8 @@ private:
     void record(std::string_view target, const std::string &why);
     TutorialObservation tutorialObservation();
     TutorialPane selectTutorialPane();
+    TutorialRemotePage selectTutorialRemotePage();
+    void reportTutorialRemotePageFailure();
     void reportTutorialPaneFailure();
     void startTutorial(std::uint32_t now);
     bool launchSoftware(const SoftwareLauncher::Selection &selection, std::uint32_t now);
@@ -525,6 +527,7 @@ private:
         explicit operator bool() const { return !std::holds_alternative<std::monostate>(_page); }
         std::vector<std::shared_ptr<Button>> registrations() const;
         std::string_view kind() const;
+        std::array<std::string_view, 2> tutorialFacts() const;
         std::optional<PageReload> reloadTarget(Desktop &desktop) const;
         bool animating() const;
         void update(std::uint32_t now);
@@ -538,6 +541,14 @@ private:
         static Page *pageTarget(const std::unique_ptr<Page> &page) { return page.get(); }
         template <typename Page>
         static const Page *pageTarget(const Page &page) { return &page; }
+
+        template <typename Page>
+        static std::string_view operation(const Page &page) {
+            if constexpr (std::is_same_v<Page, FilteredList>) return page.form().operation;
+            else if constexpr (requires { page.routeName(); }) return page.routeName();
+            else if constexpr (requires { page.operation(); }) return page.operation();
+            else return page.operation;
+        }
 
         std::variant<std::monostate, std::unique_ptr<RemoteView>,
                      std::unique_ptr<ConsolePage>,
@@ -680,6 +691,8 @@ private:
     std::unique_ptr<ScriptProgram> _presentationUpdate;
     std::unique_ptr<ScriptProgram> _remotePriority;
     std::optional<std::pair<std::string_view, bool>> _remotePriorityResult;
+    std::unique_ptr<ScriptProgram> _tutorialRemotePageView;
+    std::optional<std::pair<std::array<std::string, 2>, TutorialRemotePage>> _tutorialRemotePageResult;
     std::unique_ptr<ScriptProgram> _tutorialPaneView;
     std::optional<std::pair<std::array<std::string, 3>, TutorialPane>> _tutorialPaneResult;
     std::unique_ptr<ScriptProgram> _serviceUpdate;

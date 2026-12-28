@@ -61,4 +61,66 @@ local function invalid_classification()
   return nil
 end
 
-return {replacement = replacement, classified = classified, invalid_classification = invalid_classification}
+local function click(id)
+  host.mouse(id, true)
+  host.mouse(id, false)
+end
+
+local function remote_classification(replacement_selected)
+  local suffix = " " .. host.instance()
+  local next_button = "tutorial_next" .. suffix
+  local function expect(lesson)
+    local actual = host.lesson()
+    assert(actual == "hacker-elite:tutorial.hack." .. lesson, "Expected " .. lesson .. ", got " .. actual)
+  end
+  click("okbutton 0 0 127.0.0.1")
+  host.advance(3000)
+  expect("welcome")
+  click(next_button)
+  host.advance(100)
+  expect("mission.open")
+  click("hud_mission 0")
+  host.advance(100)
+  expect("mission.aim")
+  click("mission_close")
+  host.advance(100)
+  click(next_button)
+  host.advance(100)
+  -- The disconnected branch advances through a step without a new caption.
+  host.advance(100)
+  expect("connection.test")
+
+  click("linksscreen_link 0")
+  local welcome = "messagescreen_click 1 128.185.0.4"
+  for _ = 1, 100 do
+    host.advance(100)
+    if host.exists(welcome) and not host.exists("dialler.number") then break end
+  end
+  assert(host.exists(welcome), host.diagnostic())
+  expect("connection.verify")
+
+  click(next_button)
+  host.advance(100)
+  -- Give the next task tick an opportunity to consume the published page.
+  host.advance(100)
+  if not replacement_selected then
+    expect("connection.opening")
+    click(welcome)
+    host.advance(100)
+    assert(host.exists("useridscreen_image"))
+  else
+    assert(host.exists(welcome) and not host.exists("useridscreen_image"))
+  end
+  expect("authentication.user-id")
+  click("tutorial_close" .. suffix)
+  host.advance(1)
+  return nil
+end
+
+return {
+  replacement = replacement,
+  classified = classified,
+  invalid_classification = invalid_classification,
+  default_remote = function() return remote_classification(false) end,
+  classified_remote = function() return remote_classification(true) end,
+}

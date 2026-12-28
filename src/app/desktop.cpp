@@ -1942,6 +1942,27 @@ std::string_view Desktop::ActiveRemotePage::kind() const {
         }
     }, _page);
 }
+std::array<std::string_view, 2> Desktop::ActiveRemotePage::tutorialFacts() const {
+    return std::visit([](const auto &entry) -> std::array<std::string_view, 2> {
+        const auto &page = *pageTarget(entry);
+        using Page = std::remove_cvref_t<decltype(page)>;
+        if constexpr (std::is_same_v<Page, std::monostate>) {
+            return {};
+        } else {
+            const auto route = operation(page);
+            if constexpr (std::is_same_v<Page, PublicServerForm>) return {route, ""};
+            else if constexpr (std::is_same_v<Page, HostedForm>)
+                return {route, tutorialRemotePageTag(page.form.observation())};
+            else if constexpr (std::is_same_v<Page, FilteredList>)
+                return {route, tutorialRemotePageTag(page.form().observation)};
+            else if constexpr (std::is_same_v<Page, VoicePhonePage>)
+                return {route, tutorialRemotePageTag(page.tutorialObservation())};
+            else
+                return {route, tutorialRemotePageTag(page.observation())};
+        }
+    }, _page);
+}
+
 std::optional<Desktop::PageReload> Desktop::ActiveRemotePage::reloadTarget(Desktop &desktop) const {
     return std::visit([&](const auto &entry) -> std::optional<PageReload> {
         auto *page = pageTarget(entry);
@@ -1960,13 +1981,9 @@ std::optional<Desktop::PageReload> Desktop::ActiveRemotePage::reloadTarget(Deskt
             if constexpr (std::is_same_v<Page, SnapshotForm> || std::is_same_v<Page, DialogForm>) {
                 if (!desktop.bankAvailable()) return {};
             }
-            const std::string_view operation = [&] {
-                if constexpr (requires { page->routeName(); }) return page->routeName();
-                else if constexpr (requires { page->operation(); }) return page->operation();
-                else return page->operation;
-            }();
-            if (operation.empty()) return {};
-            return PageReload{*page, operation, [&desktop, page](const ContentSet &candidate) {
+            const auto route = operation(*page);
+            if (route.empty()) return {};
+            return PageReload{*page, route, [&desktop, page](const ContentSet &candidate) {
                 page->reload(candidate, desktop._now);
             }};
         }
@@ -5176,6 +5193,7 @@ void Desktop::draw() {
 }
 namespace {
 constexpr auto tutorialPaneTarget = "hacker-elite:desktop-tutorial-pane";
+constexpr auto tutorialRemotePageTarget = "hacker-elite:desktop-tutorial-remote-page";
 }
 
 void Desktop::reportTutorialPaneFailure() {
@@ -5205,39 +5223,33 @@ TutorialPane Desktop::selectTutorialPane() {
     }
 }
 
-TutorialObservation Desktop::tutorialObservation() {
-    auto *menu = computer();
-    const auto pane = selectTutorialPane();
-    auto page = TutorialRemotePage::None;
-    if (menu) {
-        page = menu->observation();
-    } else if (const auto *console = _remotePage.get<ConsolePage>()) {
-        page = console->observation();
-    } else if (const auto *gateway = _remotePage.get<HostedForm>()) {
-        page = gateway->form.observation();
-    } else if (const auto *links = linksPage()) {
-        page = links->form().observation;
-    } else if (const auto *view = _remotePage.get<RemoteView>()) {
-        page = view->observation();
-    } else if (const auto *password = _remotePage.get<PasswordScreenPage>()) {
-        page = password->observation();
-    } else if (const auto *security = _remotePage.get<HighSecurityPage>()) {
-        page = security->observation();
-    } else if (const auto *voice = _remotePage.get<VoiceAnalysisPage>()) {
-        page = voice->observation();
-    } else if (const auto *service = publicService()) {
-        page = service->observation();
-    } else if (const auto *phone = _remotePage.get<VoicePhonePage>()) {
-        page = phone->tutorialObservation();
-    } else if (const auto *account = bankAccount()) {
-        page = account->observation();
-    } else if (const auto *payment = _remotePage.get<DialogForm>()) {
-        page = payment->observation();
-    } else if (const auto *quotes = _remotePage.get<StockMarketPage>()) {
-        page = quotes->observation();
-    } else if (publicPage()) {
-        page = TutorialRemotePage::Other;
+void Desktop::reportTutorialRemotePageFailure() {
+    _tutorialRemotePageView.reset();
+    _tutorialRemotePageResult.reset();
+    record(tutorialRemotePageTarget, "Invalid tutorial remote page classification");
+}
+
+TutorialRemotePage Desktop::selectTutorialRemotePage() {
+    if (!_tutorialRemotePageView || !_remotePage) return TutorialRemotePage::None;
+    const auto facts = _remotePage.tutorialFacts();
+    if (_tutorialRemotePageResult && std::ranges::equal(_tutorialRemotePageResult->first, facts))
+        return _tutorialRemotePageResult->second;
+
+    std::array<std::string, 2> identity{std::string(facts[0]), std::string(facts[1])};
+    const std::array<ScriptValue, 2> args{identity[0], identity[1]};
+    try {
+        const auto result = tutorialRemotePage(std::get<std::string>(_tutorialRemotePageView->invoke("classify", args)));
+        _tutorialRemotePageResult.emplace(std::move(identity), result);
+        return result;
+    } catch (const std::exception &) {
+        reportTutorialRemotePageFailure();
+        return TutorialRemotePage::None;
     }
+}
+
+TutorialObservation Desktop::tutorialObservation() {
+    const auto pane = selectTutorialPane();
+    const auto page = selectTutorialRemotePage();
     const auto *editor = composer();
     const auto attachment = pane == TutorialPane::Composer && editor ? editor->draft().attachment : std::nullopt;
     return {pane,
@@ -5829,6 +5841,14 @@ void Desktop::prepareTaskViewServices(const ContentSet &content) {
         _tutorialPaneView->requireExports(exports);
     } catch (const std::exception &) {
         reportTutorialPaneFailure();
+    }
+
+    try {
+        _tutorialRemotePageView = content.activateView(tutorialRemotePageTarget);
+        static const std::array<std::string, 1> exports{"classify"};
+        _tutorialRemotePageView->requireExports(exports);
+    } catch (const std::exception &) {
+        reportTutorialRemotePageFailure();
     }
 
     static constexpr DesktopOperation<RequestDelivery> operations[]{

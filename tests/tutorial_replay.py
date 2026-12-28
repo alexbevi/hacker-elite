@@ -9,6 +9,7 @@ import tempfile
 
 from catalog_fixture import message
 from desktop import fixtures
+from tiff_probe import tiff
 from view_fixture import reload_fixture, view_pack
 
 
@@ -88,8 +89,22 @@ local function classify(operation, snapshot)
 end
 return {{classify = classify}}
 """, encoding="utf-8")
+        remote = view_pack(root, version, "tutorial-remote", "desktop-tutorial-remote-page")
+        (remote / "layout.lua").write_text("""
+local function classify(operation, observation)
+  if operation == "test.welcome" and observation == "welcome" then return "user-id" end
+  return observation == "" and "other" or observation
+end
+return {classify = classify}
+""", encoding="utf-8")
         if not resources:
             fixtures(root, base)
+            for name, width, height in (
+                ("userid", 220, 120), ("proceed", 80, 15), ("proceed_h", 80, 15), ("proceed_c", 80, 15),
+            ):
+                (root / f"graphics/{name}.tif").write_bytes(
+                    tiff(width, height, 3, bytes([30, 60, 90]) * width * height)
+                )
             reload_fixture(root, "compact-cpu")
             (root / "compact-cpu/src/ui/widgets/failed.lua").write_text("""
 return {

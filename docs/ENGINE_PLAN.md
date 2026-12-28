@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Expose remote form identity to the tutorial.**
-Provide the registered remote operation alongside its current observation.
-Let the pack choose the tutorial role while preserving the bundled page
-distinctions. Exercise a different mapping for one operation through the
-live tutorial.
+**Move dial completion's landing selection into Lua.**
+Use the accepted destination facts and the registered landing operation to
+select the presentation. Keep connection admission and publication checks in
+the host. Exercise a changed landing and verify that an invalid selection
+preserves the previous connection and controls.
 
 ## Desktop and core simulation priorities
 

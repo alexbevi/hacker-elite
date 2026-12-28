@@ -77,6 +77,9 @@ TutorialRemotePage tutorialRemotePage(std::string_view tag) {
     if (page == pages.end()) throw std::invalid_argument("Unknown tutorial page observation");
     return static_cast<TutorialRemotePage>(page - pages.begin());
 }
+std::string_view tutorialRemotePageTag(TutorialRemotePage page) {
+    return name(page, pages);
+}
 std::optional<TutorialHint> tutorialHint(std::string_view tag) {
     const auto found = std::ranges::find(hints, tag);
     if (found == hints.end()) return {};
@@ -85,7 +88,7 @@ std::optional<TutorialHint> tutorialHint(std::string_view tag) {
 void validateTutorialObservation(const TutorialObservation &observation) {
     (void)name(observation.pane, panes);
     (void)name(observation.map, maps);
-    (void)name(observation.remotePage, pages);
+    (void)tutorialRemotePageTag(observation.remotePage);
     if (!observation.attachmentTitle.empty()) {
         if (observation.pane != TutorialPane::Composer)
             throw std::invalid_argument("Tutorial attachment requires an open composer");
@@ -162,7 +165,7 @@ TutorialProgression::TutorialProgression(const ContentSet &content, const GameSe
     query("is_connected", {}, ScriptKind::Boolean, [](const Facts &f, auto) -> ScriptValue { return f.connected; });
     query("remote_host", {}, ScriptKind::String, [](const Facts &f, auto) -> ScriptValue { return f.remoteHost; });
     query("remote_page", {}, ScriptKind::String,
-          [](const Facts &f, auto) -> ScriptValue { return std::string(name(f.display.remotePage, pages)); });
+          [](const Facts &f, auto) -> ScriptValue { return std::string(tutorialRemotePageTag(f.display.remotePage)); });
     query("software_menu_open", {}, ScriptKind::Boolean,
           [](const Facts &f, auto) -> ScriptValue { return f.display.softwareMenuOpen; });
     query("attachment_title", {}, ScriptKind::String,

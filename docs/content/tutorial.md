@@ -179,6 +179,21 @@ no open pane, the role is `none`. On invalid output, Desktop records the
 failure, retires the policy and reports `none`. A draft attachment title
 is reported only when the role is `composer` and the composer is open.
 
+### Remote page observations
+
+The selected [remote page view](../../packs/hacker-elite/src/app/desktop_tutorial_remote_page.lua)
+supplies `classify(operation, observation)` for the published remote page.
+The operation is the registered route, such as `test.welcome`. It can be
+empty when the page has no available route. The observation is the
+current page's role from the entry view, or an empty string for an
+onboarding public form. The bundled classifier forwards the role and
+reports `other` for those public forms. Replacements can classify routes
+that share the same observation differently.
+
+Desktop validates the result and caches it by operation and observation.
+With no published page, Desktop reports `none`. On an invalid result, it
+records a diagnostic, retires the classifier and reports `none`.
+
 ### Chapter-two observation reads
 
 The selected rule reads the facts needed by
@@ -197,7 +212,7 @@ the provider with no fallback.
 | --- | --- |
 | is_connected() -> boolean | Committed session connection state. |
 | remote_host() -> string | Connected route's final host; gateway while disconnected, even if the prospective route has more nodes. |
-| remote_page() -> string | Published `none`, `welcome`, `user-id`, `main-menu`, `software-sales`, `file-server`, `other`, `mission-board`, `help-root`, `help-menu`, `help-document` or `gateway-catalogue`. The final five tags are v6 additions; captions and pending navigation are excluded. |
+| remote_page() -> string | [Classified](#remote-page-observations) `none`, `welcome`, `user-id`, `main-menu`, `software-sales`, `file-server`, `other`, `mission-board`, `help-root`, `help-menu`, `help-document` or `gateway-catalogue`. The final five tags are v6 additions; captions and pending navigation are excluded. |
 | software_menu_open() -> boolean | Actual launcher overlay visibility. |
 | attachment_title() -> string | Live composer's owned Data title, or empty for no attachment/composer. The `composer` pane distinguishes those cases. No draft storage occurs. |
 | route_count() -> integer | Accepted route length, including the gateway; 1..256. |
