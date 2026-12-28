@@ -111,10 +111,11 @@ private:
     void publishLoginFonts(LoginFontChange change);
     enum class StartupTransition { NewUser, ReturnToLogin, Resume, GatewayConnected, GatewayBooted, Logoff };
     struct PreferenceUpdate {
-        StartupTransition transition;
+        Engine::Input publication;
         std::optional<bool> value;
     };
     void persistPreference(StartupTransition transition);
+    void persistPreference(Engine::Input publication);
     void retryPreference();
     void servicePreferences(std::uint32_t now);
     void enterGateway(std::uint32_t now);
@@ -150,6 +151,9 @@ private:
     void loadQuicksave(const QuicksaveBar::RecoverySlot &slot, const OnboardingProfile &profile, std::uint32_t now,
                        const char *&stage, const TerminalSessionOpening *terminal = nullptr);
     bool navigateForm(FormScreen &source, const SDL_Event &event, std::uint32_t now);
+    std::unique_ptr<FormScreen> prepareStandaloneForm(const std::string &operation, const ContentSet &views,
+                                                      std::uint32_t now);
+    void publishStandaloneForm(std::unique_ptr<FormScreen> next);
     void openStandaloneForm(const std::string &operation, const ContentSet &views, std::uint32_t now);
     void consumeTerminal(std::uint32_t now);
     void consumeQuicksaves(std::uint32_t now);

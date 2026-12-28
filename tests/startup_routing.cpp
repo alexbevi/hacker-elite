@@ -200,6 +200,49 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             rejects([&] { ContentSet::load({base, root / name}, &runtime); },
                     std::string_view(name) == "retired-feature" ? "onboarding-startup-v1" : "onboarding.startup");
     }
+    for (const auto entry : {"empty", "returning", "retry"}) {
+        auto f = fixture(std::string_view(entry) == "returning", "form");
+        const auto opaque = f.active / "Opaque.usr";
+        if (std::string_view(entry) == "retry") std::ofstream(opaque) << "opaque";
+        const auto before = snapshot(f.config);
+        Frontend frontend(*window, *renderer, *f.shared, 0);
+        const auto bytes = Detail::readFile(root / "startup_forms.lua", 65536);
+        using enum ScriptKind;
+        using Args = std::span<const ScriptValue>;
+        ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "startup_forms.lua", {
+            {"screen", {}, String, [&](Args) -> std::string {
+                if (frontend.menu()) return std::string(frontend.menu()->form.operation());
+                return frontend.login() ? "login" : "";
+            }},
+            {"draw", {}, Nil, [&](Args) -> ScriptValue {
+                draw(frontend);
+                return {};
+            }},
+            {"click", {String, Integer}, Nil, [&](Args args) -> ScriptValue {
+                const auto &buttons = frontend.menu() ? frontend.menu()->buttons : frontend.login()->controls.buttons;
+                click(frontend, buttons, std::get<std::string>(args[0]).c_str(),
+                      static_cast<std::uint32_t>(std::get<std::int64_t>(args[1])));
+                return {};
+            }},
+            {"update", {Integer}, Nil, [&](Args args) -> ScriptValue {
+                frontend.update(static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
+                return {};
+            }},
+            {"preferences_unchanged", {}, Boolean, [&](Args) {
+                return snapshot(f.config) == before;
+            }},
+            {"first_time", {}, String, [&](Args) -> std::string {
+                const auto flag = f.shared->preferences->firstTime();
+                if (!flag) return "absent";
+                return *flag ? "first-time" : "returning";
+            }},
+            {"remove_opaque_profile", {}, Nil, [&](Args) -> ScriptValue {
+                require(fs::remove(opaque), "Missing startup profile fixture");
+                return {};
+            }},
+        });
+        std::get<std::monostate>(suite.invoke(entry));
+    }
     {
         auto f = fixture(false, "arrival");
         {

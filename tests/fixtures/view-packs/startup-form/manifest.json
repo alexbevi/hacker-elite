@@ -1,0 +1,22 @@
+{
+  "format_version": 1,
+  "requires": ["catalogs-v1", "views-v1"],
+  "id": "startup-form",
+  "version": "1.0.0",
+  "title": "Startup form fixture",
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {"hacker-elite": "0.1.0"},
+  "script_api": 1,
+  "lua": "5.5",
+  "views": {
+    "entry": {"script": "src/app/main.lua", "replaces": "hacker-elite:entry"},
+    "welcome": {"script": "src/ui/screens/welcome.lua"},
+    "broken": {"script": "src/ui/screens/broken.lua"}
+  },
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original test fixture"
+  }
+}

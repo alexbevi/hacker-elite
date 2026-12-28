@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let the pack select a standalone startup screen.**
-Resolve a pack-declared startup destination through the shared form host.
-Verify a replacement startup screen on first launch, a return to Login, and
-a failed preparation that keeps bootstrap Login usable without writing
-startup preferences. Preserve the default Login and onboarding routes.
+**Give Lua music policy the published screen operation.**
+Pass the registered operation alongside the existing Frontend screen category.
+Let two pack-declared standalone startup forms choose different playlist
+behavior with pack edits alone. Retain native audio servicing, preserve the
+default cues and skip music decisions for rejected destinations.
 
 ## Desktop and core simulation priorities
 

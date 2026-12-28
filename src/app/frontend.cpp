@@ -274,7 +274,10 @@ void Frontend::chooseStartup(std::uint32_t now) {
             _loginPublished = true;
             persistPreference(StartupTransition::ReturnToLogin);
         } else {
-            throw std::runtime_error("Invalid startup destination");
+            Engine::Input publication{"published-form", destination};
+            publishStandaloneForm(prepareStandaloneForm(destination, *_shared->content, now));
+            persistPreference(std::move(publication));
+            servicePreferences(now);
         }
     } catch (const std::exception &) {
         _failed = true;
@@ -447,11 +450,18 @@ void Frontend::consumeOptions(const SDL_Event &event, std::uint32_t now) {
     }
 }
 void Frontend::persistPreference(StartupTransition transition) {
+    static constexpr std::array events{
+        "new-user", "login", "resume", "gateway-connected", "gateway-booted", "logoff"
+    };
+    persistPreference({"published", events.at(static_cast<std::size_t>(transition))});
+}
+
+void Frontend::persistPreference(Engine::Input publication) {
     if (!_shared->preferences)
         return;
     _startupNotice = false;
     _retryStartup = false;
-    _pendingPreference = PreferenceUpdate{transition, {}};
+    _pendingPreference = PreferenceUpdate{std::move(publication), {}};
     _retryPreference = false;
     retryPreference();
 }
@@ -460,18 +470,17 @@ void Frontend::retryPreference() {
     try {
         auto &update = *_pendingPreference;
         if (!update.value.has_value()) {
-            static constexpr std::array events{
-                "new-user", "login", "resume", "gateway-connected", "gateway-booted", "logoff"
-            };
-            const auto event = events.at(static_cast<std::size_t>(update.transition));
-            const auto flag = GameEntry::handle(*_shared->content, "startup", {"published", event}, false);
-            if (flag != "first-time" && flag != "returning")
+            const auto flag = GameEntry::handle(*_shared->content, "startup", update.publication, false);
+            if (flag == "first-time" || flag == "returning")
+                update.value = flag == "first-time";
+            else if (flag != "keep" || update.publication.kind != "published-form")
                 throw std::runtime_error("Invalid first-time preference");
-            update.value = flag == "first-time";
         }
-        const auto result = _shared->preferences->setFirstTime(*update.value);
-        if (result.cleanup)
-            std::fputs("Hacker Elite: Preferences saved; staging cleanup needs attention\n", stderr);
+        if (update.value.has_value()) {
+            const auto result = _shared->preferences->setFirstTime(*update.value);
+            if (result.cleanup)
+                std::fputs("Hacker Elite: Preferences saved; staging cleanup needs attention\n", stderr);
+        }
         _pendingPreference.reset();
         _preferenceNotice = false;
     } catch (const std::exception &) {
@@ -1445,29 +1454,36 @@ bool Frontend::navigateForm(FormScreen &source, const SDL_Event &event, std::uin
     return true;
 }
 
+std::unique_ptr<FormScreen> Frontend::prepareStandaloneForm(const std::string &operation, const ContentSet &views,
+                                                           std::uint32_t now) {
+    if (operation.empty() || operation.size() > 128 || operation.find('\0') != std::string::npos)
+        throw std::runtime_error("Invalid form operation");
+    if (operation == "login" || operation == settingsOperation)
+        throw std::runtime_error("The operation requires the native Login flow");
+    ViewForm::Model model{operation, "", {}, {}, now};
+    model.localNavigation = true;
+    auto next = prepareMenu(std::move(model), views);
+    next->draw();
+    return next;
+}
+
+void Frontend::publishStandaloneForm(std::unique_ptr<FormScreen> next) {
+    _menu = std::move(next);
+    _login.reset();
+    _terminal.reset();
+    _terminalRecovery.reset();
+    HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=%s", _menu->form.operation().data());
+}
+
 void Frontend::openStandaloneForm(const std::string &operation, const ContentSet &views, std::uint32_t now) {
-    std::unique_ptr<FormScreen> next;
     try {
-        if (operation.empty() || operation.size() > 128 || operation.find('\0') != std::string::npos)
-            throw std::runtime_error("Invalid form operation");
-        if (operation == "login" || operation == settingsOperation)
-            throw std::runtime_error("The operation requires the native Login flow");
-        ViewForm::Model model{operation, "", {}, {}, now};
-        model.localNavigation = true;
-        next = prepareMenu(std::move(model), views);
-        next->draw();
+        publishStandaloneForm(prepareStandaloneForm(operation, views, now));
     } catch (...) {
         reportSessionFailure("Standalone form", "prepare destination", std::current_exception());
         const auto &catalogs = _shared->content->catalogs();
         activeMessages().showError(catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
                                    catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.body"), now);
-        return;
     }
-    _menu = std::move(next);
-    _login.reset();
-    _terminal.reset();
-    _terminalRecovery.reset();
-    HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=%s", operation.c_str());
 }
 
 void Frontend::consumeTerminal(std::uint32_t now) {

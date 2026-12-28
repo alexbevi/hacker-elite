@@ -14,6 +14,9 @@ from view_fixture import view_pack
 
 def fixtures(root, base):
     desktop_fixtures(root, base)
+    tests = Path(__file__).parent
+    shutil.copytree(tests / "fixtures/view-packs/startup-form", root / "startup-form")
+    shutil.copyfile(tests / "lua/scenarios/startup_forms.lua", root / "startup_forms.lua")
     arrival = Path(__file__).parent / "fixtures/view-packs/arrival"
     shutil.copytree(arrival, root / "startup-arrival")
     rejected = shutil.copytree(arrival, root / "startup-rejected")

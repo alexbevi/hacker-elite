@@ -406,19 +406,22 @@ default decisions. An entry replacement must handle these events.
 | `roster` | `empty`, `populated` | `onboarding.connect`, `login` |
 | `published` | `new-user` | `first-time` |
 | `published` | `login`, `resume`, `gateway-connected`, `gateway-booted`, `logoff` | `returning` |
+| `published-form` | Operation of the standalone startup form | Defined by the replacement entry |
 
 Only an absent flag triggers the roster query for this decision. Lua receives
-no profile names, counts or paths. Return `login` or `onboarding.connect`.
-A read, listing or selection error leaves Login open. Retry reads fresh inputs.
-A failed screen preparation leaves the old flag intact.
+no profile names, counts or paths. Return `login`, `onboarding.connect` or
+the operation of a registered [standalone form](#standalone-forms).
+A read, listing, selection or standalone preparation error leaves Login open
+and preserves the old flag. Retry reads fresh inputs.
 
-After the destination is live, `published` asks which flag to save.
-Initial Login and an explicit return to Login both send `login`. Initial
-loading and the New User button both send `new-user`. Return `first-time`
-for true or `returning` for false. A failed decision or write retains the
-live screen. Retry repeats only the failed decision or the pending write.
-A later transition supersedes the pending update. Invalid results never
-select a default. See [native behavior and adaptations](../evidence/startup-routing.md).
+After the destination is live, `published` or `published-form` asks which
+flag to save. Initial Login and an explicit return to Login both send
+`login`. Initial loading and the New User button both send `new-user`.
+Return `first-time` for true or `returning` for false. A `published-form`
+handler can return `keep` to leave preferences untouched. A failed decision
+or write retains the live screen. Retry repeats only the failed decision or
+the pending write. A later transition supersedes the pending update.
+Invalid results never select a default. See [native behavior and adaptations](../evidence/startup-routing.md).
 
 ### Login screen
 
