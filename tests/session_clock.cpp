@@ -5,6 +5,7 @@
 #include "game/session_command.h"
 #include "game/session_creation.h"
 #include "game/session_random.h"
+#include "game/session_record_codec.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <fstream>
@@ -75,6 +76,48 @@ void verifyDefaultSceneAdmission(const ContentSet &content, const fs::path &root
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     const IcuData data(dataPath);
     const auto content = ContentSet::load({base}, &data);
+    {
+        const auto selected = ContentSet::load({base, root / "reserved-event"}, &data);
+        WorldSchedule full;
+        for (unsigned i = 0; i < 256; ++i)
+            full.insertStatelessPackEvent(WorldEventKind::SecurityReset, 400);
+        auto bundled = full;
+        bundled.selectInsertion(content);
+        for (const auto kind : {WorldEventKind::RecentHackCheck, WorldEventKind::MembershipFee,
+                               WorldEventKind::CompanyGrowth})
+            bundled.insertStatelessPackEvent(kind, 400);
+        bundled.retainPlotScene(400, 1, 2);
+        bundled.validate();
+        require(bundled.events.size() + bundled.pendingPlots.size() == 260,
+                "Bundled reservations did not coexist with the full ordinary queue");
+        const auto fullSequence = bundled.nextSequence;
+        rejects([&] { bundled.insertStatelessPackEvent(WorldEventKind::SecurityReset, 401); });
+        require(bundled.nextSequence == fullSequence, "Capacity rejection consumed a sequence ID");
+
+        full.selectInsertion(selected);
+        const PackEvent notice{"org.example.reservations", "notice", "", true};
+        full.insertPack(400, notice);
+        require(full.events.size() == 257 && full.events.back().pack == notice,
+                "Pack reservation did not accept its event in a full ordinary queue");
+        rejects([&] { full.insertPack(400, notice); });
+        rejects([&] { full.insertStatelessPackEvent(WorldEventKind::MembershipFee, 400); });
+        for (const auto name : {"duplicate-reservation", "excess-reservations"}) {
+            const auto invalid = ContentSet::load({base, root / name}, &data);
+            rejects([&] { full.selectInsertion(invalid); });
+            full.validate();
+        }
+
+        using namespace SessionRecordCodec;
+        const auto wire = scheduleJson(full);
+        auto restored = scheduleValue(wire, statelessEventRecordVersion);
+        require(restored == full, "Reservation-dependent queue changed while decoding");
+        rejects([&] { restored.selectInsertion(content); });
+        restored.selectInsertion(selected);
+        require(restored.detachDue(400).empty(), "Restored event ran at its deadline");
+        const auto due = restored.detachDue(401);
+        require(due == full.events && restored.nextSequence == full.nextSequence,
+                "Reserved queue lost saved event order or consumed an insertion sequence");
+    }
     verifyDefaultSceneAdmission(content, root);
     std::uint32_t date = GameDate::fromFields({2010, 2, 30, 23, 59, 59})->seconds();
     SessionClock clock(content);

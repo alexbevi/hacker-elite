@@ -32,9 +32,65 @@ PackEvent statelessEvent(WorldEventKind kind, std::string payload = {}) {
     return {std::string(baseOwner), std::string(worldEventKindName(kind)), std::move(payload), true};
 }
 
-bool usesReservedSlot(WorldEventKind kind) {
-    return kind == WorldEventKind::RecentHackCheck || kind == WorldEventKind::MembershipFee ||
-        kind == WorldEventKind::CompanyGrowth;
+using Reservation = std::pair<std::string, std::string>;
+using EventKey = std::pair<std::string_view, std::string_view>;
+constexpr EventKey retainedPlot{baseOwner, "plot-scene"};
+
+// An unprepared queue still accepts insertions from legacy callers.
+const std::array<Reservation, reservedSlots> legacyReservations{{
+    {std::string(baseOwner), "recent-hack-check"},
+    {std::string(baseOwner), "membership-fee"},
+    {std::string(baseOwner), "company-growth"},
+    {std::string(baseOwner), "plot-scene"},
+}};
+
+EventKey reservationKey(const WorldEvent &event) {
+    if (!event.pack) return {baseOwner, worldEventKindName(event.kind)};
+    if (!event.pack->stateless) return {};
+    return {event.pack->owner, event.pack->name};
+}
+
+std::size_t countReserved(const WorldSchedule &schedule, std::span<const Reservation> reservations,
+                          EventKey incoming = {}) {
+    return std::ranges::count_if(reservations, [&](const auto &entry) {
+        const EventKey key{entry.first, entry.second};
+        return key == incoming || (key == retainedPlot && !schedule.pendingPlots.empty()) ||
+            std::ranges::find(schedule.events, key, reservationKey) != schedule.events.end();
+    });
+}
+
+std::vector<Reservation> selectReservations(const ContentSet &content) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:world.scheduler-reservations";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto reserve = exports.find("reserve");
+    if (selected.declaration.stateSchema || exports.size() != 1 || reserve == exports.end() ||
+        !reserve->second.arguments.empty() || reserve->second.result != Nil)
+        throw std::runtime_error("Invalid world-event reservation contract");
+
+    std::vector<Reservation> keys;
+    auto rule = content.activate(target, {{"reserve_event", {String, String}, Nil, [&](auto args) -> ScriptValue {
+        Reservation key{std::get<std::string>(args[0]), std::get<std::string>(args[1])};
+        if (keys.size() == reservedSlots || !validContentPackId(key.first) || !validStateKey(key.second) ||
+            std::ranges::find(keys, key) != keys.end())
+            throw std::runtime_error("Invalid or duplicate world-event reservation");
+        if (EventKey{key.first, key.second} != retainedPlot) {
+            const auto event = content.behavior(key.first + ":events." + key.second);
+            const auto &handlerExports = event.declaration.exports;
+            const auto accepts = handlerExports.find("accepts");
+            const auto dispatch = handlerExports.find("dispatch");
+            if (event.declaration.stateSchema || handlerExports.size() != 2 ||
+                accepts == handlerExports.end() || dispatch == handlerExports.end() ||
+                accepts->second.arguments != std::vector{String} || accepts->second.result != Boolean ||
+                dispatch->second.arguments != std::vector{String, Integer, Integer} || dispatch->second.result != Nil)
+                throw std::runtime_error("Reservation requires a stateless event handler");
+        }
+        keys.push_back(std::move(key));
+        return {};
+    }}});
+    rule->invoke("reserve", {});
+    return keys;
 }
 
 void require(bool value) {
@@ -287,6 +343,7 @@ void GatewayExchange::validate() const {
 struct WorldSchedule::InsertionRule {
     std::shared_ptr<const void> selection;
     ContentSet::BehaviorActivator active, retained;
+    std::vector<Reservation> reservations;
 
     template<class Event>
     static std::size_t position(const ContentSet::BehaviorActivator &activate, std::span<const Event> events,
@@ -335,9 +392,12 @@ void WorldSchedule::selectInsertion(const ContentSet &content) {
             throw std::runtime_error("Invalid world-event insertion contract for " + std::string(target));
         return content.retainBehavior(target);
     };
+    auto reservations = selectReservations(content);
+    const auto total = events.size() + pendingPlots.size();
+    require(total <= maxOtherEvents + countReserved(*this, reservations));
     _insertion = std::make_shared<const InsertionRule>(InsertionRule{
         std::move(selection), retain("hacker-elite:world.scheduler-insertion"),
-        retain("hacker-elite:world.retained-scene-insertion")});
+        retain("hacker-elite:world.retained-scene-insertion"), std::move(reservations)});
 }
 
 bool WorldSchedule::operator==(const WorldSchedule &other) const {
@@ -430,7 +490,7 @@ void WorldSchedule::insertHardware(WorldEventKind kind, std::uint32_t date, Hard
 void WorldSchedule::retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene) {
     require(date && act && scene && pendingPlots.empty() && nextSequence && nextSequence != UINT64_MAX);
     require(std::ranges::find(events, WorldEventKind::PlotScene, worldEventKind) == events.end());
-    requireRoom(WorldEventKind::PlotScene);
+    requireRoom(retainedPlot.first, retainedPlot.second);
     placeRetained({date, nextSequence, act, scene});
     ++nextSequence;
 }
@@ -440,7 +500,7 @@ void WorldSchedule::insertPlotScene(std::uint32_t date, PlotScene scene) {
         return;
     }
     require(date && scene.act && scene.scene && nextSequence && nextSequence != UINT64_MAX);
-    requireRoom(WorldEventKind::PlotScene);
+    requireRoom(retainedPlot.first, retainedPlot.second);
     placeRetained({date, nextSequence, scene.act, scene.scene});
     ++nextSequence;
 }
@@ -484,22 +544,17 @@ void WorldSchedule::insert(WorldEvent event) {
     place(std::move(event));
     ++nextSequence;
 }
-void WorldSchedule::requireRoom(WorldEventKind kind) const {
+void WorldSchedule::requireRoom(std::string_view owner, std::string_view name) const {
     const auto total = events.size() + pendingPlots.size();
     require(total < maxOtherEvents + reservedSlots);
-    if (usesReservedSlot(kind) && std::ranges::find(events, kind, worldEventKind) == events.end())
-        return;
     if (total < maxOtherEvents) return;
-    const bool hasPlot = !pendingPlots.empty() ||
-        std::ranges::find(events, WorldEventKind::PlotScene, worldEventKind) != events.end();
-    if (kind == WorldEventKind::PlotScene && !hasPlot) return;
-    std::set<WorldEventKind> recurring;
-    for (const auto &event : events)
-        if (usesReservedSlot(worldEventKind(event))) recurring.insert(worldEventKind(event));
-    require(total < maxOtherEvents + recurring.size() + std::size_t(hasPlot));
+    const auto reservations = _insertion ? std::span<const Reservation>(_insertion->reservations)
+                                         : std::span<const Reservation>(legacyReservations);
+    require(total + 1 <= maxOtherEvents + countReserved(*this, reservations, {owner, name}));
 }
 void WorldSchedule::place(WorldEvent event) {
-    requireRoom(worldEventKind(event));
+    const auto [owner, name] = reservationKey(event);
+    requireRoom(owner, name);
     validateEvent(event);
     // A clock shift can leave an earlier row with a later deadline.
     const auto at = _insertion
@@ -548,20 +603,16 @@ void WorldSchedule::validate() const {
         require(scene.date && scene.sequence && scene.sequence < nextSequence && scene.act && scene.scene &&
                 seen.insert(scene.sequence).second);
     }
-    bool hasPlot = !pendingPlots.empty();
-    std::set<WorldEventKind> reserved;
     std::uint32_t latestDate = 0;
     for (const auto &event : events) {
         validateEvent(event);
         if (event.pack && !event.pack->stateless) require(records.contains(event.pack->owner));
-        hasPlot |= worldEventKind(event) == WorldEventKind::PlotScene;
-        if (usesReservedSlot(worldEventKind(event)))
-            reserved.insert(worldEventKind(event));
         require(event.sequence < nextSequence && seen.insert(event.sequence).second);
         require(latestDate <= std::uint64_t(event.date) + 1);
         latestDate = std::max(latestDate, event.date);
     }
-    require(total - reserved.size() - std::size_t(hasPlot) <= maxOtherEvents);
+    if (_insertion && total > maxOtherEvents)
+        require(total <= maxOtherEvents + countReserved(*this, _insertion->reservations));
 }
 std::int64_t LegalEventRequests::create(WorldEvent value) {
     require(_events.size() < 256 && (value.kind == WorldEventKind::GatewaySeizure ||

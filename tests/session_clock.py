@@ -96,6 +96,30 @@ def fixtures(root, base):
         (pack / 'scripts/flow.lua').write_text(scene.replace('FINISH', finish), encoding='utf-8')
 
     model = json.loads((base / 'manifest.json').read_text(encoding='utf-8'))
+    for name, reserve in (
+        ("reserved-event", 'host.reserve_event("org.example.reservations", "notice")'),
+        ("duplicate-reservation", 'host.reserve_event("org.example.reservations", "notice"); '
+                                  'host.reserve_event("org.example.reservations", "notice")'),
+        ("excess-reservations", 'for _, name in ipairs({"recent-hack-check", "membership-fee", '
+                                '"company-growth", "plot-scene", "loan-interest"}) do '
+                                'host.reserve_event("hacker-elite", name) end'),
+    ):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["id"] = "org.example.reservations"
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        target = "world.scheduler-reservations"
+        manifest["behaviors"] = {
+            "reserve": dict(model["behaviors"][target], script="scripts/flow.lua"),
+            "events.notice": dict(model["behaviors"]["events.membership-fee"], script="scripts/notice.lua"),
+        }
+        manifest["replacements"] = {f"hacker-elite:{target}": "reserve"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/flow.lua").write_text(f"return {{reserve = function() {reserve}; return nil end}}", encoding="utf-8")
+        (folder / "scripts/notice.lua").write_text(
+            'return {accepts = function(payload) return payload == "" end, dispatch = function() return nil end}',
+            encoding="utf-8")
+
     target = "world.retained-scene-insertion"
     for name, source in (
         ("retained-first-on-tie", """

@@ -151,7 +151,7 @@ private:
     void insert(WorldEvent event);
     void place(WorldEvent event);
     void placeRetained(PlotSceneEvent entry);
-    void requireRoom(WorldEventKind kind) const;
+    void requireRoom(std::string_view owner, std::string_view name) const;
 };
 // Invocation-local handles for owned terminal events and independent warnings.
 // The borrowed schedule must outlive this builder.

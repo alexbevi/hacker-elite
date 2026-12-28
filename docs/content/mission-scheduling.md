@@ -23,11 +23,22 @@ use the [security contract](security.md#caught-legal-request-candidates). A due
 unsupported form discards the private update.
 Arbitrary callback/module names are invalid. Dates are
 nonzero uint32 seconds; insertion sequences are distinct nonzero uint64 values
-below next_sequence. The queue holds up to 256 ordinary events plus one recent-hack check,
-one membership fee, one company growth event and one campaign scene. The first
-pending entry of each reserved kind uses its reservation. Additional entries use
-ordinary slots. [Campaign scenes](sessions.md#campaign-scene-queue) count toward
-this limit while retained without a provider. The recent-hack check
+below next_sequence. C++ caps the queue at 260 entries, including retained
+[campaign scenes](sessions.md#campaign-scene-queue). The selected
+[reservation behavior](../../packs/hacker-elite/src/game/world/scheduler_reservations.lua)
+`hacker-elite:world.scheduler-reservations` exports `reserve() -> nil`
+with a null state schema. It calls `host.reserve_event(packId, eventName)`
+for up to four distinct stateless event IDs when the queue selects its active
+rules. A retained campaign scene can claim its reservation even when its
+handler is absent. The default reserves the recent-hack check, membership fee,
+company growth and campaign scene. Each reservation covers one occurrence.
+Other occurrences and event kinds share 256 ordinary entries.
+
+The decoder checks the hard capacity and sequence integrity without running
+Lua. Preparing the queue checks its saved entries against the active
+reservations before publishing it. Changes to reservations leave saved order
+and sequence IDs intact and can reject a queue that no longer fits. Detached
+legacy callers keep the original admission rules. The recent-hack check
 requires known canonical computers. The membership fee requires known actor
 and financial domains and mail. Growth requires known company stock histories.
 A complete queue has at least one interest event. Separate reset events retain

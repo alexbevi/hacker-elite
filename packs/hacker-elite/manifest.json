@@ -1339,6 +1339,13 @@
         "prepare": { "function": "prepare", "arguments": [], "result": "nil" }
       }
     },
+    "world.scheduler-reservations": {
+      "script": "src/game/world/scheduler_reservations.lua",
+      "state_schema": null,
+      "exports": {
+        "reserve": { "function": "reserve", "arguments": [], "result": "nil" }
+      }
+    },
     "world.scheduler-insertion": {
       "script": "src/game/world/scheduler_insertion.lua",
       "state_schema": null,

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move scheduled event reservations into the pack.**
-Let Lua declare which recurring events reserve queue entries. Keep a hard
-capacity limit, sequence integrity and legacy decoding in C++. Check a full
-queue, duplicate recurring events and saved continuation.
+**Register the membership fee through the shared stateless event interface.**
+Move the initial membership fee registration out of the native table of
+opening events. Preserve the first due date, its order against recent-hack
+checks, and the reservation when reopening a full saved queue.
 
 ## Desktop and core simulation priorities
 
