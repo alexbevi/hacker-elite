@@ -2793,10 +2793,10 @@ handler. The handler may request one successor with
 `host.reschedule(date)`, which retains the owner, name and payload with a
 later deadline and a new insertion sequence. A stateless event declaration
 with `"one_shot": true` omits the reschedule operation. Replacements inherit
-the owning declaration's policy and may omit the field. Hardware warning,
-hardware installation, and Gateway exchange use this policy. Their checked
-effects must still complete before the due entry can be consumed. Save
-records keep the same event fields.
+the owning declaration's policy and may omit the field. Hardware delivery,
+Gateway exchange and seizure, scheduled legal events, bank robbery, and plot
+scenes use this policy. Their checked effects must still complete before the
+due entry can be consumed. Save records keep the same event fields.
 
 Gateway delivery payloads have a 32 KiB JSON
 limit to fit the purchased definition. Bank robbery payloads have a 4 KiB limit to preserve escaped keys.

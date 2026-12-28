@@ -35,8 +35,10 @@ if __name__ == '__main__':
 end}
 """, encoding="utf-8")
         for name, handlers in {
-            'seizure-handler-legacy': {'events.gateway-seizure-warning': 'host.apply()',
-                                       'events.gateway-seizure': 'host.apply()'},
+            'seizure-handler-legacy': {
+                'events.gateway-seizure-warning': 'assert(host.reschedule == nil); host.apply()',
+                'events.gateway-seizure': 'assert(host.reschedule == nil); host.apply()',
+            },
             'seizure-handler-mismatch': {
                 'events.gateway-seizure': 'host.resolve_gateway_seizure(host.seizure_subject(), host.seizure_gateway_id() + 1)'},
             'seizure-handler-duplicate': {
@@ -50,7 +52,9 @@ end}
             for target, body in handlers.items():
                 key = target.split('.')[-1]
                 script = f'scripts/{key}.lua'
-                manifest['behaviors'][key] = dict(model['behaviors'][target], script=script)
+                declaration = dict(model['behaviors'][target], script=script)
+                declaration.pop('one_shot', None)
+                manifest['behaviors'][key] = declaration
                 manifest['replacements'][f'hacker-elite:{target}'] = key
                 (folder / script).write_text(
                     'return {accepts=function(payload) return payload=="v1" end,'

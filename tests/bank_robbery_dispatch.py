@@ -22,7 +22,8 @@ if __name__ == '__main__':
             ('skipped-event','events.bank-robbery',
              'return {accepts=function() return true end, dispatch=function() return nil end}'),
             ('legacy-event','events.bank-robbery',
-             'return {accepts=function() return true end, dispatch=function() host.apply(); return nil end}'),
+             'return {accepts=function() return true end, dispatch=function() '
+             'assert(host.reschedule == nil); host.apply(); return nil end}'),
             ('changed-event','events.bank-robbery',
              """local amount = [[{"amount":500]]
              return {
@@ -40,8 +41,11 @@ if __name__ == '__main__':
         ]:
             path=root/name; manifest=gameplay_pack(path)
             manifest['dependencies']={'hacker-elite':model['version']}
-            manifest['requires']=[feature for feature in model['requires'] if feature != 'views-v1']
+            manifest['requires'] = [
+                feature for feature in model['requires'] if feature not in ('views-v1', 'desktop-forms-v1')
+            ]
             declaration=copy.deepcopy(model['behaviors'][target]);declaration['script']='scripts/rule.lua'
+            declaration.pop('one_shot', None)
             (path/declaration['script']).write_text(source)
             manifest['behaviors']={'rule':declaration}
             manifest['replacements']={'hacker-elite:'+target:'rule'}

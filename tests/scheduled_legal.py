@@ -34,7 +34,7 @@ if __name__ == '__main__':
         (folder / 'scripts/flow.lua').write_text(source)
         target = 'events.arrest-warning'
         for name, effect in [
-            ('legacy-event', 'host.apply()'),
+            ('legacy-event', 'assert(host.reschedule == nil); host.apply()'),
             ('changed-subject', 'host.warn_person_legal(host.legal_subject() .. " different")'),
             ('wrong-warning-phase', 'host.resolve_person_legal(host.legal_subject())'),
         ]:
@@ -42,6 +42,7 @@ if __name__ == '__main__':
             manifest = gameplay_pack(folder)
             manifest['dependencies'] = {'hacker-elite': model['version']}
             declaration = copy.deepcopy(model['behaviors'][target])
+            declaration.pop('one_shot', None)
             declaration['script'] = 'scripts/event.lua'
             manifest['behaviors'] = {'warning': declaration}
             manifest['replacements'] = {'hacker-elite:' + target: 'warning'}

@@ -118,7 +118,7 @@ end}
 
     play = 'host.run_plot_scene(host.plot_act(), host.plot_scene())'
     for name, body in {
-        'scene-handler-legacy': 'host.apply()',
+        'scene-handler-legacy': 'assert(host.reschedule == nil); host.apply()',
         'scene-handler-mismatch': 'host.run_plot_scene(host.plot_act(), host.plot_scene() + 1)',
         'scene-handler-duplicate': play + '; host.apply()',
         'scene-handler-successor': play + '; host.reschedule(deadline + 45)',
@@ -128,7 +128,9 @@ end}
         manifest = gameplay_pack(pack)
         manifest['dependencies'] = {'hacker-elite': model['version']}
         event = 'events.plot-scene'
-        manifest['behaviors'] = {'event': dict(model['behaviors'][event], script='scripts/flow.lua')}
+        declaration = dict(model['behaviors'][event], script='scripts/flow.lua')
+        declaration.pop('one_shot', None)
+        manifest['behaviors'] = {'event': declaration}
         manifest['replacements'] = {f'hacker-elite:{event}': 'event'}
         write_json(pack / 'manifest.json', manifest)
         (pack / 'scripts/flow.lua').write_text(
