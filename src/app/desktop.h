@@ -292,7 +292,7 @@ private:
     std::unique_ptr<FilteredList> prepareLinks(const SessionState &state, std::string_view operation = LinkSource::saved,
                                                const ContentSet *views = nullptr, const FilteredList *previous = nullptr);
     void installRemoteLinks(std::string_view operation = {});
-    void reloadLinks(FilteredList &previous);
+    void reloadLinks(FilteredList &previous, const ContentSet &candidate);
     void installVoicePhone(Connection &connection, std::string_view operation);
     struct CurrentRemotePage {};
     struct PreparedConnection {
@@ -337,9 +337,13 @@ private:
     const ContentSet *selectedView(std::string_view target) const;
     std::shared_ptr<const ContentSet> reloadViews() const;
     RemoteActions remoteActions();
+    struct RemoteReload {
+        const RemoteView &page;
+        const ContentSet &content;
+    };
     struct RemoteEntry {
         RemoteRoute destination = RemoteMenu::Main;
-        const RemoteView *reload = nullptr;
+        std::optional<RemoteReload> reload{};
         RemoteLogin login{};
         RemoteTransition *transition = nullptr;
         RemoteBranch branch{};
@@ -467,6 +471,12 @@ private:
         }, slot);
     }
 
+    struct PageReload {
+        const PanePresentation &owner;
+        std::string_view operation;
+        std::function<void(const ContentSet &)> apply;
+    };
+
     class ActiveRemotePage {
     public:
         ActiveRemotePage();
@@ -511,6 +521,7 @@ private:
         explicit operator bool() const { return !std::holds_alternative<std::monostate>(_page); }
         std::vector<std::shared_ptr<Button>> registrations() const;
         std::string_view kind() const;
+        std::optional<PageReload> reloadTarget(Desktop &desktop) const;
         bool animating() const;
         void update(std::uint32_t now);
         enum class EventResult { Unhandled, Handled, HandledWithTaskRefresh };

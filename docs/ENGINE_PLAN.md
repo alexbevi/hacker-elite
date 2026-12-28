@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Use the active remote page as the Desktop reload target.**
-Move page-specific F5 lookup out of the Desktop reload switch. Preserve the
-active route, draft or list position, control ownership and recovery on a bad
-replacement. Exercise a shared view and an editable form with the same reload
-entry point.
+**Move file target task selection into Lua.**
+Use the same selected rule for remote and gateway file clicks. Let the rule
+choose the task response from validated target and task facts. Keep captured
+file identity, authority, task lifetime and atomic publication in C++. Check
+the default tool outcomes and a Lua-only change through the existing file view.
 
 ## Desktop and core simulation priorities
 

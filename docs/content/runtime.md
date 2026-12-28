@@ -1662,10 +1662,11 @@ page is updated ahead of the retained LAN view.
 The selected
 [remote presentation view](../../packs/hacker-elite/src/app/desktop_remote_presentation.lua)
 provides the fourth argument by returning a boolean from
-`remote_first(kind)`. The kind identifies the active native remote page,
-such as `file-server`, `remote-view` or `public-service`. Empty means no
-page. Desktop reuses the priority while the kind stays the same. On failure
-Desktop retires the priority policy and passes `false` to the update view.
+`remote_first(kind)`. The kind identifies the active remote page. File Server
+reports `file-server` through the shared remote host. Other values include
+`remote-view` and `public-service`. Empty means no page. Desktop reuses the
+priority while the kind stays the same. On failure Desktop retires the
+priority policy and passes `false` to the update view.
 
 The view updates the HUD, the open map and the launcher before scheduling the
 active local form. `active_local_form()` returns `finance`, `inspection`,
@@ -2575,9 +2576,10 @@ The shortcut runs on the SDL thread between input events. The running
 offered ID or an empty string to leave the view alone. IDs cover `quicksaves`,
 `cpu`, `header`, `toolbar`, `notices`, `compact-map`, the pointed `task`,
 `launcher`, `gateway`, `inspection`, `pane`, `expanded-map`, and the active
-`page`. Each offered target pairs a reload operation with the controls that
-can hold its press. During a held press, only that target can reload. Relaunch
-to change the policy itself.
+`page`. The active remote page offers its own route and replacement operation.
+An open LAN overlay supplies the page target and its controls while it covers
+the underlying screen. During a held press, only the target that owns the
+pressed control can reload. Relaunch to change the policy itself.
 
 Desktop resolves the enabled pack roots again for the selected view and
 requires the running session's gameplay fingerprint.

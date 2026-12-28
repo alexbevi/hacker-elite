@@ -45,6 +45,7 @@ class RemoteView final : public RemotePageInput {
   public:
     static std::string menuRoute(RemoteComputerKind kind, RemoteMenu menu);
     static std::string_view routeName(RemoteRoute destination, std::string_view branch);
+    std::string_view routeName() const { return routeName(destination(), branch().name); }
     static ViewRoute lookup(const ContentSet &content, RemoteRoute destination, std::string_view branch = {});
     // Shared services, renderer and session outlive this embedded page tree.
     RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,

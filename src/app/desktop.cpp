@@ -207,6 +207,10 @@ struct Desktop::HostedForm final : PanePresentation {
         try { form.update(now); }
         catch (const std::exception &why) { error = why.what(); }
     }
+    std::string_view routeName() const {
+        if (bank && !desktop.bankAvailable()) return {};
+        return registration ? registration->entry() : form.operation();
+    }
     void reload(const ContentSet &content, std::uint32_t now) {
         if (scoped() && !interactive()) throw std::logic_error("Form is unavailable");
         form.reload(content, now);
@@ -1914,7 +1918,7 @@ Desktop::HostedForm *Desktop::ActiveRemotePage::bankMenu() const {
 std::string_view Desktop::ActiveRemotePage::kind() const {
     return std::visit([](const auto &page) -> std::string_view {
         using Page = std::remove_cvref_t<decltype(*pageTarget(page))>;
-        if constexpr (std::is_same_v<Page, RemoteView>) return "remote-view";
+        if constexpr (std::is_same_v<Page, RemoteView>) return page->fileView() ? "file-server" : "remote-view";
         else if constexpr (std::is_same_v<Page, ConsolePage>) return "console";
         else if constexpr (std::is_same_v<Page, StockMarketPage>) return "stock-market";
         else if constexpr (std::is_same_v<Page, DialogForm>) return "bank-transfer";
@@ -1935,6 +1939,36 @@ std::string_view Desktop::ActiveRemotePage::kind() const {
         else {
             static_assert(std::is_same_v<Page, std::monostate>);
             return "";
+        }
+    }, _page);
+}
+std::optional<Desktop::PageReload> Desktop::ActiveRemotePage::reloadTarget(Desktop &desktop) const {
+    return std::visit([&](const auto &entry) -> std::optional<PageReload> {
+        auto *page = pageTarget(entry);
+        using Page = std::remove_cvref_t<decltype(*page)>;
+        if constexpr (std::is_same_v<Page, std::monostate>) {
+            return {};
+        } else if constexpr (std::is_same_v<Page, RemoteView>) {
+            return PageReload{*page, page->routeName(), [&desktop, page](const ContentSet &candidate) {
+                desktop.installRemoteView({.destination = page->destination(), .reload = RemoteReload{*page, candidate}});
+            }};
+        } else if constexpr (std::is_same_v<Page, FilteredList>) {
+            return PageReload{*page, page->form().operation, [&desktop, page](const ContentSet &candidate) {
+                desktop.reloadLinks(*page, candidate);
+            }};
+        } else {
+            if constexpr (std::is_same_v<Page, SnapshotForm> || std::is_same_v<Page, DialogForm>) {
+                if (!desktop.bankAvailable()) return {};
+            }
+            const std::string_view operation = [&] {
+                if constexpr (requires { page->routeName(); }) return page->routeName();
+                else if constexpr (requires { page->operation(); }) return page->operation();
+                else return page->operation;
+            }();
+            if (operation.empty()) return {};
+            return PageReload{*page, operation, [&desktop, page](const ContentSet &candidate) {
+                page->reload(candidate, desktop._now);
+            }};
         }
     }, _page);
 }
@@ -2190,18 +2224,15 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
     _remotePage.install(std::move(next)).start();
     commitRemotePage(replacement, connection ? "connection" : "navigation");
 }
-void Desktop::reloadLinks(FilteredList &previous) {
+void Desktop::reloadLinks(FilteredList &previous, const ContentSet &candidate) {
     const auto &operation = previous.form().operation;
-    auto &accepted = _viewSources[operation];
-    auto candidate = reloadViews();
     const bool focus = previous.filterFocused();
     ButtonManager::Replacement replacement(_buttons, previous.registrations());
-    auto next = prepareLinks(*_session->state(), operation, candidate.get(), &previous);
+    auto next = prepareLinks(*_session->state(), operation, &candidate, &previous);
     auto &list = _remotePage.install(std::move(next));
     list.start();
     replacement.commit();
     if (focus) list.focusFilter();
-    accepted = std::move(candidate);
     remotePagePublished("reload");
 }
 void Desktop::installRemoteLinks(std::string_view operation) {
@@ -2552,14 +2583,13 @@ RemoteActions Desktop::remoteActions() {
 }
 
 bool Desktop::installRemoteView(RemoteEntry entry) {
-    auto &[target, previous, login, transition, branch, choice] = entry;
+    auto &[target, reload, login, transition, branch, choice] = entry;
+    const auto *previous = reload ? &reload->page : nullptr;
     const bool menu = std::holds_alternative<RemoteMenu>(target);
     if (previous) branch = previous->branch();
     if (transition) branch = transition->branch;
-    auto &accepted = _viewSources[std::string(RemoteView::routeName(target, branch.name))];
-    auto candidate = previous ? reloadViews() : nullptr;
-    const auto &source = candidate ? candidate : accepted;
-    const auto &content = source ? *source : *_shared->content;
+    const auto *selection = reload ? &reload->content : selectedView(RemoteView::routeName(target, branch.name));
+    const auto &content = selection ? *selection : *_shared->content;
     auto route = RemoteView::lookup(content, target, branch.name);
     if (route.target.empty()) {
         if (menu || branch.open || previous || transition) throw std::runtime_error("The requested view is no longer registered");
@@ -2588,14 +2618,13 @@ bool Desktop::installRemoteView(RemoteEntry entry) {
     else if (transition && transition->preview) next->publishWorld(*transition->preview, transition->publish);
     else if (transition && transition->publish) transition->publish();
     else next->commitEntry();
-    replacement.publish(std::move(next), candidate ? "reload" : "navigation");
+    replacement.publish(std::move(next), reload ? "reload" : "navigation");
     if (statement) {
         _bankCustomer = std::move(customer);
         _bankAccess = std::move(access);
     }
-    if (candidate) _remotePage.get<RemoteView>()->restoreFocus();
+    if (reload) _remotePage.get<RemoteView>()->restoreFocus();
     if (notifications) _notifications->publishChange(*notifications);
-    if (candidate) accepted = std::move(candidate);
     return true;
 }
 
@@ -2704,40 +2733,17 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             _expanded->reload(*candidate, _shared->assets->theme, *_shared->resources, _now);
         });
     }});
-    offer(!_expandedActive, {"page", [&] { return ownsPress(_remotePage); }, [&] {
-        if (_lanNavigation && !_lanNavigation->routeName().empty()) {
-            reload(*_lanNavigation, _lanNavigation->routeName());
-        } else if (const auto *view = _remotePage.get<RemoteView>()) {
-            installRemoteView({.destination = view->destination(), .reload = view});
-        } else if (auto *gateway = _remotePage.get<HostedForm>()) {
-            if (gateway->bank && !bankAvailable()) return false;
-            reload(*gateway, gateway->registration ? gateway->registration->entry() : gateway->form.operation());
-        } else if (auto *page = publicPage()) {
-            reload(*page, page->form.operation());
-        } else if (auto *links = linksPage()) {
-            reloadLinks(*links);
-        } else if (auto *password = _remotePage.get<PasswordScreenPage>()) {
-            reload(*password, password->routeName());
-        } else if (auto *service = publicService(); service && !service->routeName().empty()) {
-            reload(*service, service->routeName());
-        } else if (auto *account = bankAccount(); account && bankAvailable()) {
-            reload(*account, bankOverviewOperation);
-        } else if (auto *form = _remotePage.get<DialogForm>(); form && bankAvailable()) {
-            reload(*form, form->operation());
-        } else if (auto *console = _remotePage.get<ConsolePage>()) {
-            reload(*console, ConsolePage::operation());
-        } else if (auto *quotes = _remotePage.get<StockMarketPage>()) {
-            reload(*quotes, StockMarketPage::operation);
-        } else if (auto *phone = _remotePage.get<VoicePhonePage>()) {
-            reload(*phone, phone->operation());
-        } else if (auto *voice = _remotePage.get<VoiceAnalysisPage>()) {
-            reload(*voice, voice->routeName());
-        } else if (auto *security = _remotePage.get<HighSecurityPage>()) {
-            reload(*security, security->routeName());
-        } else if (auto *menu = computer()) {
-            reload(*menu, menu->routeName());
-        } else return false;
-        return true;
+    const auto page = [&]() -> std::optional<PageReload> {
+        if (_expandedActive) return {};
+        if (auto *lan = _lanNavigation.get(); lan && !lan->routeName().empty()) {
+            return PageReload{*lan, lan->routeName(), [this, lan](const ContentSet &candidate) {
+                lan->reload(candidate, _now);
+            }};
+        }
+        return _remotePage.reloadTarget(*this);
+    }();
+    offer(page.has_value(), {"page", [&] { return ownsPress(page->owner); }, [&] {
+        return publish(page->operation, [&](const auto &candidate) { page->apply(*candidate); });
     }});
 
     try {
