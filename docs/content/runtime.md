@@ -544,7 +544,7 @@ eligibility. A missing route or failed first frame rejects publication.
 
 The default destination selects `ending` or `gateway.loss`, and the entry routes both to
 [hacker-elite:ending](../../packs/hacker-elite/src/ui/screens/ending.lua).
-Both use the [local navigation contract](#makers) and the `form` observation.
+Both use the [local navigation contract](#standalone-forms) and the `form` observation.
 Return issues `host.command("open", "login")`.
 
 - For a fatal ending, `compose` receives the captured reason's producer ID,
@@ -586,8 +586,9 @@ the score, `recoverable-report` to also offer eligible quicksaves, or
 rejects recovery when `may_recover` is false.
 
 The `report` operation selects [hacker-elite:obituary](../../packs/hacker-elite/src/ui/screens/obituary.lua)
-with the `form` observation. It uses the [local navigation contract](#makers)
-and can issue `host.command("open", destination)` for `login` or `credits`.
+with the `form` observation. It uses the [local navigation contract](#standalone-forms)
+and can issue `host.command("open", destination)`. The default sends Return
+to `login` and the pi control to `credits`.
 
 - `compose(state, "", true, 0, false, false, handle)` receives the saved agent
   name. Read the captured reason with `host.cell(0, "reason")`. This text
@@ -1975,11 +1976,17 @@ The other actions are `save`, `load` and `delete`. Load and Delete require
 a present slot. Storage rechecks the header captured on selection before
 applying a choice. See the [Lua checks](../../tests/lua/ui/widgets/quicksaves_test.lua).
 
-### Makers
+### Standalone forms
 
-The report's pi control requests `credits` with the `form` observation.
-The default entry selects [hacker-elite:makers](../../packs/hacker-elite/src/ui/screens/makers.lua).
-This form has local navigation and receives no profile or session data.
+From a terminal screen or a standalone form, issue
+`host.command("open", operation)` and return the current state. The entry
+registers the operation with `open(operation)` and supplies a `form`
+observation. Standalone destinations receive no profile or session data.
+Frontend rejects routes that request a collection, snapshot or parent.
+It prepares the destination and draws its first frame before retiring the
+source. An invalid destination leaves the source controls and state in place.
+`login` opens the native Login flow. `login.options` requires a Login
+settings draft and is reserved for that flow.
 
 - `open()` supplies the initial state. Use
   `compose(state, "", true, 0, false, false)` to register the controls
@@ -1991,10 +1998,15 @@ This form has local navigation and receives no profile or session data.
   state to keep the current display and timers, or a new state to compose
   at the input time. A failed transition keeps the previous controls and clock.
   [Development reload](#development-reload) restarts at `open()`.
-- To return to Login, issue `host.command("open", "login")` and return the
-  current state. No other destination is available from this form.
 
-See the [replacement layout](../../tests/fixtures/view-packs/afterword/src/ui/screens/afterword.lua)
+### Makers
+
+The `credits` operation selects [hacker-elite:makers](../../packs/hacker-elite/src/ui/screens/makers.lua)
+through the [standalone form contract](#standalone-forms). The default view
+opens Login when the player exits.
+
+See the [replacement layout](../../tests/fixtures/view-packs/afterword/src/ui/screens/afterword.lua),
+[pack-only destination scenario](../../tests/lua/scenarios/standalone_forms.lua)
 and [native timing](../evidence/obituary-ui.md#makers).
 
 ### Profile loading frame

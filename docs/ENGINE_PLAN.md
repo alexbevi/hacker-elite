@@ -185,12 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Open pack-declared standalone forms through Frontend.**
-Use Credits to exercise a reusable form owner that resolves the destination
-through the pack entry point. Prepare the form and its first frame before
-retiring the current screen. Verify that a replacement pack can introduce a
-new destination without adding a native screen branch. A failed preparation
-must leave the terminal report usable.
+**Let Login open pack-declared standalone forms.**
+Use the shared form host for a destination declared by a replacement Login
+view and entry. Keep restore, Options, retirement and close on their checked
+paths. Verify that a rejected form preserves focus and typed fields and that
+a pack-only destination can return to Login.
 
 ## Desktop and core simulation priorities
 

@@ -149,7 +149,8 @@ private:
     QuicksaveSlots readQuicksaves(const OnboardingProfile &profile) const;
     void loadQuicksave(const QuicksaveBar::RecoverySlot &slot, const OnboardingProfile &profile, std::uint32_t now,
                        const char *&stage, const TerminalSessionOpening *terminal = nullptr);
-    void consumeTerminal(std::uint32_t now, std::string_view destination = {});
+    bool navigateForm(FormScreen &source, const SDL_Event &event, std::uint32_t now);
+    void consumeTerminal(std::uint32_t now);
     void consumeQuicksaves(std::uint32_t now);
     void bindTerminalPublication(Desktop &desktop);
     void serviceAutosave(std::uint32_t now);

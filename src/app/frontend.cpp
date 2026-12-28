@@ -1438,30 +1438,37 @@ void Frontend::loadQuicksave(const QuicksaveBar::RecoverySlot &slot, const Onboa
              slot.slot + 1, _session.state()->date, _session.state()->generation, terminal != nullptr);
 }
 
-void Frontend::consumeTerminal(std::uint32_t now, std::string_view destination) {
-    if (destination == "credits") {
-        try {
-            ViewForm::Model model{"credits", "", {}, {}, now};
-            model.localNavigation = true;
-            auto next = prepareMenu(std::move(model));
-            next->draw();
-            _menu = std::move(next);
-            _terminal.reset();
-            _terminalRecovery.reset();
-            HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=makers");
-        } catch (...) {
-            reportSessionFailure("Makers", "prepare credits screen", std::current_exception());
-            const auto &catalogs = _shared->content->catalogs();
-            _terminal->messages.showError(
-                catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
-                catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.body"), now);
-        }
-        return;
-    }
+bool Frontend::navigateForm(FormScreen &source, const SDL_Event &event, std::uint32_t now) {
+    const auto destination = source.navigate(event, now);
+    if (destination.empty()) return false;
     if (destination == "login") {
         enterLogin(now);
-        return;
+        return true;
     }
+
+    std::unique_ptr<FormScreen> next;
+    try {
+        if (destination == settingsOperation)
+            throw std::runtime_error("Options requires an active Login settings draft");
+        ViewForm::Model model{destination, "", {}, {}, now};
+        model.localNavigation = true;
+        next = prepareMenu(std::move(model));
+        next->draw();
+    } catch (...) {
+        reportSessionFailure("Standalone form", "prepare destination", std::current_exception());
+        const auto &catalogs = _shared->content->catalogs();
+        source.messages.showError(catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+                                  catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.body"), now);
+        return true;
+    }
+    _menu = std::move(next);
+    _terminal.reset();
+    _terminalRecovery.reset();
+    HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=%s", destination.c_str());
+    return true;
+}
+
+void Frontend::consumeTerminal(std::uint32_t now) {
     const auto request = _terminal->takeQuicksaveRequest();
     if (!request || !_terminalRecovery || !_shared->sessions) return;
     const char *stage = "verify retired agent record";
@@ -1864,15 +1871,12 @@ void Frontend::deliverInput(Screen screen, const SDL_Event &event, std::uint32_t
     case Screen::Menu:
         if (developmentInput(*_menu, event, now)) return;
         if (options()) consumeOptions(event, now);
-        else if (_menu->navigate(event, {"login"}, now) == "login") enterLogin(now);
+        else navigateForm(*_menu, event, now);
         break;
-    case Screen::Terminal: {
+    case Screen::Terminal:
         if (developmentInput(*_terminal, event, now)) return;
-        const auto destination = obituary() ? _terminal->navigate(event, {"login", "credits"}, now)
-                                            : _terminal->navigate(event, {"login"}, now);
-        consumeTerminal(now, destination);
+        if (!navigateForm(*_terminal, event, now)) consumeTerminal(now);
         break;
-    }
     case Screen::Desktop:
         _desktop->event(event, now);
         consumeDesktop(now);

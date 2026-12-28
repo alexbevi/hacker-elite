@@ -333,6 +333,18 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(frontend.login() && !frontend.onboardingProfile() && snapshot(root / "active") == beforeMakers,
                 "Replacement report retained the profile or wrote a save");
     }
+    {
+        auto selected = std::move(shared->content);
+        shared->content = std::make_unique<const ContentSet>(
+            ContentSet::load({base, root / "standalone-forms"}, &shared->data));
+        {
+            Frontend frontend(*window, *renderer, *shared, 0);
+            proceed(frontend);
+            scenario(frontend, "standalone_forms.lua", false);
+        }
+        require(snapshot(root / "active") == beforeMakers, "Standalone form navigation wrote save files");
+        shared->content = std::move(selected);
+    }
     auto stale = prepareTerminalSession(*shared->sessions, *shared->content, profile);
     state.age++;
     shared->sessions->save(state, *shared->content);

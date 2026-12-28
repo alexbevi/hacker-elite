@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/form_screen.h"
-#include <algorithm>
 
 namespace HackerElite {
 namespace {
@@ -44,17 +43,16 @@ std::optional<ViewCommand> FormScreen::takeCommand() {
     return form.handle(*input).command;
 }
 
-std::string FormScreen::navigate(const SDL_Event &input, std::initializer_list<std::string_view> destinations,
-                                 std::uint32_t now) {
+std::string FormScreen::navigate(const SDL_Event &input, std::uint32_t now) {
     try {
         event(input);
         auto action = std::exchange(_event, {});
         if (!action) return {};
         const auto command = form.navigate(*action, now);
         if (!command) return {};
-        if (command->name == "open" && std::ranges::find(destinations, command->argument) != destinations.end())
+        if (command->name == "open" && !command->argument.empty() && command->argument.size() <= 128)
             return command->argument;
-        throw std::runtime_error("Invalid menu destination");
+        throw std::runtime_error("Invalid form destination");
     } catch (const std::exception &error) {
         fail(error, now);
         return {};

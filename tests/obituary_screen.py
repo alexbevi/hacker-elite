@@ -57,9 +57,9 @@ if __name__ == '__main__':
         root = Path(folder)
         fixtures(root, Path(base))
         tests = Path(__file__).parent
-        for script in ("makers.lua", "report.lua"):
+        for script in ("makers.lua", "report.lua", "standalone_forms.lua"):
             shutil.copyfile(tests / "lua/scenarios" / script, root / script)
-        for pack in ("afterword", "short-report"):
+        for pack in ("afterword", "short-report", "standalone-forms"):
             shutil.copytree(tests / "fixtures/view-packs" / pack, root / pack)
         result = subprocess.run([contract, str(root), data, base,
             str(Path(__file__).parent.resolve() / 'fixtures/calendar-fallback.ttf')],
