@@ -68,6 +68,7 @@
     "hardware-install-notice-v1",
     "gateway-devices-v1",
     "gateway-revelation-v1",
+    "revelation-launch-v1",
     "faith-local-v1",
     "security-bypass-v1",
     "bank-loan-interest-v3",
@@ -935,6 +936,13 @@
         "host_calls": 32768,
         "instructions": 500000,
         "heap_bytes": 8388608
+      }
+    },
+    "tasks.revelation-launch": {
+      "script": "src/game/software/revelation_launch.lua",
+      "state_schema": null,
+      "exports": {
+        "prepare": { "function": "prepare", "arguments": [], "result": "nil" }
       }
     },
     "tasks.cpu-cycle-flow": {

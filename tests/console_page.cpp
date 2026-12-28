@@ -1375,6 +1375,7 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
                 bool startsTask;
                 unsigned cues;
                 std::string_view diagnostic{};
+                std::string_view launchRule{};
             };
             for (const auto &test : {
                     ReleaseCase{"valid", "outbreak-release", "campaign-feedback", true, true, 1},
@@ -1385,15 +1386,21 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
                                 "Revelation release has no campaign version"},
                     ReleaseCase{"extra-release", "outbreak-release", "campaign-feedback", true, true, 1,
                                 "desktop-revelation-releases: Revelation release dispatch failed"},
+                    ReleaseCase{"alternate-launch", "outbreak-release", "campaign-feedback", true, true, 1,
+                                {}, "alternate-release-launch"},
+                    ReleaseCase{"invalid-launch", "outbreak-release", "campaign-feedback", true, false, 0,
+                                "fixture rejected launch recipe", "invalid-release-launch"},
                 }) {
                 std::vector<fs::path> packs{base, root / test.outbreak, root / test.feedback};
                 if (std::string_view(test.name) == "extra-release") packs.push_back(root / "extra-release");
+                if (!test.launchRule.empty()) packs.push_back(root / test.launchRule);
                 fixture.shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &fixture.shared->data));
                 const auto &selected = *fixture.shared->content;
                 const auto dir = root / (std::string(test.name) + "-release-profile");
                 fs::copy(fixture.home, dir, fs::copy_options::recursive);
                 const SessionStorage selectedStorage(dir);
                 auto checkpoint = launched;
+                if (!test.launchRule.empty()) checkpoint.setCampaignProgramVersion("alternate-release", 3.75f);
                 selectedStorage.save(checkpoint, selected);
                 auto candidate = prepareSession(selectedStorage, selected, checkpoint.profile, {}, {}, nullptr,
                                                 fixture.shared->resources->reader());
@@ -1404,14 +1411,25 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
                 view.takeSoundCommands();
                 auto command = prepareInfection(custom, target, selected);
                 custom.commitConsole(command);
-                if (test.emits && !test.startsTask) custom.state()->campaignPrograms->erase("revelation");
+                if (std::string_view(test.name) == "failed-registration")
+                    custom.state()->campaignPrograms->erase("revelation");
                 view.update(now + 1);
                 const auto diagnostic = view.takeError();
                 require(test.diagnostic.empty() ? !diagnostic :
                             diagnostic && diagnostic->find(test.diagnostic) != std::string::npos,
                         "Unexpected campaign release diagnostic");
+                const auto tasks = custom.tasks()->snapshot();
+                const auto isRelease = [](const TaskRecord &task) {
+                    return task.title == "Revelation" || task.title == "ReleaseProbe";
+                };
+                const auto release = std::ranges::find_if(tasks, isRelease);
+                require(std::ranges::count_if(tasks, isRelease) == test.startsTask &&
+                            (!test.startsTask ||
+                             (release->title == (test.launchRule.empty() ? "Revelation" : "ReleaseProbe") &&
+                              release->version == (test.launchRule.empty() ? 2.5f : 3.75f) &&
+                              custom.tasks()->selected() == release->handle)),
+                        "Unexpected automatic release task identity, saved version or selection");
                 require(releaseCues(view, .60f) == test.cues &&
-                            std::ranges::count(custom.tasks()->snapshot(), "Revelation", &TaskRecord::title) == test.startsTask &&
                             std::ranges::any_of(custom.state()->worldSchedule->events, [&](const auto &event) {
                                 return event.plotScene() == PlotScene{5, test.emits ? 5u : 7u} && event.date == deadline;
                             }),

@@ -1567,13 +1567,40 @@ TaskHandle GameSession::startTutorial(const ContentSet &content, std::string loc
 std::size_t GameSession::takeRevelationReleases() noexcept {
     return std::exchange(_revelationReleases, 0);
 }
-void GameSession::startRevelationRelease(std::uint32_t now) {
-    if (!_state || !_state->bootComplete || _state->obituary || !_tasks)
-        throw std::logic_error("Revelation release requires an active booted session");
-    const auto version = _state->campaignProgramVersion("revelation");
-    if (!version)
-        throw std::logic_error("Revelation release has no campaign version");
-    _tasks->add("Revelation", *version, std::make_unique<RevelationReleaseTask>(*this, now));
+void GameSession::startRevelationRelease(const ContentSet &content, std::uint32_t now) {
+    if (!_state || !_state->bootComplete || _state->obituary || !_tasks || !usesGameplay(content))
+        throw std::logic_error("Revelation release requires an active session with matching gameplay content");
+
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:tasks.revelation-launch";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto prepare = exports.find("prepare");
+    if (!selected.requirements.contains("revelation-launch-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || prepare == exports.end() || prepare->second.result != Nil ||
+        !prepare->second.arguments.empty())
+        throw std::runtime_error("Invalid Revelation launch contract");
+
+    struct Launch {
+        std::string title;
+        float version;
+    };
+    std::optional<Launch> launch;
+    const auto rule = content.activate(target, {
+        {"launch", {String, String}, Nil, [&](auto args) -> ScriptValue {
+            if (launch) throw std::runtime_error("Repeated Revelation launch declaration");
+            const auto &title = std::get<std::string>(args[0]);
+            const auto &program = std::get<std::string>(args[1]);
+            const auto version = _state->campaignProgramVersion(program);
+            if (!version) throw std::runtime_error("Revelation release has no campaign version");
+            launch = Launch{title, *version};
+            return {};
+        }},
+    });
+    rule->invoke("prepare", {});
+    if (!launch) throw std::runtime_error("Missing Revelation launch declaration");
+
+    _tasks->add(std::move(launch->title), launch->version, std::make_unique<RevelationReleaseTask>(*this, now));
 }
 std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view title, float version,
                                                             const ContentSet &content, std::string locale,

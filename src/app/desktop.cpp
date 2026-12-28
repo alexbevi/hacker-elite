@@ -4326,7 +4326,7 @@ bool Desktop::publishRevelationRelease() {
         _viewFailure = true;
     }
     try {
-        _session->startRevelationRelease(_taskClock ? _taskClock() : _now);
+        _session->startRevelationRelease(*_shared->content, _taskClock ? _taskClock() : _now);
         _sounds.publish();
         return true;
     } catch (const std::exception &error) {

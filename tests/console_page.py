@@ -79,6 +79,28 @@ end
 return {handle = handle}
 """, encoding="utf-8")
 
+        launch_target = "tasks.revelation-launch"
+        for name, finish in (
+            ("alternate-release-launch", "return nil"),
+            ("invalid-release-launch", 'error("fixture rejected launch recipe")'),
+        ):
+            folder = root / name
+            pack = gameplay_pack(folder)
+            pack["id"] = "org.example." + name
+            pack["requires"].append("revelation-launch-v1")
+            pack["dependencies"] = {"hacker-elite": model["version"]}
+            declaration = copy.deepcopy(model["behaviors"][launch_target])
+            declaration["script"] = "scripts/flow.lua"
+            pack["behaviors"] = {"launch": declaration}
+            pack["replacements"] = {"hacker-elite:" + launch_target: "launch"}
+            write_json(folder / "manifest.json", pack)
+            (folder / declaration["script"]).write_text(f"""
+return {{prepare = function()
+    host.launch("ReleaseProbe", "alternate-release")
+    {finish}
+end}}
+""", encoding="utf-8")
+
         for name, enabled in (("outbreak-release", True), ("outbreak-silent", False)):
             pack = root / name
             manifest = gameplay_pack(pack)

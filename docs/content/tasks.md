@@ -358,9 +358,17 @@ of the batch after a registration failure. The host rejects starts outside
 the accepted batch or after the session ends. A failed dispatcher reports
 an error and discards unstarted requests. Published tasks stay active.
 
-Each checked start registers a transient Revelation task at the saved
-campaign version and selects its CPU row. The bundled
-[campaign feedback view](#campaign-task-feedback) chooses
+The selected
+[`hacker-elite:tasks.revelation-launch`](../../packs/hacker-elite/src/game/software/revelation_launch.lua)
+provider requires `revelation-launch-v1` and has no persistent schema.
+Its `prepare() -> nil` export declares one
+`host.launch(task_title, campaign_program)` per accepted release. The
+bundled rule supplies `Revelation` and `revelation`. The host reads the
+named program's version from the active session, then registers the
+task only after the provider returns successfully. Task registration
+checks the title and version and applies the selected CPU policy.
+
+The bundled [campaign feedback view](#campaign-task-feedback) chooses
 `sounds/revelation.wav` for the automatic release. The cue is staged before
 registration and published upon success. If cue selection fails, registration
 still runs. Other scheduled scenes do not start a task.

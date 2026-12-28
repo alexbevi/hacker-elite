@@ -185,11 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the automatic Revelation task launch definition into Lua.**
-Let pack data select the saved campaign program version and task identity
-for a committed [release](content/tasks.md#revelation-release). Keep task
-registration and live-session checks in the host. Verify that the automatic
-launch uses the saved version and that a failed launch publishes no cue.
+**Move Revelation task clock observations into Lua.**
+Let the pack convert monotonic tick samples into the whole-second
+observations consumed by the gateway rule. Preserve each task's launch
+sample, the first-tick fallback, sample wraparound and delivery after
+a pending world publication. Check the strict reset deadline and
+independent task instances.
 
 ## Desktop and core simulation priorities
 

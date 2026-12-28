@@ -609,7 +609,7 @@ public:
     // Selected content outlives all task contexts launched here.
     TaskHandle startTutorial(const ContentSet &content, std::string locale);
     std::size_t takeRevelationReleases() noexcept;
-    void startRevelationRelease(std::uint32_t now);
+    void startRevelationRelease(const ContentSet &content, std::uint32_t now);
     // Tasks that need gateway definitions retain their own copy.
     std::optional<TaskHandle> runInstalledSoftware(std::string_view title, float version, const ContentSet &content,
                                                    std::string locale, const GatewayDefinitions *gateways = nullptr,
