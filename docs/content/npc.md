@@ -1193,19 +1193,25 @@ assignment budget is 1 MiB, 20000 instructions and 1024 host calls.
 A later `npc-attempt` resolves the current queue head by the saved investigator
 name.
 The [Lua event handler](../../packs/hacker-elite/src/game/missions/npc_dispatch_event.lua)
-runs as `hacker-elite:events.npc-dispatch`. With `npc-dispatch-effects-v1`,
-`host.prepare_npc_dispatch()` runs the selected uptake flow once and reports
-whether it assigned a mission. After an assignment, the handler must call
-`host.queue_npc_dispatch_attempt()` exactly once. Every prepared dispatch
-then calls `host.complete_npc_dispatch()`, including when no offer is assigned.
-The bundled handler uses the [shared cadence operation](sessions.md#recurring-cadence)
-with `host.event_deadline("missions.npc-dispatch")` to requeue from the prior
-notification date. The live scheduler identifies uptake by pack and event name.
-The dispatch observation records the consumed event sequence and the deadline
-actually queued. Earlier handlers can use `host.dispatch_npc_mission()` and
-`host.npc_dispatch_deadline(date)` or the original event's `host.apply()` and
-`host.next_deadline()`. Each callback in a batch sees
-the board, assignments and payments left by earlier callbacks.
+runs as `hacker-elite:events.npc-dispatch`. Handlers declaring
+`pack-npc-dispatch-effects-v1`, `npc-mission-dispatch-v3` and
+`pack-event-cadence-v1` can call `host.select_npc_dispatch(rule)` once.
+The rule follows the [event cadence namespace rules](sessions.md#recurring-cadence).
+The selected stateless provider supplies investigator and mission selection to
+the uptake flow. The host operation reports whether it assigned a mission.
+After an assignment, the handler must call `host.queue_npc_dispatch_attempt()`
+exactly once. Every prepared dispatch then calls `host.complete_npc_dispatch()`,
+including when no offer is assigned.
+
+The bundled handler uses `missions.npc-dispatch` for selection and
+`host.event_deadline(rule)` to requeue from the prior notification date.
+The live scheduler identifies uptake by pack and event name. The dispatch
+observation records the consumed event sequence and the deadline actually queued.
+Legacy handlers keep the fixed `missions.npc-dispatch` target. They can use
+`host.prepare_npc_dispatch()` with `npc-dispatch-effects-v1`, the combined
+`host.dispatch_npc_mission()` with `host.npc_dispatch_deadline(date)`, or the
+original event's `host.apply()` and `host.next_deadline()`. Each callback in a
+batch sees the board, assignments and payments left by earlier callbacks.
 The [windowed opening replay](../evidence/session-start-date.md#npc-handoffs-around-registration)
 checks nine live selections and deadlines before and after registration.
 The shared dispatcher retains strict due boundaries and its bounded two passes.

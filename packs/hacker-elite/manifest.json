@@ -167,7 +167,7 @@
     "log-target-task-v1",
     "log-trace-v2",
     "npc-mission-dispatch-v3",
-    "npc-dispatch-effects-v1",
+    "pack-npc-dispatch-effects-v1",
     "account-change-mission-v1",
     "bank-transfer-access-v1",
     "actor-world-v1",

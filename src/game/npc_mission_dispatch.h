@@ -41,7 +41,8 @@ using NpcMissionAssignment = std::function<SessionRandomState(std::uint32_t, Ses
 // Inputs and callbacks are borrowed only during synchronous preparation.
 class NpcMissionDispatchRule {
   public:
-    explicit NpcMissionDispatchRule(const ContentSet &content, ScriptCancellation cancellation = {});
+    explicit NpcMissionDispatchRule(const ContentSet &content, ScriptCancellation cancellation = {},
+                                    std::string_view target = npcMissionDispatchTarget);
     NpcMissionDispatchRule(const NpcMissionDispatchRule &) = delete;
     NpcMissionDispatchRule &operator=(const NpcMissionDispatchRule &) = delete;
     SessionNpcWorld initialize(const SessionPopulation &population);
@@ -56,7 +57,7 @@ class NpcMissionDispatchRule {
   private:
     const ContentSet *_content;
     ScriptCancellation _cancellation;
-    std::string _provider;
+    std::string _target, _provider;
     bool _failed = false;
 };
 // Missing population remains unknown. Known NPC facts skip selected preparation.
@@ -74,10 +75,11 @@ struct NpcDispatchObservation {
 };
 // Operates on a private world owned by the calling transaction.
 void prepareNpcInvestigator(const ContentSet &content, SessionState &candidate, const CompanyWorldSource &source,
-                            NpcDispatchObservation &observed, ScriptCancellation cancellation = {});
+                            NpcDispatchObservation &observed, ScriptCancellation cancellation = {},
+                            std::string_view target = npcMissionDispatchTarget);
 NpcDispatchObservation stageNpcMissionDispatch(const ContentSet &content, SessionState &candidate,
     const WorldSchedule &schedule, std::uint32_t notificationDate, const CompanyWorldSource &source,
-    ScriptCancellation cancellation);
+    ScriptCancellation cancellation, std::string_view target = npcMissionDispatchTarget);
 void queueNpcDispatchAttempt(const ContentSet &content, const SessionState &candidate, WorldSchedule &schedule,
                              const NpcDispatchObservation &observation, const ScriptCancellation &cancellation);
 

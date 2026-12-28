@@ -620,7 +620,7 @@ private:
     void addBankRobberyBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
     void addPersonLegalBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
     bool missionExpiryAllowed(const SessionMission &mission, std::uint32_t deadline) const;
-    NpcDispatchObservation stageNpcMission(const WorldEvent &event);
+    NpcDispatchObservation stageNpcMission(const WorldEvent &event, std::string_view rule = npcMissionDispatchTarget);
     void completeNpcMission(const WorldEvent &event, NpcDispatchObservation observation);
     NpcAttemptObservation stageNpcAttempt(std::string_view investigator);
     void completeNpcAttempt(const WorldEvent &event, NpcAttemptObservation observation);
@@ -1391,24 +1391,40 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 return {};
             }});
         }
-        addRecurringEventBindings(actions, event,
-            {"npc-dispatch", false, "dispatch_npc_mission", "npc_dispatch_deadline", npcDispatchApplied,
-             [this, &event, &content, cancellation] {
-                 auto observed = stageNpcMission(event);
-                 if (observed.mission) queueNpcDispatchAttempt(content, _after, _schedule, observed, cancellation);
-                 completeNpcMission(event, std::move(observed));
-             },
-             [&content, cancellation](auto date) {
-                 return NpcMissionDispatchRule(content, cancellation).nextDeadline(date);
-             }});
-        if (handler.requirements.contains("npc-dispatch-effects-v1") &&
-            event.pack->owner == "hacker-elite" && event.pack->name == "npc-dispatch") {
+        const bool selectsDispatchRule = handler.requirements.contains("pack-npc-dispatch-effects-v1");
+        if (!selectsDispatchRule) {
+            addRecurringEventBindings(actions, event,
+                {"npc-dispatch", false, "dispatch_npc_mission", "npc_dispatch_deadline", npcDispatchApplied,
+                 [this, &event, &content, cancellation] {
+                     auto observed = stageNpcMission(event);
+                     if (observed.mission) queueNpcDispatchAttempt(content, _after, _schedule, observed, cancellation);
+                     completeNpcMission(event, std::move(observed));
+                 },
+                 [&content, cancellation](auto date) {
+                     return NpcMissionDispatchRule(content, cancellation).nextDeadline(date);
+                 }});
+        }
+        if ((selectsDispatchRule || handler.requirements.contains("npc-dispatch-effects-v1")) &&
+            isStatelessPackEvent(event, "hacker-elite", "npc-dispatch")) {
             using enum ScriptKind;
-            actions.push_back({"prepare_npc_dispatch", {}, Boolean, [this, &event, &npcDispatchApplied, &pendingNpcDispatch](auto) -> ScriptValue {
+            const auto prepare = [this, &event, &npcDispatchApplied, &pendingNpcDispatch](
+                                     std::string_view rule) -> ScriptValue {
                 if (std::exchange(npcDispatchApplied, true)) throw std::runtime_error("Duplicate NPC dispatch preparation");
-                pendingNpcDispatch.emplace(stageNpcMission(event));
+                pendingNpcDispatch.emplace(stageNpcMission(event, rule));
                 return pendingNpcDispatch->mission != 0;
-            }});
+            };
+            if (selectsDispatchRule) {
+                actions.push_back({"select_npc_dispatch", {String}, Boolean,
+                    [owner = event.pack->owner, provider = handler.provider, prepare](auto args) -> ScriptValue {
+                        const auto rule = resolvePackBehavior(std::get<std::string>(args[0]), owner, provider);
+                        if (!rule) throw std::runtime_error("Unavailable NPC dispatch provider");
+                        return prepare(rule->qualified());
+                    }});
+            } else {
+                actions.push_back({"prepare_npc_dispatch", {}, Boolean, [prepare](auto) {
+                    return prepare(npcMissionDispatchTarget);
+                }});
+            }
             actions.push_back({"queue_npc_dispatch_attempt", {}, Nil, [this, &content, &npcAttemptQueued, &pendingNpcDispatch, cancellation](auto) -> ScriptValue {
                 if (!pendingNpcDispatch || npcAttemptQueued) throw std::runtime_error("NPC attempt requires a fresh assignment");
                 queueNpcDispatchAttempt(content, _after, _schedule, *pendingNpcDispatch, cancellation);
@@ -1569,9 +1585,10 @@ void SessionSecurity::ScheduledDispatch::addPersonLegalBindings(std::vector<Scri
     actions.push_back({"apply", {}, Nil, [apply, &payload](auto) { return apply(payload.name); }});
 }
 
-NpcDispatchObservation SessionSecurity::ScheduledDispatch::stageNpcMission(const WorldEvent &event) {
+NpcDispatchObservation SessionSecurity::ScheduledDispatch::stageNpcMission(const WorldEvent &event,
+                                                                          std::string_view rule) {
     return stageNpcMissionDispatch(*_security._content, _after, _schedule, event.date, _source,
-                                   _security._cancellation);
+                                   _security._cancellation, rule);
 }
 
 void SessionSecurity::ScheduledDispatch::completeNpcMission(const WorldEvent &event, NpcDispatchObservation observation) {

@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move scheduled NPC mission rule selection into Lua.**
-Let the event choose the assignment rule and retain its checked attempt queue
-and recurrence. Verify a custom selection continues across a saved update in
-the same order as uninterrupted dispatch.
+**Move scheduled NPC attempt rule selection into Lua.**
+Let the named attempt event choose the rule for its captured queue head.
+Keep head validation and consumption inside the checked transaction.
+Verify a changed rule after reopening a saved attempt and roll back a
+rejected attempt without consuming its head.
 
 ## Desktop and core simulation priorities
 

@@ -33,13 +33,21 @@ def fixtures(root, base):
 
     for name, replacements in {
         'custom': {
-            'missions.npc-dispatch': ('npc-mission-dispatch-v3', wrap('''m.choose_agent=function()return 1 end;
-m.choose_mission=function(now,notified)host.assign(0);host.attempt(notified+17);return nil end''')),
+            'alternate.npc-dispatch': ('npc-mission-dispatch-v3', wrap('''m.choose_agent=function()return 1 end;
+m.choose_mission=function(now,notified)host.assign(0);host.attempt(notified+17);return nil end;
+m.next_deadline=function(date)return date+28813 end''')),
             'missions.npc-assignment': ('npc-mission-assignment-v1', '''return {assign=function()
 host.pay(host.random(-7,-7),"hacker-elite:mail.payment.description");return nil end}'''),
-            'events.npc-dispatch': (None, '''return {
-accepts=function(payload)return payload=="" end,
-dispatch=function()host.apply();host.reschedule(host.next_deadline()+13);return nil end}'''),
+            'events.npc-dispatch': ('pack-npc-dispatch-effects-v1', '''local rule = "org.example.uptake-custom:alternate.npc-dispatch"
+return {
+    accepts = function(payload) return payload == "" end,
+    dispatch = function()
+        if host.select_npc_dispatch(rule) then host.queue_npc_dispatch_attempt() end
+        host.complete_npc_dispatch()
+        host.reschedule(host.event_deadline(rule))
+        return nil
+    end
+}'''),
         },
         'handler-legacy': {'events.npc-dispatch': (None, '''return {
 accepts=function(p)return p=="" end,
@@ -90,10 +98,16 @@ end}'''),
                 pack['requires'].append(feature)
                 if feature == 'npc-dispatch-effects-v1':
                     pack['requires'].append('npc-mission-dispatch-v3')
-            declaration = copy.deepcopy(model['behaviors'][target])
+            if feature == 'pack-npc-dispatch-effects-v1':
+                pack['requires'].append('pack-event-cadence-v1')
+            alternate = target == 'alternate.npc-dispatch'
+            original = 'missions.npc-dispatch' if alternate else target
+            declaration = copy.deepcopy(model['behaviors'][original])
             declaration['script'] = f'scripts/rule{index}.lua'
-            pack['behaviors'][f'rule{index}'] = declaration
-            pack['replacements']['hacker-elite:' + target] = f'rule{index}'
+            key = target if alternate else f'rule{index}'
+            pack['behaviors'][key] = declaration
+            if not alternate:
+                pack['replacements']['hacker-elite:' + target] = key
             (folder / declaration['script']).write_text(code)
         write_json(folder / 'manifest.json', pack)
     key = 'desktop.bank.account.balance.label'

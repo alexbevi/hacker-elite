@@ -28,9 +28,11 @@ std::int32_t integer(const ScriptValue &value) {
     const auto i=std::get<std::int64_t>(value);require(i>=INT32_MIN&&i<=INT32_MAX);return std::int32_t(i);
 }
 } // namespace
-NpcMissionDispatchRule::NpcMissionDispatchRule(const ContentSet &content,ScriptCancellation cancellation)
-    :_content(&content),_cancellation(std::move(cancellation)) {
-    const auto selected=content.behavior(npcMissionDispatchTarget);_provider=selected.provider;
+NpcMissionDispatchRule::NpcMissionDispatchRule(const ContentSet &content, ScriptCancellation cancellation,
+                                               std::string_view target)
+    : _content(&content), _cancellation(std::move(cancellation)), _target(target) {
+    const auto selected = content.behavior(_target);
+    _provider = selected.provider;
     const auto &exports=selected.declaration.exports;
     const auto matches=[&](const char *key,std::vector<ScriptKind> arguments,ScriptKind result) {
         const auto found=exports.find(key);
@@ -76,7 +78,7 @@ SessionNpcWorld NpcMissionDispatchRule::initialize(const SessionPopulation &popu
                     active();auto &status=statuses[index(a[0],statuses.size())];require(!status);status=integer(a[1]);return {};
                 }}
         };
-        auto instance=_content->activate(npcMissionDispatchTarget,std::move(hosts),_cancellation);running=true;
+        auto instance=_content->activate(_target,std::move(hosts),_cancellation);running=true;
         const std::array<ScriptValue,1> args{std::int64_t(population.people.size())};
         (void)instance->invoke("initialize",args,_cancellation);require(checkActive()&&player);running=false;
         SessionNpcWorld result{*player,{}};
@@ -123,7 +125,7 @@ NpcInvestigatorChoice NpcMissionDispatchRule::chooseAgent(std::span<const NpcInv
             {"random",{ScriptKind::Integer,ScriptKind::Integer},ScriptKind::Integer,
                 [&](std::span<const ScriptValue> a)->ScriptValue {active();return std::int64_t(random.draw(integer(a[0]),integer(a[1])));}}
         };
-        auto instance=_content->activate(npcMissionDispatchTarget,std::move(hosts),_cancellation);running=true;
+        auto instance=_content->activate(_target,std::move(hosts),_cancellation);running=true;
         const auto chosen=std::get<std::int64_t>(instance->invoke("choose_agent",{},_cancellation));
         require(checkActive()&&chosen>=-1&&(chosen==-1||std::uint64_t(chosen)<people.size()));running=false;
         return {std::int32_t(chosen),random.state()};
@@ -175,7 +177,7 @@ NpcMissionChoice NpcMissionDispatchRule::chooseMission(std::span<const NpcMissio
                 }}
         };
         hosts.insert(hosts.end(),std::make_move_iterator(domain.begin()),std::make_move_iterator(domain.end()));
-        auto instance=_content->activate(npcMissionDispatchTarget,std::move(hosts),_cancellation);math.begin();running=true;
+        auto instance=_content->activate(_target,std::move(hosts),_cancellation);math.begin();running=true;
         const std::array<ScriptValue,4> args{std::int64_t(now),std::int64_t(notificationDate),std::string(investigator),std::int64_t(rating)};
         (void)instance->invoke("choose_mission",args,_cancellation);
         require(checkActive()&&bool(result.mission)==bool(result.attemptDate));running=false;math.end();
@@ -187,7 +189,7 @@ NpcMissionChoice NpcMissionDispatchRule::chooseMission(std::span<const NpcMissio
 std::uint32_t NpcMissionDispatchRule::nextDeadline(std::uint32_t date,bool initial) {
     require(date!=0);if(!checkActive())throw std::runtime_error("NPC mission dispatch is inactive");
     try {
-        auto instance=_content->activate(npcMissionDispatchTarget,{},_cancellation);
+        auto instance=_content->activate(_target,{},_cancellation);
         const std::array<ScriptValue,2> args{std::int64_t(date),initial};
         const auto next=std::get<std::int64_t>(instance->invoke("next_deadline",args,_cancellation));
         require(checkActive()&&next>0&&next<=UINT32_MAX&&(initial?next>=date:next>date));return std::uint32_t(next);
@@ -283,7 +285,7 @@ void assignMission(const ContentSet &content,SessionState &after,PersonId invest
 }
 }
 void prepareNpcInvestigator(const ContentSet &content, SessionState &after, const CompanyWorldSource &source,
-                            NpcDispatchObservation &observed, ScriptCancellation cancellation) {
+                            NpcDispatchObservation &observed, ScriptCancellation cancellation, std::string_view target) {
     require(after.population && after.npcWorld && after.actorWorld && after.companyWorld);
     std::vector<NpcInvestigator> cohort;
     for (const auto &actor : after.actorWorld->order) {
@@ -301,7 +303,7 @@ void prepareNpcInvestigator(const ContentSet &content, SessionState &after, cons
         cohort.push_back({std::string(facts->name), targetable, facts->ratings.uplink, facts->status, mailbox != nullptr});
     }
     observed.cohort = cohort.size();
-    NpcMissionDispatchRule rule(content, cancellation);
+    NpcMissionDispatchRule rule(content, cancellation, target);
     observed.provider = rule.provider();
     const auto choice = rule.chooseAgent(cohort, after.randomSeed);
     after.randomSeed = choice.randomSeed;
@@ -319,7 +321,7 @@ void prepareNpcInvestigator(const ContentSet &content, SessionState &after, cons
 }
 NpcDispatchObservation stageNpcMissionDispatch(const ContentSet &content, SessionState &after,
         const WorldSchedule &schedule, std::uint32_t notificationDate, const CompanyWorldSource &source,
-        ScriptCancellation cancellation) {
+        ScriptCancellation cancellation, std::string_view target) {
     using enum ScriptKind;
     constexpr auto flowTarget = "hacker-elite:missions.npc-dispatch-flow";
     const char *stage = "world-history";
@@ -365,9 +367,9 @@ NpcDispatchObservation stageNpcMissionDispatch(const ContentSet &content, Sessio
             {"prepare_investigator", {}, Nil, phase([&]() -> ScriptValue {
                 require(observed.investigator == 0);
                 stage = "investigator-selection";
-                provider = content.behavior(npcMissionDispatchTarget).provider;
+                provider = content.behavior(target).provider;
                 try {
-                    prepareNpcInvestigator(content, after, source, observed, cancellation);
+                    prepareNpcInvestigator(content, after, source, observed, cancellation, target);
                 } catch (...) {
                     if (!observed.factory.empty()) {
                         stage = "investigator-factory";
@@ -380,8 +382,8 @@ NpcDispatchObservation stageNpcMissionDispatch(const ContentSet &content, Sessio
             {"choose_mission", {}, Boolean, phase([&]() -> ScriptValue {
                 require(observed.investigator && !std::exchange(missionSelected, true));
                 stage = "mission-selection";
-                provider = content.behavior(npcMissionDispatchTarget).provider;
-                NpcMissionDispatchRule rule(content, cancellation);
+                provider = content.behavior(target).provider;
+                NpcMissionDispatchRule rule(content, cancellation, target);
                 const auto *person = after.findPerson(observed.investigator);
                 require(person && person->ratings.uplink);
                 std::vector<NpcMissionOffer> offers;
