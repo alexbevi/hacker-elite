@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move world-update remote page replacement selection into Lua.**
-Let the pack select the notice or sign-in operation when an update closes a
-site or revokes authentication. Keep the detected transition and authority
-checks in C++. Verify that a mismatched or unregistered form rolls back the
-world update and preserves the current controls.
+**Move interactive remote sign-in form selection into Lua.**
+Pass registered UserID operations from welcome pages and public account menus
+into the sign-in adapter. Preserve offered actions, access checks and legacy
+action results. Check that a mismatched form leaves the source pane available
+for retry.
 
 ## Desktop and core simulation priorities
 

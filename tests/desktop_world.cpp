@@ -57,7 +57,8 @@ struct Fixture {
         if (name == "reward-swap" || name == "reward-glyph") packs.push_back(root / "reward-silent");
         if (name == "npc-program-disconnect" || name == "npc-program-refresh")
             packs.push_back(root / "program-disconnect");
-        if (name == "npc-bad-notice" || name == "remote-refresh-rejected" || name.starts_with("world-cues-") ||
+        if (name == "npc-bad-notice" || name == "remote-refresh-rejected" || name == "remote-replacement-rejected" ||
+            name.starts_with("world-cues-") ||
             name.starts_with("world-presentation-") || name == "error-notices-clock-first" || name == "error-notices-invalid")
             packs.push_back(root / name);
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
@@ -68,7 +69,8 @@ struct Fixture {
         require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),
                 "Cannot prepare world UI profile");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
-        const bool dedicatedFiles = name == "reset-dedicated" || name == "remote-refresh-rejected";
+        const bool dedicatedFiles = name == "reset-dedicated" || name == "remote-refresh-rejected" ||
+                                    name == "remote-replacement-rejected";
         const bool resetFiles = name == "reset-files" || dedicatedFiles;
         NewSessionFactory factory = [&](ScriptCancellation token) {
             auto state = createSession(*shared->content, profile,
@@ -717,7 +719,9 @@ void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,c
     programDelivery(renderer, root, data, base, font, example, true);
     programDelivery(renderer, root, data, base, font, example, false);
 }
-void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f, bool rejectsRefresh) {
+void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f, const fs::path &root, std::string_view scenario) {
+    const bool rejectsRefresh = scenario == "remote-refresh-rejected";
+    const bool rejectsReplacement = scenario == "remote-replacement-rejected";
     auto &state = *f.session.state();
     Desktop desktop(renderer, *f.shared, f.session, state, 0, Desktop::Entry::Restored);
     open(desktop, renderer);
@@ -771,6 +775,20 @@ void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f, bool rejectsRefresh) 
             "The reset retired the Files page at deadline equality");
 
     state.date = std::max(deadline + 1, state.worldNextUpdate + 1);
+    if (rejectsReplacement) {
+        f.enqueue();
+        const auto pending = f.encoded();
+        const auto saved = disk(root / "active");
+        desktop.takeSoundCommands();
+        desktop.update(++now);
+        const auto error = desktop.takeError();
+        require(error && error->find("Invalid remote sign-in replacement") != std::string::npos &&
+                    f.encoded() == pending && disk(root / "active") == saved && desktop.takeSoundCommands().empty() &&
+                    desktop.buttons().contains(row) && !desktop.buttons().get("useridscreen_name") &&
+                    f.session.remoteAccessEpoch() == oldEpoch && f.session.permitsRemote(RemoteOperation::ListFiles),
+                "Incompatible sign-in operation published the reset or retired the active Files page");
+        return;
+    }
     desktop.update(++now);
     const auto *host = state.findComputer(Test::companyInternal);
     const auto newPassword = *host->records.entries().front().field("Password");
@@ -1236,9 +1254,10 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         errorNoticeOrder(renderer, fixture, name == "error-notices-clock-first", name == "error-notices-invalid");
     }
     rewardIdentity(renderer,root,data,base,font,example);
-    for (const std::string_view name : {"reset-files", "reset-dedicated", "remote-refresh-rejected"}) {
+    for (const std::string_view name : {"reset-files", "reset-dedicated", "remote-refresh-rejected",
+                                         "remote-replacement-rejected"}) {
         Fixture fixture(root, data, base, font, example, name);
-        rotateFilesAccess(renderer, fixture, name == "remote-refresh-rejected");
+        rotateFilesAccess(renderer, fixture, root, name);
     }
     sendFlows(renderer, root, data, base, font, example);
     sendRestarts(renderer, root, data, base, font, example);

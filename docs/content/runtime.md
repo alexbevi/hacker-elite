@@ -1584,8 +1584,17 @@ Return the corresponding `personal-mail`, `remote-view`, `file-server` or
 The view is queried before the live world commits. An incompatible result
 discards the candidate and keeps the previous controls. C++ checks the
 session and page, prepares the selected refresh and commits the world with
-the view changes. Required site-notice and sign-in replacements run before
-this routing, including when a security reset revokes the active login.
+the view changes. A required replacement takes precedence over refreshing
+the previous page.
+
+The [remote replacement policy](../../packs/hacker-elite/src/app/remote_world_replacement.lua)
+receives `handle(transition, site)`. For `site-closed` at `fixed-notice`, return
+`service.notice`. For `security-reset` at `company` or `files`, return that
+site's `<site>.userid` operation. At `mainframe`, return `mainframe.challenges`
+or `challenges` to use the existing
+[challenge selector](software.md#high-security-challenge-view).
+The host checks the operation against the transition and prepares the
+registered form before accepting the world candidate.
 
 ### World-update audio
 

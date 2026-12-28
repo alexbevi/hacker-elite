@@ -4673,25 +4673,42 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
     const bool reopenSignIn = (entryKind == RemoteComputerKind::CompanyInternal || entryKind == RemoteComputerKind::FileServer) &&
                               _session->remotePrincipal();
 
+    const auto selectReplacement = [&](std::string_view transition, std::string_view site) {
+        const std::array<ScriptValue, 2> args{std::string(transition), std::string(site)};
+        return _shared->content->invokeView("hacker-elite:remote-world-replacement", "handle", args, {});
+    };
+    const auto selectView = [this](std::string_view operation) { return selectedView(operation); };
     if (change.dispatchesWorld() && afterSite && afterSite->siteNotice && !beforeSite->siteNotice) {
+        const auto operation = selectReplacement("site-closed", "fixed-notice");
+        if (operation != "service.notice")
+            throw std::runtime_error("Invalid remote site notice replacement");
         replace([&] {
-            return std::make_unique<PublicServicePage>(*_renderer, *_shared, _buttons, _messages, *_session, after, _now);
+            return std::make_unique<PublicServicePage>(*_renderer, *_shared, _buttons, _messages, *_session, after,
+                _now, PublicServicePage::Entry::Welcome, std::nullopt, std::nullopt, selectView, operation);
         });
         return;
     }
     if (entryKind == RemoteComputerKind::Mainframe) {
+        const auto operation = selectReplacement("security-reset", remoteSiteKey(*entryKind));
+        HighSecurityPage::FormRoute route = std::string_view(operation);
+        if (operation == "challenges")
+            route = HighSecurityPage::ChallengeEntry::SecurityReset;
+        else if (operation != "mainframe.challenges")
+            throw std::runtime_error("Invalid remote challenge replacement");
         replace([&] {
             return std::make_unique<HighSecurityPage>(*_renderer, *_shared, _buttons, _messages, *_session, after,
                                                       HighSecurityPage::Kind::Parent, _now, 0, CypherGrid::Clock{},
-                                                      [this](std::string_view route) { return selectedView(route); },
-                                                      HighSecurityPage::ChallengeEntry::SecurityReset);
+                                                      selectView, route);
         });
         return;
     }
 
     if (reopenSignIn) {
+        auto screen = RemoteComputerPage::Screen::login(*_session, after);
+        const auto operation = selectReplacement("security-reset", remoteSiteKey(screen.kind));
+        if (operation != screen.operation)
+            throw std::runtime_error("Invalid remote sign-in replacement");
         replace([&] {
-            auto screen = RemoteComputerPage::Screen::login(*_session, after);
             const auto *views = selectedView(screen.operation);
             return std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session, after,
                                                          _now, std::move(screen), views);

@@ -97,6 +97,12 @@ end }
     remote = (base / manifest["views"][remote_target]["script"]).read_text()
     rejected = view_pack(root, manifest["version"], "remote-refresh-rejected", remote_target)
     (rejected / "layout.lua").write_text(remote.replace('return "file-server"', 'return "logs"'))
+    target = "remote-world-replacement"
+    replacement = (base / manifest["views"][target]["script"]).read_text(encoding="utf-8")
+    rejected = view_pack(root, manifest["version"], "remote-replacement-rejected", target)
+    marker = 'return site .. ".userid"'
+    assert replacement.count(marker) == 1
+    (rejected / "layout.lua").write_text(replacement.replace(marker, 'return "company.userid"'), encoding="utf-8")
     audio_target = "world-update-audio"
     audio = (base / manifest["views"][audio_target]["script"]).read_text()
     for mode, source in (
