@@ -12,6 +12,7 @@ from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
+from log_modifier import deny_target as deny_modifier_target
 from log_modifier import replacement as modifier_replacement
 from tiff_probe import tiff
 from view_fixture import entry_fixture, reload_fixture, view_pack
@@ -289,8 +290,7 @@ return {{open = empty, handle = empty, compose = compose}}
     shutil.copytree(Path(__file__).parent / "fixtures/rule-packs/logs-modifier-custom", root / "logs-modifier-custom")
     modifier_replacement(root / "logs-modifier-retained", base, lambda source: source.replace(
         "local function retire(units)\n    return true", "local function retire(units)\n    return false"))
-    modifier_replacement(root / "logs-modifier-target-denied", base, lambda source: source.replace(
-        'return visible and (phase == "target" or phase == "editing")', 'return false'))
+    deny_modifier_target(root / "logs-modifier-target-denied", base)
     target = "log-modifier-window"
     modifier_modules = {"file_tool_window": base / "src/ui/tasks/file_tool_window.lua"}
     modifier = view_pack(root, model["version"], "modifier-layout", target, {

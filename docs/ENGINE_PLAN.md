@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Use one Lua target admission rule for Log Modifier.**
-Route older providers that omit the target export through the bundled Lua
-decision. Keep physical row and phase validation at the checked session
-boundary. Verify target admission with bundled, legacy and replacement rules.
+**Use one Lua retirement rule for Log Modifier.**
+Route visible finished tasks through the selected retirement rule, including
+older work providers that omit the export. Verify that bundled, legacy and
+replacement decisions preserve the checked task lifetime.
 
 ## Desktop and core simulation priorities
 

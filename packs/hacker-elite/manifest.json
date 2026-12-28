@@ -3959,6 +3959,22 @@
       },
       "state_schema": null
     },
+    "tasks.log-modifier-target": {
+      "script": "src/game/software/log_modifier.lua",
+      "exports": {
+        "target": {
+          "function": "target",
+          "arguments": ["string", "boolean"],
+          "result": "boolean"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 100000,
+        "host_calls": 1
+      }
+    },
     "tasks.log-modifier": {
       "script": "src/game/software/log_modifier.lua",
       "exports": {

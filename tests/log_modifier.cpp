@@ -117,11 +117,15 @@ void verifyStatement(const ContentSet &content) {
 } // namespace
 
 int main(int argc, char **argv) try {
-    check(argc == 4, "Expected ICU data, base and invalid replacement paths");
+    check(argc == 5, "Expected ICU data, base, invalid replacement and admission replacement paths");
     const IcuData icu(argv[1]);
     const auto base = ContentSet::load({argv[2]}, &icu);
     verifyPairedEdit(base);
     verifyStatement(base);
+    const auto denied = ContentSet::load({argv[2], argv[4]}, &icu);
+    LogModifierRule rule(denied);
+    check(!rule.admitsTarget(LogModifierPhase::Target, true),
+          "Independent admission replacement did not override the bundled work provider");
     const auto invalid = ContentSet::load({argv[2], argv[3]}, &icu);
     verifyInvalidTarget(invalid);
     verifyFailure(invalid);

@@ -7,7 +7,8 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view targetId = "hacker-elite:tasks.log-modifier";
+constexpr std::string_view workTarget = "hacker-elite:tasks.log-modifier";
+constexpr std::string_view admissionTarget = "hacker-elite:tasks.log-modifier-target";
 constexpr std::array outcomes{"idle", "working", "apply", "lost-slot", "disconnected", "cancelled"};
 
 void require(bool condition) {
@@ -35,27 +36,33 @@ void normalizeLine(std::string &value, std::size_t limit) {
 
 LogModifierRule::LogModifierRule(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)) {
-    const auto selected = content.behavior(targetId);
-    _provider = selected.provider;
-    const auto matches = [&](std::string_view name, const std::vector<ScriptKind> &arguments, ScriptKind result) {
-        const auto entry = selected.declaration.exports.find(name);
-        return entry != selected.declaration.exports.end() && entry->second.arguments == arguments &&
-               entry->second.result == result;
+    using enum ScriptKind;
+    const auto matches = [](const ResolvedBehavior &behavior, std::string_view name,
+                            const std::vector<ScriptKind> &arguments, ScriptKind result) {
+        const auto &exports = behavior.declaration.exports;
+        const auto entry = exports.find(name);
+        return entry != exports.end() && entry->second.arguments == arguments && entry->second.result == result;
     };
-    _hasRetire = selected.declaration.exports.contains("retire");
-    _hasTarget = selected.declaration.exports.contains("target");
-    require(selected.requirements.contains("log-modifier-v1") && !selected.declaration.stateSchema &&
-            selected.declaration.exports.size() == 2u + _hasRetire + _hasTarget &&
-            (!_hasTarget || matches("target", {ScriptKind::String, ScriptKind::Boolean}, ScriptKind::Boolean)) &&
-            (!_hasRetire || matches("retire", {ScriptKind::Integer}, ScriptKind::Boolean)) &&
-            matches("commit", {ScriptKind::Number, ScriptKind::Integer}, ScriptKind::Integer) &&
-            matches("advance", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Boolean, ScriptKind::Boolean},
-                    ScriptKind::String));
+    const auto work = content.behavior(workTarget);
+    _hasRetire = work.declaration.exports.contains("retire");
+    const bool hasTarget = work.declaration.exports.contains("target");
+    require(work.requirements.contains("log-modifier-v1") && !work.declaration.stateSchema &&
+            work.declaration.exports.size() == 2u + _hasRetire + hasTarget &&
+            (!hasTarget || matches(work, "target", {String, Boolean}, Boolean)) &&
+            (!_hasRetire || matches(work, "retire", {Integer}, Boolean)) &&
+            matches(work, "commit", {Number, Integer}, Integer) &&
+            matches(work, "advance", {Integer, Integer, Boolean, Boolean}, String));
+
+    _admissionBehavior = hasTarget && work.provider != workTarget ? workTarget : admissionTarget;
+    const auto admission = content.behavior(_admissionBehavior);
+    require(admission.requirements.contains("log-modifier-v1") && !admission.declaration.stateSchema &&
+            matches(admission, "target", {String, Boolean}, Boolean));
 }
 
-ScriptValue LogModifierRule::invoke(std::string_view operation, std::span<const ScriptValue> args) {
+ScriptValue LogModifierRule::invoke(std::string_view behavior, std::string_view operation,
+                                    std::span<const ScriptValue> args) {
     require(!_failed);
-    auto instance = _content->activate(targetId, {}, _cancellation);
+    auto instance = _content->activate(behavior, {}, _cancellation);
     auto result = instance->invoke(operation, args, _cancellation);
     require(!_cancellation || !_cancellation->load());
     return result;
@@ -65,15 +72,13 @@ bool LogModifierRule::admitsTarget(LogModifierPhase phase, bool visible) {
     const auto name = logModifierPhaseNames.at(static_cast<std::size_t>(phase));
     require(!_failed && (!_cancellation || !_cancellation->load()));
     const bool canCapture = visible && (phase == LogModifierPhase::Target || phase == LogModifierPhase::Editing);
-    if (!_hasTarget)
-        return canCapture;
     try {
         const std::array<ScriptValue, 2> args{std::string(name), visible};
-        const auto admitted = std::get<bool>(invoke("target", args));
+        const auto admitted = std::get<bool>(invoke(_admissionBehavior, "target", args));
         require(!admitted || canCapture);
         return admitted;
     } catch (...) {
-        fail("target");
+        fail(_admissionBehavior, "target");
     }
 }
 
@@ -86,13 +91,13 @@ std::optional<LogModificationWork> LogModifierRule::commit(const AccessLogBank &
     normalizeLine(draft.data1, AccessLogBank::maxDataBytes);
     try {
         const std::array<ScriptValue, 2> args{double(version), std::int64_t(draft.type)};
-        const auto cost = std::get<std::int64_t>(invoke("commit", args));
+        const auto cost = std::get<std::int64_t>(invoke(workTarget, "commit", args));
         require(cost >= 0 && cost <= std::numeric_limits<std::int32_t>::max());
         if (cost == 0)
             return {};
         return LogModificationWork{slot, std::move(draft), static_cast<std::int32_t>(cost)};
     } catch (...) {
-        fail("commit");
+        fail(workTarget, "commit");
     }
 }
 
@@ -102,7 +107,7 @@ LogModificationResult LogModifierRule::advance(const AccessLogBank &bank, const 
     const bool present = hasRow(bank, work.slot);
     try {
         const std::array<ScriptValue, 4> args{std::int64_t(work.remaining), std::int64_t(units), present, connected};
-        const auto decision = std::get<std::string>(invoke("advance", args));
+        const auto decision = std::get<std::string>(invoke(workTarget, "advance", args));
         const auto found = std::ranges::find(outcomes, decision);
         require(found != outcomes.end());
         const auto outcome = static_cast<LogModificationOutcome>(found - outcomes.begin());
@@ -133,7 +138,7 @@ LogModificationResult LogModifierRule::advance(const AccessLogBank &bank, const 
         }
         return {outcome, 0, {}};
     } catch (...) {
-        fail("advance");
+        fail(workTarget, "advance");
     }
 }
 
@@ -143,15 +148,15 @@ bool LogModifierRule::shouldRetire(std::int32_t units) {
         return true;
     try {
         const std::array<ScriptValue, 1> args{std::int64_t(units)};
-        return std::get<bool>(invoke("retire", args));
+        return std::get<bool>(invoke(workTarget, "retire", args));
     } catch (...) {
-        fail("retire");
+        fail(workTarget, "retire");
     }
 }
 
-void LogModifierRule::fail(std::string_view operation) {
+void LogModifierRule::fail(std::string_view behavior, std::string_view operation) {
     _failed = true;
-    const auto message = "Log Modifier " + std::string(operation) + " failed: " + _provider;
+    const auto message = "Log Modifier " + std::string(operation) + " failed: " + _content->behavior(behavior).provider;
     try {
         throw;
     } catch (const ScriptError &error) {

@@ -256,6 +256,12 @@ local function opening()
   return nil
 end
 
+local function target_denied()
+  assert(not host.exists("logmodifier_editor " .. host.instance()))
+  assert(not host.modal() and host.diagnostic() == "")
+  return opening()
+end
+
 local function advance_partial_work()
   host.tick(1)
   for _ = 1, 3 do
@@ -307,6 +313,7 @@ return {
   reload_policies = reload_policies,
   keyboard_commit = keyboard_commit,
   opening = opening,
+  target_denied = target_denied,
   visibility = visibility,
   working = working,
   default_working = default_working,

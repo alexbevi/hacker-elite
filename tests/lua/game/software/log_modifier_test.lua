@@ -3,7 +3,7 @@
 local target = "hacker-elite:tasks.log-modifier"
 
 local function cases()
-  host.test("admission", target, "")
+  host.test("admission", "hacker-elite:tasks.log-modifier-target", "")
   host.test("work", target, "")
   host.test("replacement", target, "logs-modifier-custom")
   return nil
@@ -18,15 +18,15 @@ local function admission()
     assert(not host.target(phase, true))
     assert(not host.target(phase, false))
   end
+  return nil
+end
+
+local function work()
   for _, version in ipairs({1.0, 2.0}) do
     for log_type = -1, 7 do
       assert(host.commit(version, log_type) == 50)
     end
   end
-  return nil
-end
-
-local function work()
   local vectors = {
     {50, 0, false, false, "idle"},
     {50, 1, false, false, "lost-slot"},

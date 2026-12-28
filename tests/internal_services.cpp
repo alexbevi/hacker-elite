@@ -241,6 +241,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                             caseName == "logs-modifier-keep-editor" || caseName == "logs-modifier-retained" ||
                             caseName == "logs-modifier-target-denied"))
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
+        if (caseName == "logs-modifier-target-denied")
+            args.insert(args.end(), {"--pack", utf8(root / "logs-modifier-custom")});
         if (caseName == "tracker-caption-failure" || caseName == "tracker-update-failure" ||
             caseName == "tracker-replacement" || caseName == "tracker-rule-failure")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
@@ -1301,9 +1303,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 if (caseName == "logs-modifier-target-denied") {
                     const auto *tool = session.logModifier(handle);
                     require(tool && tool->phase == LogModifierPhase::Target && !session.tasks()->selected() &&
-                                !session.security()->progress.tracing && !get("logmodifier_editor " + suffix) &&
-                                *computer.logs == original && !desktop.messages().visible(),
-                            "Selected admission denial opened the editor or changed the target world");
+                                !session.security()->progress.tracing && *computer.logs == original,
+                            "Selected admission denial changed the task or target world");
+                    inspectModifier("target_denied");
                     continue;
                 }
                 require(!session.tasks()->selected() && !session.security()->progress.tracing &&

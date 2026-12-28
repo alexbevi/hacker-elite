@@ -37,12 +37,12 @@ class LogModifierRule {
     bool shouldRetire(std::int32_t units);
 
   private:
-    [[noreturn]] void fail(std::string_view operation);
-    ScriptValue invoke(std::string_view operation, std::span<const ScriptValue> args);
+    [[noreturn]] void fail(std::string_view behavior, std::string_view operation);
+    ScriptValue invoke(std::string_view behavior, std::string_view operation, std::span<const ScriptValue> args);
     const ContentSet *_content;
     ScriptCancellation _cancellation;
-    std::string _provider;
+    std::string_view _admissionBehavior;
     bool _failed = false;
-    bool _hasRetire = false, _hasTarget = false;
+    bool _hasRetire = false;
 };
 } // namespace HackerElite

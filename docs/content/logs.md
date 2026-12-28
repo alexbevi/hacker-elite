@@ -415,10 +415,16 @@ the rule.
 
 | Export | Contract |
 | --- | --- |
-| `target(string phase, boolean visible) -> boolean` | Optional. Decide whether to open the editor for a visible row. The phase is `target`, `editing`, `working` or `finished`. The default and older replacements that omit the export admit visible rows in target or editing. C++ rejects admission without a row to capture or while work or completion is pending. |
+| `target(string phase, boolean visible) -> boolean` | Optional compatibility export. A replacement work provider that declares it still owns target admission. |
 | `commit(number version, integer log_type) -> integer` | Return zero to decline an existing visible row or a positive signed-32 CPU cost. The default returns 50 for both versions. C++ captures the physical slot and submitted fields before work begins. |
 | `advance(integer remaining, integer units, boolean present, boolean connected) -> string` | Return idle to retain pending work, working to spend positive units below the remaining cost, or apply to produce a paired edit. Apply and working require a visible row and live connection. Lost-slot and disconnected end work for the corresponding missing fact after positive CPU allocation. Cancelled ends work without an edit. These result names are lowercase protocol values. |
 | `retire(integer units) -> boolean` | Optional. On a later visible CPU update, decide whether to remove a finished task. Returning false keeps the finished panel and its Close action available. The default rule and older replacements that omit this export retire on that update. |
+
+The bundled work provider and replacements that omit `target` use the selected
+`hacker-elite:tasks.log-modifier-target` behavior. It uses the same export
+signature. The phases are `target`, `editing`, `working` and `finished`.
+The bundled Lua decision admits visible rows in target or editing. C++
+rejects admission without a visible row or during work or completion.
 
 The default checks zero allocation, lost row, disconnection and elapsed work
 in that order. A valid apply updates only type, source and Data1 of the
