@@ -124,6 +124,18 @@ if __name__ == "__main__":
         root = Path(directory)
         variants(root, base)
         model = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
+        targeting = view_pack(root, model["version"], "bypass-target-policy", "connection-analysis-target")
+        (targeting / "layout.lua").write_text("""
+return {route = function(capability, endpoint, row, device_type)
+  assert(endpoint == "128.185.0.8")
+  if capability == "ip-lookup" then return "target" end
+  assert(capability == "security-bypass")
+  if row == 2 and device_type == 2 then return "" end
+  if row == 3 and device_type == 4 then return "consume" end
+  assert(row == 1 and device_type == 1)
+  return "target"
+end}
+""", encoding="utf-8")
         router = "task-window-routing"
         routes = (base / model["views"][router]["script"]).read_text(encoding="utf-8")
         prefix = "local function handle(capability, phase, visible, following, running, device_kind)\n"

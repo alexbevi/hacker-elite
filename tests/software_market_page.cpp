@@ -49,12 +49,12 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     for (const auto scenario :
          {"default", "shop", "custom", "fallback", "translated", "bad-entry", "bad-feedback", "rule-error", "discount", "access",
           "overdraft", "bad-fine-row", "analysis", "bypass-custom", "alternate-analysis", "analysis-reload", "dictionary",
-          "bypass-window-default", "bypass-window-replacement", "bypass-window-reload"}) {
+          "bypass-window-default", "bypass-window-replacement", "bypass-window-reload", "bypass-target-policy"}) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
         const bool bypassWindows = test.starts_with("bypass-window-");
         const bool analysis = test == "analysis" || test == "bypass-custom" || test == "alternate-analysis" ||
-                              test == "analysis-reload" || bypassWindows;
+                              test == "analysis-reload" || test == "bypass-target-policy" || bypassWindows;
         const auto home = root / (test + "-profiles");
         std::filesystem::create_directory(home);
         std::vector<std::string> arguments{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
@@ -68,7 +68,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             arguments.insert(arguments.end(), {"--pack", utf8(examples / "org.example.software-market")});
         if (test == "translated" || test == "bad-entry" || test == "bad-feedback" || test == "rule-error" || test == "discount" ||
             test == "overdraft" || test == "bad-fine-row" || test == "bypass-custom" || test == "alternate-analysis" ||
-            test == "bypass-window-replacement")
+            test == "bypass-window-replacement" || test == "bypass-target-policy")
             arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
         if (test == "bypass-window-replacement")
             arguments.insert(arguments.end(), {"--pack", utf8(root / "bypass-panel")});
@@ -365,6 +365,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             inspect("scan");
             if (test == "bypass-custom") {
                 inspect("custom");
+                continue;
+            }
+            if (test == "bypass-target-policy") {
+                inspect("target_policy");
+                require(diskSnapshot(home) == disk, "Connection Analysis targeting wrote storage implicitly");
                 continue;
             }
             if (bypassWindows) {

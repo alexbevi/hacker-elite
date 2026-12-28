@@ -265,6 +265,31 @@ local function devices()
   return nil
 end
 
+local function target_policy()
+  assert(host.buy("proxy-bypass", 5))
+  local task = bypass("Proxy_Bypass")
+  click(firewall)
+  assert(host.selected() == task and host.phase("Proxy_Bypass") == "idle")
+  assert(not host.bypassed(0) and not host.bypassed(1))
+
+  click(proxy)
+  assert(host.selected() == 0 and host.bypassed(0) and host.phase("Proxy_Bypass") == "active")
+  host.advance(1000)
+  task_button(task, "main")
+  assert(host.selected() == task)
+  click(monitor)
+  assert(host.selected() == 0 and host.bypassed(0) and not host.bypassed(2))
+
+  assert(host.buy("ip-probe", 3))
+  local probe = launch("IP_Probe", 10)
+  click(firewall)
+  host.tick(1)
+  local diagnostic = host.diagnostic()
+  assert(host.contains(diagnostic, "Unavailable Connection Analysis target action"), diagnostic)
+  assert(host.selected() == probe and host.bypassed(0) and host.phase("Proxy_Bypass") == "active")
+  return nil
+end
+
 local function window_policy()
   assert(host.buy("proxy-bypass", 5))
   local first = bypass("Proxy_Bypass")
@@ -378,6 +403,8 @@ local function report()
   assert(host.buy("ip-probe", 3))
   local suffix = " " .. launch("IP_Probe", 10)
   assert(host.probe("IP_Probe"))
+  click(firewall)
+  assert(host.selected() == 0 and not host.bypassed(1))
   click("ipprobe_display" .. suffix)
   host.key("Escape", false)
   host.text_input("128.185.0.8")
@@ -420,6 +447,6 @@ end
 
 return {
   purchase = purchase, scan = scan, upgrades = upgrades, devices = devices,
-  report = report, window_policy = window_policy, window_reload = window_reload,
+  report = report, target_policy = target_policy, window_policy = window_policy, window_reload = window_reload,
   disconnect = disconnect, restored = restored, replacement = replacement, reload = reload, custom = custom
 }

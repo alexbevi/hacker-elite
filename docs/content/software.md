@@ -231,15 +231,27 @@ saved gateway upgrades, and each map reads the current trace when it draws.
 
 Software → Bypassers launches installed Monitor, Proxy and Firewall Bypass
 versions when the gateway owns `HUD_ConnectionAnalysis`. Launch selects the
-task. Clicking a device in Connection Analysis consumes the selection and sends
-the current host and device ordinal to that task. A matching target moves the
-task panel to the device. The [desktop task router](runtime.md#desktop-task-window-routing)
+task. The default Connection Analysis target policy sends the current host
+and device ordinal to that task and consumes its selection. A matching target
+moves the task panel to the device. The [desktop task router](runtime.md#desktop-task-window-routing)
 handles clicks on the main icon and Close. By default the icon selects and
 raises the task window, and Close retires it. Pause releases the device temporarily.
 Disconnect releases bypasses on the old connection and retires their bound tasks.
 [Development reload](runtime.md#development-reload) changes the visible panel
 while keeping its task, selection, phase, position and any in-progress movement.
 A rejected candidate leaves the accepted controls and their actions available.
+
+The [Connection Analysis target view](../../packs/hacker-elite/src/ui/tasks/connection_analysis_target.lua)
+receives `route(capability, endpoint, row, device_type)` after a device click
+with a selected, live task. The row is one-based. The capability describes the
+task presenter, or is `unpresented` when no native presenter is attached.
+Security Bypass tasks supply `security-bypass` even before a panel is attached.
+Return `target` to call the checked bypass task with the captured device,
+`consume` to clear the selection without invoking a task, or an empty string
+to ignore the click. The base policy targets Security Bypass and consumes
+other task selections. An invalid or unavailable action reports an error and
+leaves the selection and device unchanged. C++ validates the endpoint,
+device row and task identity before applying a route.
 
 The selected [Security Bypass view](../../packs/hacker-elite/src/ui/tasks/security_bypass.lua)
 owns panel geometry, artwork, and tooltips. `open()` supplies the view state.

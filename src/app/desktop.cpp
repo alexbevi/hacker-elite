@@ -5350,26 +5350,52 @@ void Desktop::serviceGatewayDevices() {
     }
     _taskWindows.removeInactive<GatewayDeviceWindow>();
 }
+void Desktop::serviceAnalysisTarget(const LocalFormPane::TargetRequest &target, std::uint32_t now) {
+    auto &tasks = *_session->tasks();
+    const auto selected = tasks.selected();
+    if (!selected || !tasks.active()) return;
+    const auto &world = *_session->state();
+    if (!world.connected || world.route.empty() || world.route.back() != target.endpoint) return;
+
+    constexpr auto policy = "hacker-elite:connection-analysis-target";
+    bool applying = false;
+    try {
+        const auto *computer = _session->securityComputer();
+        if (!computer || target.ordinal >= computer->systems.size()) return;
+        const bool bypass = _session->securityBypass(selected) != nullptr;
+        const auto *window = _taskWindows.find(selected);
+        const std::string_view capability = bypass ? "security-bypass" :
+            window ? window->capability() : "unpresented";
+        const std::array<ScriptValue, 4> facts{
+            std::string(capability), target.endpoint, std::int64_t(target.ordinal + 1),
+            std::int64_t(computer->systems[target.ordinal].type),
+        };
+        auto program = _shared->content->activateView(policy);
+        static const std::array<std::string, 1> exports{"route"};
+        program->requireExports(exports);
+        const auto route = std::get<std::string>(program->invoke("route", facts));
+        if (route.empty()) return;
+        if (route == "consume") {
+            tasks.completeTarget(selected);
+            return;
+        }
+        if (route != "target" || !bypass) throw std::runtime_error("Unavailable Connection Analysis target action");
+        applying = true;
+        if (_session->targetSecurityBypass(selected, target.endpoint, target.ordinal))
+            if (auto *view = dynamic_cast<SecurityBypassWindow *>(_taskWindows.find(selected)))
+                view->anchor(target.bounds, now);
+    } catch (const std::exception &error) {
+        record(policy, error.what());
+        _taskFailure = true;
+        if (applying && tasks.selected() == selected) tasks.deselect();
+    }
+}
+
 void Desktop::serviceSecurityBypasses(std::uint32_t now) {
     if (!_session->tasks()) return;
     if (auto *analysis = analysisPane()) {
-        if (const auto target = analysis->takeTargetRequest(); target && !_messages.visible()) {
-            const auto selected = _session->tasks()->selected();
-            if (_session->securityBypass(selected)) {
-                try {
-                    if (_session->targetSecurityBypass(selected, target->endpoint, target->ordinal)) {
-                        for (auto *view : _taskWindows.ofType<SecurityBypassWindow>())
-                            if (view->task() == selected) view->anchor(target->bounds, now);
-                    }
-                } catch (const std::exception &error) {
-                    record("security-bypass.target", error.what());
-                    _taskFailure = true;
-                    _session->tasks()->deselect();
-                }
-            } else if (selected && _session->tasks()->active()) {
-                _session->tasks()->completeTarget(selected);
-            }
-        }
+        if (const auto target = analysis->takeTargetRequest(); target && !_messages.visible())
+            serviceAnalysisTarget(*target, now);
     }
     for (auto *view : _taskWindows.ofType<SecurityBypassWindow>()) {
         if (!view->active()) continue;

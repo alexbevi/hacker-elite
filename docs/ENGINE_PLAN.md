@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move task targeting decisions from Connection Analysis into Lua.**
-Pass the selected task's capability and the live device reference to a pack
-policy. Keep endpoint and task identity checks, typed target application and
-window anchoring in C++. Replay accepted and rejected targets, selection
-cleanup and a replacement policy.
+**Move Security Bypass panel visibility and pointer-follow decisions into Lua.**
+Pass task phase, selection, game speed and Analysis visibility to the pack.
+Keep pointer tracking, checked placement and movement interpolation native.
+Replay the idle, attached and paused panels with and without Analysis open.
 
 ## Desktop and core simulation priorities
 
