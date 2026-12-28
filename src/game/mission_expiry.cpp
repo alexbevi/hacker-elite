@@ -169,12 +169,8 @@ void MissionExpiry::bindEvent(std::vector<ScriptHostFunction> &actions, std::opt
         return {};
     };
     if (handler.requirements.contains("pack-board-housekeeping-v1")) {
-        actions.push_back({"apply_board_housekeeping", {String}, Nil,
-            [owner = event.pack->owner, provider = handler.provider, settle](auto args) -> ScriptValue {
-                const auto target = resolvePackBehavior(std::get<std::string>(args[0]), owner, provider);
-                require(target.has_value(), "Unavailable board housekeeping provider");
-                return settle(target->qualified());
-            }});
+        actions.push_back(packRuleOperation("apply_board_housekeeping", Nil, event, handler,
+                                           "Unavailable board housekeeping provider", settle));
         return;
     }
 

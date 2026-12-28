@@ -216,12 +216,8 @@ void bindActorAccountEvent(std::vector<ScriptHostFunction> &actions, std::option
         return {};
     };
     if (handler.requirements.contains("pack-actor-account-effects-v1")) {
-        actions.push_back({"collect_actor_account_effects", {String}, Nil,
-            [owner = event.pack->owner, provider = handler.provider, collect](auto args) -> ScriptValue {
-                const auto id = resolvePackBehavior(std::get<std::string>(args[0]), owner, provider);
-                require(id.has_value());
-                return collect(id->qualified());
-            }});
+        actions.push_back(packRuleOperation("collect_actor_account_effects", Nil, event, handler,
+                                           "Invalid actor account effect or recipient", collect));
         return;
     }
 

@@ -252,10 +252,11 @@ void bindCompanyStockEvent(std::vector<ScriptHostFunction> &actions, std::option
     if (handler.requirements.contains("pack-company-stock-effects-v1")) {
         actions.push_back({"apply_company_stock_effects", {String, String}, Nil,
             [owner = event.pack->owner, provider = handler.provider, apply](auto args) -> ScriptValue {
-                const auto growth = resolvePackBehavior(std::get<std::string>(args[0]), owner, provider);
-                const auto stock = resolvePackBehavior(std::get<std::string>(args[1]), owner, provider);
-                require(growth.has_value() && stock.has_value());
-                return apply(growth->qualified(), stock->qualified());
+                const auto growth = requirePackBehavior(std::get<std::string>(args[0]), owner, provider,
+                                                        "Invalid company stock operation");
+                const auto stock = requirePackBehavior(std::get<std::string>(args[1]), owner, provider,
+                                                       "Invalid company stock operation");
+                return apply(growth, stock);
             }});
         return;
     }

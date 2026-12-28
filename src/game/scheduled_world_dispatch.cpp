@@ -476,9 +476,8 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     if (seedsStateless) {
         const auto openingDate = [&](std::span<const ScriptValue> args, bool initializesPhase) -> ScriptValue {
             verifyPhase();
-            const auto id = resolvePackBehavior(std::get<std::string>(args[0]), baseOwner, selected.provider);
-            if (!id) throw std::runtime_error("Unavailable opening cadence");
-            const auto target = std::string(id->owner) + ":" + std::string(id->name);
+            const auto target = requirePackBehavior(std::get<std::string>(args[0]), baseOwner, selected.provider,
+                                                    "Unavailable opening cadence");
             try {
                 return eventCadence(content, target, state.date, std::get<bool>(args[1]),
                                     supportsCalendarCadence, initializesPhase, cancellation);
@@ -812,12 +811,8 @@ void SessionSecurity::ScheduledDispatch::addNpcAttemptBindings(
         return pendingNpcAttempt->consumed;
     };
     if (handler.requirements.contains("pack-npc-attempt-effects-v1")) {
-        actions.push_back({"select_npc_attempt", {String}, Boolean,
-            [owner = event.pack->owner, provider = handler.provider, stage](auto args) {
-                const auto rule = resolvePackBehavior(std::get<std::string>(args[0]), owner, provider);
-                if (!rule) throw std::runtime_error("Unavailable NPC attempt provider");
-                return stage(rule->qualified());
-            }});
+        actions.push_back(packRuleOperation("select_npc_attempt", Boolean, event, handler,
+                                           "Unavailable NPC attempt provider", stage));
     } else {
         const auto checkName = [investigator](std::string_view name) {
             if (name != investigator) throw std::runtime_error("NPC attempt requires the saved investigator");
@@ -1211,17 +1206,14 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         const bool sharedCadence = handler.requirements.contains("pack-event-cadence-v1");
         if (sharedCadence) {
             using enum ScriptKind;
-            actions.push_back({"event_deadline", {String}, Integer,
-                [&content, &event, cancellation, provider = handler.provider](auto args) -> ScriptValue {
-                    const auto id = resolvePackBehavior(std::get<std::string>(args[0]), event.pack->owner, provider);
-                    if (!id) throw std::runtime_error("Unavailable recurring cadence");
-                    const auto target = std::string(id->owner) + ":" + std::string(id->name);
+            actions.push_back(packRuleOperation("event_deadline", Integer, event, handler, "Unavailable recurring cadence",
+                [&content, date = event.date, cancellation](std::string_view target) -> ScriptValue {
                     try {
-                        return eventCadence(content, target, event.date, false, true, false, cancellation);
+                        return eventCadence(content, target, date, false, true, false, cancellation);
                     } catch (const ScriptError &error) {
                         throw ScriptError(error.reason, "Scheduled event cadence failed: " + content.behavior(target).provider);
                     }
-                }});
+                }));
         }
         addLoanInterestBindings(actions, event, handler.requirements.contains("bank-loan-interest-v3"),
                                 handler.requirements.contains("bank-loan-interest-staged-v1"),
@@ -1343,12 +1335,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 return std::int64_t(fineExpiry->size());
             };
             if (selectsFineRule) {
-                actions.push_back({"select_fine_expiry", {String}, Integer,
-                    [owner = event.pack->owner, provider = handler.provider, prepare](auto args) -> ScriptValue {
-                        const auto target = resolvePackBehavior(std::get<std::string>(args[0]), owner, provider);
-                        if (!target) throw std::runtime_error("Unavailable fine expiry provider");
-                        return prepare(target->qualified());
-                    }});
+                actions.push_back(packRuleOperation("select_fine_expiry", Integer, event, handler,
+                                                   "Unavailable fine expiry provider", prepare));
             } else {
                 actions.push_back({"prepare_fine_expiry", {}, Integer, [prepare](auto) {
                     return prepare(fineExpiryTarget);
@@ -1386,12 +1374,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 return {};
             };
             if (selectsSweep) {
-                actions.push_back({"select_security_reset", {String}, Nil,
-                    [owner = event.pack->owner, provider = handler.provider, prepare](auto args) -> ScriptValue {
-                        const auto rule = resolvePackBehavior(std::get<std::string>(args[0]), owner, provider);
-                        if (!rule) throw std::runtime_error("Unavailable security reset provider");
-                        return prepare(rule->qualified());
-                    }});
+                actions.push_back(packRuleOperation("select_security_reset", Nil, event, handler,
+                                                   "Unavailable security reset provider", prepare));
             } else {
                 actions.push_back({"prepare_security_reset", {}, Nil, [prepare](auto) {
                     return prepare(securityResetTarget);
@@ -1428,12 +1412,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 return pendingNpcDispatch->mission != 0;
             };
             if (selectsDispatchRule) {
-                actions.push_back({"select_npc_dispatch", {String}, Boolean,
-                    [owner = event.pack->owner, provider = handler.provider, prepare](auto args) -> ScriptValue {
-                        const auto rule = resolvePackBehavior(std::get<std::string>(args[0]), owner, provider);
-                        if (!rule) throw std::runtime_error("Unavailable NPC dispatch provider");
-                        return prepare(rule->qualified());
-                    }});
+                actions.push_back(packRuleOperation("select_npc_dispatch", Boolean, event, handler,
+                                                   "Unavailable NPC dispatch provider", prepare));
             } else {
                 actions.push_back({"prepare_npc_dispatch", {}, Boolean, [prepare](auto) {
                     return prepare(npcMissionDispatchTarget);

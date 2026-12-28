@@ -21,6 +21,22 @@ std::optional<PackBehaviorId> resolvePackBehavior(std::string_view id, std::stri
     return PackBehaviorId{owner, name};
 }
 
+std::string requirePackBehavior(std::string_view id, std::string_view owner, std::string_view provider,
+                                const char *unavailable) {
+    const auto target = resolvePackBehavior(id, owner, provider);
+    if (!target) throw std::runtime_error(unavailable);
+    return target->qualified();
+}
+
+ScriptHostFunction packRuleOperation(std::string name, ScriptKind result, const WorldEvent &event,
+                                     const ResolvedBehavior &handler, const char *unavailable,
+                                     std::function<ScriptValue(std::string_view)> apply) {
+    return {std::move(name), {ScriptKind::String}, result,
+        [owner = event.pack->owner, provider = handler.provider, unavailable, apply = std::move(apply)](auto args) {
+            return apply(requirePackBehavior(std::get<std::string>(args[0]), owner, provider, unavailable));
+        }};
+}
+
 void bindLegacyRecurringEvent(std::vector<ScriptHostFunction> &actions, LegacyRecurringOperations operations,
                              std::optional<std::uint32_t> recordedDeadline) {
     using enum ScriptKind;

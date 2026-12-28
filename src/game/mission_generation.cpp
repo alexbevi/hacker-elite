@@ -1469,12 +1469,8 @@ void MissionGeneration::bindOfferEvent(std::vector<ScriptHostFunction> &actions,
         return {};
     };
     if (handler.requirements.contains("pack-mission-offer-effects-v1")) {
-        actions.push_back({"apply_mission_offer_generation", {String}, Nil,
-            [owner = event.pack->owner, provider = handler.provider, apply](auto args) -> ScriptValue {
-                const auto target = resolvePackBehavior(std::get<std::string>(args[0]), owner, provider);
-                require(target.has_value(), "Unavailable offer generation provider");
-                return apply(target->qualified());
-            }});
+        actions.push_back(packRuleOperation("apply_mission_offer_generation", Nil, event, handler,
+                                           "Unavailable offer generation provider", apply));
         return;
     }
 

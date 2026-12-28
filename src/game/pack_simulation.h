@@ -12,6 +12,11 @@ struct PackBehaviorId {
 };
 std::optional<PackBehaviorId> resolvePackBehavior(std::string_view id, std::string_view defaultOwner,
                                                  std::string_view provider);
+std::string requirePackBehavior(std::string_view id, std::string_view owner, std::string_view provider,
+                                const char *unavailable);
+ScriptHostFunction packRuleOperation(std::string name, ScriptKind result, const WorldEvent &event,
+                                     const ResolvedBehavior &handler, const char *unavailable,
+                                     std::function<ScriptValue(std::string_view)> apply);
 
 struct LegacyRecurringOperations {
     const char *effectName;

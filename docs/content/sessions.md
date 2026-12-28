@@ -2819,11 +2819,13 @@ active event's deadline and leaves other queue entries intact.
 
 #### Recurring cadence
 
+Event operations that take a behavior name use the same pack scope. A bare
+name such as `world.recent-hacks` resolves in the event's owning pack. A
+qualified `pack-id:behavior` can name a rule in that pack or the selected
+handler provider's pack. A name outside this scope rejects the candidate.
+
 A stateless handler declaring `pack-event-cadence-v1` can call
-`host.event_deadline(name)` with a bare behavior name in the event's owning
-pack, such as `world.recent-hacks`. A qualified `pack-id:behavior` can name a
-rule in the event's owning pack or the selected handler provider's pack.
-The selected stateless behavior exports
+`host.event_deadline(name)`. The selected stateless behavior exports
 `next_deadline(date, initial) -> integer` or
 `next_deadline(date, year, month, day, initial) -> integer`. The host passes the
 queued deadline and `initial = false`. The calendar signature can use
@@ -2847,9 +2849,8 @@ the candidate.
 #### Event actor account effects
 
 A stateless handler declaring `pack-actor-account-effects-v1` can call
-`host.collect_actor_account_effects(behavior)` once. A bare name resolves
-in the event's owning pack. A qualified name can refer to that pack or
-the selected handler provider's pack. The selected stateless behavior
+`host.collect_actor_account_effects(behavior)` once. The name uses the same
+pack scope as recurring cadence. The selected stateless behavior
 exports `collect(actor_count) -> nil`. It sees the signed rank and current
 account availability for actors in reconstructed name order. During
 collection it can request one debit and one catalog notice per actor.

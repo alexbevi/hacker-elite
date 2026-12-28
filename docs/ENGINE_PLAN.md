@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Share the rule-selection binding for Lua scheduled events.**
-Use one checked operation for resolving handler-selected rule names across
-scheduled domains. Remove repeated namespace and provider checks from the
-individual adapters. Verify that valid selections and rejected choices still
-produce the same saved outcomes.
+**Move scheduled recent-hack rule selection into Lua.**
+Let the event choose the counter update rule and cadence from its pack.
+Keep counter validation and updates in the checked transaction. Verify that
+a replacement preserves saved ordering and that rejected updates leave the
+original counters and queue intact.
 
 ## Desktop and core simulation priorities
 
