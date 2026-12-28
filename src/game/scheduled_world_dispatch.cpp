@@ -592,7 +592,8 @@ private:
     void addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect,
                                      std::optional<HardwareDeliveryText> &deliveryText, bool &installStaged,
                                      std::optional<PreparedHardwareDelivery> &preparedDelivery);
-    void addGatewayExchangeBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
+    void addGatewayExchangeBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
+                                    std::optional<bool> &requiredEffect, bool &exchangeStaged);
     void addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
     void publishPlotScene(PreparedPlotScene prepared);
     void addBankRobberyBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
@@ -911,17 +912,25 @@ void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector
 }
 
 void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<ScriptHostFunction> &actions,
-                                                                    const WorldEvent &event, std::optional<bool> &requiredEffect) {
+    const WorldEvent &event, std::optional<bool> &requiredEffect, bool &exchangeStaged) {
     auto &applied = requiredEffect.emplace(false);
     using enum ScriptKind;
     const auto order = gatewayExchangeOrder(event);
     const auto target = event.pack->owner + ":events." + event.pack->name;
-    const bool authoredNotice = _security._content->behavior(target).requirements.contains("gateway-ready-notice-v1");
-    const auto deliver = [this, &event, &applied](std::optional<MailResponse> notice) -> ScriptValue {
-        if (applied) throw std::runtime_error("Duplicate pack event effect");
-        deliverGatewayExchange(*_security._content, _after, event, _security._cancellation, std::move(notice));
-        applied = true;
-        return {};
+    const auto handler = _security._content->behavior(target);
+    const bool authoredNotice = handler.requirements.contains("gateway-ready-notice-v1");
+    const auto stage = [this, &event] {
+        stageGatewayExchange(*_security._content, _after, event, _security._cancellation);
+    };
+    const auto sendNotice = [this, target](std::span<const ScriptValue> args) {
+        const auto field = [&target](const ScriptValue &key) {
+            return SessionText{target, std::get<std::string>(key), {}};
+        };
+        appendActorNotice(_after, PlayerActor{}, {"Uplink Corporation", field(args[0]), field(args[1]), field(args[2])});
+    };
+    const auto checkDefinition = [name = order.definition](const ScriptValue &definition) {
+        if (std::get<std::string>(definition) != name)
+            throw std::runtime_error("Gateway exchange requires the saved definition");
     };
     actions.push_back({"exchange_definition", {}, String, [name = order.definition](auto) -> ScriptValue { return name; }});
     actions.push_back({"exchange_cpu_limit", {}, Integer,
@@ -931,20 +940,44 @@ void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<
     actions.push_back({"exchange_security_limit", {}, Integer,
         [limit = order.maxSecurity](auto) -> ScriptValue { return std::int64_t(limit); }});
     actions.push_back({"exchange_value", {}, Integer, [value = order.value](auto) -> ScriptValue { return std::int64_t(value); }});
+    if (handler.requirements.contains("gateway-ready-effects-v1")) {
+        actions.push_back({"stage_gateway_exchange", {String}, Nil,
+            [&exchangeStaged, stage, checkDefinition](auto args) -> ScriptValue {
+                checkDefinition(args[0]);
+                if (exchangeStaged) throw std::runtime_error("Duplicate pack event effect");
+                stage();
+                exchangeStaged = true;
+                return {};
+            }});
+        actions.push_back({"send_gateway_ready_notice", {String, String, String}, Nil,
+            [&exchangeStaged, &applied, sendNotice](auto args) -> ScriptValue {
+                if (applied || !exchangeStaged)
+                    throw std::runtime_error("A Gateway Ready notice requires one staged exchange");
+                sendNotice(args);
+                applied = true;
+                return {};
+            }});
+        return;
+    }
+
+    const auto deliver = [this, &applied, stage, sendNotice](std::span<const ScriptValue> notice) -> ScriptValue {
+        if (applied) throw std::runtime_error("Duplicate pack event effect");
+        stage();
+        if (notice.empty())
+            sendLegacyGatewayReadyNotice(*_security._content, _after, _security._cancellation);
+        else
+            sendNotice(notice);
+        applied = true;
+        return {};
+    };
     const auto deliveryArgs = authoredNotice ? std::vector(4, String) : std::vector{String};
     actions.push_back({"deliver_gateway_exchange", deliveryArgs, Nil,
-        [deliver, target, authoredNotice, name = order.definition](auto args) -> ScriptValue {
-            if (std::get<std::string>(args[0]) != name)
-                throw std::runtime_error("Gateway exchange requires the saved definition");
-            if (!authoredNotice) return deliver(std::nullopt);
-
-            const auto field = [&target](const ScriptValue &key) {
-                return SessionText{target, std::get<std::string>(key), {}};
-            };
-            return deliver(MailResponse{"Uplink Corporation", field(args[1]), field(args[2]), field(args[3])});
+        [deliver, checkDefinition](auto args) -> ScriptValue {
+            checkDefinition(args[0]);
+            return deliver(args.subspan(1));
         }});
     if (!authoredNotice)
-        actions.push_back({"apply", {}, Nil, [deliver](auto) { return deliver(std::nullopt); }});
+        actions.push_back({"apply", {}, Nil, [deliver](auto) { return deliver({}); }});
 }
 
 void SessionSecurity::ScheduledDispatch::addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions,
@@ -1047,6 +1080,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     EventNotice notice;
     std::optional<HardwareDeliveryText> deliveryText;
     bool installStaged = false;
+    bool exchangeStaged = false;
     std::optional<PreparedHardwareDelivery> preparedDelivery;
     if (event.pack->stateless) {
         const auto &content = *_security._content;
@@ -1393,7 +1427,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     } else if (isHardwareEvent(kind)) {
         addHardwareDeliveryBindings(actions, event, requiredEffect, deliveryText, installStaged, preparedDelivery);
     } else if (kind == WorldEventKind::GatewayExchange) {
-        addGatewayExchangeBindings(actions, event, requiredEffect);
+        addGatewayExchangeBindings(actions, event, requiredEffect, exchangeStaged);
     } else if (isGatewaySeizureEvent(kind)) {
         addGatewaySeizureBindings(actions, event, requiredEffect);
     } else if (kind == WorldEventKind::BankRobbery) {

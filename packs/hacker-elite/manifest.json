@@ -69,6 +69,7 @@
     "gateway-exchange-v1",
     "gateway-exchange-v2",
     "gateway-ready-notice-v1",
+    "gateway-ready-effects-v1",
     "gateway-order-notice-v1",
     "gateway-removal-notice-v1",
     "gateway-restore-v1",

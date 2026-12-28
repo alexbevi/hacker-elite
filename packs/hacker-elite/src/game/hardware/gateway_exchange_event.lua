@@ -7,8 +7,8 @@ end
 local catalog = "hacker-elite:gateway.exchange."
 
 local function dispatch()
-  host.deliver_gateway_exchange(host.exchange_definition(), catalog .. "sender",
-    catalog .. "ready.subject", catalog .. "ready.body")
+  host.stage_gateway_exchange(host.exchange_definition())
+  host.send_gateway_ready_notice(catalog .. "sender", catalog .. "ready.subject", catalog .. "ready.body")
   return nil
 end
 

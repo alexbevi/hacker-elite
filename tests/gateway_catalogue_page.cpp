@@ -656,7 +656,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             for (const std::string_view handler : {"exchange-handler-legacy", "exchange-handler-observe",
                                                   "exchange-handler-mismatch", "exchange-handler-error",
                                                   "exchange-handler-authored", "exchange-handler-foreign",
-                                                  "exchange-handler-recur", "exchange-handler-incomplete"}) {
+                                                  "exchange-handler-recur", "exchange-handler-incomplete",
+                                                  "exchange-handler-missing-ready-notice"}) {
                 const auto selected = ContentSet::load({base, root / handler}, &shared->data);
                 auto opened = prepareSession(*shared->sessions, selected, profile, {}, {}, nullptr, shared->resources->reader());
                 GameSession replay;
@@ -689,8 +690,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     bool rejected = false;
                     try {
                         (void)replay.prepareWorldUpdate();
-                    } catch (const std::runtime_error &) {
+                    } catch (const std::runtime_error &error) {
                         rejected = true;
+                        if (handler == "exchange-handler-missing-ready-notice")
+                            require(dynamic_cast<const ScriptError *>(&error) == nullptr,
+                                    "The incomplete Ready handler must return before its missing notice is rejected");
                     }
                     require(rejected && encodeSessionRecord(candidate, selected) == before,
                             "Invalid Ready handler changed a paid order or its active gateway");

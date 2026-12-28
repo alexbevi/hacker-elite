@@ -132,8 +132,9 @@ std::optional<GatewayExchange> pendingGatewayExchange(const SessionState &state)
     return gatewayExchangeOrder(*order);
 }
 
-void deliverGatewayExchange(const ContentSet &content, SessionState &candidate, const WorldEvent &event,
-                            ScriptCancellation cancellation, std::optional<MailResponse> readyNotice) {
+void stageGatewayExchange(const ContentSet &content, SessionState &candidate, const WorldEvent &event,
+                          ScriptCancellation cancellation) {
+    stopped(cancellation);
     auto order = gatewayExchangeOrder(event);
     if (content.behavior(gatewayExchangeTarget).requirements.contains(deliveryFeature)) {
         auto rule = activate(content, {}, cancellation);
@@ -141,10 +142,10 @@ void deliverGatewayExchange(const ContentSet &content, SessionState &candidate, 
         require(std::get<bool>(rule->invoke("deliver", args, cancellation)), "Selected gateway exchange rejected delivery");
     }
     candidate.gateway.readyExchange = std::move(order);
-    if (readyNotice)
-        appendActorNotice(candidate, PlayerActor{}, std::move(*readyNotice));
-    else
-        candidate = prepareActorNotice(content, candidate, PlayerActor{}, legacyExchangeNotice("ready"), cancellation);
+}
+
+void sendLegacyGatewayReadyNotice(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
+    candidate = prepareActorNotice(content, candidate, PlayerActor{}, legacyExchangeNotice("ready"), cancellation);
 }
 
 void installGatewayExchange(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {

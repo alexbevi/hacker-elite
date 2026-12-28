@@ -122,6 +122,7 @@ def variants(root, base):
         "exchange-handler-mismatch": 'host.deliver_gateway_exchange(host.exchange_definition() .. " different")',
         "exchange-handler-recur": deliver + "; host.reschedule(deadline + 60)",
         "exchange-handler-incomplete": "",
+        "exchange-handler-missing-ready-notice": "host.stage_gateway_exchange(host.exchange_definition())",
         "exchange-handler-error": deliver + '; error("Ready interrupted")',
         "exchange-handler-authored": authored_delivery,
         "exchange-handler-foreign": authored_delivery.replace("org.example.flow:", "undeclared:"),
@@ -129,6 +130,8 @@ def variants(root, base):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["dependencies"] = {"hacker-elite": model["version"]}
+        if name == "exchange-handler-missing-ready-notice":
+            manifest["requires"].extend(["gateway-ready-notice-v1", "gateway-ready-effects-v1"])
         if name in ("exchange-handler-authored", "exchange-handler-foreign"):
             manifest["requires"].append("gateway-ready-notice-v1")
             catalog = folder / "locales/en.json"
