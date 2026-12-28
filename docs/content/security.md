@@ -1689,8 +1689,12 @@ world. It can also read and write the indexed counters described below.
 Direct writes and an invocation of the selected rule are mutually exclusive
 within an event.
 
-The bundled handler applies the selected rule and queries
-`host.recent_hack_deadline(date)` for its successor. Handlers declaring
+With `recent-hack-effects-v1`, the bundled handler runs the selected rule
+through `host.prepare_recent_hack_updates()`, which returns the number of
+staged writes. It applies each write in order with
+`host.apply_recent_hack_update()` and queries `host.recent_hack_deadline(date)`
+for its successor. An incomplete batch or a changed counter rejects the event.
+Handlers declaring
 `recent-hacks-v1` can still use `host.update_recent_hacks()` once per event and
 query that deadline independently. Existing built-in event replacements can
 also call `host.apply()` followed by `host.next_deadline()`.

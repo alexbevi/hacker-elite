@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move recent-hack counter publication into the Lua event handler.**
-Let the pack apply the selected counter changes through checked operations.
-Preserve the calendar phases, saved computer order and rollback on failure.
+**Move plot-scene completion into the Lua event handler.**
+Let the pack sequence the selected scene and its prepared effects through
+checked operations. Preserve saved scene identity, ordering and rollback.
 
 ## Desktop and core simulation priorities
 

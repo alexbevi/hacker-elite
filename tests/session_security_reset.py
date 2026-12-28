@@ -75,7 +75,7 @@ end''')
         'events.security-reset', 'security-reset-effects-v1',
         'return {accepts=function(payload) return payload=="" end, '
         'dispatch=function(_, date) host.prepare_security_reset(); '
-        'host.reschedule(host.security_reset_deadline(date)) end}',
+        'host.reschedule(host.security_reset_deadline(date)); return nil end}',
     )
     recent_hacks = '''return {next_deadline=function(d,y,m,n,i)return d+(i and 7 or 17)end,
 update=function(day,recent,current,previous)
@@ -112,6 +112,14 @@ dispatch=function(_, deadline)
     host.reschedule(deadline+604800)
     return nil
 end}'''
+    scripts['recent-hacks-incomplete'] = ('events.recent-hack-check', 'recent-hack-effects-v1', '''return {
+accepts=function(payload) return payload=="" end,
+dispatch=function(_, deadline)
+    assert(host.prepare_recent_hack_updates() > 1)
+    host.apply_recent_hack_update()
+    host.reschedule(host.recent_hack_deadline(deadline))
+    return nil
+end}''')
     scripts['recent-hacks-indexed'] = ('events.recent-hack-check', 'recent-hack-event-counters-v1', indexed)
     scripts['recent-hacks-indexed-denied'] = ('events.recent-hack-check', 'recent-hacks-v1', indexed)
     for name, statement in (
@@ -128,7 +136,7 @@ end}'''
         manifest['requires'].append(feature)
         if feature == 'security-reset-effects-v1':
             manifest['requires'].append('security-reset-v3')
-        if feature == 'recent-hack-event-counters-v1':
+        if feature in {'recent-hack-event-counters-v1', 'recent-hack-effects-v1'}:
             manifest['requires'].append('recent-hacks-v1')
         manifest['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors'][target])

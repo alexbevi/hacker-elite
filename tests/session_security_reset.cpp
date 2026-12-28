@@ -1097,7 +1097,8 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
     output.write(reinterpret_cast<const char *>(continued.data()), continued.size());
 
     for (const auto *name : {"recent-hacks-error", "recent-hacks-deadline-error", "recent-hacks-indexed-denied",
-                            "recent-hacks-indexed-duplicate", "recent-hacks-indexed-mixed", "recent-hacks-indexed-late"}) {
+                            "recent-hacks-indexed-duplicate", "recent-hacks-indexed-mixed", "recent-hacks-indexed-late",
+                            "recent-hacks-incomplete"}) {
         const auto broken = ContentSet::load({base, root / name}, &data);
         Fixture failure(broken, root / (std::string(name) + "-profiles"), root);
         auto &failed = *failure.session.state();

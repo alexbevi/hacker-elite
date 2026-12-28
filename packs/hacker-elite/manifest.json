@@ -130,6 +130,7 @@
     "security-reset-effects-v1",
     "recent-hacks-v1",
     "recent-hack-event-counters-v1",
+    "recent-hack-effects-v1",
     "computer-activity-v4",
     "plot-transmission-v3",
     "plot-program-v4",
@@ -2418,6 +2419,7 @@
     },
     "events.recent-hack-check": {
       "script": "src/game/world/recent_hack_event.lua",
+      "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 1024},
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}

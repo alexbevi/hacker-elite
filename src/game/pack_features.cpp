@@ -147,6 +147,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "rating-change-v1",
     "recent-hacks-v1",
     "recent-hack-event-counters-v1",
+    "recent-hack-effects-v1",
     "world-mail-v8",
     "world-mail-v9",
     "world-mail-v10",
@@ -631,6 +632,8 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         fail(context, "opening-delivery-v1 requires session-initialize-v6");
     if (features.contains("fine-expiry-effects-v1") && !features.contains("fine-expiry-v2"))
         fail(context, "fine-expiry-effects-v1 requires fine-expiry-v2");
+    if (features.contains("recent-hack-effects-v1") && !features.contains("recent-hacks-v1"))
+        fail(context, "recent-hack-effects-v1 requires recent-hacks-v1");
     if (features.contains("recent-hack-event-counters-v1") && !features.contains("recent-hacks-v1"))
         fail(context, "recent-hack-event-counters-v1 requires recent-hacks-v1");
     if (features.contains("bank-loan-interest-staged-v1") && !features.contains("bank-loan-interest-v3"))
@@ -824,7 +827,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"starter-missions-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v929";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v930";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,
