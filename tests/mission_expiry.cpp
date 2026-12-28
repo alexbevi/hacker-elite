@@ -341,7 +341,7 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
                 upgraded.missionBoard == older.missionBoard, "Missing expiry reseeded known events or changed world facts");
 }
 void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
-    for (const auto name : {"joint", "joint-error", "joint-cadence-error"}) {
+    for (const auto name : {"joint", "joint-error", "joint-cadence-error", "joint-generation-error"}) {
         const auto content = ContentSet::load({base, root / name}, &data);
         const auto home = root / (std::string(name) + "-profiles");
         const auto profile = checkpoint(content, home);
@@ -370,7 +370,7 @@ void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
         if (std::string_view(name) != "joint") {
             rejects([&] { (void)session.prepareWorldUpdate(); });
             rejects([&] { (void)session.prepareWorldUpdate(); });
-            require(encodeSessionRecord(state, content) == before, "Expiry failure published earlier mail/generation effects");
+            require(encodeSessionRecord(state, content) == before, "A failed tied event published earlier mail or generation effects");
             continue;
         }
         auto pending = session.prepareWorldUpdate();

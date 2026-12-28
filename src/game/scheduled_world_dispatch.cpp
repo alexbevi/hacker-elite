@@ -641,8 +641,6 @@ private:
     GatewaySeizureOutcome resolveGatewaySeizure(const GatewaySeizureEventData &payload);
     void applyGatewayEscape(const GatewaySeizureOutcome &outcome);
     void captureGatewayDisavowal(const GatewaySeizureEventData &payload, std::string producer, std::string key);
-    std::size_t prepareMissionGeneration();
-    void completeMissionGeneration(std::size_t previousPeople);
     void applyMissionDueCheck();
 
     SessionSecurity &_security;
@@ -1324,25 +1322,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             }});
         }
         _security._expiry.bindEvent(actions, offerExpiry, _after, event, handler, _effects.agedComputerLogs);
-        addRecurringEventBindings(actions, event,
-            {"mission-generation", missionGenerationVersion(handler.requirements) != 0,
-             "generate_mission_offer", "mission_generation_deadline", generationApplied,
-             [this] { completeMissionGeneration(prepareMissionGeneration()); },
-             [this](auto date) { return _security._generation.nextDeadline(date); }});
-        if (handler.requirements.contains("mission-generation-effects-v1")) {
-            using enum ScriptKind;
-            actions.push_back({"prepare_mission_generation", {}, Nil, [this, &generationApplied, &generationPeopleBefore](auto) -> ScriptValue {
-                if (std::exchange(generationApplied, true)) throw std::runtime_error("Duplicate mission generation preparation");
-                generationPeopleBefore = prepareMissionGeneration();
-                return {};
-            }});
-            actions.push_back({"complete_mission_generation", {}, Nil, [this, &generationPeopleBefore](auto) -> ScriptValue {
-                if (!generationPeopleBefore) throw std::runtime_error("Mission generation requires a prepared attempt");
-                completeMissionGeneration(*generationPeopleBefore);
-                generationPeopleBefore.reset();
-                return {};
-            }});
-        }
+        _security._generation.bindOfferEvent(actions, generationApplied, generationPeopleBefore, event, handler,
+            {_after, _source, _security.connectedEventSystems(_after), _effects.generated, _effects.npcBorn});
         addRecurringEventBindings(actions, event,
             {"mission-due-check", handler.requirements.contains("fine-expiry-v2"),
              "expire_due_fines", "fine_expiry_deadline", fineExpiryApplied,
@@ -1631,18 +1612,6 @@ void SessionSecurity::ScheduledDispatch::captureGatewayDisavowal(const GatewaySe
         {{"date", formatGameDate(_security._content->catalogs(), "en", GameDate(_after.date)).longText.message.text},
          {"reason", formatSessionText(*_security._content, "en", payload.reason)}}};
     _after.obituary = captureObituary(*_security._content, _after, std::move(reason), _security._cancellation);
-}
-
-std::size_t SessionSecurity::ScheduledDispatch::prepareMissionGeneration() {
-    const auto people = _after.population ? _after.population->people.size() : 0;
-    _security._generation.prepareOffers(_after, false, &_source, _security.connectedEventSystems(_after));
-    return people;
-}
-
-void SessionSecurity::ScheduledDispatch::completeMissionGeneration(std::size_t previousPeople) {
-    _security._generation.captureOfferContacts(_after);
-    _effects.generated = true;
-    _effects.npcBorn |= _after.population && _after.population->people.size() > previousPeople;
 }
 
 void SessionSecurity::ScheduledDispatch::applyMissionDueCheck() {

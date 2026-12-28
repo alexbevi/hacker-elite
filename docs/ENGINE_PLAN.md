@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Extract mission offer generation from native due-event dispatch.**
-Let the pack select the generation rule and its successor. Keep board
-publication, stable identities and RNG transactional. Check a replacement
-that produces a new offer and a failed generation tied with board
-housekeeping across restore.
+**Share legacy recurring event bindings.**
+Give older handlers one checked adapter for the combined effect and cadence
+operations. Reuse it across actor accounts, company growth, offer generation
+and housekeeping. Preserve saved event identities and reject duplicate or
+mixed staged effects. Verify the existing default and legacy replays.
 
 ## Desktop and core simulation priorities
 

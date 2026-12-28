@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/world_name_index.h"
 #include "game/mission_generation.h"
+#include "game/pack_simulation.h"
 #include "game/mission_generation_version.h"
 #include "game/all_file_generation.h"
 #include "game/bank_transfer.h"
@@ -125,6 +126,7 @@ struct GenerationRequest {
     const CompanyWorldSource *worldSource = nullptr;
     std::span<const SecuritySystemState> connectedSystems{};
     std::vector<MissionGenerationObservation> *observations = nullptr;
+    std::string_view target = missionGenerationTarget;
 };
 static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &candidate,
                                       const GenerationRequest &request, ScriptCancellation cancellation) {
@@ -151,7 +153,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
     require(candidate.missionBoard.has_value(), "Mission generation requires a prepared board");
     constexpr std::string_view lanInvestigation = "hacker-elite:missions.lan-investigation";
     constexpr std::string_view starterGeneration = "hacker-elite:missions.starter";
-    const auto targetBehavior = lanCaught ? lanInvestigation : starter ? starterGeneration : missionGenerationTarget;
+    const auto targetBehavior = lanCaught ? lanInvestigation : starter ? starterGeneration : request.target;
     const auto selected = content.behavior(targetBehavior);
     const auto operation = selected.declaration.exports.find("initialize");
     const auto version = missionGenerationVersion(selected.requirements);
@@ -217,15 +219,15 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
         require(value, "Target has no canonical financial bank");
         return *value;
     };
-    const auto text = [](const ScriptValue &key) {
-        return SessionText{std::string(missionGenerationTarget), string(key), {}};
+    const auto text = [&](const ScriptValue &key) {
+        return SessionText{std::string(request.target), string(key), {}};
     };
     const auto generatedOffer = [&](const ScriptValue &value) -> SessionMissionOffer & {
         active();
         const auto id = std::get<std::int64_t>(value);
         const auto found = std::ranges::find_if(board.offers, [&](const auto &o) { return o.mission.id == id; });
         require(id >= 0 && static_cast<std::uint64_t>(id) >= firstGeneratedId && found != board.offers.end() &&
-                    found->mission.description.behavior == missionGenerationTarget,
+                    found->mission.description.behavior == request.target,
                 "Unknown generated offer");
         return *found;
     };
@@ -1239,10 +1241,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
     admission.randomSeed = candidate.randomSeed;
     return admission;
 }
-MissionGeneration::MissionGeneration(const ContentSet &content, ScriptCancellation cancellation)
-    : _content(&content), _cancellation(std::move(cancellation)) {
-    const auto selected = content.behavior(missionGenerationTarget);
-    _provider = selected.provider;
+static void validateGenerationProvider(const ResolvedBehavior &selected) {
     const auto &exports = selected.declaration.exports;
     const auto matches = [&](const char *key, std::vector<ScriptKind> args, ScriptKind result) {
         const auto found = exports.find(key);
@@ -1257,6 +1256,13 @@ MissionGeneration::MissionGeneration(const ContentSet &content, ScriptCancellati
             matches("money_transferred", {ScriptKind::Integer, ScriptKind::String, ScriptKind::Boolean}, ScriptKind::String) &&
             matches("file_completed", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::String),
             "Invalid mission-generation-v15 through v25 provider");
+}
+
+MissionGeneration::MissionGeneration(const ContentSet &content, ScriptCancellation cancellation)
+    : _content(&content), _cancellation(std::move(cancellation)) {
+    const auto selected = content.behavior(missionGenerationTarget);
+    validateGenerationProvider(selected);
+    _provider = selected.provider;
 }
 bool MissionGeneration::checkActive() {
     if (_cancellation && _cancellation->load()) cancel();
@@ -1280,19 +1286,27 @@ SessionState MissionGeneration::observeInitialOffers(const SessionState &state, 
 }
 void MissionGeneration::prepareOffers(SessionState &candidate, bool initial, const CompanyWorldSource *source,
                                       std::span<const SecuritySystemState> connectedSystems,
-                                      std::vector<MissionGenerationObservation> *observations) {
+                                      std::vector<MissionGenerationObservation> *observations,
+                                      std::string_view target) {
     require(checkActive(), "Mission generation is inactive");
+    std::string provider = _provider;
     try {
+        if (target != missionGenerationTarget) {
+            const auto selected = _content->behavior(target);
+            provider = selected.provider;
+            validateGenerationProvider(selected);
+        }
         candidate.validate(*_content);
         (void)runOffers(*_content, candidate,
             {.operation = initial ? GenerationOperation::Initialize : GenerationOperation::Generate,
-             .worldSource = source, .connectedSystems = connectedSystems, .observations = observations}, _cancellation);
+             .worldSource = source, .connectedSystems = connectedSystems, .observations = observations,
+             .target = target}, _cancellation);
     } catch (const ScriptError &error) {
         cancel();
-        throw ScriptError(error.reason, "Mission generation failed: " + _provider);
+        throw ScriptError(error.reason, "Mission generation failed: " + provider);
     } catch (...) {
         cancel();
-        throw std::runtime_error("Mission generation failed: " + _provider);
+        throw std::runtime_error("Mission generation failed: " + provider);
     }
 }
 
@@ -1432,6 +1446,67 @@ TraceAdmissionCandidate MissionGeneration::moneyTransferred(const SessionState &
         cancel(); throw std::runtime_error("Money-transfer investigation failed: " + _provider);
     }
 }
+void MissionGeneration::bindOfferEvent(std::vector<ScriptHostFunction> &actions, bool &started,
+                                        std::optional<std::size_t> &peopleBefore, const WorldEvent &event,
+                                        const ResolvedBehavior &handler, MissionOfferEvent world) {
+    using enum ScriptKind;
+    const auto prepare = [this, &started, &peopleBefore, world](std::string_view target) {
+        require(!std::exchange(started, true), "Duplicate mission generation preparation");
+        const auto people = world.candidate.population ? world.candidate.population->people.size() : 0;
+        prepareOffers(world.candidate, false, &world.source, world.connectedSystems, nullptr, target);
+        peopleBefore = people;
+    };
+    const auto complete = [this, &peopleBefore, world] {
+        require(peopleBefore.has_value(), "Mission generation requires a prepared attempt");
+        captureOfferContacts(world.candidate);
+        world.generated = true;
+        world.npcBorn |= world.candidate.population && world.candidate.population->people.size() > *peopleBefore;
+        peopleBefore.reset();
+    };
+    const auto apply = [prepare, complete](std::string_view target) -> ScriptValue {
+        prepare(target);
+        complete();
+        return {};
+    };
+    if (handler.requirements.contains("pack-mission-offer-effects-v1")) {
+        actions.push_back({"apply_mission_offer_generation", {String}, Nil,
+            [owner = event.pack->owner, provider = handler.provider, apply](auto args) -> ScriptValue {
+                const auto target = resolvePackBehavior(std::get<std::string>(args[0]), owner, provider);
+                require(target.has_value(), "Unavailable offer generation provider");
+                return apply(target->qualified());
+            }});
+        return;
+    }
+
+    const bool legacy = isStatelessPackEvent(event, "hacker-elite", "mission-generation");
+    if (!legacy && !missionGenerationVersion(handler.requirements)) return;
+    const auto generate = [apply](auto) { return apply(missionGenerationTarget); };
+    const auto next = [this](std::int64_t date) -> ScriptValue {
+        require(date > 0 && date <= UINT32_MAX, "Invalid recurring event date");
+        return std::int64_t(nextDeadline(static_cast<std::uint32_t>(date)));
+    };
+    actions.push_back({"generate_mission_offer", {}, Nil, generate});
+    actions.push_back({"mission_generation_deadline", {Integer}, Integer,
+        [next](auto args) { return next(std::get<std::int64_t>(args[0])); }});
+    if (legacy) {
+        actions.push_back({"apply", {}, Nil, generate});
+        actions.push_back({"next_deadline", {}, Integer, [&started, next, date = event.date](auto) {
+            require(started, "Recurring deadline requires the event effect");
+            return next(date);
+        }});
+    }
+    if (handler.requirements.contains("mission-generation-effects-v1")) {
+        actions.push_back({"prepare_mission_generation", {}, Nil, [prepare](auto) -> ScriptValue {
+            prepare(missionGenerationTarget);
+            return {};
+        }});
+        actions.push_back({"complete_mission_generation", {}, Nil, [complete](auto) -> ScriptValue {
+            complete();
+            return {};
+        }});
+    }
+}
+
 std::uint32_t MissionGeneration::nextDeadline(std::uint32_t date, bool initial) {
     require(checkActive(), "Mission generation is inactive");
     try {

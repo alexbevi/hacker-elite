@@ -149,6 +149,7 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
         'cadence-large': expiry_script('return nil', 'initial and date or 4294967296'),
         'feature': default_expiry, 'signature': default_expiry, 'schema': default_expiry,
         'joint': default_expiry,
+        'joint-generation-error': default_expiry,
         'joint-error': expiry_script(native + 'error("late expiry failure")'),
         'joint-cadence-error': expiry_script(native + 'return nil', 'date'),
         'duplicate-logs': expiry_script(upkeep + 'host.expire_logs(now); return nil'),
@@ -185,8 +186,20 @@ return {
             generate['script'] = 'scripts/generate.lua'
             (folder / generate['script']).write_text(live)
             behaviors['generate'] = generate
-            replacements['hacker-elite:missions.generate'] = 'generate'
             requires.append('mission-generation-v15')
+            if name in {'joint', 'joint-generation-error'}:
+                event = 'events.mission-generation'
+                requires.extend(['pack-mission-offer-effects-v1', 'pack-event-cadence-v1'])
+                behaviors['generation-event'] = dict(model['behaviors'][event], script='scripts/generation-event.lua')
+                replacements['hacker-elite:' + event] = 'generation-event'
+                finish = ('error("Rejected named generation after staging")' if name.endswith('error') else
+                          'host.reschedule(host.event_deadline("org.example.expiry:generate")); return nil')
+                (folder / 'scripts/generation-event.lua').write_text(
+                    'return {accepts=function(payload) return payload=="" end, '
+                    'dispatch=function() host.apply_mission_offer_generation("org.example.expiry:generate"); '
+                    + finish + ' end}', encoding='utf-8')
+            else:
+                replacements['hacker-elite:missions.generate'] = 'generate'
         if name == 'feature':
             requires.remove('mission-expiry-v1')
         if name == 'signature':

@@ -2868,6 +2868,17 @@ applies the validated requests to the private world candidate in log,
 news and offer order. Those effects and a successor publish together with
 the world update.
 
+#### Event mission offer generation
+
+A stateless handler declaring `pack-mission-offer-effects-v1` can call
+`host.apply_mission_offer_generation(behavior)` once. The name uses the
+same pack scope as recurring cadence. The selected
+[generation behavior](mission-scheduling.md#dispatch)
+receives the current candidate and its live generation capabilities. The
+host stamps new offer text with that behavior's identity, captures Contact
+facts and stages any new people or files. Offers, side effects, RNG and
+the successor publish together with the world update.
+
 #### Event inbox notices
 
 Stateless handlers declaring `pack-event-notice-v1` can call

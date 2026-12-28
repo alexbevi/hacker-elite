@@ -298,6 +298,21 @@ mission=function()
     return true
 end}
 """, encoding='utf-8')
+            if name == 'no-offer':
+                event = 'events.mission-generation'
+                manifest['requires'].extend(['pack-mission-offer-effects-v1', 'pack-event-cadence-v1'])
+                manifest['behaviors']['event'] = dict(model['behaviors'][event], script='scripts/event.lua')
+                manifest['replacements']['hacker-elite:' + event] = 'event'
+                (folder / 'scripts/event.lua').write_text("""
+return {
+    accepts = function(payload) return payload == "" end,
+    dispatch = function()
+        host.apply_mission_offer_generation("org.example.generation:generate")
+        host.reschedule(host.event_deadline("missions.generate"))
+        return nil
+    end,
+}
+""", encoding='utf-8')
             if name == 'bad-signature':
                 manifest['behaviors']['generate']['exports']['initialize']['arguments'] = []
             if name == 'multiple-features':

@@ -8,6 +8,7 @@
 
 namespace HackerElite {
 struct CompanyWorldSource;
+struct WorldEvent;
 struct MissionGenerationObservation {
     std::string_view operation;
     std::int32_t first, second, result;
@@ -21,6 +22,13 @@ struct TraceAdmissionCandidate {
 struct MoneyTransferInvestigation {
     FinancialAccountReference source, destination;
     std::int32_t amount = 0;
+};
+struct MissionOfferEvent {
+    SessionState &candidate;
+    const CompanyWorldSource &source;
+    std::span<const SecuritySystemState> connectedSystems;
+    bool &generated;
+    bool &npcBorn;
 };
 // Content outlives this owner. Exports are stateless commands. A provider error
 // retires this session owner, including cadence queries; there is no default retry.
@@ -45,6 +53,9 @@ class MissionGeneration {
     // Generates the native type-6 board entry in a private world before direct NPC transfer.
     TraceAdmissionCandidate lanCaught(const SessionState &state, std::string_view address);
     std::uint32_t nextDeadline(std::uint32_t date, bool initial = false);
+    void bindOfferEvent(std::vector<ScriptHostFunction> &actions, bool &started,
+                        std::optional<std::size_t> &peopleBefore, const WorldEvent &event,
+                        const ResolvedBehavior &handler, MissionOfferEvent world);
     bool checkActive();
     const std::string &provider() const { return _provider; }
     void cancel() noexcept { _failed = true; }
@@ -52,7 +63,8 @@ class MissionGeneration {
     friend class SessionSecurity;
     void prepareOffers(SessionState &candidate, bool initial, const CompanyWorldSource *source,
                        std::span<const SecuritySystemState> connectedSystems,
-                       std::vector<MissionGenerationObservation> *observations = nullptr);
+                       std::vector<MissionGenerationObservation> *observations = nullptr,
+                       std::string_view target = missionGenerationTarget);
     void captureOfferContacts(SessionState &candidate);
     // Only the session's private world preparation uses this mutation path.
     // Its outer checked transaction discards all edits if any later rule fails.

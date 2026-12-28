@@ -249,14 +249,16 @@ observe ranks changed by earlier mail. The default live rule consumes backdating
 publishes the current world date.
 It skips shuffle/pack and their RNG draws when connected_address names the target.
 The [Lua handler](../../packs/hacker-elite/src/game/missions/generation_event.lua)
-runs as `hacker-elite:events.mission-generation`. With
-`mission-generation-effects-v1`, it requests one attempt with
-`host.prepare_mission_generation()` and then calls
-`host.complete_mission_generation()` to capture Contact facts and mark the
-effects for publication. This sequence also applies to no-offer attempts.
-The bundled handler obtains its successor through the
-[shared cadence operation](sessions.md#recurring-cadence) with
-`host.event_deadline("missions.generate")`. Earlier handlers can use
+runs as `hacker-elite:events.mission-generation`. The bundled handler
+selects its rule through
+[`host.apply_mission_offer_generation("missions.generate")`](sessions.md#event-mission-offer-generation)
+and reads its successor through the [shared cadence operation](sessions.md#recurring-cadence)
+with `host.event_deadline("missions.generate")`.
+
+Older handlers declaring `mission-generation-effects-v1` can still call
+`host.prepare_mission_generation()` and then `host.complete_mission_generation()`
+to capture Contact facts and mark the effects for publication.
+Earlier handlers can use
 `host.generate_mission_offer()` and `host.mission_generation_deadline(date)`
 or the original event's `host.apply()` and `host.next_deadline()`. The live
 scheduler routes generation by pack and event name. Opening converts older
