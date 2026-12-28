@@ -94,14 +94,19 @@ return {open = empty, compose = compose, handle = handle}
     host.label_fill("close", "normal", 0x804020)
     host.label_fill("close", "hover", 0x208040)
     host.label_fill("close", "pressed", 0x402080)
-    host.label_offset("close", 22, 12)''')
+    host.label_offset("close", 22, 12)
+    host.caption_offset(13, 11)''')
         (folder / "styled.lua").write_text(styled, encoding="utf-8")
         (folder / "bad-style.lua").write_text(
             styled.replace('host.label_offset("close", 22, 12)', 'host.label_offset("close", 75, 12)'),
             encoding="utf-8",
         )
+        (folder / "bad-caption-placement.lua").write_text(
+            styled.replace('host.caption_offset(13, 11)', 'host.caption_offset(90, 11)'),
+            encoding="utf-8",
+        )
         manifest = json.loads((folder / "manifest.json").read_text())
-        for name in ("styled", "bad-style"):
+        for name in ("styled", "bad-style", "bad-caption-placement"):
             manifest["views"]["window"]["script"] = name + ".lua"
             write_json(folder / (name + ".json"), manifest)
         folder = view_pack(root, model['version'], 'defrag-bad-view', 'defrag-window', defrag_labels)

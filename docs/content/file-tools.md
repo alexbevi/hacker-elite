@@ -831,6 +831,7 @@ returns `"window"` and declares each control role once.
 | `tooltip(role, key)` | Optional qualified catalog key for a control's tooltip. |
 | `version_tooltip(role, key)` | The same lookup with the installed tool version as a numeric `version` argument. |
 | `caption(recipe, key, millisPerGrapheme)` | Declare a `status.*` caption recipe with a qualified catalog key and reveal delay. Zero displays the full caption immediately. |
+| `caption_offset(inset, baseline)` | Optionally declare the progress caption's left inset and baseline relative to the progress rectangle once. Leave at least one pixel of the authored width after the inset. The baseline must be in 0…767. |
 | `work_captions()` | Opt in to selecting recipes from [work observations](#file-tool-work-presentation). |
 | `work_progress_policy()` | With work captions enabled, let the sample handler choose when to update the progress bar. |
 | `label(role, key)` | Defrag declares authorized catalog keys for `title` and `close`. Both text controls are at least six pixels wide. |
@@ -932,9 +933,17 @@ when present and otherwise selects `status.source` for File Copier and
 publishing the window. An invalid result rejects the opening.
 
 Lua selects subsequent recipes through the
-[work caption handler](#file-tool-work-presentation). Reference English stays
-unclipped. Localized captions clip horizontally at the authored progress edge
-and reveal whole graphemes.
+[work caption handler](#file-tool-work-presentation). A layout that omits
+`caption_offset` uses the [caption placement view](../../packs/hacker-elite/src/ui/tasks/file_tool_caption_placement.lua).
+The adapter calls `compose(capability, width, height)` with the authored control
+size. The view declares one offset and returns `"caption-placement"`. The
+bundled view uses a five-pixel inset and a baseline three pixels below half the
+control height. The offset is validated before opening or reload and stays
+relative to the progress control during movement and work.
+
+Reference English stays unclipped. Localized captions reveal whole graphemes
+and clip between the inset and the authored right edge. Right-to-left text
+aligns to that edge.
 
 In [development mode](runtime.md#development-reload), point at a file tool
 window and press **F5**. The replacement can update selection and close policy

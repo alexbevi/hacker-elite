@@ -33,6 +33,7 @@ struct Caption {
     bool referenceEnglish = false, legacy = false;
     std::optional<TextBox> shaped;
 };
+constexpr auto captionPlacementTarget = "hacker-elite:file-tool-caption-placement";
 constexpr auto actionTarget = "hacker-elite:file-tool-action";
 constexpr auto defragStartTarget = "hacker-elite:defrag-start";
 constexpr auto followTarget = "hacker-elite:file-tool-follow";
@@ -91,6 +92,7 @@ std::size_t roleIndex(const auto &roles, std::string_view role) {
 constexpr std::array<std::string_view, 3> appearances{"normal", "hover", "pressed"};
 constexpr std::array<std::string_view, 2> labelRoles{"title", "close"};
 constexpr std::array<std::size_t, 2> labelControls{0, 3};
+constexpr int labelTextInset = 5;
 
 struct TextButton {
     std::unique_ptr<Caption> caption;
@@ -339,6 +341,7 @@ struct FileToolLayout {
     std::array<Sprite, 4> sprites;
     FileToolTooltips tooltips;
     TextButtonStyles labelStyles;
+    std::optional<SDL_Point> captionOffset;
     PhaseCaptions captions;
     bool workCaptions = false, workProgressPolicy = false;
     ModifierCaptions modifierCaptions;
@@ -346,6 +349,15 @@ struct FileToolLayout {
     FileToolPalette palette;
     EditorLayout editor;
 };
+
+ScriptHostFunction captionOffsetBinding(std::optional<SDL_Point> &offset) {
+    using enum ScriptKind;
+    return {"caption_offset", {Integer, Integer}, Nil, [&offset](auto args) -> ScriptValue {
+        if (offset) throw std::runtime_error("Duplicate file tool caption placement");
+        offset = SDL_Point{ViewArguments::number(args[0], 0, 1023), ViewArguments::number(args[1], 0, 767)};
+        return {};
+    }};
+}
 
 FileToolLayout prepareLayout(const ContentSet &content, std::string_view target, FileToolKind kind) {
     const bool defrag = kind == FileToolKind::Defrag;
@@ -471,6 +483,7 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
     std::ranges::move(layout.palette.bindings(), std::back_inserter(bindings));
     std::ranges::move(tooltipBindings(layout.tooltips), std::back_inserter(bindings));
     std::ranges::move(layout.travel.bindings(!defrag), std::back_inserter(bindings));
+    bindings.push_back(captionOffsetBinding(layout.captionOffset));
     if (defrag) std::ranges::move(labelStyleBindings(layout.labelStyles), std::back_inserter(bindings));
     const auto result = content.invokeView(target, "compose", args, std::move(bindings));
     const auto usableLabel = [&](std::size_t role) {
@@ -482,6 +495,17 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
     if (result != "window" || !decorated || layout.controls[2].bounds.w < 6 ||
         std::ranges::any_of(layout.controls, [](const auto &control) { return !control.bounds.w; }))
         throw std::runtime_error("Incomplete file tool window");
+    const auto &progress = layout.controls[2].bounds;
+    if (!layout.captionOffset) {
+        const std::array<ScriptValue, 3> facts{
+            std::string(profile(kind).catalogs), std::int64_t(progress.w), std::int64_t(progress.h),
+        };
+        if (content.invokeView(captionPlacementTarget, "compose", facts,
+                               {captionOffsetBinding(layout.captionOffset)}) != "caption-placement")
+            throw std::runtime_error("Invalid file tool caption placement composition");
+    }
+    if (!layout.captionOffset || layout.captionOffset->x >= progress.w)
+        throw std::runtime_error("Invalid file tool caption placement");
     if (defrag) {
         if (!std::ranges::all_of(layout.labelStyles, &TextButtonStyle::complete)) {
             TextButtonStyles defaults;
@@ -724,6 +748,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::unique_ptr<ScriptProgram> releasePolicy;
     std::array<std::shared_ptr<Button>, 4> controls;
     ProgressBarMetrics progressBar;
+    SDL_Point captionOffset{};
     std::optional<WorkProgress> workProgress;
     std::array<SDL_Point, 4> movementOffsets{};
     std::array<bool, 4> fitSprites{};
@@ -1006,18 +1031,16 @@ struct FileToolWindow::State final : FileToolPresentation,
         applyProgress(progressAction(policy->invoke("progress", args)), progress, candidate);
         return progress;
     }
-    void paint(const Caption &value, int x, int baseline, std::uint8_t opacity = 255,
-               std::optional<int> width = {}) {
-        const int extent = width.value_or(progressBar.extent);
+    void paint(const Caption &value, int left, int baseline, int width, std::uint8_t opacity = 255) {
         const RestoreClip clip(&renderer);
         check(SDL_SetRenderClipRect(&renderer, nullptr));
-        if (value.legacy) legacy.drawLegacy(value.text, x + 5, baseline, {255, 255, 255}, opacity);
+        if (value.legacy) legacy.drawLegacy(value.text, left, baseline, {255, 255, 255}, opacity);
         else {
             const auto &box = *value.shaped;
-            const SDL_Rect bounds{x + 5, baseline - box.above, extent - 5, box.above + box.below};
+            const SDL_Rect bounds{left, baseline - box.above, width, box.above + box.below};
             check(SDL_SetRenderClipRect(&renderer, &bounds));
             const auto &line = box.lines.front();
-            const int origin = line.rightToLeft ? x + extent - line.right : x + 5 - line.left;
+            const int origin = line.rightToLeft ? left + width - line.right : left - line.left;
             shaped.drawShaped(line.shaped.runs, origin, baseline, {255, 255, 255}, opacity);
         }
     }
@@ -1031,7 +1054,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         next->referenceEnglish = english;
         next->reveal = std::make_unique<CaptionReveal>(data, value.message.text);
         frame(*next, extent);
-        paint(*next, 0, 9, 0, extent);
+        paint(*next, 0, 9, extent, 0);
         return next;
     }
     std::unique_ptr<Caption> prepareCaption(std::string_view key, bool immediate = false, const MessageArguments &arguments = {}) {
@@ -1365,12 +1388,14 @@ struct FileToolWindow::State final : FileToolPresentation,
         std::array<SDL_Point, 4> offsets{};
         std::array<bool, 4> fitSprites{};
         ProgressBarMetrics progressBar;
+        SDL_Point captionOffset{};
         std::optional<std::uint32_t> moveDuration;
     };
     Chrome prepareChrome(const ContentSet &views, const FileToolLayout &layout, std::optional<SDL_Point> origin = {}) {
         Chrome next;
         next.progressBar.restingFill = prepareRestingFill(views);
         next.progressBar.conversion = prepareWidthConversion(views);
+        next.captionOffset = layout.captionOffset.value();
         next.moveDuration = layout.travel.duration;
         const auto tool = profile(values.kind);
         const std::string prefix(tool.controls);
@@ -1461,6 +1486,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         borderOutline = next.borderOutline;
         textButtons = std::move(next.textButtons);
         progressBar = next.progressBar;
+        captionOffset = next.captionOffset;
         movementOffsets = next.offsets;
         moveDuration = next.moveDuration;
         fitSprites = next.fitSprites;
@@ -1730,7 +1756,8 @@ void FileToolWindow::draw() {
         const SDL_FRect rectangle{float(left), float(progress.y), float(right - left), float(progress.h)};
         check(SDL_RenderFillRect(&s.renderer, &rectangle));
     }
-    s.paint(*s.caption, progress.x, progress.y + 3 + progress.h / 2);
+    s.paint(*s.caption, progress.x + s.captionOffset.x, progress.y + s.captionOffset.y,
+            s.progressBar.extent - s.captionOffset.x);
     if (s.close[0]) {
         const auto state = static_cast<unsigned>(s.buttons.state(s.controls[3]));
         drawSprite(*s.close[state], close, s.fitSprites[1 + state]);
@@ -1746,8 +1773,8 @@ void FileToolWindow::draw() {
         for (std::size_t i = 0; i < s.textButtons.size(); ++i) {
             const auto &bounds = s.controls[labelControls[i]]->bounds;
             const auto &button = s.textButtons[i];
-            s.paint(*button.caption, bounds.x + button.offset.x, bounds.y + button.offset.y, 255,
-                    bounds.w - button.offset.x);
+            const int inset = button.offset.x + labelTextInset;
+            s.paint(*button.caption, bounds.x + inset, bounds.y + button.offset.y, bounds.w - inset);
         }
     }
     s.drawEditor();

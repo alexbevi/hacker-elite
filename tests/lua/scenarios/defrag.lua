@@ -163,19 +163,40 @@ local function keep_running()
     return nil
 end
 
+local function progress_ink_origin()
+    local x, y = host.bounds(progress, "x"), host.bounds(progress, "y")
+    local height = host.bounds(progress, "h")
+    for column = 0, 25 do
+        if host.ink(x + column, y, 1, height, 190) > 0 then
+            return column, first_ink_row(progress, column)
+        end
+    end
+    error("Progress caption did not render")
+end
+
 local function reload()
     local width = host.bounds(progress, "w")
     local prior = host.control(close)
     assert(width > 0 and width < 90 and host.caption(progress) == "Compacting")
     local first_row = first_ink_row(close, 0)
+    local caption_x, caption_y = progress_ink_origin()
+    assert(caption_x >= 5 and caption_x < 13, "The default caption missed its inset")
 
-    host.select_manifest("defrag-window", "bad-style")
-    host.move(close)
-    host.key("F5", false)
-    local diagnostic = host.diagnostic()
-    assert(host.modal() and host.contains(diagnostic, "Invalid file tool label placement or fill"), diagnostic)
-    assert(host.control(close) == prior and host.bounds(progress, "w") == width)
-    host.dismiss()
+    local function reject(manifest, message)
+        host.select_manifest("defrag-window", manifest)
+        host.move(close)
+        host.key("F5", false)
+        local diagnostic = host.diagnostic()
+        assert(host.modal() and host.contains(diagnostic, message), diagnostic)
+        assert(host.control(close) == prior and host.bounds(progress, "w") == width)
+        assert(host.caption(progress) == "Compacting")
+        host.dismiss()
+    end
+
+    reject("bad-style", "Invalid file tool label placement or fill")
+    reject("bad-caption-placement", "Invalid file tool caption placement")
+    local retained_x, retained_y = progress_ink_origin()
+    assert(retained_x == caption_x and retained_y == caption_y, "Invalid placement moved the current caption")
 
     host.select_manifest("defrag-window", "styled")
     host.move(close)
@@ -185,6 +206,8 @@ local function reload()
     host.tick(0)
     assert(host.caption(close) == "Stop pass" and host.bounds(progress, "w") == width)
     assert(host.caption(progress) == "Compacting")
+    local moved_x, moved_y = progress_ink_origin()
+    assert(moved_x == caption_x + 8 and moved_y == caption_y + 2, "The replacement did not move the caption")
     check_colors(close, 0x804020, 0x208040, 0x402080)
     assert(host.rgb(host.bounds(title, "x") + 1, host.bounds(title, "y") + 1) == 0x204080)
     assert(first_ink_row(close, 22) == first_row + 3, "The replacement baseline did not move")

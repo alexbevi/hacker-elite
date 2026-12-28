@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move file-tool progress caption placement into Lua.**
-Let the pack place the caption within the progress control. Keep shaping,
-clipping and drawing in C++. Check the bundled alignment, replacement offsets
-and caption continuity across reload in the Lua file-tool scenarios.
+**Move file-tool fallback caption recipes into Lua.**
+Let the pack resolve catalog keys and reveal timing for layouts that omit a
+recipe. Preserve declared recipes, catalog permissions and active reveals.
+Verify default and replacement behavior with the legacy file-tool layouts.
 
 ## Desktop and core simulation priorities
 
