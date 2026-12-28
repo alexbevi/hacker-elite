@@ -37,15 +37,27 @@ local function paused_start()
     return nil
 end
 
+local function reload_start_pack(manifest)
+    host.select_manifest("defrag-start-policy", manifest)
+    host.move(border)
+    host.key("F5", false)
+    assert_ready()
+end
+
 local function deny_start_and_reload()
     click(border)
     host.tick(400)
     assert_ready()
 
-    host.select_manifest("defrag-start-policy", "allow")
-    host.move(border)
-    host.key("F5", false)
-    assert_ready()
+    reload_start_pack("bad-action")
+    click(border)
+    host.tick(1)
+    local diagnostic = host.diagnostic()
+    assert(host.modal() and host.contains(diagnostic, "File tool command was not authorized for the pending release"),
+        diagnostic)
+    assert(host.exists(close) and host.caption(progress) == "Ready")
+    host.dismiss()
+    reload_start_pack("allow")
     return nil
 end
 

@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Consolidate file-tool action routing in Lua.**
-Let a shared Lua controller choose a command from the pending release and
-read-only task facts. Use the existing layout bindings and replaceable action
-policies. Preserve modal blocking, live task checks, and pending request
-ownership across reload. Remove action-policy branches from the native window.
+**Move Log Modifier type traversal into Lua.**
+Let the editor choose the next type from its authored type list. Keep input
+focus, checked draft submission and catalog rendering in C++. Exercise type
+wrapping, replacement policy and draft retention on reload in the Lua scenario.
 
 ## Desktop and core simulation priorities
 

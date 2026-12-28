@@ -878,10 +878,19 @@ requires an offset for each moving control and a duration for targetable panels.
 
 C++ interpolates the controls together while the selected task continues to
 work. It computes signed progress width from the authored extent and checked work
-counters, and binds release actions to the task's checked commands. The
-[desktop task router](runtime.md#desktop-task-window-routing) can accept or
-ignore selection and close requests. Invalid composition or art retires
-candidate controls before the window can be published.
+counters. Invalid composition or art retires candidate controls before the
+window can be published.
+
+The [action controller](../../packs/hacker-elite/src/ui/tasks/file_tool_action.lua)
+receives `handle(capability, pending, running, started) -> string` when the
+window services an unblocked release. It uses a fresh view from the window's
+accepted selection and may decline the release by returning an empty string.
+For `select` or `close`, `host.window_allowed()` consults the selected
+[desktop task router](runtime.md#desktop-task-window-routing). For Defrag's
+`start`, `host.start_allowed()` consults the selected start view. A command
+must match the pending release and its permission query must have succeeded.
+A mismatched command, repeated query or script error reports a view failure.
+C++ applies the authorized command through the checked session operation.
 
 When a second valid release arrives before service, the
 [release view](../../packs/hacker-elite/src/ui/tasks/file_tool_release.lua)
@@ -897,10 +906,9 @@ Defrag selects the [start view](../../packs/hacker-elite/src/ui/tasks/defrag_sta
 with the window's accepted pack selection. It exports
 `start(running, started) -> boolean`. The flags report positive game speed and
 whether the window has accepted any scan observation. The bundled view accepts
-only while running and before the first observation. A true result submits the
-checked session command, which validates the live task and game speed. A false
-result declines the request. A script error reports a view failure. Opening and
-F5 reload require the export before publishing a window.
+only while running and before the first observation. The checked start command
+validates the live task and game speed. Opening and F5 reload require the start
+export before publishing a window.
 
 The [file-tool placement view](../../packs/hacker-elite/src/ui/tasks/file_tool_follow.lua)
 exports `follow(capability, selected, running, editing, moving) -> boolean`.

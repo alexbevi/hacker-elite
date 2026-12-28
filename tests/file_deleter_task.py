@@ -130,6 +130,16 @@ end}
         write_json(folder / 'manifest.json', manifest)
         manifest['views']['window']['script'] = 'allow.lua'
         write_json(folder / 'allow.json', manifest)
+        (folder / 'bad-action.lua').write_text('''local function empty() return "" end
+local function handle(capability, pending, running, started)
+    assert(capability == "defrag" and pending == "start" and running and not started)
+    assert(host.start_allowed())
+    return "close"
+end
+return {open = empty, handle = handle, compose = empty}
+''')
+        manifest['views']['action'] = {'script': 'bad-action.lua', 'replaces': 'hacker-elite:file-tool-action'}
+        write_json(folder / 'bad-action.json', manifest)
         router = 'task-window-routing'
         routes = (base / model['views'][router]['script']).read_text()
         prefix = 'local function handle(capability, phase, visible, following, running, device_kind)\n'

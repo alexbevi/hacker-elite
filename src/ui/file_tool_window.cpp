@@ -33,6 +33,7 @@ struct Caption {
     bool referenceEnglish = false, legacy = false;
     std::optional<TextBox> shaped;
 };
+constexpr auto actionTarget = "hacker-elite:file-tool-action";
 constexpr auto defragStartTarget = "hacker-elite:defrag-start";
 constexpr auto followTarget = "hacker-elite:file-tool-follow";
 constexpr auto releaseTarget = "hacker-elite:file-tool-release";
@@ -53,16 +54,22 @@ constexpr ToolProfile profile(FileToolKind kind) {
     throw std::logic_error("Unknown file tool");
 }
 
-constexpr std::array<std::pair<std::string_view, FileToolAction>, 3> releaseActions{{
-    {"select", FileToolAction::Select},
-    {"close", FileToolAction::Close},
-    {"start", FileToolAction::Start},
+struct ReleaseBinding {
+    std::string_view name;
+    FileToolAction action;
+    std::optional<TaskWindowAction> windowAction;
+};
+
+constexpr std::array<ReleaseBinding, 3> releaseActions{{
+    {"select", FileToolAction::Select, TaskWindowAction::Select},
+    {"close", FileToolAction::Close, TaskWindowAction::Close},
+    {"start", FileToolAction::Start, std::nullopt},
 }};
 
-std::string releaseName(FileToolAction action) {
-    const auto found = std::ranges::find(releaseActions, action, [](const auto &binding) { return binding.second; });
+const ReleaseBinding &releaseBinding(FileToolAction action) {
+    const auto found = std::ranges::find(releaseActions, action, &ReleaseBinding::action);
     if (found == releaseActions.end()) throw std::logic_error("Unknown file tool release");
-    return std::string(found->first);
+    return *found;
 }
 
 std::unique_ptr<ScriptProgram> activateControlPolicy(const ContentSet &views, std::string_view target, std::string entry) {
@@ -342,12 +349,12 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
             control.bounds = region(values.subspan(1, 4));
             const auto &action = string(values[5]);
             if (action.empty()) return {};
-            const auto binding = std::ranges::find(releaseActions, action, [](const auto &item) { return item.first; });
+            const auto binding = std::ranges::find(releaseActions, action, &ReleaseBinding::name);
             if (binding == releaseActions.end() ||
-                (binding->second == FileToolAction::Select && defrag) ||
-                (binding->second == FileToolAction::Start && !defrag))
+                (binding->action == FileToolAction::Select && defrag) ||
+                (binding->action == FileToolAction::Start && !defrag))
                 throw std::runtime_error("Unknown file window action");
-            control.action = binding->second;
+            control.action = binding->action;
             return {};
         }},
         {"label", {String, String}, Nil, [&](auto values) -> ScriptValue {
@@ -1041,13 +1048,39 @@ struct FileToolWindow::State final : FileToolPresentation,
         if (!isDefrag()) return {};
         return activateControlPolicy(views, defragStartTarget, "start");
     }
-    bool shouldStart() {
-        const std::array<ScriptValue, 2> args{values.interaction.running, defragCompleted.has_value()};
+    std::optional<FileToolAction> routeRelease(FileToolAction pending) {
+        const auto &binding = releaseBinding(pending);
+        const auto &views = viewContent();
+        const bool running = values.interaction.running;
+        const bool started = defragCompleted.has_value();
+        const std::array<ScriptValue, 4> args{
+            std::string(profile(values.kind).catalogs), std::string(binding.name), running, started,
+        };
+        std::optional<bool> permitted;
+        using enum ScriptKind;
         try {
-            return std::get<bool>(startPolicy->invoke("start", args));
+            const auto command = views.invokeView(actionTarget, "handle", args, {
+                {"window_allowed", {}, Boolean, [&](auto) {
+                    if (!binding.windowAction || permitted.has_value())
+                        throw std::runtime_error("Unexpected file tool window permission query");
+                    permitted = options.allowAction(views, *binding.windowAction);
+                    return *permitted;
+                }},
+                {"start_allowed", {}, Boolean, [&](auto) {
+                    if (binding.windowAction || !startPolicy || permitted.has_value())
+                        throw std::runtime_error("Unexpected file tool start permission query");
+                    const std::array<ScriptValue, 2> facts{running, started};
+                    permitted = std::get<bool>(startPolicy->invoke("start", facts));
+                    return *permitted;
+                }},
+            });
+            if (command.empty()) return {};
+            if (command != binding.name || !permitted.value_or(false))
+                throw std::runtime_error("File tool command was not authorized for the pending release");
+            return pending;
         } catch (const std::exception &error) {
-            options.reportViewFailure(defragStartTarget, error.what());
-            return false;
+            options.reportViewFailure(actionTarget, error.what());
+            return {};
         }
     }
     void requestRelease(FileToolAction incoming) {
@@ -1057,7 +1090,8 @@ struct FileToolWindow::State final : FileToolPresentation,
         }
         try {
             const std::array<ScriptValue, 3> args{
-                std::string(profile(values.kind).catalogs), releaseName(*requestedAction), releaseName(incoming),
+                std::string(profile(values.kind).catalogs), std::string(releaseBinding(*requestedAction).name),
+                std::string(releaseBinding(incoming).name),
             };
             if (std::get<bool>(releasePolicy->invoke("replace", args))) requestedAction = incoming;
         } catch (const std::exception &error) {
@@ -1556,11 +1590,7 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
         return;
     }
     auto action = std::exchange(s.requestedAction, std::nullopt);
-    if (blocked) action.reset();
-    if (action == FileToolAction::Select || action == FileToolAction::Close) {
-        const auto request = action == FileToolAction::Select ? TaskWindowAction::Select : TaskWindowAction::Close;
-        if (!s.options.allowAction(s.viewContent(), request)) action.reset();
-    }
+    action = action && !blocked ? s.routeRelease(*action) : std::nullopt;
     try {
         if (action == FileToolAction::Close) {
             s.options.execute({s.values.interaction.identity, FileToolAction::Close});
@@ -1576,11 +1606,9 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
             s.options.execute({s.values.interaction.identity, SubmitLogModification{s.editorDraft()}});
         if (s.input)
             s.input->updateCaptions(now, !blocked && s.values.interaction.running);
-        if (action == FileToolAction::Start && s.shouldStart())
-            s.options.execute({s.values.interaction.identity, FileToolAction::Start});
-        if (action == FileToolAction::Select) {
-            s.options.execute({s.values.interaction.identity, FileToolAction::Select});
-            s.values.interaction.selected = true;
+        if (action) {
+            s.options.execute({s.values.interaction.identity, *action});
+            if (*action == FileToolAction::Select) s.values.interaction.selected = true;
         }
         if (s.movement) {
             s.moveTo(s.movement->position(now));
