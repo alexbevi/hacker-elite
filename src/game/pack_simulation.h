@@ -6,6 +6,13 @@
 #include <optional>
 
 namespace HackerElite {
+struct PackBehaviorId {
+    std::string_view owner, name;
+    std::string qualified() const { return std::string(owner) + ":" + std::string(name); }
+};
+std::optional<PackBehaviorId> resolvePackBehavior(std::string_view id, std::string_view defaultOwner,
+                                                 std::string_view provider);
+
 void seedPackOpeningEvents(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
                            ScriptCancellation cancellation);
 void runPackAction(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,

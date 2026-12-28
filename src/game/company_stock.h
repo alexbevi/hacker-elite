@@ -14,9 +14,11 @@ bool companyGrowthSeedAllowed(const ContentSet &content, const SessionState &sta
                               ScriptCancellation cancellation = {});
 std::uint32_t companyGrowthDeadline(const ContentSet &content, std::uint32_t date, bool initial,
                                     ScriptCancellation cancellation = {});
+struct WorldEvent;
 class CompanyGrowthPlan {
 public:
-    CompanyGrowthPlan(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation);
+    CompanyGrowthPlan(const ContentSet &content, const SessionState &state, std::string_view growth,
+                      std::string_view stock, ScriptCancellation cancellation);
     std::size_t size() const { return _updates.size(); }
     bool finished() const { return _published; }
     void applyNext(SessionState &state);
@@ -41,6 +43,9 @@ private:
     bool _published = false;
 };
 
+void bindCompanyStockEvent(std::vector<ScriptHostFunction> &actions, std::optional<CompanyGrowthPlan> &plan,
+                           const ContentSet &content, SessionState &candidate, const WorldEvent &event,
+                           const ResolvedBehavior &handler, ScriptCancellation cancellation);
 void applyMonthlyCompanyGrowth(const ContentSet &content, SessionState &candidate,
                                ScriptCancellation cancellation = {});
 }

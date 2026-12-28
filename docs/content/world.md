@@ -339,14 +339,16 @@ The plot-company constructors still need their birth sequence.
 
 The [stateless pack event](sessions.md#stateless-pack-events) `company-growth`
 uses its [Lua handler](../../packs/hacker-elite/src/game/world/company_growth_event.lua)
-to apply growth and requeue from the saved deadline. With
-`company-growth-effects-v1`, `host.prepare_company_growth()` runs the selected
-`hacker-elite:world.company-growth` behavior and returns the number of updates.
-The handler consumes them in order with `host.apply_company_growth()` and
-publishes their RNG state with `host.publish_company_growth_rng()`. The host
-rejects incomplete settlement. The default handler uses the
-[shared cadence operation](sessions.md#recurring-cadence) with
-`host.event_deadline("world.company-growth")`. Earlier handlers can use
+to apply growth and requeue from the saved deadline. The default handler
+selects its growth and stock rules through
+[`host.apply_company_stock_effects(growth, stock)`](sessions.md#event-company-stock-effects).
+It uses the [shared cadence operation](sessions.md#recurring-cadence) with
+`host.event_deadline("world.company-growth")` for its successor.
+
+Older handlers declaring `company-growth-effects-v1` can still prepare and
+consume individual updates with `host.prepare_company_growth()` and
+`host.apply_company_growth()`, then publish RNG with
+`host.publish_company_growth_rng()`. Other earlier handlers can use
 `host.grow_companies()` and `host.company_growth_deadline(date)` or the
 original event's `host.apply()` and `host.next_deadline()`. The behavior requires
 `company-growth-v1` and declares no provider state. `next_deadline(date, initial) -> integer`

@@ -127,21 +127,6 @@ std::array<ScriptValue, 5> calendarDeadlineInputs(std::uint32_t date, bool initi
             std::int64_t(fields.day), initial};
 }
 
-struct ScheduleId {
-    std::string_view owner, name;
-};
-
-std::optional<ScheduleId> resolveScheduleId(std::string_view id, std::string_view defaultOwner,
-                                           std::string_view provider) {
-    const auto separator = id.find(':');
-    const auto owner = separator == id.npos ? defaultOwner : id.substr(0, separator);
-    const auto name = separator == id.npos ? id : id.substr(separator + 1);
-    const auto providerOwner = provider.substr(0, provider.find(':'));
-    if ((owner != defaultOwner && owner != providerOwner) || name.empty() || name.find(':') != name.npos)
-        return {};
-    return ScheduleId{owner, name};
-}
-
 std::int64_t eventCadence(const ContentSet &content, std::string_view target, std::uint32_t date,
                           bool initial, bool calendarAllowed, bool initializesPhase, ScriptCancellation cancellation) {
     using enum ScriptKind;
@@ -441,7 +426,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         std::string handler;
     };
     const auto missingStateless = [&](std::string_view id) -> std::optional<SeedTarget> {
-        const auto resolved = resolveScheduleId(id, baseOwner, selected.provider);
+        const auto resolved = resolvePackBehavior(id, baseOwner, selected.provider);
         if (!seedsStateless || !resolved || !validStateKey(resolved->name)) return {};
         const auto [owner, name] = *resolved;
         if (owner == baseOwner) {
@@ -504,7 +489,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     if (seedsStateless) {
         const auto openingDate = [&](std::span<const ScriptValue> args, bool initializesPhase) -> ScriptValue {
             verifyPhase();
-            const auto id = resolveScheduleId(std::get<std::string>(args[0]), baseOwner, selected.provider);
+            const auto id = resolvePackBehavior(std::get<std::string>(args[0]), baseOwner, selected.provider);
             if (!id) throw std::runtime_error("Unavailable opening cadence");
             const auto target = std::string(id->owner) + ":" + std::string(id->name);
             try {
@@ -1190,7 +1175,6 @@ private:
 
 void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     std::vector<ScriptHostFunction> actions;
-    bool growthApplied = false;
     std::optional<CompanyGrowthPlan> companyGrowth;
     std::optional<ActorAccountEffects> actorAccounts;
     bool recentHacksApplied = false;
@@ -1230,7 +1214,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             using enum ScriptKind;
             actions.push_back({"event_deadline", {String}, Integer,
                 [&content, &event, cancellation, provider = handler.provider](auto args) -> ScriptValue {
-                    const auto id = resolveScheduleId(std::get<std::string>(args[0]), event.pack->owner, provider);
+                    const auto id = resolvePackBehavior(std::get<std::string>(args[0]), event.pack->owner, provider);
                     if (!id) throw std::runtime_error("Unavailable recurring cadence");
                     const auto target = std::string(id->owner) + ":" + std::string(id->name);
                     try {
@@ -1282,31 +1266,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
         if (namedNotice || handler.requirements.contains("pack-event-notice-v1"))
             notice.bind(actions, _after, target, namedNotice);
-        addRecurringEventBindings(actions, event,
-            {"company-growth", handler.requirements.contains("company-growth-v1"),
-             "grow_companies", "company_growth_deadline", growthApplied,
-             [this, &content, cancellation] { applyMonthlyCompanyGrowth(content, _after, cancellation); },
-             [&content, cancellation](auto date) { return companyGrowthDeadline(content, date, false, cancellation); }});
-        if (handler.requirements.contains("company-growth-effects-v1")) {
-            using enum ScriptKind;
-            actions.push_back({"prepare_company_growth", {}, Integer, [this, &companyGrowth, &growthApplied, &content, cancellation](auto) -> ScriptValue {
-                if (std::exchange(growthApplied, true)) throw std::runtime_error("Duplicate company growth preparation");
-                companyGrowth.emplace(content, _after, cancellation);
-                return std::int64_t(companyGrowth->size());
-            }});
-            const auto prepared = [&companyGrowth]() -> CompanyGrowthPlan & {
-                if (!companyGrowth) throw std::runtime_error("Company growth effects require preparation");
-                return *companyGrowth;
-            };
-            actions.push_back({"apply_company_growth", {}, Nil, [this, prepared](auto) -> ScriptValue {
-                prepared().applyNext(_after);
-                return {};
-            }});
-            actions.push_back({"publish_company_growth_rng", {}, Nil, [this, prepared](auto) -> ScriptValue {
-                prepared().publishRandom(_after);
-                return {};
-            }});
-        }
+        bindCompanyStockEvent(actions, companyGrowth, content, _after, event, handler, cancellation);
         bindActorAccountEvent(actions, actorAccounts, content, _after, event, handler, cancellation);
         const auto applyRecentHacks = [this, &content, cancellation, &recentCounters] {
             if (recentCounters && recentCounters->changed())
@@ -1521,7 +1481,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     if (pendingInterest) throw std::runtime_error("Prepared loan interest was not settled");
     if (fineExpiry && !fineExpiry->finished()) throw std::runtime_error("Prepared fine expiry was not completed");
     notice.finish();
-    _effects.companyGrowth |= growthApplied;
+    _effects.companyGrowth |= companyGrowth.has_value();
     if (requiredEffect.has_value() && (!*requiredEffect || successor))
         throw std::runtime_error("Pack event must apply once and consume its entry");
     if (npcDispatchApplied)

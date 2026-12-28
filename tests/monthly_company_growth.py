@@ -53,7 +53,8 @@ def reference(custom, *, tied=False):
         for company in companies:
             growth = company["growth"]
             scale = ext(ext(ext(ext(Fraction(180 if custom else 30, 90)) * growth) + 100) / 100)
-            size = company["size"] = int(ext(scale * company["size"]))
+            size = int(ext(scale * company["size"]))
+            company["size"] = size + (1 if custom else 0)
             prices = company["prices"]
             prices[month] = max(1, variance(size, 30))
             for offset in range(1, 12):
@@ -118,9 +119,34 @@ if __name__ == "__main__":
     if initial then return d end
     return d - (d % 2592000 // 86400) * 86400 + 2592000 + 21
 end"""
-        growth_pack(root / "growth-custom", model, """return {
+        custom = root / "growth-custom"
+        growth_pack(custom, model, """return {
 next_deadline = """ + cadence + """,
 advance = function(growth) host.grow_company(180); return growth + 5 end}""", legacy=True)
+        custom_manifest = json.loads((custom / "manifest.json").read_text())
+        custom_manifest["requires"].extend([
+            "pack-company-stock-effects-v1", "pack-event-cadence-v1", "company-stock-v1",
+        ])
+        custom_manifest["behaviors"]["stock"] = dict(model["behaviors"]["world.company-stock"],
+                                                     script="scripts/stock.lua")
+        custom_manifest["behaviors"]["event"] = dict(model["behaviors"]["events.company-growth"],
+                                                     script="scripts/event.lua")
+        custom_manifest["replacements"]["hacker-elite:events.company-growth"] = "event"
+        write_json(custom / "manifest.json", custom_manifest)
+        stock = (base / model["behaviors"]["world.company-stock"]["script"]).read_text(encoding="utf-8")
+        assert stock.count("    return next_size\n") == 1
+        (custom / "scripts/stock.lua").write_text(stock.replace("    return next_size\n", "    return next_size + 1\n"),
+                                                encoding="utf-8")
+        (custom / "scripts/event.lua").write_text("""
+return {
+  accepts = function(payload) return payload == "" end,
+  dispatch = function()
+    host.apply_company_stock_effects("org.example.flow:growth", "org.example.flow:stock")
+    host.reschedule(host.event_deadline("world.company-growth"))
+    return nil
+  end,
+}
+""", encoding="utf-8")
         growth_pack(root / "growth-error", model, """return {
 next_deadline = """ + cadence + """,
 seed_allowed = function(companies, histories) return companies > 0 and companies == histories end,

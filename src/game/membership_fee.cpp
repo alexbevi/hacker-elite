@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/membership_fee.h"
 #include "game/incoming_mail.h"
+#include "game/pack_simulation.h"
 #include "game/player_balance_change.h"
 #include "game/world_name_index.h"
 #include "game/world_schedule.h"
@@ -215,15 +216,11 @@ void bindActorAccountEvent(std::vector<ScriptHostFunction> &actions, std::option
         return {};
     };
     if (handler.requirements.contains("pack-actor-account-effects-v1")) {
-        const auto providerOwner = handler.provider.substr(0, handler.provider.find(':'));
         actions.push_back({"collect_actor_account_effects", {String}, Nil,
-            [owner = event.pack->owner, providerOwner, collect](auto args) -> ScriptValue {
-                const auto &id = std::get<std::string>(args[0]);
-                const auto separator = id.find(':');
-                if (separator == id.npos) return collect(owner + ":" + id);
-                const auto prefix = id.substr(0, separator);
-                require(prefix == owner || prefix == providerOwner);
-                return collect(id);
+            [owner = event.pack->owner, provider = handler.provider, collect](auto args) -> ScriptValue {
+                const auto id = resolvePackBehavior(std::get<std::string>(args[0]), owner, provider);
+                require(id.has_value());
+                return collect(id->qualified());
             }});
         return;
     }

@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Extract monthly company growth dispatch from the native scheduler.**
-Let the pack handler select and sequence growth through checked company
-operations. Keep RNG and publication transactional. Verify replacement,
-rollback and tied ordering with the monthly membership fee after restore.
+**Move Finance pane refresh eligibility into Lua.**
+Start with a scheduled account update and the Finance pane. Let the pack
+select the affected presentation from the published world facts. Keep
+candidate preparation and atomic publication in the host. Verify that a
+replacement preserves the current pane and save when it fails.
 
 ## Desktop and core simulation priorities
 

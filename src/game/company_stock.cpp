@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/company_stock.h"
 #include "game/game_date.h"
+#include "game/pack_simulation.h"
 #include "game/world_name_index.h"
 #include "scripts/extended_math.h"
 #include <algorithm>
@@ -8,15 +9,15 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "hacker-elite:world.company-stock";
+constexpr std::string_view stockTarget = "hacker-elite:world.company-stock";
 
 void require(bool condition) {
     if (!condition) throw std::runtime_error("Invalid company stock operation");
 }
 
-std::unique_ptr<BehaviorInstance> activateGrowth(const ContentSet &content, std::vector<ScriptHostFunction> hosts,
-                                                  ScriptCancellation cancellation) {
-    const auto selected = content.behavior(companyGrowthTarget);
+std::unique_ptr<BehaviorInstance> activateGrowth(const ContentSet &content, std::string_view target,
+                                                 std::vector<ScriptHostFunction> hosts, ScriptCancellation cancellation) {
+    const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
     const auto seed = exports.find("seed_allowed");
@@ -34,12 +35,11 @@ std::unique_ptr<BehaviorInstance> activateGrowth(const ContentSet &content, std:
         (apply->second.arguments == std::vector{Integer} && apply->second.result == Nil));
     require(advance == exports.end() ||
         (advance->second.arguments == std::vector{Integer} && advance->second.result == Integer));
-    return content.activate(companyGrowthTarget, std::move(hosts), cancellation);
-}
+    return content.activate(target, std::move(hosts), cancellation);
 }
 
-void growCompanyStock(const ContentSet &content, SessionCompany &company, std::uint32_t date,
-                      std::int32_t days, SessionRandom &random, ScriptCancellation cancellation) {
+void updateCompanyStock(const ContentSet &content, std::string_view target, SessionCompany &company,
+                        std::uint32_t date, std::int32_t days, SessionRandom &random, ScriptCancellation cancellation) {
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
@@ -91,6 +91,12 @@ void growCompanyStock(const ContentSet &content, SessionCompany &company, std::u
     random = draws;
 }
 
+}
+void growCompanyStock(const ContentSet &content, SessionCompany &company, std::uint32_t date,
+                      std::int32_t days, SessionRandom &random, ScriptCancellation cancellation) {
+    updateCompanyStock(content, stockTarget, company, date, days, random, cancellation);
+}
+
 bool companyGrowthFactsKnown(const SessionState &state) {
     return state.companyWorld && !state.companyWorld->companies.empty() &&
         std::ranges::all_of(state.companyWorld->companies, [](const auto &company) { return company.stock.has_value(); });
@@ -108,7 +114,7 @@ bool companyGrowthSeedAllowed(const ContentSet &content, const SessionState &sta
             return company.stock.has_value();
         });
     }
-    auto rule = activateGrowth(content, {}, cancellation);
+    auto rule = activateGrowth(content, companyGrowthTarget, {}, cancellation);
     const std::array<ScriptValue, 2> args{companies, histories};
     const auto allowed = std::get<bool>(rule->invoke("seed_allowed", args, cancellation));
     require(!allowed || (companies > 0 && histories == companies));
@@ -117,7 +123,7 @@ bool companyGrowthSeedAllowed(const ContentSet &content, const SessionState &sta
 
 std::uint32_t companyGrowthDeadline(const ContentSet &content, std::uint32_t date, bool initial,
                                     ScriptCancellation cancellation) {
-    auto rule = activateGrowth(content, {}, cancellation);
+    auto rule = activateGrowth(content, companyGrowthTarget, {}, cancellation);
     const std::array<ScriptValue, 2> args{std::int64_t(date), initial};
     const auto next = std::get<std::int64_t>(rule->invoke("next_deadline", args, cancellation));
     require(next > 0 && next <= UINT32_MAX && (initial ? next >= date : next > date));
@@ -129,14 +135,15 @@ CompanyGrowthPlan::Stock CompanyGrowthPlan::currentStock(const SessionCompany &c
     return {company.size, company.growth, *company.stock};
 }
 
-CompanyGrowthPlan::CompanyGrowthPlan(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation)
+CompanyGrowthPlan::CompanyGrowthPlan(const ContentSet &content, const SessionState &state, std::string_view growth,
+                                     std::string_view stock, ScriptCancellation cancellation)
     : _seedBefore(state.randomSeed) {
     require(companyGrowthFactsKnown(state));
     using enum ScriptKind;
     const auto &captured = state.companyWorld->companies;
     auto companies = captured;
     const auto order = namePreorder(companies.size(), [&](auto i) { return companies[i].nativeName(); });
-    const bool batch = content.behavior(companyGrowthTarget).declaration.exports.contains("apply");
+    const bool batch = content.behavior(growth).declaration.exports.contains("apply");
     SessionRandom random(_seedBefore);
     ScriptExtendedMath math;
     auto hosts = math.bindings();
@@ -154,7 +161,7 @@ CompanyGrowthPlan::CompanyGrowthPlan(const ContentSet &content, const SessionSta
     const auto grow = [&](std::size_t at, const ScriptValue &value) {
         const auto days = std::get<std::int64_t>(value);
         require(invoking && updates[at] == UpdateStatus::Pending && days >= 0 && days <= INT32_MAX);
-        growCompanyStock(content, company(at), state.date, static_cast<std::int32_t>(days), random, cancellation);
+        updateCompanyStock(content, stock, company(at), state.date, static_cast<std::int32_t>(days), random, cancellation);
         updates[at] = UpdateStatus::StockGrown;
     };
     const auto setRate = [&](std::size_t at, const ScriptValue &value) {
@@ -192,7 +199,7 @@ CompanyGrowthPlan::CompanyGrowthPlan(const ContentSet &content, const SessionSta
         }});
     }
 
-    auto rule = activateGrowth(content, std::move(hosts), cancellation);
+    auto rule = activateGrowth(content, growth, std::move(hosts), cancellation);
     invoking = true;
     if (batch) {
         math.begin();
@@ -228,8 +235,68 @@ void CompanyGrowthPlan::publishRandom(SessionState &state) {
     _published = true;
 }
 
+void bindCompanyStockEvent(std::vector<ScriptHostFunction> &actions, std::optional<CompanyGrowthPlan> &plan,
+                           const ContentSet &content, SessionState &candidate, const WorldEvent &event,
+                           const ResolvedBehavior &handler, ScriptCancellation cancellation) {
+    using enum ScriptKind;
+    const auto prepare = [&plan, &content, &candidate, cancellation](std::string_view growth, std::string_view stock) {
+        require(!plan);
+        plan.emplace(content, candidate, growth, stock, cancellation);
+    };
+    const auto apply = [&plan, &candidate, prepare](std::string_view growth, std::string_view stock) -> ScriptValue {
+        prepare(growth, stock);
+        for (std::size_t i = 0; i < plan->size(); ++i) plan->applyNext(candidate);
+        plan->publishRandom(candidate);
+        return {};
+    };
+    if (handler.requirements.contains("pack-company-stock-effects-v1")) {
+        actions.push_back({"apply_company_stock_effects", {String, String}, Nil,
+            [owner = event.pack->owner, provider = handler.provider, apply](auto args) -> ScriptValue {
+                const auto growth = resolvePackBehavior(std::get<std::string>(args[0]), owner, provider);
+                const auto stock = resolvePackBehavior(std::get<std::string>(args[1]), owner, provider);
+                require(growth.has_value() && stock.has_value());
+                return apply(growth->qualified(), stock->qualified());
+            }});
+        return;
+    }
+
+    const bool legacy = isStatelessPackEvent(event, "hacker-elite", "company-growth");
+    if (!legacy && !handler.requirements.contains("company-growth-v1")) return;
+    const auto grow = [apply](auto) { return apply(companyGrowthTarget, stockTarget); };
+    const auto next = [&content, cancellation](std::int64_t date) -> ScriptValue {
+        require(date > 0 && date <= UINT32_MAX);
+        return std::int64_t(companyGrowthDeadline(content, static_cast<std::uint32_t>(date), false, cancellation));
+    };
+    actions.push_back({"grow_companies", {}, Nil, grow});
+    actions.push_back({"company_growth_deadline", {Integer}, Integer,
+        [next](auto args) { return next(std::get<std::int64_t>(args[0])); }});
+    if (legacy) {
+        actions.push_back({"apply", {}, Nil, grow});
+        actions.push_back({"next_deadline", {}, Integer, [&plan, date = event.date, next](auto) {
+            require(plan.has_value());
+            return next(date);
+        }});
+    }
+    if (handler.requirements.contains("company-growth-effects-v1")) {
+        actions.push_back({"prepare_company_growth", {}, Integer, [&plan, prepare](auto) -> ScriptValue {
+            prepare(companyGrowthTarget, stockTarget);
+            return std::int64_t(plan->size());
+        }});
+        actions.push_back({"apply_company_growth", {}, Nil, [&plan, &candidate](auto) -> ScriptValue {
+            require(plan.has_value());
+            plan->applyNext(candidate);
+            return {};
+        }});
+        actions.push_back({"publish_company_growth_rng", {}, Nil, [&plan, &candidate](auto) -> ScriptValue {
+            require(plan.has_value());
+            plan->publishRandom(candidate);
+            return {};
+        }});
+    }
+}
+
 void applyMonthlyCompanyGrowth(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
-    CompanyGrowthPlan plan(content, candidate, cancellation);
+    CompanyGrowthPlan plan(content, candidate, companyGrowthTarget, stockTarget, cancellation);
     for (std::size_t i = 0; i < plan.size(); ++i) plan.applyNext(candidate);
     plan.publishRandom(candidate);
 }

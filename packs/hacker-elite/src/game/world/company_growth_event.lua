@@ -5,11 +5,7 @@ local function accepts(payload)
 end
 
 local function dispatch()
-  local count = host.prepare_company_growth()
-  for _ = 1, count do
-    host.apply_company_growth()
-  end
-  host.publish_company_growth_rng()
+  host.apply_company_stock_effects("world.company-growth", "world.company-stock")
   host.reschedule(host.event_deadline("world.company-growth"))
   return nil
 end

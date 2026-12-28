@@ -10,6 +10,17 @@
 #include <utility>
 
 namespace HackerElite {
+std::optional<PackBehaviorId> resolvePackBehavior(std::string_view id, std::string_view defaultOwner,
+                                                 std::string_view provider) {
+    const auto separator = id.find(':');
+    const auto owner = separator == id.npos ? defaultOwner : id.substr(0, separator);
+    const auto name = separator == id.npos ? id : id.substr(separator + 1);
+    const auto providerOwner = provider.substr(0, provider.find(':'));
+    if ((owner != defaultOwner && owner != providerOwner) || name.empty() || name.find(':') != name.npos)
+        return {};
+    return PackBehaviorId{owner, name};
+}
+
 namespace {
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid pack simulation state, event or provider");

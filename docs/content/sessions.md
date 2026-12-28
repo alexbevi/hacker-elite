@@ -2846,6 +2846,17 @@ the effects in request order to the private world candidate. The handler
 can request a successor after the effects apply. The effects and successor
 publish together with the world update.
 
+#### Event company stock effects
+
+A stateless handler declaring `pack-company-stock-effects-v1` can call
+`host.apply_company_stock_effects(growth, stock)` once. Each name uses
+the same pack scope as recurring cadence. The first behavior chooses
+which companies to update and in what order. The second calculates each
+stock update against the current dispatch date and staged RNG. The host
+checks company identity, stock history and RNG before applying the batch
+to the private world candidate. The resulting company changes, RNG and
+any successor publish with the world update.
+
 #### Event inbox notices
 
 Stateless handlers declaring `pack-event-notice-v1` can call
