@@ -13,6 +13,15 @@ namespace fs = std::filesystem;
 void require(bool value, const char *why) { if (!value) throw std::runtime_error(why); }
 void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
 struct SdlLifetime { ~SdlLifetime() { SDL_Quit(); } };
+std::int64_t pixel(SDL_Renderer &renderer, SDL_Point point) {
+    const SDL_Rect rect{point.x, point.y, 1, 1};
+    std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+        SDL_RenderReadPixels(&renderer, &rect), SDL_DestroySurface);
+    check(bool(pixels));
+    Uint8 r, g, b, alpha;
+    check(SDL_ReadSurfacePixel(pixels.get(), 0, 0, &r, &g, &b, &alpha));
+    return (r << 16) | (g << 8) | b;
+}
 std::string utf8(const fs::path &path) { const auto bytes = path.u8string(); return {bytes.begin(), bytes.end()}; }
 std::unique_ptr<CatalogLoginData> shared(const fs::path &root, const fs::path &data, const fs::path &base,
                                        const fs::path &fallback) {
@@ -152,16 +161,7 @@ void journey(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, c
             screen.draw(0);
             return {};
         }},
-        {"pixel", {Integer, Integer}, Integer, [&](Args a) {
-            const auto p = point(a);
-            const SDL_Rect rect{p.x, p.y, 1, 1};
-            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
-                SDL_RenderReadPixels(&renderer, &rect), SDL_DestroySurface);
-            check(bool(pixels));
-            Uint8 r, g, b, alpha;
-            check(SDL_ReadSurfacePixel(pixels.get(), 0, 0, &r, &g, &b, &alpha));
-            return (r << 16) | (g << 8) | b;
-        }},
+        {"pixel", {Integer, Integer}, Integer, [&](Args a) { return pixel(renderer, point(a)); }},
     });
     const std::array<ScriptValue, 2> args{replaced, startup.retirement.has_value()};
     std::get<std::monostate>(suite.invoke("run", args));
@@ -237,8 +237,14 @@ void reloadJourney(const fs::path &root, SDL_Window &window, SDL_Renderer &rende
             std::ofstream(root / "active/Aaron.usr") << "another fixture profile";
             return {};
         }},
+        {"row_pixel", {String, Integer, Integer}, Integer, [&](Args a) {
+            const auto bounds = button(text(a))->bounds;
+            frontend.draw(0);
+            return pixel(renderer, {bounds.x + static_cast<int>(std::get<std::int64_t>(a[1])),
+                                    bounds.y + static_cast<int>(std::get<std::int64_t>(a[2]))});
+        }},
         {"break_layout", {}, Nil, [&](Args) -> ScriptValue {
-            std::ofstream(source) << "error('rejected login layout')";
+            fs::copy_file(root / "reject-style.lua", source, fs::copy_options::overwrite_existing);
             return {};
         }},
     });

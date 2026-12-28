@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Login roster presentation into Lua.**
-Let the pack choose row typography, insets and highlight appearance using
-shared presentation primitives. Keep directory listing, profile identity and
-checked caption input in C++. Compare default row rendering and verify a
-replacement through Login reload.
+**Move scheduled event reservations into the pack.**
+Let Lua declare which recurring events reserve queue entries. Keep a hard
+capacity limit, sequence integrity and legacy decoding in C++. Check a full
+queue, duplicate recurring events and saved continuation.
 
 ## Desktop and core simulation priorities
 

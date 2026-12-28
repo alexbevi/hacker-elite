@@ -124,6 +124,7 @@ CatalogLogin::CatalogLogin(const IcuData &data, const ContentSet &content, std::
     _shownHelp = _help.message.text;
     _helpOffsets = TextBuffer(data, _shownHelp).byteOffsets();
 
+    std::optional<LoginRows::Style> rosterStyle;
     const std::array<ScriptValue, 1> args{_referenceEnglish};
     const auto bind = [&](Args a, int bytes) -> ScriptValue {
         auto &item = area(string(a[0]));
@@ -181,13 +182,24 @@ CatalogLogin::CatalogLogin(const IcuData &data, const ContentSet &content, std::
             if (_rows.stride) throw std::invalid_argument("Duplicate login roster");
             if (!scriptIdentifier(string(a[6]))) throw std::invalid_argument("Invalid roster action");
             _rows = {region(a.subspan(1)), number(a[5], 1, 768), lookup(string(a[0])).message.text,
-                     string(a[6]), number(a[7], 0, INT32_MAX)};
-            if (_rows.first.w <= 10) throw std::invalid_argument("Login roster too narrow");
+                     string(a[6]), number(a[7], 0, INT32_MAX), {}};
+            return {};
+        }},
+        {"roster_style", {String, Integer, Integer, Integer, String, String, String}, Nil, [&](Args a) -> ScriptValue {
+            if (rosterStyle) throw std::invalid_argument("Duplicate login roster style");
+            rosterStyle = LoginRows::Style{fontRole(string(a[0])), number(a[1], 0, 1023),
+                                           number(a[2], 0, 768), number(a[3], 1, 768),
+                                           string(a[4]), string(a[5]), string(a[6])};
             return {};
         }},
     });
     if (!result.empty() || !_helpIndex || !_rows.stride || area("userid_proceed").action.empty())
         throw std::invalid_argument("Incomplete login layout");
+    if (rosterStyle) {
+        if (rosterStyle->baseline > _rows.first.h) throw std::invalid_argument("Login roster baseline outside row");
+        _rows.style = std::move(*rosterStyle);
+    }
+    if (_rows.style.inset >= _rows.first.w) throw std::invalid_argument("Login roster too narrow");
     for (const auto id : {"userid_name", "userid_code"}) {
         const auto &field = area(id);
         if (field.mode != Area::Mode::Button || field.bounds.w <= 20 || !field.caption.empty())

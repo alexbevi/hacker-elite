@@ -49,7 +49,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     const auto active = root / "active", retired = root / "retired";
     const ProfileDirectory profiles(active); const ProfileRetirement storage(active, retired);
     LoginRoster roster(data, assets.fonts, content.catalogs(), "en", buttons, controls.messages, input, profiles.list(), scene);
-    CatalogLoginPreview view(*renderer, assets, scene); LoginRosterView rows(*renderer, assets.fonts, assets.theme); MessageBoxView boxes(*renderer, assets.fonts, assets.theme);
+    CatalogLoginPreview view(*renderer, assets, scene); LoginRosterView rows(*renderer, assets.fonts, assets.theme, scene); MessageBoxView boxes(*renderer, assets.fonts, assets.theme);
     const auto make = [&](const ContentSet &selected) {
         return std::make_unique<LoginActions>(data, selected, "en", scene, controls, LoginProfiles{roster, &profiles, &storage});
     };

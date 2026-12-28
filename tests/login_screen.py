@@ -37,7 +37,12 @@ if __name__ == "__main__":
         layout = (Path(base) / "src/ui/screens/login.lua").read_text(encoding="utf-8")
         edited = layout.replace("56, 480, 272", "66, 480, 272")
         assert edited != layout
+        style = 'host.roster_style("small", 10, 10, 15, "DefaultText", "Background", "TextBorder")'
+        replacement = 'host.roster_style("medium", 18, 12, 16, "DefaultText", "PasswordBoxBackground", "TitleText")'
+        assert style in edited
+        edited = edited.replace(style, replacement)
         (root / "reload-layout.lua").write_text(edited, encoding="utf-8")
+        (root / "reject-style.lua").write_text(edited.replace('"medium", 18,', '"medium", 400,'), encoding="utf-8")
         catalog = json.loads((Path(base) / "locales/en.json").read_text(encoding="utf-8"))
         catalog["messages"]["login.roster.agent-tooltip"] = "Reloaded roster tip"
         (root / "reload-catalog.json").write_text(json.dumps(catalog), encoding="utf-8")

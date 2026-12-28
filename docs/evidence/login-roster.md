@@ -1,7 +1,7 @@
 # Ordered roster and selected agent rule
 
 The [login view](../content/runtime.md#login-screen) supplies the row rectangle,
-stride, tooltip, action and reveal pace. A click passes the row position to
+stride, style, tooltip, action and reveal pace. A click passes the row position to
 the view. Profile names, contents and paths stay private to the host.
 
 ## Native and source evidence

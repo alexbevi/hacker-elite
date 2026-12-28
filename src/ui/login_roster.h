@@ -36,13 +36,14 @@ private:
 class LoginRosterView {
 public:
     // Renderer/fonts outlive the glyph cache. Draw before message boxes.
-    LoginRosterView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme);
+    LoginRosterView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme, const CatalogLogin &scene);
     void draw(const LoginRoster &roster);
 
 private:
     SDL_Renderer *_renderer;
     TextRenderer _text;
-    Rgb _background, _foreground, _border;
+    Rgb _background, _foreground;
+    std::optional<Rgb> _highlight;
 };
 
 } // namespace HackerElite

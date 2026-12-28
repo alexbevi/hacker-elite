@@ -448,7 +448,13 @@ credentials, profile names or paths.
 - `host.roster(tooltipKey, x, y, w, h, stride, action, msPerGrapheme)`
   declares the first row, vertical step, selection action and reveal pace.
   Supply an action identifier and a pace from 0 to 2147483647. A zero
-  duration completes after one millisecond.
+  duration completes after one millisecond. The optional
+  `host.roster_style(role, inset, baseline, spacing, ink, background, highlight)`
+  selects the font role, left inset, legacy baseline and line spacing, and
+  theme keys for text, fill and the highlighted or pressed border. An empty
+  highlight omits the border. Localized rows retain measured vertical
+  centering and RTL alignment. Existing views that omit this call retain
+  the default row style. F5 checks bounds and row rendering before replacement.
   Row releases go through the entry's action mapping. The view receives
   `handle("ready", action, row)` with a one-based position in the current
   listing. Return the same state. Issue one `host.command("fill", filler)` or leave both fields

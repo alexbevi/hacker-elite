@@ -95,6 +95,7 @@ local function instructions(reference)
     host.text("usernames_title", "usernames_title", "large", "start", "TitleText", 0, 21, 0)
     host.text("texthelp", "texthelp", "small", "start", "DefaultText", 10, 10, 15)
     host.roster(prefix .. "roster.agent-tooltip", 56, 480, 272, 15, 18, "select_agent", 50)
+    host.roster_style("small", 10, 10, 15, "DefaultText", "Background", "TextBorder")
 end
 
 local function panel_label(id, slot, role, align, x, y, w, h)

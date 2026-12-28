@@ -59,7 +59,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Hacker Elite roster", 1024, 768, 0), SDL_DestroyWindow); check(bool(window));
     std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer); check(bool(renderer));
     LoginInput input(*window, *renderer, data, assets.fonts, buttons, controls.messages, content.catalogs(), assets.theme, "en", true);
-    CatalogLoginPreview view(*renderer, assets, scene); LoginRosterView rows(*renderer, assets.fonts, assets.theme); MessageBoxView messages(*renderer, assets.fonts, assets.theme);
+    CatalogLoginPreview view(*renderer, assets, scene); LoginRosterView rows(*renderer, assets.fonts, assets.theme, scene); MessageBoxView messages(*renderer, assets.fonts, assets.theme);
     view.draw(&buttons); input.draw(100); auto empty = frame(*renderer);
     auto make = [&](const CatalogSet &selected, ProfileListing entries) {
         return std::make_unique<LoginRoster>(data, assets.fonts, selected, "en", buttons, controls.messages, input, std::move(entries), scene);

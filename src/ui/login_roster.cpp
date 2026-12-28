@@ -53,18 +53,21 @@ struct LoginRoster::State {
     }
     void prepare(Row &row, std::string text, SDL_Rect bounds) const {
         const TextBuffer valid(data, text);
+        const auto &style = scene.rows().style;
         const bool legacy = scene.referenceEnglish() && std::all_of(text.begin(), text.end(), [](unsigned char c) { return c < 128; });
         std::vector<std::string> lines;
         std::optional<TextBox> shaped;
         if (legacy) {
-            lines = wrapLegacyText(text, bounds.w, fonts->get(FontRole::Small));
+            const auto &font = fonts->get(style.font);
+            lines = wrapLegacyText(text, bounds.w, font);
             for (const auto &line : lines) {
-                fonts->get(FontRole::Small).shapeRun(line, {TextDirection::LeftToRight, "Latn", "en"});
-                fonts->get(FontRole::Small).layoutLegacy(line);
+                font.shapeRun(line, {TextDirection::LeftToRight, "Latn", "en"});
+                font.layoutLegacy(line);
             }
         } else {
-            bounds.x += 10; bounds.w -= 10;
-            shaped = prepareTextLine(data, text, locale, "login.roster.agent", *fonts, bounds, FontRole::Small);
+            bounds.x += style.inset;
+            bounds.w -= style.inset;
+            shaped = prepareTextLine(data, text, locale, "login.roster.agent", *fonts, bounds, style.font);
             if (shaped->above + shaped->below > bounds.h) throw std::runtime_error("Roster glyphs exceed row height");
         }
         row.preparedFor = std::move(text); row.legacy = legacy; row.lines = std::move(lines); row.shaped = std::move(shaped);
@@ -136,11 +139,16 @@ std::shared_ptr<Button> LoginRoster::rowNamed(std::string_view name) const {
     return row == _state->rows.end() ? nullptr : row->button;
 }
 
-LoginRosterView::LoginRosterView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme)
-    : _renderer(&renderer), _text(renderer, fonts.cascade(FontRole::Small)), _background(theme.color("Background").rgb()),
-      _foreground(theme.color("DefaultText").rgb()), _border(theme.color("TextBorder").rgb()) {}
+LoginRosterView::LoginRosterView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme, const CatalogLogin &scene)
+    : _renderer(&renderer), _text(renderer, fonts.cascade(scene.rows().style.font)),
+      _background(theme.color(scene.rows().style.background).rgb()),
+      _foreground(theme.color(scene.rows().style.ink).rgb()) {
+    const auto &highlight = scene.rows().style.highlight;
+    if (!highlight.empty()) _highlight = theme.color(highlight).rgb();
+}
 void LoginRosterView::draw(const LoginRoster &roster) {
     const RestoreClip restore(_renderer);
+    const auto &style = roster._state->scene.rows().style;
     for (auto &row : roster._state->rows) {
         if (!roster._state->buttons->contains(row.button)) continue;
         const auto bounds = row.button->bounds;
@@ -154,15 +162,18 @@ void LoginRosterView::draw(const LoginRoster &roster) {
         const SDL_FRect rectangle{static_cast<float>(bounds.x), static_cast<float>(bounds.y), static_cast<float>(bounds.w), static_cast<float>(bounds.h)};
         check(SDL_RenderFillRect(_renderer, &rectangle));
         if (row.legacy) {
-            int baseline = bounds.y + 10;
-            for (const auto &line : row.lines) { _text.drawLegacy(line, bounds.x + 10, baseline, _foreground); baseline += 15; }
+            int baseline = bounds.y + style.baseline;
+            for (const auto &line : row.lines) {
+                _text.drawLegacy(line, bounds.x + style.inset, baseline, _foreground);
+                baseline += style.spacing;
+            }
         } else {
             const auto &box = *row.shaped; const auto &line = box.lines.front();
             const int x = line.rightToLeft ? box.bounds.x + box.bounds.w - line.right : box.bounds.x - line.left;
             _text.drawShaped(line.shaped.runs, x, bounds.y + (bounds.h - box.above - box.below) / 2 + box.above, _foreground);
         }
-        if (roster._state->buttons->state(row.button) != ButtonState::Normal) {
-            check(SDL_SetRenderDrawColor(_renderer, _border.r, _border.g, _border.b, 255));
+        if (_highlight && roster._state->buttons->state(row.button) != ButtonState::Normal) {
+            check(SDL_SetRenderDrawColor(_renderer, _highlight->r, _highlight->g, _highlight->b, 255));
             check(SDL_RenderRect(_renderer, &rectangle));
         }
     }

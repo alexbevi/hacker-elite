@@ -15,6 +15,11 @@ struct LoginRows {
     int stride;
     std::string tooltip, action;
     int pace;
+    struct Style {
+        FontRole font = FontRole::Small;
+        int inset = 10, baseline = 10, spacing = 15;
+        std::string ink = "DefaultText", background = "Background", highlight = "TextBorder";
+    } style;
     SDL_Rect bounds(std::size_t index) const;
 };
 

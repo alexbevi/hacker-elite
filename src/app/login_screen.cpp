@@ -23,7 +23,7 @@ LoginScreen::LoginScreen(SDL_Window &window, SDL_Renderer &renderer, const Catal
                             shared.retirement ? &*shared.retirement : nullptr}),
       _renderer(renderer), _shared(shared), _assets(assets),
       _preview(renderer, assets, help.scene()), _messages(renderer, assets.fonts, assets.theme),
-      _tooltips(renderer, assets.fonts, assets.theme), _rows(renderer, assets.fonts, assets.theme) {}
+      _tooltips(renderer, assets.fonts, assets.theme), _rows(renderer, assets.fonts, assets.theme, help.scene()) {}
 
 void LoginScreen::draw(std::int64_t unixSeconds) {
     _preview.draw(&controls.buttons, &_tooltips);
