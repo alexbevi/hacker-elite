@@ -153,11 +153,34 @@ void traversalContracts(const fs::path &base, const fs::path &fixtures, const Ic
                 "Invalid traversal changed committed work or resumed dispatch");
     }
 }
+void selectionContracts(const ContentSet &content) {
+    TaskRegistry registry(content);
+    const auto first = registry.add("Foreground", 1, task(std::make_shared<Calls>()));
+    const auto background = registry.add("Background", 2, task(std::make_shared<Calls>()));
+    require(registry.selected() == first, "Background launch stole selection");
+    registry.completeTarget(first);
+    require(registry.isLastTarget(first), "Launch policy changed an eligible completed target");
+    registry.select(background);
+    registry.completeTarget(background);
+    require(!registry.selected() && !registry.isLastTarget(background), "Second version unexpectedly retained pickup");
+
+    const auto closing = registry.add("Clear_On_Close", 1, task(std::make_shared<Calls>()));
+    registry.select(first);
+    require(registry.remove(closing) && !registry.selected(), "Replacement retirement did not clear selection");
+
+    registry.select(first);
+    const auto prior = registry.record(first)->cpu;
+    rejects([&] { registry.add("Invalid", 1, task(std::make_shared<Calls>())); }, "org.example.flow:selection");
+    require(!registry.active() && !registry.first("Invalid") && registry.selected() == first &&
+                registry.record(first)->cpu == prior && registry.snapshot().size() == 2,
+            "Invalid selection published a task or CPU state");
+}
 void registryContracts(const ContentSet &content, const ContentSet &custom, const fs::path &base,
                        const fs::path &root, const IcuData &data) {
     targetingContracts(content);
     targetingContracts(custom);
     traversalContracts(base, root / "traversal", data);
+    selectionContracts(ContentSet::load({base, root / "selection"}, &data));
     TaskRegistry registry(content);
     const auto a = std::make_shared<Calls>(), b = std::make_shared<Calls>();
     TaskHandle second;

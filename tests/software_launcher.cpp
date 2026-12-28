@@ -509,7 +509,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     "Translated File Copier launch lost its run cue");
         } else cue(desktop, 0);
     }
-    for (const std::string_view variant : {"lookup-view", "lookup-invalid"}) {
+    for (const std::string_view variant : {"lookup-view", "lookup-invalid", "lookup-background"}) {
         auto shared = sharedData(variant);
         GameSession session;
         prepare(*shared, session);
@@ -535,6 +535,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             continue;
         }
         require(task && session.ipLookup(task) && !desktop.takeError(), "Lookup replacement did not launch");
+        if (variant == "lookup-background") {
+            require(!session.tasks()->selected() && desktop.buttons().get("svb_priority 0"),
+                    "Desktop startup overrode the selected background launch rule");
+            click(desktop, "iplookup_close " + std::to_string(task.instance), 2004);
+            require(!session.tasks()->contains(task) && !desktop.takeError(),
+                    "Background task lost its window or close action");
+            continue;
+        }
         const Test::InspectionScenario lookup(*renderer, *window, root, "ip_lookup_window.lua");
         lookup("play", desktop, *shared, 2003, {
             {"instance", {}, ScriptKind::String, [&](auto) { return std::to_string(task.instance); }},

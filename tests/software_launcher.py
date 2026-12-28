@@ -156,6 +156,22 @@ end}
         (folder / rule["script"]).write_text(source, encoding="utf-8")
     write_json(folder / "manifest.json", pack)
 
+    folder = root / "software-lookup-background"
+    selection = gameplay_pack(folder)
+    selection["requires"].append("task-cpu-policy-v1")
+    selection["dependencies"] = {"hacker-elite": manifest["version"]}
+    rule = copy.deepcopy(manifest["behaviors"]["tasks.selection"])
+    rule["script"] = "scripts/flow.lua"
+    selection["behaviors"] = {"selection": rule}
+    selection["replacements"] = {"hacker-elite:tasks.selection": "selection"}
+    write_json(folder / "manifest.json", selection)
+    (folder / rule["script"]).write_text("""
+return {choose = function(event, title)
+  if event == "launch" then return title ~= "IP_Lookup" end
+  return event == "complete-target"
+end}
+""", encoding="utf-8")
+
     lookup_view = "ip-lookup-window"
     lookup = (base / manifest["views"][lookup_view]["script"]).read_text(encoding="utf-8")
     moved = (lookup.replace("325, 444, 185, 14", "351, 444, 185, 14")

@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move automatic task selection policy into Lua.**
-Let the pack decide when launching or retiring a task changes selection and
-which completed target remains eligible for pickup. Keep task identities and
-checked publication native. Verify the stock transitions and a replacement
-through the registry and Desktop.
+**Move due world-event batch ordering into Lua.**
+Let the scheduler policy order events already admitted to a due batch.
+Keep due-date checks, event identity and publication native. Verify the bundled
+date and sequence order, a replacement order and rollback after an invalid
+schedule choice.
 
 ## Desktop and core simulation priorities
 

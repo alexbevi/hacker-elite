@@ -40,6 +40,28 @@ def traversal_fixtures(root, base):
         )
 
 
+def selection_fixture(folder, base):
+    manifest = gameplay_pack(folder)
+    model = json.loads((base / "manifest.json").read_text())
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
+    manifest["requires"].append("task-cpu-policy-v1")
+    declaration = model["behaviors"]["tasks.selection"]
+    declaration["script"] = "scripts/flow.lua"
+    manifest["behaviors"] = {"selection": declaration}
+    manifest["replacements"] = {"hacker-elite:tasks.selection": "selection"}
+    (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    (folder / declaration["script"]).write_text("""
+local function choose(event, title, version)
+  if event == "launch" then return title ~= "Background" end
+  if event == "complete-target" then return version < 2.0 end
+  if title == "Invalid" then return "wrong type" end
+  return title == "Clear_On_Close"
+end
+
+return {choose = choose}
+""", encoding="utf-8")
+
+
 if __name__ == "__main__":
     contract, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     examples = Path(sys.argv[sys.argv.index("--rule-packs") + 1]).resolve() if "--rule-packs" in sys.argv else Path(__file__).resolve().parent.parent / "tests/fixtures/rule-packs"
@@ -51,6 +73,7 @@ if __name__ == "__main__":
         faulty_work.write_text(faulty_work.read_text().replace("host.publish_cycle(false,0)", "host.publish_cycle(true,2)"))
         tutorial_fixtures(root / "tutorial", base)
         traversal_fixtures(root / "traversal", base)
+        selection_fixture(root / "selection", base)
         result = subprocess.run([str(contract), str(data), str(base), directory,
                                  str(examples / "org.example.cpu-policy"), str(examples / "org.example.tutorial")],
                                 cwd=directory, capture_output=True, encoding="utf-8", timeout=100, check=False)

@@ -4951,12 +4951,13 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now, TaskHandle previ
         static const std::array<std::string, 1> exports{"handle"};
         startup->requireExports(exports);
         const auto selection = std::get<std::string>(startup->invoke("handle", facts));
-        if (selection != "select-new" && selection != "keep-previous")
-            throw std::runtime_error("Unknown task startup selection");
+        auto next = tasks.selected();
+        if (selection == "select-new") next = handle;
+        else if (selection == "keep-previous") next = previous;
+        else if (selection != "keep-selection") throw std::runtime_error("Unknown task startup selection");
         if (effect && (!directory || effect->name != "open-directory" || !effect->argument.empty()))
             throw std::runtime_error("Unavailable task startup effect");
 
-        const auto next = selection == "select-new" ? handle : previous;
         if (next != tasks.selected()) {
             if (tasks.contains(next)) tasks.select(next);
             else tasks.deselect();

@@ -17,8 +17,8 @@ relaunch starts a fresh rule. Selected content must outlive its Tutorial context
 C++ handles contain a registry identity and increasing instance number, never
 Lua pointers or list indices. Duplicate names remain distinct; first-name lookup
 uses current order. Add/remove/priority changes publish complete selected-policy
-outcomes. Stale/foreign handles cannot affect another instance. Selection follows
-launch and explicit valid selection; removing that instance clears it.
+outcomes. Stale or foreign handles cannot affect another instance. The registry
+validates explicit selection and clears references to retired tasks.
 Generic C++ admission requires a nonempty canonical ASCII title of at most
 63 bytes without whitespace and a finite version in (0,1000], matching the
 supported session-software domain. These are engine bounds, not native caps.
@@ -29,8 +29,8 @@ list. The bundled traversal advances the index after every visit. Each task
 gets current priority and accumulator inputs immediately before work. C++
 publishes accumulated work before one callback and the remainder only if that
 handle survives. A removal can shift an entry behind the current index. An
-append can add a visit later in the same cycle. Entries remain alive through their own callback even after
-removal/reset. Each cycle visits at most 256 tasks. Update cannot reenter.
+append can add a visit later in the same cycle. Entries remain alive through
+their own callback after removal or reset. Each cycle visits at most 256 tasks. Update cannot reenter.
 
 After one due dispatch, including an empty list, C++ samples time again and
 consumes the shared timestamp. It preserves elapsed time through pause and uint32
@@ -786,6 +786,28 @@ registry publishes accumulated before calling Tick once with units, then publish
 remainder only if the same task still exists. This API does not invoke callbacks
 or determine list mutation order. A custom policy may grant a different count;
 there is no C++ permission or fallback calculation hiding behind this host.
+
+### Automatic task selection
+
+The [selection behavior](../../packs/hacker-elite/src/game/software/task_selection.lua)
+is selected as `hacker-elite:tasks.selection`. It requires `task-cpu-policy-v1`
+and `behaviors-v1`, a null state schema, and the export
+`choose(event: string, title: string, version: number) -> boolean`.
+Before admitting a task, the registry calls it for these events in order:
+
+| Event | A true decision |
+| --- | --- |
+| `launch` | Select the new task and clear any completed target. False keeps the current selection and completed target. |
+| `complete-target` | Remember this task for pickup when it completes a target. Either decision clears the selection when the target completes. |
+| `retire` | Clear selection and any completed target on retirement. Either decision clears references to the retiring task. |
+
+The bundled behavior returns true for launch and target completion. The
+registry caches the latter two decisions so completion and retirement can
+publish without executing Lua. A rule error freezes the registry before
+admitting the candidate or changing CPU allocation. Explicit selection and
+deselection clear the completed target, and pickup still requires the same
+live task and no current selection. Desktop startup can explicitly override
+the automatic launch decision. See the [native target transitions](../evidence/file-copier.md#last-target-ownership).
 
 ### Task CPU traversal
 

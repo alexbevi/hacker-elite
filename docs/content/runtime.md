@@ -1666,13 +1666,15 @@ After preparing a new task's presentation and updating its CPU row, Desktop call
 [startup view](../../packs/hacker-elite/src/ui/tasks/startup.lua) with
 `handle(title, has_previous, opens_directory)`. The flags report whether the
 previous selection is still live and whether this task offers the Directory
-launch operation. Return `select-new` to select the new task or `keep-previous`
-to restore the prior selection, clearing it if the prior task is gone.
+launch operation. Return `keep-selection` to keep the registry's accepted
+[launch selection](tasks.md#automatic-task-selection), `select-new` to select
+the new task, or `keep-previous` to restore the prior selection and clear it if
+the prior task is gone.
 
 The view can also request `host.command("open-directory", "")` if the Directory
 operation is offered. Desktop checks the selection and command before changing
 selection or publishing the [Directory launch callback](tasks.md#agent-directory-launch-rule).
-The default selects the new task and opens the Directory when offered. A failed
+The default keeps the registry selection and opens the Directory when offered. A failed
 startup removes the new task and controls, restores the previous selection and
 discards the staged launch cues. CPU reopen and page attachment do not run this
 view.

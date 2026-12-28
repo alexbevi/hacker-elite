@@ -61,7 +61,7 @@ private:
     struct Entry {
         TaskRecord record;
         std::unique_ptr<Task> task;
-        bool visited = false;
+        bool rememberTarget = false, clearOnRetire = false, visited = false;
     };
     std::shared_ptr<Entry> find(TaskHandle handle) const;
     bool removeTogether(TaskHandle first, TaskHandle second, TaskRetirement reason);
@@ -69,7 +69,7 @@ private:
     std::vector<TaskCpuState> inputs() const;
     void publish(std::span<const TaskCpuState> states) noexcept;
     void requireActive();
-    void setSelected(TaskHandle handle) noexcept;
+    bool chooseSelection(std::string_view event, std::string_view title, float version);
     void observe(std::uint32_t now) noexcept;
     std::size_t nextTask(std::size_t previousIndex);
     template <class F> auto evaluate(F operation) {
@@ -78,13 +78,12 @@ private:
     }
     TaskCpuPolicy _policy;
     ScriptCancellation _cancellation;
-    std::unique_ptr<BehaviorInstance> _traversal;
+    std::unique_ptr<BehaviorInstance> _traversal, _selectionPolicy;
     // A dispatch retains its current entry across self-removal/reset. Task
     // payloads still have unique ownership inside each entry.
     std::vector<std::shared_ptr<Entry>> _entries;
     std::uint64_t _owner, _next = 1;
-    TaskHandle _selected, _lastTarget;
-    bool _targetCompleted = false;
+    TaskHandle _selected, _completedTarget;
     std::uint32_t _lastSample = 0, _elapsed = 0;
     bool _sampled = false, _updating = false, _stopped = false, _failed = false;
 };

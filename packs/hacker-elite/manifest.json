@@ -945,6 +945,17 @@
         }
       }
     },
+    "tasks.selection": {
+      "script": "src/game/software/task_selection.lua",
+      "state_schema": null,
+      "exports": {
+        "choose": {
+          "function": "choose",
+          "arguments": ["string", "string", "number"],
+          "result": "boolean"
+        }
+      }
+    },
     "world.authentication": {
       "script": "src/world_authentication.lua",
       "state_schema": null,

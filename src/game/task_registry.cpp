@@ -11,6 +11,18 @@
 namespace HackerElite {
 namespace {
 constexpr std::string_view traversalTarget = "hacker-elite:tasks.cpu-traversal";
+constexpr std::string_view selectionTarget = "hacker-elite:tasks.selection";
+
+void validateRule(const ContentSet &content, std::string_view target, std::string_view operation,
+                  std::vector<ScriptKind> arguments, ScriptKind result) {
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto entry = exports.find(operation);
+    if (!selected.requirements.contains("task-cpu-policy-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || entry == exports.end() || entry->second.arguments != arguments ||
+        entry->second.result != result)
+        throw std::runtime_error("Invalid task rule contract for " + std::string(target));
+}
 
 std::uint64_t nextOwner() {
     static std::atomic<std::uint64_t> next{1};
@@ -38,13 +50,8 @@ const char *retirementReason(TaskRetirement reason) {
 TaskRegistry::TaskRegistry(const ContentSet &content, ScriptCancellation cancellation)
     : _policy(content, cancellation), _cancellation(std::move(cancellation)), _owner(nextOwner()) {
     using enum ScriptKind;
-    const auto selected = content.behavior(traversalTarget);
-    const auto &exports = selected.declaration.exports;
-    const auto next = exports.find("next_task");
-    if (!selected.requirements.contains("task-cpu-policy-v1") || selected.declaration.stateSchema ||
-        exports.size() != 1 || next == exports.end() || next->second.arguments != std::vector{Integer, Integer} ||
-        next->second.result != Integer)
-        throw std::runtime_error("Task CPU traversal requires task-cpu-policy-v1 with the next_task signature");
+    validateRule(content, traversalTarget, "next_task", {Integer, Integer}, Integer);
+    validateRule(content, selectionTarget, "choose", {String, String, Number}, Boolean);
     _traversal = content.activate(traversalTarget, {
         {"visited", {Integer}, Boolean, [this](auto args) -> ScriptValue {
             const auto index = std::get<std::int64_t>(args[0]);
@@ -53,6 +60,7 @@ TaskRegistry::TaskRegistry(const ContentSet &content, ScriptCancellation cancell
             return _entries[static_cast<std::size_t>(index - 1)]->visited;
         }},
     }, _cancellation);
+    _selectionPolicy = content.activate(selectionTarget, {}, _cancellation);
     _entries.reserve(TaskCpuPolicy::maxTasks);
 }
 TaskRegistry::~TaskRegistry() { cancel(); }
@@ -77,23 +85,40 @@ std::vector<TaskCpuState> TaskRegistry::inputs() const {
 void TaskRegistry::publish(std::span<const TaskCpuState> states) noexcept {
     for (std::size_t i = 0; i < _entries.size(); ++i) _entries[i]->record.cpu = states[i];
 }
+bool TaskRegistry::chooseSelection(std::string_view event, std::string_view title, float version) {
+    const std::array<ScriptValue, 3> facts{std::string(event), std::string(title), double(version)};
+    try {
+        return std::get<bool>(_selectionPolicy->invoke("choose", facts, _cancellation));
+    } catch (...) {
+        _failed = true;
+        throw;
+    }
+}
 TaskHandle TaskRegistry::add(std::string title, float version, std::unique_ptr<Task> task) {
     requireActive();
     if (!task || title.empty() || title.size() > 63 || !std::isfinite(version) || version <= 0 || version > 1000 ||
         std::ranges::any_of(title, [](unsigned char c) { return c <= 32 || c >= 127; }))
         throw std::invalid_argument("Task requires a canonical title, finite version and owned implementation");
+    if (_entries.size() == TaskCpuPolicy::maxTasks) throw std::invalid_argument("Task CPU count limit reached");
     if (_next == UINT64_MAX) throw std::runtime_error("Task instance identity exhausted");
+    const bool selectOnLaunch = chooseSelection("launch", title, version);
+    const bool rememberTarget = chooseSelection("complete-target", title, version);
+    const bool clearOnRetire = chooseSelection("retire", title, version);
     const TaskHandle handle{_owner, _next};
-    auto entry = std::make_shared<Entry>(Entry{{handle, std::move(title), version, {}}, std::move(task)});
+    auto entry = std::make_shared<Entry>(Entry{{handle, std::move(title), version, {}}, std::move(task),
+                                               rememberTarget, clearOnRetire});
     const auto states = evaluate([&] { return _policy.add(inputs()); });
     _entries.push_back(std::move(entry));
     publish(states);
     ++_next;
-    setSelected(handle);
+    if (selectOnLaunch) {
+        _selected = handle;
+        _completedTarget = {};
+    }
     HE_DEBUG(1, Debug::Component::Tasks,
-             "Task launched owner=%llu instance=%llu title=%s version=%.2f active-tasks=%zu cpu-share=%.6f selected=1",
+             "Task launched owner=%llu instance=%llu title=%s version=%.2f active-tasks=%zu cpu-share=%.6f selected=%d",
              static_cast<unsigned long long>(_owner), static_cast<unsigned long long>(handle.instance),
-             _entries.back()->record.title.c_str(), version, _entries.size(), _entries.back()->record.cpu.priority);
+             _entries.back()->record.title.c_str(), version, _entries.size(), _entries.back()->record.cpu.priority, selectOnLaunch);
     return handle;
 }
 bool TaskRegistry::remove(TaskHandle handle, TaskRetirement reason) {
@@ -126,11 +151,8 @@ bool TaskRegistry::removeTogether(TaskHandle first, TaskHandle second, TaskRetir
 }
 void TaskRegistry::retire(const Entry &entry, TaskRetirement reason) noexcept {
     const auto handle = entry.record.handle;
-    if (_selected == handle) deselect();
-    if (_lastTarget == handle) {
-        _lastTarget = {};
-        _targetCompleted = false;
-    }
+    if (entry.clearOnRetire || _selected == handle) _selected = {};
+    if (entry.clearOnRetire || _completedTarget == handle) _completedTarget = {};
     HE_DEBUG(1, Debug::Component::Tasks, "Task retired owner=%llu instance=%llu title=%s reason=%s active-tasks=%zu",
              static_cast<unsigned long long>(_owner), static_cast<unsigned long long>(handle.instance),
              entry.record.title.c_str(), retirementReason(reason), _entries.size());
@@ -166,24 +188,20 @@ TaskHandle TaskRegistry::first(std::string_view title) const {
 void TaskRegistry::select(TaskHandle handle) {
     if (!find(handle)) throw std::invalid_argument("Task handle is stale or foreign");
     requireActive();
-    setSelected(handle);
-}
-void TaskRegistry::setSelected(TaskHandle handle) noexcept {
-    if (handle) _targetCompleted = false;
-    _lastTarget = _selected;
     _selected = handle;
+    _completedTarget = {};
 }
-void TaskRegistry::deselect() noexcept { setSelected({}); }
+void TaskRegistry::deselect() noexcept { _selected = _completedTarget = {}; }
 void TaskRegistry::completeTarget(TaskHandle handle) {
-    if (!find(handle) || _selected != handle)
+    const auto entry = find(handle);
+    if (!entry || _selected != handle)
         throw std::invalid_argument("Completed target requires the currently selected live task");
     requireActive();
-    _lastTarget = handle;
-    _targetCompleted = true;
+    _completedTarget = entry->rememberTarget ? handle : TaskHandle{};
     _selected = {};
 }
 bool TaskRegistry::isLastTarget(TaskHandle handle) {
-    return active() && _targetCompleted && !_selected && _lastTarget == handle && bool(find(handle));
+    return active() && !_selected && _completedTarget == handle && bool(find(handle));
 }
 void TaskRegistry::observe(std::uint32_t now) noexcept {
     if (!_sampled) {
@@ -272,8 +290,7 @@ void TaskRegistry::cancel() noexcept {
     if (!_entries.empty())
         HE_DEBUG(2, Debug::Component::Tasks, "Task owner stopped owner=%llu cancelled-tasks=%zu selected-instance=%llu",
                  static_cast<unsigned long long>(_owner), _entries.size(), static_cast<unsigned long long>(_selected.instance));
-    _selected = _lastTarget = {};
-    _targetCompleted = false;
+    deselect();
     for (const auto &entry : _entries) entry->task->cancel();
     _entries.clear();
 }
