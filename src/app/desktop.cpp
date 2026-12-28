@@ -2004,8 +2004,8 @@ Desktop::ActiveRemotePage::EventResult Desktop::ActiveRemotePage::earlyEvent(con
     return page->event(event, now) ? handled : EventResult::Unhandled;
 }
 bool Desktop::ActiveRemotePage::formEvent(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter) {
-    const auto deliver = [&]<class Page>(FormInput owner, Page &page) {
-        switch (desktop.selectFormDelivery(owner, enter)) {
+    const auto deliver = [&]<class Page>(FormInput owner, std::string_view operation, Page &page) {
+        switch (desktop.selectFormDelivery(owner, operation, enter)) {
         case FormDelivery::Controls: return false;
         case FormDelivery::Ignore: return true;
         case FormDelivery::Form: break;
@@ -2019,17 +2019,17 @@ bool Desktop::ActiveRemotePage::formEvent(Desktop &desktop, const SDL_Event &eve
         return true;
     };
     if (auto *links = get<FilteredList>())
-        return deliver(FormInput::Links, *links);
+        return deliver(FormInput::Links, links->form().operation, *links);
     if (auto *computer = get<RemoteComputerPage>())
-        return deliver(FormInput::Computer, *computer);
+        return deliver(FormInput::Computer, computer->routeName(), *computer);
     if (auto *quotes = get<StockMarketPage>())
-        return deliver(FormInput::Quotes, *quotes);
+        return deliver(FormInput::Quotes, StockMarketPage::operation, *quotes);
     if (auto *account = get<SnapshotForm>())
-        return deliver(FormInput::BankAccount, *account);
+        return deliver(FormInput::BankAccount, account->operation(), *account);
     if (auto *form = registration())
-        return deliver(FormInput::Registration, *form);
+        return deliver(FormInput::Registration, form->form.operation(), *form);
     if (auto *page = get<PublicServerForm>(); page && page->input())
-        return deliver(FormInput::PublicEditor, *page);
+        return deliver(FormInput::PublicEditor, page->routeName(), *page);
     return false;
 }
 void Desktop::ActiveRemotePage::draw() {
@@ -4190,8 +4190,8 @@ void Desktop::reportFormInputFailure() {
     record("hacker-elite:desktop-form-input", "Invalid Desktop form route; using recovery input");
 }
 
-Desktop::FormDelivery Desktop::selectFormDelivery(FormInput owner, bool enter) {
-    const FormInputContext context{owner, enter, _session->state()->speed > 0, _messages.visible()};
+Desktop::FormDelivery Desktop::selectFormDelivery(FormInput owner, std::string_view operation, bool enter) {
+    FormInputContext context{owner, std::string(operation), enter, _session->state()->speed > 0, _messages.visible()};
     const bool modalBlocked = owner == FormInput::PublicEditor && context.modal;
     const bool pausedEnter = owner == FormInput::PublicEditor && !context.modal && enter && !context.running;
     if (_formInputView) {
@@ -4200,12 +4200,12 @@ Desktop::FormDelivery Desktop::selectFormDelivery(FormInput owner, bool enter) {
             "links", "computer", "quotes", "bank-account", "registration", "public-editor",
         };
         try {
-            const std::array<ScriptValue, 4> args{
-                std::string(names[static_cast<std::size_t>(owner)]), enter, context.running, context.modal,
+            const std::array<ScriptValue, 5> args{
+                std::string(names[static_cast<std::size_t>(owner)]), enter, context.running, context.modal, context.operation,
             };
             const auto action = std::get<std::string>(_formInputView->invoke("route", args));
             const auto route = checkedFormDelivery(action, !modalBlocked && !pausedEnter, pausedEnter);
-            _formInputRoute.emplace(context, route);
+            _formInputRoute.emplace(std::move(context), route);
             return route;
         } catch (const std::exception &) {
             reportFormInputFailure();

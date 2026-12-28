@@ -175,10 +175,11 @@ private:
     enum class FormDelivery { Controls, Form, Ignore };
     struct FormInputContext {
         FormInput owner;
+        std::string operation;
         bool enter, running, modal;
         bool operator==(const FormInputContext &) const = default;
     };
-    FormDelivery selectFormDelivery(FormInput owner, bool enter);
+    FormDelivery selectFormDelivery(FormInput owner, std::string_view operation, bool enter);
     void reportFormInputFailure();
     enum class EarlyRemoteForm { PublicForm, Computer, PublicService };
     struct EarlyFormContext {

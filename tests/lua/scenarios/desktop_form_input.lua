@@ -3,6 +3,7 @@
 local function cases()
   host.scenario("form_input_default", "en", "", "", "", 12345, false)
   host.scenario("form_input_controls", "en", "form-input-controls", "", "", 12345, false)
+  host.scenario("form_input_operation", "en", "form-input-operation", "", "", 12345, false)
   host.scenario("form_input_invalid", "en", "form-input-invalid", "", "", 12345, false)
   host.scenario("fallback_controls_first", "en", "fallback-controls-first", "", "", 12345, false)
   host.scenario("fallback_invalid", "en", "fallback-invalid", "", "", 12345, false)
@@ -51,6 +52,13 @@ local function run(name)
   host.text_input("Fixture")
   local want = name == "form_input_controls" and "" or "Fixture"
   assert(host.caption(filter) == want)
+  if name == "form_input_operation" then
+    host.set("speed", 1)
+    host.key("Return", false)
+    assert(host.caption(first) == initial_row, "The operation's Enter route submitted the filter")
+    host.mouse("linksscreen_filter", false)
+    assert(host.caption(first) == "", "The checked Filter command did not apply the query")
+  end
   assert(host.diagnostic() == "")
   return nil
 end

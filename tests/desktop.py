@@ -541,6 +541,15 @@ def form_input_fixtures(root):
         (pack / "layout.lua").write_text(
             f'return {{route = function(owner) assert(owner == "links"); return "{action}" end}}', encoding="utf-8")
 
+    pack = view_pack(root, "0.1.0", "form-input-operation", "desktop-form-input")
+    (pack / "layout.lua").write_text("""
+local function route(_, enter, _, _, operation)
+    if operation == "gateway.links" and enter then return "controls" end
+    return "form"
+end
+return {route = route}
+""", encoding="utf-8")
+
     for name, order in (("fallback-controls-first", "controls form"), ("fallback-invalid", "form form")):
         pack = view_pack(root, "0.1.0", name, "desktop-fallback-input")
         (pack / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")

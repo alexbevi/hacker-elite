@@ -1445,10 +1445,12 @@ event available to the next. An invalid order is reported once and uses the
 default order for recovery.
 
 The [form input view](../../packs/hacker-elite/src/app/desktop_form_input.lua)
-receives `route(owner, enter, running, modal)` for an available native form.
-Owners are `links`, `computer`, `quotes`, `bank-account`, `registration` and
-`public-editor`. `enter` covers Return and keypad Enter on key down.
-Desktop reuses the result while these inputs match.
+receives `route(owner, enter, running, modal, operation)` for an available
+form. The operation identifies the active form, such as `gateway.links` or
+`stock-market.quotes`. Owners are `links`, `computer`, `quotes`,
+`bank-account`, `registration` and `public-editor`. `enter` covers Return
+and keypad Enter on key down. Desktop reuses the result while all five inputs
+match. Existing routes can keep the original four parameters.
 
 Return `form` to deliver to the current form or `controls` to use the shared
 controls. A public editor behind a modal can only use `controls`. While

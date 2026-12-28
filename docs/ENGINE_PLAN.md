@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route fallback input by registered form operation.**
-Pass the operation to the fallback form policy for Links, remote editors
-and account forms. Exercise an operation-specific editor replacement and
-preserve focus, modal pointer cleanup and checked submission.
+**Retire legacy event conversion from live world dispatch.**
+Make session admission the sole conversion point for legacy native event kinds.
+Verify that fresh sessions, restored saves and runtime producers enter the same
+pack event queue. Preserve payloads and ordering through the first due dispatch.
 
 ## Desktop and core simulation priorities
 
