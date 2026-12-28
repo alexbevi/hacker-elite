@@ -27,6 +27,9 @@
       "script": "src/ui/screens/splash.lua",
       "replaces": "hacker-elite:profile-loading"
     },
+    "briefing": {
+      "script": "src/ui/screens/briefing.lua"
+    },
     "lobby": {
       "script": "src/ui/screens/lobby.lua",
       "replaces": "hacker-elite:login"

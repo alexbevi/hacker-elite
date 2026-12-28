@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Login open pack-declared standalone forms.**
-Use the shared form host for a destination declared by a replacement Login
-view and entry. Keep restore, Options, retirement and close on their checked
-paths. Verify that a rejected form preserves focus and typed fields and that
-a pack-only destination can return to Login.
+**Let the pack select a standalone startup screen.**
+Resolve a pack-declared startup destination through the shared form host.
+Verify a replacement startup screen on first launch, a return to Login, and
+a failed preparation that keeps bootstrap Login usable without writing
+startup preferences. Preserve the default Login and onboarding routes.
 
 ## Desktop and core simulation priorities
 

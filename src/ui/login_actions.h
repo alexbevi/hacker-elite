@@ -8,10 +8,11 @@
 
 namespace HackerElite {
 
-enum class LoginDestination { Load, NewUser, Options, Exit };
+enum class LoginDestination { Load, NewUser, Options, Exit, OpenForm };
 struct LoginRequest {
     LoginDestination destination;
     std::string username;
+    std::string operation{};
 };
 
 struct LoginProfiles {

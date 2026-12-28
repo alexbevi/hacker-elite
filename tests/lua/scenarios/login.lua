@@ -300,4 +300,33 @@ local function reload()
     return nil
 end
 
-return {run = run, reload = reload}
+local function standalone()
+    local function click(control)
+        host.mouse(control, true)
+        host.mouse(control, false)
+    end
+
+    host.key("Tab")
+    host.type_text("Draft agent")
+    host.key("Tab")
+    host.type_text("draft code")
+    host.key("F5")
+    assert(not host.dialog() and host.focus() == "userid_code" and host.text_active())
+    host.remember("userid_code")
+    click("blocked_briefing")
+    assert(host.screen() == "login" and host.dialog() and host.same("userid_code"))
+    assert(host.focus() == "userid_code" and host.caption("userid_name") == "Draft agent")
+    assert(host.caption("userid_code") == "draft code")
+    click("msgbox_close")
+    host.type_text("!")
+    assert(host.caption("userid_code") == "draft code!" and host.text_active())
+
+    click("briefing")
+    assert(host.screen() == "briefing" and not host.text_active())
+    click("leave")
+    assert(host.screen() == "login" and host.caption("userid_name") == "")
+    assert(host.caption("userid_code") == "" and not host.same("userid_code"))
+    return nil
+end
+
+return {run = run, reload = reload, standalone = standalone}

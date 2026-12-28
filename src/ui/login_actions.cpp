@@ -104,8 +104,12 @@ struct LoginActions::State : std::enable_shared_from_this<State> {
             throw std::logic_error("Exit has already been requested");
         try {
             if (area.profileBytes) return prompt(action, area.profileBytes);
-            const auto command = scene.dispatch(action);
+            auto command = scene.dispatch(action);
             if (!command) return;
+            if (command->name == "open") {
+                pending = LoginRequest{LoginDestination::OpenForm, {}, std::move(command->argument)};
+                return;
+            }
             auto next = request(command->name);
             const auto &effect = command->argument;
             if (!effect.empty() && effect != "clear-tooltip")

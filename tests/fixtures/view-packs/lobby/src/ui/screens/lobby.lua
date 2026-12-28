@@ -38,6 +38,10 @@ local function compose(reference)
     host.bind(exit .. "_text", "preferences")
     host.area("leave", "button", "", 60, 400, 100, 20)
     host.bind("leave", "quit")
+    host.area("briefing", "button", "", 260, 350, 120, 20)
+    host.bind("briefing", "briefing")
+    host.area("blocked_briefing", "button", "", 260, 400, 120, 20)
+    host.bind("blocked_briefing", "blocked_briefing")
     host.area("prompt", "passive", "", 220, 10, 200, 30)
     host.text("prompt", "prompt", "small", "start", "DefaultText", 0, 10, 15)
     host.roster("hacker-elite:login.roster.agent-tooltip", 600, 250, 210, 20, 35, "choose", 100)
@@ -65,6 +69,10 @@ local function handle(state, action, row, available, extra)
         host.command("new-user", "")
     elseif action == "quit" then
         host.command("exit", "")
+    elseif action == "briefing" then
+        host.command("open", "briefing")
+    elseif action == "blocked_briefing" then
+        host.command("open", "blocked-briefing")
     elseif action == "invalid" then
         host.command("unknown", "clear-tooltip")
     elseif action == "twice" then

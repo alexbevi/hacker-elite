@@ -472,6 +472,10 @@ credentials, profile names or paths.
   `host.command(destination, effect)`. Destinations are `restore`, `new-user`,
   `options` and `exit`. Use `""` for no effect or `"clear-tooltip"` to dismiss the
   current tooltip with the accepted request. Only restore snapshots Name.
+  Issue `host.command("open", operation)` to open a [standalone form](#standalone-forms).
+  This request carries only the operation. Frontend keeps Login, its focus
+  and both fields if preparation fails. A successful handoff retires Login
+  after drawing the destination's first frame.
 - For [retirement](../evidence/login-retirement.md) use
   `host.bind_profile(id, action, bytes)` instead of `bind`. The entry maps
   the action before any profile lookup. The host clamps Name to the requested
@@ -1981,12 +1985,15 @@ applying a choice. See the [Lua checks](../../tests/lua/ui/widgets/quicksaves_te
 From a terminal screen or a standalone form, issue
 `host.command("open", operation)` and return the current state. The entry
 registers the operation with `open(operation)` and supplies a `form`
-observation. Standalone destinations receive no profile or session data.
+observation. Frontend resolves the operation with the source screen's accepted
+view selection, including an accepted F5 reload. Standalone destinations
+receive no profile or session data.
 Frontend rejects routes that request a collection, snapshot or parent.
 It prepares the destination and draws its first frame before retiring the
 source. An invalid destination leaves the source controls and state in place.
-`login` opens the native Login flow. `login.options` requires a Login
-settings draft and is reserved for that flow.
+The `login` destination from a terminal screen or standalone form opens a
+fresh Login screen. To open `login.options`, use the Login `options` request
+that prepares the settings draft.
 
 - `open()` supplies the initial state. Use
   `compose(state, "", true, 0, false, false)` to register the controls

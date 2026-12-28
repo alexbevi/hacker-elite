@@ -360,9 +360,8 @@ bool Frontend::developmentInput(FormScreen &screen, const SDL_Event &event, std:
     return true;
 }
 
-std::unique_ptr<FormScreen> Frontend::prepareMenu(ViewForm::Model model) {
+std::unique_ptr<FormScreen> Frontend::prepareMenu(ViewForm::Model model, const ContentSet &views) {
     model.requireControls = true;
-    const auto &views = menuViews(model.operation);
     return std::make_unique<FormScreen>(*_renderer, *_shared, views, std::move(model), Rgb{0, 0, 0});
 }
 
@@ -372,7 +371,7 @@ void Frontend::enterOptions(std::uint32_t now) {
         ViewForm::Model model{settingsOperation, "", preferenceSnapshot(_preferenceDraft), {}, now};
         for (auto [width, height] : windowResolutions)
             model.points.push_back({width, height});
-        _menu = prepareMenu(std::move(model));
+        _menu = prepareMenu(std::move(model), menuViews(settingsOperation));
     } catch (const std::exception &error) {
         HE_DEBUG(1, Debug::Component::Ui, "Options could not open: %s", error.what());
         _login->controls.messages.showError(
@@ -1441,31 +1440,34 @@ void Frontend::loadQuicksave(const QuicksaveBar::RecoverySlot &slot, const Onboa
 bool Frontend::navigateForm(FormScreen &source, const SDL_Event &event, std::uint32_t now) {
     const auto destination = source.navigate(event, now);
     if (destination.empty()) return false;
-    if (destination == "login") {
-        enterLogin(now);
-        return true;
-    }
+    if (destination == "login") enterLogin(now);
+    else openStandaloneForm(destination, source.form.content(), now);
+    return true;
+}
 
+void Frontend::openStandaloneForm(const std::string &operation, const ContentSet &views, std::uint32_t now) {
     std::unique_ptr<FormScreen> next;
     try {
-        if (destination == settingsOperation)
-            throw std::runtime_error("Options requires an active Login settings draft");
-        ViewForm::Model model{destination, "", {}, {}, now};
+        if (operation.empty() || operation.size() > 128 || operation.find('\0') != std::string::npos)
+            throw std::runtime_error("Invalid form operation");
+        if (operation == "login" || operation == settingsOperation)
+            throw std::runtime_error("The operation requires the native Login flow");
+        ViewForm::Model model{operation, "", {}, {}, now};
         model.localNavigation = true;
-        next = prepareMenu(std::move(model));
+        next = prepareMenu(std::move(model), views);
         next->draw();
     } catch (...) {
         reportSessionFailure("Standalone form", "prepare destination", std::current_exception());
         const auto &catalogs = _shared->content->catalogs();
-        source.messages.showError(catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
-                                  catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.body"), now);
-        return true;
+        activeMessages().showError(catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+                                   catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.body"), now);
+        return;
     }
     _menu = std::move(next);
+    _login.reset();
     _terminal.reset();
     _terminalRecovery.reset();
-    HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=%s", destination.c_str());
-    return true;
+    HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=%s", operation.c_str());
 }
 
 void Frontend::consumeTerminal(std::uint32_t now) {
@@ -1927,6 +1929,9 @@ void Frontend::deliverLoginInput(const SDL_Event &event, std::uint32_t now) {
         case LoginDestination::Options:
             enterOptions(now);
             break;
+        case LoginDestination::OpenForm:
+            openStandaloneForm(request->operation, loginViews(), now);
+            return;
         case LoginDestination::Load:
             try {
                 _login->drawLoading();

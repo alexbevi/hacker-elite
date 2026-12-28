@@ -100,7 +100,7 @@ private:
     void showReloadFailure(MessageBox &messages, std::uint32_t now) const;
     const ContentSet &loginViews() const;
     static constexpr auto settingsOperation = "login.options";
-    std::unique_ptr<FormScreen> prepareMenu(ViewForm::Model model);
+    std::unique_ptr<FormScreen> prepareMenu(ViewForm::Model model, const ContentSet &views);
     void enterOptions(std::uint32_t now);
     void consumeOptions(const SDL_Event &event, std::uint32_t now);
     struct LoginFontChange {
@@ -150,6 +150,7 @@ private:
     void loadQuicksave(const QuicksaveBar::RecoverySlot &slot, const OnboardingProfile &profile, std::uint32_t now,
                        const char *&stage, const TerminalSessionOpening *terminal = nullptr);
     bool navigateForm(FormScreen &source, const SDL_Event &event, std::uint32_t now);
+    void openStandaloneForm(const std::string &operation, const ContentSet &views, std::uint32_t now);
     void consumeTerminal(std::uint32_t now);
     void consumeQuicksaves(std::uint32_t now);
     void bindTerminalPublication(Desktop &desktop);

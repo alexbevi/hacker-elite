@@ -167,17 +167,18 @@ void journey(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, c
     std::get<std::monostate>(suite.invoke("run", args));
 }
 
-void reloadJourney(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData &startup) {
+void frontendJourney(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData &startup,
+                     const char *entry) {
     const auto pack = root / "login-dev";
     const auto source = pack / "src/ui/screens/login.lua";
-    startup.developmentPacks = {pack};
     Frontend frontend(window, renderer, startup, 0);
     const auto windowId = SDL_GetWindowID(&window);
     std::uint32_t now = 0;
     std::shared_ptr<Button> remembered;
     const auto button = [&](std::string_view id) {
-        auto control = frontend.login()->controls.buttons.get(id);
-        require(bool(control), "Reload fixture control missing");
+        const auto &buttons = frontend.menu() ? frontend.menu()->buttons : frontend.login()->controls.buttons;
+        auto control = buttons.get(id);
+        require(bool(control), "Login journey control missing");
         return control;
     };
     using enum ScriptKind;
@@ -228,6 +229,10 @@ void reloadJourney(const fs::path &root, SDL_Window &window, SDL_Renderer &rende
         {"text_active", {}, Boolean, [&](Args) { return SDL_TextInputActive(&window); }},
         {"dialog", {}, Boolean, [&](Args) { return frontend.login()->controls.messages.visible(); }},
         {"closed", {}, Boolean, [&](Args) { return frontend.closeRequested(); }},
+        {"screen", {}, String, [&](Args) -> std::string {
+            if (frontend.menu()) return std::string(frontend.menu()->form.operation());
+            return frontend.login() ? "login" : "";
+        }},
         {"edit", {}, Nil, [&](Args) -> ScriptValue {
             fs::copy_file(root / "reload-layout.lua", source, fs::copy_options::overwrite_existing);
             fs::copy_file(root / "reload-catalog.json", pack / "locales/en.json", fs::copy_options::overwrite_existing);
@@ -248,7 +253,7 @@ void reloadJourney(const fs::path &root, SDL_Window &window, SDL_Renderer &rende
             return {};
         }},
     });
-    std::get<std::monostate>(suite.invoke("reload"));
+    std::get<std::monostate>(suite.invoke(entry));
 }
 
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &fallback) {
@@ -337,7 +342,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     require(Detail::readFile(root / "active/Agent.usr", 1024) == bytes && fs::is_empty(root / "retired"),
             "A suppressed, invalid or dismissed prompt changed profile files");
     startup->content = std::make_unique<ContentSet>(ContentSet::load({base}, &startup->data));
-    reloadJourney(root, *window, *renderer, *startup);
+    startup->developmentPacks = {base, root / "lobby"};
+    frontendJourney(root, *window, *renderer, *startup, "standalone");
+    startup->developmentPacks = {root / "login-dev"};
+    frontendJourney(root, *window, *renderer, *startup, "reload");
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
     std::cout << "Screen teardown, fresh recreation, cancelled work and failed-construction preservation passed\n";
 }
