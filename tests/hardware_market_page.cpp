@@ -966,6 +966,10 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
     restore(devices);
     installedProgramsJourney(window, renderer, *shared, devices, root, custom);
     if (!custom) {
+        const auto routeOnly = ContentSet::load({base, root / "defer-both"}, &shared->data);
+        const auto feedbackOnly = ContentSet::load({base, root / "campaign-feedback"}, &shared->data);
+        require(routeOnly.sha256() != content.sha256() && feedbackOnly.sha256() == content.sha256(),
+                "Campaign routing and feedback have incorrect gameplay identity");
         auto original = std::move(shared->content);
         for (const std::string_view name : {"faith-first", "duplicate-deferred"}) {
             shared->content = std::make_unique<const ContentSet>(

@@ -4427,15 +4427,20 @@ void Desktop::serviceCampaignTask(TaskHandle task, bool afterTick) {
     std::string_view diagnostic = "desktop.campaign-task-routing";
     std::optional<FaithOutcome> faith;
     try {
-        const auto operation = _shared->content->invokeView("hacker-elite:campaign-task-routing", "handle", args, {});
-        if (operation.empty()) return;
-        if (worldPending || terminal ||
-            operation != (isFaith ? "apply-faith-tick" : "check-revelation-reset"))
+        const auto &content = *_shared->content;
+        constexpr auto target = "hacker-elite:tasks.campaign-routing";
+        const auto selected = content.behavior(target);
+        if (!selected.requirements.contains("campaign-task-routing-v1") ||
+            selected.declaration.stateSchema || !_session->usesGameplay(content))
+            throw std::runtime_error("Invalid campaign task routing contract");
+        const auto router = content.activate(target);
+        if (!std::get<bool>(router->invoke("allow", args))) return;
+        if (worldPending || terminal)
             throw std::runtime_error("Invalid campaign task route");
 
-        if (operation == "check-revelation-reset") {
+        if (!isFaith) {
             diagnostic = "desktop.revelation-release";
-            if (auto change = _session->prepareRevelationDestruction(task, *_shared->content)) {
+            if (auto change = _session->prepareRevelationDestruction(task, content)) {
                 publishGatewayDestruction(*change);
                 if (live()) tasks->remove(task, TaskRetirement::Finished);
             }

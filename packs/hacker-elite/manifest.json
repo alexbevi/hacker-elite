@@ -71,6 +71,7 @@
     "revelation-launch-v1",
     "revelation-clock-v1",
     "campaign-deferred-v1",
+    "campaign-task-routing-v1",
     "faith-local-v1",
     "security-bypass-v1",
     "bank-loan-interest-v3",
@@ -413,7 +414,6 @@
     "defrag-window": { "script": "src/ui/tasks/defrag.lua", "imports": ["file_tool_window", "file_tool_work_captions", "file_tool_work_progress"] },
     "agent-directory-window": { "script": "src/ui/tasks/agent_directory.lua" },
     "revelation-tracker-window": { "script": "src/ui/tasks/revelation_tracker.lua" },
-    "campaign-task-routing": { "script": "src/app/campaign_task_routing.lua" },
     "campaign-task-feedback": { "script": "src/ui/tasks/campaign_feedback.lua" },
     "task-failure-notice": { "script": "src/ui/tasks/failure_notice.lua" },
     "task-startup": { "script": "src/ui/tasks/startup.lua" },
@@ -938,6 +938,14 @@
         "host_calls": 32768,
         "instructions": 500000,
         "heap_bytes": 8388608
+      }
+    },
+    "tasks.campaign-routing": {
+      "script": "src/game/software/campaign_task_routing.lua",
+      "state_schema": null,
+      "limits": { "heap_bytes": 1048576, "instructions": 20000, "host_calls": 8 },
+      "exports": {
+        "allow": { "function": "allow", "arguments": ["string", "boolean", "boolean", "boolean"], "result": "boolean" }
       }
     },
     "tasks.campaign-deferred": {

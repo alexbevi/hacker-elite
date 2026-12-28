@@ -64,20 +64,25 @@ end}
         "purged": message("Local release retired."),
     })
     shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/campaign_feedback.lua", feedback / "layout.lua")
-    routing = "campaign-task-routing"
-    campaign_router = view_pack(root, model["version"], "campaign-router", routing)
-    source = (base / model["views"][routing]["script"]).read_text(encoding="utf-8")
-    (campaign_router / "layout.lua").write_text(
-        source.replace("handle(kind, world_pending, terminal)", "handle(kind, world_pending, terminal, after_tick)")
-        .replace("if world_pending or terminal then", 'if world_pending or terminal or (after_tick and kind == "revelation") then'),
-        encoding="utf-8",
-    )
-    defer_both = view_pack(root, model["version"], "defer-both", routing)
-    (defer_both / "layout.lua").write_text(
-        source.replace("handle(kind, world_pending, terminal)", "handle(kind, world_pending, terminal, after_tick)")
-        .replace("if world_pending or terminal then", "if world_pending or terminal or after_tick then"),
-        encoding="utf-8",
-    )
+    routing = "tasks.campaign-routing"
+    for name, condition in (
+        ("campaign-router", '(after_tick and kind == "revelation")'),
+        ("defer-both", "after_tick"),
+    ):
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack["id"] = "org.example." + name
+        pack["requires"].append("campaign-task-routing-v1")
+        pack["dependencies"] = {"hacker-elite": model["version"]}
+        declaration = dict(model["behaviors"][routing], script="scripts/flow.lua")
+        pack["behaviors"] = {"routing": declaration}
+        pack["replacements"] = {"hacker-elite:" + routing: "routing"}
+        write_json(folder / "manifest.json", pack)
+        (folder / declaration["script"]).write_text(f"""
+return {{allow = function(kind, world_pending, terminal, after_tick)
+    return not (world_pending or terminal or {condition})
+end}}
+""", encoding="utf-8")
     order_target = "tasks.campaign-deferred"
     for name, last_slot in (("faith-first", 1), ("duplicate-deferred", 2)):
         folder = root / name

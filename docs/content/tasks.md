@@ -422,21 +422,26 @@ chooses Faith's cue and catalog notice. Both tasks are transient.
 
 ## Campaign task routing
 
-The selected [campaign task router](../../packs/hacker-elite/src/app/campaign_task_routing.lua)
-receives `handle(kind, world_pending, terminal, after_tick)` for live Faith
-and Revelation tasks with a pending observation. The inputs describe the
-checked task type, a pending background world update, an obituary, and
-whether the callback follows a CPU tick. The
-[deferred pass](#deferred-campaign-task-order) services pending observations
+The selected
+[`hacker-elite:tasks.campaign-routing`](../../packs/hacker-elite/src/game/software/campaign_task_routing.lua)
+behavior requires `campaign-task-routing-v1` and has no persistent schema.
+`allow(kind, world_pending, terminal, after_tick) -> boolean` receives
+the checked task kind (`faith` or `revelation`), the background world
+gate, the terminal flag and whether the call follows a CPU tick. The
+[deferred pass](#deferred-campaign-task-order) offers pending observations
 before CPU dispatch.
 
-Return an empty string to defer, `apply-faith-tick` for `faith`, or
-`check-revelation-reset` for `revelation`. The default defers while the
-world update is pending or the session is terminal. Deferred work resumes
-before the next CPU cycle after world publication. The router has no host
-operations. C++ rejects incompatible or blocked operations and owns pending
-observations, task lifetime and checked publication. An invalid route reports
-a task failure and retires the task when the world gate is open.
+Return false to retain the observation. The bundled rule defers while
+world work is pending or the session is terminal. A true result asks the
+host to run the task's checked operation. The host enforces both gates
+and owns pending observations, task lifetime and publication. An invalid
+decision reports a task failure and retires the task when the gates permit.
+The rule has no host operations.
+
+The behavior and its selected replacement contribute to the gameplay
+fingerprint. A pack that replaced the former `hacker-elite:campaign-task-routing`
+view must declare a gameplay replacement for this behavior and return an
+admission boolean from `allow`. Campaign feedback is a separate view.
 
 ### Deferred campaign task order
 

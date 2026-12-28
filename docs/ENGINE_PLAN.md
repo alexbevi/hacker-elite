@@ -185,11 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the per-task campaign routing rule into the gameplay selection.**
-Faith purge and Revelation reset affect the simulation. Give their
-[per-task router](content/tasks.md#campaign-task-routing) a gameplay
-contract and include selected routing in the gameplay fingerprint.
-Preserve the world-publication gate, live CPU cursor, and cue order.
+**Move Faith's local target selection into Lua.**
+Offer live Revelation task candidates in registry order and let the
+[Faith rule](content/tasks.md#local-faith-executable) choose the target.
+Keep version snapshots and checked pair retirement in the host. Verify
+the bundled first-target choice, a replacement choice, and CPU cursor
+behavior after a purge.
 
 ## Desktop and core simulation priorities
 
