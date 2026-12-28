@@ -283,7 +283,8 @@ void order(const ContentSet &content,const Fixture &f,bool partial) {
         require(operations==(partial?std::vector<std::string>{}:std::vector<std::string>{"counter"}),"Payment preceded destruction recording");
         operations.push_back("payment");return current+amount;
     };
-    input.completion=[&](const MailEvaluation &effects,const SessionMission &) {
+    input.completion=[&](const MailEvaluation &effects,const SessionMission &, MailCompletionEffect effect) {
+        require(effect == MailCompletionEffect::Settlement, "Remove-computer claim requested an ALL-file investigation");
         require(effects.ratings.uplinkScore==107 && effects.ratings.neuromancerScore==30 &&
                 effects.responses.size()==(partial?2u:1u),"Completion preceded notices/ratings");
         operations.push_back("complete");return effects.balance;

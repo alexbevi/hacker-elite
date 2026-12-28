@@ -72,6 +72,7 @@ local function award(index, payment)
   host.ratings(score, neuro_score, current, neuro, credit)
   if kind == 7 then host.transfer_consequence(index) end
   if kind == 6 then host.trace_consequence(index) end
+  if host.all_file_claim and host.all_file_claim(index) then host.file_consequence(index) end
   host.hide_links(index)
   host.complete(index)
   return true

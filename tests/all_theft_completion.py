@@ -18,7 +18,8 @@ def fixtures(root, base):
     generation = behavior_script(base, "missions.generate").read_text()
     first, last = generation.index("    file_completed=function"), generation.index("    money_transferred=money_transferred")
     native = generation[first:last]
-    for name in ["theft-custom", "theft-declined", "theft-error", "theft-late", "theft-caught-error", "theft-cache", "theft-admission"]:
+    for name in ["theft-custom", "theft-declined", "theft-error", "theft-late", "theft-caught-error",
+                 "theft-cache", "theft-admission", "theft-legacy-mail", "theft-omit-consequence", "theft-duplicate-consequence"]:
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["dependencies"] = {"hacker-elite": model["version"]}
@@ -40,6 +41,15 @@ def fixtures(root, base):
             source = source.replace('outcome = host.theft_result(i)',
                 'outcome = host.theft_result(i); assert(host.theft_result(i) == outcome)', 1)
             replace("world.mail", "world-mail-v12", source)
+        elif name in ("theft-legacy-mail", "theft-omit-consequence", "theft-duplicate-consequence"):
+            source = behavior_script(base, "world.mail").read_text()
+            request = '  if host.all_file_claim and host.all_file_claim(index) then host.file_consequence(index) end'
+            assert source.count(request) == 1
+            if name == "theft-omit-consequence":
+                source = source.replace(request, "")
+            elif name == "theft-duplicate-consequence":
+                source = source.replace(request, request + "\n" + request)
+            replace("world.mail", "world-mail-v19" if name == "theft-legacy-mail" else "world-mail-v20", source)
         elif name == "theft-custom":
             replace("missions.all-file-theft", "all-file-theft-v1", 'return {evaluate=function() host.payment(794); return "partial" end}')
         elif name in ["theft-error", "theft-caught-error"]:
@@ -75,8 +85,8 @@ if __name__ == "__main__":
             fixtures(root, base)
             diagnostic = run(binary, data, base, root, "--theft-logged" if logging else "--theft")
             if logging:
-                assert diagnostic.count("File-completion investigation committed") == 12, diagnostic
-                assert diagnostic.count("File-completion news committed") == 11, diagnostic
+                assert diagnostic.count("File-completion investigation committed") == 13, diagnostic
+                assert diagnostic.count("File-completion news committed") == 12, diagnostic
                 assert diagnostic.index("File-completion news committed") < diagnostic.index("File-completion investigation committed"), diagnostic
             else:
                 assert not diagnostic, diagnostic

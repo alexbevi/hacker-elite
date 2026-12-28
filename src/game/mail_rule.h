@@ -48,6 +48,7 @@ struct CampaignAssignmentResult {
     MailRatings ratings;
     std::size_t messageCount, logCount;
 };
+enum class MailCompletionEffect { Settlement, Consequence };
 struct MailInput {
     std::string agent;
     std::uint32_t date = 0;
@@ -66,7 +67,7 @@ struct MailInput {
     // Synchronous mechanisms over the private parent candidate, borrowed only
     // during process. Payment is required and returns after its child effects.
     std::function<std::int32_t(std::int32_t, std::int32_t, const SessionText &)> changeBalance{};
-    std::function<std::int32_t(const MailEvaluation &, const SessionMission &)> completion{};
+    std::function<std::int32_t(const MailEvaluation &, const SessionMission &, MailCompletionEffect)> completion{};
     // Identification precedes rewards; the caught consequence follows ratings.
     std::function<void(const MailEvaluation &, const SessionMission &)> recordLifeRuined{};
     std::function<std::int32_t(const MailEvaluation &, const SessionMission &)> traceConsequence{};
@@ -124,7 +125,7 @@ class MailRule {
     std::vector<std::size_t> _remaining;
     std::size_t _messageCount = 0, _logCount = 0;
     std::map<std::uint32_t, AllFileTheftResult> _theftResults;
-    std::set<std::uint32_t> _transferConsequences;
+    std::set<std::uint32_t> _transferConsequences, _fileConsequences, _completedAllDeletions;
     std::set<std::uint32_t> _traceAccepted, _livesRuined, _traceConsequences;
     std::map<std::uint32_t, MissionNewsOutcome> _newsResults;
     std::map<std::uint32_t, ContributionEvaluation> _contributionClaims;
@@ -137,7 +138,7 @@ class MailRule {
     bool _fineAbandonment = false, _fineFailureRequested = false;
     bool _traceUsers = false;
     bool _frameUsers = false, _removeUsers = false, _removeComputers = false;
-    bool _campaignAssignments = false;
+    bool _campaignAssignments = false, _explicitFileConsequences = false;
     std::optional<ScriptFailure> _nestedFailure;
 };
 } // namespace HackerElite

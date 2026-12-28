@@ -147,6 +147,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "world-mail-v17",
     "world-mail-v18",
     "world-mail-v19",
+    "world-mail-v20",
 
     // Banking, fines and records
     "academic-access-v1",
@@ -599,7 +600,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "remove-computer-mission-v1",
     });
     if ((features.contains("world-mail-v16") || features.contains("world-mail-v17") || features.contains("world-mail-v18") ||
-         features.contains("world-mail-v19") ||
+         features.contains("world-mail-v19") || features.contains("world-mail-v20") ||
          features.contains("remove-user-mission-v1") || features.contains("frame-user-mission-v1")) && !gameplay) fail(context, "Mission mail features require behaviors-v1");
     requireGameplay({
         "world-mail-v15",
@@ -766,7 +767,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"starter-missions-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v892";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v893";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

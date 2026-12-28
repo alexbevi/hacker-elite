@@ -520,9 +520,9 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
                     ++prepared.traceConsequences;
                     return after.account.balance;
                 };
-                input.completion = [&](const MailEvaluation &effects, const SessionMission &mission) {
+                input.completion = [&](const MailEvaluation &effects, const SessionMission &mission, MailCompletionEffect effect) {
                     applyMailEffects(after, effects, applied);
-                    if (mission.type == 7 || ((mission.type == 1 || mission.type == 2) && mission.data == "ALL")) {
+                    if (effect == MailCompletionEffect::Consequence) {
                         if (!completion) throw std::runtime_error("Mission completion requires investigation admission");
                         auto admitted = completion(after, mission);
                         const auto target = mission.type == 7 ? mission.target :

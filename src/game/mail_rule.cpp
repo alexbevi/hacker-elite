@@ -40,6 +40,9 @@ void validateReference(const SessionText &value, const ContentSet &content) {
     require(!value.behavior.empty() && !value.key.empty() && value.references.empty());
     (void)formatSessionText(content, "en", value);
 }
+bool isAllFileClaim(const SessionMission &mission) {
+    return (mission.type == 1 || mission.type == 2) && mission.data == "ALL";
+}
 } // namespace
 MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)) {
@@ -49,7 +52,8 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
         {"route", {{ScriptKind::String, ScriptKind::String}, ScriptKind::String}},
         {"process", {{ScriptKind::String}, ScriptKind::String}},
         {"targetable", {{ScriptKind::String}, ScriptKind::String}}};
-    _campaignAssignments = selected.requirements.contains("world-mail-v19");
+    _explicitFileConsequences = selected.requirements.contains("world-mail-v20");
+    _campaignAssignments = _explicitFileConsequences || selected.requirements.contains("world-mail-v19");
     const bool personRouting = _campaignAssignments || selected.requirements.contains("world-mail-v18");
     _frameUsers = personRouting || selected.requirements.contains("world-mail-v17");
     _removeUsers = _frameUsers || selected.requirements.contains("world-mail-v16");
@@ -233,7 +237,7 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                 const auto &value = mission(a[0]).mission;
                 require(_event == MailEvent::Recipient && value.type == 7 && value.accountChange &&
                     _input->completion && _transferConsequences.emplace(value.id).second);
-                try { _pending->balance = _input->completion(*_pending, value); }
+                try { _pending->balance = _input->completion(*_pending, value, MailCompletionEffect::Consequence); }
                 catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
                 catch (...) { _nestedFailure = ScriptFailure::Runtime; throw; }
                 return {};
@@ -294,6 +298,29 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                          return std::ranges::any_of(_input->submission.draft.claims,
                                                     [&](const auto &c) { return c.mission == id; });
                      }});
+    if (_explicitFileConsequences) {
+        hosts.push_back({"all_file_claim", {ScriptKind::Integer}, ScriptKind::Boolean,
+            [this](auto args) -> ScriptValue {
+                const auto &value = mission(args[0]).mission;
+                require(_event == MailEvent::Recipient);
+                return !value.definition && isAllFileClaim(value);
+            }});
+        hosts.push_back({"file_consequence", {ScriptKind::Integer}, ScriptKind::Nil,
+            [this](auto args) -> ScriptValue {
+                const auto &value = mission(args[0]).mission;
+                const auto theft = _theftResults.find(value.id);
+                const auto accepted = theft != _theftResults.end() &&
+                    (theft->second.outcome == AllFileTheftOutcome::Completed ||
+                     theft->second.outcome == AllFileTheftOutcome::Partial);
+                require(_event == MailEvent::Recipient && _input->submission.sender == "PLAYER" &&
+                        value.contact == _input->submission.mailbox && !value.definition &&
+                        isAllFileClaim(value) && (accepted || _completedAllDeletions.contains(value.id)) &&
+                        std::ranges::find(_input->submission.draft.claims, value.id, &MissionClaim::mission) !=
+                            _input->submission.draft.claims.end() &&
+                        _input->completion && _fileConsequences.insert(value.id).second);
+                return {};
+            }});
+    }
     hosts.push_back(
         {"file_result",
          {ScriptKind::Integer},
@@ -327,10 +354,13 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
              if (m.type == 1)
                  return std::string(fileOutcomes[static_cast<unsigned>(
                      _files->evaluate(m, _input->submission.draft, *found))]);
-             if (m.type == 2)
-                 return std::string(deletionOutcomes[static_cast<unsigned>(
-                     _deletions->evaluate(m, _input->submission.draft, *found, facts.targetFilePresent,
-                         {facts.targetKnown, _input->news ? std::optional(std::span<const MissionNews>(*_input->news)) : std::nullopt}))]);
+             if (m.type == 2) {
+                 const auto outcome = _deletions->evaluate(m, _input->submission.draft, *found, facts.targetFilePresent,
+                     {facts.targetKnown, _input->news ? std::optional(std::span<const MissionNews>(*_input->news)) : std::nullopt});
+                 if (_explicitFileConsequences && isAllFileClaim(m) && outcome == FileDeleteMissionOutcome::Completed)
+                     _completedAllDeletions.insert(m.id);
+                 return std::string(deletionOutcomes[static_cast<unsigned>(outcome)]);
+             }
              return std::string("unsupported");
          }});
     hosts.push_back({"encryption", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {
@@ -482,8 +512,9 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
     hosts.push_back(
         {"complete", {ScriptKind::Integer}, ScriptKind::Nil, [this](std::span<const ScriptValue> a) -> ScriptValue {
              require(_event == MailEvent::Recipient);
-             const auto id = mission(a[0]).mission.id;
-             const auto kind = mission(a[0]).mission.type;
+             const auto &value = mission(a[0]).mission;
+             const auto id = value.id;
+             const auto kind = value.type;
              require(!_traceUsers || kind != 6 || _livesRuined.contains(id));
              require(kind != 10 || (_removeUsers && _livesRuined.contains(id)));
              if (kind == 5) {
@@ -498,9 +529,10 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                       (result->second == RemoveComputerMissionOutcome::Completed && _destructions.contains(id))));
              }
              _pending->completed.push_back(id);
-             if (_input->completion && mission(a[0]).mission.type != 7 &&
-                 (!_traceUsers || mission(a[0]).mission.type != 6)) {
-                 try { _pending->balance = _input->completion(*_pending, mission(a[0]).mission); }
+             if (_input->completion && kind != 7 && (!_traceUsers || kind != 6)) {
+                 const bool consequence = _explicitFileConsequences ? _fileConsequences.contains(id) : isAllFileClaim(value);
+                 const auto effect = consequence ? MailCompletionEffect::Consequence : MailCompletionEffect::Settlement;
+                 try { _pending->balance = _input->completion(*_pending, value, effect); }
                  catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
                  catch (...) { _nestedFailure = ScriptFailure::Runtime; throw; }
              }
@@ -561,6 +593,8 @@ void MailRule::idle() noexcept {
     _nestedFailure.reset();
     _fineFailureRequested = false;
     _transferConsequences.clear();
+    _fileConsequences.clear();
+    _completedAllDeletions.clear();
     _traceAccepted.clear();
     _livesRuined.clear();
     _traceConsequences.clear();
@@ -711,6 +745,8 @@ std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput
             return {};
         }
         for (const auto id : _livesRuined)
+            require(std::ranges::find(_pending->completed, id) != _pending->completed.end());
+        for (const auto id : _fileConsequences)
             require(std::ranges::find(_pending->completed, id) != _pending->completed.end());
         for (const auto id : _destructions)
             require(std::ranges::find(_pending->completed, id) != _pending->completed.end());

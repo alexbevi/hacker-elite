@@ -724,11 +724,12 @@ void allTheft(const IcuData &icu, const fs::path &base, const fs::path &root, bo
                 throw std::runtime_error("Fresh-process theft completion diverged: " + std::string(name));
         } else {std::ofstream file(path,std::ios::binary);file.write(reinterpret_cast<const char *>(bytes.data()),bytes.size());}
     };
-    for(const auto name:{"full","modems","half","paid","partial","partial-half","partial-paid","theft-custom","theft-declined","auto-half","contact-half","theft-admission"}) {
+    for(const auto name:{"full","modems","half","paid","partial","partial-half","partial-paid","theft-custom","theft-declined","theft-legacy-mail","theft-omit-consequence","auto-half","contact-half","theft-admission"}) {
         const auto content=selected(name);const std::string_view scenario=name;
         const bool contacting=scenario=="contact-half",customAdmission=scenario=="theft-admission";
         const bool admitting=scenario=="auto-half"||contacting||customAdmission;
-        const bool partial=scenario.starts_with("partial")||contacting,custom=scenario=="theft-custom",declined=scenario=="theft-declined";
+        const bool partial=scenario.starts_with("partial")||contacting,custom=scenario=="theft-custom";
+        const bool declined = scenario == "theft-declined" || scenario == "theft-omit-consequence";
         const auto startingScore=contacting?220:35;
         const int status=customAdmission||scenario.ends_with("half")?1:scenario.ends_with("paid")?2:0;
         const auto home=root/(std::string(name)+"-saved");
@@ -901,7 +902,7 @@ void allTheft(const IcuData &icu, const fs::path &base, const fs::path &root, bo
         const auto prepared=encodeSessionRecord(after,content);session.commitSecurity(complete);
         require(encodeSessionRecord(state,content)==prepared,"Theft publication changed the prepared candidate");output(name,state,content);
     }
-    if(!restart)for(const auto name:{"theft-error","theft-late","theft-caught-error","unknown-objective","unknown-news"}) {
+    if(!restart)for(const auto name:{"theft-error","theft-late","theft-caught-error","theft-duplicate-consequence","unknown-objective","unknown-news"}) {
         const auto content=selected(name);Fixture f(content,root/(std::string(name)+"-failed"),{},true,{},resources);
         auto &state=*f.session.state();auto &mission=state.missions.front();mission.type=1;mission.data="ALL";
         mission.allFileTheft=AllFileTheftObjective{Test::companyInternal,1,2,"SOFTWARE"};

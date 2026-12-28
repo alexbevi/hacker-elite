@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move ordinary file-claim consequences into Lua.**
-Let the mail rule request the captured investigation consequence before
-completing an ALL-file assignment. Preserve legacy provider behavior, reward
-order, and rollback of the queued investigation.
+**Move task CPU cycle sequencing into Lua.**
+Let the selected flow request task traversal and work for an admitted cycle.
+Preserve callback-driven registry changes, owner retirement and the held clock.
+Compare the existing task-cycle workload before and after moving the loop.
 
 ## Desktop and core simulation priorities
 

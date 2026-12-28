@@ -8,7 +8,7 @@ Jump to [recipient routing](#named-recipient-routing), [Send admission](#send-ad
 ## Mail routing and result candidates
 
 The selected `hacker-elite:world.mail` provider requires
-`world-mail-v19`, `behaviors-v1` and a null state schema. The [MailRule](../../src/game/mail_rule.h) owner activates this provider and the
+`world-mail-v20`, `behaviors-v1` and a null state schema. The [MailRule](../../src/game/mail_rule.h) owner activates this provider and the
 independently selected missions.file-copy, missions.file-delete, missions.record-change,
 missions.financial-query, missions.fine-payment, missions.all-file-theft,
 missions.account-change, missions.trace-user, missions.remove-computer,
@@ -315,10 +315,18 @@ captured objective and generic assignment remain unchanged until removal; C++
 does not install a second payment formula. Full results use the captured payment.
 Both paths retain the existing score, credit, link and scan/removal order.
 
-SessionMail composes each selected file_completed news/investigation factory at
-that mission's complete call, after its reward and before later mission payments.
-The captured mission remains available to that child after private removal.
-This preserves shared RNG order across payments and completion consequences.
+`world-mail-v20` inherits v19 and adds two recipient-only operations:
+
+| Host | Contract |
+| --- | --- |
+| `all_file_claim(index: integer) -> boolean` | Read whether the captured assignment is a native ALL theft or deletion claim. |
+| `file_consequence(index: integer) -> nil` | Request the selected news or investigation child once for a successful matched Player ALL claim. Complete the same assignment in this invocation. |
+
+The bundled Lua rule requests this child after rewards. At `complete`,
+SessionMail applies the accumulated effects and runs the requested child against
+the captured mission before later mission payments. A replacement can omit this
+request and still settle the assignment. Providers through v19 retain their
+implicit ALL-file completion callback.
 The queued submission is consumed only after the parent rule succeeds. SessionSecurity
 rechecks the complete captured world and publishes replies, rewards, logs,
 removal, hidden links, news, temporary accounts, pending offers and RNG together.
@@ -534,7 +542,7 @@ fallback. The live mechanism composes selected
 including wrapped current money, paired logs, any fine/advance, mission ID and
 RNG. Its returned balance becomes the value read by subsequent balance calls.
 complete applies accumulated ratings, hidden locations and newly completed IDs,
-then composes the ALL-file child when applicable. Later payments therefore see
+then composes any [ALL-file consequence request](#all-theft-completion-mail). Later payments therefore see
 earlier child effects and use their resulting RNG. Child failures retain their
 typed limit/cancellation reason and reject the whole parent preparation.
 Isolated MailRule tests supply an explicit arithmetic mechanism; they do not
@@ -567,7 +575,7 @@ steps publishes or saves. The binding semantics belong to the
 | reference(slot, name, key: string) -> nil | Add a plain catalog reference under this selected provider's authority. |
 | employer(index: integer, slot, name: string) -> nil | Copy the mission's existing producer-authorized employer reference. Do not resolve English into an argument. |
 | hide_links(index: integer) -> nil | Recipient only. Request hiding only that mission's supplied targetable links, deduplicated. |
-| complete(index: integer) -> nil | Recipient only. Record the completed ID, compose its scoped completion mechanism when supplied, then remove its remaining-index entry. Live dispatch applies removal and ALL consequences before returning. |
+| complete(index: integer) -> nil | Recipient only. Record the completed ID, compose its scoped completion mechanism when supplied, then remove its remaining-index entry. Live dispatch applies removal and any requested ALL-file consequences before returning. |
 | failure(index: integer) -> nil | Abandon only. Record that failed ID and remove its remaining-index entry. |
 | employer_name(index: integer) -> string | Captured canonical company name when supplied; an empty string means unknown. It is independent of employer captions. |
 | mission_description(index: integer, slot, name: string) -> nil | Copy the captured producer-authorized description reference into the last reply. Like employer, this requires a plain reference without nested references. |
