@@ -53,7 +53,7 @@ providers may choose another encoding. VM locals are never durable state.
 | Input | Values and ownership |
 | --- | --- |
 | event | `start` is constructor-only. Typed caller events are `tick`, `continue`, `skip`, `select-desktop`, `select-hack`, `select-future`, `recreate`. Start/recreate select chapter 1; selection events start chapters 1/2/3 without prerequisites. |
-| pane | C++ reports `none`, `hardware`, `memory`, `status`, `finance`, `mail`, `mission`, `composer` or `other`. These are observations, not navigation commands. |
+| pane | The [Desktop pane policy](#desktop-pane-observations) reports `none`, `hardware`, `memory`, `status`, `finance`, `mail`, `mission`, `composer` or `other`. |
 | map | C++ reports `hidden`, `compact` or `expanded`. Hidden does not satisfy the default close-map objective. |
 | first mail sender | The first actual SessionMessage.from.key, or empty only when there is no mail. No translated text or C++ classification is passed. The subject does not select the default branch. |
 | first mission employer | The first actual SessionMission.employer.key, or empty only when there is no mission. |
@@ -164,6 +164,20 @@ the Tutorial replaces its layout, labels, actions and hint bindings. The
 current lesson, reveal in progress, and manually moved position carry over.
 The task and CPU row remain live. A failed candidate leaves the current view
 and its controls usable.
+
+### Desktop pane observations
+
+The selected [pane view](../../packs/hacker-elite/src/app/desktop_tutorial_pane.lua)
+supplies `classify(operation, snapshot, document)` for the active local pane.
+The operation is its registered ID, the snapshot is its current snapshot ID
+or an empty string, and the document is `message`, `mission` or an empty string.
+The bundled view maps snapshots and document types to tutorial roles. A
+replacement can use the operation to distinguish panes that share a snapshot.
+
+Desktop validates the returned role and caches it while the facts match. With
+no open pane, the role is `none`. On invalid output, Desktop records the
+failure, retires the policy and reports `none`. A draft attachment title
+is reported only when the role is `composer` and the composer is open.
 
 ### Chapter-two observation reads
 

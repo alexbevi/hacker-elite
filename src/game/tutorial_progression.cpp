@@ -67,6 +67,11 @@ bool text(std::string_view value, std::size_t limit) {
 }
 } // namespace
 
+TutorialPane tutorialPane(std::string_view tag) {
+    const auto pane = std::ranges::find(panes, tag);
+    if (pane == panes.end()) throw std::invalid_argument("Unknown tutorial pane observation");
+    return static_cast<TutorialPane>(pane - panes.begin());
+}
 TutorialRemotePage tutorialRemotePage(std::string_view tag) {
     const auto page = std::ranges::find(pages, tag);
     if (page == pages.end()) throw std::invalid_argument("Unknown tutorial page observation");

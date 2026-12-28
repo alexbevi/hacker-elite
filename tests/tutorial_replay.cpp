@@ -966,8 +966,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         desktopInput(root, *window, desktop, session, shared->assets->theme, now, scenario);
     }
 
-    {
-        auto [shared, home] = sharedData("en", false, false, root / "tutorial-layout");
+    for (const auto &[pack, scenario] : {std::pair{"tutorial-layout", "replacement"},
+                                        std::pair{"tutorial-pane", "classified"},
+                                        std::pair{"tutorial-pane-invalid", "invalid_classification"}}) {
+        auto [shared, home] = sharedData("en", false, false, root / pack);
         const auto profile = put(*shared);
         GameSession session;
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
@@ -979,7 +981,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(bool(task) && session.tutorial(task)->lesson.has_value(), "Replacement tutorial did not open");
         const auto prompt = session.tutorial(task)->lesson->narrative.message.text;
         const Test::InspectionScenario layout(*renderer, *window, root, "tutorial_window.lua");
-        layout("replacement", desktop, *shared, 0, {
+        layout(scenario, desktop, *shared, 0, {
             {"instance", {}, ScriptKind::String, [&](auto) { return std::to_string(task.instance); }},
             {"prompt", {}, ScriptKind::String, [&](auto) { return prompt; }},
             {"lesson", {}, ScriptKind::String, [&](auto) {

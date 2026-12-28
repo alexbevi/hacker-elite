@@ -5174,17 +5174,40 @@ void Desktop::draw() {
     check(SDL_RenderClear(_renderer));
     for (const auto drawLayer : _drawLayers) drawLayer(*this);
 }
-TutorialObservation Desktop::tutorialObservation() const {
+namespace {
+constexpr auto tutorialPaneTarget = "hacker-elite:desktop-tutorial-pane";
+}
+
+void Desktop::reportTutorialPaneFailure() {
+    _tutorialPaneView.reset();
+    _tutorialPaneResult.reset();
+    record(tutorialPaneTarget, "Invalid tutorial pane classification");
+}
+
+TutorialPane Desktop::selectTutorialPane() {
+    const auto *pane = localFormPane();
+    if (!_tutorialPaneView || !pane) return TutorialPane::None;
+    std::string_view document;
+    if (pane->isNotification()) document = pane->isMission() ? "mission" : "message";
+    const std::array<std::string_view, 3> facts{pane->operation(), pane->snapshot(), document};
+    if (_tutorialPaneResult && std::ranges::equal(_tutorialPaneResult->first, facts))
+        return _tutorialPaneResult->second;
+
+    std::array<std::string, 3> identity{std::string(facts[0]), std::string(facts[1]), std::string(facts[2])};
+    const std::array<ScriptValue, 3> args{identity[0], identity[1], identity[2]};
+    try {
+        const auto result = tutorialPane(std::get<std::string>(_tutorialPaneView->invoke("classify", args)));
+        _tutorialPaneResult.emplace(std::move(identity), result);
+        return result;
+    } catch (const std::exception &) {
+        reportTutorialPaneFailure();
+        return TutorialPane::None;
+    }
+}
+
+TutorialObservation Desktop::tutorialObservation() {
     auto *menu = computer();
-    const auto *inspection = localFormPane();
-    const auto pane = inspection && inspection->isStatus() ? TutorialPane::Status
-                      : inspection && inspection->isInspection() ? TutorialPane::Hardware
-                      : memoryPane()   ? TutorialPane::Memory
-                      : financePane()  ? TutorialPane::Finance
-                      : notificationPane() && notificationPane()->isMission() ? TutorialPane::Mission
-                      : notificationPane() ? TutorialPane::Mail
-                      : composer() ? TutorialPane::Composer
-                                  : TutorialPane::None;
+    const auto pane = selectTutorialPane();
     auto page = TutorialRemotePage::None;
     if (menu) {
         page = menu->observation();
@@ -5215,7 +5238,8 @@ TutorialObservation Desktop::tutorialObservation() const {
     } else if (publicPage()) {
         page = TutorialRemotePage::Other;
     }
-    const auto attachment = composer() ? composer()->draft().attachment : std::nullopt;
+    const auto *editor = composer();
+    const auto attachment = pane == TutorialPane::Composer && editor ? editor->draft().attachment : std::nullopt;
     return {pane,
             _layout           ? TutorialMap::Hidden
             : _expandedActive ? TutorialMap::Expanded
@@ -5799,6 +5823,14 @@ void Desktop::remotePagePublished(std::string_view handoff) {
 }
 
 void Desktop::prepareTaskViewServices(const ContentSet &content) {
+    try {
+        _tutorialPaneView = content.activateView(tutorialPaneTarget);
+        static const std::array<std::string, 1> exports{"classify"};
+        _tutorialPaneView->requireExports(exports);
+    } catch (const std::exception &) {
+        reportTutorialPaneFailure();
+    }
+
     static constexpr DesktopOperation<RequestDelivery> operations[]{
         {"gateway-devices", [](Desktop &d, std::uint32_t) {
             d.serviceGatewayDevices();

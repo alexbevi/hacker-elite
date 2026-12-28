@@ -6,6 +6,7 @@ namespace HackerElite {
 class GameSession;
 enum class TutorialEvent { Tick, Continue, Skip, SelectDesktop, Recreate, SelectHack, SelectFuture };
 enum class TutorialPane { None, Hardware, Memory, Status, Finance, Mail, Mission, Other, Composer };
+TutorialPane tutorialPane(std::string_view tag);
 enum class TutorialMap { Hidden, Compact, Expanded };
 enum class TutorialRemotePage {
     None,

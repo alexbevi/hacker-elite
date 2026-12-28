@@ -79,6 +79,15 @@ end }
         ):
             followup = view_pack(root, version, name, "desktop-input-followup")
             (followup / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
+        for name, role in (("tutorial-pane", "hardware"), ("tutorial-pane-invalid", "unavailable")):
+            pane = view_pack(root, version, name, "desktop-tutorial-pane")
+            (pane / "layout.lua").write_text(f"""
+local function classify(operation, snapshot)
+  if operation == "hacker-elite:status-pane" and snapshot == "agent-status" then return "{role}" end
+  return "none"
+end
+return {{classify = classify}}
+""", encoding="utf-8")
         if not resources:
             fixtures(root, base)
             reload_fixture(root, "compact-cpu")

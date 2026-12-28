@@ -411,7 +411,9 @@ private:
     template<bool Desktop::*Pending>
     static bool deliverActionError(Desktop &desktop, std::uint32_t now);
     void record(std::string_view target, const std::string &why);
-    TutorialObservation tutorialObservation() const;
+    TutorialObservation tutorialObservation();
+    TutorialPane selectTutorialPane();
+    void reportTutorialPaneFailure();
     void startTutorial(std::uint32_t now);
     bool launchSoftware(const SoftwareLauncher::Selection &selection, std::uint32_t now);
     void installTask(TaskHandle handle, std::uint32_t now, TaskHandle previous);
@@ -678,6 +680,8 @@ private:
     std::unique_ptr<ScriptProgram> _presentationUpdate;
     std::unique_ptr<ScriptProgram> _remotePriority;
     std::optional<std::pair<std::string_view, bool>> _remotePriorityResult;
+    std::unique_ptr<ScriptProgram> _tutorialPaneView;
+    std::optional<std::pair<std::array<std::string, 3>, TutorialPane>> _tutorialPaneResult;
     std::unique_ptr<ScriptProgram> _serviceUpdate;
     std::unique_ptr<ScriptProgram> _frameUpdate;
     std::uint32_t _frameOperationsUsed = 0;

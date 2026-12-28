@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Desktop tutorial pane classification into Lua.**
-Use the active pane's operation and snapshot facts to report tutorial roles.
-Preserve the bundled pane observations and exercise a pack-defined mapping
-through the live tutorial. Keep tutorial rules independent of SDL input.
+**Expose remote form identity to the tutorial.**
+Provide the registered remote operation alongside its current observation.
+Let the pack choose the tutorial role while preserving the bundled page
+distinctions. Exercise a different mapping for one operation through the
+live tutorial.
 
 ## Desktop and core simulation priorities
 
