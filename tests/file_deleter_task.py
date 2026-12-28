@@ -88,6 +88,22 @@ return {open = empty, compose = compose, handle = handle}
 '''
         folder = view_pack(root, model['version'], 'defrag-window', 'defrag-window', defrag_labels)
         (folder / 'layout.lua').write_text(defrag_view)
+        shutil.copyfile(folder / "manifest.json", folder / "original.json")
+        styled = defrag_view.replace('    host.label("close", "defrag-window:stop")', '''    host.label("close", "defrag-window:stop")
+    host.label_fill("title", "normal", 0x204080)
+    host.label_fill("close", "normal", 0x804020)
+    host.label_fill("close", "hover", 0x208040)
+    host.label_fill("close", "pressed", 0x402080)
+    host.label_offset("close", 22, 12)''')
+        (folder / "styled.lua").write_text(styled, encoding="utf-8")
+        (folder / "bad-style.lua").write_text(
+            styled.replace('host.label_offset("close", 22, 12)', 'host.label_offset("close", 75, 12)'),
+            encoding="utf-8",
+        )
+        manifest = json.loads((folder / "manifest.json").read_text())
+        for name in ("styled", "bad-style"):
+            manifest["views"]["window"]["script"] = name + ".lua"
+            write_json(folder / (name + ".json"), manifest)
         folder = view_pack(root, model['version'], 'defrag-bad-view', 'defrag-window', defrag_labels)
         (folder / 'layout.lua').write_text(
             defrag_view.replace('defrag-window:', 'defrag-bad-view:')

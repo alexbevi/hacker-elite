@@ -4,10 +4,30 @@ local border = "defrag_border 1"
 local progress = "defrag_progress 1"
 local close = "defrag_close 1"
 
+local function check_colors(control, normal, hover, pressed)
+    local x, y = host.bounds(control, "x") + 1, host.bounds(control, "y") + 1
+    for state, color in pairs({reset = normal, hover = hover, press = pressed}) do
+        host.interact("reset", control)
+        host.interact(state, control)
+        assert(host.rgb(x, y) == color, "Wrong button fill in " .. state)
+    end
+    host.interact("reset", control)
+end
+
+local function first_ink_row(control, offset)
+    local x, y = host.bounds(control, "x"), host.bounds(control, "y")
+    for row = 0, host.bounds(control, "h") - 1 do
+        if host.ink(x + offset, y + row, 16, 1, 190) > 0 then return row end
+    end
+    error("Button label did not render")
+end
+
 local function start()
     assert(host.bounds(title, "x") == 225 and host.bounds(close, "x") == 425)
     assert(host.caption(title) == "Begin pass" and host.caption(close) == "Stop pass")
     assert(host.bounds(progress, "w") == 0 and host.caption(progress) == "Ready")
+    check_colors(title, 0x26354c, 0x263573, 0x263573)
+    check_colors(close, 0x26354c, 0x263573, 0x263573)
     host.mouse(title, false)
     host.tick(100)
     assert(host.bounds(progress, "w") == 0 and host.caption(progress) == "Ready")
@@ -37,11 +57,28 @@ local function reload()
     local width = host.bounds(progress, "w")
     local prior = host.control(close)
     assert(width > 0 and width < 90 and host.caption(progress) == "Compacting")
+    local first_row = first_ink_row(close, 0)
+
+    host.select_manifest("defrag-window", "bad-style")
+    host.move(close)
+    host.key("F5", false)
+    local diagnostic = host.diagnostic()
+    assert(host.modal() and host.contains(diagnostic, "Invalid file tool label placement or fill"), diagnostic)
+    assert(host.control(close) == prior and host.bounds(progress, "w") == width)
+    host.dismiss()
+
+    host.select_manifest("defrag-window", "styled")
     host.move(close)
     host.key("F5", false)
     assert(host.diagnostic() == "" and host.control(close) ~= prior)
     assert(host.caption(close) == "Stop pass" and host.bounds(progress, "w") == width)
     assert(host.caption(progress) == "Compacting")
+    check_colors(close, 0x804020, 0x208040, 0x402080)
+    assert(host.rgb(host.bounds(title, "x") + 1, host.bounds(title, "y") + 1) == 0x204080)
+    assert(first_ink_row(close, 22) == first_row + 3, "The replacement baseline did not move")
+    assert(host.ink(host.bounds(close, "x"), host.bounds(close, "y"), 16, host.bounds(close, "h"), 190) == 0,
+        "The replacement label did not move right")
+    host.select_manifest("defrag-window", "original")
     return nil
 end
 

@@ -834,6 +834,8 @@ returns `"window"` and declares each control role once.
 | `work_captions()` | Opt in to selecting recipes from [work observations](#file-tool-work-presentation). |
 | `work_progress_policy()` | With work captions enabled, let the sample handler choose when to update the progress bar. |
 | `label(role, key)` | Defrag declares authorized catalog keys for `title` and `close`. Both text controls are at least six pixels wide. |
+| `label_fill(role, state, rgb)` | Set a Defrag text button's fill for `normal`, `hover` or `pressed` once per state. Use packed RGB from 0 to 0xffffff. |
+| `label_offset(role, x, baseline)` | Set a Defrag text button's horizontal origin and baseline relative to its rectangle once. The origin must leave at least six pixels of width, and the baseline must be in 0…767. |
 | `move_duration(milliseconds)` | Optionally declare travel time once for a targetable panel. Use a positive signed 32-bit value. |
 | `move_offset(role, x, y)` | Optionally declare a non-title control's offset from the title once. Signed offsets in −1023…1023 horizontally and −767…767 vertically apply after movement begins. |
 
@@ -856,6 +858,13 @@ Explicit layout declarations take precedence. The
 adapter validates the merged palette before publishing or reloading controls.
 It builds border textures, blends the accepted colors, and clips the bar using
 its signed width. Drawing reuses the composed palette.
+
+Defrag's `title` and `close` buttons can omit any fill state or label offset.
+The [label style view](../../packs/hacker-elite/src/ui/tasks/file_tool_label_style.lua)
+supplies the missing values. It exports `open`, `handle` and `compose`. The
+adapter calls only `compose()`, which returns `"label-style"` and supplies
+defaults using the same bindings. C++ validates the merged style and prepares
+the labels before publishing the window or accepting a reload.
 
 The title anchors movement. When needed, the
 [travel view](../../packs/hacker-elite/src/ui/tasks/file_tool_travel.lua)

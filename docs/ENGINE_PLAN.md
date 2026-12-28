@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Defrag button appearance into Lua.**
-Let the layout choose the fill and label placement for its text buttons.
-Keep color validation, text shaping and input lifetimes in C++. Check normal,
-hovered and pressed buttons and preserve active work across reload.
+**Move Defrag lifecycle assertions into Lua.**
+Exercise scan start, progress and completion through the Lua scenario. Keep
+native checks for staged filesystem changes and rollback.
 
 ## Desktop and core simulation priorities
 

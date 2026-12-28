@@ -364,6 +364,7 @@
     "file-tool-legacy-work-caption": { "script": "src/ui/tasks/file_tool_legacy_work_caption.lua", "imports": ["file_tool_work_captions"] },
     "file-tool-legacy-work-progress": { "script": "src/ui/tasks/file_tool_legacy_work_progress.lua", "imports": ["file_tool_work_progress"] },
     "file-tool-tooltips": { "script": "src/ui/tasks/file_tool_tooltips.lua" },
+    "file-tool-label-style": { "script": "src/ui/tasks/file_tool_label_style.lua" },
     "file-tool-palette": { "script": "src/ui/tasks/file_tool_palette.lua" },
     "file-tool-work-width": { "script": "src/ui/tasks/file_tool_work_width.lua" },
     "file-tool-resting-fill": { "script": "src/ui/tasks/file_tool_resting_fill.lua" },

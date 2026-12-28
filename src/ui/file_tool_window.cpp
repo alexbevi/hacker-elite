@@ -61,6 +61,51 @@ std::size_t roleIndex(const auto &roles, std::string_view role) {
 }
 
 constexpr std::array<std::string_view, 3> appearances{"normal", "hover", "pressed"};
+constexpr std::array<std::string_view, 2> labelRoles{"title", "close"};
+constexpr std::array<std::size_t, 2> labelControls{0, 3};
+
+struct TextButton {
+    std::unique_ptr<Caption> caption;
+    std::array<Rgb, appearances.size()> fills;
+    SDL_Point offset{};
+};
+
+struct TextButtonStyle {
+    std::array<std::optional<Rgb>, appearances.size()> fills;
+    std::optional<SDL_Point> offset;
+
+    bool complete() const {
+        return offset.has_value() && std::ranges::all_of(fills, [](const auto &fill) { return fill.has_value(); });
+    }
+
+    void fillMissing(const TextButtonStyle &defaults) {
+        if (!offset) offset = defaults.offset;
+        for (std::size_t i = 0; i < fills.size(); ++i) {
+            if (!fills[i]) fills[i] = defaults.fills[i];
+        }
+    }
+};
+using TextButtonStyles = std::array<TextButtonStyle, labelRoles.size()>;
+
+std::vector<ScriptHostFunction> labelStyleBindings(TextButtonStyles &styles) {
+    using enum ScriptKind;
+    using namespace ViewArguments;
+    return {
+        {"label_fill", {String, String, Integer}, Nil, [&styles](auto args) -> ScriptValue {
+            auto &style = styles[roleIndex(labelRoles, string(args[0]))];
+            auto &fill = style.fills[roleIndex(appearances, string(args[1]))];
+            if (fill) throw std::runtime_error("Duplicate file tool label fill");
+            fill = packedColor(args[2]);
+            return {};
+        }},
+        {"label_offset", {String, Integer, Integer}, Nil, [&styles](auto args) -> ScriptValue {
+            auto &offset = styles[roleIndex(labelRoles, string(args[0]))].offset;
+            if (offset) throw std::runtime_error("Duplicate file tool label offset");
+            offset = SDL_Point{number(args[1], 0, 1018), number(args[2], 0, 767)};
+            return {};
+        }},
+    };
+}
 
 struct BorderColors {
     ThemeColor low, high;
@@ -249,6 +294,7 @@ struct FileToolLayout {
     std::array<Control, 4> controls{};
     std::array<Sprite, 4> sprites;
     FileToolTooltips tooltips;
+    TextButtonStyles labelStyles;
     PhaseCaptions captions;
     bool workCaptions = false, workProgressPolicy = false;
     ModifierCaptions modifierCaptions;
@@ -378,6 +424,7 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
     std::ranges::move(layout.palette.bindings(), std::back_inserter(bindings));
     std::ranges::move(tooltipBindings(layout.tooltips), std::back_inserter(bindings));
     std::ranges::move(layout.travel.bindings(!defrag), std::back_inserter(bindings));
+    if (defrag) std::ranges::move(labelStyleBindings(layout.labelStyles), std::back_inserter(bindings));
     const auto result = content.invokeView(target, "compose", args, std::move(bindings));
     const auto usableLabel = [&](std::size_t role) {
         const auto &control = layout.controls[role];
@@ -388,6 +435,20 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
     if (result != "window" || !decorated || layout.controls[2].bounds.w < 6 ||
         std::ranges::any_of(layout.controls, [](const auto &control) { return !control.bounds.w; }))
         throw std::runtime_error("Incomplete file tool window");
+    if (defrag) {
+        if (!std::ranges::all_of(layout.labelStyles, &TextButtonStyle::complete)) {
+            TextButtonStyles defaults;
+            if (content.invokeView("hacker-elite:file-tool-label-style", "compose", {}, labelStyleBindings(defaults)) != "label-style")
+                throw std::runtime_error("Invalid file tool label style composition");
+            for (std::size_t i = 0; i < layout.labelStyles.size(); ++i)
+                layout.labelStyles[i].fillMissing(defaults[i]);
+        }
+        for (std::size_t i = 0; i < layout.labelStyles.size(); ++i) {
+            const auto &style = layout.labelStyles[i];
+            if (!style.complete() || style.offset->x > layout.controls[labelControls[i]].bounds.w - 6)
+                throw std::runtime_error("Invalid file tool label placement or fill");
+        }
+    }
     const auto requireCaptions = [&](std::initializer_list<std::string_view> phases) {
         for (const auto phase : phases) {
             if (!layout.captions.contains(phase)) throw std::runtime_error("Missing file window caption");
@@ -629,7 +690,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     ThemeColor borderOutline{};
     TextRenderer legacy, shaped;
     std::unique_ptr<Caption> caption;
-    std::array<std::unique_ptr<Caption>, 2> labels;
+    std::array<TextButton, labelRoles.size()> textButtons;
     std::optional<std::int32_t> defragCompleted;
     std::optional<PanelMotion> movement;
     struct FollowFacts {
@@ -820,14 +881,14 @@ struct FileToolWindow::State final : FileToolPresentation,
         const auto id="hacker-elite:"+std::string(profile(values.kind).catalogs)+".ui."+std::string(key);
         return arguments.empty() ? content.catalogs().lookup(locale,id) : content.catalogs().format(locale,id,arguments);
     }
-    void frame(Caption &value) {
+    void frame(Caption &value, int extent) {
         value.text = value.reveal->text();
         value.legacy = value.referenceEnglish;
         if (value.legacy) {
             value.shaped.reset();
             fonts.get(FontRole::Small).layoutLegacy(value.text);
         } else {
-            value.shaped = shape(value, progressBar.extent);
+            value.shaped = shape(value, extent);
         }
     }
     TextBox shape(const Caption &value, int extent) const {
@@ -887,7 +948,7 @@ struct FileToolWindow::State final : FileToolPresentation,
             shaped.drawShaped(line.shaped.runs, origin, baseline, {255, 255, 255}, opacity);
         }
     }
-    std::unique_ptr<Caption> prepareText(const CatalogSelection &value) {
+    std::unique_ptr<Caption> prepareText(const CatalogSelection &value, int extent) {
         if (value.message.text.find_first_of("\r\n\v\f") != std::string::npos)
             throw std::runtime_error("File tool captions must be single lines");
         const bool english = reference && value.provider == "hacker-elite" && value.message.locale == "en" &&
@@ -896,8 +957,8 @@ struct FileToolWindow::State final : FileToolPresentation,
         next->language = value.message.locale;
         next->referenceEnglish = english;
         next->reveal = std::make_unique<CaptionReveal>(data, value.message.text);
-        frame(*next);
-        paint(*next, 0, 9, 0);
+        frame(*next, extent);
+        paint(*next, 0, 9, 0, extent);
         return next;
     }
     std::unique_ptr<Caption> prepareCaption(std::string_view key, bool immediate = false, const MessageArguments &arguments = {}) {
@@ -905,7 +966,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         const auto value = recipe == phaseCaptions.end() ? selected(key, arguments) :
             viewContent().viewText(layoutTarget, locale, recipe->second.key, arguments);
         const int delay = recipe == phaseCaptions.end() ? (immediate ? 0 : 50) : recipe->second.millisPerGrapheme;
-        auto next = prepareText(value);
+        auto next = prepareText(value, progressBar.extent);
         if (caption) {
             next->reveal = std::make_unique<CaptionReveal>(data, caption->text);
             const TextBuffer text(data, value.message.text);
@@ -1169,24 +1230,12 @@ struct FileToolWindow::State final : FileToolPresentation,
         return active() && std::ranges::any_of(controls, [&](const auto &control) { return control.get() == &button; });
     }
 
-    std::array<std::unique_ptr<Caption>, 2> prepareLabels(
-        const ContentSet &views, std::string_view target, const FileToolLayout &layout,
-        const std::array<std::shared_ptr<Button>, 4> &buttons) {
-        std::array<std::unique_ptr<Caption>, 2> captions;
-        for (const auto role : {0, 3}) {
-            const auto &key = layout.controls[role].label;
-            auto &label = captions[role == 0 ? 0 : 1];
-            label = prepareText(views.viewText(target, locale, key));
-            buttons[role]->caption = label->text;
-        }
-        return captions;
-    }
-
     struct Chrome {
         std::array<std::shared_ptr<Button>, 4> controls;
         std::unique_ptr<ImageTexture> icon;
         std::array<std::unique_ptr<ImageTexture>, 3> close, borders;
         ThemeColor borderOutline;
+        std::array<TextButton, labelRoles.size()> textButtons;
         std::array<SDL_Point, 4> offsets{};
         std::array<bool, 4> fitSprites{};
         ProgressBarMetrics progressBar;
@@ -1230,7 +1279,7 @@ struct FileToolWindow::State final : FileToolPresentation,
                 if (auto owner = weak.lock(); owner && owner->owns(b)) owner->buttons.press(owner->buttons.get(b.id()));
             });
         }
-        if (!isDefrag()) {
+        if (!layout.sprites.front().name.empty()) {
             std::size_t bytes = 0;
             const auto sprite = [&](std::size_t index) {
                 const auto &art = layout.sprites[index];
@@ -1239,6 +1288,19 @@ struct FileToolWindow::State final : FileToolPresentation,
             };
             next.icon = sprite(0);
             next.close = {sprite(1), sprite(2), sprite(3)};
+        } else {
+            for (std::size_t i = 0; i < next.textButtons.size(); ++i) {
+                const auto role = labelControls[i];
+                const auto &style = layout.labelStyles[i];
+                auto &button = next.textButtons[i];
+                button.offset = style.offset.value();
+                for (std::size_t j = 0; j < button.fills.size(); ++j)
+                    button.fills[j] = style.fills[j].value();
+                const auto &control = next.controls[role];
+                button.caption = prepareText(views.viewText(layoutTarget, locale, layout.controls[role].label),
+                                             control->bounds.w - button.offset.x);
+                control->caption = button.caption->text;
+            }
         }
         const auto &border = next.controls[1]->bounds;
         for (std::size_t i = 0; i < next.borders.size(); ++i) {
@@ -1272,6 +1334,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         close = std::move(next.close);
         borders = std::move(next.borders);
         borderOutline = next.borderOutline;
+        textButtons = std::move(next.textButtons);
         progressBar = next.progressBar;
         movementOffsets = next.offsets;
         moveDuration = next.moveDuration;
@@ -1330,7 +1393,6 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     s.workProgressPolicy = prepared.workProgressPolicy;
     s.modifierCaptions = std::move(prepared.modifierCaptions);
     s.progressFills = std::move(prepared.palette.progressFills);
-    if (s.isDefrag()) s.labels = s.prepareLabels(viewContent, target, prepared, s.controls);
     s.caption = s.prepareInitialCaption();
     s.controls[2]->caption = s.caption->text;
     if (s.values.modifier) {
@@ -1387,7 +1449,6 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     next.controls[2]->caption = s.caption->text;
     std::optional<TextBox> shaped;
     if (!s.caption->legacy) shaped = s.shape(*s.caption, next.progressBar.extent);
-    if (s.isDefrag()) s.labels = s.prepareLabels(*content, target, layout, next.controls);
 
     s.installChrome(std::move(next));
     s.phaseCaptions = std::move(layout.captions);
@@ -1478,7 +1539,7 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
         }
         s.caption->reveal->update(now);
         if (s.caption->text != s.caption->reveal->text()) {
-            s.frame(*s.caption);
+            s.frame(*s.caption, s.progressBar.extent);
             s.controls[2]->caption = s.caption->text;
         }
     } catch (...) {
@@ -1543,19 +1604,24 @@ void FileToolWindow::draw() {
         check(SDL_RenderFillRect(&s.renderer, &rectangle));
     }
     s.paint(*s.caption, progress.x, progress.y + 3 + progress.h / 2);
-    if (s.isDefrag()) {
-        for (const auto index : {0, 3}) {
-            const auto &bounds = s.controls[index]->bounds;
-            const auto state = s.buttons.state(s.controls[index]);
-            check(SDL_SetRenderDrawColor(&s.renderer, 38, 53, state == ButtonState::Normal ? 76 : 115, 255));
+    if (s.close[0]) {
+        const auto state = static_cast<unsigned>(s.buttons.state(s.controls[3]));
+        drawSprite(*s.close[state], close, s.fitSprites[1 + state]);
+    } else {
+        for (std::size_t i = 0; i < s.textButtons.size(); ++i) {
+            const auto &control = s.controls[labelControls[i]];
+            const auto &bounds = control->bounds;
+            const auto fill = s.textButtons[i].fills[static_cast<unsigned>(s.buttons.state(control))];
+            check(SDL_SetRenderDrawColor(&s.renderer, fill.r, fill.g, fill.b, 255));
             const SDL_FRect area{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
             check(SDL_RenderFillRect(&s.renderer, &area));
         }
-        s.paint(*s.labels[0], icon.x, icon.y + 9, 255, icon.w);
-        s.paint(*s.labels[1], close.x, close.y + 9, 255, close.w);
-    } else {
-        const auto state = static_cast<unsigned>(s.buttons.state(s.controls[3]));
-        drawSprite(*s.close[state], close, s.fitSprites[1 + state]);
+        for (std::size_t i = 0; i < s.textButtons.size(); ++i) {
+            const auto &bounds = s.controls[labelControls[i]]->bounds;
+            const auto &button = s.textButtons[i];
+            s.paint(*button.caption, bounds.x + button.offset.x, bounds.y + button.offset.y, 255,
+                    bounds.w - button.offset.x);
+        }
     }
     s.drawEditor();
 }
