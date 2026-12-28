@@ -21,7 +21,7 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Use one active Frontend screen owner for input, drawing and updates](ENGINE_PLAN.md#next-checkpoint).
+- [Open pack-declared standalone forms through Frontend](ENGINE_PLAN.md#next-checkpoint).
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

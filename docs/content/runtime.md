@@ -1454,9 +1454,12 @@ The retained [`hacker-elite:frontend-input`](../../packs/hacker-elite/src/app/fr
 view receives `handle(event, screen)`. The event is `close-request` for
 platform quit or this window's close request, `close-shortcut` for the first
 F12 press on this window, `repeated-close-shortcut` for held F12, or `event`
-for other input. The screen is the current input owner. The default closes
-on either close request, ignores held F12, and returns the current screen
-for ordinary input.
+for other input. The default closes on either close request, ignores held F12,
+and returns the current screen for ordinary input.
+
+Frontend shares one visible screen owner for input, updates, drawing and
+frame policies. Options owns the screen while Login remains available
+underneath it. A prepared destination participates after publication.
 
 A view may return the current screen, `"ignore"`, or `"close"` when the
 request allows closing. The frontend enforces platform close and accepts

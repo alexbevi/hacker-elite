@@ -303,6 +303,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(frontend.redrawOnTimeout() == invalid, "Invalid redraw policy ran again after retirement");
         click(frontend, frontend.loading()->buttons, "onboarding_return", 100);
         require(frontend.login() && !frontend.closeRequested(), "Redraw policy lost input routing");
+        if (!invalid) {
+            auto *const login = frontend.login();
+            click(frontend, login->controls.buttons, "options", 101);
+            auto *const options = frontend.options();
+            require(options && frontend.login() == login && frontend.redrawOnTimeout() && !frontend.failed(),
+                    "Redraw policy saw the retained Login instead of the visible Options screen");
+            draw(frontend);
+            click(frontend, options->buttons, "options.cancel", 102);
+            require(!frontend.options() && frontend.login() == login && !frontend.redrawOnTimeout(),
+                    "Redraw policy did not return to Login after Options closed");
+        }
     }
     {
         auto f = fixture(false, "bad-update");

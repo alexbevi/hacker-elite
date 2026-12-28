@@ -185,11 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Use one active Frontend screen owner for input, drawing and updates.**
-Share the current screen lookup across those paths. Keep staged connection,
-loading and terminal transitions transactional. Preserve Lua's input and
-update policies, bootstrap error handling, and the visible frame during a
-failed handoff. Exercise Login, loading and Desktop with the shared owner.
+**Open pack-declared standalone forms through Frontend.**
+Use Credits to exercise a reusable form owner that resolves the destination
+through the pack entry point. Prepare the form and its first frame before
+retiring the current screen. Verify that a replacement pack can introduce a
+new destination without adding a native screen branch. A failed preparation
+must leave the terminal report usable.
 
 ## Desktop and core simulation priorities
 

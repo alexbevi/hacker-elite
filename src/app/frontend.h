@@ -76,12 +76,11 @@ private:
         UpdatePhase::Music, UpdatePhase::Autosave, UpdatePhase::Preferences,
     };
     static std::string_view screenName(Screen screen);
-    Screen activeInputScreen() const;
+    Screen activeScreen() const;
     InputRoute selectInputRoute(InputKind kind, Screen screen);
     void reportInputFailure();
     void deliverInput(Screen screen, const SDL_Event &event, std::uint32_t now);
     void deliverLoginInput(const SDL_Event &event, std::uint32_t now);
-    Screen activeUpdateScreen() const;
     void selectUpdateOrder(Screen screen, std::uint32_t now);
     void reportUpdateFailure(std::uint32_t now);
     void reportWakeFailure();

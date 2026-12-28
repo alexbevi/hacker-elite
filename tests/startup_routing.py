@@ -51,8 +51,11 @@ def fixtures(root, base):
 
     for name, source in (
         ("startup-redraw", """return { redraw = function(screen, animation)
-            assert(screen == "loading" and animation)
-            return false
+            if screen == "loading" then
+                assert(animation)
+                return false
+            end
+            return screen == "menu"
         end }"""),
         ("startup-bad-redraw", """local called = false
         return { redraw = function()

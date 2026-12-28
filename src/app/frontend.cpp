@@ -205,7 +205,7 @@ void Frontend::reportMusicRequestFailure() {
 
 std::optional<Frontend::Screen> Frontend::pendingMusicScreen() const {
     if (!_musicRequestView) return {};
-    const auto screen = activeUpdateScreen();
+    const auto screen = activeScreen();
     if (screen == _musicScreen || (screen == Screen::Login && !_loginPublished)) return {};
     return screen;
 }
@@ -656,27 +656,35 @@ void Frontend::enterPublicForm(const std::string &operation, std::uint32_t now) 
     }
 }
 ButtonManager &Frontend::activeButtons() {
-    if (_menu) return _menu->buttons;
-    if (_terminal) return _terminal->buttons;
-    if (_desktop) return _desktop->buttons();
-    if (_boot) return _boot->buttons;
-    if (_login) return _login->controls.buttons;
-    if (_loading) return _loading->buttons;
-    if (_publicScreen) return _publicScreen->buttons;
-    if (_connection) return _connection->buttons;
-    throw std::logic_error("Frontend has no active screen");
+    using enum Screen;
+    switch (activeScreen()) {
+    case Menu: return _menu->buttons;
+    case Terminal: return _terminal->buttons;
+    case Desktop: return _desktop->buttons();
+    case Boot: return _boot->buttons;
+    case Connection: return _connection->buttons;
+    case Login: return _login->controls.buttons;
+    case Loading: return _loading->buttons;
+    case Public: return _publicScreen->buttons;
+    }
+    throw std::logic_error("Unknown frontend screen");
 }
+
 MessageBox &Frontend::activeMessages() {
-    if (_menu) return _menu->messages;
-    if (_terminal) return _terminal->messages;
-    if (_desktop) return _desktop->messages();
-    if(_boot)return _boot->messages;
-    if(_login)return _login->controls.messages;
-    if(_loading)return _loading->messages;
-    if (_publicScreen) return _publicScreen->messages;
-    if(_connection)return _connection->messages;
-    throw std::logic_error("Frontend has no active screen");
+    using enum Screen;
+    switch (activeScreen()) {
+    case Menu: return _menu->messages;
+    case Terminal: return _terminal->messages;
+    case Desktop: return _desktop->messages();
+    case Boot: return _boot->messages;
+    case Connection: return _connection->messages;
+    case Login: return _login->controls.messages;
+    case Loading: return _loading->messages;
+    case Public: return _publicScreen->messages;
+    }
+    throw std::logic_error("Unknown frontend screen");
 }
+
 bool Frontend::selectPublicTransition(std::string_view event, std::string_view operation) {
     std::string decision;
     try {
@@ -1743,11 +1751,9 @@ void Frontend::reportRedrawFailure() {
 bool Frontend::redrawOnTimeout() {
     if (autosavePending()) return true;
 
-    auto screen = activeInputScreen();
-    if (_desktop) screen = Screen::Desktop;
-    else if (_login) screen = Screen::Login;
+    const auto screen = activeScreen();
     const bool animation = animating();
-    const auto activity = _desktop ? _desktop->frameActivity() : Desktop::FrameActivity{};
+    const auto activity = screen == Screen::Desktop ? _desktop->frameActivity() : Desktop::FrameActivity{};
     if (_redrawView) {
         try {
             const std::array<ScriptValue, 7> args{
@@ -1776,15 +1782,18 @@ std::string_view Frontend::screenName(Screen screen) {
     return names[static_cast<std::size_t>(screen)];
 }
 
-Frontend::Screen Frontend::activeInputScreen() const {
-    if (_menu) return Screen::Menu;
-    if (_terminal) return Screen::Terminal;
-    if (_desktop) return Screen::Desktop;
-    if (_boot) return Screen::Boot;
-    if (_connection) return Screen::Connection;
-    if (_publicScreen) return Screen::Public;
-    if (_loading) return Screen::Loading;
-    return Screen::Login;
+Frontend::Screen Frontend::activeScreen() const {
+    using enum Screen;
+    // Options keeps Login alive underneath the visible form.
+    if (_menu) return Menu;
+    if (_terminal) return Terminal;
+    if (_desktop) return Desktop;
+    if (_boot) return Boot;
+    if (_connection) return Connection;
+    if (_login) return Login;
+    if (_loading) return Loading;
+    if (_publicScreen) return Public;
+    throw std::logic_error("Frontend has no active screen");
 }
 
 void Frontend::reportInputFailure() {
@@ -1834,7 +1843,7 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
         kind = event.key.repeat ? InputKind::RepeatedShortcut : InputKind::CloseShortcut;
     }
 
-    const auto screen = activeInputScreen();
+    const auto screen = activeScreen();
     switch (selectInputRoute(kind, screen)) {
     case InputRoute::Close:
         requestClose(now);
@@ -1935,18 +1944,6 @@ void Frontend::deliverLoginInput(const SDL_Event &event, std::uint32_t now) {
     }
     if (_desktop) serviceSounds(_desktop->takeSoundCommands());
 }
-Frontend::Screen Frontend::activeUpdateScreen() const {
-    using enum Screen;
-    if (_terminal) return Terminal;
-    if (_desktop) return Desktop;
-    if (_boot) return Boot;
-    if (_menu) return Menu;
-    if (_login) return Login;
-    if (_connection) return Connection;
-    if (_publicScreen) return Public;
-    return Loading;
-}
-
 void Frontend::reportUpdateFailure(std::uint32_t now) {
     _updateView.reset();
     _updateOrder = recoveryUpdateOrder;
@@ -2006,7 +2003,7 @@ void Frontend::updateClock(std::uint32_t now) {
 }
 
 void Frontend::updateScreen(std::uint32_t now) {
-    switch (activeUpdateScreen()) {
+    switch (activeScreen()) {
     case Screen::Terminal:
         _terminal->update(now);
         consumeTerminal(now);
@@ -2047,7 +2044,7 @@ void Frontend::updateScreen(std::uint32_t now) {
 
 void Frontend::update(std::uint32_t now) {
     if (_close) return;
-    selectUpdateOrder(activeUpdateScreen(), now);
+    selectUpdateOrder(activeScreen(), now);
     for (const auto phase : _updateOrder) {
         if (_close) return;
         switch (phase) {
@@ -2073,23 +2070,31 @@ void Frontend::update(std::uint32_t now) {
     }
 }
 void Frontend::draw(std::int64_t unixSeconds) {
-    if (_terminal) _terminal->draw();
-    else if (_desktop) _desktop->draw();
-    else if (_boot) _bootView->draw(*_boot);
-    else if (_connection) _connectionView->draw(*_connection);
-    else if (_menu) _menu->draw();
-    else if (_login) _login->draw(unixSeconds);
-    else if (_loading) _loadingView->draw(*_loading);
-    else if (_publicScreen) _publicScreen->draw();
+    using enum Screen;
+    switch (activeScreen()) {
+    case Menu: _menu->draw(); break;
+    case Terminal: _terminal->draw(); break;
+    case Desktop: _desktop->draw(); break;
+    case Boot: _bootView->draw(*_boot); break;
+    case Connection: _connectionView->draw(*_connection); break;
+    case Login: _login->draw(unixSeconds); break;
+    case Loading: _loadingView->draw(*_loading); break;
+    case Public: _publicScreen->draw(); break;
+    }
 }
+
 bool Frontend::animating() const {
-    if (_terminal) return _terminal->animating();
-    if (_desktop) return _desktop->animating();
-    if (_boot) return _boot->animating();
-    if (_connection) return _connection->animating();
-    if (_menu) return _menu->animating();
-    if (_login) return _login->animating();
-    if (_loading) return _loading->animating();
-    return _publicScreen && _publicScreen->animating();
+    using enum Screen;
+    switch (activeScreen()) {
+    case Menu: return _menu->animating();
+    case Terminal: return _terminal->animating();
+    case Desktop: return _desktop->animating();
+    case Boot: return _boot->animating();
+    case Connection: return _connection->animating();
+    case Login: return _login->animating();
+    case Loading: return _loading->animating();
+    case Public: return _publicScreen->animating();
+    }
+    throw std::logic_error("Unknown frontend screen");
 }
 } // namespace HackerElite
