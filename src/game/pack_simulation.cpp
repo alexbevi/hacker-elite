@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/pack_simulation.h"
+#include "engine/queue_order.h"
 #include "engine/record_bindings.h"
 #include "engine/state_key.h"
 #include "engine/stateless_event.h"
@@ -301,64 +302,15 @@ std::optional<std::uint32_t> dispatchPackEvent(
 namespace {
 void dispatchDueBatch(const ContentSet &content, std::span<const WorldEvent> due, std::string_view target,
                       const ScriptCancellation &cancellation, const std::function<void(const WorldEvent &)> &dispatchEvent) {
-    if (due.empty()) return;
     if (std::ranges::any_of(due, [](const WorldEvent &event) { return !event.pack; }))
         throw std::runtime_error("World dispatch requires pack event identities");
 
-    using enum ScriptKind;
-    const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
-    const auto operation = exports.find("order");
-    if (selected.declaration.stateSchema || exports.size() != 1 || operation == exports.end() ||
-        operation->second.arguments != std::vector{Integer} || operation->second.result != Nil)
-        throw std::runtime_error("Invalid due world-event order contract");
-
-    const auto indexOf = [due](auto args) {
-        const auto index = std::get<std::int64_t>(args[0]);
-        if (index < 1 || index > static_cast<std::int64_t>(due.size()))
-            throw std::runtime_error("Due world-event order index is out of range");
-        return static_cast<std::size_t>(index - 1);
-    };
-    const bool direct = selected.requirements.contains("world-scheduler-dispatch-v1");
-    std::vector<std::size_t> legacyOrder;
-    std::vector<bool> visited(due.size(), false);
-    std::size_t count = 0;
-    std::exception_ptr failure;
-    auto rule = content.activate(target, {
-        {"event_key", {Integer}, String, [&](auto args) -> ScriptValue {
-            const auto &event = *due[indexOf(args)].pack;
-            return event.owner + ":" + event.name;
-        }},
-        {"event_deadline", {Integer}, Integer, [&](auto args) -> ScriptValue {
-            return std::int64_t(due[indexOf(args)].date);
-        }},
-        {direct ? "dispatch_event" : "append_event", {Integer}, Nil, [&](auto args) -> ScriptValue {
-            const auto index = indexOf(args);
-            if (visited[index]) throw std::runtime_error("Due world-event order repeats an index");
-            visited[index] = true;
-            ++count;
-            if (!direct) {
-                legacyOrder.push_back(index);
-                return {};
-            }
-            try {
-                dispatchEvent(due[index]);
-            } catch (...) {
-                failure = std::current_exception();
-                throw;
-            }
-            return {};
-        }},
-    }, cancellation);
-    const std::array<ScriptValue, 1> args{static_cast<std::int64_t>(due.size())};
-    try {
-        rule->invoke("order", args, cancellation);
-    } catch (const ScriptError &) {
-        if (failure) std::rethrow_exception(failure);
-        throw;
-    }
-    if (count != due.size()) throw std::runtime_error("Due world-event order omits an event");
-    for (const auto index : legacyOrder) dispatchEvent(due[index]);
+    invokeQueueOrder(content, target, due.size(), cancellation,
+                     [due](std::size_t index) {
+                         const auto &event = due[index];
+                         return QueueOrderEntry{event.pack->owner, event.pack->name, event.date};
+                     },
+                     [&](std::size_t index) { dispatchEvent(due[index]); });
 }
 } // namespace
 

@@ -230,12 +230,13 @@ A provider declaring `world-scheduler-dispatch-v1` calls
 `host.dispatch_event(index)` exactly once for every one-based index in the
 batch. Each call executes the event against the private world candidate.
 The bundled behavior visits the detached queue order, including equal-date
-insertion order and a head shifted in place by the fast clock. C++ rejects
-out-of-range or repeated indexes at the call and checks completeness when
-the behavior returns. A failed handler or malformed sequence discards every
-staged effect and queue change from the update.
+insertion order and a head shifted in place by the fast clock. The
+[engine](../../src/engine/queue_order.cpp) rejects out-of-range or repeated
+indexes at the call and checks completeness when the behavior returns. A
+failed handler or malformed sequence discards every staged effect and queue
+change from the update.
 
-Older ordering providers call `host.append_event(index)` instead. C++ checks
+Older ordering providers call `host.append_event(index)`. The engine checks
 their full permutation before executing the selected sequence.
 
 For a nonempty due prefix, the selected

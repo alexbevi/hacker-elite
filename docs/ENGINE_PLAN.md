@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Extract due batch ordering into the engine.**
-Let the runtime execute the Lua order rule over event keys and deadlines,
-with an indexed callback supplied by the game. Verify legacy ordering,
-direct dispatch and rollback on invalid index sequences.
+**Extract due batch sequencing into the engine.**
+Run the Lua flow and follow-up rules with callbacks for dispatch and queue
+counts. The game supplies policy IDs, detaches due events and owns publication.
+Verify the batch limit, rule selection, restart and rollback.
 
 ## Desktop and core simulation priorities
 
