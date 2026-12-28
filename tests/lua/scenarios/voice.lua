@@ -81,7 +81,7 @@ local function run(site, custom, retained)
         if not host.playing() then break end
         host.wait_frame()
     end
-    assert(host.played() and not host.authorized(), "Playback did not finish on the current child")
+    assert(host.ready() and not host.authorized(), "Playback did not finish on the current child")
     if bank and custom then
         return_from_replacement()
     else

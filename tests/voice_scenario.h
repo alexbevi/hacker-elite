@@ -46,7 +46,6 @@ void voiceScenario(Tour &tour, const std::filesystem::path &root, std::string si
         }},
         {"ready", {}, Boolean, [&](Args) { return analyser().phase == VoiceAnalyserPhase::Ready; }},
         {"playing", {}, Boolean, [&](Args) { return analyser().phase == VoiceAnalyserPhase::Playing; }},
-        {"played", {}, Boolean, [&](Args) { return analyser().caption == VoiceAnalyserCaption::Played; }},
         {"deadline", {}, Number, [&](Args) { return analyser().deadline; }},
         {"wait_frame", {}, Nil, [&](Args) -> ScriptValue {
             SDL_Delay(10);
