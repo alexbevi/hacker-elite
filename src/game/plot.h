@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/session_state.h"
+#include <memory>
 
 namespace HackerElite {
+class BehaviorInstance;
 struct CompanyWorldSource;
 inline constexpr std::string_view plotSceneTarget = "hacker-elite:world.plot-scene";
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state,
@@ -30,7 +32,18 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                          PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation = {});
 bool hasPlotReply(const ContentSet &content);
 bool hasOrderedPlotReplies(const ContentSet &content);
-bool isBuiltInPlotRecipient(std::string_view mailbox);
+enum class PlotMailRoute { Campaign, Ordinary, Retain };
+class PlotMailRouting {
+public:
+    PlotMailRouting(const ContentSet &content, ScriptCancellation cancellation);
+    ~PlotMailRouting();
+    PlotMailRoute choose(std::string_view recipient, bool contactAvailable);
+
+private:
+    const ContentSet &_content;
+    ScriptCancellation _cancellation;
+    std::unique_ptr<BehaviorInstance> _rule;
+};
 struct PlotReplyScope {
     enum class Mode { Combined, Contact, Assignment };
     Mode mode = Mode::Combined;

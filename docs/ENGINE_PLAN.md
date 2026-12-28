@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move campaign contact routing into Lua.**
-Let the selected rule choose whether a Player report invokes the campaign
-contact provider, enters ordinary settlement, or stays queued. Preserve
-contact fallthrough and private publication of the selected head.
+**Move campaign and ordinary mail sequencing into Lua.**
+Let the selected flow request contact evaluation and ordinary settlement
+through checked operations. Preserve handler deferral, assignment scan order,
+and atomic consumption of the selected report.
 
 ## Desktop and core simulation priorities
 

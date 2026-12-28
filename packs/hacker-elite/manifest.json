@@ -1292,6 +1292,13 @@
         "position": { "function": "position", "arguments": ["integer", "integer"], "result": "integer" }
       }
     },
+    "world.plot-mail-routing": {
+      "script": "src/game/campaign/plot_mail_routing.lua",
+      "state_schema": null,
+      "exports": {
+        "route": { "function": "route", "arguments": ["string", "boolean"], "result": "string" }
+      }
+    },
     "world.mail-head-choice": {
       "script": "src/game/world/mail_head_choice.lua",
       "state_schema": null,

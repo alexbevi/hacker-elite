@@ -261,7 +261,7 @@ void contributedReportProgress(const ContentSet &content, const SessionState &se
             "The second valid report did not settle only the restored assignment");
 }
 
-void campaignMailFallback(const ContentSet &content, SessionState input) {
+void campaignMailFallback(const ContentSet &content, SessionState input, const auto &select) {
     constexpr auto arc = "internal@ARC.net";
     constexpr auto arunmor = "internal@Arunmor.net";
     struct Case {
@@ -336,6 +336,24 @@ void campaignMailFallback(const ContentSet &content, SessionState input) {
         require(after.plotPhase == phase && after.campaignState == world.campaignState &&
                     after.worldSchedule == restored.worldSchedule && after.randomSeed == world.randomSeed,
                 "Ordinary fallthrough changed the campaign or used a draw");
+        if (std::string_view(recipient) == arc && phase == PlotScene{2, 2}) {
+            const auto ordinary = select("route-ordinary");
+            const auto settled = SessionMail(ordinary).prepare(restored);
+            require(settled.completed == 1 && settled.state.account.balance == world.account.balance + mission.payment &&
+                        settled.state.mail->pending == std::vector{pending.back()} && settled.state.missions.empty() &&
+                        settled.state.campaignState == world.campaignState && settled.state.worldSchedule == restored.worldSchedule,
+                    "Replacement routing did not settle only the ordinary claim");
+            for (const auto *name : {"route-retain", "legacy-contact"}) {
+                const auto retained = select(name);
+                require(SessionMail(retained).prepare(restored).state.sameWorld(restored),
+                        "Retained campaign report changed the saved candidate");
+            }
+            const auto failing = select("route-failure");
+            const auto before = encodeSessionRecord(restored, content);
+            SessionMail rejected(failing);
+            rejects([&] { (void)rejected.prepare(restored); });
+            require(encodeSessionRecord(restored, content) == before, "Failed campaign routing changed the saved report");
+        }
     }
 }
 void arunmorRevelationSubmissions(const ContentSet &content, SessionState input) {
@@ -2074,7 +2092,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     personal.commitSecurity(deliveredReply);
     require(personal.state()->missions.empty() && personal.state()->mail->pending.empty() &&
             personal.state()->account.balance == balance + 101, "Personal mail publication lost the mission settlement");
-    campaignMailFallback(content, known);
+    campaignMailFallback(content, known, selected);
     arunmorRevelationSubmissions(content, known);
     arunmorPurchaseWithOrdinaryClaim(content, known);
     unassignedArcReplyAfterReload(content, known);

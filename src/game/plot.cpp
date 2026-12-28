@@ -2678,9 +2678,35 @@ bool revelationReleased(const ContentSet &content, const SessionState &state) {
     }
     return false;
 }
-bool isBuiltInPlotRecipient(std::string_view mailbox) {
-    return mailbox == "internal@ARC.net" || mailbox == "internal@Arunmor.net";
+PlotMailRouting::PlotMailRouting(const ContentSet &content, ScriptCancellation cancellation)
+    : _content(content), _cancellation(std::move(cancellation)) {}
+
+PlotMailRouting::~PlotMailRouting() = default;
+
+PlotMailRoute PlotMailRouting::choose(std::string_view recipient, bool contactAvailable) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:world.plot-mail-routing";
+    try {
+        if (!_rule) {
+            const auto selected = _content.behavior(target);
+            const auto &exports = selected.declaration.exports;
+            const auto entry = exports.find("route");
+            require(!selected.declaration.stateSchema && exports.size() == 1 && entry != exports.end() &&
+                        entry->second.arguments == std::vector{String, Boolean} && entry->second.result == String,
+                    "Invalid campaign mail routing contract");
+            _rule = _content.activate(target, {}, _cancellation);
+        }
+        const std::array<ScriptValue, 2> args{std::string(recipient), contactAvailable};
+        const auto route = std::get<std::string>(_rule->invoke("route", args, _cancellation));
+        if (route == "ordinary") return PlotMailRoute::Ordinary;
+        if (route == "retain") return PlotMailRoute::Retain;
+        if (route == "campaign" && contactAvailable) return PlotMailRoute::Campaign;
+        throw std::runtime_error("Invalid campaign mail route");
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, "Campaign mail routing failed");
+    }
 }
+
 PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::string_view recipient,
                        const SessionDraft &draft, ScriptCancellation cancellation, PlotReplyScope scope) {
     require(candidate.worldSchedule.has_value(), "Plot replies require a saved world schedule");
@@ -2716,7 +2742,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     require(!campaignDeliveryBank || inspectDelivery, "Campaign delivery banks require plot-reply-v5 or later");
     const bool legacyScope = scopedDelivery && !controlsRouting;
     require(orderedAssignments || scope.mode == PlotReplyScope::Mode::Combined, "Plot reply does not support an ordered scope");
-    const bool retainOnDecline = legacyScope && isBuiltInPlotRecipient(recipient);
+    const bool retainOnDecline = legacyScope &&
+        PlotMailRouting(content, cancellation).choose(recipient, false) == PlotMailRoute::Retain;
     if (legacyScope && std::ranges::none_of(candidate.missions, [&](const auto &mission) {
             return mission.specialMission && mission.contact == recipient;
         }))

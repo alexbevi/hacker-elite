@@ -229,6 +229,27 @@ def other_fixtures(root, base, model):
             end
         }}""")
 
+    for name, target, feature, source in [
+        ('route-ordinary', 'world.plot-mail-routing', None,
+         'return {route=function(recipient, available) assert(available); return "ordinary" end}'),
+        ('route-retain', 'world.plot-mail-routing', None, 'return {route=function() return "retain" end}'),
+        ('route-failure', 'world.plot-mail-routing', None,
+         'return {route=function() error("incoming-private-marker") end}'),
+        ('legacy-contact', 'world.plot-reply', 'plot-reply-v13',
+         'return {handle=function() error("contact requires an assignment") end}'),
+    ]:
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack['id'] = f'org.example.{name}'
+        pack['dependencies'] = {'hacker-elite': model['version']}
+        if feature:
+            pack['requires'].append(feature)
+        declaration = dict(model['behaviors'][target], script='scripts/campaign.lua')
+        pack['behaviors'] = {'campaign': declaration}
+        pack['replacements'] = {'hacker-elite:' + target: 'campaign'}
+        write_json(folder / 'manifest.json', pack)
+        (folder / declaration['script']).write_text(source)
+
     target = 'world.mail-head-choice'
     for name, body in [
         ('prefer-queued-head', 'assert(predecessor_pending); return false'),

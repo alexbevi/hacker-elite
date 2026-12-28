@@ -927,6 +927,17 @@ Player messages without a literal Body remain unsupported.
 
 ### Campaign replies
 
+The selected
+[`world.plot-mail-routing`](../../packs/hacker-elite/src/game/campaign/plot_mail_routing.lua)
+exports `route(recipient: string, contact_available: boolean) -> string` with
+a null state schema. For a Player report, the recipient is its raw mailbox key.
+Availability means a supported plot reply provider and a saved world schedule.
+Return `campaign` to invoke the available contact provider, `ordinary` to run
+ordinary settlement, or `retain` to leave the selected head queued. An invalid
+route or provider failure discards the private sweep. The default invokes the
+available provider. When contact is unavailable it retains the ARC and Arunmor
+addresses and sends other addresses to ordinary settlement.
+
 When a selected `hacker-elite:world.plot-reply` provider declares
 `plot-reply-v1` through `plot-reply-v22`, recipient evaluation can call its
 stateless `handle(date, recipient, body) -> boolean` before ordinary settlement.
@@ -983,10 +994,9 @@ other campaign handler decline.
 If the contact handler declines at a known phase, the ordinary scan checks
 the same head, including any matching Directory assignment. A campaign
 address with an unknown phase keeps its pending head. Selected replacement
-rules can defer explicitly. `plot-reply-v13` providers keep their assignment
-gate and reserved-recipient handling. Sessions without a world schedule
-retain reserved mail through the legacy path. Runtime v410 adds the reply
-disposition and assignment observations.
+rules can defer explicitly. For `plot-reply-v13`, the assignment gate still
+applies. An unmatched or declined report uses the selected route for unavailable
+contact. The bundled route retains reserved mail in that case.
 
 In Act 4, Arunmor checks Tracer, the controlled test and Infiltration in
 that order. For ARC allies, ARC checks Darwin, Jury and ShinyHammer in
