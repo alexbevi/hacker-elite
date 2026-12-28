@@ -3,6 +3,7 @@ local server, relay, private = "234.773.0.666", "128.185.0.8", "128.185.0.4"
 local directory = "458.615.48.651"
 local quick_links = {
   quick = server, directory = directory, rejected = private, ["held-arrival"] = server,
+  ["legacy-userid"] = relay, ["cross-site-userid"] = relay,
   ["rejected-routed"] = private, ["rejected-bad-form"] = private,
   ["arrival-audio"] = server, ["arrival-audio-view-failure"] = server, ["arrival-bad-audio"] = server,
 }
@@ -26,6 +27,8 @@ local function cases()
   host.scenario("public-conflict", "en", "", "", "", 12345, false)
   host.scenario("held-arrival", "en", "held-arrival", "", "", 12345, false)
   host.scenario("invalid-arrival-operation", "en", "invalid-arrival-operation", "", "", 12345, false)
+  host.scenario("legacy-userid", "en", "legacy-userid", "", "", 12345, false)
+  host.scenario("cross-site-userid", "en", "cross-site-userid", "", "", 12345, false)
   host.scenario("dialler-ownership", "en", "", "", "", 12345, false)
   return nil
 end
@@ -66,6 +69,9 @@ local function rollback(name, previous, foreign, world)
   assert(host.modal() and error ~= "", name)
   if name == "invalid" then
     assert(host.contains(error, "Unsupported connection landing for gateway"), error)
+  elseif name == "cross-site-userid" then
+    assert(host.contains(error, "Unsupported connection landing for internal"), error)
+    assert(not host.exists("useridscreen_name"))
   elseif name == "rejected-bad-form" then
     assert(host.contains(error, "Editable form cannot request a data source or parent"), error)
   elseif name == "invalid-arrival-operation" then
@@ -99,8 +105,9 @@ local function run(name)
     foreign = host.control(subtitle)
   end
   finish(name)
-  local sounds = host.sound_events(preload)
-  local should_preload = name == "arrival-audio" or name == "quick"
+  local userid_sound = name == "legacy-userid" or name == "cross-site-userid"
+  local sounds = host.sound_events(userid_sound and "sounds/login.wav" or preload)
+  local should_preload = name == "legacy-userid" or name == "arrival-audio" or name == "quick"
   assert(sounds == (should_preload and "cache" or ""), sounds)
   if name == "held-arrival" then
     assert(host.modal() and host.caption("msgbox_title") == "Route held")
@@ -116,6 +123,8 @@ local function run(name)
     assert(host.destination() == server and host.exists("publicserver_option0"), host.diagnostic())
     assert(not host.exists("publicserver_message") and not host.exists("worldmap_largemap"))
     assert(host.hop(1) == (name == "quick" and server or relay))
+  elseif name == "legacy-userid" then
+    assert(host.destination() == relay and host.exists("useridscreen_name") and host.principal() == "", host.diagnostic())
   elseif name == "directory" then
     assert(host.destination() == directory and host.exists("menuscreentext 0 2 " .. directory), host.diagnostic())
     assert(not host.exists("messagescreen_message") and host.principal() == "" and not host.has_identity())

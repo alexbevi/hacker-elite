@@ -134,10 +134,10 @@ end
 
 local function connect()
     for _, site in ipairs({"internal", "company", "files"}) do
-        assert(event("connect", "site", site) == "userid", site)
+        assert(event("connect", "site", site) == site .. ".userid", site)
     end
     for _, site in ipairs({"test", "academic", "social-security", "criminal"}) do
-        assert(event("connect", "site", site) == "welcome", site)
+        assert(event("connect", "site", site) == site .. ".welcome", site)
     end
     for _, site in ipairs({"stock-market", "internic", "company-public", "lan-router", "access-terminal",
                            "fixed-notice", "introversion", "andromeda"}) do

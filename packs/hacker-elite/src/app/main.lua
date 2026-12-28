@@ -195,7 +195,8 @@ for _, site in ipairs({
     "internal", "company", "files", "test", "academic", "social-security", "criminal", "bank", "stock-market", "mainframe",
 }) do
     routes[site .. ".userid"] = userid
-    if landings[site] == "welcome" then routes[site .. ".welcome"] = welcome end
+    local welcome_route = site .. ".welcome"
+    if landings[site] == welcome_route then routes[welcome_route] = welcome end
 end
 
 local function route_for(operation)

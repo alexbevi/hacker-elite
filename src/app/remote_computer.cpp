@@ -81,19 +81,28 @@ RemoteComputerKind requireSite(const GameSession &session, const SessionState &s
 }
 } // namespace
 
-RemoteComputerPage::Screen::Screen(Entry role, RemoteComputerKind site)
-    : entry(role), kind(site), operation(remoteSiteName(site) + (role == Entry::Welcome ? ".welcome" : ".userid")) {}
+RemoteComputerPage::Screen::Screen(Entry role, RemoteComputerKind site, std::string route)
+    : entry(role), kind(site), operation(std::move(route)) {}
 
 RemoteComputerPage::Screen RemoteComputerPage::Screen::connect(const GameSession &session, const SessionState &snapshot,
-                                                              Entry first) {
+                                                              std::string_view requested) {
     const auto site = requireSite(session, snapshot);
-    if (first == Entry::UserId && session.highSecurityRequirements(snapshot))
+    const auto prefix = remoteSiteName(site) + ".";
+    const bool legacy = requested == "welcome" || requested == "userid";
+    auto operation = legacy ? prefix + std::string(requested) : std::string(requested);
+    const std::string_view route = operation;
+    const auto form = route.starts_with(prefix) ? route.substr(prefix.size()) : std::string_view{};
+    if (form != "welcome" && form != "userid")
+        throw std::runtime_error("Unsupported connection landing for " + remoteSiteName(site));
+    const auto entry = form == "welcome" ? Entry::Welcome : Entry::UserId;
+    if (entry == Entry::UserId && session.highSecurityRequirements(snapshot))
         throw std::runtime_error("Cannot skip a required security challenge");
-    return {first, site};
+    return {entry, site, std::move(operation)};
 }
 
 RemoteComputerPage::Screen RemoteComputerPage::Screen::login(const GameSession &session, const SessionState &snapshot) {
-    return {Entry::UserId, requireSite(session, snapshot)};
+    const auto site = requireSite(session, snapshot);
+    return {Entry::UserId, site, remoteSiteName(site) + ".userid"};
 }
 
 struct RemoteComputerPage::State : PasswordTargetPresentation {

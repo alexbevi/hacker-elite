@@ -842,7 +842,7 @@ void Desktop::openHighSecurityChild(const HighSecurityPage &parent, HighSecurity
         if (destination() == Destination::BankPublic || _session->lanMainServerPage() || _session->lanAuthenticationPage())
             installPasswordScreen(_now, CurrentRemotePage{}, select("password"));
         else
-            installComputer(_now, nullptr, RemoteComputerPage::Entry::UserId, select("userid"));
+            installComputer(_now, select("userid"));
         return;
     case Voice:
         installVoiceAnalysis(_now, select("voice"));
@@ -1734,10 +1734,12 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
         installHighSecurity(now, HighSecurityPage::Kind::Parent, PreparedConnection{connection},
                             HighSecurityPage::ChallengeEntry::Connection);
         return;
-    default:
-        prepareLanding(first == "welcome" || first == "userid");
-        using Login = RemoteComputerPage::Entry;
-        installComputer(now, &connection, first == "welcome" ? Login::Welcome : Login::UserId);
+    default: {
+        auto screen = RemoteComputerPage::Screen::connect(*_session, connection.candidate, first);
+        prepareLanding(true, screen.entry == RemoteComputerPage::Entry::Welcome ? "welcome" : "userid");
+        installComputer(now, std::move(screen), &connection);
+        return;
+    }
     }
 }
 Desktop::ActiveRemotePage::ActiveRemotePage() = default;
@@ -2095,8 +2097,14 @@ void Desktop::installComputerMenu(RemoteMenu menu, RemoteLogin login) {
     if (!kind) throw std::logic_error("Missing remote computer");
     installRemoteView({.destination = menu, .login = login, .branch = {RemoteView::menuRoute(*kind, menu), {}}});
 }
-void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteComputerPage::Entry first,
-                              std::string_view operation) {
+void Desktop::installComputer(std::uint32_t now, std::string_view operation) {
+    if (!live()) throw std::logic_error("Remote login requires an active session");
+    auto screen = RemoteComputerPage::Screen::login(*_session, *_session->state());
+    if (!operation.empty()) screen.operation = operation;
+    installComputer(now, std::move(screen), nullptr);
+}
+
+void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Screen screen, Connection *connection) {
     prepareNavigationPublication();
     auto *menu = computer();
     auto *service = publicService();
@@ -2116,10 +2124,6 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
     const auto *snapshot = connection ? &connection->candidate : _session->state();
-    auto screen = connection ? RemoteComputerPage::Screen::connect(*_session, *snapshot, first)
-                             : RemoteComputerPage::Screen::login(*_session, *snapshot);
-    if (!operation.empty())
-        screen.operation = operation;
     const auto *views = selectedView(screen.operation);
     auto next = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session,
                                                      *snapshot, now, std::move(screen), views);

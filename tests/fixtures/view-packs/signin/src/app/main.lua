@@ -27,7 +27,7 @@ end
 local function handle(operation, kind, action)
     if operation == "connect" then
         assert(kind == "site")
-        return "userid"
+        return action .. ".userid"
     end
     assert(kind == "action")
     if operation == "internal.userid" then

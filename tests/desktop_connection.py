@@ -91,6 +91,19 @@ return {handle = function(source, available)
     return "account"
 end}
 """, encoding="utf-8")
+    ordinary_entry = source.read_text(encoding="utf-8").replace(
+        '  ["internic.public-menu"]', '  ["internal.userid"] = "hacker-elite:remote-userid",\n  ["internic.public-menu"]',
+    ).replace(
+        'local function open(operation)', 'local function open(operation)\n'
+        '  if operation == "internal.userid" then host.collection("codes") end',
+    )
+    for name, operation in (("legacy-userid", "userid"), ("cross-site-userid", "company.userid")):
+        pack = view_pack(root, "0.1.0", name, "entry")
+        (pack / "layout.lua").write_text(
+            ordinary_entry.replace('    if key == "internic"', f'    if key == "internal" then return "{operation}" end\n'
+                                                                   '    if key == "internic"'),
+            encoding="utf-8",
+        )
     from navigation_fixture import translations
     translations(root, base, "connect-", [
         ("public-glyph", {"public-server.about.body": "\U0010ffff"}),

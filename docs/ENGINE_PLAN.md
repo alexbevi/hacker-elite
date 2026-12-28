@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move ordinary computer landing operations into Lua.**
-Let the pack select registered Welcome or UserID forms directly for
-admitted computer connections. Keep the site's challenge and authority
-requirements in the host. Verify both forms, compatibility with older
-entry packs, and rollback on an incompatible form.
+**Move public service landing operations into Lua.**
+Let the pack choose the registered Welcome or public Menu operation for
+an admitted public service connection. Preserve the bank menu adapter, live
+site authority and staged audio. Verify the default and replacement routes
+and recovery from an incompatible operation.
 
 ## Desktop and core simulation priorities
 

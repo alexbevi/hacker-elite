@@ -313,8 +313,8 @@ private:
     };
     void publishHighSecurityLanding(SessionHighSecurityChange &change, const SessionAuthentication &authentication);
     void installComputerMenu(RemoteMenu menu = RemoteMenu::Main, RemoteLogin login = {});
-    void installComputer(std::uint32_t now, Connection *connection = nullptr,
-                         RemoteComputerPage::Entry first = RemoteComputerPage::Entry::UserId, std::string_view operation = {});
+    void installComputer(std::uint32_t now, std::string_view operation = {});
+    void installComputer(std::uint32_t now, RemoteComputerPage::Screen screen, Connection *connection);
     using HighSecuritySource = std::variant<CurrentRemotePage, PreparedConnection, PendingHighSecurityChange>;
     void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind,
                              HighSecuritySource source = CurrentRemotePage{}, HighSecurityPage::FormRoute formRoute = {});
