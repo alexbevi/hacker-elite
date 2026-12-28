@@ -451,8 +451,56 @@ WorldSchedule SessionSecurity::ScheduledDispatch::detachSchedule(SessionState &c
     return schedule;
 }
 
+namespace {
+std::vector<std::size_t> prepareDueOrder(const ContentSet &content, std::span<const WorldEvent> due,
+                                         ScriptCancellation cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:world.scheduler-order";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto operation = exports.find("order");
+    if (selected.declaration.stateSchema || exports.size() != 1 || operation == exports.end() ||
+        operation->second.arguments != std::vector{Integer} || operation->second.result != Nil)
+        throw std::runtime_error("Invalid due world-event order contract");
+
+    const auto indexOf = [due](auto args) {
+        const auto index = std::get<std::int64_t>(args[0]);
+        if (index < 1 || index > static_cast<std::int64_t>(due.size()))
+            throw std::runtime_error("Due world-event order index is out of range");
+        return static_cast<std::size_t>(index - 1);
+    };
+    std::vector<std::size_t> order;
+    order.reserve(due.size());
+    std::vector<bool> added(due.size(), false);
+    auto rule = content.activate(target, {
+        {"event_key", {Integer}, String, [&](auto args) -> ScriptValue {
+            const auto &event = due[indexOf(args)];
+            if (event.pack) return event.pack->owner + ":" + event.pack->name;
+            return "hacker-elite:" + std::string(worldEventKindName(event.kind));
+        }},
+        {"event_deadline", {Integer}, Integer, [&](auto args) -> ScriptValue {
+            return std::int64_t(due[indexOf(args)].date);
+        }},
+        {"append_event", {Integer}, Nil, [&](auto args) -> ScriptValue {
+            const auto index = indexOf(args);
+            if (added[index]) throw std::runtime_error("Due world-event order repeats an index");
+            added[index] = true;
+            order.push_back(index);
+            return {};
+        }},
+    }, cancellation);
+    const std::array<ScriptValue, 1> args{static_cast<std::int64_t>(due.size())};
+    rule->invoke("order", args, cancellation);
+    if (order.size() != due.size()) throw std::runtime_error("Due world-event order omits an event");
+    return order;
+}
+}
+
 void SessionSecurity::ScheduledDispatch::dispatchDue(std::span<const WorldEvent> due) {
-    for (const auto &event : due) {
+    if (due.empty()) return;
+    const auto order = prepareDueOrder(*_security._content, due, _security._cancellation);
+    for (const auto index : order) {
+        const auto &event = due[index];
         const auto kind = worldEventKind(event);
         const WorldDispatchTiming timing(worldEventKindName(kind));
         try {

@@ -143,15 +143,27 @@ recipient batches and dispatches due events through the same checked queue
 operation used by the disconnected sweep.
 
 Each scheduler pass detaches the complete strictly due prefix before invoking
-its callbacks. After a nonempty first pass, the selected
+its callbacks. For a nonempty batch, the selected
+[ordering behavior](../../packs/hacker-elite/src/game/world/scheduler_order.lua)
+`hacker-elite:world.scheduler-order` exports
+`order(count: integer) -> nil` with a null state schema. The provider can read `host.event_key(index)`
+as an `owner:name` string and `host.event_deadline(index)` as an integer date.
+Call `host.append_event(index)` exactly once for every one-based index in the
+batch. The bundled behavior uses the detached queue order, including
+equal-date insertion order and a head shifted in place by the fast clock.
+The engine checks the full permutation before invoking any callback in the
+batch. The rule sees only admitted events and cannot add, skip or duplicate
+any of them.
+
+After a nonempty first pass, the selected
 [`hacker-elite:world.scheduler-pass`](../../packs/hacker-elite/src/game/world/scheduler_pass.lua)
 rule receives the remaining event count immediately after detachment and the
 count after callbacks. Its `second_pass(before, after)` result requests one
 more pass. The default requests it when the counts differ, matching
-[EventScheduler::Update](../evidence/ordinary-missions.md). The engine
-keeps ordering, the two-pass limit and atomic publication. A failed policy
-discards the entire update, including the first pass. An empty prefix needs no
-policy call. Newly generated jobs observe ranks
+[EventScheduler::Update](../evidence/ordinary-missions.md). The engine keeps the
+two-pass limit and atomic publication. A failed ordering or pass decision
+discards the entire update, including work already done on the first pass.
+An empty prefix needs no policy call. Newly generated jobs observe ranks
 changed by earlier mail. The default live rule consumes backdating draws and
 publishes the current world date.
 It skips shuffle/pack and their RNG draws when connected_address names the target.

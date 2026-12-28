@@ -25,7 +25,7 @@ def run(home, mode, *packs, reject=False):
     assert result.returncode == (1 if reject else 0), (mode, packs, result.stderr)
     if reject and mode == "new":
         assert not list(home.glob("Agent.state*")), "Failed opening published a session slot"
-    elif reject or mode in ("inspect", "open", "reject"):
+    elif reject or mode in ("inspect", "open", "reject", "reject-order"):
         assert snapshot() == before, f"{mode} wrote the profile"
 
 
@@ -162,19 +162,81 @@ def upgrade(root):
     assert latest(home)["state"]["world_schedule"]["records"] == records
 
 
-def pass_policy(folder, source):
+def scheduler_policy(folder, operation, source):
     manifest = json.loads((delivery / "manifest.json").read_text())
-    manifest["id"] = "scheduler-pass-test"
+    manifest["id"] = f"scheduler-{operation}-test"
     model = json.loads((base / "manifest.json").read_text())
-    declaration = model["behaviors"]["world.scheduler-pass"]
-    declaration["script"] = "src/game/pass.lua"
-    manifest["behaviors"] = {"pass": declaration}
-    manifest["replacements"] = {"hacker-elite:world.scheduler-pass": "pass"}
+    target = f"world.scheduler-{operation}"
+    declaration = model["behaviors"][target]
+    declaration["script"] = "src/game/scheduler.lua"
+    manifest["behaviors"] = {operation: declaration}
+    manifest["replacements"] = {f"hacker-elite:{target}": operation}
     path = folder / declaration["script"]
     path.parent.mkdir(parents=True)
     path.write_text(source)
     (folder / "manifest.json").write_text(json.dumps(manifest))
     return folder
+
+
+def batch_order(root):
+    home = root / "batch-order"
+    home.mkdir()
+    pack = variant(root / "batch-record", """
+        return {
+          migrate = function(previous, now)
+            assert(previous == 0)
+            host.set_text("order", "")
+            host.schedule("record", "a", now + 1)
+            host.schedule("record", "b", now + 1)
+            host.schedule("record", "c", now + 2)
+            host.schedule("record", "d", now + 120)
+            return nil
+          end,
+          validate = function() return host.has("order") end,
+          accepts = function(name, payload) return name == "record" and #payload == 1 end,
+          dispatch = function(name, payload, deadline, now)
+            assert(deadline < now)
+            host.set_text("order", host.text("order") .. payload)
+            return nil
+          end
+        }
+    """)
+    reverse = scheduler_policy(root / "reverse-order", "order", """
+        return {order = function(count)
+          local rows = {}
+          for index = 1, count do
+            rows[index] = {index = index, deadline = host.event_deadline(index)}
+          end
+          table.sort(rows, function(left, right)
+            if left.deadline ~= right.deadline then return left.deadline > right.deadline end
+            return left.index > right.index
+          end)
+          for _, row in ipairs(rows) do host.append_event(row.index) end
+          return nil
+        end}
+    """)
+    run(home, "new", pack)
+    for name, policy, order in (("bundled", (), "abc"), ("reverse", (reverse,), "cba")):
+        profile = root / (name + "-order-profile")
+        shutil.copytree(home, profile)
+        run(profile, "later", pack, *policy)
+        queue = latest(profile)["state"]["world_schedule"]
+        assert queue["records"]["dispatch-test"]["fields"]["order"] == order
+        pending = [event["pack"]["payload"] for event in queue["events"]
+                   if event.get("pack", {}).get("owner") == "dispatch-test"]
+        assert pending == ["d"], "A deadline at equality was included in the due batch"
+
+    path = latest_path(home)
+    saved = path.read_bytes()
+    body = latest(home)
+    first = next(event for event in body["state"]["world_schedule"]["events"]
+                 if event.get("pack", {}).get("owner") == "dispatch-test")
+    assert first["pack"]["payload"] == "a"
+    first["date"] += 1
+    write_record(path, saved, body)
+    run(home, "later", pack)
+    queue = latest(home)["state"]["world_schedule"]
+    assert queue["records"]["dispatch-test"]["fields"]["order"] == "abc", "The nudged head was sorted again"
 
 
 def follow_up(root):
@@ -214,9 +276,25 @@ def follow_up(root):
         }
     """)
     run(home, "new", pack)
-    reject = pass_policy(root / "broken-pass", 'return {second_pass=function() error("reject pass") end}')
+    reject = scheduler_policy(root / "broken-pass", "pass", 'return {second_pass=function() error("reject pass") end}')
     run(home, "reject", pack, reject)
-    single = pass_policy(root / "single-pass", "return {second_pass=function() return false end}")
+    single = scheduler_policy(root / "single-pass", "pass", "return {second_pass=function() return false end}")
+
+    for name, invalid in (
+        ("duplicate", "host.append_event(index); host.append_event(index)"),
+        ("missing", "return nil"),
+        ("foreign", "host.append_event(count + 1)"),
+    ):
+        invalid_order = scheduler_policy(root / (name + "-order"), "order", f"""
+            return {{order = function(count)
+              for index = 1, count do
+                if host.event_key(index) == "dispatch-test:finish" then {invalid} end
+                host.append_event(index)
+              end
+              return nil
+            end}}
+        """)
+        run(home, "reject-order", pack, invalid_order)
 
     for name, policy, next_event in [
         ("default-pass", (), "archive"),
@@ -409,6 +487,7 @@ def interest_events(root):
 with tempfile.TemporaryDirectory(prefix="pack simulation ") as directory:
     restart(Path(directory))
     upgrade(Path(directory))
+    batch_order(Path(directory))
     follow_up(Path(directory))
     opening_events(Path(directory))
     interest_events(Path(directory))

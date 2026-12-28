@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move due world-event batch ordering into Lua.**
-Let the scheduler policy order events already admitted to a due batch.
-Keep due-date checks, event identity and publication native. Verify the bundled
-date and sequence order, a replacement order and rollback after an invalid
-schedule choice.
+**Move world-event enqueue position into Lua.**
+Let the pack choose where a newly admitted event enters the queue. Keep
+sequence allocation, storage and valid queue bounds native. Preserve equal-date
+insertion order and the position of a nudged head. Verify a replacement and
+save/restore of the resulting queue.
 
 ## Desktop and core simulation priorities
 
