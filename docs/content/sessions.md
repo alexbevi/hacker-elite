@@ -2857,6 +2857,17 @@ checks company identity, stock history and RNG before applying the batch
 to the private world candidate. The resulting company changes, RNG and
 any successor publish with the world update.
 
+#### Event board housekeeping
+
+A stateless handler declaring `pack-board-housekeeping-v1` can call
+`host.apply_board_housekeeping(behavior)` once. The name uses the same
+pack scope as recurring cadence. The selected [expiry behavior](mission-scheduling.md#offer-ageing-and-expiry)
+reads captured offer dates and identities and requests removals. A behavior
+with housekeeping access may also set log and news retention. The host
+applies the validated requests to the private world candidate in log,
+news and offer order. Those effects and a successor publish together with
+the world update.
+
 #### Event inbox notices
 
 Stateless handlers declaring `pack-event-notice-v1` can call

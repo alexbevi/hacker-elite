@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Extract mission offer expiry from native due-event dispatch.**
-Let the pack select expiry operations over current board offers. Keep
-stable offer identities, ordering and transaction publication in the host.
-Check the default and replacement rules across a save and restore, and
-reject a failed expiry without changing the board or queue.
+**Extract mission offer generation from native due-event dispatch.**
+Let the pack select the generation rule and its successor. Keep board
+publication, stable identities and RNG transactional. Check a replacement
+that produces a new offer and a failed generation tied with board
+housekeeping across restore.
 
 ## Desktop and core simulation priorities
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/mission_expiry.h"
+#include "game/pack_simulation.h"
 #include <algorithm>
 #include <array>
 
@@ -8,10 +9,9 @@ namespace {
 void require(bool value, const char *reason) {
     if (!value) throw std::runtime_error(reason);
 }
-}
-MissionExpiry::MissionExpiry(const ContentSet &content, ScriptCancellation cancellation)
-    : _content(&content), _cancellation(std::move(cancellation)) {
-    const auto selected = content.behavior(missionExpiryTarget);
+
+bool housekeepingEnabled(const ContentSet &content, std::string_view target) {
+    const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto matches = [&](const char *key, std::vector<ScriptKind> args, ScriptKind result) {
         const auto found = exports.find(key);
@@ -21,8 +21,13 @@ MissionExpiry::MissionExpiry(const ContentSet &content, ScriptCancellation cance
                 matches("expire", {ScriptKind::Integer}, ScriptKind::Nil) &&
                 matches("next_deadline", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Integer),
             "Invalid mission-expiry-v1 provider");
-    _housekeeping = selected.requirements.contains("world-housekeeping-v1");
+    return selected.requirements.contains("world-housekeeping-v1");
 }
+}
+
+MissionExpiry::MissionExpiry(const ContentSet &content, ScriptCancellation cancellation)
+    : _content(&content), _cancellation(std::move(cancellation)),
+      _housekeeping(housekeepingEnabled(content, missionExpiryTarget)) {}
 bool MissionExpiry::checkActive() {
     if (_cancellation && _cancellation->load()) cancel();
     return !_failed;
@@ -38,7 +43,7 @@ std::uint32_t MissionExpiry::nextDeadline(std::uint32_t date, bool initial) {
         return static_cast<std::uint32_t>(next);
     } catch (...) { cancel(); throw; }
 }
-MissionExpiryPlan MissionExpiry::prepare(const SessionState &state) {
+MissionExpiryPlan MissionExpiry::prepare(const SessionState &state, std::string_view target) {
     require(checkActive(), "Mission expiry is inactive");
     try {
         state.validate(*_content);
@@ -73,7 +78,8 @@ MissionExpiryPlan MissionExpiry::prepare(const SessionState &state) {
                 return {};
             }}
         };
-        if (_housekeeping) {
+        const bool housekeeping = target == missionExpiryTarget ? _housekeeping : housekeepingEnabled(*_content, target);
+        if (housekeeping) {
             hosts.push_back({"expire_logs", {ScriptKind::Integer}, ScriptKind::Nil,
                 [&](std::span<const ScriptValue> args) -> ScriptValue {
                     active();
@@ -89,7 +95,7 @@ MissionExpiryPlan MissionExpiry::prepare(const SessionState &state) {
                     return {};
                 }});
         }
-        auto instance = _content->activate(missionExpiryTarget, std::move(hosts), _cancellation);
+        auto instance = _content->activate(target, std::move(hosts), _cancellation);
         invoking = true;
         const std::array<ScriptValue, 1> args{std::int64_t(state.date)};
         instance->invoke("expire", args, _cancellation);
@@ -131,16 +137,86 @@ void MissionExpiryPlan::removeOffers(SessionState &state) {
     _step = Step::Done;
 }
 
+bool MissionExpiry::apply(MissionExpiryPlan &plan, SessionState &candidate) {
+    try {
+        const bool logsChanged = plan.pruneLogs(candidate);
+        plan.pruneNews(candidate);
+        plan.removeOffers(candidate);
+        candidate.validate(*_content);
+        require(checkActive(), "Mission expiry is inactive");
+        return logsChanged;
+    } catch (...) { cancel(); throw; }
+}
+
 MissionExpiryResult MissionExpiry::expire(const SessionState &state) {
     auto plan = prepare(state);
-    try {
-        MissionExpiryResult result{state};
-        result.logsChanged = plan.pruneLogs(result.state);
-        plan.pruneNews(result.state);
-        plan.removeOffers(result.state);
-        result.state.validate(*_content);
-        require(checkActive(), "Mission expiry is inactive");
-        return result;
-    } catch (...) { cancel(); throw; }
+    MissionExpiryResult result{state};
+    result.logsChanged = apply(plan, result.state);
+    return result;
+}
+
+void MissionExpiry::bindEvent(std::vector<ScriptHostFunction> &actions, std::optional<MissionExpiryPlan> &plan,
+                              SessionState &candidate, const WorldEvent &event, const ResolvedBehavior &handler,
+                              bool &logsChanged) {
+    using enum ScriptKind;
+    const auto preparePlan = [this, &plan, &candidate](std::string_view target) {
+        require(!plan, "Duplicate board housekeeping preparation");
+        plan.emplace(prepare(candidate, target));
+    };
+    const auto settle = [this, &plan, &candidate, &logsChanged, preparePlan](std::string_view target) -> ScriptValue {
+        preparePlan(target);
+        logsChanged |= apply(*plan, candidate);
+        return {};
+    };
+    if (handler.requirements.contains("pack-board-housekeeping-v1")) {
+        actions.push_back({"apply_board_housekeeping", {String}, Nil,
+            [owner = event.pack->owner, provider = handler.provider, settle](auto args) -> ScriptValue {
+                const auto target = resolvePackBehavior(std::get<std::string>(args[0]), owner, provider);
+                require(target.has_value(), "Unavailable board housekeeping provider");
+                return settle(target->qualified());
+            }});
+        return;
+    }
+
+    const bool legacy = isStatelessPackEvent(event, "hacker-elite", "offer-expiry");
+    if (!legacy && !handler.requirements.contains("mission-expiry-v1")) return;
+    const auto expireOffers = [settle](auto) { return settle(missionExpiryTarget); };
+    const auto next = [this](std::int64_t date) -> ScriptValue {
+        require(date > 0 && date <= UINT32_MAX, "Invalid recurring event date");
+        return std::int64_t(nextDeadline(static_cast<std::uint32_t>(date)));
+    };
+    actions.push_back({"expire_offers", {}, Nil, expireOffers});
+    actions.push_back({"offer_expiry_deadline", {Integer}, Integer,
+        [next](auto args) { return next(std::get<std::int64_t>(args[0])); }});
+    if (legacy) {
+        actions.push_back({"apply", {}, Nil, expireOffers});
+        actions.push_back({"next_deadline", {}, Integer, [&plan, next, date = event.date](auto) {
+            require(plan.has_value(), "Recurring deadline requires the event effect");
+            return next(date);
+        }});
+    }
+    if (handler.requirements.contains("offer-expiry-effects-v1")) {
+        const auto prepared = [&plan]() -> MissionExpiryPlan & {
+            require(plan.has_value(), "Offer expiry effects require preparation");
+            return *plan;
+        };
+        actions.push_back({"prepare_offer_expiry", {}, Nil, [preparePlan](auto) -> ScriptValue {
+            preparePlan(missionExpiryTarget);
+            return {};
+        }});
+        actions.push_back({"prune_offer_expiry_logs", {}, Nil, [&logsChanged, &candidate, prepared](auto) -> ScriptValue {
+            logsChanged |= prepared().pruneLogs(candidate);
+            return {};
+        }});
+        actions.push_back({"prune_offer_expiry_news", {}, Nil, [&candidate, prepared](auto) -> ScriptValue {
+            prepared().pruneNews(candidate);
+            return {};
+        }});
+        actions.push_back({"remove_expired_offers", {}, Nil, [this, &candidate, prepared](auto) -> ScriptValue {
+            prepared().removeOffers(candidate);
+            candidate.validate(*_content);
+            return {};
+        }});
+    }
 }
 } // namespace HackerElite

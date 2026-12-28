@@ -1182,7 +1182,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     std::optional<RecentHackCounters> pendingRecentCounters;
     std::optional<BankLoanInterest::Settlement> pendingInterest;
     std::optional<std::uint32_t> interestDeadline;
-    bool offerExpiryApplied = false;
     std::optional<MissionExpiryPlan> offerExpiry;
     bool generationApplied = false;
     std::optional<std::size_t> generationPeopleBefore;
@@ -1324,40 +1323,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 return {};
             }});
         }
-        addRecurringEventBindings(actions, event,
-            {"offer-expiry", handler.requirements.contains("mission-expiry-v1"),
-             "expire_offers", "offer_expiry_deadline", offerExpiryApplied,
-             [this] {
-                 auto expiry = _security._expiry.expire(_after);
-                 _effects.agedComputerLogs |= expiry.logsChanged;
-                 _after = std::move(expiry.state);
-             },
-             [this](auto date) { return _security._expiry.nextDeadline(date); }});
-        if (handler.requirements.contains("offer-expiry-effects-v1")) {
-            using enum ScriptKind;
-            actions.push_back({"prepare_offer_expiry", {}, Nil, [this, &offerExpiry, &offerExpiryApplied](auto) -> ScriptValue {
-                if (std::exchange(offerExpiryApplied, true)) throw std::runtime_error("Duplicate offer expiry preparation");
-                offerExpiry.emplace(_security._expiry.prepare(_after));
-                return {};
-            }});
-            const auto prepared = [&offerExpiry]() -> MissionExpiryPlan & {
-                if (!offerExpiry) throw std::runtime_error("Offer expiry effects require preparation");
-                return *offerExpiry;
-            };
-            actions.push_back({"prune_offer_expiry_logs", {}, Nil, [this, prepared](auto) -> ScriptValue {
-                _effects.agedComputerLogs |= prepared().pruneLogs(_after);
-                return {};
-            }});
-            actions.push_back({"prune_offer_expiry_news", {}, Nil, [this, prepared](auto) -> ScriptValue {
-                prepared().pruneNews(_after);
-                return {};
-            }});
-            actions.push_back({"remove_expired_offers", {}, Nil, [this, prepared](auto) -> ScriptValue {
-                prepared().removeOffers(_after);
-                _after.validate(*_security._content);
-                return {};
-            }});
-        }
+        _security._expiry.bindEvent(actions, offerExpiry, _after, event, handler, _effects.agedComputerLogs);
         addRecurringEventBindings(actions, event,
             {"mission-generation", missionGenerationVersion(handler.requirements) != 0,
              "generate_mission_offer", "mission_generation_deadline", generationApplied,

@@ -5,6 +5,7 @@
 #include <set>
 
 namespace HackerElite {
+struct WorldEvent;
 inline constexpr std::string_view missionExpiryTarget = "hacker-elite:missions.expire";
 struct MissionExpiryResult {
     SessionState state;
@@ -40,12 +41,16 @@ class MissionExpiry {
     explicit MissionExpiry(const ContentSet &content, ScriptCancellation cancellation = {});
     MissionExpiry(const MissionExpiry &) = delete;
     MissionExpiry &operator=(const MissionExpiry &) = delete;
-    MissionExpiryPlan prepare(const SessionState &state);
+    MissionExpiryPlan prepare(const SessionState &state, std::string_view target = missionExpiryTarget);
+    void bindEvent(std::vector<ScriptHostFunction> &actions, std::optional<MissionExpiryPlan> &plan,
+                   SessionState &candidate, const WorldEvent &event, const ResolvedBehavior &handler,
+                   bool &logsChanged);
     MissionExpiryResult expire(const SessionState &state);
     std::uint32_t nextDeadline(std::uint32_t date, bool initial = false);
     bool checkActive();
     void cancel() noexcept { _failed = true; }
   private:
+    bool apply(MissionExpiryPlan &plan, SessionState &candidate);
     const ContentSet *_content;
     ScriptCancellation _cancellation;
     bool _housekeeping = false;

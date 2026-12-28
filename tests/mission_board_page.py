@@ -56,10 +56,27 @@ def variants(root, base, examples):
             declaration = copy.deepcopy(model['behaviors']['missions.expire'])
             declaration['script'] = 'scripts/expiry.lua'
             manifest['behaviors']['expiry'] = declaration
-            manifest['requires'].append('mission-expiry-v1')
-            manifest['replacements']['hacker-elite:missions.expire'] = 'expiry'
+            manifest['requires'].extend(['mission-expiry-v1', 'pack-board-housekeeping-v1', 'pack-event-cadence-v1'])
+            cadence = "initial and date or date + 5"
+            manifest['behaviors']['expiry-clock'] = dict(declaration, script='scripts/expiry-clock.lua')
+            manifest['replacements']['hacker-elite:missions.expire'] = 'expiry-clock'
+            (folder / 'scripts/expiry-clock.lua').write_text(
+                expiry_script('error("The cadence rule must not remove offers")', cadence), encoding='utf-8')
+            event = 'events.offer-expiry'
+            manifest['behaviors']['expiry-event'] = dict(model['behaviors'][event], script='scripts/expiry-event.lua')
+            manifest['replacements']['hacker-elite:' + event] = 'expiry-event'
+            (folder / 'scripts/expiry-event.lua').write_text(f'''
+return {{
+    accepts = function(payload) return payload == "" end,
+    dispatch = function()
+        host.apply_board_housekeeping("{manifest['id']}:expiry")
+        host.reschedule(host.event_deadline("missions.expire"))
+        return nil
+    end,
+}}
+''', encoding='utf-8')
             finish = 'error("expiry failure after removal")' if name == 'expiry-error' else 'return nil'
-            source = expiry_script(remove_old_offers(5) + finish, "initial and date or date + 5")
+            source = expiry_script(remove_old_offers(5) + finish, cadence)
             (folder / declaration['script']).write_text(source)
             write_json(folder / 'manifest.json', manifest)
         (folder / "scripts/board.lua").write_text(script)

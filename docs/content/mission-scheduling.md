@@ -338,13 +338,17 @@ Selected `hacker-elite:missions.expire` requires `mission-expiry-v1`,
 `behaviors-v1`, API 1, Lua 5.5 and a null state schema. The
 [stateless pack event](sessions.md#stateless-pack-events) `offer-expiry`
 uses its [Lua handler](../../packs/hacker-elite/src/game/missions/expiry_event.lua).
-With `offer-expiry-effects-v1`, the handler calls
-`host.prepare_offer_expiry()` to run the selected cleanup behavior once. It
-then calls `host.prune_offer_expiry_logs()`, `host.prune_offer_expiry_news()`
-and `host.remove_expired_offers()` once each in order before returning.
-The bundled handler obtains its successor through the
-[shared cadence operation](sessions.md#recurring-cadence) with
-`host.event_deadline("missions.expire")`. Earlier handlers can use
+The bundled handler selects its rule through
+[`host.apply_board_housekeeping("missions.expire")`](sessions.md#event-board-housekeeping)
+and reads its successor through the [shared cadence operation](sessions.md#recurring-cadence)
+with `host.event_deadline("missions.expire")`. The housekeeping operation
+validates the rule's requests and stages log, news and offer changes together.
+
+Older handlers declaring `offer-expiry-effects-v1` can still call
+`host.prepare_offer_expiry()` followed by
+`host.prune_offer_expiry_logs()`, `host.prune_offer_expiry_news()`
+and `host.remove_expired_offers()` once each, in order.
+Earlier handlers can use
 `host.expire_offers()` and `host.offer_expiry_deadline(date)` or the original
 event's `host.apply()` and `host.next_deadline()`. The live scheduler routes
 expiry by pack and event name. Opening converts typed expiry rows in place,

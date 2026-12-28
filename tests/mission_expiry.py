@@ -165,6 +165,21 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
         requires = ['catalogs-v1', 'messageformat-v1', 'behaviors-v1', 'mission-expiry-v1']
         if name == 'custom' or name.startswith(('joint', 'duplicate-')):
             requires.append('world-housekeeping-v1')
+        if name == 'custom':
+            event = 'events.offer-expiry'
+            requires.extend(['pack-board-housekeeping-v1', 'pack-event-cadence-v1'])
+            behaviors['event'] = dict(model['behaviors'][event], script='scripts/event.lua')
+            replacements['hacker-elite:' + event] = 'event'
+            (folder / 'scripts/event.lua').write_text("""
+return {
+    accepts = function(payload) return payload == "" end,
+    dispatch = function()
+        host.apply_board_housekeeping("org.example.expiry:expiry")
+        host.reschedule(host.event_deadline("missions.expire"))
+        return nil
+    end,
+}
+""", encoding='utf-8')
         if name.startswith('joint'):
             generate = copy.deepcopy(model['behaviors']['missions.generate'])
             generate['script'] = 'scripts/generate.lua'
