@@ -610,7 +610,9 @@ void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Rea
             "The issued program did not add the twentieth host and queue victory behind the tied defeat");
 
     auto &events = live.worldSchedule->events;
-    std::erase_if(events, [](const auto &event) { return worldEventKind(event) == WorldEventKind::MembershipFee; });
+    std::erase_if(events, [](const auto &event) {
+        return isStatelessPackEvent(event, "hacker-elite", "membership-fee");
+    });
     live.worldSchedule->insertStatelessPackEvent(WorldEventKind::MembershipFee, defeat.date);
 
     game.save(storage, content);

@@ -584,9 +584,11 @@ The default handler uses `membership-fee-effects-v1`.
 `hacker-elite:world.membership-fee` behavior once and returns its effect count.
 Each `host.apply_membership_fee_effect()` consumes the next requested debit or
 notice. A prepared event must consume every effect before returning.
-`host.membership_fee_deadline(date)` queries the selected behavior independently.
-Existing handlers can still use `host.collect_membership_fee()` or the original
-event's `host.apply()` and `host.next_deadline()`. The fee behavior requires
+The default handler uses the [shared cadence operation](sessions.md#recurring-cadence)
+with `host.event_deadline("world.membership-fee")` to obtain its successor.
+Earlier handlers can use `host.collect_membership_fee()` and
+`host.membership_fee_deadline(date)` or the original event's `host.apply()`
+and `host.next_deadline()`. The fee behavior requires
 `membership-fee-v1` and declares no provider state.
 `next_deadline(date, initial) -> integer` receives the current date when seeding a missing event and the saved deadline
 on recurrence. It must return a later uint32 date. The default seeds day 1 of
@@ -636,8 +638,9 @@ use ordinary queue capacity.
 Lua's debits and notices apply to the world update's private candidate.
 An invalid debit or failed notice discards the entire batch, including other
 staged effects. The successor, balances, receipts, fines and notices publish
-together. Opening migrates legacy `membership-fee` rows
-in place to the stateless event with an empty payload. [Native evidence](../evidence/session-start-date.md#monthly-membership-fee).
+together. The live scheduler identifies the event by pack and name. Opening
+converts older typed rows in place to `hacker-elite:membership-fee` with an
+empty payload. [Native evidence](../evidence/session-start-date.md#monthly-membership-fee).
 
 ### NPC bank transfer candidates
 

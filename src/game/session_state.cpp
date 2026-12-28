@@ -511,7 +511,8 @@ void SessionState::validate(const ContentSet &content) const {
             } else if (event.kind == WorldEventKind::RecentHackCheck ||
                        isStatelessPackEvent(event, "hacker-elite", "recent-hack-check")) {
                 require(companyWorld.has_value());
-            } else if (kind == WorldEventKind::MembershipFee) {
+            } else if (event.kind == WorldEventKind::MembershipFee ||
+                       isStatelessPackEvent(event, "hacker-elite", "membership-fee")) {
                 require(actorWorld && financial && mail);
             } else if (kind == WorldEventKind::CompanyGrowth) {
                 require(companyGrowthFactsKnown(*this));

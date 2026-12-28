@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move membership fee recurrence onto shared pack scheduling.**
-Use the pack's cadence behavior for successors and route live membership fee
-entries by pack and name. Preserve older rows, ordered debits and notices,
-the reserved slot and the equal-date order with the recent-hack check.
+**Move monthly company growth onto shared pack scheduling.**
+Use the pack's cadence behavior for successors and route live growth entries
+by pack and name. Preserve older rows, stock history, RNG publication and
+equal-date ordering with membership fees.
 
 ## Desktop and core simulation priorities
 

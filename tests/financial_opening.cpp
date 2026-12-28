@@ -1228,7 +1228,9 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
             const auto recent = std::ranges::find_if(events, [](const auto &event) {
                 return isStatelessPackEvent(event, "hacker-elite", "recent-hack-check");
             });
-            const auto fee = std::ranges::find(events, WorldEventKind::MembershipFee, worldEventKind);
+            const auto fee = std::ranges::find_if(events, [](const auto &event) {
+                return isStatelessPackEvent(event, "hacker-elite", "membership-fee");
+            });
             require(growth == events.begin() && growth->date == prepared.date &&
                         std::ranges::all_of(prepared.companyWorld->companies, [](const auto &company) {
                             return company.stock.has_value();

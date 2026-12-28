@@ -364,9 +364,9 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         Registration{Kind::NpcMissionDispatch, npcWorld, [&](bool initial) {
             return NpcMissionDispatchRule(content, cancellation).nextDeadline(state.date, initial);
         }, "world-schedule-stateless-v5"},
-        Registration{Kind::MembershipFee, membershipData,
-                     [&](bool initial) { return membershipFeeDeadline(content, state.date, initial, cancellation); },
-                     "world-schedule-stateless-v1"},
+        Registration{std::nullopt, membershipData,
+                     [&](bool) { return membershipFeeDeadline(content, state.date, true, cancellation); },
+                     "world-schedule-stateless-v1", "membership-fee"},
         Registration{Kind::OfferExpiry, true,
                      [&](bool initial) { return MissionExpiry(content, cancellation).nextDeadline(state.date, initial); },
                      "world-schedule-stateless-v2"},
@@ -565,10 +565,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         const auto *registration = std::get<const Registration *>(event);
         const auto kind = registration->kind;
         auto date = requestedDate;
-        if (!selectsDeadlines) {
-            const bool initial = newWorld || kind == Kind::MembershipFee;
-            date = registration->seed(initial).value_or(0);
-        }
+        if (!selectsDeadlines) date = registration->seed(newWorld).value_or(0);
         if (kind == Kind::MissionDueCheck) queue.missionDueEnabled = date != 0;
         if (!date) continue;
         if (kind)
@@ -1159,6 +1156,15 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         const auto cancellation = _security._cancellation;
         const auto target = event.pack->owner + ":events." + event.pack->name;
         const auto handler = content.behavior(target);
+        const bool sharedCadence = handler.requirements.contains("pack-event-cadence-v1");
+        if (sharedCadence) {
+            using enum ScriptKind;
+            actions.push_back({"event_deadline", {String}, Integer, [&content, &event, cancellation](auto args) -> ScriptValue {
+                const auto &name = std::get<std::string>(args[0]);
+                if (!validStateKey(name)) throw std::runtime_error("Invalid event cadence name");
+                return eventCadence(content, event.pack->owner + ":" + name, event.date, false, true, false, cancellation);
+            }});
+        }
         addLoanInterestBindings(actions, event, handler.requirements.contains("bank-loan-interest-v3"),
                                 handler.requirements.contains("bank-loan-interest-staged-v1"),
                                 pendingInterest, interestDeadline);
@@ -1213,14 +1219,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 throw std::runtime_error("Recent-hack rule cannot follow direct writes");
             updateRecentHacks(content, _after, cancellation);
         };
-        if (handler.requirements.contains("pack-event-cadence-v1")) {
-            using enum ScriptKind;
-            actions.push_back({"event_deadline", {String}, Integer, [&content, &event, cancellation](auto args) -> ScriptValue {
-                const auto &name = std::get<std::string>(args[0]);
-                if (!validStateKey(name)) throw std::runtime_error("Invalid event cadence name");
-                return eventCadence(content, event.pack->owner + ":" + name, event.date, false, true, false, cancellation);
-            }});
-        } else {
+        if (!sharedCadence) {
             addRecurringEventBindings(actions, event,
                 {"recent-hack-check", handler.requirements.contains("recent-hacks-v1"),
                  "update_recent_hacks", "recent_hack_deadline", recentHacksApplied, applyRecentHacks,

@@ -27,6 +27,7 @@ inline constexpr std::array ordinaryNotificationKinds{WorldEventKind::CompanyGro
 
 inline WorldEventKind fixtureNotificationKind(const WorldEvent &event) {
     if (isStatelessPackEvent(event, "hacker-elite", "recent-hack-check")) return WorldEventKind::RecentHackCheck;
+    if (isStatelessPackEvent(event, "hacker-elite", "membership-fee")) return WorldEventKind::MembershipFee;
     return worldEventKind(event);
 }
 
