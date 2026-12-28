@@ -1311,19 +1311,35 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         _security._expiry.bindEvent(actions, offerExpiry, _after, event, handler, _effects.agedComputerLogs);
         _security._generation.bindOfferEvent(actions, generationApplied, generationPeopleBefore, event, handler,
             {_after, _source, _security.connectedEventSystems(_after), _effects.generated, _effects.npcBorn});
-        addRecurringEventBindings(actions, event,
-            {"mission-due-check", handler.requirements.contains("fine-expiry-v2"),
-             "expire_due_fines", "fine_expiry_deadline", fineExpiryApplied,
-             [this] { applyMissionDueCheck(); },
-             [&content, cancellation](auto date) { return fineExpiryDeadline(content, date, false, cancellation); }});
-        if (handler.requirements.contains("fine-expiry-effects-v1")) {
+        const bool selectsFineRule = handler.requirements.contains("pack-fine-expiry-effects-v1");
+        if (!selectsFineRule) {
+            addRecurringEventBindings(actions, event,
+                {"mission-due-check", handler.requirements.contains("fine-expiry-v2"),
+                 "expire_due_fines", "fine_expiry_deadline", fineExpiryApplied,
+                 [this] { applyMissionDueCheck(); },
+                 [&content, cancellation](auto date) { return fineExpiryDeadline(content, date, false, cancellation); }});
+        }
+        if (selectsFineRule || handler.requirements.contains("fine-expiry-effects-v1")) {
             using enum ScriptKind;
-            actions.push_back({"prepare_fine_expiry", {}, Integer, [this, &fineExpiry, &fineExpiryApplied, cancellation](auto) -> ScriptValue {
+            const auto prepare = [this, &fineExpiry, &fineExpiryApplied, &content, cancellation](
+                                     std::string_view rule) -> ScriptValue {
                 if (std::exchange(fineExpiryApplied, true))
                     throw std::runtime_error("Duplicate fine expiry preparation");
-                fineExpiry.emplace(*_security._content, _after, cancellation);
+                fineExpiry.emplace(content, _after, rule, cancellation);
                 return std::int64_t(fineExpiry->size());
-            }});
+            };
+            if (selectsFineRule) {
+                actions.push_back({"select_fine_expiry", {String}, Integer,
+                    [owner = event.pack->owner, provider = handler.provider, prepare](auto args) -> ScriptValue {
+                        const auto target = resolvePackBehavior(std::get<std::string>(args[0]), owner, provider);
+                        if (!target) throw std::runtime_error("Unavailable fine expiry provider");
+                        return prepare(target->qualified());
+                    }});
+            } else {
+                actions.push_back({"prepare_fine_expiry", {}, Integer, [prepare](auto) {
+                    return prepare(fineExpiryTarget);
+                }});
+            }
             actions.push_back({"schedule_fine_followup", {}, Nil, [this, &fineExpiry, cancellation](auto) -> ScriptValue {
                 if (!fineExpiry) throw std::runtime_error("Fine follow-up requires a prepared expiry");
                 const auto queued = _schedule.events.size();
@@ -1413,7 +1429,10 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     if (actorAccounts && !actorAccounts->finished())
         throw std::runtime_error("Prepared actor account effects were not completed");
     if (pendingInterest) throw std::runtime_error("Prepared loan interest was not settled");
-    if (fineExpiry && !fineExpiry->finished()) throw std::runtime_error("Prepared fine expiry was not completed");
+    if (fineExpiry) {
+        if (!fineExpiry->finished()) throw std::runtime_error("Prepared fine expiry was not completed");
+        if (fineExpiry->size()) _effects.recordFineExpiryProvider(fineExpiry->provider());
+    }
     notice.finish();
     _effects.companyGrowth |= companyGrowth.has_value();
     if (requiredEffect.has_value() && (!*requiredEffect || successor))
@@ -1612,6 +1631,8 @@ void SessionSecurity::ScheduledDispatch::applyMissionDueCheck() {
         if (std::ranges::find(_after.missions, id, &SessionMission::id) == _after.missions.end())
             _effects.expiredFines.push_back(id);
     _effects.fineRequests += _schedule.events.size() - pendingCount;
+    if (missionIds.size() != _after.missions.size())
+        _effects.recordFineExpiryProvider(_security._content->behavior(fineExpiryTarget).provider);
 }
 
 std::span<const SecuritySystemState> SessionSecurity::connectedEventSystems(const SessionState &candidate) const {

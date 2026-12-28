@@ -128,9 +128,24 @@ Json run(const ContentSet &content, const fs::path &root, const Json &cases) {
                 live.date = continueAt ? continueAt : live.date + 200000;
                 live.worldNextUpdate = 0;
                 const auto snapshot = encodeSessionRecord(live,content);
-                auto next = session.prepareWorldUpdate();
-                require(encodeSessionRecord(live,content) == snapshot, "Saved continuation mutated before publication");
-                session.commitSecurity(next); item["continued"] = describe(live);
+                if (test.value("expect_continuation_error", false)) {
+                    const auto saved = storage.load(profile, content);
+                    require(saved.has_value(), "Saved continuation requires a selected save");
+                    bool rejected = false;
+                    try {
+                        (void)session.prepareWorldUpdate();
+                    } catch (const std::exception &) {
+                        rejected = true;
+                    }
+                    require(rejected && encodeSessionRecord(live,content) == snapshot,
+                            "Failed saved continuation published a partial world");
+                    (void)storage.verifyCurrent(profile, content, *saved);
+                    item["continuation_rejected"] = true;
+                } else {
+                    auto next = session.prepareWorldUpdate();
+                    require(encodeSessionRecord(live,content) == snapshot, "Saved continuation mutated before publication");
+                    session.commitSecurity(next); item["continued"] = describe(live);
+                }
             }
             output.push_back(std::move(item));
         } catch (const std::exception &) {

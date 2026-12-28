@@ -13,8 +13,8 @@ void stopped(const ScriptCancellation &cancellation) {
     if (cancellation && cancellation->load())
         throw ScriptError(ScriptFailure::Cancelled, "Fine expiry cancelled");
 }
-ResolvedBehavior selected(const ContentSet &content) {
-    const auto result = content.behavior(fineExpiryTarget);
+ResolvedBehavior selected(const ContentSet &content, std::string_view target = fineExpiryTarget) {
+    const auto result = content.behavior(target);
     const auto &exports = result.declaration.exports;
     require(result.requirements.contains("fine-expiry-v2") && !result.declaration.stateSchema &&
         exports.size() == 3 && exports.contains("initialize") &&
@@ -27,10 +27,10 @@ ResolvedBehavior selected(const ContentSet &content) {
     return result;
 }
 template<class Count, class Assignment, class Expire>
-void check(const ContentSet &content, std::uint32_t now, const ScriptCancellation &cancellation,
-           Count count, Assignment assignment, Expire expire) {
+std::string check(const ContentSet &content, std::string_view target, std::uint32_t now,
+                  const ScriptCancellation &cancellation, Count count, Assignment assignment, Expire expire) {
     stopped(cancellation);
-    const auto provider = selected(content);
+    const auto provider = selected(content, target);
     bool running = false;
     std::optional<ScriptFailure> nested;
     const auto active = [&] {
@@ -67,7 +67,7 @@ void check(const ContentSet &content, std::uint32_t now, const ScriptCancellatio
         }}
     };
     try {
-        auto instance = content.activate(fineExpiryTarget, std::move(hosts), cancellation);
+        auto instance = content.activate(target, std::move(hosts), cancellation);
         running = true;
         const std::array<ScriptValue, 1> args{std::int64_t(now)};
         instance->invoke("check", args, cancellation);
@@ -75,13 +75,14 @@ void check(const ContentSet &content, std::uint32_t now, const ScriptCancellatio
     } catch (const ScriptError &error) {
         throw ScriptError(nested.value_or(error.reason), "Fine expiry evaluation failed: " + provider.provider);
     } catch (...) { throw std::runtime_error("Fine expiry evaluation failed: " + provider.provider); }
+    return provider.provider;
 }
 }
 
 void stageFineExpiry(const ContentSet &content, SessionState &after, WorldSchedule &schedule,
                      ScriptCancellation cancellation) {
     require(!after.worldSchedule);
-    check(content, after.date, cancellation,
+    check(content, fineExpiryTarget, after.date, cancellation,
         [&] { return after.missions.size(); },
         [&](auto i) -> const SessionMission & { return after.missions[i]; },
         [&](auto i, const auto &mission) {
@@ -92,13 +93,13 @@ void stageFineExpiry(const ContentSet &content, SessionState &after, WorldSchedu
 }
 
 FineExpiryPlan::FineExpiryPlan(const ContentSet &content, const SessionState &world,
-                               ScriptCancellation cancellation) {
+                               std::string_view target, ScriptCancellation cancellation) {
     require(!world.worldSchedule);
     std::vector<const SessionMission *> assignments;
     assignments.reserve(world.missions.size());
     for (const auto &mission : world.missions)
         assignments.push_back(&mission);
-    check(content, world.date, cancellation,
+    _provider = check(content, target, world.date, cancellation,
         [&] { return assignments.size(); },
         [&](auto i) -> const SessionMission & { return *assignments[i]; },
         [&](auto i, const auto &mission) {

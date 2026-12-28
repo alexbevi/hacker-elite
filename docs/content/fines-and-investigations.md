@@ -299,26 +299,27 @@ rollback, resource failures, logging equality and saved continuation.
 The [stateless pack event](sessions.md#stateless-pack-events) `mission-due-check`
 uses its [Lua handler](../../packs/hacker-elite/src/game/missions/fine_expiry_event.lua)
 after recipient and mail preparation. Handlers declaring
-`fine-expiry-effects-v1` and `fine-expiry-v2` can call
-`host.prepare_fine_expiry()` once to run the selected check and receive the
-number of selected fines. The check observes its usual compacting assignment
-list while the private world retains the selected fines for the next step.
+`pack-fine-expiry-effects-v1`, `fine-expiry-v2` and `pack-event-cadence-v1`
+can call `host.select_fine_expiry(rule)` once. The behavior name uses the
+[event cadence namespace rules](sessions.md#recurring-cadence) and must name a
+stateless fine expiry provider. The bundled handler chooses `missions.fine-expiry`
+for both expiry and cadence. The host operation returns the count of selected
+fines. The check observes a compacting assignment list while the private world
+retains the selected fines for the next step.
 For each selected fine in check order, the handler calls
 `host.schedule_fine_followup()` and then `host.remove_expired_fine()`.
 The first call applies the selected unpaid-fine rule to that fine. The second
 verifies the same assignment and removes it. A handler must finish every
 selected fine before returning.
 
-Handlers declaring only `fine-expiry-v2` can still call
-`host.expire_due_fines()` once. This operation runs the selected check and
-resolves each failure as the check requests it. It cannot be combined with
-split expiry in the same event. The bundled handler uses the
-[shared cadence operation](sessions.md#recurring-cadence) with
-`host.event_deadline("missions.fine-expiry")`. Earlier handlers can use
-`host.fine_expiry_deadline(date)` or call `host.apply()` followed by
-`host.next_deadline()`. The live scheduler identifies the daily check by pack
-and event name. A completed queue requires a pending daily check for a known
-enabled phase.
+Legacy handlers keep the fixed `missions.fine-expiry` target. They can call
+`host.expire_due_fines()` to resolve each failure as the check requests it, or
+declare `fine-expiry-effects-v1` and call `host.prepare_fine_expiry()` followed
+by the split operations. They can use `host.fine_expiry_deadline(date)`, or
+call `host.apply()` followed by `host.next_deadline()` on the original event.
+A handler must pick one effect path. The live scheduler identifies the daily
+check by pack and event name. A completed queue requires a pending daily check
+for a known enabled phase.
 
 Dispatch preserves strict event-date comparison, the detached due-prefix order
 and at most two scheduler passes. The default callback composes fine removals and
@@ -375,9 +376,10 @@ and [queue-aware dispatcher](#known-daily-phase-dispatch) remain the owners of
 saved state and execution. No second phase field or clock is added. Assigned
 Player fines may reopen; board/Contact and NPC fine admission remain gated.
 
-Committed tracing v1 reports actual expiry removal/request counts and both
-selected providers; v2 reports removed IDs. Empty scans, preparation, dropped or
-stale candidates and failures emit no successful expiry record. Records omit
+Committed tracing v1 reports expiry removal and request counts and both selected
+providers. Tracing v2 reports removed IDs. If several expiry providers remove
+fines in one update, tracing reports the expiry provider as `multiple`. Empty scans,
+preparation, dropped or stale candidates and failures emit no successful expiry record. Records omit
 offence, payer, destination, receipt and message text. They do not claim a legal
 outcome or log-led hop. Provider identifiers are captured during preparation so
 publication performs no content lookup. [Checks](../../tests/fine_schedule.py)

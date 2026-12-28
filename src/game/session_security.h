@@ -62,6 +62,11 @@ class SessionSecurity {
         std::vector<NpcDispatchObservation> npcDispatches;
         std::vector<std::uint32_t> expiredFines, expiredContributions;
         std::size_t fineRequests = 0;
+        std::string fineExpiryProvider;
+        void recordFineExpiryProvider(const std::string &provider) {
+            if (fineExpiryProvider.empty()) fineExpiryProvider = provider;
+            else if (fineExpiryProvider != provider) fineExpiryProvider = "multiple";
+        }
     };
     class ScheduledDispatch;
     std::span<const SecuritySystemState> connectedEventSystems(const SessionState &candidate) const;

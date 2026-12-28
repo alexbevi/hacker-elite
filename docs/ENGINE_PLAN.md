@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move scheduled fine expiry rule selection into Lua.**
-Use the pack's fine expiry handler to select the rule over current fines.
-Keep follow-up insertion and fine removal in the same checked transaction.
-Verify preserved ordering and rollback with multiple expired fines across
-a saved continuation.
+**Move scheduled security reset rule selection into Lua.**
+Let the event select the rule for preparing a security sweep. Keep completion
+and recurrence in the same checked transaction. Verify default and custom
+selections across a saved continuation, including a failed sweep.
 
 ## Desktop and core simulation priorities
 

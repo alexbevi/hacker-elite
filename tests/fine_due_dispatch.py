@@ -15,7 +15,7 @@ expiry = behavior_script(base, 'missions.fine-expiry').read_text()
 failure = behavior_script(base, 'missions.fine-failure').read_text()
 
 
-def invoke(root, name, cases, replacements=None, *, effects=False):
+def invoke(root, name, cases, replacements=None, *, effects=False, rules=None):
     home = root / name; home.mkdir(); write_json(home / 'cases.json', cases)
     command = [str(binary), str(data), str(base), str(home)]
     if replacements:
@@ -24,7 +24,14 @@ def invoke(root, name, cases, replacements=None, *, effects=False):
         manifest['requires'] += ['fine-expiry-v2', 'fine-failure-v1', 'fine-payment-v1']
         if effects:
             manifest['requires'].append('fine-expiry-effects-v1')
+        if rules:
+            manifest['requires'] += ['pack-fine-expiry-effects-v1', 'pack-event-cadence-v1']
         manifest['behaviors'] = {}; manifest['replacements'] = {}
+        for key, script in (rules or {}).items():
+            declaration = copy.deepcopy(model['behaviors']['missions.fine-expiry'])
+            declaration['script'] = 'scripts/' + key + '.lua'
+            manifest['behaviors'][key] = declaration
+            (pack / declaration['script']).write_text(script)
         for behavior, script in replacements.items():
             declaration = copy.deepcopy(model['behaviors'][behavior]); declaration['script'] = 'scripts/' + behavior + '.lua'
             manifest['behaviors'][behavior] = declaration
@@ -177,4 +184,33 @@ with tempfile.TemporaryDirectory(prefix='he daily phase ') as temporary:
         ordered = [e for e in live['continued']['events'] if 'amount' in e]
         assert [e['amount'] for e in ordered] == [500, 501, 500, 501], ordered
         assert [e['sequence'] for e in ordered] == [cursor(live)['sequence'] + delta for delta in (1, 3, 2, 4)], ordered
+    alternate = 'org.example.fine-dispatch:missions.alternate-expiry'
+    alternate_body = f"""
+        for _ = 1, host.select_fine_expiry("{alternate}") do
+            host.schedule_fine_followup()
+            host.remove_expired_fine()
+        end
+        host.reschedule(host.event_deadline("{alternate}"))
+    """
+    alternate_rule = expiry.replace('now > host.due(i)', 'now + 1 > host.due(i)').replace('previous + day', 'previous + 90')
+    selected_handler = daily_handler(alternate_body)
+    rules = {'missions.alternate-expiry': alternate_rule}
+    live, restored = invoke(root, 'selected-rule', [
+        dict(missions=[dict(due=100000), dict(due=100002, amount=501), None], continue_at=100090),
+        dict(missions=[dict(due=100000), dict(due=100002, amount=501), None], continue_at=100090, reload=True),
+    ], selected_handler, rules=rules)
+    assert live == restored and live['missions'] == [2, 3] and live['continued']['missions'] == [3], (live, restored)
+    assert cursor(live)['date'] == 100089 and cursor(live['continued'])['date'] == 100179, live
+    for name, body in [
+        ('foreign-rule', alternate_body.replace(alternate, 'org.example.other:missions.alternate-expiry')),
+        ('absent-rule', alternate_body.replace(alternate, 'missions.unknown-expiry')),
+        ('duplicate-rule', f'host.select_fine_expiry("{alternate}");' + alternate_body),
+    ]:
+        assert invoke(root, name, [row], daily_handler(body), rules=rules) == [dict(error=True)]
+
+    rollback = dict(missions=[dict(due=100010), dict(due=100010, amount=501), None],
+                    continue_at=100090, reload=True, expect_continuation_error=True)
+    late_failure = dict(selected_handler, **{'missions.fine-failure': broken_child})
+    result = invoke(root, 'restored-selected-rule-rollback', [rollback], late_failure, rules=rules)[0]
+    assert result['continuation_rejected'] and result['missions'] == [1, 2, 3], result
     print('Daily due dispatch, mail-first order, strict boundaries, two-pass cadence, custom policy, rollback, stale authority and saved continuation passed')

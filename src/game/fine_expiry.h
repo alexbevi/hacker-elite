@@ -16,7 +16,9 @@ void stageFineExpiry(const ContentSet &content, SessionState &world, WorldSchedu
     ScriptCancellation cancellation = {});
 class FineExpiryPlan {
 public:
-    FineExpiryPlan(const ContentSet &content, const SessionState &world, ScriptCancellation cancellation);
+    FineExpiryPlan(const ContentSet &content, const SessionState &world, std::string_view target,
+                   ScriptCancellation cancellation);
+    const std::string &provider() const { return _provider; }
     std::size_t size() const { return _requests.size(); }
     bool finished() const { return _next == _requests.size(); }
     void scheduleNext(const ContentSet &content, const SessionState &world, WorldSchedule &queue,
@@ -31,6 +33,7 @@ private:
     };
     std::size_t locateNext(const SessionState &world) const;
     std::vector<Request> _requests;
+    std::string _provider;
     std::size_t _next = 0;
     bool _scheduled = false;
 };

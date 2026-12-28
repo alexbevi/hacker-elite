@@ -14,7 +14,6 @@
 #include "game/obituary.h"
 #include "game/person_legal.h"
 #include "game/membership_fee.h"
-#include "game/fine_expiry.h"
 
 #include "game/caught_consequences.h"
 #include "game/caught_immediate.h"
@@ -2020,7 +2019,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->expiredContributions = std::move(scheduled.expiredContributions);
         data->fineRequests = scheduled.fineRequests;
         if (!data->expiredFines.empty()) {
-            data->fineExpiryProvider = owner->_content->behavior(fineExpiryTarget).provider;
+            data->fineExpiryProvider = std::move(scheduled.fineExpiryProvider);
             data->fineFailureProvider = owner->_content->behavior("hacker-elite:missions.fine-failure").provider;
         }
     };

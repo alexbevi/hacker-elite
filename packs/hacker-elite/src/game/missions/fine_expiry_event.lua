@@ -5,11 +5,12 @@ local function accepts(payload)
 end
 
 local function dispatch()
-  for _ = 1, host.prepare_fine_expiry() do
+  local rule = "missions.fine-expiry"
+  for _ = 1, host.select_fine_expiry(rule) do
     host.schedule_fine_followup()
     host.remove_expired_fine()
   end
-  host.reschedule(host.event_deadline("missions.fine-expiry"))
+  host.reschedule(host.event_deadline(rule))
   return nil
 end
 
