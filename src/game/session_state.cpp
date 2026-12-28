@@ -507,7 +507,8 @@ void SessionState::validate(const ContentSet &content) const {
             } else if (event.kind == WorldEventKind::MissionGeneration ||
                        isStatelessPackEvent(event, "hacker-elite", "mission-generation")) {
                 require(companyWorld.has_value() && missionBoard.has_value());
-            } else if (kind == WorldEventKind::MissionDueCheck) {
+            } else if (event.kind == WorldEventKind::MissionDueCheck ||
+                       isStatelessPackEvent(event, "hacker-elite", "mission-due-check")) {
                 hasMissionDueCheck = true;
             } else if (event.kind == WorldEventKind::RecentHackCheck ||
                        isStatelessPackEvent(event, "hacker-elite", "recent-hack-check")) {

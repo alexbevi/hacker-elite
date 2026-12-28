@@ -12,7 +12,7 @@ local function expire_and_reschedule()
     host.expect_call("schedule_fine_followup")
     host.expect_call("remove_expired_fine")
   end
-  host.stub_index_integer("fine_expiry_deadline", deadline, successor)
+  host.stub_integer("event_deadline", "missions.fine-expiry", successor)
   host.expect_integer("reschedule", successor)
   host.dispatch("", deadline, deadline + 2)
   assert(host.accepts(""))

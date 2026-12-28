@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the daily fine due check onto shared pack scheduling.**
-Use the pack's cadence behavior for successors and route the live check by pack
-and name. Preserve the saved enabled, disabled or unknown phase and the order
-of fines and follow-up legal requests.
+**Move recurring loan interest onto shared pack scheduling.**
+Route live interest events by pack and name. Preserve the active deadline
+through clock shifts, restore and commit, and retain the order of settlements,
+notices and follow-up events.
 
 ## Desktop and core simulation priorities
 

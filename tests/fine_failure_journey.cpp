@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "app/frontend.h"
 #include "debug/log.h"
 #include "game/terminal_session.h"
@@ -211,10 +212,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             unsigned checks=0;
             while(!t.front.session()->missions.empty() && checks<400) {
                 const auto &state=*t.front.session();
-                const auto previous=std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionDueCheck,worldEventKind)->date;
+                const auto previous=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionDueCheck))->date;
                 t.frame();++checks;
                 if(t.front.session()->missions.empty()) break;
-                const auto next=std::ranges::find(t.front.session()->worldSchedule->events,WorldEventKind::MissionDueCheck,worldEventKind)->date;
+                const auto next=std::ranges::find_if(t.front.session()->worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionDueCheck))->date;
                 if(next!=previous) {
                     require(t.front.session()->date<=fine.fine->dueDate,"Fine survived a daily check after its due date");
                     require(next == previous +

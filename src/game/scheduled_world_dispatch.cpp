@@ -337,6 +337,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     const bool npcWorld = state.npcWorld.has_value();
     const bool membershipData = membershipFeeFactsKnown(state);
     const bool growthData = companyGrowthFactsKnown(state);
+    constexpr std::string_view fineDueEvent = "mission-due-check";
     const bool finePhaseKnown = queue.missionDueEnabled.has_value();
     const auto hasPackEvent = [&](std::string_view name) {
         return std::ranges::any_of(queue.events, [&](const auto &event) {
@@ -363,9 +364,9 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         Registration{std::nullopt, true,
                      [&](bool initial) { return SecurityResetRule(content, cancellation).nextDeadline(state.date, initial); },
                      "world-schedule-stateless-v4", "security-reset"},
-        Registration{Kind::MissionDueCheck, !finePhaseKnown,
+        Registration{std::nullopt, !finePhaseKnown,
                      [&](bool initial) { return fineExpiryInitialDeadline(content, state.date, initial, cancellation); },
-                     "world-schedule-stateless-v6"},
+                     "world-schedule-stateless-v6", fineDueEvent},
         Registration{std::nullopt, npcWorld, [&](bool initial) {
             return NpcMissionDispatchRule(content, cancellation).nextDeadline(state.date, initial);
         }, "world-schedule-stateless-v5", "npc-dispatch"},
@@ -452,7 +453,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             std::uint32_t date = 0;
             if (selectsDeadlines) {
                 const auto chosen = std::get<std::int64_t>(args[1]);
-                if (chosen < 0 || chosen > UINT32_MAX || (!chosen && registration.kind != Kind::MissionDueCheck) ||
+                if (chosen < 0 || chosen > UINT32_MAX || (!chosen && registration.name() != fineDueEvent) ||
                     (registration.kind == Kind::LoanInterest && chosen != *state.loanInterestNext))
                     throw std::runtime_error("Invalid opening world event deadline");
                 date = static_cast<std::uint32_t>(chosen);
@@ -509,7 +510,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             const auto &payload = std::get<std::string>(args[1]);
             const auto date = std::get<std::int64_t>(args[2]);
             const auto registration = findRegistration(name);
-            const bool finePhase = name == worldEventKindName(Kind::MissionDueCheck);
+            const bool finePhase = name == fineDueEvent;
             const bool interest = name == worldEventKindName(Kind::LoanInterest);
             if (!missingStateless(name) || date < 0 || date > UINT32_MAX ||
                 (registration != registrations.end() && !canRegister(*registration)))
@@ -557,7 +558,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     }
     for (auto &[event, requestedDate] : requests) {
         if (auto *stateless = std::get_if<PackEvent>(&event)) {
-            if (stateless->name == worldEventKindName(Kind::MissionDueCheck))
+            if (stateless->name == fineDueEvent)
                 queue.missionDueEnabled = requestedDate != 0;
             if (requestedDate) queue.insertPack(requestedDate, std::move(*stateless));
             continue;
@@ -566,7 +567,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         const auto kind = registration->kind;
         auto date = requestedDate;
         if (!selectsDeadlines) date = registration->seed(newWorld).value_or(0);
-        if (kind == Kind::MissionDueCheck) queue.missionDueEnabled = date != 0;
+        if (registration->name() == fineDueEvent) queue.missionDueEnabled = date != 0;
         if (!date) continue;
         if (kind)
             queue.insert(*kind, date);

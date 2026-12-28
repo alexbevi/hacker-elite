@@ -4,6 +4,7 @@
 #include "game/session_creation.h"
 #include "game/session_record.h"
 #include "profiles/onboarding_identity.h"
+#include "scheduled_event_fixture.h"
 #include <algorithm>
 #include <fstream>
 #include <iostream>
@@ -18,7 +19,7 @@ Json describe(const SessionState &state) {
     Json missions = Json::array(), events = Json::array();
     for (const auto &mission : state.missions) missions.push_back(mission.id);
     for (const auto &event : state.worldSchedule->events) {
-        Json item{{"kind", worldEventKindName(worldEventKind(event))}, {"date", event.date}, {"sequence", event.sequence}};
+        Json item{{"kind", worldEventKindName(Test::legacyFixtureEventKind(event))}, {"date", event.date}, {"sequence", event.sequence}};
         if (event.seizure) item["amount"] = std::get<std::int64_t>(event.seizure->reason.arguments.at("amount"));
         events.push_back(std::move(item));
     }
@@ -82,7 +83,7 @@ Json run(const ContentSet &content, const fs::path &root, const Json &cases) {
         if (paired) {
             auto expected = initial;
             for (auto &event : schedule.events) {
-                if (worldEventKind(event) != WorldEventKind::MissionDueCheck) continue;
+                if (!isStatelessPackEvent(event, "hacker-elite", "mission-due-check")) continue;
                 event.kind = WorldEventKind::MissionDueCheck;
                 event.pack.reset();
             }

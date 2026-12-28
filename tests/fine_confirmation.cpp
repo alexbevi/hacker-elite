@@ -163,7 +163,7 @@ void sessionChecks(const ContentSet &content, const fs::path &root) {
         });
         require(events.size() == (paid ? 1u : 3u), "Confirmation did not control expiry's legal requests");
         const auto &daily = events.back();
-        require(worldEventKind(daily) == WorldEventKind::MissionDueCheck && daily.date == expiry + 86400,
+        require(isStatelessPackEvent(daily, "hacker-elite", "mission-due-check") && daily.date == expiry + 86400,
                 "Confirmation changed the daily check recurrence");
         if (!paid) {
             require(worldEventKind(events[0]) == WorldEventKind::GatewaySeizureWarning &&

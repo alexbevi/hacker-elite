@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "content/content_set.h"
@@ -216,7 +217,7 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
         for (const auto name : {"Agent.usr", "Agent.tmp"}) fs::copy_file(newRoot/name, dueRoot/name);
         auto state = negativeValue; state.generation = 0;
         require(state.worldSchedule.has_value(), "Missing prepared queue fixture");
-        std::erase_if(state.worldSchedule->events,[](const auto &event){return worldEventKind(event)==WorldEventKind::MissionDueCheck;});
+        std::erase_if(state.worldSchedule->events,[](const auto &event){return isStatelessPackEvent(event, "hacker-elite", "mission-due-check");});
         state.worldSchedule->missionDueEnabled = enabled;
         if (enabled) state.worldSchedule->insert(WorldEventKind::MissionDueCheck, 1);
         const SessionStorage dueStorage(dueRoot);
@@ -227,7 +228,7 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
         auto opened = prepareSession(dueStorage, content, profile, forbidden, {}, nullptr, reader);
         require(opened.state()->worldSchedule->missionDueEnabled == enabled,
             "Opening changed a known daily phase");
-        require(opened.state()->worldSchedule->firstDeadline(WorldEventKind::MissionDueCheck) ==
+        require(Test::firstScheduledDeadline(*opened.state()->worldSchedule, WorldEventKind::MissionDueCheck) ==
                     (enabled ? std::optional<std::uint32_t>{1} : std::nullopt),
             "Opening changed the pending cursor for a known daily phase");
         require(bytes(dueRoot/"Agent.state0") == original0 && bytes(dueRoot/"Agent.state1") == original1 &&

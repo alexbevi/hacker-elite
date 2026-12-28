@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "game/access_codes.h"
 #include "game/company_world.h"
 #include "game/game_session.h"
@@ -138,7 +139,7 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
     const auto restoredPhase = decodeSessionRecord(disabledRecord, fixture.profile, content);
     require(restoredPhase.worldSchedule == disabledPhase.worldSchedule &&
                 restoredPhase.worldSchedule->missionDueEnabled == false &&
-                !restoredPhase.worldSchedule->firstDeadline(WorldEventKind::MissionDueCheck) &&
+                !Test::firstScheduledDeadline(*restoredPhase.worldSchedule, WorldEventKind::MissionDueCheck) &&
                 prepareWorldSchedule(content, restoredPhase, false).worldSchedule == restoredPhase.worldSchedule,
             "The disabled fine phase queued a check or was reset by the default provider");
     const auto unconditional = ContentSet::load({base, root / "always-register"}, &data);

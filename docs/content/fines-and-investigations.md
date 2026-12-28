@@ -312,10 +312,13 @@ selected fine before returning.
 Handlers declaring only `fine-expiry-v2` can still call
 `host.expire_due_fines()` once. This operation runs the selected check and
 resolves each failure as the check requests it. It cannot be combined with
-split expiry in the same event. Both paths can query
-`host.fine_expiry_deadline(date)` independently. Legacy daily handlers can
-still call `host.apply()` followed by `host.next_deadline()`. A completed queue
-requires a pending daily check for a known enabled phase.
+split expiry in the same event. The bundled handler uses the
+[shared cadence operation](sessions.md#recurring-cadence) with
+`host.event_deadline("missions.fine-expiry")`. Earlier handlers can use
+`host.fine_expiry_deadline(date)` or call `host.apply()` followed by
+`host.next_deadline()`. The live scheduler identifies the daily check by pack
+and event name. A completed queue requires a pending daily check for a known
+enabled phase.
 
 Dispatch preserves strict event-date comparison, the detached due-prefix order
 and at most two scheduler passes. The default callback composes fine removals and
