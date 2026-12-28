@@ -353,6 +353,22 @@ end}
         }
         write_json(modifier / (name + ".json"), editor_policy_manifest)
         (modifier / (name + ".lua")).write_text(policy, encoding="utf-8")
+    visibility_manifest = json.loads((modifier / "replacement.json").read_text())
+    for name, policy in (
+        ("hidden-editor", '''local function visible(phase, has_draft)
+    assert(phase == "editing" and has_draft)
+    return false
+end
+
+return {visible = visible}
+'''),
+        ("bad-visibility", 'return {visible = function() return "open" end}'),
+    ):
+        visibility_manifest["views"]["editor-visibility"] = {
+            "script": name + ".lua", "replaces": "hacker-elite:log-modifier-editor-visibility",
+        }
+        write_json(modifier / (name + ".json"), visibility_manifest)
+        (modifier / (name + ".lua")).write_text(policy, encoding="utf-8")
     follow_manifest = json.loads((modifier / "replacement.json").read_text())
     for name, policy in (
         ("fixed-placement", """

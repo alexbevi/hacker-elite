@@ -908,8 +908,8 @@ An active movement keeps its original trajectory and duration. The next target
 uses the newly accepted duration. File and log tools retain their target and
 accepted work. Defrag retains its active private scan. Progress width uses the
 new layout's extent, and future caption transitions use the accepted view. Log
-Modifier also reloads from any editor control and retains its draft and input
-controls. Failed layout or art
+Modifier also reloads from any editor control. It retains the draft and keeps
+the input controls while the replacement still shows the editor. Failed layout or art
 preparation keeps the accepted controls.
 A successful reload discards the held release and keeps that tool's
 accepted layout and opening caption policy for later openings.

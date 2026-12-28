@@ -1326,6 +1326,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 };
                 if (caseName == "logs-modifier-layout") {
                     inspectModifier("reload");
+                    inspectModifier("visibility");
                     require(session.logModifier(handle) && session.logModifier(handle)->phase == LogModifierPhase::Editing &&
                                 *computer.logs == original, "Reload changed the accepted draft or its source");
                 }

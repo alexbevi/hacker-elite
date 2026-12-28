@@ -603,6 +603,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::optional<EditorView> editorView;
     std::array<std::shared_ptr<Button>, EditorControlCount> editor;
     std::unique_ptr<LoginInput> input;
+    std::optional<LogModificationDraft> suspendedDraft;
     int editedType = 0;
     bool openEditor = false, submitEdit = false;
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string l, const FontSet &f,
@@ -620,11 +621,14 @@ struct FileToolWindow::State final : FileToolPresentation,
     }
     void retire() noexcept {
         alive = false;
+        openEditor = false;
+        suspendedDraft.reset();
         removeEditor();
         for (const auto &control : controls)
             buttons.remove(control);
     }
     void removeEditor() noexcept {
+        submitEdit = false;
         input.reset();
         for (auto &control : editor) {
             buttons.remove(control);
@@ -680,6 +684,22 @@ struct FileToolWindow::State final : FileToolPresentation,
             return false;
         }
     }
+    bool showEditor(const ContentSet &views, const LogModifierState &state) const {
+        auto policy = views.activateView("hacker-elite:log-modifier-editor-visibility");
+        static const std::array<std::string, 1> exports{"visible"};
+        policy->requireExports(exports);
+        const auto phase = logModifierPhaseNames.at(static_cast<std::size_t>(state.phase));
+        const std::array<ScriptValue, 2> args{std::string(phase), state.draft.has_value()};
+        const auto decision = policy->invoke("visible", args);
+        const auto *visible = std::get_if<bool>(&decision);
+        if (!visible) throw std::runtime_error("Expected a Log Modifier editor visibility decision");
+        if (*visible && (state.phase != LogModifierPhase::Editing || !state.draft))
+            throw std::runtime_error("Log Modifier editor requires an editable draft");
+        return *visible;
+    }
+    LogModificationDraft editorDraft() const {
+        return {editedType, editor[From]->caption, editor[Data]->caption};
+    }
     void createEditor(const LogModificationDraft &draft) {
         removeEditor();
         if (!options.messages || !options.theme || !editorView)
@@ -696,13 +716,15 @@ struct FileToolWindow::State final : FileToolPresentation,
         editor[Type]->caption = editorView->types[editedType + 1];
         const auto weak = weak_from_this();
         editor[Type]->on(PointerAction::Up, [weak](Button &button) {
-            if (const auto self = weak.lock(); self && self->acceptEditorAction("cycle-type")) {
+            if (const auto self = weak.lock(); self && self->editor[Type].get() == &button &&
+                self->acceptEditorAction("cycle-type")) {
                 self->editedType = self->editorView->layout.nextType[self->editedType + 1];
                 button.caption = self->editorView->types[self->editedType + 1];
             }
         });
-        editor[Submit]->on(PointerAction::Up, [weak](Button &) {
-            if (const auto self = weak.lock(); self && self->acceptEditorAction("submit"))
+        editor[Submit]->on(PointerAction::Up, [weak](Button &button) {
+            if (const auto self = weak.lock(); self && self->editor[Submit].get() == &button &&
+                self->acceptEditorAction("submit"))
                 self->submitEdit = true;
         });
         buttons.makeEditable(editor[From]->id());
@@ -1031,6 +1053,8 @@ struct FileToolWindow::State final : FileToolPresentation,
         if (!active()) throw std::runtime_error("Log Modifier view is inactive");
         const auto phase = next.phase;
         const auto current = values.modifier->phase;
+        const bool sameVisibilityFacts = phase == current && next.draft.has_value() == values.modifier->draft.has_value();
+        const bool show = sameVisibilityFacts ? (input || openEditor) : showEditor(viewContent(), next);
         const auto progress = next.required ?
             std::optional(WorkProgress{next.required, next.required - next.remaining}) : std::nullopt;
         auto preview = std::make_shared<std::unique_ptr<Caption>>();
@@ -1039,11 +1063,12 @@ struct FileToolWindow::State final : FileToolPresentation,
         const auto destination = position ? std::optional(FileTargetPosition{position->x, position->y}) : std::nullopt;
         auto base = std::shared_ptr<Commit>(prepareWindow(std::move(preview),
             progressWidth(progress, progressExtent), destination, false, false, progress));
-        return std::make_unique<Commit>([self = shared_from_this(), base, accepted = LogModifierState(next)]() mutable {
+        return std::make_unique<Commit>([self = shared_from_this(), base, accepted = LogModifierState(next), show]() mutable {
             base->publish();
             self->values.modifier = std::move(accepted);
-            if (self->values.modifier->phase == LogModifierPhase::Editing) self->openEditor = true;
-            else self->removeEditor();
+            self->suspendedDraft.reset();
+            self->openEditor = show;
+            if (!show) self->removeEditor();
         });
     }
     void publishWorld(const SessionState &preview, const std::function<void()> &publish) override {
@@ -1243,14 +1268,13 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     s.controls[2]->caption = s.caption->text;
     if (s.values.modifier) {
         const auto &progress = *s.values.modifier;
-        if (progress.phase == LogModifierPhase::Editing) {
+        if (progress.phase != LogModifierPhase::Target)
             s.caption = s.prepareInitialCaption(progress.phase);
-            s.createEditor(*progress.draft);
-        } else if (progress.phase == LogModifierPhase::Working || progress.phase == LogModifierPhase::Finished) {
-            s.caption = s.prepareInitialCaption(progress.phase);
+        if (progress.phase == LogModifierPhase::Working || progress.phase == LogModifierPhase::Finished) {
             s.workProgress = WorkProgress{progress.required, progress.required - progress.remaining};
             s.controls[2]->bounds.w = s.progressWidth(s.workProgress, s.progressExtent);
         }
+        if (s.showEditor(viewContent, progress)) s.createEditor(progress.draft.value());
     }
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
@@ -1282,10 +1306,16 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     auto next = s.prepareChrome(*content, layout, SDL_Point{bounds.x, bounds.y});
     auto editor = s.prepareEditor(*content, layout.editor);
     auto follow = s.prepareFollowPolicy(*content);
+    const bool show = s.values.modifier && s.showEditor(*content, *s.values.modifier);
     std::string editedType, submit;
+    std::optional<LogModificationDraft> suspended;
     if (s.input) {
-        editedType = editor->types[s.editedType + 1];
-        submit = editor->labels[SubmitLabel];
+        if (show) {
+            editedType = editor->types[s.editedType + 1];
+            submit = editor->labels[SubmitLabel];
+        } else {
+            suspended = s.editorDraft();
+        }
     }
     next.controls[2]->bounds.w = s.progressWidth(s.workProgress, next.extent);
     next.controls[2]->caption = s.caption->text;
@@ -1301,7 +1331,7 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     s.progressFills = std::move(layout.palette.progressFills);
     s.editorView = std::move(editor);
     s.followPolicy = std::move(follow);
-    if (s.input) {
+    if (s.input && !suspended) {
         s.editor[Type]->caption.swap(editedType);
         s.editor[Submit]->caption.swap(submit);
         s.layoutEditor();
@@ -1309,10 +1339,15 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     s.caption->shaped = std::move(shaped);
     s.now = now;
     replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
+    if (suspended) {
+        s.suspendedDraft = std::move(suspended);
+        s.removeEditor();
+    }
+    s.openEditor = show && !s.input;
     s.accepted = std::move(content);
 }
 bool FileToolWindow::animating() const {
-    return active() && (_state->movement || _state->caption->reveal->active() ||
+    return active() && (_state->openEditor || _state->movement || _state->caption->reveal->active() ||
                         (_state->input && _state->input->animating()));
 }
 void FileToolWindow::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
@@ -1348,12 +1383,13 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
             s.retire();
             return;
         }
-        if (std::exchange(s.openEditor, false))
-            s.createEditor(*s.values.modifier->draft);
-        if (std::exchange(s.submitEdit, false) && !blocked && s.input) {
-            s.options.execute({s.values.interaction.identity, SubmitLogModification{
-                {s.editedType, s.editor[From]->caption, s.editor[Data]->caption}}});
+        if (std::exchange(s.openEditor, false)) {
+            const auto &draft = s.suspendedDraft ? *s.suspendedDraft : s.values.modifier->draft.value();
+            s.createEditor(draft);
+            s.suspendedDraft.reset();
         }
+        if (std::exchange(s.submitEdit, false) && !blocked && s.input)
+            s.options.execute({s.values.interaction.identity, SubmitLogModification{s.editorDraft()}});
         if (s.input)
             s.input->updateCaptions(now, !blocked && s.values.interaction.running);
         if (action == FileToolAction::Start && s.values.interaction.running && !s.defragCompleted)

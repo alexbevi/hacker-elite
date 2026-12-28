@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Log Modifier editor visibility into Lua.**
-Let the pack decide when the editor should open or close from checked task
-phases. Keep focus, input controls and checked draft publication in C++.
-Replay targeting, draft reload and completion.
+**Move Log Modifier progress presentation into Lua.**
+Let the pack select when the bar updates, resets or retains its current width
+from checked phase and work observations. Keep width conversion and rendering
+in C++. Check the opening, active work and finished frames.
 
 ## Desktop and core simulation priorities
 

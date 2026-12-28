@@ -478,6 +478,16 @@ defaults are `status.target`, `status.edit`, `status.working` and
 resolved route. The adapter formats the selected text and applies the recipe's
 reveal timing.
 
+The [editor visibility view](../../packs/hacker-elite/src/ui/tasks/log_modifier_editor_visibility.lua)
+exports `visible(phase, has_draft) -> boolean`. The adapter checks opening,
+changes to phase or draft availability, and development reload. A true result
+requires the editing phase and a checked draft. A false result hides the
+controls. The bundled policy opens the panel while editing. Hiding it through
+reload retains unsaved field values and the selected type in the window.
+Hiding clears focus and ends native text input. Showing the editor again
+creates fresh controls and restores the field values and type. Retargeting or
+retiring the task discards the suspended edit.
+
 The [editor input view](../../packs/hacker-elite/src/ui/tasks/log_modifier_editor_input.lua)
 exports `accept(action, field, type_id, running) -> boolean`. The normalized
 actions are `key`, `enter`, `text`, `composition`, `cycle-type` and `submit`.

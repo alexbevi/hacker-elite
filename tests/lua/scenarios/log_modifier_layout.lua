@@ -127,6 +127,55 @@ local function reload()
   return nil
 end
 
+local function visibility()
+  local suffix = " " .. host.instance()
+  local panel = "logmodifier_editor" .. suffix
+  local source = "logmodifier_fromip" .. suffix
+  local submit = "logmodifier_commit" .. suffix
+  local progress = "logmodifier_progress" .. suffix
+  local fields = {source, "logmodifier_data1" .. suffix, "logmodifier_type" .. suffix}
+  local original = {}
+  for _, id in ipairs(fields) do
+    original[id] = host.caption(id)
+  end
+  local caption = host.caption(progress)
+  local editor = host.control(panel)
+  local before_visibility = host.control(progress)
+  host.select_manifest("modifier-layout", "bad-visibility")
+  host.move(source)
+  host.key("F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "Expected a Log Modifier editor visibility decision"))
+  assert(host.control(progress) == before_visibility and host.control(panel) == editor)
+  for id, text in pairs(original) do
+    assert(host.caption(id) == text)
+  end
+  host.dismiss()
+
+  local old_submit = host.control(submit)
+  host.select_manifest("modifier-layout", "hidden-editor")
+  host.move(source)
+  host.key("F5", false)
+  assert(not host.modal() and host.diagnostic() == "")
+  assert(not host.exists(panel) and not host.exists(source) and not host.exists(submit))
+  host.activate_retired(old_submit)
+  host.tick(1)
+  assert(not host.exists(panel) and host.caption(progress) == caption)
+
+  host.select_manifest("modifier-layout", "replacement")
+  host.move(progress)
+  host.key("F5", false)
+  host.tick(1)
+  assert(not host.modal() and host.diagnostic() == "")
+  assert(host.control(panel) ~= editor and host.caption(submit) == "Apply draft")
+  host.activate_retired(old_submit)
+  host.tick(1)
+  assert(host.exists(panel) and host.diagnostic() == "")
+  for id, text in pairs(original) do
+    assert(host.caption(id) == text, "The reopened editor lost a draft field")
+  end
+  return nil
+end
+
 local function working()
   host.tick(1)
   assert(host.caption("logmodifier_progress " .. host.instance()) == "Applying draft")
@@ -148,4 +197,4 @@ local function retained()
   return nil
 end
 
-return {reload = reload, working = working, retained = retained}
+return {reload = reload, visibility = visibility, working = working, retained = retained}
