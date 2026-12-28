@@ -69,6 +69,23 @@ class SessionSecurity {
                                const CaughtPlayerDisconnect &disconnectPlayer, const CompanyWorldSource *openingSource = nullptr,
                                LoanInterestAccounts interestAccounts = LoanInterestAccounts::Registered);
     std::optional<SecurityComputer> prepareDescription(const SessionComputer &before, const SessionComputer &after);
+    struct PreparedReset {
+        struct LogWrite {
+            std::size_t computer;
+            std::string address;
+            std::optional<AccessLogBank> before;
+            AccessLogBank bank;
+        };
+        std::vector<LogWrite> logs;
+        std::vector<SecurityBreachObservation> observations;
+        std::vector<std::string> lostLogins;
+        SessionRandomState seedBefore, seedAfter;
+        bool attemptedHack = false;
+    };
+    PreparedReset prepareResetEffects(SessionState &after, std::optional<std::int32_t> cursor,
+                                      std::span<const std::int32_t> accounts, WorldSchedule *schedule,
+                                      const SecurityResetSource *eventSource);
+    void completeReset(SessionState &after, PreparedReset &prepared, std::vector<SecurityBreachObservation> *breaches);
     std::vector<std::string> prepareReset(SessionState &after, std::optional<std::int32_t> cursor,
                                         std::span<const std::int32_t> accounts = {},
                                         std::vector<SecurityBreachObservation> *breaches = nullptr,

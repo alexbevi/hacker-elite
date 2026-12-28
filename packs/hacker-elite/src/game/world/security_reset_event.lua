@@ -5,7 +5,8 @@ local function accepts(payload)
 end
 
 local function dispatch(_, deadline)
-  host.sweep_security()
+  host.prepare_security_reset()
+  host.complete_security_reset()
   host.reschedule(host.security_reset_deadline(deadline))
   return nil
 end

@@ -970,6 +970,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     bool fineExpiryApplied = false;
     std::optional<FineExpiryPlan> fineExpiry;
     bool resetApplied = false;
+    std::optional<PreparedReset> pendingReset;
     bool npcDispatchApplied = false;
     EventNotice notice;
     std::optional<HardwareDeliveryText> warningText;
@@ -1153,6 +1154,21 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                  _effects.reset = true;
              },
              [this](auto date) { return _security._reset.nextDeadline(date); }});
+        if (handler.requirements.contains("security-reset-effects-v1")) {
+            using enum ScriptKind;
+            actions.push_back({"prepare_security_reset", {}, Nil, [this, &resetApplied, &pendingReset](auto) -> ScriptValue {
+                if (std::exchange(resetApplied, true)) throw std::runtime_error("Duplicate security reset preparation");
+                pendingReset.emplace(_security.prepareResetEffects(_after, std::nullopt, {}, &_schedule, &_source.read));
+                return {};
+            }});
+            actions.push_back({"complete_security_reset", {}, Nil, [this, &pendingReset](auto) -> ScriptValue {
+                if (!pendingReset) throw std::runtime_error("Security reset requires a prepared sweep");
+                _security.completeReset(_after, *pendingReset, &_breaches);
+                pendingReset.reset();
+                _effects.reset = true;
+                return {};
+            }});
+        }
         addRecurringEventBindings(actions, event,
             {"npc-dispatch", false, "dispatch_npc_mission", "npc_dispatch_deadline", npcDispatchApplied,
              [this, &event] { applyNpcMission(event); },
@@ -1231,6 +1247,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     }
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
+    if (pendingReset) throw std::runtime_error("Prepared security reset was not completed");
     if (generationPeopleBefore) throw std::runtime_error("Prepared mission generation was not completed");
     if (companyGrowth && !companyGrowth->finished()) throw std::runtime_error("Prepared company growth was not completed");
     if (offerExpiry && !offerExpiry->finished()) throw std::runtime_error("Prepared offer expiry was not completed");

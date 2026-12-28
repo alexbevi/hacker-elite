@@ -1193,7 +1193,8 @@ void checkPairedResets(const IcuData &data, const ContentSet &content, const fs:
             require(checkpoint.has_value(), "Tied reset checkpoint is missing");
             auto deferredQueue = queue;
             for (auto &event : std::span(deferredQueue.events).first(2)) event.date += 45;
-            for (const std::string_view provider : {"reset-handler-legacy", "reset-handler-defer", "reset-handler-error"}) {
+            for (const std::string_view provider : {"reset-handler-legacy", "reset-handler-defer", "reset-handler-error",
+                                                    "reset-handler-incomplete"}) {
                 const auto selected = ContentSet::load({base, root / provider}, &data);
                 auto opened = prepareSession(storage, selected, fixture.profile, {}, {}, nullptr, reader(root));
                 GameSession replay;
@@ -1201,10 +1202,10 @@ void checkPairedResets(const IcuData &data, const ContentSet &content, const fs:
                 auto &state = *replay.state();
                 state.date = due + 1;
                 state.worldNextUpdate = due;
-                if (provider == "reset-handler-error") {
+                if (provider == "reset-handler-error" || provider == "reset-handler-incomplete") {
                     const auto snapshot = encodeSessionRecord(state, selected);
                     rejects([&] { (void)replay.prepareWorldUpdate(); });
-                    require(encodeSessionRecord(state, selected) == snapshot, "Invalid reset successor published the sweep");
+                    require(encodeSessionRecord(state, selected) == snapshot, "Rejected reset handler published the sweep");
                 } else {
                     auto change = replay.prepareWorldUpdate();
                     replay.commitSecurity(change);

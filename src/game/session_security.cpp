@@ -474,8 +474,8 @@ InitializedSecurityFacts SessionSecurity::initializedFacts(std::string_view addr
     if (_initializedWorld) if (const auto value = _initializedWorld->role(address)) role = initializedComputerRoleName(*value);
     return {_initializedWorld.has_value(), role};
 }
-std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std::optional<std::int32_t> cursor,
-    std::span<const std::int32_t> accounts, std::vector<SecurityBreachObservation> *breaches, WorldSchedule *schedule,
+SessionSecurity::PreparedReset SessionSecurity::prepareResetEffects(SessionState &after,
+    std::optional<std::int32_t> cursor, std::span<const std::int32_t> accounts, WorldSchedule *schedule,
     const SecurityResetSource *eventSource) {
     bool attemptedHack = false;
     try {
@@ -606,17 +606,19 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
         auto result = cursor ? _reset.disconnect(facts,route,*cursor,after.randomSeed,source)
                              : _reset.sweep(facts,after.randomSeed,source,missions,admit,deletion,recover);
         apply(result);
+        PreparedReset prepared;
+        prepared.seedBefore = after.randomSeed;
+        prepared.seedAfter = result.randomSeed;
+        prepared.attemptedHack = attemptedHack;
+        prepared.logs.reserve(result.logs.size());
         for (auto &change : result.logs) {
             if (change.computer >= canonicalCount) throw std::runtime_error("Breach log bank is not canonical");
-            after.companyWorld->computers[change.computer].logs = std::move(change.bank);
+            const auto &computer = after.companyWorld->computers[change.computer];
+            prepared.logs.push_back({change.computer, computer.address, computer.logs, std::move(change.bank)});
         }
-        if (breaches) breaches->insert(breaches->end(), std::make_move_iterator(result.observations.begin()),
-                                      std::make_move_iterator(result.observations.end()));
-        std::vector<std::string> lost;
-        for (const auto i : result.lostLogins) lost.push_back(facts[i].address);
-        after.randomSeed = result.randomSeed;
-        after.validate(*_content);
-        return lost;
+        prepared.observations = std::move(result.observations);
+        for (const auto i : result.lostLogins) prepared.lostLogins.push_back(facts[i].address);
+        return prepared;
     } catch (const ComputerDestructionNewsError &error) {
         _reset.cancel();
         if (attemptedHack) _generation.cancel();
@@ -639,6 +641,38 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
         throw;
     }
 }
+void SessionSecurity::completeReset(SessionState &after, PreparedReset &prepared,
+                                    std::vector<SecurityBreachObservation> *breaches) {
+    try {
+        if (after.randomSeed != prepared.seedBefore)
+            throw std::runtime_error("Prepared reset no longer matches the session RNG");
+        for (auto &write : prepared.logs) {
+            if (!after.companyWorld || write.computer >= after.companyWorld->computers.size())
+                throw std::runtime_error("Prepared reset log bank is unavailable");
+            auto &computer = after.companyWorld->computers[write.computer];
+            if (computer.address != write.address || computer.logs != write.before)
+                throw std::runtime_error("Prepared reset log bank has changed");
+            computer.logs = std::move(write.bank);
+        }
+        if (breaches) breaches->insert(breaches->end(), std::make_move_iterator(prepared.observations.begin()),
+                                      std::make_move_iterator(prepared.observations.end()));
+        after.randomSeed = prepared.seedAfter;
+        after.validate(*_content);
+    } catch (...) {
+        _reset.cancel();
+        if (prepared.attemptedHack) _generation.cancel();
+        throw;
+    }
+}
+
+std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std::optional<std::int32_t> cursor,
+    std::span<const std::int32_t> accounts, std::vector<SecurityBreachObservation> *breaches, WorldSchedule *schedule,
+    const SecurityResetSource *eventSource) {
+    auto prepared = prepareResetEffects(after, cursor, accounts, schedule, eventSource);
+    completeReset(after, prepared, breaches);
+    return std::move(prepared.lostLogins);
+}
+
 void SessionSecurity::cancel() noexcept {
     _rule.cancel();
     _console.cancel();
