@@ -299,11 +299,12 @@ features still require their own declarations.
 
 The [Lua handler](../../packs/hacker-elite/src/game/campaign/plot_scene_event.lua)
 for `hacker-elite:events.plot-scene` reads the captured IDs through
-`host.plot_act()` and `host.plot_scene()`. It requests
-`host.run_plot_scene(act, scene)`, which invokes the selected scene rule
-with the current world date and those IDs. A handler must execute the saved
-scene once and consume its entry. The legacy `host.apply()` has the same
-effect. The selected scene rule can queue new scenes. Only admitted scenes enter
+`host.plot_act()` and `host.plot_scene()`. With `plot-scene-effects-v1`,
+`host.prepare_plot_scene(act, scene)` runs the selected rule with the current
+world date and those IDs. The handler then calls `host.complete_plot_scene()`
+to admit any new scenes and collect the prepared effects. A handler must
+complete the saved scene once and consume its entry. Earlier handlers can
+still call `host.run_plot_scene(act, scene)` or `host.apply()`. Only admitted scenes enter
 the strictly due prefix. Opening selects runnable scenes before validating their
 event handlers. With no scene provider, pending scenes keep their date and
 sequence outside the runnable queue. New deadlines go before the first

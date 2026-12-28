@@ -147,10 +147,13 @@ end}
         'scene-handler-duplicate': play + '; host.apply()',
         'scene-handler-successor': play + '; host.reschedule(deadline + 45)',
         'scene-handler-omit': '',
+        'scene-handler-incomplete': 'host.prepare_plot_scene(host.plot_act(), host.plot_scene())',
     }.items():
         pack = root / name
         manifest = gameplay_pack(pack)
         manifest['dependencies'] = {'hacker-elite': model['version']}
+        if name == 'scene-handler-incomplete':
+            manifest['requires'].extend(['plot-scene-v1', 'plot-scene-effects-v1'])
         event = 'events.plot-scene'
         declaration = dict(model['behaviors'][event], script='scripts/flow.lua')
         declaration.pop('one_shot', None)

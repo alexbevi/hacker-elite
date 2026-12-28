@@ -308,6 +308,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "plot-scene-agent-name-news-v1",
     "plot-scene-calendar-v1",
     "plot-scene-faith-v1",
+    "plot-scene-effects-v1",
     "plot-scene-offline-delivery-v1",
     "plot-scene-repeatable-award-v1",
     "plot-scene-try-agent-file-v1",
@@ -520,6 +521,8 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         requirePlotSceneGameplay(features, context, 1, 20);
         requirePlotSceneGameplay(features, context, 39, 41);
     }
+    if (features.contains("plot-scene-effects-v1") && (!gameplay || sceneVersion == 0))
+        fail(context, "plot-scene-effects-v1 requires behaviors-v1 and a plot-scene feature");
     if (features.contains("plot-scene-faith-v1") && !sceneVersion41)
         fail(context, "plot-scene-faith-v1 requires plot-scene-v41");
     if (features.contains("plot-scene-try-agent-file-v1") && !sceneVersion41)
@@ -827,7 +830,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"starter-missions-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v930";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v931";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

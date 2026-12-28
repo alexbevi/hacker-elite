@@ -2570,8 +2570,8 @@ PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candid
     return {.ran = true, .launchAttempted = result->launched, .tracerInstalled = result->tracerInstalled,
             .revelationReleases = result->effects.revelationReleases};
 }
-PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
-                         PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation) {
+PreparedPlotScene preparePlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
+                                  PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation) {
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
@@ -2586,6 +2586,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const std::array<ScriptValue, 3> args{std::int64_t(candidate.date), std::int64_t(scene.act), std::int64_t(scene.scene)};
     if (!specialDelivery) candidate.plotPhase = scene;
     const auto nextSequence = schedule.nextSequence;
+    const auto hostCount = candidate.hosts.size();
     auto result = runPlot(content, plotSceneTarget, "run", candidate, schedule, args,
                    {.personalComputers = sceneVersion >= 2,
                     .notices = sceneVersion >= 3,
@@ -2647,9 +2648,20 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .sceneFaithDispatch = sceneLaunchPreparation && selected.requirements.contains("plot-scene-faith-v1"),
                     .calendarDate = selected.requirements.contains("plot-scene-calendar-v1")},
                    std::move(cancellation));
-    if (schedule.nextSequence != nextSequence && selected.requirements.contains("plot-scene-admission-v1"))
-        selectPlotSceneDispatch(content, schedule);
-    return result.effects;
+    return {std::move(result.effects),
+            schedule.nextSequence != nextSequence && selected.requirements.contains("plot-scene-admission-v1"),
+            candidate.hosts.size() > hostCount};
+}
+
+PlotEffects completePlotScene(const ContentSet &content, WorldSchedule &schedule, PreparedPlotScene prepared) {
+    if (prepared.needsAdmission) selectPlotSceneDispatch(content, schedule);
+    return std::move(prepared.effects);
+}
+
+PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
+                         PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation) {
+    auto prepared = preparePlotScene(content, candidate, schedule, scene, source, cancellation);
+    return completePlotScene(content, schedule, std::move(prepared));
 }
 bool hasPlotReply(const ContentSet &content) {
     if (!content.providers().contains(replyTarget)) return false;

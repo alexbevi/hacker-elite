@@ -593,7 +593,7 @@ private:
                                      std::optional<HardwareDeliveryText> &warningText, bool &installStaged);
     void addGatewayExchangeBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
     void addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
-    void applyPlotScene(PlotScene scene);
+    void publishPlotScene(PreparedPlotScene prepared);
     void addBankRobberyBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
     void addPersonLegalBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
     bool missionExpiryAllowed(const SessionMission &mission, std::uint32_t deadline) const;
@@ -1264,6 +1264,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     }
     std::optional<bool> requiredEffect;
     bool npcAttempted = false;
+    std::optional<PreparedPlotScene> pendingPlotScene;
     std::optional<NpcAttemptObservation> pendingNpcAttempt;
     const auto kind = worldEventKind(event);
     std::optional<bool> expiryAllowed;
@@ -1324,20 +1325,42 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         using enum ScriptKind;
         const auto scene = event.plotScene().value();
         auto &applied = requiredEffect.emplace(false);
-        const auto play = [this, &applied, scene]() -> ScriptValue {
-            if (applied) throw std::runtime_error("Duplicate pack event effect");
-            applyPlotScene(scene);
+        const auto &content = *_security._content;
+        const auto prepare = [this, &applied, &pendingPlotScene, &content, scene] {
+            if (applied || pendingPlotScene) throw std::runtime_error("Duplicate pack event effect");
+            pendingPlotScene.emplace(preparePlotScene(content, _after, _schedule, scene, _source, _security._cancellation));
+        };
+        const auto complete = [this, &applied, &pendingPlotScene]() -> ScriptValue {
+            if (!pendingPlotScene) throw std::runtime_error("Plot scene completion requires a prepared scene");
+            publishPlotScene(std::move(*pendingPlotScene));
+            pendingPlotScene.reset();
             applied = true;
             return {};
         };
-        actions.push_back({"plot_act", {}, Integer, [scene](auto) -> ScriptValue { return std::int64_t(scene.act); }});
-        actions.push_back({"plot_scene", {}, Integer, [scene](auto) -> ScriptValue { return std::int64_t(scene.scene); }});
-        actions.push_back({"run_plot_scene", {Integer, Integer}, Nil, [play, scene](auto args) -> ScriptValue {
+        const auto checkIdentity = [scene](auto args) {
             if (std::get<std::int64_t>(args[0]) != scene.act || std::get<std::int64_t>(args[1]) != scene.scene)
                 throw std::runtime_error("Plot dispatch requires the saved act and scene");
+        };
+        const auto play = [prepare, complete]() -> ScriptValue {
+            prepare();
+            return complete();
+        };
+        actions.push_back({"plot_act", {}, Integer, [scene](auto) -> ScriptValue { return std::int64_t(scene.act); }});
+        actions.push_back({"plot_scene", {}, Integer, [scene](auto) -> ScriptValue { return std::int64_t(scene.scene); }});
+        actions.push_back({"run_plot_scene", {Integer, Integer}, Nil, [play, checkIdentity](auto args) -> ScriptValue {
+            checkIdentity(args);
             return play();
         }});
         actions.push_back({"apply", {}, Nil, [play](auto) { return play(); }});
+        const auto handler = content.behavior(event.pack->owner + ":events." + event.pack->name);
+        if (handler.requirements.contains("plot-scene-effects-v1")) {
+            actions.push_back({"prepare_plot_scene", {Integer, Integer}, Nil, [prepare, checkIdentity](auto args) -> ScriptValue {
+                checkIdentity(args);
+                prepare();
+                return {};
+            }});
+            actions.push_back({"complete_plot_scene", {}, Nil, [complete](auto) { return complete(); }});
+        }
     } else if (isHardwareEvent(kind)) {
         addHardwareDeliveryBindings(actions, event, requiredEffect, warningText, installStaged);
     } else if (kind == WorldEventKind::GatewayExchange) {
@@ -1351,6 +1374,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     }
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
+    if (pendingPlotScene) throw ScriptError(ScriptFailure::Runtime, "Prepared plot scene was not completed");
     if (pendingRecentCounters && !pendingRecentCounters->finished())
         throw ScriptError(ScriptFailure::Runtime, "Prepared recent-hack update was not completed");
     if (pendingNpcAttempt)
@@ -1392,11 +1416,10 @@ bool SessionSecurity::ScheduledDispatch::missionExpiryAllowed(const SessionMissi
     return std::get<bool>(rule->invoke("expire", args, _security._cancellation));
 }
 
-void SessionSecurity::ScheduledDispatch::applyPlotScene(PlotScene scene) {
-    const auto hosts = _after.hosts.size();
-    _effects.plot.merge(runPlotScene(*_security._content, _after, _schedule, scene, _source,
-                                     _security._cancellation));
-    _effects.generated = _effects.generated || _after.hosts.size() > hosts;
+void SessionSecurity::ScheduledDispatch::publishPlotScene(PreparedPlotScene prepared) {
+    const bool hostsAdded = prepared.hostsAdded;
+    _effects.plot.merge(completePlotScene(*_security._content, _schedule, std::move(prepared)));
+    _effects.generated |= hostsAdded;
 }
 
 void SessionSecurity::ScheduledDispatch::addBankRobberyBindings(std::vector<ScriptHostFunction> &actions,

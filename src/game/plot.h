@@ -28,6 +28,14 @@ struct PlotEffects {
     std::vector<PlotMailDelivery> personalMailDeliveries;
     void merge(const PlotEffects &other);
 };
+struct PreparedPlotScene {
+    PlotEffects effects;
+    bool needsAdmission;
+    bool hostsAdded;
+};
+PreparedPlotScene preparePlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
+                                  PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation);
+PlotEffects completePlotScene(const ContentSet &content, WorldSchedule &schedule, PreparedPlotScene prepared);
 PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                          PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation = {});
 bool hasPlotReply(const ContentSet &content);

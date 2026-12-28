@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move plot-scene completion into the Lua event handler.**
-Let the pack sequence the selected scene and its prepared effects through
-checked operations. Preserve saved scene identity, ordering and rollback.
+**Move Gateway hardware delivery completion into the Lua event handler.**
+Let the pack sequence the checked delivery, warning and installation
+operations. Preserve the pending order and device changes across save and
+restore.
 
 ## Desktop and core simulation priorities
 

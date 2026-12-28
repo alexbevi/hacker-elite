@@ -5,7 +5,8 @@ local function accepts(payload)
 end
 
 local function dispatch()
-  host.run_plot_scene(host.plot_act(), host.plot_scene())
+  host.prepare_plot_scene(host.plot_act(), host.plot_scene())
+  host.complete_plot_scene()
   return nil
 end
 

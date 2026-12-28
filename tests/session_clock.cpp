@@ -421,7 +421,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         auto change = running.prepareLiveWorldUpdate();
         require(running.state()->sameWorld(beforeScene), "The prepared scene published early");
         for (const auto *handler : {"scene-handler-legacy", "scene-handler-mismatch", "scene-handler-duplicate",
-                                    "scene-handler-successor", "scene-handler-omit"}) {
+                                    "scene-handler-successor", "scene-handler-omit", "scene-handler-incomplete"}) {
             const auto replacement = ContentSet::load({base, root / variant, root / handler}, &data);
             auto opened = prepareSession(sceneStorage, replacement, sceneProfile, {});
             GameSession replay;
