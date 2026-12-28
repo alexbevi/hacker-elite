@@ -33,7 +33,6 @@ struct Caption {
     bool referenceEnglish = false, legacy = false;
     std::optional<TextBox> shaped;
 };
-constexpr std::uint32_t legacyMoveDuration = 1000;
 constexpr auto followTarget = "hacker-elite:file-tool-follow";
 
 struct ToolProfile {
@@ -163,6 +162,41 @@ std::vector<ScriptHostFunction> tooltipBindings(FileToolTooltips &tooltips) {
     };
 }
 
+struct FileToolTravel {
+    std::optional<std::uint32_t> duration;
+    std::array<std::optional<SDL_Point>, controlRoles.size()> offsets{SDL_Point{}};
+
+    bool complete(bool targetable) const {
+        return (!targetable || duration.has_value()) &&
+               std::ranges::all_of(offsets, [](const auto &offset) { return offset.has_value(); });
+    }
+
+    void fillMissing(const FileToolTravel &defaults) {
+        if (!duration) duration = defaults.duration;
+        for (std::size_t i = 1; i < offsets.size(); ++i) {
+            if (!offsets[i]) offsets[i] = defaults.offsets[i];
+        }
+    }
+
+    std::vector<ScriptHostFunction> bindings(bool targetable) {
+        using enum ScriptKind;
+        using namespace ViewArguments;
+        return {
+            {"move_duration", {Integer}, Nil, [this, targetable](auto args) -> ScriptValue {
+                if (!targetable || duration) throw std::runtime_error("Invalid or duplicate file window movement duration");
+                duration = number(args[0], 1, INT32_MAX);
+                return {};
+            }},
+            {"move_offset", {String, Integer, Integer}, Nil, [this](auto args) -> ScriptValue {
+                const auto role = roleIndex(controlRoles, string(args[0]));
+                if (offsets[role]) throw std::runtime_error("Invalid or duplicate file window movement offset");
+                offsets[role] = SDL_Point{number(args[1], -1023, 1023), number(args[2], -767, 767)};
+                return {};
+            }},
+        };
+    }
+};
+
 struct PhaseCaption {
     std::string key;
     int millisPerGrapheme;
@@ -194,7 +228,6 @@ struct FileToolLayout {
     struct Control {
         SDL_Rect bounds{};
         std::optional<FileToolAction> action;
-        std::optional<SDL_Point> movementOffset;
         std::string label;
     };
     std::array<Control, 4> controls{};
@@ -203,7 +236,7 @@ struct FileToolLayout {
     PhaseCaptions captions;
     bool workCaptions = false, workProgressPolicy = false;
     ModifierCaptions modifierCaptions;
-    std::optional<std::uint32_t> moveDuration;
+    FileToolTravel travel;
     FileToolPalette palette;
     EditorLayout editor;
 };
@@ -229,18 +262,6 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
             else if (action == "start" && defrag) control.action = FileToolAction::Start;
             else if (action == "close") control.action = FileToolAction::Close;
             else if (!action.empty()) throw std::runtime_error("Unknown file window action");
-            return {};
-        }},
-        {"move_duration", {Integer}, Nil, [&](auto values) -> ScriptValue {
-            if (defrag || layout.moveDuration) throw std::runtime_error("Invalid or duplicate file window movement duration");
-            layout.moveDuration = number(values[0], 1, INT32_MAX);
-            return {};
-        }},
-        {"move_offset", {String, Integer, Integer}, Nil, [&](auto values) -> ScriptValue {
-            const auto role = roleIndex(controlRoles, string(values[0]));
-            auto &offset = layout.controls[role].movementOffset;
-            if (role == 0 || offset) throw std::runtime_error("Invalid or duplicate file window movement offset");
-            offset = SDL_Point{number(values[1], -1023, 1023), number(values[2], -767, 767)};
             return {};
         }},
         {"label", {String, String}, Nil, [&](auto values) -> ScriptValue {
@@ -340,6 +361,7 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
     };
     std::ranges::move(layout.palette.bindings(), std::back_inserter(bindings));
     std::ranges::move(tooltipBindings(layout.tooltips), std::back_inserter(bindings));
+    std::ranges::move(layout.travel.bindings(!defrag), std::back_inserter(bindings));
     const auto result = content.invokeView(target, "compose", args, std::move(bindings));
     const auto usableLabel = [&](std::size_t role) {
         const auto &control = layout.controls[role];
@@ -382,6 +404,19 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
             throw std::runtime_error("Incomplete file editor layout");
         for (std::size_t i = 0; i < typeOrder.size(); ++i)
             layout.editor.nextType[typeOrder[i] + 1] = typeOrder[(i + 1) % typeOrder.size()];
+    }
+    if (!layout.travel.complete(!defrag)) {
+        FileToolTravel defaults;
+        std::array<ScriptValue, 1 + 2 * controlRoles.size()> travelArgs;
+        travelArgs.front() = std::string(profile(kind).catalogs);
+        for (std::size_t i = 0; i < layout.controls.size(); ++i) {
+            travelArgs[1 + 2 * i] = std::int64_t(layout.controls[i].bounds.x);
+            travelArgs[2 + 2 * i] = std::int64_t(layout.controls[i].bounds.y);
+        }
+        if (content.invokeView("hacker-elite:file-tool-travel", "compose", travelArgs, defaults.bindings(!defrag)) != "travel")
+            throw std::runtime_error("Invalid file tool travel composition");
+        layout.travel.fillMissing(defaults);
+        if (!layout.travel.complete(!defrag)) throw std::runtime_error("Incomplete file tool travel");
     }
     if (!layout.palette.complete()) {
         FileToolPalette defaults;
@@ -539,7 +574,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         FollowFacts facts{};
         bool follows = false;
     } followPolicy;
-    std::uint32_t moveDuration = legacyMoveDuration;
+    std::optional<std::uint32_t> moveDuration;
     struct EditorView {
         EditorLayout layout;
         std::array<std::string, EditorLabelCount> labels;
@@ -1037,11 +1072,11 @@ struct FileToolWindow::State final : FileToolPresentation,
         std::array<SDL_Point, 4> offsets{};
         std::array<bool, 4> fitSprites{};
         int extent = 120;
-        std::uint32_t moveDuration;
+        std::optional<std::uint32_t> moveDuration;
     };
     Chrome prepareChrome(const ContentSet &views, const FileToolLayout &layout, std::optional<SDL_Point> origin = {}) {
         Chrome next;
-        next.moveDuration = layout.moveDuration.value_or(legacyMoveDuration);
+        next.moveDuration = layout.travel.duration;
         const auto tool = profile(values.kind);
         const std::string prefix(tool.controls);
         const auto weak = weak_from_this();
@@ -1051,7 +1086,7 @@ struct FileToolWindow::State final : FileToolPresentation,
             const auto &control = layout.controls[i];
             auto bounds = control.bounds;
             const SDL_Point initial{bounds.x - layout.controls[0].bounds.x, bounds.y - layout.controls[0].bounds.y};
-            next.offsets[i] = control.movementOffset.value_or(initial);
+            next.offsets[i] = layout.travel.offsets[i].value();
             if (origin) {
                 const auto offset = moved ? next.offsets[i] : initial;
                 bounds.x = origin->x + offset.x;
@@ -1133,7 +1168,7 @@ struct FileToolWindow::State final : FileToolPresentation,
                 to.y < INT32_MIN + yMargin || to.y > INT32_MAX - yMargin)
                 throw std::runtime_error("File tool movement exceeds control coordinates");
             const auto &from = controls[0]->bounds;
-            motion = PanelMotion({from.x, from.y}, {to.x, to.y}, now, moveDuration,
+            motion = PanelMotion({from.x, from.y}, {to.x, to.y}, now, moveDuration.value(),
                                  PanelMotion::Sampling::FloatRate);
         }
         if (pickup) motion.reset();

@@ -97,7 +97,27 @@ def variants(root, base, test_machine=False):
         })
         manifest = json.loads((panel / "manifest.json").read_text())
         manifest["requires"].append("messageformat-v1")
+        manifest["views"]["travel"] = {
+            "script": "travel.lua", "replaces": "hacker-elite:file-tool-travel",
+        }
         write_json(panel / "manifest.json", manifest)
+        duration = 400 if tool == "log-deleter" else 200
+        (panel / "travel.lua").write_text(f'''local function empty()
+    return ""
+end
+
+local function compose(capability, title_x, title_y, border_x, border_y, progress_x, progress_y, close_x, close_y)
+    assert(capability == "{tool}")
+    host.move_duration({duration})
+    host.move_offset("border", border_x - title_x - 4, border_y - title_y + 3)
+    host.move_offset("progress", progress_x - title_x + 50, progress_y - title_y + 10)
+    host.move_offset("close", close_x - title_x, close_y - title_y)
+    return "travel"
+end
+
+return {{open = empty, handle = empty, compose = compose}}
+''', encoding="utf-8")
+        explicit_duration = "\n        host.move_duration(200)" if tool == "log-deleter" else ""
         source = (base / model["views"][target]["script"]).read_text()
         (panel / "layout.lua").write_text(
             source.replace('{"finished", 50},', '{"ready", 50},'))
@@ -107,7 +127,6 @@ def variants(root, base, test_machine=False):
                      "local recipe = workCaption(version, previous, phase, outcome, slot, previousCursor, cursor, extent)\n"
                      '            return recipe == "status.finished" and "status.ready" or recipe')
             .replace('"software/log.tif"', '"software/log-alternate.tif"')
-            .replace("host.move_duration(1000)", "host.move_duration(200)")
             .replace("            updateProgress(slot, previousCompleted, completed)",
                      "            if completed == required then updateProgress(slot, previousCompleted, completed) end")
             .replace("        controls()", '''        controls()
@@ -117,7 +136,8 @@ def variants(root, base, test_machine=False):
         host.border_outline(1.0, 0.0, 1.0)
         host.progress_fill(0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0)''')
             .replace("        targetControls()",
-                     '        targetControls()\n        host.version_tooltip("title", "' + tool + '-layout:title")')
+                     '        targetControls()\n        host.version_tooltip("title", "' + tool + '-layout:title")'
+                     + explicit_duration)
             .replace('host.caption(key, ui .. key, phase[2])',
                      'host.caption(key, key == "status.ready" and "' + tool + '-layout:finished" or ui .. key, phase[2])')
             .replace('120, 15, "select"', '150, 15, "select"')

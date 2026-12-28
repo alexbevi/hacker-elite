@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move file-tool travel defaults into Lua.**
-Let the pack supply travel duration and control offsets when a layout omits
-them. Keep interpolation and control publication in C++. Preserve active
-movement across reload and use the accepted defaults on the next target.
+**Move Log Modifier phase caption routing into Lua.**
+Let the pack choose the caption after a checked phase transition, including
+when a layout omits routes. Preserve declared routes, reveal timing and
+transactional rollback on rejected captions.
 
 ## Desktop and core simulation priorities
 

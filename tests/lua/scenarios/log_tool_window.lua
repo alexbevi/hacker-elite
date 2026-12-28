@@ -80,6 +80,11 @@ local function retarget()
   host.tick(110)
   assert(host.bounds(title, "x") == target_x and host.bounds(title, "y") == target_y,
          "The next movement did not use the replacement duration")
+  local border = prefix .. "border" .. suffix
+  assert(host.bounds(border, "x") == target_x + 16 and host.bounds(border, "y") == target_y + 3,
+         "The next movement did not use the replacement default border offset")
+  assert(host.bounds(progress, "x") == target_x + 20 and host.bounds(progress, "y") == target_y + 1,
+         "The default displaced the explicit progress offset")
   assert(host.completed() == work)
   return nil
 end

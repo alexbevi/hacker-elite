@@ -8,7 +8,6 @@ local function create(icon, controls, style)
     local function compose()
         controls()
         if icon then
-            host.move_duration(1000)
             host.sprite("icon", icon)
             host.sprite("close", "close.tif")
             host.sprite("close-hover", "close_h.tif")

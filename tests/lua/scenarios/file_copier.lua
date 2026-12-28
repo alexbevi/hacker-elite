@@ -121,6 +121,14 @@ local function reload()
     assert(host.tooltip(title) == "File Copier")
     host.dismiss()
 
+    host.select_manifest(pack, "bad-travel")
+    host.move(progress)
+    host.key("F5", false)
+    diagnostic = host.diagnostic()
+    assert(host.modal() and host.contains(diagnostic, "Incomplete file tool travel"), diagnostic)
+    assert(host.control(progress) == prior and host.progress() == work)
+    host.dismiss()
+
     host.select_manifest(pack, "replacement")
     local px, py = host.bounds(border, "x") + 5, host.bounds(border, "y") + 5
     host.down_at(px, py)

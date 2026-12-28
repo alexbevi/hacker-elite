@@ -233,6 +233,17 @@ return {open = empty, handle = empty, compose = compose}
     )
     view["script"] = "replacement.lua"
     write_json(live / "replacement.json", manifest)
+    manifest["views"]["travel"] = {
+        "script": "bad-travel.lua", "replaces": "hacker-elite:file-tool-travel",
+    }
+    (live / "bad-travel.lua").write_text('''local function empty()
+    return ""
+end
+
+return {open = empty, handle = empty, compose = function() return "travel" end}
+''', encoding="utf-8")
+    write_json(live / "bad-travel.json", manifest)
+    del manifest["views"]["travel"]
     manifest["views"]["tooltips"]["script"] = "bad-tooltips.lua"
     write_json(live / "bad-tooltips.json", manifest)
     del manifest["views"]["tooltips"]

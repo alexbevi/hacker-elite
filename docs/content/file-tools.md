@@ -834,8 +834,8 @@ returns `"window"` and declares each control role once.
 | `work_captions()` | Opt in to selecting recipes from [work observations](#file-tool-work-presentation). |
 | `work_progress_policy()` | With work captions enabled, let the sample handler choose when to update the progress bar. |
 | `label(role, key)` | Defrag declares authorized catalog keys for `title` and `close`. Both text controls are at least six pixels wide. |
-| `move_duration(milliseconds)` | Optionally declare travel time once for a targetable panel. Use a positive signed 32-bit value. Existing views that omit it use 1,000 ms. |
-| `move_offset(role, x, y)` | Optionally replace a non-title control's offset from the title once. Signed offsets in −1023…1023 horizontally and −767…767 vertically apply after movement begins. Omitted offsets come from the initial rectangles. |
+| `move_duration(milliseconds)` | Optionally declare travel time once for a targetable panel. Use a positive signed 32-bit value. |
+| `move_offset(role, x, y)` | Optionally declare a non-title control's offset from the title once. Signed offsets in −1023…1023 horizontally and −767…767 vertically apply after movement begins. |
 
 When a layout omits a tooltip, the
 [tooltip view](../../packs/hacker-elite/src/ui/tasks/file_tool_tooltips.lua)
@@ -857,9 +857,18 @@ adapter validates the merged palette before publishing or reloading controls.
 It builds border textures, blends the accepted colors, and clips the bar using
 its signed width. Drawing reuses the composed palette.
 
-The title anchors movement. The Lua views declare travel time and offsets. C++
-interpolates the controls together while the selected task continues to work.
-It computes signed progress width from the authored extent and checked work
+The title anchors movement. When needed, the
+[travel view](../../packs/hacker-elite/src/ui/tasks/file_tool_travel.lua)
+supplies defaults through the same movement bindings. It exports `open`,
+`handle` and `compose`. The adapter calls
+`compose(capability, title_x, title_y, border_x, border_y, progress_x, progress_y, close_x, close_y)`
+with the layout's initial positions and expects `"travel"`. The bundled view
+uses 1,000 ms for targetable panels and derives offsets from the rectangles.
+Explicit layout declarations take precedence. Before publishing, the adapter
+requires an offset for each moving control and a duration for targetable panels.
+
+C++ interpolates the controls together while the selected task continues to
+work. It computes signed progress width from the authored extent and checked work
 counters, and binds release actions to the task's checked commands. The
 [desktop task router](runtime.md#desktop-task-window-routing) can accept or
 ignore selection and close requests. Defrag's start control submits the
