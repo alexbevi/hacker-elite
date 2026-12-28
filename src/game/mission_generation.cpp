@@ -1263,34 +1263,49 @@ bool MissionGeneration::checkActive() {
     return !_failed;
 }
 SessionState MissionGeneration::generate(const SessionState &state, bool initial, const CompanyWorldSource *source) {
-    return generate(state, initial, source, {});
+    auto candidate = state;
+    prepareOffers(candidate, initial, source, {});
+    captureOfferContacts(candidate);
+    return candidate;
 }
 SessionState MissionGeneration::observeInitialOffers(const SessionState &state, const CompanyWorldSource *source,
                                                       std::vector<MissionGenerationObservation> &observations) {
     observations.clear();
     std::vector<MissionGenerationObservation> staged;
-    auto result = generate(state, true, source, {}, &staged);
+    auto candidate = state;
+    prepareOffers(candidate, true, source, {}, &staged);
+    captureOfferContacts(candidate);
     observations = std::move(staged);
-    return result;
+    return candidate;
 }
-SessionState MissionGeneration::generate(const SessionState &state, bool initial, const CompanyWorldSource *source,
-                                         std::span<const SecuritySystemState> connectedSystems,
-                                         std::vector<MissionGenerationObservation> *observations) {
+void MissionGeneration::prepareOffers(SessionState &candidate, bool initial, const CompanyWorldSource *source,
+                                      std::span<const SecuritySystemState> connectedSystems,
+                                      std::vector<MissionGenerationObservation> *observations) {
     require(checkActive(), "Mission generation is inactive");
     try {
-        state.validate(*_content);
-        auto candidate = state;
+        candidate.validate(*_content);
         (void)runOffers(*_content, candidate,
             {.operation = initial ? GenerationOperation::Initialize : GenerationOperation::Generate,
              .worldSource = source, .connectedSystems = connectedSystems, .observations = observations}, _cancellation);
-        return prepareMissionContactFacts(*_content, std::move(candidate), _cancellation);
-    }
-    catch (const ScriptError &error) {
+    } catch (const ScriptError &error) {
         cancel();
-        throw ScriptError(error.reason, "Mission generation failed: " + _content->behavior(missionGenerationTarget).provider);
+        throw ScriptError(error.reason, "Mission generation failed: " + _provider);
     } catch (...) {
         cancel();
-        throw std::runtime_error("Mission generation failed: " + _content->behavior(missionGenerationTarget).provider);
+        throw std::runtime_error("Mission generation failed: " + _provider);
+    }
+}
+
+void MissionGeneration::captureOfferContacts(SessionState &candidate) {
+    require(checkActive(), "Mission generation is inactive");
+    try {
+        candidate = prepareMissionContactFacts(*_content, std::move(candidate), _cancellation);
+    } catch (const ScriptError &error) {
+        cancel();
+        throw ScriptError(error.reason, "Mission generation failed: " + _provider);
+    } catch (...) {
+        cancel();
+        throw std::runtime_error("Mission generation failed: " + _provider);
     }
 }
 SessionState MissionGeneration::starter(const SessionState &state, bool deletion, const CompanyWorldSource &source) {

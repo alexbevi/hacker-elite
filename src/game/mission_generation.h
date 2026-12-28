@@ -50,9 +50,10 @@ class MissionGeneration {
     void cancel() noexcept { _failed = true; }
   private:
     friend class SessionSecurity;
-    SessionState generate(const SessionState &state, bool initial, const CompanyWorldSource *source,
-                          std::span<const SecuritySystemState> connectedSystems,
-                          std::vector<MissionGenerationObservation> *observations = nullptr);
+    void prepareOffers(SessionState &candidate, bool initial, const CompanyWorldSource *source,
+                       std::span<const SecuritySystemState> connectedSystems,
+                       std::vector<MissionGenerationObservation> *observations = nullptr);
+    void captureOfferContacts(SessionState &candidate);
     // Only the session's private world preparation uses this mutation path.
     // Its outer checked transaction discards all edits if any later rule fails.
     TraceAdmissionResult prepareComputerHack(SessionState &candidate, std::string_view address,

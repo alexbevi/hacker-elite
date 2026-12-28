@@ -272,7 +272,7 @@ void replayGenerationHandlers(const IcuData &data, const ContentSet &content, co
         if (rejectUpdate) {
             const auto before = encodeSessionRecord(live, selected);
             rejects([&] { (void)session.prepareWorldUpdate(); });
-            require(encodeSessionRecord(live, selected) == before, "Rejected generation successor published RNG or effects");
+            require(encodeSessionRecord(live, selected) == before, "Rejected generation handler published RNG or effects");
         } else {
             auto pending = session.prepareWorldUpdate();
             session.commitSecurity(pending);
@@ -295,7 +295,8 @@ void replayGenerationHandlers(const IcuData &data, const ContentSet &content, co
             "Expected generation successor missing from the tie");
     successor->date += 45;
     require(replay(defer).sameWorld(expected), "Deferring generation changed tied expiry or interest");
-    (void)replay(ContentSet::load({base, root / "generation-handler-error"}, &data), true);
+    for (const auto handler : {"generation-handler-error", "generation-handler-incomplete"})
+        (void)replay(ContentSet::load({base, root / handler}, &data), true);
     fixture.generation = tied.generation;
 }
 

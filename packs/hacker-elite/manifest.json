@@ -104,6 +104,7 @@
     "mission-deadline-v1",
     "world-housekeeping-v1",
     "offer-expiry-effects-v1",
+    "mission-generation-effects-v1",
     "mission-contact-facts-v1",
     "mission-contact-v2",
     "file-delete-mission-v2",

@@ -562,7 +562,8 @@ private:
     void applyNpcMissionAttempt(const WorldEvent &event, std::string_view investigator);
     void warnGatewaySeizure(const GatewaySeizureEventData &payload);
     void resolveGatewaySeizure(const GatewaySeizureEventData &payload);
-    void applyMissionGeneration();
+    std::size_t prepareMissionGeneration();
+    void completeMissionGeneration(std::size_t previousPeople);
     void applyMissionDueCheck();
 
     SessionSecurity &_security;
@@ -965,6 +966,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     bool offerExpiryApplied = false;
     std::optional<MissionExpiryPlan> offerExpiry;
     bool generationApplied = false;
+    std::optional<std::size_t> generationPeopleBefore;
     bool fineExpiryApplied = false;
     std::optional<FineExpiryPlan> fineExpiry;
     bool resetApplied = false;
@@ -1101,8 +1103,22 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         addRecurringEventBindings(actions, event,
             {"mission-generation", missionGenerationVersion(handler.requirements) != 0,
              "generate_mission_offer", "mission_generation_deadline", generationApplied,
-             [this] { applyMissionGeneration(); },
+             [this] { completeMissionGeneration(prepareMissionGeneration()); },
              [this](auto date) { return _security._generation.nextDeadline(date); }});
+        if (handler.requirements.contains("mission-generation-effects-v1")) {
+            using enum ScriptKind;
+            actions.push_back({"prepare_mission_generation", {}, Nil, [this, &generationApplied, &generationPeopleBefore](auto) -> ScriptValue {
+                if (std::exchange(generationApplied, true)) throw std::runtime_error("Duplicate mission generation preparation");
+                generationPeopleBefore = prepareMissionGeneration();
+                return {};
+            }});
+            actions.push_back({"complete_mission_generation", {}, Nil, [this, &generationPeopleBefore](auto) -> ScriptValue {
+                if (!generationPeopleBefore) throw std::runtime_error("Mission generation requires a prepared attempt");
+                completeMissionGeneration(*generationPeopleBefore);
+                generationPeopleBefore.reset();
+                return {};
+            }});
+        }
         addRecurringEventBindings(actions, event,
             {"mission-due-check", handler.requirements.contains("fine-expiry-v2"),
              "expire_due_fines", "fine_expiry_deadline", fineExpiryApplied,
@@ -1215,6 +1231,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     }
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
+    if (generationPeopleBefore) throw std::runtime_error("Prepared mission generation was not completed");
     if (companyGrowth && !companyGrowth->finished()) throw std::runtime_error("Prepared company growth was not completed");
     if (offerExpiry && !offerExpiry->finished()) throw std::runtime_error("Prepared offer expiry was not completed");
     if (membershipFee && !membershipFee->finished()) throw std::runtime_error("Prepared membership fee was not completed");
@@ -1361,11 +1378,16 @@ void SessionSecurity::ScheduledDispatch::resolveGatewaySeizure(const GatewaySeiz
     }
 }
 
-void SessionSecurity::ScheduledDispatch::applyMissionGeneration() {
+std::size_t SessionSecurity::ScheduledDispatch::prepareMissionGeneration() {
     const auto people = _after.population ? _after.population->people.size() : 0;
-    _after = _security._generation.generate(_after, false, &_source, _security.connectedEventSystems(_after));
+    _security._generation.prepareOffers(_after, false, &_source, _security.connectedEventSystems(_after));
+    return people;
+}
+
+void SessionSecurity::ScheduledDispatch::completeMissionGeneration(std::size_t previousPeople) {
+    _security._generation.captureOfferContacts(_after);
     _effects.generated = true;
-    _effects.npcBorn = _effects.npcBorn || (_after.population && _after.population->people.size() > people);
+    _effects.npcBorn |= _after.population && _after.population->people.size() > previousPeople;
 }
 
 void SessionSecurity::ScheduledDispatch::applyMissionDueCheck() {

@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move mission generation publication into the Lua event handler.**
-Let the pack publish the prepared offer and its associated effects through
-checked operations. Preserve no-offer outcomes, the RNG stream and equal-date
-dispatch order across save and restore.
+**Move the scheduled security reset sweep into the Lua event handler.**
+Let the pack sequence the checked sweep and its prepared effects. Preserve
+saved deadlines, recipient order, RNG and rollback when a sweep fails.
 
 ## Desktop and core simulation priorities
 

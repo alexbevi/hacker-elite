@@ -228,10 +228,14 @@ end
             'generation-handler-legacy': 'host.apply(); host.reschedule(host.next_deadline())',
             'generation-handler-defer': 'host.reschedule(host.mission_generation_deadline(deadline) + 45)',
             'generation-handler-error': 'host.generate_mission_offer(); host.reschedule(deadline)',
+            'generation-handler-incomplete': 'host.prepare_mission_generation(); '
+                                             'host.reschedule(host.mission_generation_deadline(deadline))',
         }.items():
             folder = root / name
             manifest = gameplay_pack(folder)
             manifest['dependencies'] = {'hacker-elite': model['version']}
+            if name == 'generation-handler-incomplete':
+                manifest['requires'].extend(['mission-generation-v25', 'mission-generation-effects-v1'])
             event = 'events.mission-generation'
             manifest['behaviors'] = {'event': dict(model['behaviors'][event], script='scripts/flow.lua')}
             manifest['replacements'] = {f'hacker-elite:{event}': 'event'}
