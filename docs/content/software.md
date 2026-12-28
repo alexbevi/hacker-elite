@@ -290,6 +290,16 @@ device and level plus a numeric version. It returns 0 to ignore the device,
 the installed version. The Lua rule has no hosts. The C++ task validates
 selection and endpoint scope before changing the selected security description.
 
+The [transition rule](../../packs/hacker-elite/src/game/software/security_bypass_transition.lua)
+is selected independently as `hacker-elite:tasks.security-bypass-transition`.
+It also requires `security-bypass-v1`, uses no host functions, and exports
+`toggle(kind, phase) -> string`. The phase is `idle`, `active` or `paused`.
+The rule can return `pause` for an active bypass, `resume` for a paused one,
+or an empty string to leave it alone. An invalid transition leaves the
+task and device unchanged. C++ checks the live connection and bound device
+before applying the result. Close and disconnect clear the temporary flag
+without consulting the transition rule.
+
 A bypass changes the transient flag used by existing file, log and monitor
 rules. It leaves the saved device's enabled flag and level intact. Release
 and pause restore enforcement. Retargeting a matching device first releases

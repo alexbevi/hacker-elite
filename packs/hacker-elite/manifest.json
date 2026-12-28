@@ -1601,12 +1601,19 @@
       "limits": {"heap_bytes": 1048576, "instructions": 30000, "host_calls": 768}
     },
     "tasks.security-bypass": {
-      "script": "src/security_bypass.lua",
+      "script": "src/game/software/security_bypass_target.lua",
       "exports": {
         "target": {"function": "target", "arguments": ["integer", "integer", "integer", "number"], "result": "integer"}
       },
       "state_schema": null,
       "limits": {"instructions": 20000, "host_calls": 32, "heap_bytes": 1048576}
+    },
+    "tasks.security-bypass-transition": {
+      "script": "src/game/software/security_bypass_transition.lua",
+      "exports": {
+        "toggle": {"function": "toggle", "arguments": ["integer", "string"], "result": "string"}
+      },
+      "state_schema": null
     },
     "gateway.devices": {
       "script": "src/gateway_devices.lua",

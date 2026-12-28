@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Security Bypass pause and resume decisions into Lua.**
-Pass the live task phase to a pack rule and let it choose the transition.
-Keep temporary device flags and validation in the native adapter.
-Verify default pause/resume, a replacement rule and connection teardown.
+**Move Security Bypass connection-change retirement decisions into Lua.**
+Pass the task phase and connection-change event to the pack. Let C++ clear
+the departing device's flag during publication and validate task lifetime.
+Replay idle, active and paused tasks across a disconnect and reconnect.
 
 ## Desktop and core simulation priorities
 

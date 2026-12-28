@@ -48,13 +48,13 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     Test::InspectionScenario diagram(*renderer, *window, root, "connection_analysis.lua");
     for (const auto scenario :
          {"default", "shop", "custom", "fallback", "translated", "bad-entry", "bad-feedback", "rule-error", "discount", "access",
-          "overdraft", "bad-fine-row", "analysis", "bypass-custom", "alternate-analysis", "analysis-reload", "dictionary",
+          "overdraft", "bad-fine-row", "analysis", "bypass-custom", "bypass-transition", "alternate-analysis", "analysis-reload", "dictionary",
           "bypass-window-default", "bypass-window-replacement", "bypass-window-reload", "bypass-target-policy",
           "bypass-window-placement-default", "bypass-window-placement-custom", "bypass-window-motion"}) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
         const bool bypassWindows = test.starts_with("bypass-window-");
-        const bool analysis = test == "analysis" || test == "bypass-custom" || test == "alternate-analysis" ||
+        const bool analysis = test == "analysis" || test == "bypass-custom" || test == "bypass-transition" || test == "alternate-analysis" ||
                               test == "analysis-reload" || test == "bypass-target-policy" || bypassWindows;
         const auto home = root / (test + "-profiles");
         std::filesystem::create_directory(home);
@@ -68,7 +68,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         if (test == "custom")
             arguments.insert(arguments.end(), {"--pack", utf8(examples / "org.example.software-market")});
         if (test == "translated" || test == "bad-entry" || test == "bad-feedback" || test == "rule-error" || test == "discount" ||
-            test == "overdraft" || test == "bad-fine-row" || test == "bypass-custom" || test == "alternate-analysis" ||
+            test == "overdraft" || test == "bad-fine-row" || test == "bypass-custom" || test == "bypass-transition" ||
+            test == "alternate-analysis" ||
             test == "bypass-window-replacement" || test == "bypass-target-policy" ||
             test == "bypass-window-placement-custom" || test == "bypass-window-motion")
             arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
@@ -369,6 +370,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             inspect("scan");
             if (test == "bypass-custom") {
                 inspect("custom");
+                continue;
+            }
+            if (test == "bypass-transition") {
+                inspect("transition_policy");
+                require(diskSnapshot(home) == disk, "Bypass phase transitions wrote storage implicitly");
                 continue;
             }
             if (test == "bypass-target-policy") {

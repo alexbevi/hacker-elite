@@ -7,23 +7,30 @@
 namespace HackerElite {
 namespace {
 constexpr std::string_view target = "hacker-elite:tasks.security-bypass";
+constexpr std::string_view transition = "hacker-elite:tasks.security-bypass-transition";
 constexpr std::string_view upgrade = "HUD_ConnectionAnalysis";
 enum class Decision { Ignore, Insufficient, Apply };
+
+std::unique_ptr<BehaviorInstance> activateBypassRule(const ContentSet &content, std::string_view id, std::string_view operation,
+                                                   const std::vector<ScriptKind> &arguments, ScriptKind result,
+                                                   const ScriptCancellation &cancellation) {
+    const auto rule = content.behavior(id);
+    const auto &exports = rule.declaration.exports;
+    const auto entry = exports.find(operation);
+    if (!rule.requirements.contains("security-bypass-v1") || rule.declaration.stateSchema || exports.size() != 1 ||
+        entry == exports.end() || entry->second.arguments != arguments || entry->second.result != result)
+        throw std::runtime_error("Invalid Security Bypass " + std::string(operation) + " rule: " + rule.provider);
+    return content.activate(id, {}, cancellation);
+}
 }
 class GameSession::SecurityBypassTask final : public Task {
 public:
     SecurityBypassTask(GameSession &session, const ContentSet &content, std::int32_t kind, float version,
                        ScriptCancellation stop)
         : state{kind}, _session(session), _version(version), _stop(std::move(stop)) {
-        using Kind = ScriptKind;
-        const auto rule = content.behavior(target);
-        const auto entry = rule.declaration.exports.find("target");
-        if (!rule.requirements.contains("security-bypass-v1") || rule.declaration.stateSchema ||
-            rule.declaration.exports.size() != 1 || entry == rule.declaration.exports.end() ||
-            entry->second.arguments != std::vector{Kind::Integer, Kind::Integer, Kind::Integer, Kind::Number} ||
-            entry->second.result != Kind::Integer)
-            throw std::runtime_error("Security bypass requires the stateless security-bypass-v1 target export: " + rule.provider);
-        _rule = content.activate(target, {}, _stop);
+        using enum ScriptKind;
+        _rule = activateBypassRule(content, target, "target", {Integer, Integer, Integer, Number}, Integer, _stop);
+        _transition = activateBypassRule(content, transition, "toggle", {Integer, String}, String, _stop);
     }
 
     Decision decide(const SecuritySystemState &system) {
@@ -54,8 +61,22 @@ public:
     }
 
     void toggle() {
-        if (state.phase == SecurityBypassPhase::Idle) return;
-        const bool resume = state.phase == SecurityBypassPhase::Paused;
+        if (_retire) return;
+        static constexpr std::array<std::string_view, 3> phases{"idle", "active", "paused"};
+        const std::array<ScriptValue, 2> args{
+            std::int64_t(state.kind), std::string(phases.at(static_cast<std::size_t>(state.phase))),
+        };
+        const auto action = std::get<std::string>(_transition->invoke("toggle", args, _stop));
+        if (action.empty()) return;
+        const bool pause = action == "pause" && state.phase == SecurityBypassPhase::Active;
+        const bool resume = action == "resume" && state.phase == SecurityBypassPhase::Paused;
+        if (!pause && !resume)
+            throw std::runtime_error("Security Bypass provider returned an invalid phase transition: " + _transition->provider());
+
+        const auto &world = *_session._state;
+        if (!world.connected || world.route.empty() || world.computerAddressAt(world.route.back()) != _address ||
+            !selectedSystem() || _session._security->_epoch == UINT64_MAX)
+            return;
         setBypassed(resume);
         state.phase = resume ? SecurityBypassPhase::Active : SecurityBypassPhase::Paused;
         refresh();
@@ -77,6 +98,7 @@ public:
     void cancel() noexcept override {
         release();
         _rule->cancel();
+        _transition->cancel();
     }
 
     void refresh() noexcept {
@@ -115,7 +137,7 @@ private:
     GameSession &_session;
     float _version;
     ScriptCancellation _stop;
-    std::unique_ptr<BehaviorInstance> _rule;
+    std::unique_ptr<BehaviorInstance> _rule, _transition;
     std::string _address;
     std::size_t _ordinal = 0;
     bool _retire = false;
@@ -158,7 +180,7 @@ bool GameSession::targetSecurityBypass(TaskHandle handle, std::string_view endpo
 }
 
 void GameSession::toggleSecurityBypass(TaskHandle handle) {
-    const auto entry = _tasks ? _tasks->find(handle) : nullptr;
+    const auto entry = _tasks && _tasks->active() ? _tasks->find(handle) : nullptr;
     if (auto *task = entry ? dynamic_cast<SecurityBypassTask *>(entry->task.get()) : nullptr)
         task->toggle();
 }

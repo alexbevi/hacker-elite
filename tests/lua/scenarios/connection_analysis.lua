@@ -265,6 +265,41 @@ local function devices()
   return nil
 end
 
+local function transition_policy()
+  assert(host.buy("proxy-bypass", 5))
+  local proxy_task = bypass("Proxy_Bypass")
+  host.activate("sbypass_pause " .. proxy_task)
+  host.tick(1)
+  assert(host.phase("Proxy_Bypass") == "idle" and not host.bypassed(0))
+  click(proxy)
+  host.advance(1000)
+  task_button(proxy_task, "pause")
+  assert(host.phase("Proxy_Bypass") == "active" and host.bypassed(0) and host.log_access())
+
+  assert(host.buy("firewall-bypass", 5))
+  local firewall_task = bypass("Firewall_Bypass")
+  click(firewall)
+  host.advance(1000)
+  assert(host.bypassed(1) and host.file_access())
+  task_button(firewall_task, "pause")
+  assert(host.phase("Firewall_Bypass") == "paused" and not host.bypassed(1) and not host.file_access())
+  task_button(firewall_task, "pause")
+  host.tick(1)
+  local error = host.diagnostic()
+  assert(host.contains(error, "invalid phase transition"), error)
+  assert(host.phase("Firewall_Bypass") == "paused" and not host.bypassed(1) and host.bypassed(0))
+  if host.modal() then host.dismiss() end
+
+  click("worldmap_connect")
+  for _ = 1, 8 do
+    if host.task("Proxy_Bypass") == 0 and host.task("Firewall_Bypass") == 0 then break end
+    host.advance(1000)
+  end
+  assert(not host.connected() and host.task("Proxy_Bypass") == 0 and host.task("Firewall_Bypass") == 0)
+  assert(host.unchanged_security())
+  return nil
+end
+
 local function target_policy()
   assert(host.buy("proxy-bypass", 5))
   local task = bypass("Proxy_Bypass")
@@ -557,6 +592,7 @@ end
 return {
   purchase = purchase, scan = scan, upgrades = upgrades, devices = devices,
   report = report, target_policy = target_policy, placement_policy = placement_policy,
+  transition_policy = transition_policy,
   window_policy = window_policy, window_reload = window_reload, motion_reload = motion_reload,
   disconnect = disconnect, restored = restored, replacement = replacement, reload = reload, custom = custom
 }

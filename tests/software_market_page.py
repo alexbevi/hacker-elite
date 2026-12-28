@@ -2,6 +2,7 @@
 """Exercise the real market and failed publication with disposable profiles."""
 
 from pathlib import Path
+import copy
 import json
 import shutil
 import subprocess
@@ -70,6 +71,24 @@ def variants(root, base):
     (folder / behavior["script"]).write_text(
         "return {target=function(kind, device) if kind == device then return 1 end return 0 end}"
     )
+
+    folder = root / "bypass-transition"
+    manifest = gameplay_pack(folder)
+    manifest["requires"].append("security-bypass-v1")
+    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
+    transition = "tasks.security-bypass-transition"
+    behavior = copy.deepcopy(model["behaviors"][transition])
+    behavior["script"] = "scripts/flow.lua"
+    manifest["behaviors"] = {"transition": behavior}
+    manifest["replacements"] = {"hacker-elite:" + transition: "transition"}
+    write_json(folder / "manifest.json", manifest)
+    (folder / behavior["script"]).write_text("""
+return {toggle = function(kind, phase)
+  if phase == "idle" or kind == 1 then return "" end
+  assert(kind == 2)
+  return "pause"
+end}
+""", encoding="utf-8")
 
     folder = root / "discount"
     manifest = gameplay_pack(folder)
