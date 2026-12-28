@@ -185,12 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move account registration onto the shared form host.**
-Use shared editor and form replacement mechanics for Bank and Stock Market
-registration. Let the pack select the confirmation, cancel and return
-destinations. Keep checked account creation and scope validation in C++.
-Verify failed confirmation setup, selection reload and saved-account sign-in
-before removing the dedicated registration controller.
+**Move the Bank account overview onto the shared form host.**
+Keep the account grant and balance snapshot checks in C++. Put account display,
+refresh decisions and the return destination in Lua. Verify live balance
+changes, F5, stale grants and the return to the customer menu before retiring
+the dedicated overview controller.
 
 ## Desktop and core simulation priorities
 

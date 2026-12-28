@@ -41,7 +41,6 @@
 #include "app/high_security_page.h"
 #include "app/public_service_page.h"
 #include "app/stock_market_page.h"
-#include "app/account_registration_page.h"
 #include "app/password_screen_page.h"
 #include "app/file_server_page.h"
 #include "app/log_screen_page.h"
@@ -116,7 +115,7 @@ public:
 
 private:
     using PublicNavigation = PublicServerForm::Route;
-    struct GatewayForm;
+    struct HostedForm;
     struct Disconnection;
     struct Connection;
     class RemotePageReplacement;
@@ -209,7 +208,7 @@ private:
                                            CompactMapAction, ExpandedMapAction, LanNodePassword, LinkRequest, DialCompletion,
                                            PublicServicePage::Request,
                                            LocalNavigation, PasswordSubmission, VoiceAccess, HighSecurityPage::Request,
-                                           AccountRegistrationPage::Request, OpenUserId, AgentRegistration,
+                                           OpenUserId, AgentRegistration,
                                            RemoteOperation, RemoteMenuReturn, BankAction, FinanceAccountAction>;
     void dispatch(const NavigationRequest &navigation, std::uint32_t now);
     void handleAction(Entry entry, FailureRoute &failure);
@@ -225,7 +224,6 @@ private:
     void handleAction(const PasswordSubmission &action, FailureRoute &failure);
     void handleAction(VoiceAccess action, FailureRoute &failure);
     void handleAction(HighSecurityPage::Request action, FailureRoute &failure);
-    void handleAction(AccountRegistrationPage::Request action, FailureRoute &failure);
     void handleAction(OpenUserId, FailureRoute &failure);
     void handleAction(const AgentRegistration &credentials, FailureRoute &failure);
     void handleAction(RemoteOperation operation, FailureRoute &failure);
@@ -242,7 +240,7 @@ private:
                                      SessionAuthentication authentication, std::string_view method);
     void prepareHighSecurity(HighSecurityPage::Request action);
     void openHighSecurityChild(const HighSecurityPage &parent, HighSecurityPage::Request action);
-    void prepareAccountRegistration(AccountRegistrationPage::Request action);
+    void prepareAccountRegistration(HostedForm &registration, const ViewCommand &command);
     void installLinks(bool runTutorial);
     struct DialogText {
         CatalogSelection title;
@@ -268,7 +266,7 @@ private:
     void requireReleasedLink(const LinkRequest &request) const;
     Connection prepareConnection(Destination destination);
     void installConnection(Connection &connection, std::uint32_t now);
-    std::unique_ptr<GatewayForm> prepareGatewayForm(ViewForm::Model model);
+    std::unique_ptr<HostedForm> prepareHostedForm(ViewForm::Model model);
     void installPackDesktopForm(ViewForm::Model model, std::optional<ViewForm::Model> returnTo);
     void installConnectionFailure(Connection &connection);
     std::unique_ptr<PublicServerForm> preparePublic(const PublicNavigation &page, std::uint32_t now);
@@ -331,7 +329,7 @@ private:
     void installConsole(std::uint32_t now, const RetainedLanMenuChoice *choice);
     void installRecords(std::uint32_t now, std::string_view operation = {});
     void installStockQuotes();
-    void installAccountRegistration(AccountRegistrationPage::Service kind, std::string_view operation,
+    void installAccountRegistration(PublicServiceKind kind, std::string_view operation,
                                     SessionAccountRegistration *change = nullptr);
     const ContentSet *selectedView(std::string_view target) const;
     std::shared_ptr<const ContentSet> reloadViews() const;
@@ -503,6 +501,7 @@ private:
                 return {page->takeError(), page->takeMenuRequest()};
             return {};
         }
+        HostedForm *registration() const;
         void reset();
         explicit operator bool() const { return !std::holds_alternative<std::monostate>(_page); }
         std::vector<std::shared_ptr<Button>> registrations() const;
@@ -525,13 +524,13 @@ private:
                      std::unique_ptr<LogScreenPage>, std::unique_ptr<ConsolePage>,
                      std::unique_ptr<PersonRecordPage>, std::unique_ptr<CriminalRecordPage>,
                      std::unique_ptr<StockMarketPage>,
-                     std::unique_ptr<AccountRegistrationPage>, std::unique_ptr<BankTransferPage>,
+                     std::unique_ptr<BankTransferPage>,
                      std::unique_ptr<HighSecurityPage>, std::unique_ptr<PasswordScreenPage>,
                      std::unique_ptr<VoiceAnalysisPage>, std::unique_ptr<VoicePhonePage>,
                      std::unique_ptr<RemoteComputerPage>,
                      std::unique_ptr<PublicServicePage>, std::unique_ptr<FilteredList>, std::unique_ptr<BankMenu>,
                      std::unique_ptr<BankAccountPage>,
-                     std::unique_ptr<GatewayForm>, std::unique_ptr<PublicServerForm>> _page;
+                     std::unique_ptr<HostedForm>, std::unique_ptr<PublicServerForm>> _page;
     };
     std::map<std::string, std::shared_ptr<const ContentSet>, std::less<>> _viewSources;
     ViewReload _reload;

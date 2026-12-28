@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function open(operation)
-    if operation == "bank.registration" or operation == "stock-market.registration" then
+    if operation == "bank.registration" or operation == "stock-market.registration" or
+       operation == "bank.registration-confirmation" or operation == "stock-market.registration-confirmation" then
         return "enroll:enroll"
     end
     return ""

@@ -108,20 +108,75 @@ std::vector<Action> desktopOrder(const ContentSet &content, std::string_view tar
     return candidate;
 }
 } // namespace
-struct Desktop::GatewayForm final : PanePresentation {
+struct Desktop::HostedForm final : PanePresentation {
+    struct Registration {
+        PublicServiceKind kind;
+        bool confirmed;
+
+        std::string_view entry() const {
+            return kind == PublicServiceKind::Bank ? "bank.registration" : "stock-market.registration";
+        }
+        std::string_view confirmation() const {
+            return kind == PublicServiceKind::Bank ? "bank.registration-confirmation" : "stock-market.registration-confirmation";
+        }
+    };
+
+    Desktop &desktop;
+    std::optional<Registration> registration;
+    std::vector<std::string> route;
+    std::uint64_t revision = 0, access = 0;
+    bool started = false;
     std::optional<ViewForm::Event> pending;
+    std::optional<std::string> error;
     ViewForm form;
     std::optional<ViewForm::Model> returnTo;
     bool failed = false;
 
-    GatewayForm(Desktop &desktop, const ContentSet &content, ViewForm::Model model)
-        : form(*desktop._renderer, *desktop._shared, content, desktop._buttons, desktop._messages,
-               std::move(model), [this](ViewForm::Event event) { pending = std::move(event); }) {}
+    HostedForm(Desktop &owner, const ContentSet &content, ViewForm::Model model,
+               std::optional<Registration> scope = {})
+        : desktop(owner), registration(scope),
+          route(scope ? owner._session->state()->route : std::vector<std::string>{}),
+          revision(scope ? owner._session->revision() : 0),
+          form(*owner._renderer, *owner._shared, content, owner._buttons, owner._messages,
+               std::move(model), [this](ViewForm::Event event) {
+                   if (!registration || interactive()) pending = std::move(event);
+               }) {}
 
-    std::optional<ViewForm::Event> takeRequest() { return std::exchange(pending, {}); }
+    void start() noexcept {
+        access = desktop._session->remoteAccessEpoch();
+        started = true;
+    }
+    bool current() const {
+        if (!registration) return true;
+        const auto &session = *desktop._session;
+        const auto *state = session.state();
+        return started && state && state->connected && state->route == route &&
+            session.revision() == revision && session.remoteAccessEpoch() == access &&
+            std::ranges::all_of(form.registrations(), [this](const auto &button) {
+                return desktop._buttons.contains(button);
+            });
+    }
+    bool interactive() const { return current() && !desktop._messages.visible() && !pending; }
+    void event(const SDL_Event &event) {
+        if (interactive()) form.event(event);
+        else desktop._buttons.event(*desktop._renderer, event);
+    }
+    void update(std::uint32_t now) {
+        if (!registration || !current()) return;
+        try { form.update(now); }
+        catch (const std::exception &why) { error = why.what(); }
+    }
+    void reload(const ContentSet &content, std::uint32_t now) {
+        if (registration && !interactive()) throw std::logic_error("Registration is unavailable");
+        form.reload(content, now);
+    }
+    std::optional<ViewForm::Event> takeRequest() {
+        auto event = std::exchange(pending, {});
+        return current() ? std::move(event) : std::nullopt;
+    }
     std::vector<std::shared_ptr<Button>> registrations() const override { return form.registrations(); }
-    bool animating() const override { return !failed && form.animating(); }
-    void draw() override { form.draw(); }
+    bool animating() const override { return !failed && current() && form.animating(); }
+    void draw() override { if (current()) form.draw(); }
 };
 struct Desktop::Disconnection {
     SessionState candidate;
@@ -332,12 +387,27 @@ void Desktop::handleAction(Entry entry, FailureRoute &) {
         }},
     });
     _sounds.preparePublication();
-    _remotePage.install(prepareGatewayForm({operation, _candidate->route.front(), {}, {}, _now}));
+    _remotePage.install(prepareHostedForm({operation, _candidate->route.front(), {}, {}, _now}));
     _recoveryConnection = std::move(reconnect);
 }
 void Desktop::handleAction(const ViewForm::Event &event, FailureRoute &failure) {
-    const auto *gateway = _remotePage.get<GatewayForm>();
+    auto *gateway = _remotePage.get<HostedForm>();
     if (!gateway) return;
+    if (gateway->registration) {
+        std::optional<ViewCommand> command;
+        try {
+            command = gateway->form.handle(event).command;
+        } catch (const std::exception &why) {
+            record("desktop.account-registration", why.what());
+            _fileFailure = true;
+            return;
+        }
+        if (command) {
+            failure = FailureRoute::Desktop;
+            prepareAccountRegistration(*gateway, *command);
+        }
+        return;
+    }
     const auto &state = *_session->state();
     const auto result = gateway->form.handle(event, {state.speed != 0, state.connected});
     if (!result.command) return;
@@ -385,7 +455,7 @@ void Desktop::handleAction(const ViewForm::Event &event, FailureRoute &failure) 
     if (command.name == "dialog" && !command.argument.empty() && command.argument.size() <= 128) {
         prepareNavigationPublication();
         ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
-        auto next = prepareGatewayForm({command.argument, state.route.front(), {}, {}, _now});
+        auto next = prepareHostedForm({command.argument, state.route.front(), {}, {}, _now});
         installMap(false);
         clearRemote();
         _remotePage.install(std::move(next));
@@ -412,16 +482,12 @@ void Desktop::handleAction(HighSecurityPage::Request action, FailureRoute &failu
     failure = FailureRoute::Desktop;
     prepareHighSecurity(action);
 }
-void Desktop::handleAction(AccountRegistrationPage::Request action, FailureRoute &failure) {
-    failure = FailureRoute::Desktop;
-    prepareAccountRegistration(action);
-}
 void Desktop::navigationFailure(const std::exception &why, std::uint32_t now) {
     if (_navigationFailed)
         return;
     _navigationFailed = true;
     retireDialler();
-    if (auto *gateway = _remotePage.get<GatewayForm>()) gateway->failed = true;
+    if (auto *gateway = _remotePage.get<HostedForm>(); gateway && !gateway->registration) gateway->failed = true;
     record(owner, why.what());
     _messages.showError(_shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
                    _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.body"),
@@ -659,12 +725,12 @@ void Desktop::handleAction(const PublicServicePage::Request &request, FailureRou
     case StockRegister:
         if (kind != PublicServiceKind::StockMarket || service->isWelcome())
             break;
-        installAccountRegistration(AccountRegistrationPage::Service::StockMarket, request.operation);
+        installAccountRegistration(PublicServiceKind::StockMarket, request.operation);
         return;
     case BankOpen:
         if (kind != PublicServiceKind::Bank || service->isAdministration() || !_session->canOpenBankAccount())
             break;
-        installAccountRegistration(AccountRegistrationPage::Service::Bank, request.operation);
+        installAccountRegistration(PublicServiceKind::Bank, request.operation);
         return;
     case LanResume:
     case Unavailable:
@@ -902,35 +968,43 @@ void Desktop::publishHighSecurityLanding(SessionHighSecurityChange &change, cons
         installComputerMenu(RemoteMenu::Main, {PendingHighSecurityChange{change}});
     }
 }
-void Desktop::prepareAccountRegistration(AccountRegistrationPage::Request action) {
-    auto *registration = _remotePage.get<AccountRegistrationPage>();
-    if (!registration || !registration->current())
-        throw std::logic_error("Registration requires its current page");
-    const auto service = registration->service();
-    const bool bank = service == AccountRegistrationPage::Service::Bank;
-    if (destination() != (bank ? Destination::BankPublic : Destination::StockMarket))
+void Desktop::prepareAccountRegistration(HostedForm &registration, const ViewCommand &command) {
+    const auto &scope = registration.registration.value();
+    const bool bank = scope.kind == PublicServiceKind::Bank;
+    if (!registration.current() || destination() != (bank ? Destination::BankPublic : Destination::StockMarket))
         throw std::logic_error("Registration requires its connected service");
 
-    using enum AccountRegistrationPage::Request;
-    const bool confirmed = registration->confirmation();
-    if (action == Continue && confirmed) {
+    const auto destination = [&](std::string_view expected) {
+        if (!command.argument.empty() && command.argument != expected)
+            throw std::runtime_error("Invalid registration destination");
+        return expected;
+    };
+    if (command.name == "continue" && scope.confirmed) {
         if (bank) {
+            destination(BankMenu::operation);
             installCustomerBank(_now);
         } else {
-            installComputerMenu();
+            const auto route = destination("stock-market.menu");
+            installRemoteView({.destination = RemoteMenu::Main, .branch = {std::string(route), {}}});
         }
-    } else if (action == Cancel && !confirmed) {
-        installPublicService(_now);
-    } else if (action == Submit && !confirmed) {
-        const auto fields = registration->fields();
-        auto change = bank
-            ? _session->prepareBankAccountOpening(fields[0], fields[1], fields[2], *_shared->content)
-            : _session->prepareStockRegistration(fields[0], fields[1], fields[2], *_shared->content);
+    } else if (command.name == "cancel" && !scope.confirmed) {
+        installPublicService(_now, {.operation = destination(bank ? "bank.public-menu" : "stock-market.public-menu")});
+    } else if (command.name == "submit" && !scope.confirmed) {
+        const auto &form = registration.form;
+        const auto confirmation = scope.confirmation();
+        if (!command.argument.empty() && command.argument != form.operation() && command.argument != confirmation)
+            throw std::runtime_error("Invalid registration confirmation");
+        const auto &name = form.field("name")->caption;
+        const auto &password = form.field("password")->caption;
+        const auto &repeat = form.field("confirm")->caption;
+        auto change = bank ? _session->prepareBankAccountOpening(name, password, repeat, *_shared->content)
+                           : _session->prepareStockRegistration(name, password, repeat, *_shared->content);
         if (change) {
-            installAccountRegistration(service, registration->operation(), &*change);
+            const auto operation = command.argument.empty() ? form.operation() : std::string_view(command.argument);
+            installAccountRegistration(scope.kind, operation, &*change);
         } else {
             prepareNavigationPublication();
-            registration->reject(_now);
+            registration.form.show("rejected", _now);
         }
     } else {
         throw std::logic_error("Unsupported account registration navigation");
@@ -1392,12 +1466,12 @@ void Desktop::installCustomerBank(std::uint32_t now, SessionAuthentication *auth
         throw std::logic_error("Customer menu requires its connected bank");
 
     const auto *login = computer();
-    const auto *registration = _remotePage.get<AccountRegistrationPage>();
+    const auto *registration = _remotePage.registration();
     if (authentication) {
         if (!login || !login->isUserId())
             throw std::logic_error("Customer menu requires its accepted bank login");
-    } else if (!registration || !registration->confirmation() || !registration->current() ||
-               registration->service() != AccountRegistrationPage::Service::Bank) {
+    } else if (!registration || !registration->registration->confirmed || !registration->current() ||
+               registration->registration->kind != PublicServiceKind::Bank) {
         throw std::logic_error("Customer menu requires its opened account");
     }
 
@@ -1776,6 +1850,10 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
 Desktop::ActiveRemotePage::ActiveRemotePage() = default;
 Desktop::ActiveRemotePage::~ActiveRemotePage() = default;
 void Desktop::ActiveRemotePage::reset() { _page.emplace<std::monostate>(); }
+Desktop::HostedForm *Desktop::ActiveRemotePage::registration() const {
+    auto *form = get<HostedForm>();
+    return form && form->registration ? form : nullptr;
+}
 std::string_view Desktop::ActiveRemotePage::kind() const {
     return std::visit([](const auto &page) -> std::string_view {
         using Page = std::remove_cvref_t<decltype(*pageTarget(page))>;
@@ -1786,7 +1864,6 @@ std::string_view Desktop::ActiveRemotePage::kind() const {
         else if constexpr (std::is_same_v<Page, PersonRecordPage>) return "person-record";
         else if constexpr (std::is_same_v<Page, CriminalRecordPage>) return "criminal-record";
         else if constexpr (std::is_same_v<Page, StockMarketPage>) return "stock-market";
-        else if constexpr (std::is_same_v<Page, AccountRegistrationPage>) return "account-registration";
         else if constexpr (std::is_same_v<Page, BankTransferPage>) return "bank-transfer";
         else if constexpr (std::is_same_v<Page, HighSecurityPage>) return "challenges";
         else if constexpr (std::is_same_v<Page, PasswordScreenPage>) return "password";
@@ -1797,7 +1874,7 @@ std::string_view Desktop::ActiveRemotePage::kind() const {
         else if constexpr (std::is_same_v<Page, FilteredList>) return "links";
         else if constexpr (std::is_same_v<Page, BankMenu>) return "bank-menu";
         else if constexpr (std::is_same_v<Page, BankAccountPage>) return "bank-account";
-        else if constexpr (std::is_same_v<Page, GatewayForm>) return "gateway-form";
+        else if constexpr (std::is_same_v<Page, HostedForm>) return page->registration ? "account-registration" : "gateway-form";
         else if constexpr (std::is_same_v<Page, PublicServerForm>) return "public-form";
         else {
             static_assert(std::is_same_v<Page, std::monostate>);
@@ -1856,8 +1933,8 @@ bool Desktop::ActiveRemotePage::formEvent(Desktop &desktop, const SDL_Event &eve
         return deliver(FormInput::Quotes, *quotes);
     if (auto *account = get<BankAccountPage>())
         return deliver(FormInput::BankAccount, *account);
-    if (auto *registration = get<AccountRegistrationPage>())
-        return deliver(FormInput::Registration, *registration);
+    if (auto *form = registration())
+        return deliver(FormInput::Registration, *form);
     if (auto *page = get<PublicServerForm>(); page && page->input())
         return deliver(FormInput::PublicEditor, *page);
     return false;
@@ -2004,7 +2081,7 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
                              destination() == Destination::BankPublic;
     if (!live() ||
         (!connection && !stockInformation && !contactLanding && !fromAuthentication &&
-         !_remotePage.get<LogScreenPage>() && !fromRecords && !_remotePage.get<AccountRegistrationPage>() &&
+         !_remotePage.get<LogScreenPage>() && !fromRecords && !_remotePage.registration() &&
          !(_remotePage.get<FileServerPage>() && landing.topic && destination() == Destination::PlotPersonal) &&
          !(links && links->form().operation==LinkSource::directory) &&
          (!service || (!service->isContact() && !service->isWelcome() && !service->isAdministration() && !landing.topic)) &&
@@ -2382,50 +2459,36 @@ void Desktop::installStockQuotes() {
         }, _now, selectedView(StockMarketPage::operation));
     replacement.publish(std::move(next));
 }
-void Desktop::installAccountRegistration(AccountRegistrationPage::Service kind, std::string_view operation,
+void Desktop::installAccountRegistration(PublicServiceKind kind, std::string_view operation,
                                          SessionAccountRegistration *change) {
-    const auto expected = AccountRegistrationPage::defaultOperation(kind);
-    if (operation.empty())
-        operation = expected;
-    else if (operation != expected)
-        throw std::runtime_error("Invalid account registration operation");
-    prepareNavigationPublication();
-    auto *service = publicService();
+    const bool bank = kind == PublicServiceKind::Bank;
     const bool confirm = change != nullptr;
-    const bool bank = kind == AccountRegistrationPage::Service::Bank;
-    const auto serviceKind = bank ? PublicServiceKind::Bank : PublicServiceKind::StockMarket;
-    const auto *registration = _remotePage.get<AccountRegistrationPage>();
+    const HostedForm::Registration stage{kind, confirm};
+    if (operation.empty()) operation = stage.entry();
+    if (operation != stage.entry() && !(confirm && operation == stage.confirmation()))
+        throw std::runtime_error("Invalid account registration operation");
+
+    prepareNavigationPublication();
+    const auto *service = publicService();
+    const auto *registration = _remotePage.registration();
     if (!live() || destination() != (bank ? Destination::BankPublic : Destination::StockMarket) ||
-        (confirm ? !registration || !registration->current() || registration->confirmation() ||
-                       registration->service() != kind
-                 : !service || service->kind() != serviceKind || service->isWelcome() || service->isAdministration()))
+        (confirm ? !registration || !registration->current() || registration->registration->confirmed ||
+                       registration->registration->kind != kind
+                 : !service || service->kind() != kind || service->isContact() || service->isWelcome() ||
+                       service->isAdministration()))
         throw std::logic_error("Account registration publication lost its source");
-    auto removed = _remotePage.registrations();
-    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
-    if (_expandedActive) {
-        const auto registrations = _expanded->registrations();
-        removed.insert(removed.end(), registrations.begin(), registrations.end());
-    }
-    ButtonManager::Replacement replacement(_buttons, removed);
-    if (_expandedActive) {
-        replacement.attach(_map->registrations());
-        _mapView->draw(*_map);
-    }
-    const auto *views = selectedView(operation);
-    auto next = std::make_unique<AccountRegistrationPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-                                                          kind, confirm, _now, views, operation);
-    if (confirm) {
+    RemotePageReplacement replacement(*this);
+    ViewForm::Model model{std::string(operation), _session->state()->route.back(),
+                          {confirm, std::string(bank ? "bank" : "stock")}, {}, _now};
+    if (!confirm) model.editors = {{"name"}, {"password", true}, {"confirm", true}};
+    const auto *views = confirm ? &registration->form.content() : selectedView(operation);
+    auto next = std::make_unique<HostedForm>(*this, views ? *views : *_shared->content, std::move(model),
+                                             stage);
+    if (change) {
         if (bank) _session->commitBankAccountOpening(*change, *_shared->content);
         else _session->commitStockRegistration(*change, *_shared->content);
     }
-    if (_expandedActive) {
-        _map->setAnimation(animation);
-        _expanded->clearStatus();
-    }
-    _expandedActive = false;
-    clearRemote();
-    _remotePage.install(std::move(next)).start();
-    commitRemotePage(replacement);
+    replacement.publish(std::move(next));
 }
 const ContentSet *Desktop::selectedView(std::string_view target) const {
     const auto found = _viewSources.find(target);
@@ -2646,8 +2709,8 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             reload(*_lanNavigation, _lanNavigation->routeName());
         } else if (const auto *view = _remotePage.get<RemoteView>()) {
             installRemoteView({.destination = view->destination(), .reload = view});
-        } else if (auto *gateway = _remotePage.get<GatewayForm>()) {
-            reload(gateway->form, gateway->form.operation());
+        } else if (auto *gateway = _remotePage.get<HostedForm>()) {
+            reload(*gateway, gateway->registration ? gateway->registration->entry() : gateway->form.operation());
         } else if (auto *page = publicPage()) {
             reload(*page, page->form.operation());
         } else if (auto *links = linksPage()) {
@@ -2670,8 +2733,6 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             reload(*console, ConsolePage::operation());
         } else if (auto *quotes = _remotePage.get<StockMarketPage>()) {
             reload(*quotes, StockMarketPage::operation);
-        } else if (auto *registration = _remotePage.get<AccountRegistrationPage>()) {
-            reload(*registration, registration->operation());
         } else if (auto *phone = _remotePage.get<VoicePhonePage>()) {
             reload(*phone, phone->operation());
         } else if (auto *voice = _remotePage.get<VoiceAnalysisPage>()) {
@@ -3155,16 +3216,16 @@ void Desktop::publishLanLocks(PublicServicePage &service, SessionHighSecurityCha
         throw;
     }
 }
-std::unique_ptr<Desktop::GatewayForm> Desktop::prepareGatewayForm(ViewForm::Model model) {
+std::unique_ptr<Desktop::HostedForm> Desktop::prepareHostedForm(ViewForm::Model model) {
     if (model.operation.empty() || model.operation.size() > (model.desktopForm ? 257u : 128u))
         throw std::runtime_error("Invalid gateway form operation");
     const auto *views = selectedView(model.operation);
-    return std::make_unique<GatewayForm>(*this, views ? *views : *_shared->content, std::move(model));
+    return std::make_unique<HostedForm>(*this, views ? *views : *_shared->content, std::move(model));
 }
 void Desktop::installPackDesktopForm(ViewForm::Model model, std::optional<ViewForm::Model> returnTo) {
     prepareNavigationPublication();
     RemotePageReplacement replacement(*this);
-    auto next = prepareGatewayForm(std::move(model));
+    auto next = prepareHostedForm(std::move(model));
     next->returnTo = std::move(returnTo);
     next->draw();
     replacement.publish(std::move(next));
@@ -3177,7 +3238,7 @@ void Desktop::installConnectionFailure(Connection &connection) {
     const std::array<ScriptValue, 1> args{reason};
     auto operation = _shared->content->invokeView("hacker-elite:rejected-dial", "handle", args, {});
     RemotePageReplacement replacement(*this);
-    auto notice = prepareGatewayForm({std::move(operation), connection.candidate.route.front(), {reason}, {}, _now});
+    auto notice = prepareHostedForm({std::move(operation), connection.candidate.route.front(), {reason}, {}, _now});
     _session->commitConnection(connection.change);
     _header->publishLocation(std::move(connection.location));
     _map->publishConnectionCaption(std::move(connection.mapCaption));
@@ -3191,7 +3252,7 @@ void Desktop::installDisconnection(Disconnection &disconnect, const std::functio
     const auto map = _expandedActive ? _expanded->registrations() : std::vector<std::shared_ptr<Button>>{};
     removed.insert(removed.end(), map.begin(), map.end());
     ButtonManager::Replacement replacement(_buttons, removed);
-    auto notice = prepareGatewayForm(std::move(disconnect.notice));
+    auto notice = prepareHostedForm(std::move(disconnect.notice));
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         if (publishRemote) {
@@ -3240,7 +3301,7 @@ void Desktop::publishConsoleDisconnection(SessionConsoleChange &change) {
 void Desktop::updateGatewayForm(std::uint32_t now) {
     if (_navigationFailed) return;
     try {
-        if (auto *gateway = _remotePage.get<GatewayForm>()) gateway->form.update(now);
+        if (auto *gateway = _remotePage.get<HostedForm>(); gateway && !gateway->registration) gateway->form.update(now);
     } catch (const std::exception &why) {
         navigationFailure(why, now);
     }
@@ -3264,8 +3325,9 @@ void Desktop::consumePublicService(PublicServicePage &page, std::uint32_t now) {
 void Desktop::prepareRemoteRequestOrder(const ContentSet &content) {
     static constexpr DesktopOperation<RequestDelivery> operations[]{
         {"gateway-form", [](Desktop &d, std::uint32_t now) {
-            if (auto event = d._remotePage.take(&GatewayForm::takeRequest))
-                d.request(*event, now);
+            auto *gateway = d._remotePage.get<HostedForm>();
+            if (!gateway || gateway->registration) return;
+            if (auto event = gateway->takeRequest()) d.request(*event, now);
         }},
         {"voice-analysis", [](Desktop &d, std::uint32_t now) {
             if (auto error = d._remotePage.take(&VoiceAnalysisPage::takeError))
@@ -3362,12 +3424,13 @@ void Desktop::prepareRemoteRequestOrder(const ContentSet &content) {
             d.consumeMenuRequest<StockMarketPage>(RemoteMenuReturn::StockQuotes, "desktop.stock-market", d._fileFailure, now);
         }},
         {"account-registration", [](Desktop &d, std::uint32_t now) {
-            if (auto error = d._remotePage.take(&AccountRegistrationPage::takeError)) {
+            auto *registration = d._remotePage.registration();
+            if (!registration) return;
+            if (auto error = std::exchange(registration->error, {})) {
                 d.record("desktop.account-registration", *error);
                 d._fileFailure = true;
             }
-            if (const auto action = d._remotePage.take(&AccountRegistrationPage::takeRequest))
-                d.request(*action, now);
+            if (auto event = registration->takeRequest()) d.request(*event, now);
         }},
         {"bank-transfer", [](Desktop &d, std::uint32_t now) {
             d.consumeMenuRequest<BankTransferPage>(BankAction::ReturnToMenu, "desktop.bank-transfer", d._fileFailure, now);
@@ -4059,7 +4122,7 @@ bool Desktop::deliverEarlyRemoteForm(EarlyRemoteForm slot, const SDL_Event &even
 
     switch (slot) {
     case EarlyRemoteForm::PublicForm:
-        if (auto *gateway = _remotePage.get<GatewayForm>())
+        if (auto *gateway = _remotePage.get<HostedForm>(); gateway && !gateway->registration)
             return deliver("gateway-form", [&] {
                 gateway->form.event(event);
                 return true;
@@ -5117,7 +5180,7 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = files->observation();
     } else if (const auto *console = _remotePage.get<ConsolePage>()) {
         page = console->observation();
-    } else if (const auto *gateway = _remotePage.get<GatewayForm>()) {
+    } else if (const auto *gateway = _remotePage.get<HostedForm>()) {
         page = gateway->form.observation();
     } else if (const auto *links = linksPage()) {
         page = links->form().observation;
@@ -5139,8 +5202,6 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = account->observation();
     } else if (const auto *payment = _remotePage.get<BankTransferPage>()) {
         page = payment->observation();
-    } else if (const auto *registration = _remotePage.get<AccountRegistrationPage>()) {
-        page = registration->observation();
     } else if (const auto *quotes = _remotePage.get<StockMarketPage>()) {
         page = quotes->observation();
     } else if (const auto *logs = _remotePage.get<LogScreenPage>()) {

@@ -1106,8 +1106,8 @@ The public menu selects `bank.registration` or `stock-market.registration`.
 Older menus can still return `open-account` or `register`, respectively.
 The [game entry](runtime.md#game-entry) maps both operations to the
 [registration screen](../../packs/hacker-elite/src/ui/screens/account_registration.lua)
-(`hacker-elite:account-registration`). The selected operation stays with the
-form through confirmation and F5. Both report `other` to the tutorial.
+(`hacker-elite:account-registration`). The edit and confirmation operations
+share the accepted view selection, including F5, and report `other` to the tutorial.
 
 While editing, the entry receives only control actions. Return activates the
 configured submit control. On confirmation the entry maps Return and Keypad
@@ -1119,13 +1119,24 @@ Enter to `return` and forwards button actions unchanged.
 `name`, `password` and `confirm`. The last two are private. Use `rejected`
 for feedback when the selected rule declines.
 
-`handle(state, action, confirmed, service)` can request `submit` or `cancel`
-on entry and `continue` on confirmation, each with an empty argument.
-The [adapter](../../src/app/account_registration_page.cpp) keeps entered text
-out of the view calls. On submission the selected [bank opening](financial-world.md#opening-an-additional-bank-account)
-or [market registration](#stock-market-registration) rule receives the fields.
-A rejected confirmation layout leaves the original form usable for retry.
-F5 on an acknowledgment keeps the current grant without submitting again.
+`handle(state, action, confirmed, service)` requests the next operation by
+command. The host checks each destination against the current service and phase.
+
+| Command | Bank | Stock Market |
+| --- | --- | --- |
+| `submit` | `bank.registration-confirmation` | `stock-market.registration-confirmation` |
+| `cancel` | `bank.public-menu` | `stock-market.public-menu` |
+| `continue` | `bank.customer-menu` | `stock-market.menu` |
+
+Older providers can still use empty arguments. For legacy submission the
+current form also renders the acknowledgment. The [shared form host](../../src/app/view_form.cpp)
+keeps entered text out of view calls. On submission the selected
+[bank opening](financial-world.md#opening-an-additional-bank-account) or
+[market registration](#stock-market-registration) rule receives the fields.
+The [Desktop transaction](../../src/app/desktop.cpp) prepares the confirmation
+before publishing the account and grant. A rejected layout leaves the original
+form usable for retry. F5 on an acknowledgment keeps the grant without running
+registration again.
 
 ### Stock market registration
 

@@ -216,7 +216,8 @@ end
 local function registration()
     check_dialog("public-server.registration", "agent-registration", "")
     assert(event("public-server.registration", "action", "submit") == "submit")
-    for _, route in ipairs({"bank.registration", "stock-market.registration"}) do
+    for _, route in ipairs({"bank.registration", "bank.registration-confirmation",
+                            "stock-market.registration", "stock-market.registration-confirmation"}) do
         assert(host.lookup(route) == "hacker-elite:account-registration")
         assert(host.collection() == "" and host.snapshot() == "" and host.parent() == "")
         for _, action in ipairs({"submit", "cancel", "continue"}) do

@@ -1,7 +1,13 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local services = {
-  bank = {id = "bank_registration_", key = "hacker-elite:bank.registration."},
-  stock = {id = "stock_registration_", key = "hacker-elite:stock-market.registration."},
+  bank = {
+    id = "bank_registration_", key = "hacker-elite:bank.registration.",
+    confirmation = "bank.registration-confirmation", menu = "bank.public-menu", done = "bank.customer-menu",
+  },
+  stock = {
+    id = "stock_registration_", key = "hacker-elite:stock-market.registration.",
+    confirmation = "stock-market.registration-confirmation", menu = "stock-market.public-menu", done = "stock-market.menu",
+  },
 }
 
 local fields = {
@@ -34,11 +40,14 @@ local function open()
 end
 
 local function handle(state, action, confirmed, service)
+  local form = assert(services[service])
   if confirmed then
     if action ~= "continue" and action ~= "return" then return "" end
-    host.command("continue", "")
-  elseif action == "submit" or action == "cancel" then
-    host.command(action, "")
+    host.command("continue", form.done)
+  elseif action == "submit" then
+    host.command("submit", form.confirmation)
+  elseif action == "cancel" then
+    host.command("cancel", form.menu)
   else
     return ""
   end
