@@ -21,6 +21,7 @@
     "world-schedule-stateless-v9",
     "pack-event-cadence-v1",
     "world-scheduler-dispatch-v1",
+    "world-scheduler-flow-rules-v1",
     "opening-finalization-v1",
     "opening-actors-v1",
     "opening-missions-v1",

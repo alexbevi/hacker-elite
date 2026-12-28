@@ -595,7 +595,7 @@ private:
     friend class SessionSecurity;
     static WorldSchedule detachSchedule(SessionState &candidate);
     void sequenceBatches(std::span<const WorldEvent> firstBatch);
-    void dispatchDue(std::span<const WorldEvent> due);
+    void dispatchDue(std::span<const WorldEvent> due, std::string_view target);
     void dispatchEvent(const WorldEvent &event);
     void evaluate(const WorldEvent &event);
     void addNpcAttemptBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, const ResolvedBehavior &handler,
@@ -647,13 +647,12 @@ WorldSchedule SessionSecurity::ScheduledDispatch::detachSchedule(SessionState &c
     return schedule;
 }
 
-void SessionSecurity::ScheduledDispatch::dispatchDue(std::span<const WorldEvent> due) {
+void SessionSecurity::ScheduledDispatch::dispatchDue(std::span<const WorldEvent> due, std::string_view target) {
     if (due.empty()) return;
     if (std::ranges::any_of(due, [](const WorldEvent &event) { return !event.pack; }))
         throw std::runtime_error("World dispatch requires pack event identities");
 
     using enum ScriptKind;
-    constexpr auto target = "hacker-elite:world.scheduler-order";
     const auto &content = *_security._content;
     const auto cancellation = _security._cancellation;
     const auto selected = content.behavior(target);
@@ -745,40 +744,62 @@ void SessionSecurity::ScheduledDispatch::sequenceBatches(std::span<const WorldEv
     const auto remaining = _schedule.events.size();
     unsigned batches = 0;
     bool consulted = false;
+    const bool selectsRules = selected.requirements.contains("world-scheduler-flow-rules-v1");
     std::exception_ptr failure;
     const auto checked = [&](auto action) {
-        return [&, action](auto) -> ScriptValue {
+        return [&, action](std::string_view rule) -> ScriptValue {
             try {
-                return action();
+                return action(rule);
             } catch (...) {
                 failure = std::current_exception();
                 throw;
             }
         };
     };
+    const auto dispatch = checked([&](std::string_view rule) -> ScriptValue {
+        switch (++batches) {
+        case 1:
+            dispatchDue(firstBatch, rule);
+            break;
+        case 2:
+            dispatchDue(_schedule.detachDue(_after.date), rule);
+            break;
+        default:
+            throw std::runtime_error("World scheduler flow exceeds two batches");
+        }
+        return {};
+    });
+    const auto followUp = checked([&](std::string_view rule) {
+        if (batches != 1 || std::exchange(consulted, true))
+            throw std::runtime_error("World scheduler flow consulted the pass rule out of sequence");
+        if (selectsRules) {
+            const auto policy = content.behavior(rule);
+            const auto &exports = policy.declaration.exports;
+            const auto decision = exports.find("second_pass");
+            if (policy.declaration.stateSchema || exports.size() != 1 || decision == exports.end() ||
+                decision->second.arguments != std::vector{Integer, Integer} || decision->second.result != Boolean)
+                throw std::runtime_error("World scheduler flow selected an invalid pass rule");
+        }
+        const std::array<ScriptValue, 2> counts{std::int64_t(remaining), std::int64_t(_schedule.events.size())};
+        return content.activate(rule, {}, cancellation)->invoke("second_pass", counts, cancellation);
+    });
+
+    std::vector<ScriptHostFunction> hosts;
+    if (selectsRules) {
+        hosts.push_back(packRuleOperation("dispatch_ordered_batch", Nil, "hacker-elite", selected,
+                                          "World scheduler flow selected an unavailable order rule", dispatch));
+        hosts.push_back(packRuleOperation("should_dispatch_follow_up", Boolean, "hacker-elite", selected,
+                                          "World scheduler flow selected an unavailable pass rule", followUp));
+    } else {
+        hosts.push_back({"dispatch_batch", {}, Nil, [dispatch](auto) {
+            return dispatch("hacker-elite:world.scheduler-order");
+        }});
+        hosts.push_back({"follow_up_requested", {}, Boolean, [followUp](auto) {
+            return followUp("hacker-elite:world.scheduler-pass");
+        }});
+    }
     try {
-        auto flow = content.activate(target, {
-            {"dispatch_batch", {}, Nil, checked([&]() -> ScriptValue {
-                switch (++batches) {
-                case 1:
-                    dispatchDue(firstBatch);
-                    break;
-                case 2:
-                    dispatchDue(_schedule.detachDue(_after.date));
-                    break;
-                default:
-                    throw std::runtime_error("World scheduler flow exceeds two batches");
-                }
-                return {};
-            })},
-            {"follow_up_requested", {}, Boolean, checked([&] {
-                if (batches != 1 || std::exchange(consulted, true))
-                    throw std::runtime_error("World scheduler flow consulted the pass rule out of sequence");
-                const std::array<ScriptValue, 2> counts{std::int64_t(remaining), std::int64_t(_schedule.events.size())};
-                auto rule = content.activate("hacker-elite:world.scheduler-pass", {}, cancellation);
-                return rule->invoke("second_pass", counts, cancellation);
-            })},
-        }, cancellation);
+        auto flow = content.activate(target, std::move(hosts), cancellation);
         flow->invoke("run", {}, cancellation);
     } catch (const ScriptError &error) {
         if (failure) std::rethrow_exception(failure);
@@ -811,7 +832,7 @@ void SessionSecurity::ScheduledDispatch::addNpcAttemptBindings(
         return pendingNpcAttempt->consumed;
     };
     if (handler.requirements.contains("pack-npc-attempt-effects-v1")) {
-        actions.push_back(packRuleOperation("select_npc_attempt", Boolean, event, handler,
+        actions.push_back(packRuleOperation("select_npc_attempt", Boolean, event.pack->owner, handler,
                                            "Unavailable NPC attempt provider", stage));
     } else {
         const auto checkName = [investigator](std::string_view name) {
@@ -1206,7 +1227,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         const bool sharedCadence = handler.requirements.contains("pack-event-cadence-v1");
         if (sharedCadence) {
             using enum ScriptKind;
-            actions.push_back(packRuleOperation("event_deadline", Integer, event, handler, "Unavailable recurring cadence",
+            actions.push_back(packRuleOperation("event_deadline", Integer, event.pack->owner, handler, "Unavailable recurring cadence",
                 [&content, date = event.date, cancellation](std::string_view target) -> ScriptValue {
                     try {
                         return eventCadence(content, target, date, false, true, false, cancellation);
@@ -1311,7 +1332,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 return std::int64_t(pendingRecentCounters->pendingCount());
             };
             if (selectsRecentHackRule) {
-                actions.push_back(packRuleOperation("select_recent_hack_updates", Integer, event, handler,
+                actions.push_back(packRuleOperation("select_recent_hack_updates", Integer, event.pack->owner, handler,
                                                    "Unavailable recent-hack provider", prepare));
             } else {
                 actions.push_back({"prepare_recent_hack_updates", {}, Integer, [prepare](auto) {
@@ -1345,7 +1366,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 return std::int64_t(fineExpiry->size());
             };
             if (selectsFineRule) {
-                actions.push_back(packRuleOperation("select_fine_expiry", Integer, event, handler,
+                actions.push_back(packRuleOperation("select_fine_expiry", Integer, event.pack->owner, handler,
                                                    "Unavailable fine expiry provider", prepare));
             } else {
                 actions.push_back({"prepare_fine_expiry", {}, Integer, [prepare](auto) {
@@ -1384,7 +1405,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 return {};
             };
             if (selectsSweep) {
-                actions.push_back(packRuleOperation("select_security_reset", Nil, event, handler,
+                actions.push_back(packRuleOperation("select_security_reset", Nil, event.pack->owner, handler,
                                                    "Unavailable security reset provider", prepare));
             } else {
                 actions.push_back({"prepare_security_reset", {}, Nil, [prepare](auto) {
@@ -1422,7 +1443,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 return pendingNpcDispatch->mission != 0;
             };
             if (selectsDispatchRule) {
-                actions.push_back(packRuleOperation("select_npc_dispatch", Boolean, event, handler,
+                actions.push_back(packRuleOperation("select_npc_dispatch", Boolean, event.pack->owner, handler,
                                                    "Unavailable NPC dispatch provider", prepare));
             } else {
                 actions.push_back({"prepare_npc_dispatch", {}, Boolean, [prepare](auto) {

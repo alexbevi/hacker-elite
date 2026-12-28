@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let the Lua scheduler flow select ordering and follow-up rules.**
-Let each flow choose the provider for due-event order and the decision to
-run another batch. Keep index validation, rollback and the two-batch limit
-in C++. Verify a replacement across saved tied events and reject invalid
-rules before publishing any effects.
+**Separate checked scheduler sequencing from session security.**
+Move batch admission, Lua flow and ordering invocation into the pack scheduler.
+Keep game effects behind the event callback. Verify the extracted scheduler
+against saved tied events, deferred batches and rollback.
 
 ## Desktop and core simulation priorities
 

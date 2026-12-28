@@ -162,7 +162,7 @@ def upgrade(root):
     assert latest(home)["state"]["world_schedule"]["records"] == records
 
 
-def scheduler_policy(folder, operation, source, *, dispatch=False):
+def scheduler_policy(folder, operation, source, *, dispatch=False, rules=None):
     manifest = json.loads((delivery / "manifest.json").read_text())
     manifest["id"] = f"scheduler-{operation}-test"
     if dispatch:
@@ -176,6 +176,13 @@ def scheduler_policy(folder, operation, source, *, dispatch=False):
     path = folder / declaration["script"]
     path.parent.mkdir(parents=True)
     path.write_text(source)
+    if rules:
+        manifest["requires"].append("world-scheduler-flow-rules-v1")
+        for name, code in rules.items():
+            declaration = model["behaviors"][f"world.scheduler-{name}"]
+            declaration["script"] = f"src/game/{name}.lua"
+            manifest["behaviors"][f"alternate.{name}"] = declaration
+            (folder / declaration["script"]).write_text(code)
     (folder / "manifest.json").write_text(json.dumps(manifest))
     return folder
 
@@ -221,9 +228,16 @@ def batch_order(root):
     reverse = scheduler_policy(root / "reverse-order", "order", reverse_order)
     direct = scheduler_policy(root / "reverse-dispatch", "order",
                               reverse_order.replace("append_event", "dispatch_event"), dispatch=True)
+    selected = scheduler_policy(root / "selected-order", "flow", """
+        return {run = function()
+          host.dispatch_ordered_batch("scheduler-flow-test:alternate.order")
+          return nil
+        end}
+    """, dispatch=True, rules={"order": reverse_order.replace("append_event", "dispatch_event")})
     run(home, "new", pack)
     for name, policy, order in (
         ("bundled", (), "abc"), ("reverse", (reverse,), "cba"), ("direct", (direct,), "cba"),
+        ("selected", (selected,), "cba"),
     ):
         profile = root / (name + "-order-profile")
         shutil.copytree(home, profile)
@@ -366,8 +380,28 @@ def follow_up(root):
           return nil
         end}
     """)
+    selected = scheduler_policy(root / "selected-pass", "flow", """
+        return {run = function()
+          local order = "world.scheduler-order"
+          host.dispatch_ordered_batch(order)
+          if host.should_dispatch_follow_up("scheduler-flow-test:alternate.pass") then
+            host.dispatch_ordered_batch(order)
+          end
+          return nil
+        end}
+    """, rules={"pass": "return {second_pass=function(before, after) assert(after ~= before); return false end}"})
+    for name, body in (
+        ("foreign-order", 'host.dispatch_ordered_batch("dispatch-test:order")'),
+        ("invalid-pass", 'host.dispatch_ordered_batch("world.scheduler-order"); '
+                         'host.should_dispatch_follow_up("world.scheduler-order")'),
+    ):
+        invalid = scheduler_policy(root / (name + "-selection"), "flow",
+                                   f"return {{run=function() {body}; return nil end}}",
+                                   rules={"pass": "return {second_pass=function() return false end}"})
+        run(home, "reject-flow", pack, invalid)
     for name, policy, next_event in [
         ("default-pass", (), "archive"),
+        ("selected-pass", (selected,), "finish"),
         ("single-pass", (single,), "finish"),
         ("defer-flow", (defer,), "finish"),
         ("force-flow", (single, force), "archive"),

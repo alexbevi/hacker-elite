@@ -14,7 +14,7 @@ std::optional<PackBehaviorId> resolvePackBehavior(std::string_view id, std::stri
                                                  std::string_view provider);
 std::string requirePackBehavior(std::string_view id, std::string_view owner, std::string_view provider,
                                 const char *unavailable);
-ScriptHostFunction packRuleOperation(std::string name, ScriptKind result, const WorldEvent &event,
+ScriptHostFunction packRuleOperation(std::string name, ScriptKind result, std::string_view owner,
                                      const ResolvedBehavior &handler, const char *unavailable,
                                      std::function<ScriptValue(std::string_view)> apply);
 

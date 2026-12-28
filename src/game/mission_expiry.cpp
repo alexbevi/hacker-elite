@@ -169,7 +169,7 @@ void MissionExpiry::bindEvent(std::vector<ScriptHostFunction> &actions, std::opt
         return {};
     };
     if (handler.requirements.contains("pack-board-housekeeping-v1")) {
-        actions.push_back(packRuleOperation("apply_board_housekeeping", Nil, event, handler,
+        actions.push_back(packRuleOperation("apply_board_housekeeping", Nil, event.pack->owner, handler,
                                            "Unavailable board housekeeping provider", settle));
         return;
     }

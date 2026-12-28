@@ -28,11 +28,11 @@ std::string requirePackBehavior(std::string_view id, std::string_view owner, std
     return target->qualified();
 }
 
-ScriptHostFunction packRuleOperation(std::string name, ScriptKind result, const WorldEvent &event,
+ScriptHostFunction packRuleOperation(std::string name, ScriptKind result, std::string_view owner,
                                      const ResolvedBehavior &handler, const char *unavailable,
                                      std::function<ScriptValue(std::string_view)> apply) {
     return {std::move(name), {ScriptKind::String}, result,
-        [owner = event.pack->owner, provider = handler.provider, unavailable, apply = std::move(apply)](auto args) {
+        [owner = std::string(owner), provider = handler.provider, unavailable, apply = std::move(apply)](auto args) {
             return apply(requirePackBehavior(std::get<std::string>(args[0]), owner, provider, unavailable));
         }};
 }

@@ -216,9 +216,9 @@ operation used by the disconnected sweep.
 Each scheduler pass detaches the complete strictly due prefix before invoking
 its callbacks. For a nonempty batch, the selected
 [ordering behavior](../../packs/hacker-elite/src/game/world/scheduler_order.lua)
-`hacker-elite:world.scheduler-order` exports
-`order(count: integer) -> nil` with a null state schema. The provider can read `host.event_key(index)`
-as an `owner:name` string and `host.event_deadline(index)` as an integer date.
+exports `order(count: integer) -> nil` with a null state schema. The provider
+can read `host.event_key(index)` as an `owner:name` string and
+`host.event_deadline(index)` as an integer date.
 A provider declaring `world-scheduler-dispatch-v1` calls
 `host.dispatch_event(index)` exactly once for every one-based index in the
 batch. Each call executes the event against the private world candidate.
@@ -233,19 +233,27 @@ their full permutation before executing the selected sequence.
 
 For a nonempty due prefix, the selected
 [`hacker-elite:world.scheduler-flow`](../../packs/hacker-elite/src/game/world/scheduler_flow.lua)
-exports `run() -> nil` with a null state schema. It must call
-`host.dispatch_batch()` for the admitted batch and may call it once more.
-Only after the first batch and before the second can it ask
-`host.follow_up_requested() -> boolean` once. This calls the separate
-[`hacker-elite:world.scheduler-pass`](../../packs/hacker-elite/src/game/world/scheduler_pass.lua)
-provider's `second_pass(before, after)` with the remaining count immediately
-after detachment and after callbacks. The bundled flow uses that answer.
-The bundled pass rule requests a second batch when the counts differ, matching
-[EventScheduler::Update](../evidence/ordinary-missions.md). A replacement flow
-can defer freshly due events or request the second batch directly. An empty
-initial prefix needs no flow call. Invalid flow operations and failed callbacks
-discard the entire update, including completed batches. Newly generated jobs
-observe ranks changed by earlier mail. The default live rule consumes backdating draws and
+exports `run() -> nil` with a null state schema. With
+`world-scheduler-flow-rules-v1`, the flow calls
+`host.dispatch_ordered_batch(order_rule)` for the admitted batch and may call
+it once more. It can ask `host.should_dispatch_follow_up(pass_rule)` once after
+the first batch and before the second. A bare name resolves in the flow's owning
+pack. A qualified name can also refer to the selected flow provider's pack.
+The pass rule exports `second_pass(before, after) -> boolean` with a null state
+schema. Its arguments are the remaining count immediately after detachment and
+after callbacks.
+
+The bundled flow selects `world.scheduler-order` and
+[`world.scheduler-pass`](../../packs/hacker-elite/src/game/world/scheduler_pass.lua).
+The latter requests a second batch when the counts differ, matching
+[EventScheduler::Update](../evidence/ordinary-missions.md). Older flows use
+`host.dispatch_batch()` and `host.follow_up_requested()` for those fixed
+targets. A replacement flow can defer freshly due events or dispatch the
+second batch directly. An empty initial prefix needs no flow call. Invalid
+flow operations and failed callbacks discard the entire update, including
+completed batches.
+
+Newly generated jobs observe ranks changed by earlier mail. The default live rule consumes backdating draws and
 publishes the current world date.
 It skips shuffle/pack and their RNG draws when connected_address names the target.
 The [Lua handler](../../packs/hacker-elite/src/game/missions/generation_event.lua)
