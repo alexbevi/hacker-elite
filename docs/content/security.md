@@ -2014,9 +2014,21 @@ the delay on the head command. The deadline and head delay are `-1` when
 absent. The view picks one operation per update with work pending.
 `wait` leaves the queue alone, `reveal` advances an active caption,
 `delay` starts the head command's positive delay and `dispatch` executes
-a head command with zero delay. C++ checks the requested operation and
-owns the clock, queue and checked effects. Opening and F5 validate the
-policy with live facts in a separate VM before publishing a fresh instance.
+a head command with zero delay. C++ checks the operation, supplies the clock
+and publishes checked effects. Opening and F5 validate the timing policy
+with live facts in a separate VM before publishing a fresh instance.
+
+The selected `hacker-elite:console-queue` view stores pending command IDs in
+execution order. `open()` initializes an empty queue and returns nil.
+`compose()` returns the current head ID or zero. The adapter offers
+contiguous batches with `handle(placement, firstID, count, keepHead)`.
+Placement is `front` or `back` and the result is the pending count.
+`handle("take")` removes and returns the head ID. C++ owns the validated
+payload attached to each issued ID and consumes it at dispatch. It rejects
+an unissued or consumed ID and keeps an active delay attached to its
+original command. F5 retains the queue instance and its order. Changes to
+the queue provider apply on the next Console opening, while placement and
+timing providers can change on F5.
 
 The selected `hacker-elite:console-history` view owns visible history in a
 private instance. It initializes with `open(rowCount)` and supplies row

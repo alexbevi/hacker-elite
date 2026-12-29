@@ -9,6 +9,7 @@ local function cases()
     for _, name in ipairs({"queue-back", "queue-front", "queue-invalid"}) do
         host.scenario(name, false, "", "")
     end
+    host.scenario("queue-unissued-id", false, "invalid-queue", "")
     host.scenario("proxy", false, "", "proxy")
     host.scenario("program", false, "selected", "programs")
     host.scenario("program-cancelled", false, "selected", "programs")
@@ -143,6 +144,7 @@ local function timed()
     assert(host.exists("line 0") and not host.exists("deleted line 0"))
     host.reload("original", 0)
     tick(1)
+    host.reload("queue-only", 0)
     tick(5000)
     assert(host.row(0) == "Deleting boot.sys...")
     tick(1)
@@ -196,6 +198,14 @@ local function invalid_placement()
     while error == "" and host.animating() do error = host.tick(201) end
     assert(host.contains(error, "Invalid Console queue placement"), error)
     assert(host.same_world() and not host.animating())
+end
+
+local function unissued_queue_id()
+    host.snapshot()
+    host.post("shutdown", false)
+    local error = host.tick(1)
+    assert(host.contains(error, "Invalid Console queue insertion"), error)
+    assert(host.same_world() and host.running() and not host.animating())
 end
 
 local function rejected()
@@ -612,6 +622,7 @@ end
 local pages = {
     parser = parser, ["output-style"] = output_style, timed = timed, rejected = rejected, cancel = cancel, stale = cancel, proxy = proxy,
     ["queue-back"] = queue_order, ["queue-front"] = queue_order, ["queue-invalid"] = invalid_placement,
+    ["queue-unissued-id"] = unissued_queue_id,
     program = program, ["program-cancelled"] = cancelled_program, ["program-changed"] = changed_program,
     ["program-slot-mismatch"] = rejected_program_request, ["program-command-scope"] = rejected_program_request,
     ["program-feedback-failure"] = failed_feedback,

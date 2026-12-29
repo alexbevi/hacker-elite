@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Console queue state into the pack.** Let a Lua instance own pending
-presentation work and its ordering. Keep native clock samples, authority,
-bounded staging and checked game commands. Verify delay equality, F5 through
-an in-flight callback, and cancellation when the connection changes.
+**Move Console view state into the pack.** Keep the active directory and
+SYS listing state with the Lua Console instance. Pass validated directory
+and action context to checked game commands. Verify reload while a delayed
+erase is pending and confirm that a failed handler preserves the previously
+published state.
 
 ## Desktop and core simulation priorities
 

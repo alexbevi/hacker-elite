@@ -34,7 +34,30 @@ if __name__ == '__main__':
         fixtures(root / 'ui', base)
         reload_fixture(root, 'terminal', routing=True)
         terminal = root / 'terminal'
+        bad_queue = view_pack(root, "0.1.0", "invalid-queue", "console-queue")
+        (bad_queue / "layout.lua").write_text("""
+local entries, primed, invalid
+local function open()
+    entries, primed, invalid = {}, false, false
+    return nil
+end
+local function compose()
+    return invalid and 123456 or (entries[1] or 0)
+end
+local function handle(operation, first, count)
+    if operation == "take" then return table.remove(entries, 1) end
+    invalid = primed
+    primed = true
+    for id = first, first + count - 1 do entries[#entries + 1] = id end
+    return #entries
+end
+return {open = open, compose = compose, handle = handle}
+""", encoding="utf-8")
         original = json.loads((terminal / 'original.json').read_text())
+        queue_only = copy.deepcopy(original)
+        queue_only["views"]["queue"] = {"script": "queue.lua", "replaces": "hacker-elite:console-queue"}
+        shutil.copyfile(bad_queue / "layout.lua", terminal / "queue.lua")
+        write_json(terminal / "queue-only.json", queue_only)
         policies = (
             ("hold-update", "console-update", "", 'return "wait"'),
             ("invalid-update", "console-update", "", 'return "unknown"'),

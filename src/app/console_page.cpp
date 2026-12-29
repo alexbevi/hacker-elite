@@ -10,8 +10,9 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
-#include <iterator>
-#include <list>
+#include <limits>
+#include <map>
+#include <ranges>
 #include <utility>
 
 namespace HackerElite {
@@ -22,6 +23,77 @@ using Control = std::shared_ptr<Button>;
 struct Command {
     std::string action, value;
     std::uint32_t delay = 0;
+};
+
+constexpr std::size_t queueLimit = 2 * AccessLogBank::maxSlots + 256;
+
+class ConsoleQueue {
+public:
+    explicit ConsoleQueue(const ContentSet &content)
+        : _order(content.activateView("hacker-elite:console-queue", {}, {.instructions = 1000000})) {
+        if (!std::holds_alternative<std::monostate>(_order->invoke("open")) || headId() != 0)
+            throw std::runtime_error("Invalid Console queue initialization");
+    }
+
+    struct Head {
+        std::int64_t id;
+        Command &command;
+    };
+
+    std::size_t size() const { return _commands.size(); }
+    bool empty() const { return _commands.empty(); }
+    auto commands() const { return std::views::values(_commands); }
+
+    void clear() noexcept {
+        _order.reset();
+        _commands.clear();
+    }
+
+    std::optional<Head> head(std::int64_t pinned) {
+        if (empty() && !pinned) return std::nullopt;
+        const auto id = headId();
+        const auto command = _commands.find(id);
+        if (command == _commands.end() || (pinned && pinned != id))
+            throw std::runtime_error("Invalid Console queue head");
+        return Head{id, command->second};
+    }
+
+    void insert(std::vector<Command> batch, bool front, std::int64_t pinned) {
+        if (batch.empty()) return;
+        if (batch.size() > queueLimit - size() ||
+            std::int64_t(batch.size()) > std::numeric_limits<std::int64_t>::max() - _next)
+            throw std::runtime_error("Console queue is full");
+        const auto previous = head(pinned);
+        const auto first = _next;
+        for (auto &command : batch) _commands.emplace(_next++, std::move(command));
+
+        const std::array<ScriptValue, 4> args{
+            std::string(front ? "front" : "back"), first, std::int64_t(batch.size()), pinned != 0,
+        };
+        const auto count = std::get<std::int64_t>(_order->invoke("handle", args));
+        const auto head = headId();
+        if (count != std::int64_t(size()) || !_commands.contains(head) ||
+            (previous && (pinned || !front) && head != previous->id))
+            throw std::runtime_error("Invalid Console queue insertion");
+    }
+
+    Command take(std::int64_t id) {
+        const std::array<ScriptValue, 1> args{std::string("take")};
+        const auto removed = std::get<std::int64_t>(_order->invoke("handle", args));
+        if (removed != id || !_commands.contains(id))
+            throw std::runtime_error("Invalid Console queue removal");
+        auto record = _commands.extract(id);
+        return std::move(record.mapped());
+    }
+
+private:
+    std::int64_t headId() {
+        return std::get<std::int64_t>(_order->invoke("compose"));
+    }
+
+    std::unique_ptr<ScriptProgram> _order;
+    std::map<std::int64_t, Command> _commands;
+    std::int64_t _next = 1;
 };
 
 constexpr std::string_view updateTarget = "hacker-elite:console-update";
@@ -121,11 +193,15 @@ struct ConsolePage::State {
     ButtonManager *buttons;
     MessageBox *messages;
     std::shared_ptr<Display> display;
-    std::list<Command> queue;
+    ConsoleQueue queue;
     CaptionReveal reveal;
     ConsoleDirectory directory = ConsoleDirectory::Root;
     bool viewState = false, started = false, failed = false;
-    std::optional<std::uint32_t> deadline;
+    struct Delay {
+        std::int64_t command;
+        std::uint32_t deadline;
+    };
+    std::optional<Delay> wait;
     std::optional<ConsoleNavigation> request;
     std::optional<SessionConsoleChange> disconnection;
     std::optional<std::string> error;
@@ -138,9 +214,9 @@ struct ConsolePage::State {
     std::uint32_t now;
 
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
-          std::uint32_t time, const RetainedLanMenuChoice *choice)
+          std::uint32_t time, const ContentSet &views, const RetainedLanMenuChoice *choice)
         : renderer(&r), shared(&s), session(&game), buttons(&b), messages(&m),
-          reveal(s.data),
+          queue(views), reveal(s.data),
           revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
         const bool permitted = choice ? game.permitsRetainedLanEntry(*choice, RemoteOperation::OpenConsole) :
             game.permitsRemote(RemoteOperation::OpenConsole);
@@ -178,7 +254,7 @@ struct ConsolePage::State {
     }
     void failure(const std::exception &why) {
         if (!failed) error = why.what();
-        failed = true; queue.clear(); reveal.cancel(); deadline.reset();
+        failed = true; queue.clear(); reveal.cancel(); wait.reset();
     }
     const FileBank &files() const {
         const auto *host=session->state()->findHost(session->state()->computerAddressAt(route.back()));
@@ -236,7 +312,7 @@ struct ConsolePage::State {
         using enum ScriptKind;
         const auto &action = command.action;
         const auto &value = command.value;
-        std::list<Command> pending, tail;
+        std::vector<Command> pending, tail;
         MessageArguments arguments;
         std::optional<SessionConsoleChange> change;
         std::optional<ConsoleNavigation> navigation;
@@ -250,9 +326,9 @@ struct ConsolePage::State {
                 throw std::runtime_error("Unexpected Console view state change");
             nextViewState = state;
         };
-        const auto enqueue = [&](std::list<Command> &batch, const std::string &event, const std::string &payload,
+        const auto enqueue = [&](std::vector<Command> &batch, const std::string &event, const std::string &payload,
                                  std::uint32_t delay = 0) -> ScriptValue {
-            if (pending.size() + tail.size() + queue.size() >= 2 * AccessLogBank::maxSlots + 256)
+            if (pending.size() + tail.size() + queue.size() >= queueLimit)
                 throw std::runtime_error("Console queue is full");
             batch.push_back({event, payload, delay});
             return {};
@@ -374,9 +450,7 @@ struct ConsolePage::State {
         const auto next = directoryFor(display->content.invokeView(display->target, "handle", args, std::move(host), limits));
         if (!arguments.empty() || (next != directory && action != "cd") || (prompt && !prompt->current()))
             throw std::runtime_error("Invalid Console publication");
-        auto insertion = queue.end();
-        if (!pending.empty() && placementFor(*display->placement, action) == QueuePlacement::Front)
-            insertion = deadline ? std::next(queue.begin()) : queue.begin();
+        const bool front = !pending.empty() && placementFor(*display->placement, action) == QueuePlacement::Front;
         std::vector<ViewCanvas::Caption> history;
         if (caption) {
             changeHistory(*display, "roll", display->rows.size(), caption->text());
@@ -387,6 +461,8 @@ struct ConsolePage::State {
             preflightLine(*display, output);
         }
         if (!pending.empty() && action != "submit") preflight(*display, pending);
+        queue.insert(std::move(pending), front, delayedCommand());
+        queue.insert(std::move(tail), false, delayedCommand());
         if (dialog) display->canvas->showError(dialog->first, dialog->second, now);
         if (change) {
             if (change->outcome() == ConsoleOutcome::Disconnected) disconnection.emplace(std::move(*change));
@@ -400,8 +476,6 @@ struct ConsolePage::State {
         directory = next;
         if (nextViewState) viewState = *nextViewState;
         request = navigation;
-        queue.splice(insertion, pending);
-        queue.splice(queue.end(), tail);
     }
     void bind(const std::shared_ptr<Display> &page, const Control &button, const std::string &role) {
         if (role == "output") {
@@ -438,24 +512,26 @@ struct ConsolePage::State {
         page.canvas->preflightCaption(page.canvas->prepareRegionCaption(page.rows.back(), text));
     }
 
-    void preflight(Display &page, const std::list<Command> &commands) {
+    void preflight(Display &page, const auto &commands) {
         for (const auto &command : commands)
             if (command.action == "text") preflightLine(page, command.value);
     }
 
     void render(Display &page, bool preview = false) {
         if (preview) {
-            preflight(page, queue);
+            preflight(page, queue.commands());
             if (reveal.active()) preflightLine(page, reveal.target());
         }
         page.canvas->draw(preview, [&] { page.input->draw(now / 1000); });
     }
 
-    ConsoleStep nextStep(ScriptProgram &policy) const {
+    std::int64_t delayedCommand() const { return wait ? wait->command : 0; }
+
+    ConsoleStep nextStep(ScriptProgram &policy, const std::optional<ConsoleQueue::Head> &head) {
         const bool revealing = reveal.active();
-        const auto delay = queue.empty() ? -1 : std::int64_t(queue.front().delay);
+        const auto delay = head ? std::int64_t(head->command.delay) : -1;
         const std::array<ScriptValue, 4> facts{
-            std::int64_t(now), revealing, deadline ? std::int64_t(*deadline) : -1, delay,
+            std::int64_t(now), revealing, wait ? std::int64_t(wait->deadline) : -1, delay,
         };
         const auto step = std::get<std::string>(policy.invoke("handle", facts));
         if (step == "wait") return ConsoleStep::Wait;
@@ -469,7 +545,7 @@ struct ConsolePage::State {
         std::span<const Control> previous;
         const bool focused = display && buttons->highlighted() == display->field;
         auto page = std::make_shared<Display>(content, std::move(route));
-        nextStep(*content.activateView(updateTarget));
+        nextStep(*content.activateView(updateTarget), queue.head(delayedCommand()));
         page->update = content.activateView(updateTarget);
         const auto placementProbe = content.activateView(placementTarget);
         placementFor(*placementProbe, "enter");
@@ -534,7 +610,7 @@ struct ConsolePage::State {
 ConsolePage::ConsolePage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                          MessageBox &messages, GameSession &session, std::uint32_t now,
                          const ContentSet &views, ViewRoute route, const RetainedLanMenuChoice *choice)
-    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now, choice)) {
+    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now, views, choice)) {
     _state->present(views, std::move(route));
 }
 
@@ -553,13 +629,19 @@ bool ConsolePage::event(const SDL_Event &event,std::uint32_t now) {
 void ConsolePage::update(std::uint32_t now) {
     auto &s=*_state; s.now=now;
     if (!s.interactive()) {
-        if (s.started && !s.current() && !s.retainedOnLan()) { s.queue.clear(); s.reveal.cancel(); s.deadline.reset(); }
+        if (s.started && !s.current() && !s.retainedOnLan()) {
+            s.started = false;
+            s.queue.clear();
+            s.reveal.cancel();
+            s.wait.reset();
+        }
         return;
     }
     try {
         s.display->canvas->update(now);
         if (!s.reveal.active() && s.queue.empty()) return;
-        switch (s.nextStep(*s.display->update)) {
+        const auto head = s.queue.head(s.delayedCommand());
+        switch (s.nextStep(*s.display->update, head)) {
         case ConsoleStep::Wait:
             break;
         case ConsoleStep::Reveal:
@@ -571,13 +653,11 @@ void ConsolePage::update(std::uint32_t now) {
             }
             break;
         case ConsoleStep::StartDelay:
-            s.deadline = now + std::exchange(s.queue.front().delay, 0);
+            s.wait = State::Delay{head->id, now + std::exchange(head->command.delay, 0)};
             break;
         case ConsoleStep::Dispatch: {
-            s.deadline.reset();
-            auto command = std::move(s.queue.front());
-            s.queue.pop_front();
-            s.execute(command);
+            s.wait.reset();
+            s.execute(s.queue.take(head->id));
             break;
         }
         }
@@ -590,7 +670,7 @@ void ConsolePage::draw() {
 TutorialRemotePage ConsolePage::observation() const { return _state->display->observation; }
 bool ConsolePage::animating() const {
     const auto &s = *_state;
-    return s.interactive() && (!s.queue.empty() || s.reveal.active() || s.deadline ||
+    return s.interactive() && (!s.queue.empty() || s.reveal.active() || s.wait ||
                                s.display->canvas->animating(s.now) || s.display->input->animating());
 }
 std::optional<ConsoleNavigation> ConsolePage::takeRequest() { return std::exchange(_state->request,{}); }

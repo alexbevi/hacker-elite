@@ -576,6 +576,7 @@
     "academic-records": { "script": "src/ui/screens/academic_records.lua", "imports": ["person_records"] },
     "social-security-records": { "script": "src/ui/screens/social_security_records.lua", "imports": ["person_records"] },
     "console-history": { "script": "src/ui/console_history.lua" },
+    "console-queue": { "script": "src/ui/console_queue.lua" },
     "console-queue-placement": { "script": "src/ui/console_queue_placement.lua" },
     "console-update": { "script": "src/ui/console_update.lua" },
     "remote-console": { "script": "src/ui/screens/remote_console.lua", "imports": ["console_commands"] },
