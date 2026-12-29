@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move timed infection shutdown sequencing into Lua.** Let the computer
-activity rule order the propagation, shutdown and recovery steps through
-checked operations on the private candidate. Preserve the bundled RNG order,
-bank changes and Player disconnect timing. Verify a selected sequence and
-rollback after a late failure.
+**Reload Desktop shortcut policy with drawing and stacking.** Prepare and
+validate the new shortcut policy when reloading Desktop layers. Check that the
+next shortcut uses the accepted policy and that an invalid policy leaves the
+previous shortcuts, drawing and control order active.
 
 ## Desktop and core simulation priorities
 

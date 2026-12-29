@@ -30,6 +30,12 @@ inline SessionState world(const Json &input) {
         computer.name = row.at(1).get<std::string>();
         computer.running = row.at(2).get<bool>();
         if (row.size() == 5 || row.at(5).get<bool>()) computer.logs.emplace();
+        if (row.size() > 6) {
+            computer.revelationVersion = 2.0f;
+            computer.revelationDate = row.at(6).get<std::uint32_t>();
+            if (!state.plotInfections) state.plotInfections.emplace();
+            state.plotInfections->push_back(address);
+        }
     }
     return state;
 }

@@ -1,6 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local stop, format_files, clear_logs = 1, 2, 4
-local untrack, spread, recover = 8, 16, 32
+local timed_shutdown = "spread stop format-files clear-logs untrack recover"
 local ambient_file = {kind = 1, encryption = 0, compression = 0, version = 1.0, software_type = 0}
 
 local function scaled_draw(bound)
@@ -12,7 +11,7 @@ local function update(computers)
         local index = host.visit_computer(position, "name-preorder")
         if host.running(index) then
             if host.infection_version(index) > 1 and host.infection_age(index) > 180 then
-                host.shutdown_infected_effects(index, stop | format_files | clear_logs | untrack | spread | recover)
+                host.shutdown_infected_in_order(index, timed_shutdown)
             end
             if host.has_files(index) and scaled_draw(1000) == 0 then
                 local title = "com-data-" .. scaled_draw(99999)

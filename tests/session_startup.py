@@ -273,7 +273,7 @@ end}''')
         manifest = gameplay_pack(pack)
         manifest['id'] = 'org.example.' + name
         manifest['dependencies'] = {'hacker-elite': model['version']}
-        manifest['requires'] += ['computer-activity-v4', 'plot-recovery-v2']
+        manifest['requires'] += ['computer-shutdown-order-v1', 'plot-recovery-v2']
         manifest['behaviors'] = {}
         for target, script in [('world.computer-activity', 'sweep'), ('world.plot-recovery', 'recovery')]:
             declaration = copy.deepcopy(model['behaviors'][target])
@@ -287,7 +287,7 @@ end}''')
         (pack / 'scripts/sweep.lua').write_text('''return {update=function(computers)
     for index = 1, computers do
         if host.running(index) and host.infection_age(index) > 180 then
-            host.shutdown_infected_effects(index, 1 | 2 | 4 | 8 | 32)
+            host.shutdown_infected_in_order(index, "stop recover untrack format-files clear-logs")
             host.random(0, 999)
             assert(host.add_log(index, 1, "hacker-elite:access-log.file-access"))
             ''' + end_sweep + '''
@@ -297,8 +297,10 @@ end}''')
 end}''')
         namespace = manifest['id']
         (pack / 'scripts/recovery.lua').write_text(f'''return {{recover=function(date, address, version, remaining)
-    assert(address == "111.402.77.9" and remaining == 0 and version == 1.25)
-    local kind = host.running_shutdown() and host.random(0, 999999) or 999998
+    local shutting_down = host.running_shutdown()
+    assert(address == "111.402.77.9" and version == 1.25)
+    assert(remaining == (shutting_down and 1 or 0))
+    local kind = shutting_down and host.random(0, 999999) or 999998
     host.news(kind, "{namespace}:recovery-headline", "{namespace}:recovery-body")
     return nil
 end}}''')

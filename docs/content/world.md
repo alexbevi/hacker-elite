@@ -403,8 +403,7 @@ sweep before the Player's monitor, pursuit and physical trace. When the sweep
 disconnects the Player, the tick continues with recipient mail and scheduled
 callbacks. The v10 security contract keeps its combined update before the sweep.
 The selected `hacker-elite:world.computer-activity`
-requires `computer-activity-v1` through `computer-activity-v4`, API 1 and
-`behaviors-v1`. It exports stateless
+requires a computer activity feature, API 1 and `behaviors-v1`. It exports stateless
 `update(computers: integer, locations: integer) -> nil`. Computer names and
 location addresses reconstruct their respective tree orders. Both sets use
 one-based indices. Locations include saved hosts without computers.
@@ -483,9 +482,20 @@ through timed shutdown as of runtime v447. The ordinary log draw follows any
 disconnect. The callback, disconnect, banks and RNG publish together.
 A later failure drops the whole candidate.
 
-The shipped Lua rule combines all six effects for versions above 1.0 strictly
-after 180 seconds. Earlier providers keep their shutdown bindings. Runtime
-v413 adds the explicit effects API.
+Runtime v413 adds the explicit effects API. Earlier providers keep their
+shutdown bindings.
+
+With `computer-shutdown-order-v1`, use
+`shutdown_infected_in_order(computer, sequence)`. The sequence is a list of
+space-separated steps drawn from `spread`, `stop`, `format-files`,
+`clear-logs`, `untrack`, and `recover`. Use each step at most once, include
+`stop`, and place `recover` after it if requested. The selected callbacks
+observe the state produced by earlier steps. The host checks the sequence
+before staging effects and handles the primary-address disconnect after the
+last step.
+
+The bundled Lua rule uses the order above for versions above 1.0 strictly
+after 180 seconds. Runtime v1071 adds the ordered shutdown API.
 
 `computer-activity-v3` invokes `hacker-elite:world.plot-transmission`
 before locally shutting down an infection above 1.0. Versions

@@ -10,6 +10,7 @@ local fixture_file = plain_file("fixture-data", 1, 0)
 local paired_log = '[100,"15.0.0.2"," ",1,0,"Accessed File",true]'
 
 local function cases()
+    host.test("shutdown_sequence", target, "org.example.activity-shutdown-order")
     host.test("default_draw_order", target, "")
     host.test("legacy_provider", target, "org.example.activity-custom")
     host.test("reverse_storage_order", target, "org.example.computer-order")
@@ -23,8 +24,9 @@ local function cases()
     return nil
 end
 
-local function sweep(rows)
-    return host.computer_sweep('{"date":100,"seed":' .. seed .. ',"hosts":[' .. table.concat(rows, ",") .. "]}")
+local function sweep(rows, date)
+    return host.computer_sweep(string.format('{"date":%d,"seed":%d,"hosts":[%s]}',
+        date or 100, seed, table.concat(rows, ",")))
 end
 
 local function row(address, running, capacity, next_id, files, logs)
@@ -171,8 +173,28 @@ local function invalid_file_rolls_back_prior_insert()
     return nil
 end
 
+local function shutdown_sequence()
+    local function infected(address, name, date)
+        return string.format('["%s","%s",true,6,"fixture-data",true,%d]', address, name, date)
+    end
+
+    local first = infected("10.0.0.1", "Alpha", 19)
+    expect(true, false, 3022830308, {
+        row("10.0.0.1", false, 6, 2, {}, {}),
+    }, sweep({first}, 200))
+
+    for date = 15, 18 do
+        expect(false, true, seed, {
+            row("10.0.0.1", true, 6, 2, {fixture_file}, {}),
+            row("10.0.0.2", true, 6, 2, {fixture_file}, {}),
+        }, sweep({first, infected("10.0.0.2", "Zulu", date)}, 200))
+    end
+    return nil
+end
+
 return {
     cases = cases,
+    shutdown_sequence = shutdown_sequence,
     default_draw_order = default_draw_order,
     legacy_provider = legacy_provider,
     reverse_storage_order = reverse_storage_order,

@@ -9,6 +9,8 @@
 #include <array>
 #include <limits>
 #include <map>
+#include <ranges>
+#include <span>
 #include <utility>
 
 namespace HackerElite {
@@ -27,6 +29,32 @@ std::int32_t integer(const ScriptValue &argument) {
 
 bool hasFiles(const SessionHost &host) {
     return host.files && std::ranges::any_of(host.files->entries(), [](const auto &file) { return file.has_value(); });
+}
+
+using namespace InfectionEffects;
+constexpr unsigned untrack = 8, spread = 16, recover = 32;
+constexpr unsigned legacyShutdown = stop | formatFiles | clearLogs | untrack | recover;
+constexpr std::array legacyShutdownOrder{spread, stop, formatFiles, clearLogs, untrack, recover};
+constexpr std::array<std::pair<std::string_view, unsigned>, 6> shutdownSteps{{
+    {"spread", spread}, {"stop", stop}, {"format-files", formatFiles},
+    {"clear-logs", clearLogs}, {"untrack", untrack}, {"recover", recover},
+}};
+
+std::vector<unsigned> shutdownSequence(std::string_view sequence) {
+    std::vector<unsigned> steps;
+    unsigned seen = 0;
+    for (const auto word : sequence | std::views::split(' ')) {
+        const std::string_view name(word.begin(), word.end());
+        const auto step = std::ranges::find_if(shutdownSteps, [&](const auto &step) { return step.first == name; });
+        require(step != shutdownSteps.end(), "Unknown infected shutdown step");
+        const auto effect = step->second;
+        require(!(seen & effect), "Duplicate infected shutdown step");
+        require(effect != recover || (seen & stop), "Infected recovery requires an offline source");
+        steps.push_back(effect);
+        seen |= effect;
+    }
+    require(seen & stop, "Infected shutdown requires a stop step");
+    return steps;
 }
 
 struct Update {
@@ -95,8 +123,9 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
     const bool composesFile = selected.requirements.contains("computer-activity-file-fields-v1");
     const bool composesLog = selected.requirements.contains("computer-activity-log-fields-v1");
     const bool selectsOrder = selected.requirements.contains("computer-activity-order-v1");
-    const bool scriptedShutdown = selected.requirements.contains("computer-activity-v4");
-    const bool transmissions = scriptedShutdown || selected.requirements.contains("computer-activity-v3");
+    const bool ordersShutdown = selected.requirements.contains("computer-shutdown-order-v1");
+    const bool selectsEffects = selected.requirements.contains("computer-activity-v4");
+    const bool transmissions = ordersShutdown || selectsEffects || selected.requirements.contains("computer-activity-v3");
     const bool infections = transmissions || selected.requirements.contains("computer-activity-v2");
     require((infections || selected.requirements.contains("computer-activity-v1")) && !selected.declaration.stateSchema &&
             exports.size() == 1 && exports.contains("update") &&
@@ -247,10 +276,7 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
                 return computer.revelationVersion > 0.0f && date && *date <= state.date && state.plotInfections
                     ? std::int64_t(state.date - *date) : -1;
             }});
-            using namespace InfectionEffects;
-            constexpr unsigned untrack = 8, spread = 16, recover = 32;
-            constexpr unsigned legacyShutdown = stop | formatFiles | clearLogs | untrack | recover;
-            const auto shutdown = [&](Update &update, unsigned mask) {
+            const auto shutdown = [&](Update &update, std::span<const unsigned> steps, unsigned mask) {
                 const auto &computer = current().companyWorld->computers[update.computer];
                 require(computer.running && computer.revelationVersion > 0.0f && computer.revelationDate &&
                         *computer.revelationDate <= state.date && state.plotInfections &&
@@ -264,32 +290,52 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
                 // The plot callback sees changes from earlier computers in the sweep.
                 flushBanks(candidate);
                 candidate.randomSeed = random.state();
-                if (mask & spread) {
-                    require(!candidate.connected || bool(context.security), "Transmission requires captured Player security");
-                    const auto security = candidate.connected ? context.security() : PlotSecurityContext{};
-                    result._revelationReleases +=
-                        runPlotTransmission(content, candidate, version, security, context.world, cancellation);
+                for (const auto effect : steps) {
+                    if (!(mask & effect)) continue;
+                    active();
+                    auto &source = candidate.companyWorld->computers[update.computer];
+                    switch (effect) {
+                    case spread: {
+                        require(!candidate.connected || bool(context.security), "Transmission requires captured Player security");
+                        const auto security = candidate.connected ? context.security() : PlotSecurityContext{};
+                        result._revelationReleases +=
+                            runPlotTransmission(content, candidate, version, security, context.world, cancellation);
+                        break;
+                    }
+                    case untrack:
+                        removeTrackedInfectionRows(*candidate.plotInfections, source.address);
+                        break;
+                    case recover:
+                        if (hasPlotRecoveryAfterShutdown(content)) {
+                            require(candidate.worldSchedule.has_value(), "Plot shutdown requires a saved schedule");
+                            runPlotRecovery(content, candidate, *candidate.worldSchedule, source.address,
+                                            *source.revelationVersion, PlotRecoveryPhase::RunningShutdown, cancellation);
+                        }
+                        break;
+                    default:
+                        applyInfectionEffects(candidate, source, effect);
+                        break;
+                    }
                 }
-                auto &stopped = candidate.companyWorld->computers[update.computer];
-                applyInfectionEffects(candidate, stopped, mask);
-                if (mask & untrack) removeTrackedInfectionRows(*candidate.plotInfections, stopped.address);
-                if ((mask & recover) && hasPlotRecoveryAfterShutdown(content)) {
-                    require(candidate.worldSchedule.has_value(), "Plot shutdown requires a saved schedule");
-                    runPlotRecovery(content, candidate, *candidate.worldSchedule, stopped.address, *stopped.revelationVersion,
-                                    PlotRecoveryPhase::RunningShutdown, cancellation);
-                }
+                const auto &stopped = candidate.companyWorld->computers[update.computer];
                 if (candidate.connected && candidate.route.back() == stopped.address) {
                     require(bool(context.disconnect), "Infected shutdown requires the connection owner");
                     context.disconnect(candidate);
                 }
                 random = SessionRandom(candidate.randomSeed);
             };
-            if (scriptedShutdown) {
+            if (ordersShutdown) {
+                hosts.push_back({"shutdown_infected_in_order", {Integer, String}, Nil, [&, shutdown](auto a) -> ScriptValue {
+                    const auto steps = shutdownSequence(std::get<std::string>(a[1]));
+                    shutdown(entry(a[0]), steps, legacyShutdown | spread);
+                    return {};
+                }});
+            } else if (selectsEffects) {
                 hosts.push_back({"shutdown_infected_effects", {Integer, Integer}, Nil, [&, shutdown](auto a) -> ScriptValue {
                     const auto mask = integer(a[1]);
                     require(mask > 0 && static_cast<unsigned>(mask) <= (legacyShutdown | spread) &&
                             (static_cast<unsigned>(mask) & stop), "Invalid infected shutdown effects");
-                    shutdown(entry(a[0]), static_cast<unsigned>(mask));
+                    shutdown(entry(a[0]), legacyShutdownOrder, static_cast<unsigned>(mask));
                     return {};
                 }});
             } else {
@@ -297,7 +343,7 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
                     auto &update = entry(a[0]);
                     const auto &computer = current().companyWorld->computers[update.computer];
                     const bool spreads = transmissions && computer.revelationVersion > 1.0f;
-                    shutdown(update, legacyShutdown | (spreads ? spread : 0));
+                    shutdown(update, legacyShutdownOrder, legacyShutdown | (spreads ? spread : 0));
                     return {};
                 }});
             }
