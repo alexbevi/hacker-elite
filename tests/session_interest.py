@@ -161,6 +161,24 @@ def fixtures(root, base):
             (directory / "scripts/flow.lua").write_text(
                 f"return {{sweep=function() {body}; return nil end}}", encoding="utf-8")
 
+    for name, admitted in (("admit-idle-sweep", True), ("skip-idle-sweep", False)):
+        directory = root / name
+        pack = gameplay_pack(directory)
+        pack["dependencies"] = {"hacker-elite": manifest["version"]}
+        pack["behaviors"] = {
+            "admission": dict(manifest["behaviors"]["world.disconnected-admission"], script="scripts/admission.lua"),
+            "sweep": dict(manifest["behaviors"]["world.disconnected-sweep"], script="scripts/flow.lua"),
+        }
+        pack["replacements"] = {
+            "hacker-elite:world.disconnected-admission": "admission",
+            "hacker-elite:world.disconnected-sweep": "sweep",
+        }
+        write_json(directory / "manifest.json", pack)
+        (directory / "scripts/admission.lua").write_text(
+            f"return {{admit=function() return {str(admitted).lower()} end}}", encoding="utf-8")
+        (directory / "scripts/flow.lua").write_text(
+            'return {sweep=function() error("unexpected sweep") end}', encoding="utf-8")
+
     security = behavior_script(base, "world.security").read_text()
     for name, logic in {
         "idle-gate": "if calls % 2 == 0 then return now + calls end; return next_update",

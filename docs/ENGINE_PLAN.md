@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move disconnected world-tick admission into Lua.** Use the available
-computer activity, recipient mail and queued-event facts to choose whether a
-due disconnected tick enters the sweep. Preserve clock-only updates,
-candidate validation and worker publication. Check the selected policy
-against inline and background ticks with the same saved queue.
+**Move activity-only worker placement into the pack policy.** Expose the
+disconnected tick's available computer activity to the worker-eligibility
+policy. Preserve the default placement, isolated VM requirements and the
+revision check at publication. Verify that a replacement can admit an
+activity-only tick and that its worker result matches inline execution.
 
 ## Desktop and core simulation priorities
 

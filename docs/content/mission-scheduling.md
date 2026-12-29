@@ -203,13 +203,22 @@ can replace an event's handler or the rule it invokes through the manifest.
 
 ### Dispatch
 
-The strict world gate admits a disconnected tick before invoking the selected
+After the strict world gate, the selected
+[`hacker-elite:world.disconnected-admission`](../../packs/hacker-elite/src/game/world/disconnected_admission.lua)
+receives `admit(activity, mail, due_events, full_preparation) -> boolean`.
+`mail` includes work needed to initialize or check recipient processing.
+`due_events` uses the strictly due prefix of the current queue.
+`full_preparation` covers an existing full candidate, a snapshot request or
+a legacy queue that needs preparation. The default admits the sweep when
+any fact is true. The host rejects a policy that declines required work.
+
+An admitted tick invokes
 [`hacker-elite:world.disconnected-sweep`](../../packs/hacker-elite/src/game/world/sweep.lua)
-provider. It uses the [opening sweep's phase API](sessions.md#session-starting-date-and-world-warm-up).
+through the [opening sweep's phase API](sessions.md#session-starting-date-and-world-warm-up).
 The default runs supported computer activity, recipient mail when needed, and
-due events in that order. Idle ticks without activity or callbacks skip the
-provider. RNG-only ticks can publish the cursor and RNG without copying the
-world. Both inline and worker ticks use the same provider.
+due events in that order. An idle tick that skips the sweep can publish the
+clock cursor without copying the world. RNG-only ticks retain the same
+lightweight publication path. Inline and worker ticks use the same providers.
 
 The owner thread checks that a running, disconnected session has a due event
 or pending mail and can use isolated instances of the bundled gameplay rules.

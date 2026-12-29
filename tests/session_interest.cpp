@@ -722,6 +722,41 @@ void disconnectedSweep(const IcuData &data, const ContentSet &content, const fs:
     for (const auto name : {"failed", "duplicate", "omitted"})
         run(ContentSet::load({base, root / (std::string("disconnected-") + name)}, &data), name, false, true);
 }
+void disconnectedAdmission(const IcuData &data, const fs::path &base, const fs::path &root) {
+    for (const std::string_view name : {"admit-idle-sweep", "skip-idle-sweep"}) {
+        const auto content = ContentSet::load({base, root / name}, &data);
+        Fixture fixture(content, root / (std::string(name) + "-profile"));
+        auto &state = *fixture.session.state();
+        state.worldNextUpdate = state.date - 1;
+        Test::setInterestDeadline(state, state.date + 100);
+        require(state.date <= state.worldSchedule->events.front().date && state.mail->pending.empty(),
+                "Admission fixture requires an empty due prefix and no mail");
+        const auto before = fixture.encoded();
+        if (name == "admit-idle-sweep") {
+            rejects([&] { fixture.session.prepareLiveWorldUpdate(); });
+            require(fixture.encoded() == before, "Selected idle sweep failure published a tick");
+            continue;
+        }
+
+        const auto cursor = state.worldNextUpdate;
+        auto tick = fixture.session.prepareLiveWorldUpdate();
+        require(!tick.preview() && !tick.dispatchesWorld() && fixture.encoded() == before,
+                "Skipping an idle sweep prepared or published world effects");
+        fixture.session.commitSecurity(tick);
+        require(state.worldNextUpdate > cursor, "Skipping an idle sweep lost clock progress");
+
+        fixture.due();
+        const auto due = fixture.encoded();
+        bool rejected = false;
+        try {
+            (void)fixture.session.prepareLiveWorldUpdate();
+        } catch (const std::runtime_error &error) {
+            rejected = std::string_view(error.what()) == "Disconnected tick admission declined required world work";
+        }
+        require(rejected && fixture.encoded() == due, "Admission dropped required queue work");
+    }
+}
+
 void mailOrder(const ContentSet &content, const fs::path &root) {
     Fixture f(content, root / "mail-order");
     Test::captureCaughtTestMachine(f.session,content,SessionStorage(f.home));
@@ -768,6 +803,7 @@ int main(int argc, char *argv[]) {
         mailOrder(content, root);
         openingSweep(data, content, base, root);
         disconnectedSweep(data, content, base, root);
+        disconnectedAdmission(data, base, root);
         fs::create_directory(root / "frame-default");
         lightweightUpdates(content, root / "frame-default");
         const auto gate = ContentSet::load({base, root / "idle-gate"}, &data);

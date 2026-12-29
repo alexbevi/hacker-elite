@@ -1386,6 +1386,13 @@
         "sweep": { "function": "sweep", "arguments": [], "result": "nil" }
       }
     },
+    "world.disconnected-admission": {
+      "script": "src/game/world/disconnected_admission.lua",
+      "state_schema": null,
+      "exports": {
+        "admit": { "function": "admit", "arguments": ["boolean", "boolean", "boolean", "boolean"], "result": "boolean" }
+      }
+    },
     "world.disconnected-sweep": {
       "script": "src/game/world/sweep.lua",
       "state_schema": null,

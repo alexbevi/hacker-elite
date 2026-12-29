@@ -13,6 +13,7 @@ local function cases()
   host.test("connected_activity_then_mail", prepare, "")
   host.test("activity_disconnects_player", prepare, "")
   host.test("connected_mail_only", prepare, "")
+  host.test("disconnected_admission", "hacker-elite:world.disconnected-admission", "")
   return nil
 end
 
@@ -72,6 +73,15 @@ local function connected_mail_only()
   return nil
 end
 
+local function disconnected_admission()
+  assert(not host.admit(false, false, false, false))
+  assert(host.admit(true, false, false, false))
+  assert(host.admit(false, true, false, false))
+  assert(host.admit(false, false, true, false))
+  assert(host.admit(false, false, false, true))
+  return nil
+end
+
 return {
   cases = cases,
   mail_then_events = mail_then_events,
@@ -84,4 +94,5 @@ return {
   connected_activity_then_mail = connected_activity_then_mail,
   activity_disconnects_player = activity_disconnects_player,
   connected_mail_only = connected_mail_only,
+  disconnected_admission = disconnected_admission,
 }

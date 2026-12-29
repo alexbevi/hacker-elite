@@ -161,6 +161,11 @@ bool hasRecipientMail(const SessionState &state) {
         (state.population && std::ranges::any_of(state.population->people, incoming)) ||
         (state.actorWorld && std::ranges::any_of(state.actorWorld->mailboxes, incoming));
 }
+bool hasDueEvents(const SessionState &state) {
+    return state.worldSchedule && !state.worldSchedule->events.empty() &&
+           state.date > state.worldSchedule->events.front().date;
+}
+
 struct WorldSweepPhases {
     std::function<void()> activity;
     std::function<bool()> hasMail;
@@ -785,8 +790,7 @@ std::optional<DetachedWorldUpdate> DetachedWorldUpdate::capture(GameSession &ses
         security->_bank != state->account.bank || !session._authentication ||
         !session._authentication->checkActive() || !security->_rule.checkActive())
         return {};
-    const bool due = state->worldSchedule && !state->worldSchedule->events.empty() &&
-                     state->date > state->worldSchedule->events.front().date;
+    const bool due = hasDueEvents(*state);
     const bool mail = hasRecipientMail(*state);
     if (!due && !mail)
         return {};
@@ -911,8 +915,7 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
     if (d.activityReads && !d.activityReads->current(*_state)) return false;
     if (!d.bankBinding && !d.dispatchAllowed && d.event == SecurityEvent::Update &&
         ((!d.activityReads && supportsLiveComputerActivity(*_state)) ||
-         hasRecipientMail(*_state) || (_state->worldSchedule && !_state->worldSchedule->events.empty() &&
-                                       _state->date > _state->worldSchedule->events.front().date)))
+         hasRecipientMail(*_state) || hasDueEvents(*_state)))
         return false;
     for (const auto &address : d.inputs.route)
         if (!_state->findHost(address)) return false;
@@ -1890,9 +1893,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     if (event == SecurityEvent::Disconnect)
         throw std::invalid_argument("Disconnect security teardown follows connection publication");
     if (!world && event == SecurityEvent::Update &&
-        (supportsLiveComputerActivity(source) || hasRecipientMail(source) ||
-         (source.worldSchedule && !source.worldSchedule->events.empty() &&
-          source.date > source.worldSchedule->events.front().date)))
+        (supportsLiveComputerActivity(source) || hasRecipientMail(source) || hasDueEvents(source)))
         throw std::logic_error("Computer activity, queued mail or due events require a prepared world update");
     const auto owner = _security;
     if (event != SecurityEvent::Connect && source.connected && !security())
@@ -2011,11 +2012,13 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         return !input.mail || hasRecipientMail(input) || !owner->_generation.checkActive() ||
             !owner->_interest.checkActive() || !owner->_expiry.checkActive() || !owner->_mail.active();
     };
+    const bool dueEvents = hasDueEvents(source);
+    const auto fullPreparation = [&] {
+        return preparation != SecurityPreparation::WorldUpdate || data->after || !source.worldSchedule;
+    };
     const auto canSkipDispatch = [&] {
         // RNG-only activity can share the progress path when no callbacks are due.
-        return preparation == SecurityPreparation::WorldUpdate && !data->after && source.worldSchedule &&
-            (source.worldSchedule->events.empty() || source.date <= source.worldSchedule->events.front().date) &&
-            !needsRecipientSweep();
+        return !fullPreparation() && !dueEvents && !needsRecipientSweep();
     };
     const auto prepareWorldCandidate = [&] {
         snapshot();
@@ -2088,7 +2091,15 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         const auto next = owner->_rule.idle(source.date, source.worldNextUpdate);
         progress(source.randomSeed, next);
         if (world && next != source.worldNextUpdate) {
-            if (supportsLiveComputerActivity(source) || !canSkipDispatch()) {
+            const bool activity = supportsLiveComputerActivity(source);
+            const bool mail = needsRecipientSweep();
+            const bool full = fullPreparation();
+            const std::array<ScriptValue, 4> facts{activity, mail, dueEvents, full};
+            const auto policy = owner->_content->activate("hacker-elite:world.disconnected-admission", {}, owner->_cancellation);
+            const bool sweep = std::get<bool>(policy->invoke("admit", facts, owner->_cancellation));
+            if (!sweep && (activity || mail || dueEvents || full))
+                throw std::runtime_error("Disconnected tick admission declined required world work");
+            if (sweep) {
                 const WorldDispatchTiming timing("world-preparation");
                 runWorldSweep(*owner->_content, "hacker-elite:world.disconnected-sweep", owner->_cancellation, {
                     .activity = stageWorldActivity,
