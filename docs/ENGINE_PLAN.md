@@ -186,10 +186,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move message box reveal pacing into Lua.** Let the selected layout set
-the per-grapheme delay. Keep the host's grapheme boundaries, clock range checks
-and cancellation. Verify the default first and final reveal frames and a
-replacement cadence without touching the session clock.
+**Move the session exit sequence into Lua.** Let the pack coordinate desktop
+state capture and session save on close. Keep save serialization, pending
+write ownership and process teardown native. Verify that a successful close
+flushes the session once and a failed save keeps the current screen usable.
 
 ## Desktop and core simulation priorities
 

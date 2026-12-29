@@ -45,6 +45,7 @@ struct MessageBox::Layouts {
     struct Layout {
         SDL_Rect panel{}, title{}, body{}, text{}, reference{};
         std::array<SDL_Rect, 4> actions{};
+        std::uint32_t revealInterval = 0;
     };
 
     Layouts(const ContentSet &content, int width, int height) {
@@ -76,6 +77,13 @@ struct MessageBox::Layouts {
                     else if (name == "text") declare(pending->text, args.subspan(1));
                     else if (name == "reference") declare(pending->reference, args.subspan(1));
                     else throw std::runtime_error("Unknown message-box region: " + name);
+                    return {};
+                }},
+            {"reveal", {Integer}, Nil,
+                [&](std::span<const ScriptValue> args) -> ScriptValue {
+                    if (!pending || pending->revealInterval)
+                        throw std::runtime_error("Unexpected message-box reveal declaration");
+                    pending->revealInterval = static_cast<std::uint32_t>(number(args[0], 1, 30000));
                     return {};
                 }},
             {"action", {Integer, Integer, Integer, Integer, Integer}, Nil,
@@ -116,6 +124,9 @@ private:
     }
 
     static void validate(const Layout &layout, Kind kind, int count) {
+        if (layout.revealInterval == 0)
+            throw std::runtime_error("Missing message-box reveal declaration");
+
         const auto contains = [](SDL_Rect outer, SDL_Rect inner) {
             return inner.w > 0 && inner.x >= outer.x && inner.y >= outer.y
                 && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h;
@@ -201,8 +212,9 @@ bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &bod
     close();
     for (const auto id : {"msgbox_box", "msgbox_title", "msgbox_text", "msgbox_close", "msgbox_yes", "msgbox_no"})
         if (_buttons->get(id)) throw std::runtime_error("Message-box control is already registered: " + std::string(id));
+    const auto &layout = _layouts->get(kind, static_cast<int>(choices.size()));
     const auto count = TextBuffer(_data, body.message.text).graphemes();
-    if (count > static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max() / 50))
+    if (count > static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max() / layout.revealInterval))
         throw std::invalid_argument("Message-box duration exceeds the caption clock range");
     const TextBuffer validTitle(_data, title.message.text);
     auto state = std::make_unique<State>(_data, *_buttons);
@@ -211,7 +223,6 @@ bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &bod
         && std::all_of(_labels.begin(), _labels.end(), reference)
         && std::ranges::all_of(choices, [](const auto &choice) { return reference(choice.label); });
     const bool yesNo = kind == Kind::Question;
-    const auto &layout = _layouts->get(kind, static_cast<int>(choices.size()));
     state->panel = layout.panel;
     state->bodyBounds = layout.body;
     state->textBounds = layout.text;
@@ -268,7 +279,7 @@ bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &bod
         state->shapedBody = localized(_data, *_fonts, empty, state->textBounds, true);
         state->shapedBody->baseline = state->bodyBaseline;
     }
-    state->caption.start(body.message.text, now, static_cast<std::uint32_t>(count * 50));
+    state->caption.start(body.message.text, now, static_cast<std::uint32_t>(count * layout.revealInterval));
     _state = std::move(state);
     HE_DEBUG(kind == Kind::Error ? 1 : 2, Debug::Component::Ui,
              "Message box opened kind=%s bounds=%d,%d,%d,%d title=%s body=%s%s%s",

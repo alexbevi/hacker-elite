@@ -185,50 +185,66 @@ void rendering(const IcuData &data, const FontSet &fonts, const ContentSet &cont
     require(!translated.animating() && translated.text() == custom.message.text, "Disabled animation did not snap");
     background(renderer); view.draw(translated); frame(renderer);
 }
-void replacement(const IcuData &data, const FontSet &fonts, const ContentSet &custom, const ContentSet &invalid) {
+void replacement(const IcuData &data, const FontSet &fonts, const ContentSet &custom) {
     ButtonManager buttons;
     auto unrelated = buttons.add("underlying", {10, 10, 10, 10});
-    rejects([&] { MessageBox rejected(data, buttons, fonts, invalid, "en", 1024, 768); });
-    require(buttons.drawing().size() == 1 && buttons.contains(unrelated),
-            "Rejected layout disturbed the screen's controls");
-
     MessageBox box(data, buttons, fonts, custom, "en", 1024, 768);
-    const auto title = synthetic("Title"), body = synthetic("Choose");
+    const auto title = synthetic("Title"), body = synthetic("A\u0301V", false);
     int picked = 0;
     require(box.showChoices(title, body, 0, {
         {synthetic("One"), [&] { picked = 1; }},
         {synthetic("Two"), [&] { picked = 2; box.close(); }},
     }), "Custom layout did not open");
+    box.update(124);
+    require(box.animating() && box.text().empty(), "Replacement revealed its first grapheme too early");
+    box.update(126);
+    require(box.animating() && box.text() == "A\u0301", "Replacement pace split or skipped the first grapheme");
+    box.update(249);
+    require(box.animating() && box.text() == "A\u0301", "Replacement finished before its last interval");
+    box.update(250);
+    require(!box.animating() && box.text() == body.message.text, "Replacement pace missed its final frame");
     const SDL_Rect expectedPanel{40, 50, 360, 160};
     require(SDL_RectsEqual(&buttons.get("msgbox_box")->bounds, &expectedPanel),
             "Selected layout did not place the panel");
     box.pointer(PointerAction::Up, 512, 371);
     require(picked == 0 && box.visible(), "Default placement still accepted hits");
     box.pointer(PointerAction::Up, 180, 170);
-    require(picked == 2 && !box.visible() && buttons.drawing().size() == 1,
+    require(picked == 2 && !box.visible() && buttons.drawing().size() == 1 && buttons.contains(unrelated),
             "Replacement bounds lost response routing or cleanup");
+}
+
+void rejectedLayout(const IcuData &data, const FontSet &fonts, const ContentSet &invalid) {
+    ButtonManager buttons;
+    auto unrelated = buttons.add("underlying", {10, 10, 10, 10});
+    rejects([&] { MessageBox rejected(data, buttons, fonts, invalid, "en", 1024, 768); });
+    require(buttons.drawing().size() == 1 && buttons.contains(unrelated),
+            "Rejected layout disturbed the screen's controls");
 }
 
 }
 
 int main(int argc, char *argv[]) {
     try {
-        if (argc != 7) return 2;
+        if (argc != 7 && argc != 8) return 2;
         const auto path = [](const char *arg) { const std::string_view text(arg); return std::filesystem::path(std::u8string(text.begin(), text.end())); };
         const IcuData data(path(argv[1]));
         const auto content = ContentSet::load({path(argv[2]), path(argv[3])}, &data);
         const auto fixtures = path(argv[4]);
         const FontSet fonts(Detail::readFile(fixtures / "pseudo-primary.ttf", Detail::maxResourceBytes),
                             {Detail::readFile(fixtures / "pseudo-fallback.ttf", Detail::maxResourceBytes)});
-        if (std::string_view(argv[5]) == "--diagnostics") {
+        if (argc == 7 && std::string_view(argv[5]) == "--diagnostics") {
             Debug::configure({static_cast<unsigned>(std::stoul(argv[6])), Debug::allComponents});
             diagnostics(data, fonts, content);
             return 0;
         }
+        if (argc != 8) return 2;
         responses(data, fonts, content);
         const auto custom = ContentSet::load({path(argv[2]), path(argv[3]), path(argv[5])}, &data);
-        const auto invalid = ContentSet::load({path(argv[2]), path(argv[3]), path(argv[6])}, &data);
-        replacement(data, fonts, custom, invalid);
+        replacement(data, fonts, custom);
+        for (int i = 6; i < argc; ++i) {
+            const auto invalid = ContentSet::load({path(argv[2]), path(argv[3]), path(argv[i])}, &data);
+            rejectedLayout(data, fonts, invalid);
+        }
         const SdlLifetime sdl; check(SDL_Init(SDL_INIT_VIDEO));
         std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Hacker Elite message-box contract", 1024, 768, 0), SDL_DestroyWindow); check(bool(window));
         std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer); check(bool(renderer));

@@ -56,7 +56,7 @@ it does not use nearest-integer rounding or split Unicode bytes.
 Removal cancels the text animation without completion through `EclRemoveButton`
 at `0x081790e0`. The default caption request uses 50 ms per byte; its arithmetic
 and ownership are detailed in [caption evidence](login-help.md). Standalone
-reference ASCII keeps that timing; localized text uses 50 ms per grapheme.
+reference ASCII keeps that timing. The default Lua view uses 50 ms per grapheme.
 
 ## Standalone mapping
 
@@ -103,7 +103,7 @@ inclusive release routing, hard-break byte loss and space wrapping,
 default/supplied responses, callback retention,
 replacement/destruction, cancellation, clip restoration, translated labels,
 grapheme reveal and rejected overflow. It also checks replacement choice
-geometry, response routing and invalid layout rejection.
+geometry, response routing, a different reveal interval and rejected declarations.
 [The runner](../../tests/message_box.py) builds synthetic contributions and
 runs outside the checkout.
 `--native` selects the host video/renderer instead of CTest's dummy/software pair.

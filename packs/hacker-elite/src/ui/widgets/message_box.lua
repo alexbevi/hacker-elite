@@ -21,6 +21,7 @@ local function compose(kind, canvas_width, canvas_height, count)
   local center, top = canvas_width // 2, canvas_height // 3
   local left = center - width // 2
 
+  host.reveal(50)
   host.region("panel", left, top, width, 140)
   host.region("title", left + 2, top + 2, width - 5, 15)
   host.region("body", left + 2, top + 20, width - 5, 80)

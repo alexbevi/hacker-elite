@@ -1628,7 +1628,13 @@ stay with the dialog owner. Return `"form"` after declaring the layout:
 ```text
 host.region(role, x, y, width, height)
 host.action(index, x, y, width, height)
+host.reveal(milliseconds_per_grapheme)
 ```
+
+Declare one reveal interval between 1 and 30,000 milliseconds, inclusive.
+The default is 50 milliseconds. The host multiplies the interval by the
+grapheme count and rejects durations outside the caption clock range.
+Animation can be disabled to display the entire caption immediately.
 
 Declare one `panel`, `title`, `body` and `text`, and a `reference` for the
 error layout. Declare exactly one rectangle for each one-based action index.
@@ -1639,9 +1645,9 @@ Confirmation indices route to Yes and No in that order. Choice indices follow
 the caller's order.
 
 The host validates every layout before publishing the owner. An invalid
-replacement rejects preparation. The owner retains the checked rectangles for
-opening dialogs, shaping and drawing text, and dispatching responses without
-running Lua on the modal input path. Recreate the dialog owner to apply edits.
+replacement rejects preparation. The owner retains the checked geometry and
+interval for opening dialogs, shaping and drawing text, and dispatching responses
+without running Lua on the modal input path. Recreate the dialog owner to apply edits.
 
 ### Desktop frame activity
 
