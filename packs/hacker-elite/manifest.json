@@ -1423,6 +1423,13 @@
         "order": { "function": "order", "arguments": ["integer", "integer", "integer"], "result": "nil" }
       }
     },
+    "world.post-dispatch-speed": {
+      "script": "src/game/world/post_dispatch_speed.lua",
+      "state_schema": null,
+      "exports": {
+        "select_speed": { "function": "select_speed", "arguments": ["integer", "boolean"], "result": "integer" }
+      }
+    },
     "world.scheduler-flow": {
       "script": "src/game/world/scheduler_flow.lua",
       "state_schema": null,

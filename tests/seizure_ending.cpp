@@ -43,7 +43,7 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
     const auto content=ContentSet::load({base},&icu);
     const auto selected=[&](std::string_view key){return ContentSet::load({base,root/key},&icu);};
     enum class Scenario { Default, Declined, Failure, Forced };
-    const auto exercise=[&](const ContentSet &rules,const fs::path &home,Scenario scenario) {
+    const auto exercise=[&](const ContentSet &rules,const fs::path &home,Scenario scenario, unsigned expectedSpeed = 1) {
         const bool declined=scenario==Scenario::Declined, failed=scenario==Scenario::Failure;
         stage=home.filename().string();
         OnboardingProfile profile{{"Agent","ending-private-key"},{3,true},
@@ -129,7 +129,7 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
         require(encodeSessionRecord(state,rules)==before && files(home)==disk,"Seizure preparation published early");
         if (scenario == Scenario::Default) {
             for (const std::string_view handler : {"seizure-handler-legacy", "seizure-handler-mismatch",
-                                                   "seizure-handler-duplicate", "seizure-handler-incomplete"}) {
+                                                   "seizure-handler-duplicate", "seizure-handler-incomplete", "clock-invalid"}) {
                 const auto replacement = selected(handler);
                 auto restored = prepareSession(storage, replacement, profile, {});
                 GameSession replay;
@@ -150,6 +150,9 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
                         (void)replay.prepareWorldUpdate();
                     } catch (const std::runtime_error &error) {
                         rejected = true;
+                        if (handler == "clock-invalid")
+                            require(std::string_view(error.what()) == "Invalid post-dispatch speed",
+                                    "Invalid speed did not reach terminal candidate validation");
                         if (handler == "seizure-handler-incomplete")
                             require(dynamic_cast<const ScriptError *>(&error) == nullptr,
                                     "The incomplete seizure handler must return before its missing effect is rejected");
@@ -166,9 +169,11 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
         require(seizureEvents(*change.state().worldSchedule) == keptEvents,
                 "Dispatch consumed exact-date or future seizure events");
         if (declined) {
-            require(!change.state().obituary,"Custom refusal fell back to fatal policy");
+            require(!change.state().obituary && change.state().speed == expectedSpeed,
+                    "Nonterminal event did not prepare the selected speed");
             game.commitSecurity(change);
-            require(state.gateway.proximity==expected && !state.obituary && files(home)==disk,"Custom warning/refusal did not publish atomically");
+            require(state.gateway.proximity == expected && !state.obituary && state.speed == expectedSpeed &&
+                        files(home) == disk, "Nonterminal event and speed did not publish together");
             return;
         }
         require(change.state().obituary && change.state().speed==0 && change.state().obituary->highSecurityHacks==0,
@@ -200,6 +205,8 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
     };
     exercise(content,root/"kernel-default",Scenario::Default);
     const auto declined=selected("declined"); exercise(declined,root/"kernel-custom",Scenario::Declined);
+    const auto customClock = ContentSet::load({base, root / "declined", root / "clock-custom"}, &icu);
+    exercise(customClock, root / "kernel-custom-clock", Scenario::Declined, 2);
     const auto failed=selected("failure"); exercise(failed,root/"kernel-failure",Scenario::Failure);
     const auto forced=selected("forced"); exercise(forced,root/"kernel-forced",Scenario::Forced);
     struct EscapeScenario { bool terminal=false, custom=false, failure=false; };

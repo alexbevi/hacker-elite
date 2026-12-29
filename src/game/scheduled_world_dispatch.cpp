@@ -41,6 +41,23 @@ namespace {
 constexpr std::string_view missionDeadlineTarget = "hacker-elite:missions.deadline";
 constexpr std::string_view recentHackTarget = "hacker-elite:world.recent-hacks";
 
+unsigned postDispatchSpeed(const ContentSet &content, unsigned speed, bool terminal, ScriptCancellation cancellation) {
+    constexpr auto target = "hacker-elite:world.post-dispatch-speed";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto operation = exports.find("select_speed");
+    using enum ScriptKind;
+    if (selected.declaration.stateSchema || exports.size() != 1 || operation == exports.end() ||
+        operation->second.arguments != std::vector{Integer, Boolean} || operation->second.result != Integer)
+        throw std::runtime_error("Invalid post-dispatch speed policy contract");
+
+    const std::array<ScriptValue, 2> args{std::int64_t(speed), terminal};
+    auto policy = content.activate(target, {}, cancellation);
+    const auto next = std::get<std::int64_t>(policy->invoke("select_speed", args, cancellation));
+    if (next < 0 || next > 4) throw std::runtime_error("Invalid post-dispatch speed");
+    return static_cast<unsigned>(next);
+}
+
 struct RecurringEventOperations {
     std::string_view originalName;
     bool available;
@@ -631,11 +648,17 @@ SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run() {
     constexpr PackSchedulerRules rules{"hacker-elite:world.scheduler-flow",
                                        "hacker-elite:world.scheduler-order",
                                        "hacker-elite:world.scheduler-pass"};
+    bool dispatched = false;
     dispatchPackBatches(*_security._content, _schedule, _after.date, rules, _security._cancellation,
-                        [this](const WorldEvent &event) { dispatchEvent(event); });
+                        [&](const WorldEvent &event) {
+                            dispatchEvent(event);
+                            dispatched = true;
+                        });
     _after.loanInterestNext = _schedule.firstLoanInterestDeadline();
     _after.worldSchedule = std::move(_schedule);
-    if (_after.obituary) _after.speed = 0;
+    if (dispatched || _after.obituary)
+        _after.speed = postDispatchSpeed(*_security._content, _after.speed, _after.obituary.has_value(),
+                                         _security._cancellation);
     _after.validate(*_security._content);
     return std::move(_effects);
 }

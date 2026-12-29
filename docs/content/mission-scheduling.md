@@ -263,6 +263,16 @@ second batch directly. An empty initial prefix needs no flow call. Invalid
 flow operations and failed callbacks discard the entire update, including
 completed batches.
 
+After callbacks, the selected
+[`hacker-elite:world.post-dispatch-speed`](../../packs/hacker-elite/src/game/world/post_dispatch_speed.lua)
+policy reads the candidate's speed and whether it has a terminal report.
+Its sole export, `select_speed(speed: integer, terminal: boolean) -> integer`,
+has no host operations or state schema. The bundled policy returns zero for
+a terminal result and otherwise preserves the speed set by the callbacks.
+C++ accepts speeds 0 through 4 and publishes the result with the queue and
+its effects. An invalid result or script failure rejects the entire candidate.
+An empty batch with no terminal result skips the policy.
+
 Newly generated jobs observe ranks changed by earlier mail. The default live rule consumes backdating draws and
 publishes the current world date.
 It skips shuffle/pack and their RNG draws when connected_address names the target.

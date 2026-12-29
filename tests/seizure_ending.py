@@ -78,6 +78,17 @@ end}
             manifest['replacements']={'hacker-elite:world.gateway-seizure':'seizure'}
             write_json(folder/'manifest.json',manifest)
             (folder/'scripts/flow.lua').write_text(source)
+        for name, outcome in {"clock-custom": "terminal and 0 or 2", "clock-invalid": "terminal and 5 or speed"}.items():
+            folder = root / name
+            manifest = gameplay_pack(folder)
+            manifest["dependencies"] = {"hacker-elite": model["version"]}
+            target = "world.post-dispatch-speed"
+            manifest["id"] = "org.example." + name
+            manifest["behaviors"] = {"clock": dict(model["behaviors"][target], script="scripts/clock.lua")}
+            manifest["replacements"] = {f"hacker-elite:{target}": "clock"}
+            write_json(folder / "manifest.json", manifest)
+            (folder / "scripts/clock.lua").write_text(
+                "return {select_speed = function(speed, terminal) return " + outcome + " end}\n")
         mail_source=behavior_script(base, 'world.mail').read_text()
         for name,command in {
             'custom':'host.ratings(77,-9,6,4,11);return "processed"',

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move terminal clock policy into Lua.** Let the scheduled world update
-select the resulting speed from the newly published outcome. Keep checked
-clock changes and session publication native. Verify that ordinary events
-preserve the selected speed and a terminal event pauses the committed world.
+**Move Desktop's frame activity decisions into Lua.** Expose the live
+screen and active component facts to the existing frontend frame policy.
+Keep frame requests from native timers and workers available. Verify idle
+sleep, paused caption or tooltip animation, and a pending world worker.
 
 ## Desktop and core simulation priorities
 
