@@ -545,6 +545,7 @@
     "social-security-records": { "script": "src/ui/screens/social_security_records.lua", "imports": ["person_records"] },
     "remote-console": { "script": "src/ui/screens/remote_console.lua", "imports": ["console_commands"] },
     "stock-market": { "script": "src/ui/screens/stock_market.lua" },
+    "account-registration-navigation": { "script": "src/app/account_registration_navigation.lua" },
     "account-registration": { "script": "src/ui/screens/account_registration.lua" },
     "bank-transfer": { "script": "src/ui/screens/bank_transfer.lua", "imports": ["bank-amount"] },
     "bank-account": { "script": "src/ui/screens/bank_account.lua" },

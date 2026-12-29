@@ -1000,6 +1000,28 @@ return {{handle = handle}}
                     "script": script, "replaces": "hacker-elite:public-menu-navigation",
                 }
                 write_json(pack / f"{name}.json", replacement)
+            for name, body in {
+                "stay-at-registration": 'assert(phase == "editing"); return ""',
+                "cross-site-registration-exit": 'return service == "bank" and "stock-market.public-menu" or "bank.public-menu"',
+                "continue-to-public-menu": 'assert(phase == "confirmed"); return public',
+            }.items():
+                script = f"src/app/{name}.lua"
+                (pack / script).parent.mkdir(parents=True, exist_ok=True)
+                (pack / script).write_text(f'''
+local function handle(service, phase, requested, public, account)
+    assert(requested == "" and public == service .. ".public-menu")
+    if phase == "editing" then assert(account == nil) end
+    if phase == "confirmed" then assert(account ~= nil) end
+    {body}
+end
+local function empty() return "" end
+return {{open = empty, compose = empty, handle = handle}}
+''', encoding="utf-8")
+                replacement = json.loads((pack / "original.json").read_text())
+                replacement["views"]["registration-navigation"] = {
+                    "script": script, "replaces": "hacker-elite:account-registration-navigation",
+                }
+                write_json(pack / f"{name}.json", replacement)
         if '--bank-opening' in sys.argv:
             folder = root / 'bank-opening-custom'
             manifest = gameplay_pack(folder)

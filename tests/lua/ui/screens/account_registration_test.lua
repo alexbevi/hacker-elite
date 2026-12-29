@@ -2,12 +2,13 @@
 local function cases()
   host.test("edit", "hacker-elite:account-registration", "")
   host.test("confirmation", "hacker-elite:account-registration", "")
+  host.test("navigation", "hacker-elite:account-registration-navigation", "")
   return nil
 end
 
-local destinations = {
-  bank = { submit = "bank.registration-confirmation", cancel = "bank.public-menu", continue = "bank.customer-menu" },
-  stock = { submit = "stock-market.registration-confirmation", cancel = "stock-market.public-menu", continue = "stock-market.menu" },
+local confirmations = {
+  bank = "bank.registration-confirmation",
+  stock = "stock-market.registration-confirmation",
 }
 
 local function expect(confirmed, action, command)
@@ -16,7 +17,7 @@ local function expect(confirmed, action, command)
     local next = host.resolve(state, action, confirmed, service)
     assert(next == (command and state or ""))
     assert(host.command() == (command or ""))
-    assert(host.argument() == (destinations[service][command] or ""))
+    assert(host.argument() == (command == "submit" and confirmations[service] or ""))
   end
 end
 
@@ -37,4 +38,16 @@ local function confirmation()
   return nil
 end
 
-return { cases = cases, edit = edit, confirmation = confirmation }
+local function navigation()
+  local choose = host.step_text_with_options
+  for _, service in ipairs({"bank", "stock-market"}) do
+    local public = service .. ".public-menu"
+    local account = service == "bank" and "bank.customer-menu" or "stock-market.menu"
+    assert(choose("handle", service, "editing", "", public, "") == public)
+    assert(choose("handle", service, "confirmed", "", public, account) == account)
+    assert(choose("handle", service, "confirmed", public, public, account) == public)
+  end
+  return nil
+end
+
+return { cases = cases, edit = edit, confirmation = confirmation, navigation = navigation }

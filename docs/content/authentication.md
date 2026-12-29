@@ -1148,8 +1148,15 @@ Enter to `return` and forwards button actions unchanged.
 `name`, `password` and `confirm`. The last two are private. Use `rejected`
 for feedback when the selected rule declines.
 
-`handle(state, action, confirmed, service)` requests the next operation by
-command. The host checks each destination against the current service and phase.
+`handle(state, action, confirmed, service)` issues a command. The
+[registration navigation policy](../../packs/hacker-elite/src/app/account_registration_navigation.lua)
+selects the destination for `cancel` and `continue` using
+`handle(service, phase, requested, ...)`. The service is `bank` or
+`stock-market` and the phase is `editing` or `confirmed`. The remaining
+arguments list the available destinations. Return an offered destination or
+an empty string to keep the form open. Editing offers the public menu.
+Confirmation also offers the authenticated menu. The host checks both the
+form's requested operation, if supplied, and the policy's choice.
 
 | Command | Bank | Stock Market |
 | --- | --- | --- |
@@ -1157,8 +1164,9 @@ command. The host checks each destination against the current service and phase.
 | `cancel` | `bank.public-menu` | `stock-market.public-menu` |
 | `continue` | `bank.customer-menu` | `stock-market.menu` |
 
-Older providers can still use empty arguments. For legacy submission the
-current form also renders the acknowledgment. The [shared form host](../../src/app/view_form.cpp)
+The table shows the default destinations. Forms may omit cancel and continue
+arguments to let the policy choose. For legacy submission with an empty
+argument, the current form also renders the acknowledgment. The [shared form host](../../src/app/view_form.cpp)
 keeps entered text out of view calls. On submission the selected
 [bank opening](financial-world.md#opening-an-additional-bank-account) or
 [market registration](#stock-market-registration) rule receives the fields.

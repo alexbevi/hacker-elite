@@ -1160,21 +1160,35 @@ void Desktop::prepareAccountRegistration(HostedForm &registration, const ViewCom
     if (!registration.current() || destination() != (bank ? Destination::BankPublic : Destination::StockMarket))
         throw std::logic_error("Registration requires its connected service");
 
-    const auto destination = [&](std::string_view expected) {
-        if (!command.argument.empty() && command.argument != expected)
+    if (command.name == (scope.confirmed ? "continue" : "cancel")) {
+        const std::string_view publicMenu = bank ? "bank.public-menu" : "stock-market.public-menu";
+        const std::string_view accountMenu = bank ? bankCustomerMenu : "stock-market.menu";
+        std::vector<ScriptValue> facts{std::string(bank ? "bank" : "stock-market"),
+                                      std::string(scope.confirmed ? "confirmed" : "editing"),
+                                      command.argument, std::string(publicMenu)};
+        if (scope.confirmed) facts.emplace_back(std::string(accountMenu));
+        const auto offered = std::span(facts).subspan(3);
+        const auto available = [&](const std::string &operation) {
+            return std::ranges::find(offered, ScriptValue{operation}) != offered.end();
+        };
+        if (!command.argument.empty() && !available(command.argument))
             throw std::runtime_error("Invalid registration destination");
-        return expected;
-    };
-    if (command.name == "continue" && scope.confirmed) {
-        if (bank) {
-            destination(bankCustomerMenu);
+
+        const auto target = registration.form.content().invokeView(
+            "hacker-elite:account-registration-navigation", "handle", facts, {});
+        if (target.empty())
+            return;
+        if (!available(target))
+            throw std::runtime_error("Unavailable registration destination");
+        if (_remotePage.registration() != &registration || !registration.current())
+            throw std::logic_error("Registration navigation lost its source");
+
+        if (target == publicMenu)
+            installPublicService(_now, {.operation = target});
+        else if (bank)
             installCustomerBank(_now);
-        } else {
-            destination("stock-market.menu");
+        else
             installComputerMenu();
-        }
-    } else if (command.name == "cancel" && !scope.confirmed) {
-        installPublicService(_now, {.operation = destination(bank ? "bank.public-menu" : "stock-market.public-menu")});
     } else if (command.name == "submit" && !scope.confirmed) {
         const auto &form = registration.form;
         const auto confirmation = scope.confirmation();

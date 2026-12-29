@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move account registration navigation into the pack.** Give the selected
-view policy the connected service, registration phase, and available
-destinations. Preserve checked account creation and confirmation. Verify cancel
-and continue for both services and a replacement route.
+**Move remote welcome sign-in routing into the pack.** Give the selected
+view policy the current site and offered entry forms. Let it choose whether
+to show UserID or the site's challenge list. Preserve required challenge
+checks and verify default and replacement navigation.
 
 ## Desktop and core simulation priorities
 
