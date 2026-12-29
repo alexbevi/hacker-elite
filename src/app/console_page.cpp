@@ -72,7 +72,7 @@ struct ConsolePage::State {
     std::list<Command> queue;
     CaptionReveal reveal;
     ConsoleDirectory directory = ConsoleDirectory::Root;
-    bool systemFilesDeleted = false, started = false, failed = false;
+    bool viewState = false, started = false, failed = false;
     std::optional<std::uint32_t> deadline;
     std::optional<ConsoleNavigation> request;
     std::optional<SessionConsoleChange> disconnection;
@@ -198,7 +198,12 @@ struct ConsolePage::State {
         std::unique_ptr<InputFieldPublication> prompt;
         std::optional<CaptionReveal> caption;
         std::string output;
-        bool eraseSystem = false;
+        std::optional<bool> nextViewState;
+        const auto stageState = [&](bool state) {
+            if (nextViewState || action != "erase" || value != "sys")
+                throw std::runtime_error("Unexpected Console view state change");
+            nextViewState = state;
+        };
         const auto enqueue = [&](std::list<Command> &batch, const std::string &event, const std::string &payload,
                                  std::uint32_t delay = 0) -> ScriptValue {
             if (pending.size() + tail.size() + queue.size() >= 2 * AccessLogBank::maxSlots + 256)
@@ -226,13 +231,17 @@ struct ConsolePage::State {
                 prompt = display->input->prepareReplacements(fields);
                 return {};
             }},
+            {"stage_state", {Boolean}, Nil, [&](Args a) -> ScriptValue {
+                stageState(std::get<bool>(a[0]));
+                return {};
+            }},
             {"apply", {}, String, [&](Args) -> std::string {
-                if (change || eraseSystem) throw std::runtime_error("Repeated Console effect");
-                if (action == "delete") change.emplace(prepare({ConsoleAction::Delete, directory, systemFilesDeleted}));
-                else if (action == "shutdown") change.emplace(prepare({ConsoleAction::Shutdown, directory, systemFilesDeleted}));
+                if (change || nextViewState) throw std::runtime_error("Repeated Console effect");
+                if (action == "delete") change.emplace(prepare({ConsoleAction::Delete, directory}));
+                else if (action == "shutdown") change.emplace(prepare({ConsoleAction::Shutdown, directory, viewState}));
                 else if (action == "execute") change.emplace(prepare({ConsoleAction::Run, directory, false, value}));
                 else if (action == "erase" && value == "sys") {
-                    eraseSystem = true;
+                    stageState(true);
                     return "applied";
                 } else if (action == "erase") change.emplace(prepare({ConsoleAction::Erase, directoryFor(value)}));
                 else throw std::runtime_error("Unexpected Console effect");
@@ -275,7 +284,7 @@ struct ConsolePage::State {
                 return {};
             }},
         });
-        const std::array<ScriptValue, 4> args{std::string(consoleDirectoryName(directory)), action, value, systemFilesDeleted};
+        const std::array<ScriptValue, 4> args{std::string(consoleDirectoryName(directory)), action, value, viewState};
         ScriptLimits limits;
         if (action == "run") limits.hostCalls = 1024;
         if (action == "dir" || action == "delete") {
@@ -303,7 +312,7 @@ struct ConsolePage::State {
             for (std::size_t i = 1; i < rows.size(); ++i) rows[i-1]->caption = rows[i]->caption;
         }
         directory = next;
-        if (eraseSystem) systemFilesDeleted = true;
+        if (nextViewState) viewState = *nextViewState;
         request = navigation;
         queue.splice(action == "submit" ? queue.end() : queue.begin(), pending);
         queue.splice(queue.end(), tail);
@@ -371,7 +380,7 @@ struct ConsolePage::State {
             page->blank = content.viewText(page->target, shared->locale, string(a[0]));
             return {};
         }});
-        const std::array<ScriptValue, 1> args{std::string(consoleDirectoryName(directory))};
+        const std::array<ScriptValue, 2> args{std::string(consoleDirectoryName(directory)), viewState};
         const auto prompt = content.invokeView(page->target, "compose", args, std::move(host));
         if (page->rows.empty() || !page->field || !page->post || page->blank.provider.empty() ||
             (display && page->rows.size() != display->rows.size()))

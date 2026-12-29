@@ -380,6 +380,10 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
             cues.expected.push_back({"format", {args[0]}, args[1]});
             return {};
         }},
+        {"expect_bool_state", {Boolean}, Nil, [&](Args args) -> ScriptValue {
+            cues.expected.push_back({"stage_state", {args[0]}, {}});
+            return {};
+        }},
         {"expect_effect", {String}, Nil, [&](Args args) -> ScriptValue {
             cues.expected.push_back({"apply", {}, args[0]});
             return {};

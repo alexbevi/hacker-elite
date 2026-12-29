@@ -5,10 +5,11 @@ local function open()
   return "/"
 end
 
-local function compose(directory)
+local function compose(directory, deleted)
   host.output_style(key .. "blank")
   for slot = 0, 20 do
-    host.region("line " .. slot, 25, 51 + slot * 15, 380, 15, "output", "")
+    local id = slot == 0 and deleted and "deleted line 0" or "line " .. slot
+    host.region(id, 25, 51 + slot * 15, 380, 15, "output", "")
   end
   host.region("draft", 25, 372, 345, 15, "edit", "")
   host.text("submit", key .. "post", "button", 370, 372, 50, 15, "submit", "")
@@ -26,6 +27,9 @@ local function handle(directory, action, value)
     else
       assert(feedback == "applied")
     end
+  end
+  if action == "erase" and value == "sys" then
+    assert(host.apply() == "applied")
   end
   if action == "shutdown" then
     assert(directory == "sys" and host.apply() == "kernel-missing")

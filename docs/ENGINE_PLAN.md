@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Console SYS deletion state into Lua.** Let the selected view own the
-flag that controls its SYS listing and reboot flow. Preserve queued erase
-order and keep checked file and log operations in the host. Verify reload
-before and after the SYS erase callback and rejection of an invalid candidate.
+**Move Console program admission into the pack.** Use the same Lua lookup for
+the initial RUN and its delayed callback. Keep the native command bound to the
+selected file and current session authority. Verify sparse duplicate names,
+removed or changed files, and cancellation before execution.
 
 ## Desktop and core simulation priorities
 

@@ -1952,11 +1952,13 @@ Its [command module](../../packs/hacker-elite/src/ui/console_commands.lua)
 parses input and selects directory transitions, captions, delays and follow-up actions.
 The adapter owns input, authority checks and cancellation.
 
-- `open()` returns the initial directory. `compose(directory)` returns its prompt.
-  Supply one edit region, one submit button and output regions in display order
+- `open()` returns the initial directory. `compose(directory, state)` returns
+  its prompt. Runtime v1078 passes the same accepted state flag to both
+  composition and command handling. Supply one edit region, one submit button
+  and output regions in display order
   using actions `edit`, `submit` and `output`. Set `host.output_style(key)` to
   the catalog entry that supplies output locale and font selection.
-- `handle(directory, action, value, systemFilesDeleted)` returns the directory.
+- `handle(directory, action, value, state)` returns the directory.
   Only `cd` may change it. Entry passes the user name or an empty guest name.
   By default, Post and Return pass the entire field as `submit`. Only the
   selected screen receives the command text. `host.find(text, literal)`
@@ -1984,6 +1986,11 @@ The adapter owns input, authority checks and cancellation.
   program callback must match the launch name. The host checks queued output
   before committing the candidate. A failed handler drops its pending work
   without retrying the operation.
+- `host.stage_state(flag)` sets the next Console state once during an approved
+  SYS erase callback. The bundled view stages true when that callback runs and
+  reads the stored flag to select its SYS listing. Shutdown receives the same
+  flag. New pages start false. Older views can still call `host.apply()` during
+  the SYS erase callback to stage true.
 - F5 prepares new controls from the live directory. It preserves field text,
   focus, history, SYS state, the reveal clock, deadlines and queued arguments.
   Already formatted lines retain their text. Future actions use the new provider.
@@ -2002,8 +2009,8 @@ on the same physical connection keeps the registered main-server Console,
 its input, current directory, caption reveal and queued commands. The
 physical LAN still owns the Files and Logs banks. Exit opens a fresh Guest
 menu with its service rows disabled.
-SYS finalization changes only the view flag. USR/LOG finalizers and shutdown invoke
-the selected game rule. A custom declined erase prints an authored decline line.
+USR/LOG finalizers and shutdown invoke the selected game rule.
+A custom declined erase prints an authored decline line.
 
 The parser preserves native ASCII lowercase and substring precedence, CD/RUN
 argument offsets, first-greater-than splitting and execution-time echo prompts.

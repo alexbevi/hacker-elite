@@ -216,7 +216,11 @@ local function handle(directory, action, value, deleted)
   elseif action == "delete" then
     delete(directory)
   elseif action == "erase" then
-    if host.apply() == "declined" then message("declined") end
+    if value == "sys" and host.stage_state then
+      host.stage_state(true)
+    elseif host.apply() == "declined" then
+      message("declined")
+    end
   elseif action == "shutdown" then
     shutdown()
   elseif action == "run" then

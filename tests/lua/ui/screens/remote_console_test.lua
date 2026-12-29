@@ -61,6 +61,12 @@ local function system()
   host.expect_queue("erase", "usr", 0)
   assert(host.dispatch("sys", "delete", "", false) == "sys")
 
+  host.expect_bool_state(true)
+  assert(host.dispatch("sys", "erase", "sys", false) == "sys")
+
+  host.expect_effect("applied")
+  assert(host.dispatch("sys", "erase", "usr", true) == "sys")
+
   message("empty")
   assert(host.dispatch("sys", "dir", "", true) == "sys")
   return nil
