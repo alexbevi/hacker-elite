@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move remote Links map handoff into Lua.** Let the pack choose whether
-opening Directory or company links retains the expanded map or restores
-the compact map. Preserve the default collapse and validate the destination
-and controls before replacing the source page.
+**Move map handoff on remote Links return into Lua.** Let the pack choose
+whether closing Directory or company Links retains the expanded map or
+restores the compact map. Validate the parent menu and its controls before
+retiring the Links page. Preserve the active connection and grant.
 
 ## Desktop and core simulation priorities
 

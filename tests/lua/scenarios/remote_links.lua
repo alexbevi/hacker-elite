@@ -138,16 +138,56 @@ local function store_existing(mode, target)
     host.manifest("original")
 end
 
+local handoff = {
+    ["directory-small"] = "collapse",
+    ["directory-custom"] = "keep",
+    ["directory-bad"] = "bad-links",
+    ["directory-map-invalid"] = "invalid",
+    ["host-pages"] = "collapse",
+    ["host-pages-custom"] = "keep",
+}
+
+local function open_links(menu, choice)
+    if not choice then
+        click(menu)
+        return true
+    end
+    click("worldmap_smallmap")
+    local map, exit, old = host.control("worldmap_largemap"), host.control("worldmap_close"), host.control(menu)
+    host.activate(menu)
+    host.point_at("worldmap_close")
+    local diagnostic = host.diagnostic()
+    if choice == "bad-links" or choice == "invalid" then
+        if choice == "invalid" then
+            assert(host.contains(diagnostic, "Invalid remote Links map handoff"), diagnostic)
+        else
+            assert(diagnostic ~= "", "Missing rejected Links layout diagnostic")
+        end
+        assert(host.modal() and host.control(menu) == old and host.control("worldmap_largemap") == map
+               and host.control("worldmap_close") == exit and not host.exists(close))
+        return false
+    end
+    assert(diagnostic == "" and not host.modal() and not host.exists(menu) and host.exists(close), diagnostic)
+    local row = host.control(link .. 0)
+    host.activate_retired(old)
+    if choice == "keep" then
+        assert(host.control("worldmap_largemap") == map and host.control("worldmap_close") == exit)
+        click("worldmap_close")
+    else
+        host.activate_retired(exit)
+    end
+    assert(not host.exists("worldmap_largemap") and host.exists("worldmap_smallmap")
+           and host.control(link .. 0) == row)
+    return true
+end
+
 local function run(mode, source, target)
     local company = mode == "host-pages" or mode == "host-pages-custom"
     local menu = (company and "menuscreentext 2 6 " or "menuscreentext 0 2 ") .. source
-    local before, old = host.record(), host.control(menu)
-    click(menu)
+    local before = host.record()
+    local opened = open_links(menu, handoff[mode])
     assert(host.same_session() and host.record() == before)
-    if mode == "directory-bad" then
-        assert(host.modal() and host.control(menu) == old and not host.exists(close))
-        return nil
-    end
+    if not opened then return nil end
     assert(host.exists("linksscreen_iptitle") and not host.exists("linksscreen_deletelink 0"))
     assert(not host.exists("linksscreen_showlink 0") and host.exists(close))
     if mode == "directory-store-default" or mode == "directory-store-custom" then

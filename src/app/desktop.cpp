@@ -684,9 +684,7 @@ void Desktop::installLinks(bool runTutorial, std::string_view notice) {
     if (collapse) {
         installMap(false);
     } else if (_expandedActive) {
-        const auto controls = next->registrations();
-        for (const auto &control : controls | std::views::reverse)
-            _buttons.sendToBack(control->id());
+        _buttons.sendGroupToBack(next->registrations());
     }
     if (runTutorial)
         startTutorial(_now);
@@ -2600,23 +2598,33 @@ void Desktop::installRemoteLinks(std::string_view operation) {
     if (operation.empty()) operation = expected;
     if (operation != expected) throw std::logic_error("Remote Links operation does not match its current menu");
 
-    auto removed = _remotePage.registrations();
-    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
+    bool collapse = false;
     if (_expandedActive) {
+        const std::array<ScriptValue, 1> facts{std::string(operation)};
+        const auto choice = _shared->content->invokeView("hacker-elite:remote-links-map-handoff", "handle", facts, {});
+        if (choice != "keep" && choice != "collapse")
+            throw std::runtime_error("Invalid remote Links map handoff");
+        collapse = choice == "collapse";
+    }
+
+    auto removed = _remotePage.registrations();
+    if (collapse) {
         const auto map = _expanded->registrations();
         removed.insert(removed.end(), map.begin(), map.end());
     }
     ButtonManager::Replacement replacement(_buttons, removed);
-    if (_expandedActive) {
+    if (collapse) {
         replacement.attach(_map->registrations());
         _mapView->draw(*_map);
     }
     auto next = prepareLinks(*_session->state(), operation);
-    if (_expandedActive) {
-        _map->setAnimation(animation);
+    if (collapse) {
+        _map->setAnimation(_expanded->animation());
         _expanded->clearStatus();
+        _expandedActive = false;
+    } else if (_expandedActive) {
+        _buttons.sendGroupToBack(next->registrations());
     }
-    _expandedActive = false;
     clearRemote();
     _remotePage.install(std::move(next)).start();
     commitRemotePage(replacement);

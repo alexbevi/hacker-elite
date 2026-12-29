@@ -54,6 +54,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (scenario == "bad-files" || scenario == "reader" ||
             scenario == "host-pages-custom" || scenario == "admin-toggle-custom")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
+        if (scenario == "host-pages-custom")
+            args.insert(args.end(), {"--pack", utf8(root / "remote-links-map-keep")});
         if (scenario == "host-pages")
             args.insert(args.end(), {"--pack", utf8(root / "ledger"), "--pack", utf8(root / "atlas"), "--dev-pack", utf8(base)});
         std::vector<char *> argv;

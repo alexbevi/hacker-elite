@@ -106,6 +106,7 @@ public:
     void bringToFront(std::string_view id);
     void raiseGroup(std::span<const std::shared_ptr<Button>> controls);
     void sendToBack(std::string_view id);
+    void sendGroupToBack(std::span<const std::shared_ptr<Button>> controls);
     // Scripted UI feedback changes highlight without requesting a tooltip.
     void highlight(const std::shared_ptr<Button> &button);
     void retargetPointer(std::string id) noexcept { _currentButtonName = std::move(id); }

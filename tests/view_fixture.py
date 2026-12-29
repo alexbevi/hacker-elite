@@ -85,6 +85,15 @@ def links_scenario(root):
     compact = json.loads((pack / "replacement.json").read_text())
     compact["views"]["atlas"]["script"] = "src/ui/screens/compact.lua"
     write_json(pack / "compact.json", compact)
+    for mode, choice in (("keep", "keep"), ("invalid", "unknown")):
+        handoff = view_pack(root, "0.1.0", "remote-links-map-" + mode, "remote-links-map-handoff")
+        (handoff / "layout.lua").write_text(f"""
+local function empty() return "" end
+return {{open = empty, compose = empty, handle = function(operation)
+    assert(operation == "internic.directory" or operation == "links.list")
+    return "{choice}"
+end}}
+""", encoding="utf-8")
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/remote_links.lua", root / "remote_links.lua")
 
 

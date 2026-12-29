@@ -36,6 +36,10 @@ struct Fixture {
             name == "public-bad-contact" || name == "directory-custom" || name == "directory-bad" ||
             name == "discovery-custom")
             args.insert(args.end(), {"--pack", path(root / name)});
+        if (name == "directory-custom" || name == "directory-bad")
+            args.insert(args.end(), {"--pack", path(root / "remote-links-map-keep")});
+        if (name == "directory-map-invalid")
+            args.insert(args.end(), {"--pack", path(root / "remote-links-map-invalid")});
         if (name == "directory-store-custom") args.insert(args.end(), {"--pack", path(root / "discovery-custom")});
         const auto preview = [&](const char *pack) {
             development = pack;
@@ -293,12 +297,13 @@ void directory(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,
         rejects([&]{f.game.prepareDirectoryLink(Test::companyPublic,content);});
     }
     for (const auto name : {"directory-small", "directory-persist", "directory-custom", "directory-direct",
-                            "directory-bad", "directory-store-default", "directory-store-custom"}) {
+                            "directory-bad", "directory-map-invalid", "directory-store-default", "directory-store-custom"}) {
         Fixture f(root,data,base,font,name);Tour t(renderer,f);t.dial(address);t.key(SDLK_RETURN);t.advance(1100);
         Test::Scenario::DesktopInput input{&renderer, SDL_GetRenderWindow(&renderer), t.desktop.get(), t.now, {}};
         Test::linksScenario(input, *f.shared, f.game, root, name, Test::companyPublic);
         const std::string_view scenario = name;
-        if (scenario == "directory-direct" || scenario == "directory-bad" || scenario.starts_with("directory-store-"))
+        if (scenario == "directory-direct" || scenario == "directory-bad" || scenario == "directory-map-invalid" ||
+            scenario.starts_with("directory-store-"))
             continue;
         t.click("worldmap_connect");t.click("disconnectedscreen_click 0 127.0.0.1");t.advance(1100);
         if (std::string_view(name) != "directory-small") f.game.save(*f.shared->sessions,*f.shared->content);
