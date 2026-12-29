@@ -584,30 +584,56 @@ struct PublicServicePage::State {
         const auto operation = topicForm("topic", id);
         return !operation.empty() && !GameEntry::lookup(form->content, operation).target.empty();
     }
-    struct FinancialMenuDestination {
+    struct MenuDestination {
         std::string_view operation;
         std::string_view legacy;
         PublicServiceRequest action;
-        bool State::*permission = nullptr;
 
-        bool available(const State &page) const { return !permission || page.*permission; }
+        Request request(bool canonical) const {
+            using enum PublicServiceRequest;
+            if (!canonical || action == Menu || action == Administration) return action;
+            return {action, std::string(operation)};
+        }
     };
-    std::span<const FinancialMenuDestination> financialMenuDestinations() const {
+    std::span<const MenuDestination> menuDestinations() const {
         using enum PublicServiceRequest;
-        static constexpr FinancialMenuDestination bank[]{
+        static constexpr MenuDestination bank[]{
             {"bank.contacts", "contacts", About},
-            {"bank.registration", "open-account", BankOpen, &State::bankOpening},
-            {"bank.userid", "customer", Manage, &State::customer},
-            {"administration", "", Administration, &State::bankAdministration},
+            {"bank.registration", "open-account", BankOpen},
+            {"bank.userid", "customer", Manage},
+            {"administration", "", Administration},
         };
-        static constexpr FinancialMenuDestination market[]{
+        static constexpr MenuDestination market[]{
             {"stock-market.userid", "login", StockLogin},
             {"stock-market.registration", "register", StockRegister},
             {"stock-market.public-welcome", "information", StockInformation},
         };
+        static constexpr MenuDestination directory[]{
+            {"internic.directory", "directory", Browse},
+            {"internic.password", "password", Password},
+        };
+        static constexpr MenuDestination administrator[]{
+            {"menu", "", Menu},
+            {"logs.read", "logs", Logs},
+            {"records.read", "records", Records},
+        };
+        if (administrationAccess) return administrator;
         if (kind == PublicServiceKind::Bank) return bank;
         if (kind == PublicServiceKind::StockMarket) return market;
+        if (kind == PublicServiceKind::InterNic) return directory;
         return {};
+    }
+    bool menuDestinationAvailable(PublicServiceRequest action) const {
+        using enum PublicServiceRequest;
+        switch (action) {
+        case BankOpen: return bankOpening;
+        case Manage: return customer;
+        case Administration: return bankAdministration;
+        case Password: return passwordAvailable;
+        case Logs: return administrationAccess && administrationAccess->logsPermitted;
+        case Records: return kind == PublicServiceKind::Bank && administrationAccess && administrationAccess->recordsPermitted;
+        default: return true;
+        }
     }
     std::optional<Request> destination(std::string_view name) const {
         if (staticNotice()) return {};
@@ -627,57 +653,39 @@ struct PublicServicePage::State {
             if (name == "menu" && (kind == PublicServiceKind::InterNic || kind == PublicServiceKind::StockMarket ||
                                    (topics && !topics->permission)))
                 return Menu;
-        } else if (administrationAccess) {
-            if (name == "menu") return Menu;
-            if (administrationAccess->logsPermitted) {
-                if (name == "logs") return Logs;
-                if (name == "logs.read") return Request{Logs, std::string(name)};
-            }
-            if (kind == PublicServiceKind::Bank && administrationAccess->recordsPermitted) {
-                if (name == "records") return Records;
-                if (name == "records.read") return Request{Records, std::string(name)};
-            }
-        } else if (name == "unavailable") {
-            return Unavailable;
-        } else if (kind == PublicServiceKind::InterNic) {
-            if (name == "directory") return Browse;
-            if (name == "internic.directory") return Request{Browse, std::string(name)};
-            if (passwordAvailable) {
-                if (name == "password") return Password;
-                if (name == "internic.password") return Request{Password, std::string(name)};
-            }
         } else {
-            for (const auto &route : financialMenuDestinations()) {
-                if (!route.available(*this)) continue;
-                if (name == route.operation) return Request{route.action, std::string(name)};
-                if (!name.empty() && name == route.legacy) return route.action;
+            if (name == "unavailable" && !administrationAccess) return Unavailable;
+            for (const auto &route : menuDestinations()) {
+                if (!menuDestinationAvailable(route.action)) continue;
+                if (name == route.operation) return route.request(true);
+                if (!name.empty() && name == route.legacy) return route.request(false);
             }
         }
         return {};
     }
     std::optional<Request> selectMenu(std::string_view name) const {
         auto requested = destination(name);
-        const auto routes = financialMenuDestinations();
-        if (!requested || administrationAccess || routes.empty()) return requested;
+        const auto routes = menuDestinations();
+        if (!requested || routes.empty()) return requested;
 
         using enum PublicServiceRequest;
-        const auto source = std::ranges::find(routes, requested->action, &FinancialMenuDestination::action);
+        const auto source = std::ranges::find(routes, requested->action, &MenuDestination::action);
         const auto operation = source == routes.end() ? "unavailable" : source->operation;
         std::vector<ScriptValue> facts{viewSite(), std::string(operation)};
         for (const auto &route : routes) {
-            if (route.available(*this))
+            if (menuDestinationAvailable(route.action))
                 facts.emplace_back(std::string(route.operation));
         }
         const auto policy = form->content.activateView("hacker-elite:public-menu-navigation");
         const auto selected = std::get<std::string>(policy->invoke("handle", facts));
         if (selected.empty()) return Unavailable;
 
-        const auto target = std::ranges::find(routes, selected, &FinancialMenuDestination::operation);
-        if (target == routes.end() || !target->available(*this))
+        const auto target = std::ranges::find(routes, selected, &MenuDestination::operation);
+        if (target == routes.end() || !menuDestinationAvailable(target->action))
             throw std::runtime_error("Unavailable public menu navigation destination");
 
         if (target->action == requested->action) return requested;
-        return Request{target->action, selected};
+        return target->request(true);
     }
     std::array<bool, 2> contactControls(std::span<const ScriptValue> args) const {
         const auto state = form->content.invokeView("hacker-elite:company-contact-controls", "handle", args, {});

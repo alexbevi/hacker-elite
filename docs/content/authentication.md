@@ -1331,11 +1331,13 @@ opening either form. Bank About requires a canonical company. Manage requires a 
 checks that the bank can open another account. InterNIC Admin needs a known
 password challenge. A failed transition keeps the current menu and connection.
 
-The ordinary Bank and Stock Market menus call the
+The Bank, InterNIC and Stock Market public menus and the Bank and InterNIC
+administrator menus call the
 [public navigation policy](../../packs/hacker-elite/src/app/public_menu_navigation.lua)
 after validating the view command. `handle(site, requested, ...)` receives
 the canonical requested operation, or `unavailable`, and the available
-operations as trailing arguments. The policy can select an available
+operations as trailing arguments. Administrator menus offer `menu` and only
+the granted Logs and Records operations. The policy can select an available
 operation or return an empty string to show the unavailable notice. A
 cross-site or unavailable selection fails before navigation. The host
 rechecks the prepared menu scope before taking the request and keeps the

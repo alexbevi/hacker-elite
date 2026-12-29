@@ -2,6 +2,7 @@
 local address = "458.615.48.651"
 local admin = "menuscreentext 1 3 " .. address
 local logs = "menuscreentext 0 5 " .. address
+local admin_exit = "menuscreentext 1 1 " .. address
 local field = "passwordscreen_password"
 local recall = "passwordscreen_codes"
 local secret = "raw-private-password"
@@ -26,6 +27,8 @@ local function cases(synthetic)
         add("password-cross-site-landing", "password-cross-site-landing")
         add("admin-legacy-logs", "admin-legacy-logs")
         add("admin-wrong-records", "admin-wrong-records")
+        add("internic-navigation", "internic-navigation")
+        host.scenario("internic-navigation-denied", "en", "internic-navigation", "password-denied", "", 12345, false)
         add("password-legacy-menu", "password-legacy-menu")
         add("password-cross-site-menu", "password-cross-site-menu")
         host.scenario("password-direct-denied", "en", "password-direct-logs", "password-denied", "", 12345, false)
@@ -78,6 +81,10 @@ local function connect(name)
     assert(host.sound_events(cue) == "")
 end
 
+local function replacement_navigation(name)
+    return name == "internic-navigation" or name == "internic-navigation-denied"
+end
+
 local function open_form(name, before)
     local menu, access = host.control(admin), host.fact("access")
     if name == "password-default" then
@@ -85,6 +92,8 @@ local function open_form(name, before)
         wait()
         host.activate(admin)
         host.tick(1)
+    elseif replacement_navigation(name) then
+        click("menuscreentext 0 2 " .. address)
     else
         click(admin)
     end
@@ -245,6 +254,23 @@ local function administration(name, count)
     local capture = name == "password-default" or name == "password-retail"
     if capture then host.capture("internic-admin-" .. name) end
     local authenticated, row, access = host.record(), host.control(logs), host.fact("access")
+    if replacement_navigation(name) then
+        local exit = host.control(admin_exit)
+        click(admin_exit)
+        if name == "internic-navigation-denied" then
+            local error = host.diagnostic()
+            assert(host.contains(error, "Unavailable public menu navigation destination"), error)
+            assert(host.modal() and host.control(admin_exit) == exit and not host.exists("logscreen_close"))
+            host.dismiss()
+        else
+            assert(not host.modal() and host.exists("logscreen_close") and not host.exists(admin_exit), host.diagnostic())
+            click("logscreen_close")
+            wait()
+            assert(host.exists(admin_exit) and not host.exists("logscreen_close"))
+        end
+        assert(host.fact("access") == access and host.principal() == "Admin" and host.record() == authenticated)
+        return
+    end
     click(logs)
     if name == "admin-wrong-records" then
         local error = host.diagnostic()
@@ -271,7 +297,7 @@ local function administration(name, count)
         click("logscreen_close")
         wait()
     end
-    click("menuscreentext 1 1 " .. address)
+    click(admin_exit)
     wait()
     assert(host.exists(admin) and host.record() == authenticated)
 end

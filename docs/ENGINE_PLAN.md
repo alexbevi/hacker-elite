@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move InterNIC and public administration routing into Lua.** Use the
-public navigation policy for the InterNIC directory and password actions
-and the Bank and InterNIC administrator menus. Consolidate the host's
-destination tables and preserve live Logs and Records grants. Verify that
-a replacement cannot offer a denied administrative child.
+**Unify public welcome and menu routing.** Use one Lua policy contract for
+the public welcome screens and menus. Replace the separate native welcome
+command branches with a shared table of checked page adapters. Verify
+welcome navigation for ordinary companies, InterNIC, Stock Market and
+service topics, including failure with the source view still open.
 
 ## Desktop and core simulation priorities
 

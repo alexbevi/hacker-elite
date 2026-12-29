@@ -647,6 +647,22 @@ return {
     for name, operation in (("admin-legacy-logs", "logs"), ("admin-wrong-records", "records.read")):
         pack = view_pack(root, model["version"], name, "public-menu", modules=modules)
         (pack / "layout.lua").write_text(source.replace(marker, f'operation = "{operation}"'), encoding="utf-8")
+    navigation = view_pack(root, model["version"], "internic-navigation", "public-menu-navigation")
+    (navigation / "layout.lua").write_text("""
+local function handle(site, requested, ...)
+    assert(site == "internic")
+    local offered = {}
+    for _, operation in ipairs({...}) do offered[operation] = true end
+    assert(offered[requested] and not offered["records.read"])
+    if requested == "internic.directory" then
+        assert(offered["internic.password"] and not offered["logs.read"])
+        return "internic.password"
+    end
+    assert(requested == "menu" and not offered["internic.directory"])
+    return "logs.read"
+end
+return {handle = handle}
+""", encoding="utf-8")
     for name, destination in (
         ("password-direct-logs", "logs.read"),
         ("password-legacy-logs", "logs"),
