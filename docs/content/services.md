@@ -463,9 +463,10 @@ Pending orders and legal events retain their saved payloads. Desktop prepares th
 Connection Lost screen and saves the playable replacement before leaving the
 session. A failed preflight or save leaves the live gateway in place. Both driver
 confirmation and Revelation's gateway reset use this path. When the host keeps
-Desktop open, the [toolbar selector](runtime.md#hud-toolbar) and
-[pane policy](runtime.md#gateway-loss-pane-policy) use the candidate gateway
-before the checked disconnect.
+Desktop open, the [toolbar selector](runtime.md#hud-toolbar),
+[pane policy](runtime.md#gateway-loss-pane-policy) and
+[overlay policy](runtime.md#gateway-loss-overlay-policy) run before the
+checked disconnect.
 The [timed form](runtime.md#timed-endings) begins blank, reveals its message
 after more than four whole seconds and enables Return to Login more than
 four whole seconds later.

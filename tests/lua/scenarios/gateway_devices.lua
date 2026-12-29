@@ -168,15 +168,44 @@ local function replacement(custom, mode)
   local suffix = " " .. launch("Gateway_Nuke")
   click("gatenuke_yes" .. suffix)
   assert(host.control(pane_title) == pane, "Driver launch replaced the selected pane")
+
+  local overlay = mode == "close-overlays" or mode == "reopen-overlays" or mode == "reject-overlay"
+                  or mode == "reject-toolbar"
+  local layout, launcher, driver, security
+  if overlay then
+    click("hud_hardware")
+    click("hw_showgateway")
+    layout = host.control("gateway_close")
+    security = host.tooltip("gateway_security 0")
+    assert(not host.exists("worldmap_smallmap"))
+    click("hud_software")
+    host.tick(600)
+    launcher = host.control("hud_swmenu 2")
+    host.point_at("hud_swmenu 2")
+    host.tick(600)
+    driver = host.control(host.find_control("hud_software ", "Gateway_Nuke"))
+  end
+
   click("gatenuke_yes" .. suffix)
-  if mode == "reject-toolbar" or mode == "reject-pane" then
+  local rejected = {
+    ["reject-toolbar"] = "Replacement toolbar rejected",
+    ["reject-pane"] = "Invalid gateway loss pane decision",
+    ["reject-overlay"] = "Invalid gateway loss overlay decision",
+  }
+  if rejected[mode] then
     local diagnostic = host.diagnostic()
-    local expected = mode == "reject-toolbar" and "Replacement toolbar rejected" or "Invalid gateway loss pane decision"
-    assert(host.contains(diagnostic, expected), diagnostic)
+    assert(host.contains(diagnostic, rejected[mode]), diagnostic)
     assert(host.gateway_snapshot() == gateway and host.connected() and host.storage_unchanged(),
            "Rejected gateway publication changed the live gateway, connection or save")
     assert(host.control("hud_analyser") == analyser and host.control("hud_lanview") == lan
-           and host.control(pane_title) == pane and host.control("hud_finance") == finance)
+           and host.control("hud_finance") == finance)
+    if overlay then
+      assert(host.control("gateway_close") == layout and host.control("hud_swmenu 2") == launcher
+             and host.control(host.find_control("hud_software ", "Gateway_Nuke")) == driver
+             and not host.exists("worldmap_smallmap"))
+    else
+      assert(host.control(pane_title) == pane)
+    end
     return nil
   end
   assert(host.gateway_replaced() and host.gateway_number("instance") == 8 and host.balance() == balance
@@ -195,6 +224,24 @@ local function replacement(custom, mode)
   assert(host.task_instance("Gateway_Nuke") == 0 and not host.exists("hud_analyser") and not host.exists("hud_lanview"),
          "Replacement kept the old task or upgrade controls")
   assert(host.control("hud_finance") == finance)
+  if overlay then
+    host.activate_retired(layout)
+    host.activate_retired(launcher)
+    host.activate_retired(driver)
+    if mode == "reopen-overlays" then
+      assert(host.control("gateway_close") ~= layout and host.control("hud_swmenu 2") ~= launcher)
+      assert(host.tooltip("gateway_security 0") ~= security and not host.exists("worldmap_smallmap"))
+      assert(host.find_control("hud_software ", "Gateway_Nuke") == "")
+      host.point_at("hud_swmenu 1")
+      host.tick(600)
+      assert(host.find_control("hud_software ", "File_Copier") ~= "", "Reopened launcher missed the starter files")
+      click("hud_software")
+      click("gateway_close")
+    else
+      assert(not host.exists("gateway_close") and not host.exists("hud_swmenu 2"))
+    end
+    assert(host.exists("worldmap_smallmap"), "Retiring the layout did not restore the compact map")
+  end
   if mode == "keep-status" then
     assert(host.control(pane_title) == pane, "Gateway loss rebuilt the retained Status pane")
     click(pane_title)
@@ -518,5 +565,8 @@ return {
   keep_status_on_loss = function() return gateway_loss_case("keep-status") end,
   close_status_on_loss = function() return gateway_loss_case("close-status") end,
   reject_loss_pane = function() return gateway_loss_case("reject-pane") end,
+  close_loss_overlays = function() return gateway_loss_case("close-overlays") end,
+  reopen_loss_overlays = function() return gateway_loss_case("reopen-overlays") end,
+  reject_loss_overlay = function() return gateway_loss_case("reject-overlay") end,
   wrong_campaign_effect = wrong_campaign_effect,
 }

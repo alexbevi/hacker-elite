@@ -545,6 +545,13 @@ void LocalFormPane::setEventTime(std::uint32_t now) {
     if (_editor) _editor->setEventTime(now);
 }
 
+std::unique_ptr<LocalFormPane> LocalFormPane::prepareHardware(Hardware source, std::uint32_t now) const {
+    auto next = std::make_unique<LocalFormPane>(_renderer, _shared, _view->content(), _buttons, _messages,
+                                                std::move(source), _current, now, _operation, _retainedContent);
+    next->draw();
+    return next;
+}
+
 void LocalFormPane::reload(const ContentSet &content, std::uint32_t now) {
     if (!registered() || !_current() || _request || _targetRequest || (_editor && !_editor->reloadable()))
         throw std::runtime_error("Local form reload is inactive");

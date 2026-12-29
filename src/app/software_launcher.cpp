@@ -38,7 +38,8 @@ SoftwareLauncher::SoftwareLauncher(SDL_Renderer &renderer, ViewSource source, Bu
 SoftwareLauncher::SoftwareLauncher(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
                                    MessageBox &messages, GameSession &session, std::uint32_t now,
                                    ScriptCancellation cancellation, Launch launch, Composition composition,
-                                   std::string_view route, std::shared_ptr<const ContentSet> retainedContent)
+                                   std::string_view route, std::shared_ptr<const ContentSet> retainedContent,
+                                   const FileBank *initialBank)
     : _renderer(renderer), _buttons(buttons), _messages(messages), _session(session), _revision(session.revision()),
       _locale(source.locale), _now(now), _cancellation(std::move(cancellation)), _launch(std::move(launch)),
       _canonicalVersion(source.data, "en", "{version,number,::.0 rounding-mode-half-even group-off}",
@@ -53,7 +54,16 @@ SoftwareLauncher::SoftwareLauncher(SDL_Renderer &renderer, ViewSource source, Bu
     if (!session.state()) throw std::runtime_error("Software requires a live session");
     _agent = session.state()->profile.registration.name;
     if (!live()) throw std::runtime_error("Software requires a booted session");
-    invoke("", nullptr, ViewMenu::Event::Outside, composition);
+    invoke("", nullptr, ViewMenu::Event::Outside, composition, initialBank);
+}
+
+std::unique_ptr<SoftwareLauncher> SoftwareLauncher::prepareForGateway(const CatalogLoginData &shared,
+                                                                     const FileBank &bank, std::uint32_t now) const {
+    auto next = std::unique_ptr<SoftwareLauncher>(new SoftwareLauncher(_renderer, ViewSource(shared, _form->content),
+        _buttons, _messages, _session, now, _cancellation, _launch, Composition::Restore, _form->operation,
+        _retainedContent, &bank));
+    next->draw();
+    return next;
 }
 
 void SoftwareLauncher::reload(std::unique_ptr<SoftwareLauncher> &active, ViewSource source, std::uint32_t now) {
@@ -214,12 +224,12 @@ void SoftwareLauncher::launch(const ViewMenu::Row &row, std::optional<NoticeKeys
 }
 
 void SoftwareLauncher::invoke(const std::string &action, const ViewMenu::Row *row, ViewMenu::Event event,
-                              Composition composition) {
+                              Composition composition, const FileBank *initialBank) {
     using enum ScriptKind;
     if (!_menu.registered()) throw std::runtime_error("Software registrations changed");
     _session.state()->validate(_form->content);
     const bool initial = action.empty();
-    const auto &bank = _session.state()->gateway.files;
+    const auto &bank = initialBank ? *initialBank : _session.state()->gateway.files;
     const bool restoring = composition == Composition::Restore;
     ViewMenu::Batch batch(_menu, _now, restoring);
     auto host = batch.bindings();

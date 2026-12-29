@@ -3458,8 +3458,7 @@ void Desktop::showSoftware(std::string_view requested, std::string_view overlay)
     _software = std::move(next);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
-LocalFormPane::Hardware Desktop::gatewaySource(LocalFormPane::Display display) {
-    const auto &gateway = _session->state()->gateway;
+LocalFormPane::Hardware Desktop::gatewaySource(const SessionGateway &gateway, LocalFormPane::Display display) {
     if (!gateway.snapshot && _gatewayDefinitions.entries().empty())
         _gatewayDefinitions.load(*_shared->resources);
     const auto *definition = gateway.resolveDefinition(_gatewayDefinitions);
@@ -3529,7 +3528,7 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
             if (snapshot == LocalFormPane::accountsSnapshot)
                 return LocalFormPane::Accounts{*_session};
             if (snapshot == LocalFormPane::hardwareSnapshot)
-                return gatewaySource(LocalFormPane::Display::Pane);
+                return gatewaySource(_session->state()->gateway, LocalFormPane::Display::Pane);
             if (snapshot == LocalFormPane::statusSnapshot)
                 return LocalFormPane::RegisteredForm{_emptyClose, sessionHudStatus(*_session->state())};
             if (snapshot.empty())
@@ -3588,7 +3587,7 @@ void Desktop::openLayout(PaneHandoff handoff, std::string_view requested, std::s
     ButtonManager::Replacement replacement(_buttons, removed);
     const auto *selected = selectedView(operation);
     const auto &content = selected ? *selected : *_shared->content;
-    auto next = prepareLocalForm(content, gatewaySource(LocalFormPane::Display::Layout), operation);
+    auto next = prepareLocalForm(content, gatewaySource(_session->state()->gateway, LocalFormPane::Display::Layout), operation);
     if (handoff == PaneHandoff::Retire) installLocal(HudToolbar::ClosePane{});
     _map->setAnimation(animation);
     if (_expandedActive)
@@ -6029,14 +6028,47 @@ void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
             throw std::runtime_error("Invalid gateway loss pane decision");
         closePane = choice == "close";
     }
+    const auto reopen = [&](std::string_view snapshot, std::string_view operation) {
+        const std::array<ScriptValue, 2> args{std::string(snapshot), std::string(operation)};
+        const auto choice = _shared->content->invokeView("hacker-elite:gateway-loss-overlay", "handle", args, {});
+        if (choice == "reopen") return true;
+        if (choice == "close") return false;
+        throw std::runtime_error("Invalid gateway loss overlay decision");
+    };
+    const bool reopenLayout = _layout && reopen(_layout->snapshot(), _layout->operation());
+    const bool reopenSoftware = _software && _software->visible() &&
+                                reopen(SoftwareLauncher::snapshot, _software->routeName());
+
+    std::optional<ButtonManager::Replacement> overlayControls;
+    std::unique_ptr<LocalFormPane> layout;
+    std::unique_ptr<SoftwareLauncher> software;
+    if (_layout || _software) {
+        auto removed = _layout ? _layout->registrations() : std::vector<std::shared_ptr<Button>>{};
+        if (_software) {
+            const auto controls = _software->registrations();
+            removed.insert(removed.end(), controls.begin(), controls.end());
+        }
+        overlayControls.emplace(_buttons, removed);
+        if (reopenLayout) {
+            layout = _layout->prepareHardware(gatewaySource(after.gateway, LocalFormPane::Display::Layout), _now);
+        } else if (_layout) {
+            overlayControls->attach(_map->registrations());
+            _mapView->draw(*_map);
+        }
+        if (reopenSoftware)
+            software = _software->prepareForGateway(*_shared, after.gateway.files, _now);
+    }
     const auto commit = [&] {
         auto disconnect = prepareDisconnect(&after, change.lostLogins());
         installDisconnection(disconnect, [&] { _session->commitSecurity(change); });
     };
     const bool lostSelection = _toolbar->configureUpgrades(after.gateway.upgrades, _now, commit,
                                                            HudToolbar::SelectionLoss::Clear);
-    _layout.reset();
-    _software.reset();
+    _layout = std::move(layout);
+    _software = std::move(software);
+    if (overlayControls) overlayControls->commit(ButtonManager::Replacement::Interaction::Retain);
+    if (_layout) _layout->raise();
+    if (_software) _software->raise();
     if (lostSelection || closePane)
         installLocal(HudToolbar::ClosePane{});
 }

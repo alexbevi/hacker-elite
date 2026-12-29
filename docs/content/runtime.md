@@ -879,6 +879,20 @@ Desktop checks the decision before publishing the replacement gateway or
 changing controls. A script error or invalid decision leaves the old gateway
 and pane intact.
 
+### Gateway-loss overlay policy
+
+Before publishing a replacement gateway in a live Desktop, the selected
+[`hacker-elite:gateway-loss-overlay`](../../packs/hacker-elite/src/app/desktop/gateway_loss_overlay.lua)
+receives `handle(snapshot, operation)` for each open overlay. The snapshot
+identifies `gateway-layout` or `installed-software`. The operation is the
+overlay's registered form ID. Return `close` or `reopen`. The default closes
+both overlays. Closing the gateway layout restores the compact map controls.
+
+Reopening prepares the same form against the candidate hardware or file bank.
+The launcher opens at its top level with the replacement inventory. The old
+controls retire when the gateway change is accepted. A rejected decision,
+overlay preparation or disconnect preserves the live gateway and overlays.
+
 ### Desktop request order
 
 The [request order view](../../packs/hacker-elite/src/app/desktop/requests.lua)

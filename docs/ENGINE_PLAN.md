@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move gateway-loss overlay retirement into Lua.** When the host keeps
-Desktop open after gateway replacement, let the pack choose which open
-overlays can survive. Preserve the default retirement of the old gateway
-layout and software launcher. Check overlay validity, callback retirement
-and rollback before publishing the replacement gateway.
+**Move gateway-loss destination selection into Lua.** Give the pack the
+available presentation routes so it can select Connection Lost or keep
+Desktop open. Preserve the default route and checked save behavior.
+Verify the selected route prepares before publication and an invalid route
+leaves the live state and save intact.
 
 ## Desktop and core simulation priorities
 

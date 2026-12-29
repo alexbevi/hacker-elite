@@ -88,6 +88,7 @@ public:
     MemoryViewState memoryViewState() const;
     void preflight(HudStatusRatings ratings);
     void preflight(const SessionState &candidate);
+    std::unique_ptr<LocalFormPane> prepareHardware(Hardware source, std::uint32_t now) const;
     void reload(const ContentSet &content, std::uint32_t now);
     void draw() override;
     void raise();

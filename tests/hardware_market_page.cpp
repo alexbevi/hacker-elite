@@ -1016,6 +1016,9 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         runDeferred({base}, "keep_status_on_loss");
         runDeferred({base, root / "gateway-loss-pane"}, "close_status_on_loss");
         runDeferred({base, root / "gateway-loss-pane"}, "reject_loss_pane");
+        runDeferred({base}, "close_loss_overlays");
+        runDeferred({base, root / "reopen-loss-overlays"}, "reopen_loss_overlays");
+        runDeferred({base, root / "reject-loss-overlay"}, "reject_loss_overlay");
     }
     gatewayLossJourney(window, renderer, *shared, profile, custom);
     if (!custom)

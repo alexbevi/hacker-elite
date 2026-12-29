@@ -12,6 +12,7 @@ from zipfile import ZipFile
 from catalog_fixture import message, write_json
 from desktop import connection_analysis_assets, fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
+from gateway_layout_fixture import layout_images
 from tiff_probe import tiff
 from view_fixture import view_pack
 
@@ -19,6 +20,7 @@ from view_fixture import view_pack
 def fixture(root, base):
     fixtures(root, base)
     connection_analysis_assets(root)
+    layout_images(root, width=200, height=140)
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/gateway_devices.lua", root / "gateway_devices.lua")
     model = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
     ending = view_pack(root, model["version"], "gateway-ending-route", "live-ending-destination")
@@ -32,6 +34,16 @@ end}
                     toolbar / "layout.lua")
     pane = view_pack(root, model["version"], "gateway-loss-pane", "gateway-loss-pane")
     shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/gateway_loss_pane.lua", pane / "layout.lua")
+    for name, choice in (("reopen-loss-overlays", "reopen"), ("reject-loss-overlay", "invalid")):
+        overlay = view_pack(root, model["version"], name, "gateway-loss-overlay")
+        (overlay / "layout.lua").write_text(f"""
+local function empty() return "" end
+return {{open = empty, compose = empty, handle = function(snapshot, operation)
+    assert(snapshot == "gateway-layout" or snapshot == "installed-software")
+    assert(operation ~= "")
+    return "{choice}"
+end}}
+""", encoding="utf-8")
     sensor = view_pack(root, model["version"], "sensor-view", "motion-sensor-window",
                        {"busy": message("Movement detected")})
     shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/motion_sensor.lua", sensor / "layout.lua")

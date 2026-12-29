@@ -391,7 +391,7 @@ private:
     void navigationFailure(const std::exception &why, std::uint32_t now);
     enum class PaneHandoff { Keep, Retire };
     void installMap(bool expanded, PaneHandoff handoff = PaneHandoff::Keep);
-    LocalFormPane::Hardware gatewaySource(LocalFormPane::Display display);
+    LocalFormPane::Hardware gatewaySource(const SessionGateway &gateway, LocalFormPane::Display display);
     std::unique_ptr<LocalFormPane> prepareLocalForm(const ContentSet &content, LocalFormPane::Source source,
                                                   std::string_view operation,
                                                   std::shared_ptr<const ContentSet> retainedContent = {});
