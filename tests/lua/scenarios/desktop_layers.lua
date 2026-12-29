@@ -162,10 +162,10 @@ local function reload_stacking()
   local function assert_controls()
     assert(host.control(close) == layout and host.control(category) == launcher and host.record() == record)
   end
-  local function assert_rejected(accepted_pixel)
-    host.key(shortcut, false)
+  local function assert_rejected(accepted_pixel, reason)
+    host.key("F5", false)
     local diagnostic = host.diagnostic()
-    assert(host.modal() and host.contains(diagnostic, "desktop.reload"), diagnostic)
+    assert(host.modal() and host.contains(diagnostic, reason), diagnostic)
     host.dismiss()
     assert(pixel() == accepted_pixel, "Rejected reload changed the draw order")
     assert_controls()
@@ -173,26 +173,47 @@ local function reload_stacking()
     assert(not host.exists("hud_software 0"), "Rejected reload changed pointer priority")
   end
 
+  local function shortcuts(selection)
+    host.write_lua_source("shortcuts", 'local function empty() return "" end '
+                          .. 'return {open = empty, compose = empty, handle = ' .. selection .. '}')
+  end
+
+  shortcuts([[function(shift, control, alt)
+    return not (shift or control or alt) and "layers" or ""
+  end]])
   draw("launcher messages")
   host.write_lua_source("stacking", layout_first)
   assert(pixel() == original, "Edited files changed the active draw order before reload")
   host.key(shortcut, false)
   local accepted = pixel()
-  assert(host.diagnostic() == "" and accepted ~= original, "Valid reload did not change the draw order")
+  local diagnostic = host.diagnostic()
+  assert(diagnostic == "", diagnostic)
+  assert(accepted ~= original, "Valid reload did not change the draw order")
   assert_controls()
   host.point_at(category)
   assert(not host.exists("hud_software 0"), "Valid reload did not change pointer priority")
 
   draw("gateway-layout launcher messages")
+  host.write_lua_source("stacking", launcher_first)
+  shortcuts([[function(_, control, alt)
+    return control and alt and "unknown" or ""
+  end]])
+  host.key(shortcut, false)
+  assert(not host.modal() and pixel() == accepted, "Retired shortcut still reloaded Desktop layers")
+  assert_rejected(accepted, "Selected desktop reload target is unavailable")
+  shortcuts([[function(shift, _, alt)
+    return shift and alt and "layers" or ""
+  end]])
+
   host.write_lua_source("stacking", [[return {order = function(phase)
     if phase == "tasks" then return "launcher launcher" end
     return "gateway-layout launcher"
   end}]])
-  assert_rejected(accepted)
+  assert_rejected(accepted, "desktop.reload")
 
   draw("gateway-layout gateway-layout")
   host.write_lua_source("stacking", launcher_first)
-  assert_rejected(accepted)
+  assert_rejected(accepted, "desktop.reload")
 
   dismiss_overlapping_modal()
   assert_controls()

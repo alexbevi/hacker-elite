@@ -3064,10 +3064,23 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         if (available) targets.push_back(std::move(target));
     };
 
+    constexpr std::string_view reloadPolicy = "hacker-elite:desktop-reload";
+    const auto select = [&](const ContentSet &content, bool shift, bool control, bool alt) {
+        std::vector<ScriptValue> args{shift, control, alt};
+        for (const auto &target : targets) args.emplace_back(std::string(target.id));
+        const auto selected = content.invokeView(reloadPolicy, "handle", args, {});
+        if (selected.empty()) return targets.end();
+        const auto target = std::ranges::find(targets, selected, &ReloadTarget::id);
+        if (target == targets.end()) throw std::runtime_error("Selected desktop reload target is unavailable");
+        return target;
+    };
+
     offer(true, {"layers", [] { return false; }, [&] {
-        const auto candidate = reloadViews();
-        reloadDesktopLayers(*candidate);
-        return true;
+        return publish(reloadPolicy, [&](const auto &candidate) {
+            for (unsigned combination = 0; combination < 8; ++combination)
+                select(*candidate, (combination & 1) != 0, (combination & 2) != 0, (combination & 4) != 0);
+            reloadDesktopLayers(*candidate);
+        });
     }});
     offer(_quicksaves.composed(), {"quicksaves", [&] { return ownsPress(_quicksaves); },
         [&] { return reload(_quicksaves, QuicksaveBar::operation); }});
@@ -3143,16 +3156,11 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
     }});
 
     try {
-        std::vector<ScriptValue> args{
-            (modifiers & SDL_KMOD_SHIFT) != 0,
-            (modifiers & SDL_KMOD_CTRL) != 0,
-            (modifiers & SDL_KMOD_ALT) != 0,
-        };
-        for (const auto &target : targets) args.emplace_back(std::string(target.id));
-        const auto selected = _shared->content->invokeView("hacker-elite:desktop-reload", "handle", args, {});
-        if (selected.empty()) return false;
-        const auto target = std::ranges::find(targets, selected, &ReloadTarget::id);
-        if (target == targets.end()) throw std::runtime_error("Selected desktop reload target is unavailable");
+        const auto *accepted = selectedView(reloadPolicy);
+        const auto &content = accepted ? *accepted : *_shared->content;
+        const auto target = select(content, (modifiers & SDL_KMOD_SHIFT) != 0,
+                                   (modifiers & SDL_KMOD_CTRL) != 0, (modifiers & SDL_KMOD_ALT) != 0);
+        if (target == targets.end()) return false;
         if (_reload.pointerDown() && !target->ownsPress()) return false;
         if (!target->replace()) return false;
         _reload.published();

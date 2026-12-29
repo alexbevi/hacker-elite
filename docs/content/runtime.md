@@ -1866,12 +1866,12 @@ is `"none"`, `"page"` or `"simulation"`. All other arguments are booleans.
 Return a whitespace-separated list of unique registered layer IDs, in
 back-to-front order. Omit a layer to hide it. Desktop calls the view on the
 first draw and when the inputs change, then reuses the validated list.
-[Shift+Alt+F5](#development-reload) reloads draw order and
-[overlay control stacking](#desktop-overlay-control-stacking) together.
-Desktop checks the candidate draw policy against the current layer facts and
-validates all stacking phases. A successful reload reorders existing controls
-immediately. If either policy fails, the accepted draw and pointer order,
-control identities and session remain active.
+The default [Shift+Alt+F5](#development-reload) shortcut reloads draw
+order, [overlay control stacking](#desktop-overlay-control-stacking) and
+shortcut policy together. Desktop checks the candidate draw policy against
+the current layer facts and validates all stacking phases. A successful reload
+reorders existing controls immediately. A rejected candidate preserves the
+accepted shortcuts, draw and pointer order, control identities and session.
 
 Existing views can return a string from `order()` containing every registered
 layer exactly once. Desktop retains that order with the legacy visibility rules.
@@ -3077,7 +3077,10 @@ offered ID or an empty string to leave the view alone. IDs cover `layers`, `quic
 `page`. The active remote page offers its own route and replacement operation.
 An open LAN overlay supplies the page target and its controls while it covers
 the underlying screen. During a held press, only the target that owns the
-pressed control can reload. Relaunch to change the policy itself.
+pressed control can reload. The active shortcut policy selects the
+`layers` reload. Desktop probes the candidate shortcut policy with all eight
+modifier combinations and the currently offered targets. The next shortcut
+uses the accepted policy and checks its result against that event's targets.
 
 Desktop resolves the enabled pack roots again for the selected view and
 requires the running session's gameplay fingerprint.
@@ -3137,7 +3140,7 @@ Press **Shift+F5** on the desktop to replace the HUD header independently.
 It uses the current date, location and selected speed. A successful reload
 discards a held release from the retired header. Reload is available after
 a modal closes and leaves an unrelated held gesture alone.
-Press **Shift+Alt+F5** to reload [Desktop drawing and overlay stacking](#desktop-layer-order)
+By default, **Shift+Alt+F5** reloads [Desktop drawing, overlay stacking and shortcut policy](#desktop-layer-order)
 when no pointer press is held.
 Press **Alt+F5** to reload the [HUD notification strips](#hud-notifications)
 or **Ctrl+F5** to reload the visible [compact map](#compact-map).
