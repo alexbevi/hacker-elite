@@ -4,4 +4,9 @@ local function admit(activity, monitor, mail_only)
   return activity or monitor or mail_only
 end
 
-return { admit = admit }
+local function admit_facts(activity, monitor, actor_world_available)
+  if activity or monitor then return true end
+  return actor_world_available and host.recipient_queue_nonempty()
+end
+
+return { admit = admit, admit_facts = admit_facts }

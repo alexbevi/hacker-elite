@@ -240,7 +240,25 @@ def other_fixtures(root, base, model):
         manifest = gameplay_pack(folder)
         manifest['id'] = f'org.example.{name}'
         manifest['dependencies'] = {'hacker-elite': model['version']}
-        declaration = dict(model['behaviors'][target], script='scripts/admission.lua')
+        declaration = copy.deepcopy(model['behaviors'][target])
+        declaration['script'] = 'scripts/admission.lua'
+        if name == 'decline-connected-mail':
+            del declaration['exports']['admit']
+            del declaration['exports']['admit_facts']['optional']
+            source = '''local first = true
+            return {admit_facts=function(activity, monitor, actor_world_available)
+                assert(not activity and not monitor and actor_world_available)
+                if first then
+                    assert(host.recipient_queue_nonempty())
+                    first = false
+                end
+                return false
+            end}'''
+        else:
+            del declaration['exports']['admit_facts']
+            del declaration['exports']['admit']['optional']
+            source = (f'return {{admit = function(activity, monitor, mail) '
+                      f'assert(not activity and not monitor and mail == {expected_mail}); return {decision} end}}')
         manifest['behaviors'] = {'admission': declaration}
         manifest['replacements'] = {'hacker-elite:' + target: 'admission'}
         if name == 'admit-connected-mail':
@@ -253,11 +271,7 @@ def other_fixtures(root, base, model):
                 return nil
             end}''', encoding='utf-8')
         write_json(folder / 'manifest.json', manifest)
-        (folder / declaration['script']).write_text(
-            f'return {{admit = function(activity, monitor, mail) '
-            f'assert(not activity and not monitor and mail == {expected_mail}); return {decision} end}}',
-            encoding='utf-8',
-        )
+        (folder / declaration['script']).write_text(source, encoding='utf-8')
     scenario = Path(__file__).parent / 'lua/scenarios/connected_recipient_order.lua'
     shutil.copyfile(scenario, root / scenario.name)
 

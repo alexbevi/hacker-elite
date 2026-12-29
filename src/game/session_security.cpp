@@ -309,6 +309,54 @@ void logStoppedTrace(const SessionSecuritySnapshot &snapshot, std::span<const st
              route.empty() ? 0 : route.size() - 1, date, static_cast<int>(reason.size()), reason.data());
 }
 } // namespace
+struct SessionSecurity::ConnectedAdmission {
+    struct Query {
+        Query(ConnectedAdmission &admission, const SessionState &source)
+            : admission(admission), source(source) {
+            if (admission.query) throw std::logic_error("Connected admission is already evaluating");
+            admission.query = this;
+        }
+        ~Query() { admission.query = nullptr; }
+
+        bool queueNonempty() {
+            if (!pending) pending = hasRecipientMail(source);
+            return *pending;
+        }
+
+        ConnectedAdmission &admission;
+        const SessionState &source;
+        std::optional<bool> pending;
+    };
+
+    explicit ConnectedAdmission(const ContentSet &content, const ScriptCancellation &cancellation) {
+        constexpr std::string_view target = "hacker-elite:world.connected-admission";
+        readsFacts = content.behavior(target).declaration.exports.contains("admit_facts");
+        std::vector<ScriptHostFunction> hosts;
+        if (readsFacts) {
+            hosts.push_back({"recipient_queue_nonempty", {}, ScriptKind::Boolean, [this](auto) -> ScriptValue {
+                if (!query) throw std::runtime_error("Connected admission queue query is inactive");
+                return query->queueNonempty();
+            }});
+        }
+        rule = content.activate(target, std::move(hosts), cancellation);
+    }
+
+    ConnectedPreparation decide(const SessionState &state, bool activity, bool monitor,
+                                const ScriptCancellation &cancellation) {
+        Query input(*this, state);
+        const auto mailRequired = [&] { return state.actorWorld && input.queueNonempty(); };
+        const std::array<ScriptValue, 3> facts{activity, monitor,
+            readsFacts ? state.actorWorld.has_value() : (!activity && !monitor && mailRequired())};
+        if (std::get<bool>(rule->invoke(readsFacts ? "admit_facts" : "admit", facts, cancellation)))
+            return ConnectedPreparation::Prepare;
+        return activity || monitor || mailRequired() ? ConnectedPreparation::DeclinedRequired : ConnectedPreparation::Skip;
+    }
+
+    Query *query = nullptr;
+    bool readsFacts = false;
+    std::unique_ptr<BehaviorInstance> rule;
+};
+
 struct SessionSecurity::Connection {
     std::vector<std::string> route;
     AgentRegistration registration;
@@ -802,11 +850,11 @@ MailDispatch SessionSecurity::prepareRecipients(const SessionState &state, const
         return candidate;
     }, recipients);
 }
-bool SessionSecurity::admitConnectedPreparation(bool activity, bool monitor, bool mailOnly) {
+SessionSecurity::ConnectedPreparation SessionSecurity::admitConnectedPreparation(
+    const SessionState &state, bool activity, bool monitor) {
     if (!_connectedAdmission)
-        _connectedAdmission = _content->activate("hacker-elite:world.connected-admission", {}, _cancellation);
-    const std::array<ScriptValue, 3> facts{activity, monitor, mailOnly};
-    return std::get<bool>(_connectedAdmission->invoke("admit", facts, _cancellation));
+        _connectedAdmission = std::make_unique<ConnectedAdmission>(*_content, _cancellation);
+    return _connectedAdmission->decide(state, activity, monitor, _cancellation);
 }
 
 void SessionSecurity::sweepOpening(SessionState &state, std::uint32_t next, const CompanyWorldSource &source,
@@ -2200,13 +2248,12 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     std::optional<std::uint32_t> worldDeadline;
     if (world && event == SecurityEvent::Update && owner->_rule.orderedWorldUpdate()) {
         const bool sweep = supportsLiveComputerActivity(source);
-        const bool mailOnly = !sweep && !updateLanMonitor && source.actorWorld && hasRecipientMail(source);
-        const bool admitted = owner->admitConnectedPreparation(sweep, updateLanMonitor, mailOnly);
-        const bool required = sweep || updateLanMonitor || mailOnly;
-        if (admitted || required)
+        using enum SessionSecurity::ConnectedPreparation;
+        const auto admission = owner->admitConnectedPreparation(source, sweep, updateLanMonitor);
+        if (admission != Skip)
             worldDeadline = owner->_rule.idle(source.date, source.worldNextUpdate);
         if (worldDeadline && *worldDeadline != source.worldNextUpdate) {
-            if (!admitted)
+            if (admission == DeclinedRequired)
                 throw std::runtime_error("Connected tick admission declined required preparation");
             const auto candidate = [&]() -> const SessionState & { return data->after ? *data->after : source; };
             const auto connected = [&] { return candidate().connected; };

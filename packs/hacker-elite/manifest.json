@@ -1446,7 +1446,8 @@
       "script": "src/game/world/connected_admission.lua",
       "state_schema": null,
       "exports": {
-        "admit": { "function": "admit", "arguments": ["boolean", "boolean", "boolean"], "result": "boolean" }
+        "admit": { "function": "admit", "arguments": ["boolean", "boolean", "boolean"], "result": "boolean", "optional": true },
+        "admit_facts": { "function": "admit_facts", "arguments": ["boolean", "boolean", "boolean"], "result": "boolean", "optional": true }
       }
     },
     "world.connected-preparation": {

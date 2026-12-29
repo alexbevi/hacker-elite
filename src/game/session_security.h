@@ -51,7 +51,8 @@ class SessionSecurity {
     void connectionChanged() noexcept;
     MailDispatch prepareRecipients(const SessionState &state, const MissionGenerationSource &source,
                                    std::optional<std::span<const MailRecipient>> recipients = {});
-    bool admitConnectedPreparation(bool activity, bool monitor, bool mail);
+    enum class ConnectedPreparation { Skip, Prepare, DeclinedRequired };
+    ConnectedPreparation admitConnectedPreparation(const SessionState &state, bool activity, bool monitor);
     void sweepOpening(SessionState &state, std::uint32_t next, const CompanyWorldSource &source,
                       LoanInterestAccounts interestAccounts);
     struct EventEffects {
@@ -116,7 +117,8 @@ class SessionSecurity {
     std::optional<SessionInitializedWorld> _initializedWorld;
     InitializedSecurityFacts initializedFacts(std::string_view address) const;
     std::map<std::string, std::optional<SecurityComputer>, std::less<>> _computers;
-    std::unique_ptr<BehaviorInstance> _connectedAdmission;
+    struct ConnectedAdmission;
+    std::unique_ptr<ConnectedAdmission> _connectedAdmission;
     std::unique_ptr<Connection> _connection;
     std::uint64_t _epoch = 0;
 };

@@ -12,7 +12,10 @@ local function cases()
   host.test("empty_before_player", "hacker-elite:world.connected-sweep", "")
   host.test("after_player", "hacker-elite:world.connected-sweep", "")
   local prepare = "hacker-elite:world.connected-preparation"
-  host.test("connected_admission", "hacker-elite:world.connected-admission", "")
+  local admission = "hacker-elite:world.connected-admission"
+  host.test("connected_admission", admission, "")
+  host.test("connected_admission_without_queue", admission, "")
+  host.test("connected_admission_queue", admission, "")
   host.test("connected_activity_then_mail", prepare, "")
   host.test("activity_disconnects_player", prepare, "")
   host.test("connected_mail_only", prepare, "")
@@ -114,6 +117,21 @@ local function connected_admission()
   return nil
 end
 
+local function connected_admission_without_queue()
+  assert(host.admit_facts(true, false, true))
+  assert(host.admit_facts(false, true, true))
+  assert(not host.admit_facts(false, false, false))
+  return nil
+end
+
+local function connected_admission_queue()
+  host.expect_boolean_result("recipient_queue_nonempty", false)
+  assert(not host.admit_facts(false, false, true))
+  host.expect_boolean_result("recipient_queue_nonempty", true)
+  assert(host.admit_facts(false, false, true))
+  return nil
+end
+
 local function disconnected_admission()
   assert(not host.admit(false, false, false, false))
   assert(host.admit(true, false, false, false))
@@ -135,6 +153,8 @@ return {
   empty_before_player = empty_before_player,
   after_player = mail_then_events,
   connected_admission = connected_admission,
+  connected_admission_without_queue = connected_admission_without_queue,
+  connected_admission_queue = connected_admission_queue,
   connected_activity_then_mail = connected_activity_then_mail,
   activity_disconnects_player = activity_disconnects_player,
   connected_mail_only = connected_mail_only,

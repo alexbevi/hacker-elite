@@ -253,13 +253,19 @@ to every placement decision.
 
 An ordered connected tick asks the retained
 [`hacker-elite:world.connected-admission`](../../packs/hacker-elite/src/game/world/connected_admission.lua)
-behavior for `admit(activity, monitor, mail_only) -> boolean`. These facts
-report available computer activity, active LAN monitoring, and whether queued
-recipient mail in a known actor world is the sole reason to prepare. The host
-checks mail for admission only when activity and monitoring are absent.
-The bundled policy selects preparation when any fact is true. A replacement can request preparation with all facts false.
-The selected security timer still decides whether the tick is due. The host
-rejects declined preparation when a due tick has required work.
+behavior to admit preparation. Runtime v1081 prefers
+`admit_facts(activity, monitor, actor_world_available) -> boolean`. The rule
+can query `host.recipient_queue_nonempty()` during this callback. The host
+reads the current queue lazily and reuses the result for admission and its validation.
+The bundled rule admits activity or LAN monitoring immediately. Otherwise it
+queries mail only when actor state is available. A replacement can request
+preparation with all facts false.
+
+Earlier providers can export `admit(activity, monitor, mail_only) -> boolean`.
+For that signature, `mail_only` is true only for queued recipient mail in a
+known actor world when activity and monitoring are both absent. The selected
+security timer still decides whether the tick is due. The host rejects a
+declined preparation when a due tick has required work.
 
 An admitted, due tick invokes
 [`hacker-elite:world.connected-preparation`](../../packs/hacker-elite/src/game/world/connected_preparation.lua)
