@@ -13,7 +13,7 @@ from catalog_fixture import message, write_json
 from gameplay_pack_fixture import behavior_script, gameplay_pack, no_offers
 from public_service_entry import prepare as public_assets
 from tiff_probe import tiff
-from view_fixture import bank_scenario, reload_fixture
+from view_fixture import bank_navigation_pack, bank_scenario, reload_fixture
 
 
 def fixtures(root, base):
@@ -34,6 +34,7 @@ def fixtures(root, base):
         (root / f'graphics/close{suffix}.tif').write_bytes(tiff(13,13,3,bytes([30,60,90])*169))
     model=json.loads((base/'manifest.json').read_text())
     no_offers(root, model)
+    bank_navigation_pack(root, model["version"], "redirect-account")
     for case, missing in (("repay-only", "borrowing"), ("borrow-only", "repayment")):
         folder = shutil.copytree(base, root / case)
         selected = copy.deepcopy(model)
@@ -108,7 +109,7 @@ if __name__=='__main__':
             flag = '--case' if '--case' in sys.argv else '--scenario'
             scenario=sys.argv[sys.argv.index(flag)+1]
             assert scenario in ('default','custom','deny','limited','allow','bad-menu','bad-account',
-                                'statement-only','statement-denied','bad-statement','current','target-policy','named','repay-only','borrow-only')
+                                'statement-only','statement-denied','bad-statement','current','target-policy','named','repay-only','borrow-only','redirect-account')
             environment['HE_BANK_SCENARIO']=scenario
         if '--retail' in sys.argv:
             environment['HE_BANK_RETAIL']=str(Path(sys.argv[sys.argv.index('--retail')+1]).resolve(strict=True))

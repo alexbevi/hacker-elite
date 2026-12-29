@@ -33,6 +33,22 @@ def view_pack(root, base_version, name, target, messages=None, *, modules=None):
     return folder
 
 
+def bank_navigation_pack(root, version, name):
+    pack = view_pack(root, version, name, "bank-navigation")
+    (pack / "layout.lua").write_text("""
+local function handle(source, action, customer, ...)
+    local available = {}
+    for _, destination in ipairs({...}) do available[destination] = true end
+    if source == "menu" and action == "account" then
+        assert(available.account and (available.statement == true) == customer)
+        return "statement"
+    end
+    return available[action] and action or ""
+end
+return {handle = handle}
+""", encoding="utf-8")
+
+
 def lan_preview_fixture(root):
     reload_fixture(root, "reception")
     pack = root / "reception"

@@ -254,6 +254,19 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             .run("navigation_notice", {variant == "navigation-custom"});
         require(snapshot(root / "active") == files, "Bank navigation notice wrote session/profile files");
     }
+    {
+        auto shared = sharedData("route");
+        GameSession session;
+        prepare(*shared, session);
+        const auto files = snapshot(root / "active");
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        open(desktop);
+        click(desktop, "finance_account 0", 1002);
+        auto now = finish(desktop, 2000);
+        Test::Scenario::FinancialScenario(*renderer, desktop, now, session, *shared, root)
+            .run("replacement_navigation", {false});
+        require(snapshot(root / "active") == files, "Rejected bank navigation wrote session/profile files");
+    }
     for (const bool changeAgent : {false, true}) {
         auto shared = sharedData();
         GameSession session;

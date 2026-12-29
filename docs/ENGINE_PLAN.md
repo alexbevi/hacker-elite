@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move bank navigation choices into Lua.** Pass the requested action and
-available page adapters to the pack. Keep the current connection and
-customer eligibility checks in the host. Verify that a replacement can
-redirect an available action and that a public visitor cannot open a
-customer page.
+**Move public service menu navigation into Lua.** Start with the Bank and
+Stock Market public menus. Give the pack the requested action and the
+available page adapters. Keep login, account creation and administrative
+grants checked at publication. Exercise a replacement route and reject a
+destination outside the current public service.
 
 ## Desktop and core simulation priorities
 

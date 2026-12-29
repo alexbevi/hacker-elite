@@ -76,7 +76,7 @@ struct Harness {
     std::uint32_t now = 0;
     std::optional<std::string> error;
     Harness(SDL_Renderer &r, Fixture &fixture) : renderer(r), f(fixture),
-        messages(f.shared->data, buttons, f.shared->assets->fonts, f.shared->content->catalogs(), "en", 640, 480) { reopen(); }
+        messages(f.shared->data, buttons, f.shared->assets->fonts, *f.shared->content, "en", 640, 480) { reopen(); }
     void reopen(std::optional<LoanOperation> loan = {}) {
         page.reset();
         page = prepareBankPayment(renderer, *f.shared, buttons, messages, f.game, now, loan, nullptr,

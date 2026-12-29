@@ -16,7 +16,7 @@ from gameplay_pack_fixture import gameplay_pack
 from initial_loading import dialler_images
 from map_handoff import fixtures as desktop_fixtures
 from public_server_menu_fixture import menu_images
-from view_fixture import bank_scenario, view_pack
+from view_fixture import bank_navigation_pack, bank_scenario, view_pack
 
 
 def fixtures(root, base):
@@ -25,6 +25,7 @@ def fixtures(root, base):
     dialler_images(root)
     menu_images(root)
     version = json.loads((base / "manifest.json").read_text())["version"]
+    bank_navigation_pack(root, version, "bank-route")
     for mode in ("custom", "invalid"):
         name = "bank-navigation-" + mode
         pack = view_pack(root, version, name, "desktop-navigation-notice", {

@@ -1501,36 +1501,67 @@ void Desktop::handleAction(BankAction action, FailureRoute &failure) {
 }
 void Desktop::handleAction(const BankNavigation &navigation, FailureRoute &failure) {
     using enum BankAction;
-    const auto action = navigation.action;
     failure = FailureRoute::Bank;
     if (!bankAvailable()) {
         showNavigationNotice(NavigationNotice::DestinationUnavailable, "bank", MessageOwner::Bank);
         return;
     }
-    switch (action) {
-    case Leave:
-        if (_bankCustomer) {
-            installPublicService(_now, {.operation = navigation.operation});
-            return;
+
+    static constexpr DesktopOperation<BankAction> routes[]{
+        {"account", Account},
+        {"statement", Statement},
+        {"transfer", Transfer},
+        {"done", Leave},
+        {"menu", ReturnToMenu},
+        {"borrow", Borrow},
+        {"repay", Repay},
+    };
+    const auto requested = navigation.action;
+    const bool fromMenu = bankMenu() != nullptr;
+    const bool customer = bool(_bankCustomer);
+    const auto access = fromMenu && customer ? customerMenuAccess() : BankMenuAccess{};
+    const auto available = [&](BankAction action) {
+        if (!fromMenu)
+            return action == ReturnToMenu || (customer && action == requested && (action == Borrow || action == Repay));
+        if (!access.manageAccount)
+            return false;
+        switch (action) {
+        case Account: return access.readAccount;
+        case Statement: return customer && access.readStatement;
+        case Transfer:
+        case Leave: return customer;
+        default: return false;
         }
-        break;
-    case Account:
-    case ReturnToMenu:
-        installBankPage(action, _now, navigation.operation);
-        return;
-    case Statement:
-    case Transfer:
-    case Borrow:
-    case Repay:
-        if (_bankCustomer) {
-            installBankPage(action, _now, navigation.operation);
-            return;
-        }
-        break;
-    case Unavailable:
-        break;
+    };
+    const auto unavailable = [&] {
+        showNavigationNotice(NavigationNotice::BankPageUnavailable, "bank", MessageOwner::Bank);
+    };
+    if (requested != Unavailable && !available(requested))
+        return unavailable();
+
+    const auto request = std::ranges::find(routes, requested, &DesktopOperation<BankAction>::action);
+    const std::string_view actionName = request == std::end(routes) ? "unavailable" : request->name;
+    const char *source = fromMenu ? "menu" : bankAccount() ? "account" :
+                         _remotePage.get<DialogForm>() ? "payment" : "statement";
+    std::vector<ScriptValue> facts{std::string(source), std::string(actionName), customer};
+    for (const auto &route : routes) {
+        if (available(route.action))
+            facts.emplace_back(std::string(route.name));
     }
-    showNavigationNotice(NavigationNotice::BankPageUnavailable, "bank", MessageOwner::Bank);
+
+    const auto policy = _shared->content->activateView("hacker-elite:bank-navigation");
+    const auto selected = std::get<std::string>(policy->invoke("handle", facts));
+    if (selected.empty())
+        return unavailable();
+    const auto target = std::ranges::find(routes, selected, &DesktopOperation<BankAction>::name);
+    if (target == std::end(routes) || !available(target->action) || !bankAvailable())
+        throw std::runtime_error("Unavailable bank navigation destination");
+
+    const std::string_view operation = target->action == requested ? navigation.operation : std::string_view{};
+    if (target->action == Leave)
+        installPublicService(_now, {.operation = operation});
+    else
+        installBankPage(target->action, _now, operation);
 }
 void Desktop::handleAction(CompactMapAction action, FailureRoute &failure) {
     if (action == CompactMapAction::Expand)

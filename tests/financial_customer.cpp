@@ -302,7 +302,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                : std::vector<std::string>{"default", "custom",   "deny",       "limited",
                                                           "allow",   "bad-menu", "bad-account", "statement-only",
                                                           "statement-denied", "bad-statement", "current", "target-policy", "named",
-                                                          "repay-only", "borrow-only"};
+                                                          "repay-only", "borrow-only", "redirect-account"};
     unsigned checked = 0;
     for (const auto &name : cases) {
         if (const auto selected = std::getenv("HE_BANK_SCENARIO"); selected && name != selected) continue;

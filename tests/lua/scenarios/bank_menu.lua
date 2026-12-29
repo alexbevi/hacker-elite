@@ -559,6 +559,25 @@ local function visit_account(name, restart, bank, number, company, grant, save)
     if save then host.save() end
 end
 
+local function replacement_navigation(customer)
+    local menu, before, grant = host.control(title), host.record(), host.principal()
+    click(account)
+    assert(host.connected() and host.principal() == grant and not host.exists(close))
+    if customer then
+        wait(2)
+        assert(not host.modal() and host.exists(back) and not host.exists(title), host.diagnostic())
+        assert(host.caption("logscreen_subtitle") == "Account Statement")
+        click(back)
+        assert(host.exists(title) and host.connected() and host.principal() == grant)
+    else
+        assert(host.modal() and host.control(title) == menu and not host.exists(back))
+        local diagnostic = host.diagnostic()
+        assert(host.contains(diagnostic, "Unavailable bank navigation destination"), diagnostic)
+    end
+    assert(host.record() == before)
+    return nil
+end
+
 local function customer(name, restart, bank, number, link, company, login, password)
     click("okbutton 0 0 127.0.0.1")
     wait()
@@ -586,6 +605,7 @@ local function customer(name, restart, bank, number, link, company, login, passw
     assert(grant ~= 0 and host.login() == login)
     if name == "deny" then preview_menu(grant) end
     wait()
+    if name == "redirect-account" then return replacement_navigation(true) end
     if name == "default" then check_transfer(bank, number, grant, restart) end
     if name == "current" or name == "repay-only" or name == "borrow-only" then
         if name == "current" then check_statement(name, bank, company, grant) end
@@ -606,5 +626,5 @@ end
 
 return {
     legacy = legacy, rejected_overview = rejected_overview, navigation_notice = navigation_notice,
-    customer = customer,
+    customer = customer, replacement_navigation = replacement_navigation,
 }

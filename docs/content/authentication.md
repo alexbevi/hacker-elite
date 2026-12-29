@@ -493,6 +493,21 @@ legacy route opens only Account and gives the same feedback for other rows.
 F5 preserves the grant, permissions and elapsed slide time. The last accepted
 provider is used again when a child page closes.
 
+The [navigation policy](../../packs/hacker-elite/src/app/bank_navigation.lua)
+receives `handle(source, action, customer, ...)` after the host checks the
+view command and active bank scope. Sources are `menu`, `account`, `payment`
+and `statement`. The trailing arguments name the available destinations. An
+authenticated menu can offer `account`, `statement`, `transfer` and `done`
+under the permissions above. The legacy Finance menu offers `account`.
+Child pages offer `menu` and the overview can also offer the requested
+`borrow` or `repay` after its own validation.
+
+The policy returns an offered destination or an empty string to show the
+unavailable notice. The default follows the requested action when offered.
+The original view operation is retained for the requested destination.
+A redirect uses the destination's default operation. The host validates the
+selection and checks the bank scope again before preparing publication.
+
 The menu and [account overview](banking.md#account-overview) capture the session
 revision, connection endpoint, access epoch and full principal for customer access.
 Each poll rechecks the authenticated account reference. Closing Account returns
