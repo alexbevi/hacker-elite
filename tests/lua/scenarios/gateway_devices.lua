@@ -140,7 +140,7 @@ local function starter_files()
          "Replacement Gateway did not restore the starter files")
 end
 
-local function replacement(custom, reject_toolbar)
+local function replacement(custom, mode)
   local link = host.link_index("128.185.0.8")
   assert(link >= 0, "Missing Internal Services fixture link")
   click("linksscreen_link " .. link)
@@ -153,8 +153,10 @@ local function replacement(custom, reject_toolbar)
   local analyser = host.control("hud_analyser")
   local lan = host.control("hud_lanview")
   local finance = host.control("hud_finance")
-  click("hud_analyser")
-  local pane = host.control("analysis_close")
+  local status = mode == "keep-status" or mode == "close-status"
+  local pane_title = status and "status_title" or "analysis_close"
+  click(status and "hud_status" or "hud_analyser")
+  local pane = host.control(pane_title)
   host.set_gateway_instance(7)
   local gateway = host.gateway_snapshot()
   local balance = host.balance()
@@ -165,15 +167,16 @@ local function replacement(custom, reject_toolbar)
   end
   local suffix = " " .. launch("Gateway_Nuke")
   click("gatenuke_yes" .. suffix)
-  assert(host.control("analysis_close") == pane, "Driver launch replaced the selected analysis pane")
+  assert(host.control(pane_title) == pane, "Driver launch replaced the selected pane")
   click("gatenuke_yes" .. suffix)
-  if reject_toolbar then
+  if mode == "reject-toolbar" or mode == "reject-pane" then
     local diagnostic = host.diagnostic()
-    assert(host.contains(diagnostic, "Replacement toolbar rejected"), diagnostic)
+    local expected = mode == "reject-toolbar" and "Replacement toolbar rejected" or "Invalid gateway loss pane decision"
+    assert(host.contains(diagnostic, expected), diagnostic)
     assert(host.gateway_snapshot() == gateway and host.connected() and host.storage_unchanged(),
-           "Rejected toolbar changed the live gateway, connection or save")
+           "Rejected gateway publication changed the live gateway, connection or save")
     assert(host.control("hud_analyser") == analyser and host.control("hud_lanview") == lan
-           and host.control("analysis_close") == pane and host.control("hud_finance") == finance)
+           and host.control(pane_title) == pane and host.control("hud_finance") == finance)
     return nil
   end
   assert(host.gateway_replaced() and host.gateway_number("instance") == 8 and host.balance() == balance
@@ -191,7 +194,15 @@ local function replacement(custom, reject_toolbar)
   end
   assert(host.task_instance("Gateway_Nuke") == 0 and not host.exists("hud_analyser") and not host.exists("hud_lanview"),
          "Replacement kept the old task or upgrade controls")
-  assert(not host.exists("analysis_close") and host.control("hud_finance") == finance)
+  assert(host.control("hud_finance") == finance)
+  if mode == "keep-status" then
+    assert(host.control(pane_title) == pane, "Gateway loss rebuilt the retained Status pane")
+    click(pane_title)
+    assert(not host.exists(pane_title), "The retained Status pane could not close")
+  else
+    assert(not host.exists(pane_title), "Gateway loss kept a pane selected for retirement")
+    host.activate_retired(pane)
+  end
   host.activate_retired(analyser)
   host.activate_retired(lan)
   click("hud_finance")
@@ -199,12 +210,13 @@ local function replacement(custom, reject_toolbar)
          "Retired toolbar control interfered with a live action")
   assert(host.world_round_trips(), "Replacement Gateway state did not round trip")
   assert(host.diagnostic() == "", "Gateway driver reported a controller error")
+  return nil
 end
 
-local function rejected_loss_toolbar()
+local function gateway_loss_case(mode)
   click("okbutton 0 0 127.0.0.1")
   host.tick(1000)
-  return replacement(false, true)
+  return replacement(false, mode)
 end
 
 local function launch_campaign(program)
@@ -502,6 +514,9 @@ return {
   faith_first = faith_first,
   duplicate_deferred = duplicate_deferred,
   terminal_deferred = terminal_deferred,
-  rejected_loss_toolbar = rejected_loss_toolbar,
+  rejected_loss_toolbar = function() return gateway_loss_case("reject-toolbar") end,
+  keep_status_on_loss = function() return gateway_loss_case("keep-status") end,
+  close_status_on_loss = function() return gateway_loss_case("close-status") end,
+  reject_loss_pane = function() return gateway_loss_case("reject-pane") end,
   wrong_campaign_effect = wrong_campaign_effect,
 }

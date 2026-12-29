@@ -1011,8 +1011,12 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
             runDeferred(packs, scenario);
         }
     }
-    if (!custom)
+    if (!custom) {
         runDeferred({base, root / "rejected-loss-toolbar"}, "rejected_loss_toolbar");
+        runDeferred({base}, "keep_status_on_loss");
+        runDeferred({base, root / "gateway-loss-pane"}, "close_status_on_loss");
+        runDeferred({base, root / "gateway-loss-pane"}, "reject_loss_pane");
+    }
     gatewayLossJourney(window, renderer, *shared, profile, custom);
     if (!custom)
         runDeferred({base, root / "defer-both"}, "terminal_deferred");

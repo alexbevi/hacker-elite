@@ -852,6 +852,21 @@ commands. Reply and abandonment still validate the captured notification.
 Draft publication uses the checked session transaction. Modal delivery
 preserves each owner's existing behavior.
 
+### Gateway-loss pane policy
+
+When gateway replacement keeps Desktop open, the selected
+[`hacker-elite:gateway-loss-pane`](../../packs/hacker-elite/src/app/desktop/gateway_loss_pane.lua)
+receives `handle(snapshot, connection)` for the active local pane. The snapshot
+is the registered name described above. The connection is `connected` or
+`disconnected` from the candidate session. Return `keep` or `close`. The default
+closes the old hardware snapshot and disconnected Connection Analysis.
+Other panes retain their existing controls. The toolbar clears a selection
+whose required section was removed.
+
+Desktop checks the decision before publishing the replacement gateway or
+changing controls. A script error or invalid decision leaves the old gateway
+and pane intact.
+
 ### Desktop request order
 
 The [request order view](../../packs/hacker-elite/src/app/desktop/requests.lua)

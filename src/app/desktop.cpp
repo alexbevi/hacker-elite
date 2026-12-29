@@ -6020,6 +6020,15 @@ void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
         return;
     }
     const auto &after = change.state();
+    bool closePane = false;
+    if (const auto *pane = localFormPane()) {
+        const std::array<ScriptValue, 2> args{std::string(pane->snapshot()),
+                                              std::string(after.connected ? "connected" : "disconnected")};
+        const auto choice = _shared->content->invokeView("hacker-elite:gateway-loss-pane", "handle", args, {});
+        if (choice != "keep" && choice != "close")
+            throw std::runtime_error("Invalid gateway loss pane decision");
+        closePane = choice == "close";
+    }
     const auto commit = [&] {
         auto disconnect = prepareDisconnect(&after, change.lostLogins());
         installDisconnection(disconnect, [&] { _session->commitSecurity(change); });
@@ -6028,8 +6037,7 @@ void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
                                                            HudToolbar::SelectionLoss::Clear);
     _layout.reset();
     _software.reset();
-    const auto *pane = localFormPane();
-    if (lostSelection || analysisPane() || (pane && !pane->isStatus() && pane->isInspection()))
+    if (lostSelection || closePane)
         installLocal(HudToolbar::ClosePane{});
 }
 void Desktop::serviceGatewayDevices() {

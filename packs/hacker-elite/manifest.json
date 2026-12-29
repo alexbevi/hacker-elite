@@ -426,6 +426,7 @@
     "notification-reader-form": {"script": "src/app/notification_reader_form.lua"},
     "desktop-pane-form": {"script": "src/app/desktop/pane_form.lua", "imports": ["toolbar_panes"]},
     "desktop-pane-phase": {"script": "src/app/desktop/pane_phase.lua"},
+    "gateway-loss-pane": {"script": "src/app/desktop/gateway_loss_pane.lua"},
     "desktop-tutorial-remote-page": {"script": "src/app/desktop/tutorial_remote_page.lua"},
     "desktop-tutorial-pane": {"script": "src/app/desktop/tutorial_pane.lua"},
     "desktop-panes": {"script": "src/app/desktop/panes.lua", "imports": ["toolbar_panes"]},

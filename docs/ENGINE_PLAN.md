@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move gateway-loss pane retirement policy into Lua.** Let the pack decide
-which pane can remain after gateway replacement using the candidate gateway
-and the pane's registered snapshot. Check that obsolete inspections close,
-valid panes survive, and a rejected decision leaves the live Desktop intact.
+**Move live ending recovery controls into Lua.** Let the selected ending
+presentation decide whether to mount the recovery controls for an eligible
+saved ending. Verify that a pack can hide those controls without changing
+the saved outcome and that eligible recovery still validates the save.
 
 ## Desktop and core simulation priorities
 

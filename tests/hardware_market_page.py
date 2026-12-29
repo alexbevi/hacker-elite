@@ -30,6 +30,8 @@ end}
     toolbar = view_pack(root, model["version"], "rejected-loss-toolbar", "hud-toolbar-upgrades")
     shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/rejected_loss_toolbar.lua",
                     toolbar / "layout.lua")
+    pane = view_pack(root, model["version"], "gateway-loss-pane", "gateway-loss-pane")
+    shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/gateway_loss_pane.lua", pane / "layout.lua")
     sensor = view_pack(root, model["version"], "sensor-view", "motion-sensor-window",
                        {"busy": message("Movement detected")})
     shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/motion_sensor.lua", sensor / "layout.lua")
