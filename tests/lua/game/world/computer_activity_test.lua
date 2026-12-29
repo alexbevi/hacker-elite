@@ -10,6 +10,7 @@ local fixture_file = plain_file("fixture-data", 1, 0)
 local paired_log = '[100,"15.0.0.2"," ",1,0,"Accessed File",true]'
 
 local function cases()
+    host.test("shutdown_routes", target, "")
     host.test("shutdown_sequence", target, "org.example.activity-shutdown-order")
     host.test("default_draw_order", target, "")
     host.test("legacy_provider", target, "org.example.activity-custom")
@@ -34,9 +35,10 @@ local function row(address, running, capacity, next_id, files, logs)
         table.concat(files, ","), table.concat(logs, ","))
 end
 
-local function expect(accepted, unchanged, cursor, rows, actual)
-    local expected = string.format("[%s,%s,%d,[%s]]", tostring(accepted), tostring(unchanged), cursor,
-        table.concat(rows, ","))
+local function expect(accepted, unchanged, cursor, rows, actual, dialed)
+    local saved_endpoint = dialed and string.format(',"%s"', dialed) or ""
+    local expected = string.format("[%s,%s,%d,[%s]%s]", tostring(accepted), tostring(unchanged), cursor,
+        table.concat(rows, ","), saved_endpoint)
     assert(actual == expected, "Unexpected computer sweep: " .. actual)
 end
 
@@ -173,6 +175,28 @@ local function invalid_file_rolls_back_prior_insert()
     return nil
 end
 
+local function routed_shutdown(dialed, random_seed)
+    return host.computer_sweep(string.format([[
+        {"date":200,"seed":%d,"dialed":"%s","hosts":[
+            ["10.0.0.1","Alpha",true,6,"fixture-data",true,19],
+            ["15.0.0.2",null,"10.0.0.1"]
+        ]}
+    ]], random_seed, dialed))
+end
+
+local disconnect_log = '[200,"127.0.0.1"," ",3,0,"Fixture disconnect",true]'
+
+local function shutdown_routes()
+    local access_log = '[200,"10.0.0.1"," ",1,0,"Accessed File",true]'
+    expect(true, false, 1785431159, {
+        row("10.0.0.1", false, 6, 2, {}, {disconnect_log, access_log}),
+    }, routed_shutdown("10.0.0.1", 2335), "")
+    expect(true, false, 1785431159, {
+        row("10.0.0.1", false, 6, 2, {}, {access_log}),
+    }, routed_shutdown("15.0.0.2", 2335), "15.0.0.2")
+    return nil
+end
+
 local function shutdown_sequence()
     local function infected(address, name, date)
         return string.format('["%s","%s",true,6,"fixture-data",true,%d]', address, name, date)
@@ -182,6 +206,10 @@ local function shutdown_sequence()
     expect(true, false, 3022830308, {
         row("10.0.0.1", false, 6, 2, {}, {}),
     }, sweep({first}, 200))
+
+    expect(true, false, 3022830308, {
+        row("10.0.0.1", false, 6, 2, {}, {disconnect_log}),
+    }, routed_shutdown("10.0.0.1", seed), "")
 
     for date = 15, 18 do
         expect(false, true, seed, {
@@ -194,6 +222,7 @@ end
 
 return {
     cases = cases,
+    shutdown_routes = shutdown_routes,
     shutdown_sequence = shutdown_sequence,
     default_draw_order = default_draw_order,
     legacy_provider = legacy_provider,

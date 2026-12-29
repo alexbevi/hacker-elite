@@ -2,23 +2,31 @@
 #pragma once
 
 #include "game/computer_activity.h"
+#include "game/plot.h"
 #include "game/session_state.h"
+#include <algorithm>
 #include <nlohmann/json.hpp>
 
 namespace ComputerActivityFixture {
 using namespace HackerElite;
 using Json = nlohmann::json;
 
-// Rows are supplied by the scenario in insertion order. A null name is a location without a computer.
+// A null name denotes a location without a computer. Its optional third field names a modem target.
 inline SessionState world(const Json &input) {
     SessionState state;
     state.date = input.at("date").get<std::uint32_t>();
     state.randomSeed = input.at("seed").get<std::uint32_t>();
     state.companyWorld.emplace();
+    if (input.contains("dialed")) {
+        state.connected = true;
+        state.route = {"127.0.0.1", input.at("dialed").get<std::string>()};
+        state.worldSchedule.emplace();
+    }
     for (const auto &row : input.at("hosts")) {
         const auto address = row.at(0).get<std::string>();
         if (row.at(1).is_null()) {
-            state.hosts.push_back({address, {}, {}, {}, 0, false, {}});
+            auto &location = state.hosts.emplace_back(SessionHost{address, {}, {}, {}, 0, false, {}});
+            if (row.size() > 2) location.lanDialUp = LanDialUp{row.at(2).get<std::string>(), 1};
             continue;
         }
         FileBank files(row.at(3).get<std::size_t>());
@@ -31,6 +39,8 @@ inline SessionState world(const Json &input) {
         computer.running = row.at(2).get<bool>();
         if (row.size() == 5 || row.at(5).get<bool>()) computer.logs.emplace();
         if (row.size() > 6) {
+            computer.security.type = 2;
+            state.hosts.back().targetable = true;
             computer.revelationVersion = 2.0f;
             computer.revelationDate = row.at(6).get<std::uint32_t>();
             if (!state.plotInfections) state.plotInfections.emplace();
@@ -41,11 +51,25 @@ inline SessionState world(const Json &input) {
 }
 
 inline std::string sweep(const ContentSet &content, const std::string &source) {
-    auto state = world(Json::parse(source));
+    const auto input = Json::parse(source);
+    auto state = world(input);
     const auto before = state;
     bool accepted = true;
     try {
-        applyComputerActivity(content, state);
+        const ComputerActivityContext context{
+            .disconnect = [](SessionState &candidate) {
+                const auto address = candidate.computerAddressAt(candidate.route.back());
+                auto &computers = candidate.companyWorld->computers;
+                const auto computer = std::ranges::find(computers, address, &SessionComputer::address);
+                if (computer == computers.end() || !computer->logs || computer->running)
+                    throw std::runtime_error("Expected a stopped endpoint with a log bank");
+                computer->logs->append({candidate.date, candidate.route.front(), " ", 3, 0, {"Fixture disconnect", {}, {}}});
+                candidate.route.pop_back();
+                candidate.connected = false;
+            },
+            .security = [] { return PlotSecurityContext{}; },
+        };
+        prepareComputerActivity(content, state, state.randomSeed, {}, context).apply(state);
     } catch (const ScriptError &) {
         accepted = false;
     }
@@ -70,6 +94,8 @@ inline std::string sweep(const ContentSet &content, const std::string &source) {
         }
         rows.push_back({computer.address, computer.running, bank.memory().size(), bank.nextId(), files, logs});
     }
-    return Json::array({accepted, state.sameWorld(before), std::get<std::uint32_t>(state.randomSeed.value()), rows}).dump();
+    auto result = Json::array({accepted, state.sameWorld(before), std::get<std::uint32_t>(state.randomSeed.value()), rows});
+    if (input.contains("dialed")) result.push_back(state.connected ? state.route.back() : std::string{});
+    return result.dump();
 }
 } // namespace ComputerActivityFixture

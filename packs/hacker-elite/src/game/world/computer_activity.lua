@@ -6,12 +6,20 @@ local function scaled_draw(bound)
     return (host.random(0, 0x7fffffff) * bound) >> 31
 end
 
+local function shutdown(index)
+    local sequence = timed_shutdown
+    if host.dialed_address() == host.computer_address(index) then
+        sequence = sequence .. " disconnect"
+    end
+    host.shutdown_infected_in_order(index, sequence)
+end
+
 local function update(computers)
     for position = 1, computers do
         local index = host.visit_computer(position, "name-preorder")
         if host.running(index) then
             if host.infection_version(index) > 1 and host.infection_age(index) > 180 then
-                host.shutdown_infected_in_order(index, timed_shutdown)
+                shutdown(index)
             end
             if host.has_files(index) and scaled_draw(1000) == 0 then
                 local title = "com-data-" .. scaled_draw(99999)

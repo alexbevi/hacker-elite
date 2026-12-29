@@ -494,8 +494,17 @@ observe the state produced by earlier steps. The host checks the sequence
 before staging effects and handles the primary-address disconnect after the
 last step.
 
-The bundled Lua rule uses the order above for versions above 1.0 strictly
-after 180 seconds. Runtime v1071 adds the ordered shutdown API.
+Runtime v1071 adds the ordered shutdown API. Runtime v1072 adds
+`computer-shutdown-order-v2`. This version exposes `computer_address(computer)`
+and `dialed_address()`. The latter returns the current route endpoint as dialed,
+including a modem address, or an empty string when disconnected. The sequence
+can include `disconnect` once after `stop`. The step requires an active connection
+and invokes its checked teardown, including the disconnection log. The rule
+chooses when to request it. Earlier bindings retain their automatic disconnect.
+
+The bundled rule runs for versions above 1.0 strictly after 180 seconds. It uses
+the order above and adds `disconnect` at the end if the dialed address equals the
+source computer's primary address. The ordinary log draw follows the sequence.
 
 `computer-activity-v3` invokes `hacker-elite:world.plot-transmission`
 before locally shutting down an infection above 1.0. Versions

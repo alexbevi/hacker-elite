@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move timed shutdown connection policy into Lua.** Let the activity rule
-select the disconnect from the dialed endpoint and place it in the shutdown
-sequence. Keep checked connection teardown in the host. Verify direct and
-modem routes, the disconnection log's order, and rollback.
+**Reload Desktop request routing from the pack.** Validate and publish the
+Desktop, shell and remote request orders together during development reload.
+Use competing requests to check that the next frame uses the new order and
+that rejecting one policy preserves the previous routing.
 
 ## Desktop and core simulation priorities
 

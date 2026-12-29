@@ -273,7 +273,7 @@ end}''')
         manifest = gameplay_pack(pack)
         manifest['id'] = 'org.example.' + name
         manifest['dependencies'] = {'hacker-elite': model['version']}
-        manifest['requires'] += ['computer-shutdown-order-v1', 'plot-recovery-v2']
+        manifest['requires'] += ['computer-shutdown-order-v2', 'plot-recovery-v2']
         manifest['behaviors'] = {}
         for target, script in [('world.computer-activity', 'sweep'), ('world.plot-recovery', 'recovery')]:
             declaration = copy.deepcopy(model['behaviors'][target])
@@ -287,7 +287,11 @@ end}''')
         (pack / 'scripts/sweep.lua').write_text('''return {update=function(computers)
     for index = 1, computers do
         if host.running(index) and host.infection_age(index) > 180 then
-            host.shutdown_infected_in_order(index, "stop recover untrack format-files clear-logs")
+            local sequence = "stop recover untrack format-files clear-logs"
+            if host.dialed_address() == host.computer_address(index) then
+                sequence = sequence .. " disconnect"
+            end
+            host.shutdown_infected_in_order(index, sequence)
             host.random(0, 999)
             assert(host.add_log(index, 1, "hacker-elite:access-log.file-access"))
             ''' + end_sweep + '''
