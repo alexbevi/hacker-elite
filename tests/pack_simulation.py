@@ -684,6 +684,15 @@ def replacement_cadence(root):
     run(home, "reject", owner, replacement, foreign)
     assert pending(home) == opening
 
+    cadence = replacement / "cadence.lua"
+    valid_cadence = cadence.read_text()
+    handler('host.event_deadline("cadence-replacement:cadence")')
+    for invalid in ("date", "4294967296"):
+        cadence.write_text(f"return {{next_deadline = function(date) return {invalid} end}}")
+        run(home, "reject", owner, replacement)
+        assert pending(home) == opening
+    cadence.write_text(valid_cadence)
+
     handler("""
         assert(host.event_deadline("cadence") == deadline + 23)
         assert(host.event_deadline("cadence-origin:cadence") == deadline + 23)

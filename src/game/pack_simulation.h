@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "content/content_set.h"
+#include "engine/event_cadence.h"
 #include "engine/pack_rule.h"
 #include "engine/queue_flow.h"
 #include "game/world_schedule.h"
@@ -11,15 +12,6 @@
 #include <utility>
 
 namespace HackerElite {
-struct PackCadenceCalendar {
-    std::array<ScriptValue, 5> (*deadlineInputs)(std::uint32_t, bool);
-    ScriptHostFunction (*dateBinding)(const bool &);
-};
-
-std::int64_t packEventCadence(const ContentSet &content, std::string_view target, std::uint32_t date,
-                              bool initial, bool initializesPhase, const PackCadenceCalendar *calendar,
-                              ScriptCancellation cancellation);
-
 class NamedPackOpeningEvents {
 public:
     NamedPackOpeningEvents(const ContentSet &content, const WorldSchedule &queue, std::string_view owner,
@@ -27,8 +19,8 @@ public:
     bool missing(std::string_view id) const;
     std::pair<PackEvent, std::uint32_t> seed(std::string_view id, const std::string &payload, std::int64_t date,
         const std::function<void(const PackEvent &, std::uint32_t)> &validate);
-    std::int64_t cadence(std::string_view id, std::uint32_t now, bool initial, bool initializesPhase,
-                         const PackCadenceCalendar *calendar, ScriptCancellation cancellation) const;
+    std::uint32_t cadence(std::string_view id, PackCadenceRequest request,
+                          const PackCadenceCalendar *calendar, ScriptCancellation cancellation) const;
 
 private:
     struct SeedTarget {

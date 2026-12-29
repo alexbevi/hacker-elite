@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Extract recurring event cadence invocation into the engine.**
-Run the Lua deadline rule with the calendar inputs supplied by the game.
-Keep recurrence and phase choices in the pack, including older saved events.
-Verify replacement cadence, restore and rejection of invalid dates.
+**Extract legacy recurring event sequencing into the engine.**
+Share the effect and deadline bindings used by older handlers. Let the game
+supply the effect, the pending event date and the checked operation that
+computes a successor. Verify one effect per dispatch, rollback and restore.
 
 ## Desktop and core simulation priorities
 

@@ -451,22 +451,23 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         }});
     }
     if (seedsStateless) {
-        const auto openingDate = [&](std::span<const ScriptValue> args, bool initializesPhase) -> ScriptValue {
+        const auto openingDate = [&](std::span<const ScriptValue> args, PackCadenceOperation operation) -> ScriptValue {
             verifySchedulePreparation(preparing);
             try {
-                return named.cadence(std::get<std::string>(args[0]), state.date, std::get<bool>(args[1]),
-                                     initializesPhase, supportsCalendarCadence ? &eventCalendar : nullptr, cancellation);
+                const PackCadenceRequest request{state.date, std::get<bool>(args[1]), operation};
+                const auto *calendar = supportsCalendarCadence ? &eventCalendar : nullptr;
+                return std::int64_t(named.cadence(std::get<std::string>(args[0]), request, calendar, cancellation));
             } catch (const ScriptError &) {
                 seedFailure = std::current_exception();
                 throw;
             }
         };
         hosts.push_back({"event_deadline", {String, Boolean}, Integer, [openingDate](auto args) {
-            return openingDate(args, false);
+            return openingDate(args, PackCadenceOperation::Deadline);
         }});
         if (selectsRegisteredEvents || selected.requirements.contains("world-schedule-stateless-v6")) {
             hosts.push_back({"event_initial_date", {String, Boolean}, Integer, [openingDate](auto args) {
-                return openingDate(args, true);
+                return openingDate(args, PackCadenceOperation::InitializePhase);
             }});
         }
         if (selectsRegisteredEvents || selected.requirements.contains("world-schedule-stateless-v8")) {
@@ -1050,7 +1051,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             actions.push_back(packRuleOperation("event_deadline", Integer, event.pack->owner, handler, "Unavailable recurring cadence",
                 [&content, date = event.date, cancellation](std::string_view target) -> ScriptValue {
                     try {
-                        return packEventCadence(content, target, date, false, false, &eventCalendar, cancellation);
+                        return std::int64_t(packEventCadence(content, target, {date, false}, &eventCalendar, cancellation));
                     } catch (const ScriptError &error) {
                         throw ScriptError(error.reason, "Scheduled event cadence failed: " + content.behavior(target).provider);
                     }

@@ -2831,9 +2831,11 @@ A stateless handler declaring `pack-event-cadence-v1` can call
 `host.event_deadline(name)`. The selected stateless behavior exports
 `next_deadline(date, initial) -> integer` or
 `next_deadline(date, year, month, day, initial) -> integer`. The host passes the
-queued deadline and `initial = false`. The calendar signature can use
-`host.date(year, month, day, hour, minute, second)`. The result must be later
-than the queued deadline and within the saved game calendar. The handler
+queued deadline and `initial = false`. For the calendar signature, the game
+supplies calendar fields and `host.date(year, month, day, hour, minute, second)`.
+The [engine](../../src/engine/event_cadence.cpp) calls the selected rule and
+requires its result to be later than the queued deadline and within the saved
+game calendar. The handler
 passes the result to `host.reschedule(date)` to queue its successor.
 The same signatures supply cadence during [opening registration](mission-scheduling.md#opening-registration).
 
