@@ -12,6 +12,33 @@
 #include <stdexcept>
 
 namespace HackerElite {
+std::string_view taskWindowKindId(TaskWindowKind kind) {
+    using enum TaskWindowKind;
+    switch (kind) {
+    case None: return "";
+    case FileCopier: return "file-copier";
+    case FileDeleter: return "file-deleter";
+    case Defrag: return "defrag";
+    case Decrypter: return "decrypter";
+    case LogDeleter: return "log-deleter";
+    case LogUndeleter: return "log-undeleter";
+    case LogModifier: return "log-modifier";
+    case VoiceAnalyser: return "voice-analyser";
+    case IpLookup: return "ip-lookup";
+    case AgentDirectory: return "agent-directory";
+    case RevelationTracker: return "revelation-tracker";
+    case TraceTracker: return "trace-tracker";
+    case MotionSensor: return "motion-sensor";
+    case SelfDestruct: return "self-destruct";
+    case SecurityBypass: return "security-bypass";
+    case ProgressTool: return "progress-tool";
+    case Decypher: return "decypher";
+    case PasswordBreaker: return "password-breaker";
+    case Tutorial: return "tutorial";
+    }
+    throw std::logic_error("Unknown task window kind");
+}
+
 FileTargetBinding Task::fileTargetBinding() const noexcept { return {}; }
 LogTargetBinding Task::logTargetBinding() const noexcept { return {}; }
 

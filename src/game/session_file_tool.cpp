@@ -8,7 +8,6 @@
 #include <utility>
 
 namespace HackerElite {
-namespace {
 std::optional<FileToolKind> fileToolKind(TaskWindowKind window) {
     switch (window) {
     case TaskWindowKind::Defrag: return FileToolKind::Defrag;
@@ -22,6 +21,7 @@ std::optional<FileToolKind> fileToolKind(TaskWindowKind window) {
     }
 }
 
+namespace {
 TaskRegistry *activeTaskRegistry(GameSession &session) {
     auto *registry = session.tasks();
     const auto *world = session.state();

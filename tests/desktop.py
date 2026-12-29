@@ -494,10 +494,10 @@ def task_presenter_fixtures(root):
     from view_fixture import view_pack
 
     for name, route in (
-        ("presenter-registered", 'return offered'),
+        ("presenter-registered", 'return "gateway-device"'),
         ("presenter-reopen", 'return phase == "reopen" and offered or ""'),
-        ("presenter-attach", 'return phase == "attach" and offered or ""'),
-        ("presenter-invalid", 'return "trace-tracker"'),
+        ("presenter-attach", 'return phase == "attach" and "gateway-device" or ""'),
+        ("presenter-invalid", 'return "file-tool"'),
     ):
         pack = view_pack(root, "0.1.0", name, "task-window-presenter")
         (pack / "layout.lua").write_text(f"""

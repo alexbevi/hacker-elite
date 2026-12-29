@@ -2099,16 +2099,21 @@ view.
 ### Desktop task-window routing
 
 The [presenter policy](../../packs/hacker-elite/src/ui/tasks/window_presenter.lua)
-receives `select(title, phase, visible, offered)`. The live task registers its
+receives `select(title, phase, visible, kind)`. The live task registers its
 window kind when added to the [task registry](../../src/game/task_registry.cpp).
-Desktop offers that one native binding to Lua. Tasks without a window kind
-remain available in the CPU list. Binding names are the routing capabilities
-below, with `motion-sensor` and `self-destruct` identifying the two
-`gateway.device` bindings. The phase is `launch`, `reopen` from the CPU panel,
-or `attach` after a page publication. Return the offered binding or an empty
-string to leave the window alone. An unavailable binding rejects the request.
-A rejected launch rolls back the candidate task. A rejected reopen or
-attachment keeps it in the CPU list.
+Tasks without a window kind remain available in the CPU list. The phase is
+`launch`, `reopen` from the CPU panel, or `attach` after a page publication.
+Return a compatible native presenter ID or an empty string to leave the
+window alone. The default policy selects `file-tool` for file and log tools
+and `gateway-device` for the two gateway device kinds. Single-purpose
+presenter IDs match their task kind. Older views can still return the task
+kind to use the corresponding shared presenter.
+
+The native registry checks that the chosen presenter accepts the task kind.
+An incompatible selection rejects the request. A rejected launch rolls back
+the candidate task. A rejected reopen or attachment keeps it in the CPU list.
+The routing capability keeps its task-specific ID for file tools and uses
+`gateway.device` with a separate device kind for the two gateway devices.
 
 Desktop asks the [game entry](#game-entry) for `open("desktop.task-window")`
 when it has a live task with a supported presenter. The route takes no data
@@ -2118,8 +2123,8 @@ view, so existing entry replacements can keep their other routes.
 
 For an eligible task without a window, `host.registered_view()` asks the
 selected [registration view](../../packs/hacker-elite/src/ui/tasks/window_registration.lua)
-to `resolve(presenter)`. The presenter is the admitted binding, including
-the specific Gateway device kind when applicable. Return the qualified
+to `resolve(kind)`. The kind is the specific task window kind, so windows
+that share a native presenter can resolve different layouts. Return the qualified
 layout view ID, or an empty string to leave the task without a window.
 The default router uses the registration result for its show command.
 A replacement can change registration independently or issue a show command

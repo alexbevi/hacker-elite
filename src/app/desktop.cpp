@@ -5924,41 +5924,10 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
     const bool reopening = entry != TaskWindowEntry::Launch;
     std::string_view component = "task-window-presenter";
     try {
-        using Presenter = void (Desktop::*)(TaskHandle, std::uint32_t, std::string);
-        using PanelDriver = TaskPanel::Driver (*)(GameSession &, TaskHandle, TaskClock);
-        struct Binding {
-            TaskWindowKind kind;
-            std::string_view capability;
-            std::variant<std::monostate, Presenter, PanelDriver> show{};
-            std::string_view deviceKind = {};
-
-            std::string_view name() const { return deviceKind.empty() ? capability : deviceKind; }
-        };
         using enum TaskWindowKind;
-        static constexpr Binding bindings[]{
-            {FileCopier, "file-copier"},
-            {FileDeleter, "file-deleter"},
-            {Defrag, "defrag"},
-            {Decrypter, "decrypter"},
-            {LogDeleter, "log-deleter"},
-            {LogUndeleter, "log-undeleter"},
-            {LogModifier, "log-modifier"},
-            {VoiceAnalyser, "voice-analyser", &Desktop::presentVoiceAnalyser},
-            {IpLookup, "ip-lookup", &Desktop::presentIpLookup},
-            {AgentDirectory, "agent-directory", &Desktop::presentAgentDirectory},
-            {RevelationTracker, "revelation-tracker", &Desktop::presentRevelationTracker},
-            {TraceTracker, "trace-tracker", traceTrackerPanelDriver},
-            {MotionSensor, "gateway.device", &Desktop::presentGatewayDevice, "motion-sensor"},
-            {SelfDestruct, "gateway.device", &Desktop::presentGatewayDevice, "self-destruct"},
-            {SecurityBypass, "security-bypass", &Desktop::presentSecurityBypass},
-            {ProgressTool, "progress-tool", &Desktop::presentProgressTool},
-            {Decypher, "decypher", &Desktop::presentDecypher},
-            {PasswordBreaker, "password-breaker", &Desktop::presentPasswordBreaker},
-            {Tutorial, "tutorial"},
-        };
-        if (task->window == None) return;
-        const auto binding = std::ranges::find(bindings, task->window, &Binding::kind);
-        if (binding == std::end(bindings)) throw std::logic_error("Task has no registered window presenter");
+        const auto kind = taskWindowKindId(task->window);
+        if (kind.empty())
+            return;
 
         const auto *window = _taskWindows.find(handle);
         const bool visible = window != nullptr;
@@ -5966,20 +5935,33 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         if (entry == TaskWindowEntry::Attach) phase = "attach";
         else if (reopening) phase = "reopen";
         const std::array<ScriptValue, 4> facts{
-            task->title, std::string(phase), visible, std::string(binding->name())};
+            task->title, std::string(phase), visible, std::string(kind)};
 
         auto policy = _shared->content->activateView("hacker-elite:task-window-presenter");
-        static const std::array<std::string, 1> exports{"select"};
-        policy->requireExports(exports);
-        const auto name = std::get<std::string>(policy->invoke("select", facts));
-        if (name.empty()) return;
-        if (name != binding->name()) throw std::runtime_error("Unavailable task window presenter");
-        component = binding->capability;
-        if (window && window->capability() != binding->capability)
+        const auto result = policy->invoke("select", facts);
+        std::string_view presenter = std::get<std::string>(result);
+        if (presenter.empty())
+            return;
+
+        const bool gateway = task->window == MotionSensor || task->window == SelfDestruct;
+        const auto fileKind = fileToolKind(task->window);
+        if (presenter == kind) {
+            if (gateway) presenter = "gateway-device";
+            if (fileKind) presenter = "file-tool";
+        }
+        const bool usesGateway = presenter == "gateway-device";
+        const bool usesFileTool = presenter == "file-tool";
+        if (usesGateway != gateway || usesFileTool != bool(fileKind) ||
+            (!usesGateway && !usesFileTool && presenter != kind))
+            throw std::runtime_error("Unavailable task window presenter");
+
+        const std::string_view capability = gateway ? "gateway.device" : kind;
+        component = capability;
+        if (window && window->capability() != capability)
             throw std::runtime_error("Task window presenter does not match the live window");
 
-        auto choice = taskWindowRoute(*_shared->content, binding->capability, phase,
-                                      visible, binding->deviceKind);
+        auto choice = taskWindowRoute(*_shared->content, capability, phase, visible,
+                                      gateway ? kind : std::string_view{});
         if (!choice.command) return;
         auto &[action, target] = *choice.command;
         if (action == "raise" && visible && target.empty()) {
@@ -5988,24 +5970,41 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         }
         if (action != "show" || visible || target.empty())
             throw std::runtime_error("Incompatible task window route");
-        std::string windowCapability(binding->capability);
-        if (const auto presenter = std::get_if<Presenter>(&binding->show)) {
-            std::invoke(*presenter, *this, handle, now, std::move(target));
-        } else if (const auto panelDriver = std::get_if<PanelDriver>(&binding->show)) {
+
+        std::string windowCapability(capability);
+        using Presenter = void (Desktop::*)(TaskHandle, std::uint32_t, std::string);
+        static constexpr DesktopOperation<Presenter> presenters[]{
+            {"voice-analyser", &Desktop::presentVoiceAnalyser},
+            {"ip-lookup", &Desktop::presentIpLookup},
+            {"agent-directory", &Desktop::presentAgentDirectory},
+            {"revelation-tracker", &Desktop::presentRevelationTracker},
+            {"gateway-device", &Desktop::presentGatewayDevice},
+            {"security-bypass", &Desktop::presentSecurityBypass},
+            {"progress-tool", &Desktop::presentProgressTool},
+            {"decypher", &Desktop::presentDecypher},
+            {"password-breaker", &Desktop::presentPasswordBreaker},
+        };
+        const auto native = std::ranges::find(presenters, presenter, &DesktopOperation<Presenter>::name);
+        if (native != std::end(presenters)) {
+            std::invoke(native->action, *this, handle, now, std::move(target));
+        } else if (presenter == "trace-tracker") {
             const auto accepted = _viewSources.find(target);
             auto clock = _taskClock ? _taskClock : TaskClock([this] { return _now; });
             _taskWindows.add(std::make_unique<TaskPanel>(*_renderer, *_shared, _buttons, _messages, *_session, handle,
                 _taskSounds, now, std::move(target), accepted == _viewSources.end() ? nullptr : accepted->second,
-                (*panelDriver)(*_session, handle, std::move(clock)), taskWindowActions(handle, binding->capability)));
-        } else if (task->window == Tutorial) {
+                traceTrackerPanelDriver(*_session, handle, std::move(clock)), taskWindowActions(handle, capability)));
+        } else if (presenter == "tutorial") {
             const auto observation = reopening ? std::optional{tutorialObservation()} : std::nullopt;
             presentTutorial(handle, now, std::move(target), observation);
-        } else {
+        } else if (usesFileTool) {
             auto tool = sessionFileTool(*_session, handle);
             if (!tool) throw std::logic_error("File tool is no longer available");
-            presentFileTool(std::move(*tool), now, std::move(target), binding->capability);
+            presentFileTool(std::move(*tool), now, std::move(target), capability);
+        } else {
+            throw std::logic_error("Task has no registered window presenter");
         }
-        if (auto *installed = _taskWindows.find(handle)) installed->setCapability(std::move(windowCapability));
+        if (auto *installed = _taskWindows.find(handle))
+            installed->setCapability(std::move(windowCapability));
     } catch (const std::exception &error) {
         if (!reopening) throw;
         record(component, error.what());

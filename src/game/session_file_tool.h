@@ -48,6 +48,7 @@ public:
                                                                       bool finished) = 0;
 };
 
+std::optional<FileToolKind> fileToolKind(TaskWindowKind window);
 std::optional<FileToolState> sessionFileTool(GameSession &session, TaskHandle task);
 // Refresh input state without copying task progress or a Log Modifier draft.
 std::optional<FileToolInteraction> sessionFileToolInteraction(GameSession &session, TaskHandle task);

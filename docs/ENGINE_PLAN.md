@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Desktop task-window presenter selection into Lua.** Give the pack
-ownership of the mapping from task kind to presenter. Keep typed task
-operations, presenter compatibility checks and native window lifetime in
-C++. Verify launch, attach and reopen on the default and replacement packs.
+**Move Desktop CPU panel service sequencing into Lua.** Let the pack decide
+when to refresh CPU rows and attach or reopen task windows after a request.
+Keep the task snapshot, handle validation and priority mutations native.
+Verify the default order, a replacement, and rejection of stale task handles.
 
 ## Desktop and core simulation priorities
 

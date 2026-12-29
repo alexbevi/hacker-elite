@@ -16,6 +16,8 @@ enum class TaskWindowKind {
     VoiceAnalyser, IpLookup, AgentDirectory, RevelationTracker, TraceTracker,
     MotionSensor, SelfDestruct, SecurityBypass, ProgressTool, Decypher, PasswordBreaker, Tutorial
 };
+std::string_view taskWindowKindId(TaskWindowKind kind);
+
 struct TaskRecord {
     TaskHandle handle;
     std::string title;

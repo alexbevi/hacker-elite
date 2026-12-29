@@ -12,8 +12,13 @@ end
 
 local function presenter()
   local select_presenter = host.task_window_presenter
-  assert(select_presenter("Device", "launch", false, "motion-sensor") == "motion-sensor")
-  assert(select_presenter("Tool", "attach", false, "file-copier") == "file-copier")
+  for _, kind in ipairs({"motion-sensor", "self-destruct"}) do
+    assert(select_presenter("Device", "launch", false, kind) == "gateway-device")
+  end
+  for _, kind in ipairs({"file-copier", "file-deleter", "defrag", "decrypter",
+                         "log-deleter", "log-undeleter", "log-modifier"}) do
+    assert(select_presenter("Tool", "attach", false, kind) == "file-tool")
+  end
   assert(select_presenter("Tool", "reopen", true, "ip-lookup") == "ip-lookup")
   assert(select_presenter("Unknown", "launch", false, "") == "")
   return nil
