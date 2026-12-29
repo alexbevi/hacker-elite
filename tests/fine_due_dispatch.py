@@ -2,6 +2,7 @@
 """Check the selected daily phase through live world preparation/publication."""
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -15,18 +16,35 @@ expiry = behavior_script(base, 'missions.fine-expiry').read_text()
 failure = behavior_script(base, 'missions.fine-failure').read_text()
 
 
-def invoke(root, name, cases, replacements=None, *, effects=False, rules=None):
+def invoke(root, name, cases, replacements=None, *, effects=False, rules=None, followup=False):
     home = root / name; home.mkdir(); write_json(home / 'cases.json', cases)
     command = [str(binary), str(data), str(base), str(home)]
+    if followup:
+        scenario = Path(__file__).parent / 'lua/scenarios/fine_followup.lua'
+        shutil.copyfile(scenario, home / 'scenario.lua')
     if replacements:
         pack = home / 'pack'; manifest = gameplay_pack(pack)
         manifest['id'] = 'org.example.fine-dispatch'; manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'] += ['fine-expiry-v2', 'fine-failure-v1', 'fine-payment-v1']
         if effects:
             manifest['requires'].append('fine-expiry-effects-v1')
-        if rules:
+        if rules or followup:
             manifest['requires'] += ['pack-fine-expiry-effects-v1', 'pack-event-cadence-v1']
+        if followup:
+            manifest['requires'] += ['messageformat-v1', 'pack-fine-followup-rule-v1']
+            fixture = Path(__file__).parent / 'fixtures/fine-followup'
+            declaration = copy.deepcopy(model['behaviors']['missions.fine-failure'])
+            declaration['script'] = 'scripts/alternate-fine-followup.lua'
+            shutil.copyfile(fixture / 'rule.lua', pack / declaration['script'])
+            locale = json.loads((pack / 'locales/en.json').read_text())
+            locale['messages']['fine.alternate.reason'] = {
+                'format': 'icu-mf1', 'text': 'Unpaid fine of {amount,number} credits.',
+                'arguments': {'amount': 'integer'},
+            }
+            write_json(pack / 'locales/en.json', locale)
         manifest['behaviors'] = {}; manifest['replacements'] = {}
+        if followup:
+            manifest['behaviors']['missions.alternate-followup'] = declaration
         for key, script in (rules or {}).items():
             declaration = copy.deepcopy(model['behaviors']['missions.fine-expiry'])
             declaration['script'] = 'scripts/' + key + '.lua'
@@ -213,4 +231,11 @@ with tempfile.TemporaryDirectory(prefix='he daily phase ') as temporary:
     late_failure = dict(selected_handler, **{'missions.fine-failure': broken_child})
     result = invoke(root, 'restored-selected-rule-rollback', [rollback], late_failure, rules=rules)[0]
     assert result['continuation_rejected'] and result['missions'] == [1, 2, 3], result
+    handler = Path(__file__).parent / 'fixtures/fine-followup/handler.lua'
+    invoke(root, 'named-followup-after-restore', [
+        dict(missions=[dict(due=1, amount=501), dict(due=100001, amount=701), None],
+             continue_at=186400, reload=True),
+        dict(missions=[dict(due=100010, amount=501), dict(due=100010, amount=999), None],
+             continue_at=186400, reload=True, expect_continuation_error=True),
+    ], {'events.mission-due-check': handler.read_text()}, followup=True)
     print('Daily due dispatch, mail-first order, strict boundaries, two-pass cadence, custom policy, rollback, stale authority and saved continuation passed')

@@ -88,7 +88,7 @@ void stageFineExpiry(const ContentSet &content, SessionState &after, WorldSchedu
         [&](auto i) -> const SessionMission & { return after.missions[i]; },
         [&](auto i, const auto &mission) {
             schedule = prepareUnpaidFineRequests(content, after, schedule, PlayerActor{}, mission.fine->amount,
-                                                 cancellation);
+                                                 fineFailureTarget, cancellation);
             after.missions.erase(after.missions.begin() + i);
         });
 }
@@ -119,11 +119,11 @@ std::size_t FineExpiryPlan::locateNext(const SessionState &world) const {
 }
 
 void FineExpiryPlan::scheduleNext(const ContentSet &content, const SessionState &world, WorldSchedule &queue,
-                                  ScriptCancellation cancellation) {
+                                  std::string_view target, ScriptCancellation cancellation) {
     require(!_scheduled);
     const auto index = locateNext(world);
     queue = prepareUnpaidFineRequests(content, world, queue, PlayerActor{}, world.missions[index].fine->amount,
-                                     cancellation);
+                                     target, cancellation);
     _scheduled = true;
 }
 

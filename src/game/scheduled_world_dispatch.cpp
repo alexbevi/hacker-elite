@@ -9,6 +9,7 @@
 #include "game/computer_activity.h"
 #include "game/computer_destruction_news.h"
 #include "game/fine_expiry.h"
+#include "game/fine_failure.h"
 #include "game/game_date.h"
 #include "game/game_date_text.h"
 #include "game/gateway_exchange.h"
@@ -1267,13 +1268,21 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                     return prepare(fineExpiryTarget);
                 }});
             }
-            actions.push_back({"schedule_fine_followup", {}, Nil, [this, &fineExpiry, cancellation](auto) -> ScriptValue {
+            const auto scheduleFollowup = [this, &fineExpiry, &content, cancellation](std::string_view rule) -> ScriptValue {
                 if (!fineExpiry) throw std::runtime_error("Fine follow-up requires a prepared expiry");
                 const auto queued = _schedule.events.size();
-                fineExpiry->scheduleNext(*_security._content, _after, _schedule, cancellation);
+                fineExpiry->scheduleNext(content, _after, _schedule, rule, cancellation);
                 _effects.fineRequests += _schedule.events.size() - queued;
                 return {};
-            }});
+            };
+            if (handler.requirements.contains("pack-fine-followup-rule-v1")) {
+                actions.push_back(packRuleOperation("select_fine_followup", Nil, event.pack->owner, handler,
+                                                   "Unavailable fine follow-up provider", scheduleFollowup));
+            } else {
+                actions.push_back({"schedule_fine_followup", {}, Nil, [scheduleFollowup](auto) {
+                    return scheduleFollowup(fineFailureTarget);
+                }});
+            }
             actions.push_back({"remove_expired_fine", {}, Nil, [this, &fineExpiry](auto) -> ScriptValue {
                 if (!fineExpiry) throw std::runtime_error("Fine removal requires a prepared expiry");
                 _effects.expiredFines.push_back(fineExpiry->removeNext(_after));

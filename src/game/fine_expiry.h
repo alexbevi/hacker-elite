@@ -22,7 +22,7 @@ public:
     std::size_t size() const { return _requests.size(); }
     bool finished() const { return _next == _requests.size(); }
     void scheduleNext(const ContentSet &content, const SessionState &world, WorldSchedule &queue,
-                      ScriptCancellation cancellation);
+                      std::string_view target, ScriptCancellation cancellation);
     std::uint32_t removeNext(SessionState &world);
 
 private:

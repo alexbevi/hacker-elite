@@ -21,10 +21,11 @@ std::int32_t integer(const ScriptValue &value) {
 }
 }
 WorldSchedule prepareUnpaidFineRequests(const ContentSet &content, const SessionState &state,
-        const WorldSchedule &schedule, const SessionActorReference &actor, std::int32_t amount, ScriptCancellation cancellation) {
+        const WorldSchedule &schedule, const SessionActorReference &actor, std::int32_t amount,
+        std::string_view target, ScriptCancellation cancellation) {
     stopped(cancellation); state.validate(content); schedule.validate(); require(!state.worldSchedule);
     const auto facts = state.actorFacts(actor); require(facts.has_value());
-    const auto selected = content.behavior(fineFailureTarget);
+    const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     require(selected.requirements.contains("fine-failure-v1") && !selected.declaration.stateSchema &&
         exports.size() == 1 && exports.contains("schedule") &&
@@ -38,7 +39,7 @@ WorldSchedule prepareUnpaidFineRequests(const ContentSet &content, const Session
         {"seizure", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Integer,
             [&](std::span<const ScriptValue> args) -> ScriptValue {
                 active(); require(state.gateway.instanceId.has_value());
-                SessionText reason{std::string(fineFailureTarget), std::get<std::string>(args[2]),
+                SessionText reason{std::string(target), std::get<std::string>(args[2]),
                     {{"amount", std::int64_t(integer(args[1]))}}};
                 (void)formatSessionText(content, "en", reason);
                 return events.create({WorldEventKind::GatewaySeizure, date(args[0]), 0, {},
@@ -47,7 +48,7 @@ WorldSchedule prepareUnpaidFineRequests(const ContentSet &content, const Session
         {"arrest", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Integer,
             [&](std::span<const ScriptValue> args) -> ScriptValue {
                 active();
-                SessionText reason{std::string(fineFailureTarget), std::get<std::string>(args[3]),
+                SessionText reason{std::string(target), std::get<std::string>(args[3]),
                     {{"amount", std::int64_t(integer(args[1]))}, {"years", std::int64_t(integer(args[2]))}}};
                 (void)formatSessionText(content, "en", reason);
                 return events.create({WorldEventKind::Arrest, date(args[0]), 0, {}, {},
@@ -63,7 +64,7 @@ WorldSchedule prepareUnpaidFineRequests(const ContentSet &content, const Session
             }}
     };
     try {
-        auto instance = content.activate(fineFailureTarget, std::move(hosts), cancellation); running = true;
+        auto instance = content.activate(target, std::move(hosts), cancellation); running = true;
         const std::array<ScriptValue, 3> args{std::int64_t(state.date), std::int64_t(amount),
             std::holds_alternative<PlayerActor>(actor)};
         instance->invoke("schedule", args, cancellation); running = false;
@@ -77,7 +78,7 @@ SessionState prepareUnpaidFine(const ContentSet &content, const SessionState &st
     stopped(cancellation); state.validate(content); require(state.worldSchedule.has_value());
     auto after = state;
     auto schedule = std::move(*after.worldSchedule); after.worldSchedule.reset();
-    schedule = prepareUnpaidFineRequests(content, after, schedule, actor, amount, cancellation);
+    schedule = prepareUnpaidFineRequests(content, after, schedule, actor, amount, fineFailureTarget, cancellation);
     after.worldSchedule = std::move(schedule); after.validate(content); return after;
 }
 }

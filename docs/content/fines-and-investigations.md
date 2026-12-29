@@ -306,11 +306,16 @@ stateless fine expiry provider. The bundled handler chooses `missions.fine-expir
 for both expiry and cadence. The host operation returns the count of selected
 fines. The check observes a compacting assignment list while the private world
 retains the selected fines for the next step.
-For each selected fine in check order, the handler calls
-`host.schedule_fine_followup()` and then `host.remove_expired_fine()`.
-The first call applies the selected unpaid-fine rule to that fine. The second
-verifies the same assignment and removes it. A handler must finish every
-selected fine before returning.
+With `pack-fine-followup-rule-v1` (runtime v1092), the handler calls
+`host.select_fine_followup(rule)` before `host.remove_expired_fine()` for
+each selected fine in check order. The first call resolves the named
+stateless [unpaid-fine rule](#unpaid-fine-legal-requests) using the same
+namespace rules as the expiry selection. Queued reasons retain that rule's
+qualified ID and catalog key. The second call verifies the same
+assignment and removes it. The handler must finish every selected fine
+before returning. The bundled handler names `missions.fine-failure`.
+Handlers without the feature use `host.schedule_fine_followup()` to
+invoke that same target through the legacy binding.
 
 Legacy handlers keep the fixed `missions.fine-expiry` target. They can call
 `host.expire_due_fines()` to resolve each failure as the check requests it, or

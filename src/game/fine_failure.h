@@ -12,5 +12,5 @@ SessionState prepareUnpaidFine(const ContentSet &content, const SessionState &st
 // The world has no attached schedule while its caller owns a detached due batch.
 WorldSchedule prepareUnpaidFineRequests(const ContentSet &content, const SessionState &world,
     const WorldSchedule &schedule, const SessionActorReference &actor, std::int32_t amount,
-    ScriptCancellation cancellation = {});
+    std::string_view target, ScriptCancellation cancellation = {});
 }

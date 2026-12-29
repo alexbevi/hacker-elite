@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select the unpaid-fine follow-up rule from Lua.** Let the fine expiry
-event name its legal consequence provider before removing the expired
-assignment. Keep checked queue insertion and legacy save compatibility.
-Exercise an independently named child rule after reload and verify rollback
-when it rejects.
+**Select the fine-abandonment follow-up from Lua.** Let the mail rule name
+its legal consequence provider using the same checked preparation as daily
+expiry. Verify that a rejected provider leaves the assignment, queue, rating,
+and mail intact. Preserve default timing and older mail handlers.
 
 ## Desktop and core simulation priorities
 

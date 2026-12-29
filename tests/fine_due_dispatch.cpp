@@ -4,6 +4,7 @@
 #include "game/session_creation.h"
 #include "game/session_record.h"
 #include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
 #include "scheduled_event_fixture.h"
 #include <algorithm>
 #include <fstream>
@@ -15,18 +16,38 @@ namespace {
 using Json = nlohmann::json;
 namespace fs = std::filesystem;
 void require(bool value, const char *why) { if (!value) throw std::runtime_error(why); }
-Json describe(const SessionState &state) {
+Json describe(const SessionState &state, bool includeReason) {
     Json missions = Json::array(), events = Json::array();
     for (const auto &mission : state.missions) missions.push_back(mission.id);
     for (const auto &event : state.worldSchedule->events) {
         Json item{{"kind", worldEventKindName(Test::legacyFixtureEventKind(event))}, {"date", event.date}, {"sequence", event.sequence}};
-        if (event.seizure) item["amount"] = std::get<std::int64_t>(event.seizure->reason.arguments.at("amount"));
+        if (event.seizure) {
+            const auto &reason = event.seizure->reason;
+            item["amount"] = std::get<std::int64_t>(reason.arguments.at("amount"));
+            if (includeReason) {
+                item["producer"] = reason.behavior;
+                item["reason"] = reason.key;
+            }
+        }
         events.push_back(std::move(item));
     }
     return {{"missions", missions}, {"events", events}, {"next", state.worldSchedule->nextSequence},
         {"world_next", state.worldNextUpdate}, {"messages", state.messages.size()}};
 }
-Json run(const ContentSet &content, const fs::path &root, const Json &cases) {
+void checkScenario(const fs::path &path, const Json &results) {
+    const auto source = Detail::readFile(path, maxScriptSourceBytes);
+    using enum ScriptKind;
+    ScriptProgram scenario(std::string(source.begin(), source.end()), path.filename().string(), {
+        {"value", {String}, String, [&](auto args) -> ScriptValue {
+            const auto &value = results.at(Json::json_pointer(std::get<std::string>(args[0])));
+            if (!value.is_primitive()) throw std::runtime_error("Expected a scalar scenario result");
+            return value.is_string() ? value.get<std::string>() : value.dump();
+        }},
+    });
+    scenario.invoke("run");
+}
+
+Json run(const ContentSet &content, const fs::path &root, const Json &cases, bool includeReason) {
     Json output = Json::array();
     for (const auto &test : cases) {
         const auto home = root / ("profile-" + std::to_string(output.size())); fs::create_directory(home);
@@ -114,7 +135,7 @@ Json run(const ContentSet &content, const fs::path &root, const Json &cases) {
             const auto completed = pending.completedMissions();
             session.commitSecurity(pending);
             require(state.sameWorld(after), "Daily publication lost part of its candidate");
-            auto item = describe(state); item["message_delta"] = state.messages.size()-messages;
+            auto item = describe(state, includeReason); item["message_delta"] = state.messages.size()-messages;
             item["completed"] = completed;
             const auto encoded = encodeSessionRecord(state,content);
             require(decodeSessionRecord(encoded,profile,content).sameWorld(state), "Daily candidate lost saved cursor or requests");
@@ -144,7 +165,7 @@ Json run(const ContentSet &content, const fs::path &root, const Json &cases) {
                 } else {
                     auto next = session.prepareWorldUpdate();
                     require(encodeSessionRecord(live,content) == snapshot, "Saved continuation mutated before publication");
-                    session.commitSecurity(next); item["continued"] = describe(live);
+                    session.commitSecurity(next); item["continued"] = describe(live, includeReason);
                 }
             }
             output.push_back(std::move(item));
@@ -167,6 +188,11 @@ int main(int argc,char **argv) {
         const IcuData data{fs::path(argv[1])}; std::vector<fs::path> packs{fs::path(argv[2])};
         if (argc==5) packs.emplace_back(argv[4]); const auto content=ContentSet::load(packs,&data);
         const fs::path root(argv[3]); Json cases; std::ifstream(root/"cases.json") >> cases;
-        std::cout << run(content,root,cases).dump() << '\n'; return 0;
+        const auto scenario = root / "scenario.lua";
+        const bool check = fs::exists(scenario);
+        const auto results = run(content, root, cases, check);
+        if (check) checkScenario(scenario, results);
+        std::cout << results.dump() << '\n';
+        return 0;
     } catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
 }
