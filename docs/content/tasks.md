@@ -350,7 +350,7 @@ session is replaced or restored. Equal deadlines can publish separate
 outcomes.
 
 The selected
-[release dispatcher](../../packs/hacker-elite/src/app/desktop_revelation_releases.lua)
+[release dispatcher](../../packs/hacker-elite/src/app/desktop/revelation_releases.lua)
 receives `handle(pending, terminal)` for a nonempty batch of committed
 requests and returns `"handled"`. Call `host.start_next()` once per request
 while nonterminal. Stop when it returns false. This discards the remainder

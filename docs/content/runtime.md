@@ -610,7 +610,7 @@ and [save checks](sessions.md#saved-obituary-presentation).
 
 ### Desktop map selection
 
-[`hacker-elite:desktop-map-form`](../../packs/hacker-elite/src/app/desktop_map_form.lua)
+[`hacker-elite:desktop-map-form`](../../packs/hacker-elite/src/app/desktop/map_form.lua)
 receives `handle(kind, connection)` during desktop preparation for the
 `compact` map and on the first opening of the `expanded` map. Connection
 is `connected` or `disconnected`. Return a qualified form ID registered
@@ -765,7 +765,7 @@ the previous route and controls intact. See the [replacement view](../../tests/f
 
 Every desktop entry script must route `desktop.panes` to a view with no
 collection or parent and the `form` observation. The base entry selects
-[hacker-elite:desktop-panes](../../packs/hacker-elite/src/app/desktop_panes.lua).
+[hacker-elite:desktop-panes](../../packs/hacker-elite/src/app/desktop/panes.lua).
 At desktop preparation, `open()` supplies the state. Return `"form"` from
 `compose(state)`. An optional `host.close_sound(sample, percent)` applies
 when a close request has no current pane or closes a registered desktop form
@@ -792,7 +792,7 @@ action, a launcher visibility flag, the current pane and the overlay
 
 The route can redirect an action to another pane. It cannot manufacture a
 notification identity or reply. Once the route chooses a local pane,
-[`hacker-elite:desktop-pane-form`](../../packs/hacker-elite/src/app/desktop_pane_form.lua)
+[`hacker-elite:desktop-pane-form`](../../packs/hacker-elite/src/app/desktop/pane_form.lua)
 receives `handle(pane, reason)` with the qualified form ID and `show` or
 `reply`. It returns the qualified ID of a
 [registered desktop form](#independently-registered-desktop-forms), up to
@@ -807,7 +807,7 @@ F5 resolves the captured form ID against its registration. The open pane
 requires its original snapshot. A conflicting declaration rejects reload and
 keeps the current controls.
 
-[`hacker-elite:desktop-overlay-form`](../../packs/hacker-elite/src/app/desktop_overlay_form.lua)
+[`hacker-elite:desktop-overlay-form`](../../packs/hacker-elite/src/app/desktop/overlay_form.lua)
 receives `handle(destination, overlay)` when opening the launcher or
 Gateway layout. The overlay argument is the current `compact`, `expanded`,
 or `layout` presentation. Return a qualified form ID registered for the
@@ -818,7 +818,7 @@ player can dismiss the error and retry.
 
 An invalid command or failed preparation leaves the previous controls and
 draft in place and reports a navigation error. The
-[replacement](../../tests/fixtures/view-packs/alternate-panes/src/app/desktop_panes.lua)
+[replacement](../../tests/fixtures/view-packs/alternate-panes/src/app/desktop/panes.lua)
 can keep the local pane open when opening an overlay. The editor stays above the expanded
 map and underneath the gateway layout. Its controls retain their identity
 and Tab order across both handoffs.
@@ -827,7 +827,7 @@ and Tab order across both handoffs.
 
 The active [local pane](../../src/app/local_pane.h) owns pending commands
 from its view. On installation, the selected
-[`hacker-elite:desktop-pane-phase`](../../packs/hacker-elite/src/app/desktop_pane_phase.lua)
+[`hacker-elite:desktop-pane-phase`](../../packs/hacker-elite/src/app/desktop/pane_phase.lua)
 view receives `handle(operation, snapshot)` with the pane's registered form
 ID or notification entry operation and its snapshot name. Desktop resolves
 the policy with the pane's selected content. The snapshot is empty for a
@@ -846,7 +846,7 @@ preserves each owner's existing behavior.
 
 ### Desktop request order
 
-The [request order view](../../packs/hacker-elite/src/app/desktop_requests.lua)
+The [request order view](../../packs/hacker-elite/src/app/desktop/requests.lua)
 supplies `order()` when Desktop opens. Return a space-separated string with
 each operation in the module exactly once. Desktop uses the selected sequence
 after input and when frame services drain queued actions. An invalid order is
@@ -862,7 +862,7 @@ publication.
 
 ### Desktop remote requests
 
-The [remote request order view](../../packs/hacker-elite/src/app/desktop_remote_requests.lua)
+The [remote request order view](../../packs/hacker-elite/src/app/desktop/remote_requests.lua)
 supplies `order()` for the `remote` step of the Desktop request order.
 It lists each operation in the module once. Desktop resolves the current
 remote page for each operation. The retained LAN view has its own delivery
@@ -876,7 +876,7 @@ An invalid order is reported once and uses the recovery order.
 
 ### Desktop shell requests
 
-[The shell request view](../../packs/hacker-elite/src/app/desktop_shell_requests.lua)
+[The shell request view](../../packs/hacker-elite/src/app/desktop/shell_requests.lua)
 supplies `order()` when Desktop opens. List each operation once. The default
 runs `logoff toolbar lan-view connection-analysis notifications compact-map
 expanded-map`. Desktop visits those owners at the `shell` step of the
@@ -1270,7 +1270,7 @@ On release, `handle(state, action, false)` may issue one
 `host.command("show", "")` or `host.command("priority", direction)` with
 `increase` or `decrease`. Return the original state with a command, or omit
 the command to ignore the action. The desktop pack's
-[request policy](../../packs/hacker-elite/src/app/desktop_cpu_request.lua)
+[request policy](../../packs/hacker-elite/src/app/desktop/cpu_request.lua)
 receives `handle(command, argument, available)` from the accepted HUD
 selection. It returns `show`, `increase`, `decrease` or an empty string.
 Availability requires a live task, an active registry and no modal dialog.
@@ -1353,7 +1353,7 @@ no new arrival cues and the open document stays usable.
 ### Desktop pointer release policy
 
 Desktop calls the selected
-[`hacker-elite:desktop-input`](../../packs/hacker-elite/src/app/desktop_input.lua)
+[`hacker-elite:desktop-input`](../../packs/hacker-elite/src/app/desktop/input.lua)
 with `handle("secondary-release", speed)` for a right-button release on the
 desktop's SDL window. The bundled policy returns `"deselect-task"` at positive
 game speed and an empty string to retain the selection. The early input
@@ -1361,7 +1361,7 @@ order determines when this operation runs. It can change selection and then
 passes the event to the next handler. A rejected policy leaves the selection
 in place and reports a view error.
 
-The separate [desktop pointer capture view](../../packs/hacker-elite/src/app/desktop_pointer_capture.lua)
+The separate [desktop pointer capture view](../../packs/hacker-elite/src/app/desktop/pointer_capture.lua)
 exports `route(event, owner)`. Desktop calls it for same-window `motion` and
 `primary-release` while a live owner holds capture. The current owner kind
 is `tutorial`. `capture` tracks the pointer and delivers the event to that
@@ -1374,7 +1374,7 @@ Desktop lifetime. Relaunch after editing it.
 
 ### Desktop early input order
 
-The [early input view](../../packs/hacker-elite/src/app/desktop_early_input.lua)
+The [early input view](../../packs/hacker-elite/src/app/desktop/early_input.lua)
 exports `order()`. It returns a whitespace-separated list containing each
 handler ID in that module once. Desktop validates the list when it opens and
 tries the handlers in that order until one accepts the event. Relaunch after
@@ -1416,7 +1416,7 @@ disables the policy for the current desktop, reports the error, and leaves
 ordinary form and control delivery available. Relaunch to load policy edits.
 
 The retained
-[local form input view](../../packs/hacker-elite/src/app/desktop_local_form_input.lua)
+[local form input view](../../packs/hacker-elite/src/app/desktop/local_form_input.lua)
 supplies `route(form, enter, modal, cleanup, operation, snapshot)` the first
 time the early input order reaches a local form slot for an event. The
 form kind, registered operation and snapshot match the
@@ -1434,7 +1434,7 @@ gateway forms and Enter after them. Its host still checks SDL focus, modal state
 the current edit session before applying a command. An invalid route retires
 the local policy and restores default delivery.
 
-The [early remote form view](../../packs/hacker-elite/src/app/desktop_early_remote_form.lua)
+The [early remote form view](../../packs/hacker-elite/src/app/desktop/early_remote_form.lua)
 supplies `route(kind, enter, running, operation)` for keyboard events outside
 a modal. At the `public-form`, `computer-menu` and `public-service` slots,
 Desktop passes the active form's operation ID, such as `gateway.restore`, or
@@ -1455,14 +1455,14 @@ continues through the remaining input handlers.
 
 ### Desktop form input
 
-The [fallback input view](../../packs/hacker-elite/src/app/desktop_fallback_input.lua)
+The [fallback input view](../../packs/hacker-elite/src/app/desktop/fallback_input.lua)
 supplies `order()` when Desktop opens. It orders delivery after the early
 handlers decline. The result lists `form` and `controls`
 once each. The default is `form controls`. A handler that declines leaves the
 event available to the next. An invalid order is reported once and uses the
 default order for recovery.
 
-The [form input view](../../packs/hacker-elite/src/app/desktop_form_input.lua)
+The [form input view](../../packs/hacker-elite/src/app/desktop/form_input.lua)
 receives `route(owner, enter, running, modal, operation)` for an available
 form. The operation identifies the active form, such as `gateway.links` or
 `stock-market.quotes`. Owners are `links`, `computer`, `quotes`,
@@ -1482,7 +1482,7 @@ An invalid form route retires that policy and uses the native form rules.
 
 ### Desktop input follow-up
 
-The [follow-up view](../../packs/hacker-elite/src/app/desktop_input_followup.lua)
+The [follow-up view](../../packs/hacker-elite/src/app/desktop/input_followup.lua)
 supplies `order()` when Desktop opens. It lists `tutorial-pointer` and
 `composer-focus` once each. The default observes the tutorial pointer first.
 After fallback input, Desktop runs both operations against their current
@@ -1706,7 +1706,7 @@ without running Lua on the modal input path. Recreate the dialog owner to apply 
 
 ### Desktop frame activity
 
-The [Desktop activity view](../../packs/hacker-elite/src/app/desktop_frame_activity.lua)
+The [Desktop activity view](../../packs/hacker-elite/src/app/desktop/frame_activity.lua)
 exports `sources()`, a whitespace-separated list of IDs for presentation
 components that can request timed frames. The bundled list names all supported
 sources. A replacement can omit sources or return an empty list. Desktop
@@ -1741,7 +1741,7 @@ reports the failure once and restores the prior timeout rules.
 
 ### Desktop layer order
 
-The [Desktop layers view](../../packs/hacker-elite/src/app/desktop_layers.lua)
+The [Desktop layers view](../../packs/hacker-elite/src/app/desktop/layers.lua)
 exports `order()`. It returns a whitespace-separated list of the layer IDs
 in that module, with each ID appearing once. The first layer draws at the
 back. Desktop resolves and validates the list before its first frame and
@@ -1758,7 +1758,7 @@ prior layer order if the view fails or returns an invalid list.
 ### Desktop frame order
 
 Desktop retains the selected
-[`hacker-elite:desktop-frame`](../../packs/hacker-elite/src/app/desktop_frame.lua)
+[`hacker-elite:desktop-frame`](../../packs/hacker-elite/src/app/desktop/frame.lua)
 view and calls `update()` once per active frame. The default services
 `lan_radio_timers` and the checked `update_world` before calling
 `update_presentation` and `service_desktop`. Each operation uses the
@@ -1788,7 +1788,7 @@ discards staged audio.
 
 ### Desktop world refresh
 
-The selected [world refresh view](../../packs/hacker-elite/src/app/desktop_world_refresh.lua)
+The selected [world refresh view](../../packs/hacker-elite/src/app/desktop/world_refresh.lua)
 receives `handle(notifications, finance, status, current_account, financial_state, uplink, neuromancer)`
 before Desktop commits a candidate. The first three booleans identify
 offered preflights. The remaining booleans identify current-account or
@@ -1861,7 +1861,7 @@ native and best effort.
 ### Desktop presentation update
 
 A Desktop retains the selected
-[`hacker-elite:desktop-update`](../../packs/hacker-elite/src/app/desktop_update.lua)
+[`hacker-elite:desktop-update`](../../packs/hacker-elite/src/app/desktop/update.lua)
 view. After the default frame has serviced world work, Desktop calls
 `update(running, expanded, layout, remote_first)` and expects `"updated"`.
 All operations use the current frame's monotonic tick. The arguments
@@ -1869,7 +1869,7 @@ describe the current game speed, open map or layout, and whether the remote
 page is updated ahead of the retained LAN view.
 
 The selected
-[remote presentation view](../../packs/hacker-elite/src/app/desktop_remote_presentation.lua)
+[remote presentation view](../../packs/hacker-elite/src/app/desktop/remote_presentation.lua)
 provides the fourth argument by returning a boolean from
 `remote_first(kind)`. The kind identifies the active remote page. File Server
 reports `file-server` through the shared remote host. Other values include
@@ -1902,7 +1902,7 @@ Connection Analysis), `notification_pane`, `composer` and `memory` operations
 remain available.
 
 After presentation, Desktop calls `update()` on a separate retained
-[`hacker-elite:desktop-services`](../../packs/hacker-elite/src/app/desktop_services.lua)
+[`hacker-elite:desktop-services`](../../packs/hacker-elite/src/app/desktop/services.lua)
 view. This lets a presentation-only replacement keep the standard service
 order. The default consumes actions, handles Revelation releases and errors,
 advances dialler and gateway forms, and prepares task views. It runs
@@ -1919,7 +1919,7 @@ A runtime failure retires the affected instance and reports one generic view err
 
 ### Desktop task view services
 
-The [task view services policy](../../packs/hacker-elite/src/app/desktop_task_view_services.lua)
+The [task view services policy](../../packs/hacker-elite/src/app/desktop/task_view_services.lua)
 supplies `order()` when Desktop opens. Return each phase in the module once.
 The selected sequence is used after input and by both task view passes around
 the frame's task tick. An invalid order is reported once and uses the recovery
@@ -1935,7 +1935,7 @@ above the task windows.
 ### Desktop error notice order
 
 The selected
-[`hacker-elite:desktop-error-notices`](../../packs/hacker-elite/src/app/desktop_error_notices.lua)
+[`hacker-elite:desktop-error-notices`](../../packs/hacker-elite/src/app/desktop/error_notices.lua)
 view supplies `order()` when Desktop opens. Return each of the following
 operations once, separated by whitespace. The bundled list is
 `save clock task-diagnostic file logs console view mail task`.
@@ -1965,7 +1965,7 @@ dialog with the same reference.
 ### Desktop task view attachment
 
 The retained
-[attachment policy](../../packs/hacker-elite/src/app/desktop_task_view_attachment.lua)
+[attachment policy](../../packs/hacker-elite/src/app/desktop/task_view_attachment.lua)
 receives `attach(kind, handoff, operation)` after the remote page and its
 controls are published. The kind matches the page kinds used for remote
 presentation. A remote view supplies its operation ID or `menu`, and the
@@ -1982,7 +1982,7 @@ windows keep their controls. A rejected page never invokes the policy.
 A failed page policy is reported once and leaves pending work intact.
 
 The retained
-[lifecycle policy](../../packs/hacker-elite/src/app/desktop_task_attachment_lifecycle.lua)
+[lifecycle policy](../../packs/hacker-elite/src/app/desktop/task_attachment_lifecycle.lua)
 supplies `desktop-task-attachment-lifecycle`. Its `admit(phase, count)`
 returns a boolean. The `entry` and `reveal` phases offer a request and pass a
 count of zero. During `service`, Desktop
@@ -2597,7 +2597,7 @@ Returning an empty string without a wait from `handle` signals completion.
 See the [single-key replacement](../../tests/fixtures/view-packs/relay/src/ui/screens/dial.lua).
 
 The selected
-[`hacker-elite:desktop-dialler-launch`](../../packs/hacker-elite/src/app/desktop_dialler_launch.lua)
+[`hacker-elite:desktop-dialler-launch`](../../packs/hacker-elite/src/app/desktop/dialler_launch.lua)
 view receives `handle(source, expanded)` after Desktop validates the dial
 source. Source is `map`, `saved-link` or `account`. Return `keep` to retain
 the current map or `collapse` when the map is expanded. The bundled view
@@ -2607,7 +2607,7 @@ previous map, remote page or pending keypad. Desktop prepares and
 publishes the dial and its controls.
 
 The selected
-[`hacker-elite:desktop-dialler-completion`](../../packs/hacker-elite/src/app/desktop_dialler_completion.lua)
+[`hacker-elite:desktop-dialler-completion`](../../packs/hacker-elite/src/app/desktop/dialler_completion.lua)
 view receives `handle(status, running, modal)` when the keypad has a ready
 completion or a failure. Status is `ready` or `failed`. Return `complete`
 to route a ready completion at positive speed, `wait` to keep it pending,
@@ -2620,7 +2620,7 @@ retires the keypad and reports the generic error through the shared dialog.
 An existing modal keeps priority.
 
 The selected
-[`hacker-elite:desktop-dialler-arrival`](../../packs/hacker-elite/src/app/desktop_dialler_arrival.lua)
+[`hacker-elite:desktop-dialler-arrival`](../../packs/hacker-elite/src/app/desktop/dialler_arrival.lua)
 view receives `handle(source, available)` after completion. Desktop resolves
 availability from the live map route, the retained saved-link address, or
 the retained account and current authority. Return `connect` for an
@@ -2676,7 +2676,7 @@ Saved terminal sessions use the [report route](#saved-report).
 ### Gateway dialogs
 
 
-The [Desktop entry policy](../../packs/hacker-elite/src/app/desktop_entry.lua)
+The [Desktop entry policy](../../packs/hacker-elite/src/app/desktop/entry.lua)
 receives `handle(reason)` with `booted`, `restored`, `gateway-exchanged`,
 or `gateway-recovered`. It returns a registered form operation with no data
 source or parent. The default picks `gateway.boot` (Started),
@@ -2836,7 +2836,7 @@ to enable F5 in [Login](#login-screen), [Login Options](#login-options), [timed 
 the Gateway Catalogue, the Mission Board, Contact,
 Agent Rankings and the campaign version report.
 The shortcut runs on the SDL thread between input events. The running
-[reload policy](../../packs/hacker-elite/src/app/desktop_reload.lua) receives
+[reload policy](../../packs/hacker-elite/src/app/desktop/reload.lua) receives
 `handle(shift, control, alt, ...)` with the available target IDs. It returns one
 offered ID or an empty string to leave the view alone. IDs cover `quicksaves`,
 `cpu`, `header`, `toolbar`, `notices`, `compact-map`, the pointed `task`,

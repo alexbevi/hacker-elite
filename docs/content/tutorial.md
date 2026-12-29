@@ -167,7 +167,7 @@ and its controls usable.
 
 ### Desktop pane observations
 
-The selected [pane view](../../packs/hacker-elite/src/app/desktop_tutorial_pane.lua)
+The selected [pane view](../../packs/hacker-elite/src/app/desktop/tutorial_pane.lua)
 supplies `classify(operation, snapshot, document)` for the active local pane.
 The operation is its registered ID, the snapshot is its current snapshot ID
 or an empty string, and the document is `message`, `mission` or an empty string.
@@ -181,7 +181,7 @@ is reported only when the role is `composer` and the composer is open.
 
 ### Remote page observations
 
-The selected [remote page view](../../packs/hacker-elite/src/app/desktop_tutorial_remote_page.lua)
+The selected [remote page view](../../packs/hacker-elite/src/app/desktop/tutorial_remote_page.lua)
 supplies `classify(operation, observation)` for the published remote page.
 The operation is the registered route, such as `test.welcome`. It can be
 empty when the page has no available route. The observation is the

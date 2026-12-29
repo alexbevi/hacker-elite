@@ -702,8 +702,9 @@ def service_cases(command, root, modes, secrets, *, fresh_only=()):
 
 
 def lan_priority_fixtures(root, base):
-    version = json.loads((base / "manifest.json").read_text())["version"]
-    modules = {"update": base / "src/app/desktop_update.lua"}
+    manifest = json.loads((base / "manifest.json").read_text())
+    version = manifest["version"]
+    modules = {"update": base / manifest["views"]["desktop-update"]["script"]}
     for name, result in (("lan-update-priority", "true"), ("lan-invalid-priority", '"invalid"')):
         pack = view_pack(root, version, name, "desktop-update", modules=modules)
         (pack / "layout.lua").write_text("""

@@ -41,6 +41,7 @@ packs/hacker-elite/
   src/
     app/main.lua
     app/frontend/input.lua
+    app/desktop/frame.lua
     game/bank/loan_terms.lua
     game/bank/loan_interest.lua
     game/session/clock.lua
@@ -188,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Group Desktop application policies together.** Move the Desktop frame,
-input, pane routing and task presentation policies into a Desktop directory
-under the pack's `src/app`. Keep the public view IDs and verify source-pack
-loading and replacement with the new paths.
+**Reload the frontend input policy with Login.** Prepare the input view
+alongside the replacement Login screen. Verify that a changed shortcut takes
+effect after F5, and that a rejected replacement preserves the current input
+policy and Login draft.
 
 ## Desktop and core simulation priorities
 
