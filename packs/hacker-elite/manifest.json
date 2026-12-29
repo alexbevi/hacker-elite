@@ -374,6 +374,7 @@
     "desktop-error-notices": {"script": "src/app/desktop_error_notices.lua"},
     "desktop-frame": {"script": "src/app/desktop_frame.lua"},
     "desktop-frame-activity": {"script": "src/app/desktop_frame_activity.lua"},
+    "world-worker-eligibility": {"script": "src/app/world_worker_eligibility.lua"},
     "desktop-layers": {"script": "src/app/desktop_layers.lua"},
     "desktop-update": {"script": "src/app/desktop_update.lua"},
     "desktop-task-view-attachment": {"script": "src/app/desktop_task_view_attachment.lua"},

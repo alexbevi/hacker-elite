@@ -773,14 +773,15 @@ DetachedWorldUpdate::~DetachedWorldUpdate() = default;
 std::optional<DetachedWorldUpdate> DetachedWorldUpdate::capture(GameSession &session) {
     const auto *state = session.state();
     const auto &security = session._security;
-    if (!state || !state->bootComplete || state->obituary || state->connected || state->speed != 3 ||
+    if (!state || !state->bootComplete || state->obituary || state->connected || !state->speed ||
         state->date <= state->worldNextUpdate || !security || security->_connection ||
         security->_bank != state->account.bank || !session._authentication ||
         !session._authentication->checkActive() || !security->_rule.checkActive())
         return {};
     const bool due = state->worldSchedule && !state->worldSchedule->events.empty() &&
                      state->date > state->worldSchedule->events.front().date;
-    if (!due && !hasRecipientMail(*state))
+    const bool mail = hasRecipientMail(*state);
+    if (!due && !mail)
         return {};
     const auto &content = *security->_content;
     // Replacement providers can observe retained VM locals and failure state.
@@ -789,6 +790,12 @@ std::optional<DetachedWorldUpdate> DetachedWorldUpdate::capture(GameSession &ses
         }) || !security->_generation.checkActive() || !security->_interest.checkActive() ||
         !security->_expiry.checkActive() || !security->_mail.active())
         return {};
+    const std::array<ScriptValue, 3> facts{std::int64_t(state->speed), due, mail};
+    auto policy = content.activateView("hacker-elite:world-worker-eligibility");
+    const auto result = policy->invoke("eligible", facts);
+    const auto *eligible = std::get_if<bool>(&result);
+    if (!eligible) throw std::runtime_error("Invalid world worker eligibility result");
+    if (!*eligible) return {};
     return DetachedWorldUpdate(std::make_unique<Data>(Data{
         std::make_unique<SessionState>(*state), content, security->_resources, security->_computers,
         session._revision, security->_epoch, session._accessEpoch}));
@@ -820,7 +827,7 @@ SessionSecurityChange DetachedWorldUpdate::evaluate(std::uint32_t now, ScriptCan
 bool DetachedWorldUpdate::reattach(GameSession &session, SessionSecurityChange &change) {
     const auto *state = session.state();
     auto &data = *change._data;
-    if (!state || state->speed != 3 || state->connected || !session._security || data.session || data.owner ||
+    if (!state || state->connected || !session._security || data.session || data.owner ||
         data.revision != session._revision || data.epoch != session._security->_epoch ||
         data.access != session._accessEpoch)
         return false;

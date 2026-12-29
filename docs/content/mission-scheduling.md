@@ -209,8 +209,22 @@ provider. It uses the [opening sweep's phase API](sessions.md#session-starting-d
 The default runs supported computer activity, recipient mail when needed, and
 due events in that order. Idle ticks without activity or callbacks skip the
 provider. RNG-only ticks can publish the cursor and RNG without copying the
-world. Both inline and worker ticks use the same provider. The worker captures
-only supported disconnected Very Fast updates with bundled gameplay rules.
+world. Both inline and worker ticks use the same provider.
+
+The owner thread checks that a running, disconnected session has a due event
+or pending mail and can use isolated instances of the bundled gameplay rules.
+It asks the selected
+[`hacker-elite:world-worker-eligibility`](../../packs/hacker-elite/src/app/world_worker_eligibility.lua)
+view whether to submit a job. `eligible(speed, due_event, recipient_mail)`
+returns a boolean. The bundled view admits Very Fast only. A replacement may
+select another running speed without changing gameplay identity. A false
+result uses inline evaluation. A policy error rejects that attempt and retires
+background evaluation for the current update owner.
+
+C++ captures the admitted state's speed and identity. A pause, speed change,
+connection or retired session releases the clock hold and prevents a stale
+worker result from publishing. Snapshot isolation and publication checks apply
+to every placement decision.
 
 On an ordered connected tick, C++ captures the recipient tree and runs the
 Player's security update at the Player node. The selected

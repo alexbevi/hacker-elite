@@ -55,7 +55,7 @@ struct Fixture {
         if (name == "bad-status" || name == "bad-finance" || name == "send-glyph" || name == "send-french" ||
             name == "send-provider" || name == "interest-glyph" || name == "reward-glyph" || name == "presentation-update" ||
             name == "duplicate-service" || name == "omitted-world-update" || name == "quiet-frames" ||
-            name.starts_with("world-refresh-"))
+            name == "worker-speed" || name == "worker-invalid" || name.starts_with("world-refresh-"))
             packs.push_back(root / name);
         if (name == "reward-swap" || name == "reward-glyph") packs.push_back(root / "reward-silent");
         if (name == "worker") packs.push_back(root / "quiet-frames");
@@ -1081,6 +1081,61 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
 
         f.session.reset();
         require(!desktop.worldClockHeld(), "Retiring the session held its clock");
+    }
+    for (const std::string_view name : {"worker-speed", "worker-invalid"}) {
+        Fixture f(root, data, base, font, example, name);
+        auto &state = *f.session.state();
+        state.speed = 2;
+        f.enqueue();
+        SessionWorldUpdates serial(f.session);
+        const auto baseline = serial.propose(1001);
+        require(baseline.has_value(), "Missing inline baseline for worker policy");
+        const auto expected = serial.preview(*baseline).state();
+        const auto before = f.encoded();
+        SessionWorldUpdates updates(f.session, WorldUpdateExecution::Background);
+        std::optional<WorldUpdateId> proposal;
+        if (name == "worker-invalid") {
+            bool rejected = false;
+            try {
+                updates.advance(1001);
+            } catch (const std::runtime_error &error) {
+                rejected = std::string_view(error.what()) == "Invalid world worker eligibility result";
+            }
+            require(rejected && !updates.backgroundPending() && f.encoded() == before,
+                    "Invalid worker policy started a job or changed the world");
+            proposal = updates.advance(1001);
+        } else {
+            require(!updates.advance(1001) && updates.holdingClock(), "Worker policy did not admit speed two");
+            const auto deadline = SDL_GetTicks() + 10000;
+            do {
+                proposal = updates.advance(1001);
+                if (!proposal) SDL_Delay(1);
+            } while (!proposal && updates.backgroundPending() && SDL_GetTicks() < deadline);
+        }
+        require(proposal && updates.preview(*proposal).state().sameWorld(expected) && f.encoded() == before,
+                "Worker policy changed evaluation or published before acceptance");
+        require(updates.reply(*proposal, WorldUpdateDecision::Accept) && state.sameWorld(expected),
+                "Worker policy result did not publish like the inline update");
+    }
+    {
+        Fixture f(root, data, base, font, example, "worker-connection");
+        auto &state = *f.session.state();
+        state.speed = 3;
+        f.enqueue();
+        SessionWorldUpdates updates(f.session, WorldUpdateExecution::Background);
+        require(!updates.advance(1001) && updates.holdingClock(), "Worker did not start before connection");
+        auto connection = f.session.prepareConnection({"127.0.0.1", "128.185.0.4"}, true, *f.shared->content);
+        f.session.commitConnection(connection);
+        require(!updates.holdingClock(), "Connecting retained a disconnected worker's clock hold");
+        state.speed = 0;
+        const auto connected = f.encoded();
+        const auto deadline = SDL_GetTicks() + 10000;
+        do {
+            require(!updates.advance(1002), "Connecting published a disconnected worker's result");
+            if (updates.backgroundPending()) SDL_Delay(1);
+        } while (updates.backgroundPending() && SDL_GetTicks() < deadline);
+        require(!updates.backgroundPending() && f.encoded() == connected,
+                "Retiring the disconnected worker changed the connected state");
     }
     {
         Fixture f(root, data, base, font, example, "default");

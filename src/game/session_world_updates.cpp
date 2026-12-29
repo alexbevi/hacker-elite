@@ -32,6 +32,7 @@ struct SessionWorldUpdates::Worker {
     std::future<SessionSecurityChange> result;
     std::shared_ptr<std::atomic_bool> cancellation;
     WorldUpdateId id{};
+    unsigned speed = 0;
     Clock::time_point started;
 
     // The mutex protects the queued job and shutdown flag.
@@ -57,7 +58,7 @@ struct SessionWorldUpdates::Worker {
             cancellation->store(true);
     }
 
-    void start(WorldUpdateId ticket, DetachedWorldUpdate work, std::uint32_t now) {
+    void start(WorldUpdateId ticket, unsigned capturedSpeed, DetachedWorldUpdate work, std::uint32_t now) {
         auto token = std::make_shared<std::atomic_bool>(false);
         Job job([work = std::move(work), now, token]() mutable {
             return std::move(work).evaluate(now, token);
@@ -65,6 +66,7 @@ struct SessionWorldUpdates::Worker {
         result = job.get_future();
         cancellation = std::move(token);
         id = ticket;
+        speed = capturedSpeed;
         started = Clock::now();
         {
             std::lock_guard lock(mutex);
@@ -101,7 +103,7 @@ bool SessionWorldUpdates::backgroundPending() const {
 
 bool SessionWorldUpdates::holdingClock() const {
     const auto *state = _session.state();
-    return backgroundPending() && current(_worker->id) && state->speed == 3 && !state->connected;
+    return backgroundPending() && current(_worker->id) && state->speed == _worker->speed && !state->connected;
 }
 
 void SessionWorldUpdates::discard() noexcept {
@@ -144,11 +146,16 @@ std::optional<WorldUpdateId> SessionWorldUpdates::advance(std::uint32_t now) {
         _worker->result = {};
     }
     if (_execution == WorldUpdateExecution::Background) {
-        if (auto work = DetachedWorldUpdate::capture(_session)) {
-            if (!_worker)
-                _worker = std::make_unique<Worker>();
-            _worker->start({_session.revision(), nextSequence()}, std::move(*work), now);
-            return {};
+        try {
+            if (auto work = DetachedWorldUpdate::capture(_session)) {
+                if (!_worker)
+                    _worker = std::make_unique<Worker>();
+                _worker->start({_session.revision(), nextSequence()}, _session.state()->speed, std::move(*work), now);
+                return {};
+            }
+        } catch (...) {
+            _execution = WorldUpdateExecution::Inline;
+            throw;
         }
     }
     return propose(now);

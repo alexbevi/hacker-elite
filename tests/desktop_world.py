@@ -80,6 +80,10 @@ end }
         (view / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
     quiet_frames = view_pack(root, manifest["version"], "quiet-frames", "desktop-frame-activity")
     (quiet_frames / "layout.lua").write_text('return { sources = function() return "" end }\n')
+    for name, decision in (("worker-speed", "speed == 2 and mail"), ("worker-invalid", '"invalid"')):
+        view = view_pack(root, manifest["version"], name, "world-worker-eligibility")
+        (view / "layout.lua").write_text(
+            f'return {{ eligible = function(speed, due_event, mail) return {decision} end }}\n')
     refresh_target = "desktop-world-refresh"
     refresh = (base / manifest["views"][refresh_target]["script"]).read_text()
     status_preflight = "  if uplink or neuromancer then host.prepare_status() end"

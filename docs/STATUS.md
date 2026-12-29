@@ -9,7 +9,7 @@ The [runtime inventory](runtime-inventory.md) points to code and checks.
 | --- | --- |
 | Login latency | Measure interactive restore on a played save. Use the [session benchmark](TESTING.md#played-save-benchmark) to isolate restore and publication time. |
 | Click latency | Measure input-to-display delay for mail, Contact, market switches and file tools. Compare slow input, update, draw and present phases. |
-| Session ownership | Views beyond the HUD and file tools still read the live session on the SDL thread. Connected ticks and tasks also run there. Only disconnected Very Fast due ticks with bundled rules use the serial worker. |
+| Session ownership | Views beyond the HUD and file tools still read the live session on the SDL thread. Connected ticks and tasks also run there. The [worker policy](content/mission-scheduling.md#dispatch) selects eligible disconnected ticks. |
 | Very Fast latency | Measure interactive speed during due events and reproduce the paused draw/present delays. [Clock mapping](evidence/session-clock.md#very-fast-dispatch). |
 | Installed Cocoa walkthrough | Check default/custom views, focus, movement, cleanup and restore. Generated pointer coordinates missed controls; resolve delivery or use physical input. [Record](evidence/cocoa-input-readiness.md). |
 | Physical input and IME | Physical typing, composition/cancellation, candidate selection and CJK remain unverified. Generated input is not physical-input evidence. [Delivery checks](evidence/cocoa-input-readiness.md#composition-event-delivery-2026-11-13). |
@@ -21,7 +21,7 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Move world worker eligibility policy into Lua](ENGINE_PLAN.md#next-checkpoint).
+- [Move foreground screen precedence into Lua](ENGINE_PLAN.md#next-checkpoint).
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

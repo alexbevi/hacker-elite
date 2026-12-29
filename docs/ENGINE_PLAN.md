@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move world worker eligibility policy into Lua.** Give the pack the
-speed, connection and due-work facts needed to request detached evaluation.
-Keep snapshot admission, cancellation, provider isolation and publication in
-C++. Verify inline parity and cancellation after pause or a connection change.
+**Move foreground screen precedence into Lua.** Resolve pack-selected
+precedence against live screen owners and reuse it for input, update,
+draw and wake. Verify Options over Login, loading handoffs, and terminal
+presentation while the outgoing Desktop retires.
 
 ## Desktop and core simulation priorities
 
