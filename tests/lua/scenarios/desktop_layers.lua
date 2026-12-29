@@ -8,6 +8,9 @@ local function cases()
   host.scenario("layers_visible", "en", "layer-visible", "", "", 12345, false)
   host.scenario("layers_invalid_visible", "en", "layer-invalid-visible", "", "", 12345, false)
   host.scenario("layers_reload", "en", "", "", "layer-development", 12345, false)
+  host.scenario("stacking_default", "en", "stacking-layout", "", "", 12345, false)
+  host.scenario("stacking_replacement", "en", "stacking-layout", "stacking-layout-first", "", 12345, false)
+  host.scenario("stacking_invalid", "en", "stacking-layout", "stacking-invalid", "", 12345, false)
   return nil
 end
 
@@ -62,7 +65,64 @@ end }
   return nil
 end
 
+local function stacking(name)
+  local diagnostic = host.diagnostic()
+  if name == "stacking_invalid" then
+    assert(host.contains(diagnostic, "Invalid Desktop overlay stacking order"), diagnostic)
+  else
+    assert(diagnostic == "", diagnostic)
+  end
+
+  local category, close = "hud_swmenu 1", "stacking_close"
+  local function click(id) host.mouse(id, false) end
+  local function open_layout()
+    host.activate("hud_hardware")
+    host.point_at("hud_hardware")
+    assert(host.exists("hw_showgateway"), "Hardware pane unavailable: " .. host.diagnostic())
+    click("hw_showgateway")
+    assert(host.exists(close))
+  end
+  local function assert_overlap(a, b)
+    for _, axis in ipairs({"x", "y"}) do
+      assert(host.bounds(a, axis) == host.bounds(b, axis), "Expected overlapping controls")
+    end
+  end
+
+  host.install("File_Copier", 1)
+  open_layout()
+  local old = host.control(close)
+  click("hud_software")
+  host.tick(600)
+  assert_overlap(category, close)
+
+  assert(host.show_message("hacker-elite:login.retire.title", "hacker-elite:ui.retirement.unavailable.body"))
+  local modal = "msgbox_close"
+  assert_overlap(modal, "stacking_modal_overlap")
+  host.point_at(modal)
+  click(modal)
+  assert(not host.modal() and host.control(close) == old)
+
+  host.point_at(category)
+  if name == "stacking_replacement" then
+    assert(not host.exists("hud_software 0"), "The launcher received the layout's motion")
+    click(category)
+    assert(not host.exists(close) and host.exists(category), "The layout did not receive the release")
+    host.point_at(category)
+    assert(host.exists("hud_software 0"), "Retiring the layout did not expose the launcher")
+    open_layout()
+    host.activate_retired(old)
+    host.tick(1)
+    assert(host.exists(close) and host.control(close) ~= old, "Retired control closed the new layout")
+  else
+    assert(host.exists("hud_software 0") and host.control(close) == old,
+           "The launcher did not receive motion at the overlap")
+  end
+  assert(host.diagnostic() == "")
+  return nil
+end
+
 local function layers(name)
+  if name:sub(1, 9) == "stacking_" then return stacking(name) end
   if name == "layers_reload" then return reload_layers() end
   local invalid = name == "layers_duplicate" or name == "layers_omitted"
   local dynamic = name == "layers_visible" or name == "layers_invalid_visible"

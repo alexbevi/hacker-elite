@@ -893,6 +893,27 @@ The launcher opens at its top level with the replacement inventory. The old
 controls retire when the gateway change is accepted. A rejected decision,
 overlay preparation or disconnect preserves the live gateway and overlays.
 
+### Desktop overlay control stacking
+
+The [stacking view](../../packs/hacker-elite/src/app/desktop/overlay_stacking.lua)
+supplies `order(phase)` when Desktop opens. Return a space-separated list of
+`gateway-layout`, `launcher`, `dialler` and `task-windows`. Each name can
+appear once per phase. Omitted groups keep their current relative order.
+The named groups rise from first to last.
+
+| Phase | Default order |
+| --- | --- |
+| `navigation` | Gateway layout, launcher, dialler |
+| `launcher-requests` | Launcher, dialler |
+| `gateway` | Gateway layout, launcher |
+| `tasks` | Task windows |
+
+Desktop validates all four orders before accepting them. A rejected policy
+reports one diagnostic and uses the recovery order. Each raise resolves the
+current owner and its live registrations. Modal controls retain priority.
+This policy orders pointer controls. The [draw order](#desktop-layer-order)
+controls their presentation.
+
 ### Desktop request order
 
 The [request order view](../../packs/hacker-elite/src/app/desktop/requests.lua)
@@ -904,7 +925,7 @@ reported once and uses the recovery sequence.
 The default first delivers remote requests, collects view errors and runs
 shell requests. It visits the bank menu and account, local forms on either
 side of gateway layout delivery, then Links and the public form. Finally it
-restores the launcher, dialler and message box stacking. Delivery finds the
+applies the launcher-request stacking order when Software is open. Delivery finds the
 current owner at each step. If an earlier step retires a pane, its pending
 command goes with it. C++ retains typed commands, modal checks and transaction
 publication.

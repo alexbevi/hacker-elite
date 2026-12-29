@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Desktop overlay control stacking into Lua.** Use the pack to choose
-the order of live overlay control groups at publication. Keep registration,
-hit testing and ownership checks native. Verify that the default gives modal
-controls priority and that a custom order changes which eligible overlay
-receives pointer input without reviving retired controls.
+**Move background access-log composition into Lua.** Let the computer
+activity rule supply the entry's owner, kind and catalog key. Keep log-bank
+capacity, date capture, address checks and paired history in C++. Preserve
+the default source draw and saved log contents. Verify custom composition
+and rejection before publishing the sweep.
 
 ## Desktop and core simulation priorities
 

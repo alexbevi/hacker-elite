@@ -435,6 +435,37 @@ return {{order = function() return nil end, visible = visible}}
     (pack / "layout.lua").write_bytes((base / "src/app/desktop/layers.lua").read_bytes())
 
 
+    layout = view_pack(root, "0.1.0", "stacking-layout", "gateway-layout")
+    (layout / "layout.lua").write_text("""
+local function open() return "fixture" end
+
+local function compose()
+    host.shape("stacking_close", "button", 3, 576, 100, 15, "close", "")
+    host.shape("stacking_modal_overlap", "button", 462, 366, 100, 15, "close", "")
+    return "form"
+end
+
+local function handle(state, action)
+    if action == "close" then host.command("close", "") end
+    return state
+end
+
+return {open = open, compose = compose, handle = handle}
+""", encoding="utf-8")
+
+    for name, tasks in (("stacking-layout-first", "task-windows"), ("stacking-invalid", "launcher launcher")):
+        policy = view_pack(root, "0.1.0", name, "desktop-overlay-stacking")
+        (policy / "layout.lua").write_text(f"""
+local orders = {{
+    navigation = "launcher dialler gateway-layout",
+    ["launcher-requests"] = "launcher dialler gateway-layout",
+    gateway = "launcher gateway-layout",
+    tasks = "{tasks}",
+}}
+return {{order = function(phase) return assert(orders[phase]) end}}
+""", encoding="utf-8")
+
+
 def early_input_fixtures(root):
     from view_fixture import view_pack
 

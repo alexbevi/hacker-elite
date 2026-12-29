@@ -170,6 +170,9 @@ private:
     void prepareInputFollowup(const ContentSet &content);
     void prepareShellRequests(const ContentSet &content);
     void prepareRequestOrder(const ContentSet &content);
+    enum class OverlayStackPhase { Navigation, LauncherRequests, Gateway, Tasks, Count };
+    void prepareOverlayStacking(const ContentSet &content);
+    void raiseOverlays(OverlayStackPhase phase);
     void consumePublicService(PublicServicePage &page, std::uint32_t now);
     void prepareRemoteRequestOrder(const ContentSet &content);
     void prepareFormInput(const ContentSet &content);
@@ -724,6 +727,8 @@ private:
     std::vector<RequestDelivery> _remoteRequests;
     std::vector<RequestDelivery> _shellRequests;
     std::vector<RequestDelivery> _requestOrder;
+    using OverlayRaise = void (*)(Desktop &);
+    std::array<std::vector<OverlayRaise>, static_cast<std::size_t>(OverlayStackPhase::Count)> _overlayStacking;
     std::vector<RequestDelivery> _taskViewServices;
     enum class CpuPanelStep { Request, Synchronize, Attach, SynchronizeAfterPresentation };
     std::array<std::array<std::vector<CpuPanelStep>, 2>, 4> _cpuPanelPlans;

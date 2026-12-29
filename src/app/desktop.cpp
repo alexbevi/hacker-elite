@@ -310,6 +310,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                                                         now);
     _mapView = std::make_unique<CompactMapView>(renderer, fonts, shared.assets->theme, *_map);
     _notificationView = std::make_unique<HudNotificationsView>(renderer, *_notifications);
+    prepareOverlayStacking(content);
     _candidate = &initial;
     try {
         dispatch(entry, now);
@@ -415,14 +416,7 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
         if (_candidate && !std::holds_alternative<Entry>(navigation))
             throw std::runtime_error("Desktop start must supply a remote page");
         std::visit([&](const auto &action) { handleAction(action, failure); }, navigation);
-        if (_layout)
-            _layout->raise();
-        if (_software)
-            _software->raise();
-        if (_dialler)
-            _dialler->raise();
-        if (_software)
-            _messages.raise();
+        raiseOverlays(OverlayStackPhase::Navigation);
         _sounds.publish();
     } catch (const std::exception &why) {
         if (_candidate)
@@ -3961,6 +3955,43 @@ void Desktop::consume(std::uint32_t now) {
         deliver(*this, now);
 }
 
+void Desktop::prepareOverlayStacking(const ContentSet &content) {
+    static constexpr DesktopOperation<OverlayRaise> groups[]{
+        {"gateway-layout", [](Desktop &d) { if (d._layout) d._layout->raise(); }},
+        {"launcher", [](Desktop &d) { if (d._software) d._software->raise(); }},
+        {"dialler", [](Desktop &d) { if (d._dialler) d._dialler->raise(); }},
+        {"task-windows", [](Desktop &d) { d._taskWindows.raise(); }},
+    };
+    static constexpr std::array phases{
+        "navigation", "launcher-requests", "gateway", "tasks",
+    };
+    static_assert(phases.size() == static_cast<std::size_t>(OverlayStackPhase::Count));
+    constexpr auto target = "hacker-elite:desktop-overlay-stacking";
+    try {
+        const auto policy = content.activateView(target);
+        decltype(_overlayStacking) candidate;
+        for (std::size_t i = 0; i < phases.size(); ++i) {
+            const std::array<ScriptValue, 1> args{std::string(phases[i])};
+            candidate[i] = desktopSelection(std::get<std::string>(policy->invoke("order", args)), groups);
+        }
+        _overlayStacking = std::move(candidate);
+    } catch (const std::exception &) {
+        record(target, "Invalid Desktop overlay stacking order; using recovery order");
+        _overlayStacking = {{
+            desktopSelection("gateway-layout launcher dialler", groups),
+            desktopSelection("launcher dialler", groups),
+            desktopSelection("gateway-layout launcher", groups),
+            desktopSelection("task-windows", groups),
+        }};
+    }
+}
+
+void Desktop::raiseOverlays(OverlayStackPhase phase) {
+    for (const auto raise : _overlayStacking[static_cast<std::size_t>(phase)])
+        raise(*this);
+    _messages.raise();
+}
+
 void Desktop::prepareRequestOrder(const ContentSet &content) {
     static constexpr DesktopOperation<RequestDelivery> operations[]{
         {"remote", [](Desktop &d, std::uint32_t now) {
@@ -4037,11 +4068,8 @@ void Desktop::prepareRequestOrder(const ContentSet &content) {
             }
         }},
         {"raise-overlays", [](Desktop &d, std::uint32_t) {
-            if (d._software) {
-                d._software->raise();
-                if (d._dialler) d._dialler->raise();
-                d._messages.raise();
-            }
+            if (d._software)
+                d.raiseOverlays(OverlayStackPhase::LauncherRequests);
         }},
     };
     constexpr auto target = "hacker-elite:desktop-requests";
@@ -6110,8 +6138,7 @@ void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
     _layout = std::move(layout);
     _software = std::move(software);
     if (overlayControls) overlayControls->commit(ButtonManager::Replacement::Interaction::Retain);
-    if (_layout) _layout->raise();
-    if (_software) _software->raise();
+    raiseOverlays(OverlayStackPhase::Gateway);
     if (lostSelection || closePane)
         installLocal(HudToolbar::ClosePane{});
 }
@@ -6386,8 +6413,7 @@ void Desktop::serviceTasks(std::uint32_t now) {
         service(*this, now);
         if (!live()) return;
     }
-    _taskWindows.raise();
-    _messages.raise();
+    raiseOverlays(OverlayStackPhase::Tasks);
 }
 
 void Desktop::refreshTutorialWindows(std::uint32_t now) {
