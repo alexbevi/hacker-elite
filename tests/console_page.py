@@ -235,6 +235,17 @@ end}''')
                                      messages={'remote.console.title': message('bad\nheader')}, replaces=['remote.console.title'])
         bad['dependencies'] = {'hacker-elite': model['version']}
         write_json(root / 'bad-console/manifest.json', bad)
+        entry = model["entry"]
+        modules = {name: base / model["view_modules"][name]["script"] for name in entry["imports"]}
+        source = (base / entry["script"]).read_text(encoding="utf-8")
+        console_route = '["console.open"] = form("hacker-elite:remote-console", "none"),'
+        assert source.count(console_route) == 1
+        for name, route in (
+            ("console-route-missing", ""),
+            ("console-route-invalid", '["console.open"] = list("hacker-elite:remote-console", "logs", "none"),'),
+        ):
+            pack = view_pack(root, model["version"], name, "entry", modules=modules)
+            (pack / "layout.lua").write_text(source.replace(console_route, route), encoding="utf-8")
         disconnect_body = 'desktop.gateway.disconnected.remote.body'
         bad, _ = translation_fixture(root / 'bad-disconnect', namespace='hacker-elite', locale='en',
                                      messages={disconnect_body: message('')}, replaces=[disconnect_body])

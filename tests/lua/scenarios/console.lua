@@ -13,6 +13,8 @@ local function cases()
     host.scenario("desktop", true, "", "")
     host.scenario("desktop-custom", true, "selected", "")
     host.scenario("desktop-bad", true, "bad-console", "")
+    host.scenario("console-route-missing", true, "console-route-missing", "")
+    host.scenario("console-route-invalid", true, "console-route-invalid", "")
     host.scenario("desktop-test", true, "", "test")
     host.scenario("desktop-launch", true, "", "programs")
     host.scenario("desktop-launch-bad", true, "bad-disconnect", "programs")
@@ -305,8 +307,14 @@ local function open_console(name)
     local menu = "menuscreentext 2 " .. (test and "5 " or "8 ") .. address
     local before, old = host.record(), host.control(menu)
     click(menu)
-    if name == "desktop-bad" then
-        assert(host.diagnostic() ~= "" and host.control(menu) == old and not host.exists("console_title"))
+    if name == "desktop-bad" or name == "console-route-missing" or name == "console-route-invalid" then
+        local error = host.diagnostic()
+        assert(host.modal() and host.control(menu) == old and not host.exists("console_title"), error)
+        if name == "desktop-bad" then
+            assert(error ~= "")
+        elseif name == "console-route-invalid" then
+            assert(host.contains(error, "Console cannot request a data source or parent"), error)
+        end
         assert(host.record() == before)
         return
     end

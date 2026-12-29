@@ -55,8 +55,8 @@ struct Display {
     Control field, post;
     CatalogSelection blank;
 
-    explicit Display(const ContentSet &views)
-        : content(views), target(GameEntry::formTarget(views, ConsolePage::operation(), "", "Console")),
+    Display(const ContentSet &views, ViewRoute route)
+        : content(views), target(GameEntry::formTarget(std::move(route), "", "Console")),
           observation(GameEntry::observe(views, ConsolePage::operation(), "form")) {}
 };
 } // namespace
@@ -373,10 +373,10 @@ struct ConsolePage::State {
         });
     }
 
-    void present(const ContentSet &content) {
+    void present(const ContentSet &content, ViewRoute route) {
         std::span<const Control> previous;
         const bool focused = display && buttons->highlighted() == display->field;
-        auto page = std::make_shared<Display>(content);
+        auto page = std::make_shared<Display>(content, std::move(route));
         if (display) previous = display->canvas->registrations();
         else directory = directoryFor(content.invokeView(page->target, "open", {}, {}));
 
@@ -409,23 +409,25 @@ struct ConsolePage::State {
         const bool opening = !display;
         display = page;
         if (opening) execute({"enter", principal ? principal->name : std::string{}});
-        replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+        using Replacement = ButtonManager::Replacement;
+        replacement.commit(Replacement::Interaction::Retain,
+                           opening ? Replacement::Placement::Front : Replacement::Placement::PreviousLayer);
         if (focused) buttons->highlight(page->field);
     }
 };
 
 ConsolePage::ConsolePage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                          MessageBox &messages, GameSession &session, std::uint32_t now,
-                         const RetainedLanMenuChoice *choice, const ContentSet *views)
+                         const ContentSet &views, ViewRoute route, const RetainedLanMenuChoice *choice)
     : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now, choice)) {
-    _state->present(views ? *views : *shared.content);
+    _state->present(views, std::move(route));
 }
 
 void ConsolePage::reload(const ContentSet &content, std::uint32_t now) {
     if (!_state->interactive() || _state->display->input->composing())
         throw std::logic_error("Console is unavailable during input composition or while inactive");
     _state->now = now;
-    _state->present(content);
+    _state->present(content, GameEntry::lookup(content, operation()));
 }
 ConsolePage::~ConsolePage() = default;
 void ConsolePage::start() noexcept { _state->started=true; }

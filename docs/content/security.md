@@ -1944,7 +1944,9 @@ The [game entry](runtime.md#game-entry) selects the
 [remote-console view](../../packs/hacker-elite/src/ui/screens/remote_console.lua)
 for `console.open` and maps the `edit` and `submit` controls. An empty action
 does nothing. The default maps each control to its own action and reports
-`none` for the tutorial. The view owns layout.
+`none` for the tutorial. Console opens through the shared remote entry using
+the selected route. An unavailable route or one declaring a collection, snapshot
+or parent leaves the current menu and session intact. The view owns layout.
 Its [command module](../../packs/hacker-elite/src/ui/console_commands.lua)
 parses input and selects directory transitions, captions, delays and follow-up actions.
 The adapter owns input, authority checks and cancellation.

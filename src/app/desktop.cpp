@@ -1366,9 +1366,6 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
         Adapter{ListFiles, [](Desktop &desktop, const RetainedLanMenuChoice *lan, ExpandedMapHandoff map) {
             desktop.installFiles({}, lan, map);
         }},
-        Adapter{OpenConsole, [](Desktop &desktop, const RetainedLanMenuChoice *lan, ExpandedMapHandoff map) {
-            desktop.installConsole(desktop._now, lan, map);
-        }},
         Adapter{ReadLogs, [](Desktop &desktop, const RetainedLanMenuChoice *lan, ExpandedMapHandoff map) {
             desktop.installLogs(nullptr, lan, {}, map);
         }},
@@ -1408,7 +1405,7 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
                 offer(child, "administration-menu");
             if (company || site == Destination::Criminal || (admin && site == Destination::InternalServices))
                 offer(child, "security");
-        } else if (internalMain ||
+        } else if (internalMain || child == OpenConsole ||
                    (adapterFor(child) != adapters.end() && (child != ReadLogs || (computer && computer->logs)))) {
             offer(child);
         }
@@ -1463,8 +1460,8 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
         installComputerMenu(RemoteMenu::Administration, {}, map);
     } else if (selected == "security") {
         installRemoteView({.destination = target, .branch = RemoteBranch::devices(*_session), .map = map});
-    } else if (internalMain) {
-        if (!installRemoteView({.destination = target, .map = map}))
+    } else if (internalMain || target == OpenConsole) {
+        if (!installRemoteView({.destination = target, .retainedChoice = retained ? &*retained : nullptr, .map = map}))
             report(NavigationNotice::RemoteUnavailable, target);
     } else {
         const auto adapter = adapterFor(target);
@@ -2885,17 +2882,6 @@ void Desktop::installLogs(SessionAuthentication *authentication, const RetainedL
                             .branch = {std::string(operation), {}}, .retainedChoice = choice, .map = map}))
         throw std::runtime_error("No Logs view registered");
 }
-void Desktop::installConsole(std::uint32_t now, const RetainedLanMenuChoice *choice, ExpandedMapHandoff map) {
-    prepareNavigationPublication();
-    auto change = _session->prepareConsoleEntry(choice);
-    RemotePageReplacement replacement(*this, ConsolePage::operation(), RemotePageReplacement::SourceControls::Replace, map);
-    auto next = std::make_unique<ConsolePage>(*_renderer, *_shared, _buttons, _messages, *_session, now, choice,
-                                              selectedView(ConsolePage::operation()));
-    next->draw();
-    replacement.layerPage(*next);
-    _session->commitConsole(change);
-    replacement.publish(std::move(next));
-}
 void Desktop::installRecords(std::string_view operation, ExpandedMapHandoff map) {
     RemoteBranch branch{std::string(operation), {}};
     switch (destination()) {
@@ -3018,6 +3004,18 @@ bool Desktop::installRemoteView(RemoteEntry entry) {
     auto customer = statement ? _bankCustomer : nullptr;
     auto access = statement ? _bankAccess : std::nullopt;
     RemotePageReplacement replacement(*this, RemoteView::routeName(target, branch.name), controls, map);
+    if (target == RemoteRoute{RemoteOperation::OpenConsole}) {
+        if (reload || grant || transition || branch.open)
+            throw std::logic_error("Console must open from its current remote menu");
+        auto entryChange = _session->prepareConsoleEntry(choice);
+        auto next = std::make_unique<ConsolePage>(*_renderer, *_shared, _buttons, _messages, *_session, _now,
+                                                  content, std::move(route), choice);
+        next->draw();
+        replacement.layerPage(*next);
+        _session->commitConsole(entryChange);
+        replacement.publish(std::move(next));
+        return true;
+    }
     const ViewSource view(*_shared, content);
     auto next = std::make_unique<RemoteView>(*_renderer, view, _buttons, _messages, *_session, _now,
                                              target, std::move(route), previous, remoteActions(), std::move(branch), grant,

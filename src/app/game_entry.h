@@ -13,9 +13,8 @@ inline ViewRoute lookup(const ContentSet &content, std::string_view operation) {
     return lookupView(content, target, operation);
 }
 
-inline std::string formTarget(const ContentSet &content, std::string_view operation, std::string_view collection,
+inline std::string formTarget(ViewRoute route, std::string_view collection,
                               std::string_view label, std::string_view snapshot = {}) {
-    auto route = lookup(content, operation);
     if (route.target.empty()) throw std::runtime_error("The requested view is no longer registered");
     if (route.collection != collection || route.snapshot != snapshot || !route.parent.empty()) {
         if (!snapshot.empty()) throw std::runtime_error(std::string(label) + " requires the " + std::string(snapshot) + " snapshot");
@@ -23,6 +22,11 @@ inline std::string formTarget(const ContentSet &content, std::string_view operat
         throw std::runtime_error(std::string(label) + " requires the " + std::string(collection) + " collection");
     }
     return std::move(route.target);
+}
+
+inline std::string formTarget(const ContentSet &content, std::string_view operation, std::string_view collection,
+                              std::string_view label, std::string_view snapshot = {}) {
+    return formTarget(lookup(content, operation), collection, label, snapshot);
 }
 
 inline std::string handle(const ContentSet &content, std::string_view operation, const Engine::Input &input,

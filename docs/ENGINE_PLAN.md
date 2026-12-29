@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Make the pack Console presenter the remote entry point.** Trace the
-remaining native Console path and consolidate its callers on the selected
-pack view and checked command operations. Verify default and replacement
-reload, return navigation, and retained LAN access before retiring duplicate
-presentation code.
+**Move Console update sequencing into the pack.** Let the selected Console
+controller schedule its caption reveal, delay and queued command operations.
+Keep the native monotonic clock, checked command publication and input
+lifetime. Verify strict deadline equality, reload during a pending command
+and cancellation on authority changes.
 
 ## Desktop and core simulation priorities
 

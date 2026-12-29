@@ -2,6 +2,7 @@
 #pragma once
 #include "app/catalog_login_options.h"
 #include "app/remote_page_input.h"
+#include "content/view_route.h"
 #include "game/game_session.h"
 #include "game/tutorial_progression.h"
 #include "ui/message_box.h"
@@ -14,7 +15,7 @@ public:
     // Shared services, renderer and session outlive this embedded page.
     ConsolePage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                 MessageBox &messages, GameSession &session, std::uint32_t now,
-                const RetainedLanMenuChoice *choice = nullptr, const ContentSet *views = nullptr);
+                const ContentSet &views, ViewRoute route, const RetainedLanMenuChoice *choice = nullptr);
     ~ConsolePage() override;
     ConsolePage(const ConsolePage &) = delete;
     ConsolePage &operator=(const ConsolePage &) = delete;

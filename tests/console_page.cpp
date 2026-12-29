@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduled_event_fixture.h"
 #include "app/console_page.h"
+#include "app/game_entry.h"
 #include "desktop_input.h"
 #include "resources/detail.h"
 #include "financial_world_fixture.h"
@@ -138,7 +139,12 @@ struct Page {
     MessageBox messages;
     std::unique_ptr<ConsolePage> view;
     Page(Fixture &fixture,SDL_Renderer &r):f(fixture),renderer(r),messages(f.shared->data,buttons,f.shared->assets->fonts,*f.shared->content,"en",1024,768) {
-        f.connect();view=std::make_unique<ConsolePage>(r,*f.shared,buttons,messages,f.game,f.now);view->start();drain();
+        f.connect();
+        const auto &content = *f.shared->content;
+        view = std::make_unique<ConsolePage>(r, *f.shared, buttons, messages, f.game, f.now, content,
+                                             GameEntry::lookup(content, ConsolePage::operation()));
+        view->start();
+        drain();
     }
     void update(unsigned delta=201) {
         view->update(f.now+=delta);
