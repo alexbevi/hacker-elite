@@ -5460,14 +5460,16 @@ bool Desktop::animating() const {
     if (!_frameUpdate) return _messages.animating();
     return std::ranges::any_of(_redrawSources, [this](auto active) { return active(*this); });
 }
-void Desktop::prepareDrawLayers(const ContentSet &content) {
+std::vector<Desktop::DrawLayer> Desktop::selectDrawLayers(std::optional<std::string> names, bool complete) {
     static constexpr DesktopOperation<DrawLayer> layers[]{
         {"button-flash", [](Desktop &d) {
             std::vector<SDL_Rect> bounds;
             for (auto *tutorial : d._taskWindows.ofType<TutorialDaemon>()) tutorial->appendHintBounds(bounds);
             d._buttonFlash.draw(*d._renderer, bounds, d._now);
         }},
-        {"compact-map", [](Desktop &d) { if (!d._layout) d._mapView->draw(*d._map); }},
+        {"compact-map", [](Desktop &d) {
+            if (d._drawLayerPolicy || !d._layout) d._mapView->draw(*d._map);
+        }},
         {"toolbar", [](Desktop &d) { d._toolbar->draw(); }},
         {"header", [](Desktop &d) { d._header->draw(); }},
         {"cpu", [](Desktop &d) { d._cpu->draw(); }},
@@ -5479,7 +5481,9 @@ void Desktop::prepareDrawLayers(const ContentSet &content) {
         }},
         {"lan-navigation", [](Desktop &d) { if (d._lanNavigation) d._lanNavigation->draw(); }},
         {"lan-toolbar", [](Desktop &d) { d._toolbar->drawLanView(d._session->lanPursuit().hudHighlighted); }},
-        {"expanded-map", [](Desktop &d) { if (d._expandedActive) d._expanded->draw(); }},
+        {"expanded-map", [](Desktop &d) {
+            if (d._expanded && (d._drawLayerPolicy || d._expandedActive)) d._expanded->draw();
+        }},
         {"local-pane", [](Desktop &d) { d._localPane.draw(); }},
         {"gateway-layout", [](Desktop &d) { if (d._layout) d._layout->draw(); }},
         {"launcher", [](Desktop &d) { if (d._software) d._software->draw(); }},
@@ -5491,18 +5495,74 @@ void Desktop::prepareDrawLayers(const ContentSet &content) {
         {"tooltips", [](Desktop &d) { d._tooltips.draw(d._buttons); }},
         {"messages", [](Desktop &d) { d._messageView.draw(d._messages); }},
     };
-    constexpr auto target = "hacker-elite:desktop-layers";
-    try {
-        _drawLayers = desktopOrder(content, target, layers);
-    } catch (const std::exception &) {
-        record(target, "Invalid Desktop draw order; using recovery order");
-        for (const auto &layer : layers) _drawLayers.push_back(layer.action);
+    if (names) {
+        auto selected = desktopSelection(std::move(*names), layers);
+        if (complete && selected.size() != std::size(layers))
+            throw std::runtime_error("Desktop order omitted layers");
+        return selected;
     }
+    std::vector<DrawLayer> recovery;
+    recovery.reserve(std::size(layers));
+    for (const auto &layer : layers)
+        recovery.push_back(layer.action);
+    return recovery;
+}
+
+void Desktop::prepareDrawLayers(const ContentSet &content) {
+    try {
+        auto view = content.activateView("hacker-elite:desktop-layers");
+        auto order = view->invoke("order", {});
+        if (std::holds_alternative<std::monostate>(order))
+            _drawLayerPolicy = std::move(view);
+        else
+            _drawLayers = selectDrawLayers(std::get<std::string>(std::move(order)), true);
+    } catch (const std::exception &) {
+        recoverDrawLayers();
+    }
+}
+
+void Desktop::refreshDrawLayers() {
+    if (!_drawLayerPolicy)
+        return;
+
+    const auto *service = publicService();
+    std::string_view remoteKind = "none";
+    if (service && service->isSimulation())
+        remoteKind = "simulation";
+    else if (_remotePage)
+        remoteKind = "page";
+
+    const DrawLayerFacts facts{
+        bool(_layout), _expandedActive, remoteKind, bool(_lanNavigation),
+        bool(_localPane), bool(_software), bool(_dialler), !_taskWindows.empty(),
+    };
+    if (facts == _drawLayerFacts)
+        return;
+
+    try {
+        const std::array<ScriptValue, 8> args{
+            facts.gatewayLayout, facts.expandedMap, std::string(facts.remoteKind), facts.lanNavigation,
+            facts.localPane, facts.launcher, facts.dialler, facts.taskWindows,
+        };
+        auto selected = _drawLayerPolicy->invoke("visible", args);
+        _drawLayers = selectDrawLayers(std::get<std::string>(std::move(selected)));
+        _drawLayerFacts = facts;
+    } catch (const std::exception &) {
+        recoverDrawLayers();
+    }
+}
+
+void Desktop::recoverDrawLayers() {
+    _drawLayerPolicy.reset();
+    _drawLayerFacts.reset();
+    _drawLayers = selectDrawLayers(std::nullopt);
+    record("hacker-elite:desktop-layers", "Invalid Desktop draw order; using recovery order");
 }
 
 void Desktop::draw() {
     if (_started && !live())
         return;
+    refreshDrawLayers();
     const bool clipped = SDL_RenderClipEnabled(_renderer);
     SDL_Rect rect{};
     check(SDL_GetRenderClipRect(_renderer, &rect));

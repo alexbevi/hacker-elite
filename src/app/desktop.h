@@ -159,7 +159,6 @@ private:
     void prepareServiceUpdate(const ContentSet &content);
     void prepareFrameUpdate(const ContentSet &content);
     void prepareFrameActivity(const ContentSet &content);
-    void prepareDrawLayers(const ContentSet &content);
     void prepareEarlyInput(const ContentSet &content);
     template<class Window, class Deliver>
     bool deliverTaskInput(std::string_view slot, const SDL_Event &event, Deliver deliver);
@@ -638,6 +637,7 @@ private:
     ButtonFlash _buttonFlash;
     class ActiveLocalPane {
     public:
+        explicit operator bool() const { return bool(_pane); }
         template <typename Pane>
         Pane *get() const { return dynamic_cast<Pane *>(_pane.get()); }
         LocalPane *get(LocalPane::Phase phase) const {
@@ -685,6 +685,23 @@ private:
     TooltipView _tooltips;
     MessageBoxView _messageView;
     using DrawLayer = void (*)(Desktop &);
+    struct DrawLayerFacts {
+        bool gatewayLayout;
+        bool expandedMap;
+        std::string_view remoteKind;
+        bool lanNavigation;
+        bool localPane;
+        bool launcher;
+        bool dialler;
+        bool taskWindows;
+        bool operator==(const DrawLayerFacts &) const = default;
+    };
+    static std::vector<DrawLayer> selectDrawLayers(std::optional<std::string> names, bool complete = false);
+    void prepareDrawLayers(const ContentSet &content);
+    void refreshDrawLayers();
+    void recoverDrawLayers();
+    std::unique_ptr<ScriptProgram> _drawLayerPolicy;
+    std::optional<DrawLayerFacts> _drawLayerFacts;
     std::vector<DrawLayer> _drawLayers;
     using InputHandler = bool (*)(Desktop &, const SDL_Event &, std::uint32_t, bool);
     std::vector<InputHandler> _earlyInputHandlers;

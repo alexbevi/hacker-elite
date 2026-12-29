@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua choose visible desktop layers.** Extend the pack's draw-order
-policy to select layers from the active pane, map and gateway state. Keep
-clipping, blend state and batched draw delivery in C++. Verify default
-overlay precedence and a replacement during live navigation.
+**Move Desktop task-window presenter selection into Lua.** Give the pack
+ownership of the mapping from task kind to presenter. Keep typed task
+operations, presenter compatibility checks and native window lifetime in
+C++. Verify launch, attach and reopen on the default and replacement packs.
 
 ## Desktop and core simulation priorities
 

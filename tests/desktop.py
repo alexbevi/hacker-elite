@@ -397,6 +397,19 @@ def layer_fixtures(root):
         pack = view_pack(root, "0.1.0", name, "desktop-layers")
         (pack / "layout.lua").write_text(f'return {{order = function() return "{layers}" end}}', encoding="utf-8")
 
+    for name, expanded in (
+        ("layer-visible", "expanded-map"),
+        ("layer-invalid-visible", "expanded-map expanded-map"),
+    ):
+        pack = view_pack(root, "0.1.0", name, "desktop-layers")
+        (pack / "layout.lua").write_text(f"""
+local function visible(_, expanded_map)
+    if expanded_map then return "{expanded}" end
+    return "header messages"
+end
+return {{order = function() return nil end, visible = visible}}
+""", encoding="utf-8")
+
 
 def early_input_fixtures(root):
     from view_fixture import view_pack

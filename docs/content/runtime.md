@@ -1768,18 +1768,23 @@ timeout rules.
 ### Desktop layer order
 
 The [Desktop layers view](../../packs/hacker-elite/src/app/desktop/layers.lua)
-exports `order()`. It returns a whitespace-separated list of the layer IDs
-in that module, with each ID appearing once. The first layer draws at the
-back. Desktop resolves and validates the list before its first frame and
-uses that order until it closes. Relaunch after editing the layer policy.
+exports `order()`. Return nil to select layers using
+`visible(gateway_layout, expanded_map, remote_kind, lan_navigation, local_pane, launcher, dialler, task_windows)`.
+The arguments describe active native owners and layout state. `remote_kind`
+is `"none"`, `"page"` or `"simulation"`. All other arguments are booleans.
+Return a whitespace-separated list of unique registered layer IDs, in
+back-to-front order. Omit a layer to hide it. Desktop calls the view on the
+first draw and when the inputs change, then reuses the validated list.
+Relaunch after editing the policy.
 
-Each layer draws from its current owner when present. Compact Map yields to
-the gateway layout. Normal remote pages draw in `remote-page` and remote
-simulations draw in `simulation`. Task-window stacking, pointer capture and
-modal input are handled by their existing owners. A replacement that
-reorders layers also needs to account for which controls are visible.
-C++ clears the renderer, restores its clip and blend state, and uses the
-prior layer order if the view fails or returns an invalid list.
+Existing views can return a string from `order()` containing every registered
+layer exactly once. Desktop retains that order with the legacy visibility rules.
+The default Lua view hides Compact Map under the gateway layout and selects
+the remote layer for the current kind. The host checks draw target lifetime
+and type, clears the renderer and restores clip and blend state. The lists
+affect drawing. Pointer capture, control visibility and task-window stacking
+have separate owners. If a view fails or returns an invalid list, Desktop
+reports the error and uses its recovery order and visibility rules until it closes.
 
 ### Desktop frame order
 
