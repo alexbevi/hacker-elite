@@ -14,7 +14,9 @@ local custom_bodies = {
 local function run(mode)
     local custom = mode == "error-notices-custom-text"
     local rejected = mode == "error-notices-rejected-text" or mode == "error-notices-unrenderable-text"
-    local clock_first = mode == "error-notices-clock-first"
+    local deferred = mode == "error-notices-deferred"
+    local unavailable = mode == "error-notices-unavailable"
+    local clock_first = deferred or mode == "error-notices-clock-first"
 
     if mode == "error-notices-invalid" then
         assert(host.error() == "hacker-elite:desktop-error-notices: Invalid Desktop error notice order; using recovery order")
@@ -33,6 +35,11 @@ local function run(mode)
     assert(host.body() == default_title and host.reference() == "")
     host.close()
 
+    if deferred then
+        host.clock_failure(20000)
+        assert(not host.visible() and host.error() == "", "Deferral must leave both notices queued")
+    end
+
     local function check_notice(kind, now)
         host.update(now)
         assert(host.visible())
@@ -44,6 +51,8 @@ local function run(mode)
         local error = host.error()
         if rejected then
             assert(error == "hacker-elite:desktop-error-notice-text: Error notice text could not be shown")
+        elseif unavailable and kind == "save" then
+            assert(error == "hacker-elite:desktop-error-notice-selection: Invalid Desktop error notice selection; using notice order")
         else
             assert(error == "")
         end

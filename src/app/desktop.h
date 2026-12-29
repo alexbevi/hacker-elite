@@ -405,13 +405,15 @@ private:
     template <typename Page, typename Request>
     void consumeMenuRequest(Request action, std::string_view component, bool &failure, std::uint32_t now);
     void request(const NavigationRequest &navigation, std::uint32_t now);
-    void prepareErrorNoticeOrder(const ContentSet &content);
+    void prepareErrorNotices(const ContentSet &content);
     void serviceErrors(std::uint32_t now);
     enum class ErrorNotice { Save, Clock, TaskDiagnostic, File, Console, View, Mail, Task, Dialler };
     bool showErrorNotice(std::uint32_t now, ErrorNotice kind, Debug::ErrorReference reference = 0,
                          std::optional<std::string_view> taskCode = {});
-    template<bool Desktop::*Pending, ErrorNotice Kind>
-    static bool deliverActionError(Desktop &desktop, std::uint32_t now);
+    struct ErrorDelivery;
+    static constexpr std::string_view errorNoticeName(ErrorNotice kind);
+    template<auto Pending, ErrorNotice Kind>
+    static constexpr ErrorDelivery errorDelivery();
     void record(std::string_view target, const std::string &why);
     TutorialObservation tutorialObservation();
     TutorialPane selectTutorialPane();
@@ -588,8 +590,14 @@ private:
         Debug::ErrorReference reference;
         std::string code;
     };
-    using ErrorDelivery = bool (*)(Desktop &, std::uint32_t);
+    struct ErrorDelivery {
+        ErrorNotice kind;
+        bool (*pending)(const Desktop &);
+        void (*publish)(Desktop &, std::uint32_t);
+        bool operator==(const ErrorDelivery &) const = default;
+    };
     std::vector<ErrorDelivery> _errorNotices;
+    std::unique_ptr<ScriptProgram> _errorNoticeSelector;
     std::optional<Debug::ErrorReference> _saveFailure;
     std::optional<DiagnosticNotice> _taskDiagnostic;
     bool _diagnosticFailure = false;

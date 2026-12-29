@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua choose from pending Desktop error notices.** Give the pack the
-pending failure kinds when the modal clears and let it select the next
-notice. Keep one-at-a-time publication and reference ownership in the host.
-Verify a replacement can defer one notice without dropping it or blocking
-another ready notice.
+**Move Desktop action failure routing into Lua.** Pass the failure kind
+and available notice destinations to the pack. Keep modal ownership and
+connection recovery in the host. Verify that a replacement can choose
+where an action failure appears while the current page remains usable.
 
 ## Desktop and core simulation priorities
 

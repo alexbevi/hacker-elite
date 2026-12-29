@@ -80,6 +80,23 @@ end }
     ):
         view = view_pack(root, manifest["version"], "error-notices-" + mode, "desktop-error-notices")
         (view / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
+    deferred = view_pack(root, manifest["version"], "error-notices-deferred", "desktop-error-notice-selection")
+    (deferred / "layout.lua").write_text("""
+local calls = 0
+local function select(first, second)
+    calls = calls + 1
+    if calls == 1 then
+        assert(first == "save" and second == "clock")
+        return ""
+    end
+    if second == "clock" then return second end
+    assert(first == "save" and second == nil)
+    return first
+end
+return {select = select}
+""", encoding="utf-8")
+    unavailable = view_pack(root, manifest["version"], "error-notices-unavailable", "desktop-error-notice-selection")
+    (unavailable / "layout.lua").write_text('return {select = function() return "task" end}', encoding="utf-8")
     for mode in ("custom-text", "rejected-text", "unrenderable-text"):
         name = "error-notices-" + mode
         view = view_pack(root, manifest["version"], name, "desktop-error-notice-text", {

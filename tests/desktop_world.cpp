@@ -1338,7 +1338,8 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         check(SDL_RenderPresent(&renderer));
     }
     for (const std::string_view name : {"error-notices-default", "error-notices-clock-first", "error-notices-invalid",
-                                       "error-notices-custom-text", "error-notices-rejected-text", "error-notices-unrenderable-text"}) {
+                                       "error-notices-custom-text", "error-notices-rejected-text", "error-notices-unrenderable-text",
+                                       "error-notices-deferred", "error-notices-unavailable"}) {
         Fixture fixture(root, data, base, font, example, name);
         errorNoticeOrder(renderer, fixture, root, name);
     }

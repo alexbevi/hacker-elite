@@ -1949,10 +1949,17 @@ operations once, separated by whitespace. The bundled list is
 `save clock task-diagnostic file console view mail task`.
 An invalid list is reported once and uses that recovery order.
 
-Desktop waits for the current modal to close, skips operations without a
-pending notice and publishes one notice per pass. It consumes only the
-published notice. Save failures retain the first pending reference. Clock
-failures are reported once per Desktop.
+When there are pending notices and no modal, the retained
+[selection view](../../packs/hacker-elite/src/app/desktop/error_notice_selection.lua)
+receives `select(first, ...)`. Each pending kind is a separate string
+argument in the prepared order. Return one of those kinds or an empty
+string to defer this pass. The bundled selector returns the first kind.
+An invalid result or script failure retires the selector and uses the first
+pending kind in the prepared order, including on that pass.
+
+Desktop publishes one notice per pass and consumes it after publication.
+Save failures retain the first pending reference. Clock failures are reported
+once per Desktop.
 
 The selected [notice text view](../../packs/hacker-elite/src/app/desktop/error_notice_text.lua)
 receives `handle(kind, reference)`. The kind uses the order vocabulary or

@@ -380,6 +380,7 @@
     "terminal-session-destination": {"script": "src/app/terminal_session_destination.lua"},
     "live-ending-destination": {"script": "src/app/live_ending_destination.lua"},
     "desktop-error-notices": {"script": "src/app/desktop/error_notices.lua"},
+    "desktop-error-notice-selection": {"script": "src/app/desktop/error_notice_selection.lua"},
     "desktop-error-notice-text": {"script": "src/app/desktop/error_notice_text.lua"},
     "desktop-frame": {"script": "src/app/desktop/frame.lua"},
     "desktop-frame-activity": {"script": "src/app/desktop/frame_activity.lua"},
