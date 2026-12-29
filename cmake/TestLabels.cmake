@@ -279,6 +279,7 @@ label_test_domain(startup
     obituary-screen-contract
     seizure-ending-contract
     startup-routing-contract
+    event-pump-contract
     login-restore-contract
     quicksave-contract
     session-startup-contract

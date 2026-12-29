@@ -24,9 +24,10 @@ The sections below describe the running application. Migrate one owner at a time
   determinism, or eliminates measured overhead across a substantial batch.
   Give it a game-independent interface. Keep the policy that selects its
   inputs in Lua.
-- Keep the SDL pump in C++. Let Lua decide what each event means and when
-  it next needs attention. Keep the simulation independent of the renderer,
-  presentation time and input devices.
+- Both executables use the native [SDL event pump](src/engine/event_pump.h)
+  for blocking waits and ordered queue delivery. Lua decides what each event
+  means and when the application next needs attention. Keep the simulation
+  independent of the renderer, presentation time and input devices.
 
 The [standalone entry point](docs/content/runtime.md#standalone-applications)
 runs a single application pack. Configure `-DPACK_ENGINE_ONLY=ON` to build

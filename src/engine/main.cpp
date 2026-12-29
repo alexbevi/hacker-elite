@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/application.h"
+#include "engine/event_pump.h"
 #include "content/sha256.h"
 #include "scripts/program.h"
 #include <SDL3/SDL.h>
@@ -120,20 +121,24 @@ void run(const Pack &pack, SaveFile &save, bool scripted) {
         }
         SDL_Event event{};
         ticks = SDL_GetTicks();
-        const auto timeout = app.wake ? int(*app.wake > ticks ? *app.wake - ticks : 0) : -1;
-        SDL_ClearError();
-        if (SDL_WaitEventTimeout(&event, timeout)) {
-            do {
+        std::optional<int> timeout;
+        if (app.wake)
+            timeout = static_cast<int>(*app.wake > ticks ? *app.wake - ticks : 0);
+        const auto wait = waitForEvent(event, timeout);
+        if (wait == EventWait::Failed) throw std::runtime_error(SDL_GetError());
+        if (wait == EventWait::Received) {
+            dispatchPendingEvents(event, [&](SDL_Event &next) {
                 ticks = SDL_GetTicks();
-                if (event.type == SDL_EVENT_WINDOW_EXPOSED) {
+                if (next.type == SDL_EVENT_WINDOW_EXPOSED) {
                     draw(renderer.get(), app.frame);
                     present();
                 }
-                if (event.type == SDL_EVENT_MOUSE_BUTTON_UP)
-                    check(SDL_ConvertEventToRenderCoordinates(renderer.get(), &event));
-                if (const auto input = normalize(event)) dispatch(*input);
-            } while (!app.closing && SDL_PollEvent(&event));
-        } else if (*SDL_GetError()) throw std::runtime_error(SDL_GetError());
+                if (next.type == SDL_EVENT_MOUSE_BUTTON_UP)
+                    check(SDL_ConvertEventToRenderCoordinates(renderer.get(), &next));
+                if (const auto input = normalize(next)) dispatch(*input);
+                return !app.closing;
+            });
+        }
         ticks = SDL_GetTicks();
         if (!app.closing && app.wake && ticks >= *app.wake) dispatch({"wake"});
     }

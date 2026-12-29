@@ -19,6 +19,13 @@ else()
 endif()
 
 if(BUILD_TESTING)
+    add_executable(event-pump-contract tests/event_pump.cpp)
+    target_include_directories(event-pump-contract PRIVATE src)
+    target_compile_features(event-pump-contract PRIVATE cxx_std_20)
+    target_link_libraries(event-pump-contract PRIVATE SDL3::SDL3-static)
+    add_test(NAME event-pump-contract COMMAND event-pump-contract)
+    set_tests_properties(event-pump-contract PROPERTIES TIMEOUT 15)
+
     add_test(NAME pack-engine-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/pack_engine.py"
         "$<TARGET_FILE:pack-engine>")
     set_tests_properties(pack-engine-contract PROPERTIES TIMEOUT 60

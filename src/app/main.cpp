@@ -5,6 +5,7 @@
 #include "app/default_launch.h"
 #include "debug/log.h"
 #include "debug/session_encoding.h"
+#include "engine/event_pump.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -166,30 +167,27 @@ int runApp(int argc, char *argv[]) {
         SDL_Event event{};
         const auto timeout = frontend ? frontend->waitTimeout(static_cast<std::uint32_t>(SDL_GetTicks()))
                                       : std::optional<int>{};
-        bool received = false;
-        if (timeout) {
-            SDL_ClearError();
-            received = SDL_WaitEventTimeout(&event, *timeout);
-            if (!received && *SDL_GetError()) return fail("Wait for caption/event");
-        } else {
-            received = SDL_WaitEvent(&event);
-            if (!received) return fail("Wait for event");
-        }
+        using HackerElite::Engine::EventWait;
+        const auto wait = HackerElite::Engine::waitForEvent(event, timeout);
+        if (wait == EventWait::Failed)
+            return fail(timeout ? "Wait for caption/event" : "Wait for event");
+
         // Check before update so the last frame of an animation is presented.
+        const bool received = wait == EventWait::Received;
         redraw = received || !frontend || frontend->redrawOnTimeout();
         if (received) input.run([&] {
-            while (received && running) {
-                if (event.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED && event.window.windowID == SDL_GetWindowID(window.get()))
-                    HE_DEBUG(2, HackerElite::Debug::Component::Graphics, "Window pixel size=%dx%d", event.window.data1, event.window.data2);
+            HackerElite::Engine::dispatchPendingEvents(event, [&](const SDL_Event &next) {
+                if (next.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED && next.window.windowID == SDL_GetWindowID(window.get()))
+                    HE_DEBUG(2, HackerElite::Debug::Component::Graphics, "Window pixel size=%dx%d", next.window.data1, next.window.data2);
                 if (frontend)
-                    frontend->event(event, static_cast<std::uint32_t>(SDL_GetTicks()));
-                else if (event.type == SDL_EVENT_QUIT
-                    || (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED
-                        && event.window.windowID == SDL_GetWindowID(window.get())))
+                    frontend->event(next, static_cast<std::uint32_t>(SDL_GetTicks()));
+                else if (next.type == SDL_EVENT_QUIT
+                    || (next.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED
+                        && next.window.windowID == SDL_GetWindowID(window.get())))
                     running = false;
                 if (frontend && frontend->closeRequested()) running = false;
-                if (running) received = SDL_PollEvent(&event);
-            }
+                return running;
+            });
         });
         if (running && frontend) {
             update.run([&] { frontend->update(static_cast<std::uint32_t>(SDL_GetTicks())); });

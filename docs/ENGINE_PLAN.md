@@ -102,10 +102,11 @@ keep their distinct engine coverage in engine-scoped tests.
 
 ## Event pump and dispatch
 
-Keep the blocking wait, SDL queue, thread affinity, window lifetime, device
-events and presentation in [the native loop](../src/app/main.cpp). This lets
-the process sleep when idle and recover from a broken UI script. Lua owns
-the application's event handlers, timers and update sequence. It returns the
+The shared [native SDL pump](../src/engine/event_pump.h) owns blocking waits
+and delivers each SDL poll batch in order. Both executables stop delivery when their
+application accepts close. The native loops retain thread affinity, window
+lifetime, device events and presentation. Lua owns the application's event
+handlers, timers and update sequence. It returns the
 next wake request and whether the view changed. C++ waits until input or the
 earliest requested wake, including native audio and worker service needs.
 
@@ -186,10 +187,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Share the native SDL event pump.** Use one wait-and-drain primitive for
-Hacker Elite and the standalone pack engine. Keep event meaning and wake
-decisions with the application. Verify idle waits, ordered input, timeout
-redraw and immediate stop after an accepted close.
+**Move close-shortcut selection into Lua.** Let the frontend view choose how
+to handle a normalized key press. Keep window identity, repeat detection and
+platform close delivery in the host. Verify the default F12 shortcut, a
+replacement binding, held-key handling and save-before-close.
 
 ## Desktop and core simulation priorities
 
