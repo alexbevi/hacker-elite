@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/phone_presentation.h"
 #include "app/desktop.h"
 #include "app/voice_analysis_page.h"
 #include "company_world_fixture.h"
@@ -217,9 +218,13 @@ void ui(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool custom) {
     stage=custom?"catalog UI":"live UI";
     f.connect(); auto &shared=*f.shared; ButtonManager buttons;
     MessageBox messages(shared.data,buttons,shared.assets->fonts,*shared.content,"en",1024,768);
-    double now=.75; auto phone=std::make_unique<VoicePhonePage>(renderer,shared,buttons,messages,f.game,*f.game.state(),1,[&]{return now;});
+    double now = .75;
+    const auto &route = f.game.state()->route;
+    const auto facts = prepareVoicePhone(*shared.content, *f.game.state(), route.back());
+    auto phone = std::make_unique<TimedRemoteForm>(renderer, shared, buttons, messages, f.game, route,
+        "phone.call", PhonePresentation::inputs(facts, 1), *shared.content, [&] { return now; });
     phone->start(); const auto h=f.launch(); std::vector<SoundCommand> audio;
-    auto window=std::make_unique<VoiceAnalyserWindow>(renderer,shared,buttons,messages,f.game,h,audio,0,TaskWindowActionHandler{},[&]{return phone?phone->observation():std::nullopt;},[&]{return now;});
+    auto window=std::make_unique<VoiceAnalyserWindow>(renderer,shared,buttons,messages,f.game,h,audio,0,TaskWindowActionHandler{},[&]{return PhonePresentation::observe(phone.get());},[&]{return now;});
     const auto id=[&](const char *name){return std::string(name)+" "+std::to_string(h.instance);};
     const auto tick=[&] {
         window->update(static_cast<std::uint32_t>(now),false);
@@ -239,10 +244,10 @@ void ui(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool custom) {
         now+=3000;phone->update(); tick();
     }
     require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Recording,"Real phone did not feed analyser");
-    const auto observation = phone->observation();
+    const auto observation = PhonePresentation::observe(phone.get());
     phone->reload(*shared.content, static_cast<std::uint32_t>(now));
     tick();
-    require(phone->observation() == observation && f.game.voiceAnalyser(h)->phase == VoiceAnalyserPhase::Recording,
+    require(PhonePresentation::observe(phone.get()) == observation && f.game.voiceAnalyser(h)->phase == VoiceAnalyserPhase::Recording,
             "Reload interrupted recording on the live phone");
     require(buttons.get(id("analyser_text"))->caption.empty(),"Caption change skipped its native reveal start");
     now+=2000;window->update(static_cast<std::uint32_t>(now),false);

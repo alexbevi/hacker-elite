@@ -2,6 +2,7 @@
 #include "desktop_input.h"
 #include "app/caption_cues.h"
 #include "app/frontend.h"
+#include "app/phone_presentation.h"
 #include "app/view_list.h"
 #include "game/company_world.h"
 #include "company_world_fixture.h"
@@ -123,7 +124,7 @@ void policy(const CatalogLoginData &shared, const fs::path &base, const fs::path
     missing.npcWorld.reset();
     rejects([&] { prepareVoicePhone(content, missing, Test::companyInternal); });
 }
-void checkDrawing(SDL_Renderer &renderer, VoicePhonePage &page) {
+void checkDrawing(SDL_Renderer &renderer, TimedRemoteForm &page) {
     const SDL_Rect clip{12, 13, 20, 30};
     check(SDL_SetRenderClipRect(&renderer, &clip));
     page.draw();
@@ -139,18 +140,19 @@ void calls(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &
     MessageBox messages(shared.data, buttons, shared.assets->fonts, *shared.content, "en", 1024, 768);
     double now = 0;
     std::unique_ptr<ContentSet> selected;
-    std::unique_ptr<VoicePhonePage> page;
+    std::unique_ptr<TimedRemoteForm> page;
     Snapshots<std::shared_ptr<Button>> controls;
     const auto control = [&](std::string_view id) {
         const auto button = buttons.get(id);
         require(bool(button), "Missing call control");
         return button;
     };
-    const auto call = [&]() -> VoicePhonePage & {
+    const auto call = [&]() -> TimedRemoteForm & {
         require(bool(page), "Missing phone page");
         return *page;
     };
     std::optional<SessionState> before;
+    bool answered = false;
     ScriptProgram suite(script, "phone", {
         {"connect", {Boolean}, Nil, [&](Args a) -> ScriptValue {
             const bool connected = std::get<bool>(a[0]);
@@ -165,8 +167,10 @@ void calls(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &
             session.state()->npcWorld->people[0].status = number(a[1]);
             before = *session.state();
             now = std::get<double>(a[2]);
-            page = std::make_unique<VoicePhonePage>(renderer, shared, buttons, messages, session, *session.state(),
-                                                     number(a[0]), [&] { return now; });
+            const auto facts = prepareVoicePhone(*shared.content, *session.state(), session.state()->route.back());
+            answered = facts.answered;
+            page = std::make_unique<TimedRemoteForm>(renderer, shared, buttons, messages, session, session.state()->route,
+                "phone.call", PhonePresentation::inputs(facts, number(a[0])), *shared.content, [&] { return now; });
             checkDrawing(renderer, *page);
             return {};
         }},
@@ -181,16 +185,13 @@ void calls(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &
             call().start();
             return {};
         }},
-        {"answered", {}, Boolean, [&](Args) { return call().facts().answered; }},
+        {"answered", {}, Boolean, [&](Args) { return answered; }},
         {"animating", {}, Boolean, [&](Args) { return call().animating(); }},
         {"wake_delay", {}, Integer, [&](Args) { return std::int64_t(call().nextWakeDelay().value_or(-1)); }},
         {"redraw_requested", {}, Boolean, [&](Args) { return call().takeRedrawRequest(); }},
-        {"phase", {}, String, [&](Args) {
-            constexpr std::array names{"ringing", "connecting", "speaking", "hung-up", "complete"};
-            return std::string(names.at(static_cast<unsigned>(call().phase())));
-        }},
+        {"phase", {}, String, [&](Args) { return std::string(call().tag()); }},
         {"recording", {}, String, [&](Args) -> std::string {
-            const auto value = call().observation();
+            const auto value = PhonePresentation::observe(&call());
             if (!value) return "absent";
             require(value->address == Test::companyInternal, "Wrong recorder source");
             if (value->stage == VoicePhoneObservation::Stage::Speaking) return "speaking";

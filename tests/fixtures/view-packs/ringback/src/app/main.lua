@@ -12,12 +12,20 @@ local function open(operation)
         host.collection("links")
         return "hacker-elite:links"
     end
-    if operation == "phone.call" then return "ringback:ringback" end
+    if operation == "fixture.status" then return "ringback:status" end
+    if operation == "phone.call" then
+        host.snapshot("voice-phone")
+        return "ringback:ringback"
+    end
     return ""
 end
 
 local function handle(operation, kind, key)
-    if operation == "connect" and kind == "site" and key == "phone" then return "call" end
+    if operation == "connect" and kind == "site" then
+        if key == "phone" then return "call" end
+        if key == "company-public" then return "fixture.status" end
+        if key == "gateway" then return "gateway.links" end
+    end
     return kind == "action" and key or ""
 end
 

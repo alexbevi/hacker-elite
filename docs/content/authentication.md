@@ -103,7 +103,9 @@ The query adds no saved field or provider-state schema. The
 The [game entry](runtime.md#game-entry) selects `phone.call` for a phone
 connection. The default operation opens
 [`hacker-elite:remote-phone`](../../packs/hacker-elite/src/ui/screens/remote_phone.lua)
-before the connection publishes. Reload keeps the selected operation. It requests no data and reports `none` to the tutorial.
+before the connection publishes. The entry declares `host.snapshot("voice-phone")`
+and reports `none` to the tutorial. The default landing resolver still accepts
+`call` as an alias for `phone.call`. Custom landing providers use `timed-form`.
 The form has no input actions. It receives the destination address and
 one extra argument, the person's name. It lays out headings and one
 `host.caption_region(id, x, y, w, h, action, tip)` with positive dimensions.
@@ -111,7 +113,7 @@ Pass empty action and tip strings for the transcript. The shared canvas draws
 the transcript as local text. The view selects the `remote.phone.*` messages,
 ring and speech counts, sample paths and delays.
 
-[VoicePhonePage](../../src/app/voice_phone_page.cpp) supplies
+[The phone snapshot adapter](../../src/app/phone_presentation.cpp) supplies
 `handle(state, "start", answered, voice, ringRoll, speechRoll)` to the
 [shared caption host](runtime.md#caption-cues). The adapter samples the
 presentation RNG once for rings (0–2), then speech (0–1), even for unanswered

@@ -32,7 +32,7 @@ local public_menu = {bank = "bank.public-menu", internic = "internic.public-menu
 local topic_sites = {introversion = true, andromeda = true}
 local exact = {
   ["gateway.links"] = {"links", "links"},
-  ["phone.call"] = {"phone", "call"},
+  ["phone.call"] = {"timed-form", "call"},
   ["lan.status"] = {"public-service", "public-welcome"},
   ["service.notice"] = {"public-service", "public-welcome"},
   ["public-welcome"] = {"public-service", "public-welcome"},

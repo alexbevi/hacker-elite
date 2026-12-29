@@ -24,6 +24,10 @@ def packs(root, base):
     source = (pack / "src/app/main.lua").read_text(encoding="utf-8")
     (pack / "src/app/cross_site.lua").write_text(source.replace('return "call"', 'return "gateway.links"'), encoding="utf-8")
     write_json(pack / "cross-site.json", cross_site)
+    timed = json.loads((pack / "routing.json").read_text())
+    timed["views"]["landing"] = {"script": "src/app/status_landing.lua", "replaces": "hacker-elite:remote-landing"}
+    timed["views"]["status"] = {"script": "src/ui/screens/status.lua"}
+    write_json(pack / "timed-form.json", timed)
     model = json.loads((base / 'manifest.json').read_text())
     wake = view_pack(root, model["version"], "phone-wake", "frontend-wake")
     shutil.copyfile(wake / "manifest.json", wake / "original.json")

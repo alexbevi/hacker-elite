@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/phone_presentation.h"
 #include "app/view_tooltip.h"
 #include "app/desktop.h"
 #include "app/agent_directory_window.h"
@@ -2108,10 +2109,10 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
         if (!status.empty()) throw std::runtime_error("Remote landing audio must return an empty string");
         _sounds.preparePublication();
     };
-    if (adapter == "phone") {
-        requireLanding(site.kind == Destination::VoicePhone && operation == VoicePhonePage::call);
+    if (adapter == "timed-form") {
+        requireLanding(connection.candidate.connected);
         prepareAudio();
-        installVoicePhone(connection, operation);
+        installTimedRemoteForm(connection, operation);
     } else if (adapter == "password") {
         requireLanding((site.kind == Destination::Protovision || site.kind == Destination::PlotPersonal) &&
                        operation == std::string(site.key) + ".password");
@@ -2175,7 +2176,7 @@ std::string_view Desktop::ActiveRemotePage::kind() const {
         else if constexpr (std::is_same_v<Page, HighSecurityPage>) return "challenges";
         else if constexpr (std::is_same_v<Page, PasswordScreenPage>) return "password";
         else if constexpr (std::is_same_v<Page, VoiceAnalysisPage>) return "voice-analysis";
-        else if constexpr (std::is_same_v<Page, VoicePhonePage>) return "voice-phone";
+        else if constexpr (std::is_same_v<Page, TimedRemoteForm>) return "timed-form";
         else if constexpr (std::is_same_v<Page, RemoteComputerPage>) return "remote-computer";
         else if constexpr (std::is_same_v<Page, PublicServicePage>) return page->isContact() ? "company-contacts" : "public-service";
         else if constexpr (std::is_same_v<Page, FilteredList>) return "links";
@@ -2205,8 +2206,6 @@ std::array<std::string_view, 2> Desktop::ActiveRemotePage::tutorialFacts() const
                 return {route, tutorialRemotePageTag(page.form.observation())};
             else if constexpr (std::is_same_v<Page, FilteredList>)
                 return {route, tutorialRemotePageTag(page.form().observation)};
-            else if constexpr (std::is_same_v<Page, VoicePhonePage>)
-                return {route, tutorialRemotePageTag(page.tutorialObservation())};
             else
                 return {route, tutorialRemotePageTag(page.observation())};
         }
@@ -2319,29 +2318,6 @@ void Desktop::clearRemote() {
         _remotePage.reset();
     _bankAccess.reset();
     _bankCustomer.reset();
-}
-void Desktop::installVoicePhone(Connection &connection, std::string_view operation) {
-    if (!live()) throw std::logic_error("Voice phone publication requires a live Desktop");
-    auto removed = _remotePage.registrations();
-    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
-    if (_expandedActive) {
-        const auto map = _expanded->registrations();
-        removed.insert(removed.end(), map.begin(), map.end());
-    }
-    ButtonManager::Replacement replacement(_buttons, removed);
-    if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
-    auto next = std::make_unique<VoicePhonePage>(*_renderer, *_shared, _buttons, _messages, *_session,
-        connection.candidate, static_cast<std::uint32_t>(SDL_GetTicksNS()), VoicePhonePage::Clock{},
-        selectedView(operation), operation);
-    next->draw();
-    _session->commitConnection(connection.change);
-    _header->publishLocation(std::move(connection.location));
-    _map->publishConnectionCaption(std::move(connection.mapCaption));
-    if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
-    _expandedActive = false;
-    clearRemote();
-    _remotePage.install(std::move(next)).start();
-    commitRemotePage(replacement, "connection");
 }
 PublicServicePage::AdministrationAccess Desktop::serviceAdministrationAccess(const SessionAuthentication *pending) {
     const auto *principal=pending?&pending->principal():_session->remotePrincipal();
@@ -2728,6 +2704,32 @@ private:
     MapAnimation _animation;
     ButtonManager::Replacement _controls;
 };
+
+void Desktop::installTimedRemoteForm(Connection &connection, std::string_view operation) {
+    if (!live()) throw std::logic_error("Timed form publication requires a live Desktop");
+    const auto *selected = selectedView(operation);
+    const auto &views = selected ? *selected : *_shared->content;
+    const auto route = GameEntry::lookup(views, operation);
+    if (route.target.empty() || !route.collection.empty() || !route.parent.empty())
+        throw std::runtime_error("Timed form requires a registered view without a collection or parent");
+
+    TimedRemoteForm::Inputs inputs;
+    if (route.snapshot == PhonePresentation::snapshot) {
+        const auto facts = prepareVoicePhone(*_shared->content, connection.candidate, connection.candidate.route.back());
+        inputs = PhonePresentation::inputs(facts, static_cast<std::uint32_t>(SDL_GetTicksNS()));
+    } else if (!route.snapshot.empty()) {
+        throw std::runtime_error("Unsupported timed form snapshot");
+    }
+
+    RemotePageReplacement replacement(*this);
+    auto next = std::make_unique<TimedRemoteForm>(*_renderer, *_shared, _buttons, _messages, *_session,
+        connection.candidate.route, operation, std::move(inputs), views);
+    next->draw();
+    _session->commitConnection(connection.change);
+    _header->publishLocation(std::move(connection.location));
+    _map->publishConnectionCaption(std::move(connection.mapCaption));
+    replacement.publish(std::move(next), "connection");
+}
 
 void Desktop::publishSoftwarePurchase(SessionSoftwarePurchase &purchase) {
     auto notifications = prepareWorldPresentation(*purchase.state());
@@ -5746,8 +5748,7 @@ void Desktop::presentVoiceAnalyser(TaskHandle task, std::uint32_t now, std::stri
     _taskWindows.add(std::make_unique<VoiceAnalyserWindow>(
         *_renderer, *_shared, _buttons, _messages, *_session, task, _taskSounds, now,
         taskWindowActions(task, "voice-analyser"), [this] {
-            const auto *phone = _remotePage.get<VoicePhonePage>();
-            return phone ? phone->observation() : std::nullopt;
+            return PhonePresentation::observe(_remotePage.get<TimedRemoteForm>());
         }, VoiceAnalyserClock{},
         [this](VoicePlaybackAction action,std::string_view name)->std::unique_ptr<VoiceAnalyserCommit>{
             auto *voice = _remotePage.get<VoiceAnalysisPage>();

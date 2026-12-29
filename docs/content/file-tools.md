@@ -563,7 +563,7 @@ registry. The [selected view](../../packs/hacker-elite/src/ui/tasks/voice_analys
 declares the five controls, assets, captions, waveform style, movement offsets,
 and actions through the shared canvas.
 [VoiceAnalyserWindow](../../src/app/voice_analyser_window.h) supplies the task's
-samples, pointer and movement state, text reveal, and checked audio publication. Desktop resolves the current live VoicePhonePage on demand.
+samples, pointer and movement state, text reveal, and checked audio publication. Desktop reads the current live timed form’s phone observation on demand.
 Only version >=2 file download invokes the selected work rule above.
 
 A new window stays at its native initial position. Title selection enables the

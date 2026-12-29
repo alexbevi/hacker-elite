@@ -180,7 +180,7 @@ at 0x080b8d63, 0x080b8e15 and 0x080b8eaa.
 
 The standalone maps availability to selected `world.voice-phone` and the layout,
 cue order and delays to [remote-phone](../../packs/hacker-elite/src/ui/screens/remote_phone.lua).
-VoicePhonePage validates captured ordinary-person/status facts, uses a separate
+The phone snapshot adapter validates captured ordinary-person/status facts, uses a separate
 presentation RNG, preflights catalog text and compares exact control identities
 plus session/access epochs. Its monotonic millisecond deadline uses
 truncated doubles, avoiding the native signed-int clock range. The default ring,

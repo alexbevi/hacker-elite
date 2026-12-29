@@ -7,7 +7,7 @@ end
 
 local function priority()
   for _, kind in ipairs({
-    "challenges", "voice-analysis", "company-contacts", "voice-phone",
+    "challenges", "voice-analysis", "company-contacts", "timed-form",
     "password", "remote-computer", "public-service", "bank-menu",
   }) do
     assert(host.desktop_remote_first(kind), kind)

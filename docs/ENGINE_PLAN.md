@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let the pack register timed remote forms.** Route the phone's form through
-shared caption composition and timing selected from the pack entry. Keep the
-checked person/status query and recorder handoff at the game boundary. Use an
-unrelated registered form to prove presentation can be added without a new
-native page type or route.
+**Remove the live-session dependency from timed presentation.** Pass the
+shared form a checked lifetime scope and read-only inputs. Keep session leases
+and recorder observations at the game boundary. Exercise the standalone view
+with a synthetic scope and verify retirement during connection replacement.
 
 ## Desktop and core simulation priorities
 

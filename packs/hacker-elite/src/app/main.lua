@@ -55,6 +55,8 @@ local password = form("hacker-elite:remote-password", "other", "codes")
 local challenges = form("hacker-elite:remote-challenges", "none", "challenges")
 local cypher = form("hacker-elite:remote-cypher", "none")
 local voice = form("hacker-elite:remote-voice", "none")
+local phone = form("hacker-elite:remote-phone", "none")
+phone.snapshot = "voice-phone"
 local acknowledge = { Return = "return", ["Keypad Enter"] = "return" }
 local public_welcome = form("hacker-elite:public-welcome", "none", nil, acknowledge)
 local registration = form("hacker-elite:account-registration", "other", nil, acknowledge)
@@ -145,7 +147,7 @@ local routes = {
     ["bank.public-admin"] = public_menu,
     ["company.contacts"] = form("hacker-elite:company-contacts", "none"),
     ["bank.contacts"] = form("hacker-elite:company-contacts", "none", nil, escape_only),
-    ["phone.call"] = form("hacker-elite:remote-phone", "none"),
+    ["phone.call"] = phone,
     ["internal.cypher"] = cypher,
     ["internal.security"] = security("administration"),
     ["company.security"] = security("administration"),

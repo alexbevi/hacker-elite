@@ -9,6 +9,7 @@ local function cases()
         host.scenario(name, name, "")
     end
     host.scenario("routed", "ringback", "routing")
+    host.scenario("timed-form", "ringback", "timed-form")
     host.scenario("invalid", "ringback", "bad-source")
     host.scenario("cross-site", "ringback", "cross-site")
     host.scenario("frontend-wake", "phone-wake", "original")
@@ -134,7 +135,9 @@ local function retire_queued_cue()
 end
 
 local function calls(name)
-    if name == "bad-text" or name == "error" or name == "invalid" or name == "cross-site" then return nil end
+    if name == "bad-text" or name == "error" or name == "invalid" or name == "cross-site" or name == "timed-form" then
+        return nil
+    end
     host.connect(true)
     if name == "default" then
         local four, three = {0, 2, 1, 0}, {2, 1, 0}
@@ -205,7 +208,7 @@ end
 local function replace()
     local call, world = host.control(transcript), host.record()
     for _, failure in ipairs({{"replacement", "Changed caption timing"}, {"routing", "Changed caption timing"},
-                              {"bad-source", "Phone cannot request"}}) do
+                              {"bad-source", "Timed form requires the voice-phone snapshot"}}) do
         reload(failure[1])
         assert(host.modal() and host.contains(host.diagnostic(), failure[2]), failure[1])
         assert(host.control(transcript) == call and not host.exists("short_call"))
@@ -249,9 +252,29 @@ local function idle_call()
     assert(not host.connected() and not host.exists(transcript) and host.sound_events(ring) == "")
 end
 
+local function registered_status()
+    click("linksscreen_link " .. host.link(relay))
+    dial()
+    local id = "fixture_status"
+    assert(host.connected() and not host.authorized() and host.caption(id) == "Checking status")
+    local before = host.record()
+    local delay = host.wake_delay()
+    assert(delay > 0 and delay <= 100)
+    host.wait(delay + 1)
+    host.tick(1)
+    assert(host.caption(id) == "Status ready" and host.wake_delay() == -1 and host.redraw_requested())
+    assert(host.record() == before)
+    click("worldmap_connect")
+    assert(not host.connected() and not host.exists(id))
+end
+
 local function desktop(name)
     click("okbutton 0 0 127.0.0.1")
     host.advance(1100)
+    if name == "timed-form" then
+        registered_status()
+        return nil
+    end
     local before = host.logs(phone)
     local link = "linksscreen_link " .. host.link(phone)
     local control, route = host.control(link), host.route()
@@ -261,7 +284,7 @@ local function desktop(name)
         assert(host.modal() and not host.connected() and host.logs(phone) == before)
         assert(host.control(link) == control and host.route() == route)
         assert(not host.exists(title) and not host.exists("short_call"))
-        if name == "invalid" then assert(host.contains(host.diagnostic(), "Phone cannot request")) end
+        if name == "invalid" then assert(host.contains(host.diagnostic(), "Timed form requires a registered view")) end
         if name == "cross-site" then
             assert(host.contains(host.diagnostic(), "Unsupported connection landing for phone"), host.diagnostic())
         end

@@ -197,9 +197,9 @@ end
 
 local protected = {"criminal", "bank", "mainframe", "lan-main-server", "lan-authentication"}
 
-local function check_form(route, target, collection, actions, escape, observation)
+local function check_form(route, target, collection, actions, escape, observation, snapshot)
     assert(host.lookup(route) == target, route)
-    assert(host.collection() == collection and host.snapshot() == "" and host.parent() == "")
+    assert(host.collection() == collection and host.snapshot() == (snapshot or "") and host.parent() == "")
     for _, action in ipairs(actions) do
         assert(event(route, "action", action) == action)
     end
@@ -326,7 +326,7 @@ local function contacts()
 end
 
 local function phone()
-    check_form("phone.call", "hacker-elite:remote-phone", "", {})
+    check_form("phone.call", "hacker-elite:remote-phone", "", {}, nil, nil, "voice-phone")
     return nil
 end
 

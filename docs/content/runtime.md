@@ -254,7 +254,7 @@ selector. The selected view returns an empty string and calls
 `host.present(adapter, operation, audio)` exactly once to propose a landing.
 
 The adapters are `computer`, `public-service`, `public-server`, `links`,
-`phone`, `password` and `challenges`. The bundled resolver expresses the
+`timed-form`, `password` and `challenges`. The bundled resolver expresses the
 site-scoped aliases for older entry packs, including `about`, `menu`,
 `welcome`, `userid`, `public-welcome`, `public-menu`, `links`, `call` and
 `password`. Topic sites use the `public-welcome` operation to delegate
@@ -268,6 +268,14 @@ prepare successfully before the connection is committed. An empty,
 incompatible or failed choice preserves the previous page and route.
 Rejected dials use the [rejection policy](authentication.md#connection-admission).
 An admitted account shortcut uses its own checked bank transition.
+
+A pack can select `timed-form` for an admitted remote connection and return
+any registered [caption-cue view](#caption-cues) from `entry.open(operation)`.
+It can request `host.snapshot("voice-phone")` for a canonical voice-phone
+computer. With no snapshot, the form receives only its normal view arguments,
+including the destination address. Collections, parent menus and other snapshots
+are unavailable on this adapter. Displaying the form grants no authority. The
+operation and snapshot remain fixed during F5 reload.
 
 After validation, the
 [landing audio policy](../../packs/hacker-elite/src/app/remote_landing_audio.lua)
@@ -345,7 +353,7 @@ one data source for the authorized operation.
 | `logs.read`, `bank.statement.read` | [Computer logs and statements](logs.md#remote-computer-logs) | None |
 | `bank.payment`, `bank.loan-borrowing`, `bank.loan-repayment` | [Transfers, repayments and borrowing](financial-world.md#customer-transfer-controls) | None |
 | `company.contacts`, `bank.contacts` | [Company contacts](authentication.md#company-contact-discovery) | None |
-| `phone.call` | [Phone call](authentication.md#voice-phone-calls) | None |
+| `phone.call` | [Phone call](authentication.md#voice-phone-calls) | `host.snapshot("voice-phone")` |
 | `bank.voice`, `mainframe.voice`, `lan-main-server.voice`, `computer.voice` | [Voice challenge](authentication.md#voice-child-and-playback-publication) | None |
 | `criminal.cypher`, `bank.cypher`, `mainframe.cypher`, `lan-main-server.cypher`, `lan-authentication.cypher`, `internal.cypher` | [Cypher grid](software.md#cypher-view) | None |
 | `internal.menu`, `internal.admin`, `test.menu`, `company.menu`, `company.admin`, `stock-market.menu`, `stock-market.admin`, `academic.menu`, `social-security.menu`, `criminal.menu`, `mainframe.menu`, `lan-main-server.menu` | [Service menus](authentication.md#remote-computer-menus) | `host.collection("operations")` |

@@ -8,7 +8,7 @@
 #include "game/game_session.h"
 #include "app/bank_account.h"
 #include "app/bank_payment.h"
-#include "app/voice_phone_page.h"
+#include "app/timed_remote_form.h"
 #include "app/voice_analysis_page.h"
 #include "ui/button_flash.h"
 #include "app/compact_map.h"
@@ -300,7 +300,7 @@ private:
                                                const ContentSet *views = nullptr, const FilteredList *previous = nullptr);
     void installRemoteLinks(std::string_view operation = {});
     void reloadLinks(FilteredList &previous, const ContentSet &candidate);
-    void installVoicePhone(Connection &connection, std::string_view operation);
+    void installTimedRemoteForm(Connection &connection, std::string_view operation);
     struct CurrentRemotePage {};
     struct PreparedConnection {
         Connection &connection;
@@ -565,7 +565,7 @@ private:
                      std::unique_ptr<StockMarketPage>,
                      std::unique_ptr<DialogForm>,
                      std::unique_ptr<HighSecurityPage>, std::unique_ptr<PasswordScreenPage>,
-                     std::unique_ptr<VoiceAnalysisPage>, std::unique_ptr<VoicePhonePage>,
+                     std::unique_ptr<VoiceAnalysisPage>, std::unique_ptr<TimedRemoteForm>,
                      std::unique_ptr<RemoteComputerPage>,
                      std::unique_ptr<PublicServicePage>, std::unique_ptr<FilteredList>,
                      std::unique_ptr<SnapshotForm>,
