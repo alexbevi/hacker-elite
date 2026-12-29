@@ -407,9 +407,10 @@ private:
     void request(const NavigationRequest &navigation, std::uint32_t now);
     void prepareErrorNoticeOrder(const ContentSet &content);
     void serviceErrors(std::uint32_t now);
-    bool showErrorNotice(std::uint32_t now, std::string_view bodyKey, Debug::ErrorReference reference = 0,
+    enum class ErrorNotice { Save, Clock, TaskDiagnostic, File, Console, View, Mail, Task, Dialler };
+    bool showErrorNotice(std::uint32_t now, ErrorNotice kind, Debug::ErrorReference reference = 0,
                          std::optional<std::string_view> taskCode = {});
-    template<bool Desktop::*Pending>
+    template<bool Desktop::*Pending, ErrorNotice Kind>
     static bool deliverActionError(Desktop &desktop, std::uint32_t now);
     void record(std::string_view target, const std::string &why);
     TutorialObservation tutorialObservation();

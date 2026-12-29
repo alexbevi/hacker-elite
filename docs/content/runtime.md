@@ -1946,14 +1946,22 @@ The selected
 [`hacker-elite:desktop-error-notices`](../../packs/hacker-elite/src/app/desktop/error_notices.lua)
 view supplies `order()` when Desktop opens. Return each of the following
 operations once, separated by whitespace. The bundled list is
-`save clock task-diagnostic file logs console view mail task`.
+`save clock task-diagnostic file console view mail task`.
 An invalid list is reported once and uses that recovery order.
 
 Desktop waits for the current modal to close, skips operations without a
 pending notice and publishes one notice per pass. It consumes only the
 published notice. Save failures retain the first pending reference. Clock
-failures are reported once per Desktop. Action failures from the remaining
-operations share the generic error text.
+failures are reported once per Desktop.
+
+The selected [notice text view](../../packs/hacker-elite/src/app/desktop/error_notice_text.lua)
+receives `handle(kind, reference)`. The kind uses the order vocabulary or
+`dialler` for a dialler failure. The reference is the public diagnostic
+string or empty. Its `open` and `compose` exports return empty strings.
+Call `host.notice(title_key, body_key)` once with authorized catalog keys and
+return `"notice"`. The default selects distinct save and
+clock guidance and generic text for the other kinds. Desktop keeps the
+reference on the modal. A rejected replacement uses the generic catalog text.
 
 ### Task failure notices
 
@@ -1967,8 +1975,8 @@ empty strings. Call `host.notice(title_key, body_key)`
 once with authorized catalog keys and return `"notice"`. The bundled view
 chooses Log Deleter guidance for `log-deleter.` codes and action-failure
 guidance otherwise. Desktop owns the modal and its diagnostic reference.
-A rejected view reports a presentation error and uses the generic error
-dialog with the same reference.
+A rejected task view reports a presentation error and lets the Desktop
+notice text view select the message with the same reference.
 
 ### Desktop task view attachment
 

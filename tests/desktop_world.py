@@ -20,6 +20,8 @@ from gameplay_pack_fixture import behavior_script, gameplay_pack
 def fixtures(root, base):
     desktop_fixtures(root, base)
     notice_scenario(root)
+    scenario = Path(__file__).parent / "lua/scenarios/desktop_error_notices.lua"
+    shutil.copyfile(scenario, root / scenario.name)
     rejected = view_pack(root, "0.1.0", "npc-bad-notice", "disconnect-notice")
     (rejected / "layout.lua").write_text('''local function empty() return "" end
     local function handle(source, lost)
@@ -78,6 +80,24 @@ end }
     ):
         view = view_pack(root, manifest["version"], "error-notices-" + mode, "desktop-error-notices")
         (view / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
+    for mode in ("custom-text", "rejected-text", "unrenderable-text"):
+        name = "error-notices-" + mode
+        view = view_pack(root, manifest["version"], name, "desktop-error-notice-text", {
+            "title": "Pack error" if mode != "unrenderable-text" else "\U0010ffff",
+            "save": "Pack says the session could not be saved.",
+            "clock": "Pack says the clock has stopped.",
+        })
+        finish = 'error("Rejected after selecting text")' if mode == "rejected-text" else 'return "notice"'
+        (view / "layout.lua").write_text(f"""
+local function empty() return "" end
+local function handle(kind, reference)
+    assert(kind == "save" or kind == "clock")
+    assert(reference == (kind == "save" and "HE-41" or ""))
+    host.notice("{name}:title", "{name}:" .. kind)
+    {finish}
+end
+return {{open = empty, compose = empty, handle = handle}}
+""", encoding="utf-8")
     quiet_frames = view_pack(root, manifest["version"], "quiet-frames", "desktop-frame-activity")
     (quiet_frames / "layout.lua").write_text('return { sources = function() return "" end }\n')
     frame_manifest = json.loads((quiet_frames / "manifest.json").read_text())

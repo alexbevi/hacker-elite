@@ -63,7 +63,8 @@ struct Fixture {
             packs.push_back(root / "program-disconnect");
         if (name == "npc-bad-notice" || name == "remote-refresh-rejected" || name == "remote-replacement-rejected" ||
             name.starts_with("world-cues-") ||
-            name.starts_with("world-presentation-") || name == "error-notices-clock-first" || name == "error-notices-invalid")
+            name.starts_with("world-presentation-") ||
+            (name.starts_with("error-notices-") && name != "error-notices-default"))
             packs.push_back(root / name);
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         OnboardingProfile profile{{std::string(name), "world-ui-private-key"},
@@ -821,49 +822,44 @@ void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f, const fs::path &root,
             "Could not renew access with the rotated credential on the same connection");
 }
 
-void errorNoticeOrder(SDL_Renderer &renderer, Fixture &fixture, bool clockFirst, bool invalidOrder) {
+void errorNoticeOrder(SDL_Renderer &renderer, Fixture &fixture, const fs::path &root, std::string_view mode) {
     auto &shared = *fixture.shared;
     Desktop desktop(renderer, shared, fixture.session, *fixture.session.state(), 0, Desktop::Entry::Restored);
-    const auto error = desktop.takeError();
-    if (invalidOrder)
-        require(error == "hacker-elite:desktop-error-notices: Invalid Desktop error notice order; using recovery order",
-                "Invalid notice order was not reported at startup");
-    else
-        require(!error, "Desktop rejected a valid notice order");
-    open(desktop, renderer);
-
-    const auto &catalogs = shared.content->catalogs();
-    const auto title = catalogs.lookup(shared.locale, "hacker-elite:ui.action.failed.title");
-    const auto saveBody = catalogs.lookup(shared.locale, "hacker-elite:desktop.logoff.failed");
-    const auto clockBody = catalogs.lookup(shared.locale, "hacker-elite:desktop.clock.failed");
     auto &messages = desktop.messages();
-    require(messages.show(title, title, 1001), "Could not open blocking modal");
-    desktop.reportClockFailure(1002);
-    desktop.reportSaveFailure(1003, 41);
-    desktop.reportSaveFailure(1004, 42);
-
-    click(desktop, renderer, "hud_sendmail", 1005);
-    require(messages.visible() && !desktop.buttons().get("sendmail_to"),
-            "A pending notice released modal input to the Desktop");
-    desktop.update(20000);
-    require(messages.text() == title.message.text && messages.errorReference().empty(),
-            "A pending notice replaced the current modal");
-    messages.close();
-
-    const auto checkNotice = [&](bool clock, std::uint32_t now) {
-        desktop.update(now);
-        require(messages.visible(), "Pending notice did not open");
-        desktop.update(now + 20000);
-        const auto &body = clock ? clockBody : saveBody;
-        require(messages.text() == body.message.text && messages.errorReference() == (clock ? "" : "HE-41"),
-                "Notice order, body or reference differs");
-        messages.close();
-    };
-    checkNotice(clockFirst, 20001);
-    checkNotice(!clockFirst, 40002);
-    desktop.reportClockFailure(60003);
-    desktop.update(60004);
-    require(!messages.visible() && !desktop.takeError(), "An already delivered notice was reported again");
+    const auto source = Detail::readFile(root / "desktop_error_notices.lua", 65536);
+    using enum ScriptKind;
+    using Args = std::span<const ScriptValue>;
+    const auto time = [](Args args) { return static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])); };
+    ScriptProgram suite(std::string(source.begin(), source.end()), "desktop_error_notices.lua", {
+        {"error", {}, String, [&](Args) { return desktop.takeError().value_or(""); }},
+        {"open", {}, Nil, [&](Args) -> ScriptValue { open(desktop, renderer); return {}; }},
+        {"block", {Integer}, Nil, [&](Args args) -> ScriptValue {
+            const auto title = shared.content->catalogs().lookup(shared.locale, "hacker-elite:ui.action.failed.title");
+            require(messages.show(title, title, time(args)), "Could not open blocking modal");
+            return {};
+        }},
+        {"clock_failure", {Integer}, Nil, [&](Args args) -> ScriptValue {
+            desktop.reportClockFailure(time(args));
+            return {};
+        }},
+        {"save_failure", {Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
+            desktop.reportSaveFailure(time(args), static_cast<Debug::ErrorReference>(std::get<std::int64_t>(args[1])));
+            return {};
+        }},
+        {"click", {Integer, String}, Nil, [&](Args args) -> ScriptValue {
+            click(desktop, renderer, std::get<std::string>(args[1]), time(args));
+            return {};
+        }},
+        {"has_control", {String}, Boolean, [&](Args args) { return bool(desktop.buttons().get(std::get<std::string>(args[0]))); }},
+        {"update", {Integer}, Nil, [&](Args args) -> ScriptValue { desktop.update(time(args)); return {}; }},
+        {"visible", {}, Boolean, [&](Args) { return messages.visible(); }},
+        {"title", {}, String, [&](Args) { return caption(desktop, "msgbox_title"); }},
+        {"body", {}, String, [&](Args) { return std::string(messages.text()); }},
+        {"reference", {}, String, [&](Args) { return std::string(messages.errorReference()); }},
+        {"close", {}, Nil, [&](Args) -> ScriptValue { messages.close(); return {}; }},
+    });
+    const std::array<ScriptValue, 1> args{std::string(mode)};
+    std::get<std::monostate>(suite.invoke("run", args));
 }
 
 void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
@@ -1341,9 +1337,10 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         desktop.draw();
         check(SDL_RenderPresent(&renderer));
     }
-    for (const std::string_view name : {"error-notices-default", "error-notices-clock-first", "error-notices-invalid"}) {
+    for (const std::string_view name : {"error-notices-default", "error-notices-clock-first", "error-notices-invalid",
+                                       "error-notices-custom-text", "error-notices-rejected-text", "error-notices-unrenderable-text"}) {
         Fixture fixture(root, data, base, font, example, name);
-        errorNoticeOrder(renderer, fixture, name == "error-notices-clock-first", name == "error-notices-invalid");
+        errorNoticeOrder(renderer, fixture, root, name);
     }
     rewardIdentity(renderer,root,data,base,font,example);
     for (const std::string_view name : {"reset-files", "reset-dedicated", "remote-refresh-rejected",

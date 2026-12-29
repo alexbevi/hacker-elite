@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Desktop error notice catalog selection into Lua.** Pass semantic
-failure types and diagnostic references to the pack. Keep notice queueing
-and modal publication in the host. Check that a replacement can select
-different text for a save or clock failure while retaining the diagnostic.
+**Let Lua choose from pending Desktop error notices.** Give the pack the
+pending failure kinds when the modal clears and let it select the next
+notice. Keep one-at-a-time publication and reference ownership in the host.
+Verify a replacement can defer one notice without dropping it or blocking
+another ready notice.
 
 ## Desktop and core simulation priorities
 

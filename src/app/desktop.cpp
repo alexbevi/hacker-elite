@@ -3065,7 +3065,7 @@ void Desktop::updateDialler(std::uint32_t now) {
     if (action == "report-error") {
         if (error) record("desktop.dialler", *error);
         retireDialler();
-        showErrorNotice(now, "hacker-elite:ui.action.failed.body");
+        showErrorNotice(now, ErrorNotice::Dialler);
         return;
     }
     if (!_dialler->takeCompletion()) return;
@@ -5085,50 +5085,61 @@ void Desktop::reportClockFailure(std::uint32_t now) {
 }
 namespace {
 constexpr auto taskFailureNoticeTarget = "hacker-elite:task-failure-notice";
+constexpr auto desktopErrorNoticeTextTarget = "hacker-elite:desktop-error-notice-text";
 
-std::pair<CatalogSelection, CatalogSelection> taskFailureNotice(const CatalogLoginData &shared,
-                                                               std::string_view code, std::string_view reference) {
+std::pair<CatalogSelection, CatalogSelection> selectErrorNoticeText(const CatalogLoginData &shared,
+                                                                   std::string_view target,
+                                                                   std::span<const ScriptValue> args) {
     using enum ScriptKind;
     std::optional<std::pair<CatalogSelection, CatalogSelection>> notice;
     const auto &content = *shared.content;
-    const std::array<ScriptValue, 2> args{std::string(code), std::string(reference)};
-    const auto result = content.invokeView(taskFailureNoticeTarget, "handle", args, {
+    const auto result = content.invokeView(target, "handle", args, {
         {"notice", {String, String}, Nil, [&](auto values) -> ScriptValue {
-            if (notice) throw std::runtime_error("Repeated task failure notice");
-            notice.emplace(content.viewText(taskFailureNoticeTarget, shared.locale, ViewArguments::string(values[0])),
-                           content.viewText(taskFailureNoticeTarget, shared.locale, ViewArguments::string(values[1])));
+            if (notice) throw std::runtime_error("Repeated error notice");
+            notice.emplace(content.viewText(target, shared.locale, ViewArguments::string(values[0])),
+                           content.viewText(target, shared.locale, ViewArguments::string(values[1])));
             return {};
         }},
     });
-    if (result != "notice" || !notice) throw std::runtime_error("Invalid task failure notice");
+    if (result != "notice" || !notice) throw std::runtime_error("Invalid error notice");
     return std::move(*notice);
 }
 }
 
-bool Desktop::showErrorNotice(std::uint32_t now, std::string_view bodyKey, Debug::ErrorReference reference,
+bool Desktop::showErrorNotice(std::uint32_t now, ErrorNotice kind, Debug::ErrorReference reference,
                               std::optional<std::string_view> taskCode) {
     const auto referenceText = reference ? Debug::errorReferenceText(reference) : std::string{};
-    std::optional<std::pair<CatalogSelection, CatalogSelection>> notice;
+    const auto publish = [&](const std::pair<CatalogSelection, CatalogSelection> &notice) {
+        if (reference) return _messages.showDiagnostic(notice.first, notice.second, referenceText, now);
+        return _messages.showError(notice.first, notice.second, now);
+    };
     if (taskCode) {
         try {
-            notice = taskFailureNotice(*_shared, *taskCode, referenceText);
+            const std::array<ScriptValue, 2> args{std::string(*taskCode), referenceText};
+            return publish(selectErrorNoticeText(*_shared, taskFailureNoticeTarget, args));
         } catch (const std::exception &) {
             record(taskFailureNoticeTarget, "Task failure notice selection failed");
         }
     }
 
+    static constexpr std::array<std::string_view, 9> kinds{
+        "save", "clock", "task-diagnostic", "file", "console", "view", "mail", "task", "dialler",
+    };
+    try {
+        const std::array<ScriptValue, 2> args{std::string(kinds[static_cast<std::size_t>(kind)]), referenceText};
+        return publish(selectErrorNoticeText(*_shared, desktopErrorNoticeTextTarget, args));
+    } catch (const std::exception &) {
+        record(desktopErrorNoticeTextTarget, "Error notice text could not be shown");
+    }
     const auto &catalogs = _shared->content->catalogs();
-    const auto title = notice ? std::move(notice->first) :
-        catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title");
-    const auto body = notice ? std::move(notice->second) : catalogs.lookup(_shared->locale, bodyKey);
-    if (reference) return _messages.showDiagnostic(title, body, referenceText, now);
-    return _messages.showError(title, body, now);
+    return publish({catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+                    catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.body")});
 }
 
-template<bool Desktop::*Pending>
+template<bool Desktop::*Pending, Desktop::ErrorNotice Kind>
 bool Desktop::deliverActionError(Desktop &desktop, std::uint32_t now) {
     if (!(desktop.*Pending)) return false;
-    if (desktop.showErrorNotice(now, "hacker-elite:ui.action.failed.body"))
+    if (desktop.showErrorNotice(now, Kind))
         desktop.*Pending = false;
     return true;
 }
@@ -5137,28 +5148,28 @@ void Desktop::prepareErrorNoticeOrder(const ContentSet &content) {
     static constexpr DesktopOperation<ErrorDelivery> operations[]{
         {"save", [](Desktop &d, std::uint32_t now) {
             if (!d._saveFailure) return false;
-            if (d.showErrorNotice(now, "hacker-elite:desktop.logoff.failed", *d._saveFailure))
+            if (d.showErrorNotice(now, ErrorNotice::Save, *d._saveFailure))
                 d._saveFailure.reset();
             return true;
         }},
         {"clock", [](Desktop &d, std::uint32_t now) {
             if (!d._clockFailure) return false;
-            if (d.showErrorNotice(now, "hacker-elite:desktop.clock.failed"))
+            if (d.showErrorNotice(now, ErrorNotice::Clock))
                 d._clockFailure = false;
             return true;
         }},
         {"task-diagnostic", [](Desktop &d, std::uint32_t now) {
             if (!d._taskDiagnostic) return false;
             const auto &diagnostic = *d._taskDiagnostic;
-            if (d.showErrorNotice(now, "hacker-elite:ui.action.failed.body", diagnostic.reference, diagnostic.code))
+            if (d.showErrorNotice(now, ErrorNotice::TaskDiagnostic, diagnostic.reference, diagnostic.code))
                 d._taskDiagnostic.reset();
             return true;
         }},
-        {"file", deliverActionError<&Desktop::_fileFailure>},
-        {"console", deliverActionError<&Desktop::_consoleFailure>},
-        {"view", deliverActionError<&Desktop::_viewFailure>},
-        {"mail", deliverActionError<&Desktop::_mailFailure>},
-        {"task", deliverActionError<&Desktop::_taskFailure>},
+        {"file", deliverActionError<&Desktop::_fileFailure, ErrorNotice::File>},
+        {"console", deliverActionError<&Desktop::_consoleFailure, ErrorNotice::Console>},
+        {"view", deliverActionError<&Desktop::_viewFailure, ErrorNotice::View>},
+        {"mail", deliverActionError<&Desktop::_mailFailure, ErrorNotice::Mail>},
+        {"task", deliverActionError<&Desktop::_taskFailure, ErrorNotice::Task>},
     };
     constexpr auto target = "hacker-elite:desktop-error-notices";
     try {
