@@ -2071,8 +2071,25 @@ handoff and [opening evidence](../evidence/session-opening.md) for verification.
 
 ### Restored world preparation
 
-After decoding and initial compatibility repair, the
-[Lua restore flow](../../packs/hacker-elite/src/game/session/restore_world.lua)
+After decoding, the
+[Lua repair flow](../../packs/hacker-elite/src/game/session/restore_repairs.lua)
+`hacker-elite:session.restore-repairs` runs on the private candidate under
+`restore-world-repairs-v1`. Its stateless export,
+`prepare(has_world_source, registered_player) -> nil`, can query the opening
+snapshot through `host.has_saved_fact(name)`. The names are `remote_files`,
+`companies`, `population`, `social_security`, `initialized_computers`,
+`criminal_records` and `financial_records`.
+
+The bundled flow calls the corresponding `host.repair_*` operation for each
+missing fact when its resources are available. The legacy file repair works
+without a world source. Mounted repairs honor prerequisites for company,
+population and computer facts, followed by password-challenge preparation.
+The flow then recovers existing service roles, prepares the registered Player's
+accounts when applicable, and checks administration state. The host rejects
+attempts to repair known facts or to use a missing resource source. Storage
+inspection still only decodes the save.
+
+After those repairs, the [Lua restore flow](../../packs/hacker-elite/src/game/session/restore_world.lua)
 `hacker-elite:session.restore-world` runs on the private candidate. It
 requires `restore-session-world-v1` and exports stateless
 `prepare(needs_npc_facts: boolean) -> nil`.

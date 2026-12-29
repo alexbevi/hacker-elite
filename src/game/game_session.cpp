@@ -372,6 +372,90 @@ void finishSessionSchedule(SessionState &state) {
     disconnect(state);
 }
 
+void repairRestoredWorld(const ContentSet &content, SessionState &state,
+                         const CompanyWorldSource *source, const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:session.restore-repairs";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto prepare = exports.find("prepare");
+    if (!selected.requirements.contains("restore-world-repairs-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || prepare == exports.end() || prepare->second.result != Nil ||
+        !std::ranges::equal(prepare->second.arguments, std::array{Boolean, Boolean}))
+        throw std::runtime_error("Invalid restored world repair contract");
+
+    constexpr unsigned files = 1u << 0, companies = 1u << 1, people = 1u << 2, social = 1u << 3,
+        computers = 1u << 4, criminal = 1u << 5, financial = 1u << 6, challenges = 1u << 7,
+        roles = 1u << 8, accounts = 1u << 9, administration = 1u << 10;
+    struct SavedFact {
+        std::string_view name;
+        unsigned step;
+        bool present;
+    };
+    const std::array facts{
+        SavedFact{"remote_files", files, state.remoteFilesInitialized},
+        SavedFact{"companies", companies, state.companyWorld.has_value()},
+        SavedFact{"population", people, state.population.has_value()},
+        SavedFact{"social_security", social, state.socialSecurity.has_value()},
+        SavedFact{"initialized_computers", computers, state.initializedWorld.has_value()},
+        SavedFact{"criminal_records", criminal, state.criminal.has_value()},
+        SavedFact{"financial_records", financial, state.financial.has_value()},
+    };
+    const bool registered = !state.pendingPlayerBank;
+    unsigned repairs = source ? challenges : 0;
+    for (const auto &fact : facts)
+        if (!fact.present && (source || fact.step == files)) repairs |= fact.step;
+    const unsigned accountStep = registered ? accounts : 0;
+    OpeningSteps steps("Restored world repair", repairs | roles | accountStep | administration, cancellation);
+    const auto before = [repairs](unsigned prerequisites) { return repairs & prerequisites; };
+    auto flow = content.activate(target, {
+        {"has_saved_fact", {String}, Boolean, [&](auto args) -> ScriptValue {
+            const auto &name = std::get<std::string>(args[0]);
+            const auto fact = std::ranges::find(facts, name, &SavedFact::name);
+            if (fact == facts.end()) throw std::runtime_error("Unknown saved world fact");
+            return fact->present;
+        }},
+        steps.bind("repair_remote_files", files, 0, [&] {
+            state = prepareRemoteFiles(content, state, cancellation);
+        }),
+        steps.bind("repair_companies", companies, before(files), [&] {
+            state = prepareCompanyWorld(content, state, *source, cancellation);
+        }),
+        steps.bind("repair_population", people, before(files | companies), [&] {
+            state = preparePopulation(content, state, *source, cancellation);
+        }),
+        steps.bind("repair_social_security", social, before(files | companies | people), [&] {
+            state = prepareSocialSecurity(content, state, *source, cancellation);
+        }),
+        steps.bind("repair_initialized_computers", computers, before(files | companies | people | social), [&] {
+            state = prepareInitializedComputers(content, state, source->read, false, cancellation);
+        }),
+        steps.bind("repair_criminal_records", criminal, before(files | companies | people), [&] {
+            state = prepareCriminalWorld(content, state, *source, cancellation);
+        }),
+        steps.bind("repair_financial_records", financial, before(files | companies | people | computers), [&] {
+            state = prepareFinancialWorld(content, state, *source, false, cancellation);
+        }),
+        steps.bind("prepare_password_challenges", challenges, before(~challenges), [&] {
+            state = preparePasswordChallenges(content, state, source->read, cancellation);
+        }),
+        steps.bind("recover_service_roles", roles, repairs, [&] {
+            recoverStockMarketRole(content, state, cancellation);
+            recoverFixedNoticeRoles(content, state, cancellation);
+            recoverIntroversionRole(content, state, cancellation);
+            recoverProtovisionRole(content, state, cancellation);
+        }),
+        steps.bind("prepare_player_accounts", accounts, roles, [&] {
+            state = preparePlayerFinancial(content, state, false, cancellation);
+        }),
+        steps.bind("prepare_administration", administration, roles | accountStep, [&] {
+            state = prepareAdministrationCypher(content, state, cancellation);
+        }),
+    }, cancellation);
+    const std::array<ScriptValue, 2> args{source != nullptr, registered};
+    steps.invoke(*flow, "prepare", args);
+}
+
 struct RestoredSessionPreparation {
     GatewayRestore gateway;
     std::chrono::steady_clock::duration actorElapsed;
@@ -905,49 +989,35 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
         localHost.location = resolveOpeningLocalhost(content, profile.gateway.defcon, cancellation);
     }
 
-    if (origin == SessionOrigin::Restored && !state->remoteFilesInitialized)
-        *state = prepareRemoteFiles(content, *state, cancellation);
     const bool newMailboxes = worldSource && !state->companyWorld;
     bool publicRouteOpened = false;
-    if (worldSource) {
-        if (origin == SessionOrigin::Created) {
+    auto gatewayRestore = GatewayRestore::Keep;
+    std::chrono::steady_clock::duration actorElapsed{};
+    if (origin == SessionOrigin::Created) {
+        if (worldSource) {
             const auto mode = registeredRank ? WorldOpeningMode::Warmup : WorldOpeningMode::DateOnly;
             auto world = prepareOpeningWorld(content, *state, *worldSource, mode, cancellation);
             *state = std::move(world.state);
             publicRouteOpened = world.publicRouteOpened;
-        } else {
-            if (!state->companyWorld)
-                *state = prepareCompanyWorld(content, *state, *worldSource, cancellation);
-            if (!state->population)
-                *state = preparePopulation(content, *state, *worldSource, cancellation);
+            if (!state->socialSecurity)
+                *state = prepareSocialSecurity(content, *state, *worldSource, cancellation);
+            if (!state->initializedWorld)
+                *state = prepareInitializedComputers(content, *state, worldSource->read, true, cancellation);
+            if (!state->criminal)
+                *state = prepareCriminalWorld(content, *state, *worldSource, cancellation);
+            if (!state->financial)
+                *state = prepareFinancialWorld(content, *state, *worldSource, true, cancellation);
+            *state = preparePasswordChallenges(content, *state, worldSource->read, cancellation);
         }
-        if (!state->socialSecurity)
-            *state = prepareSocialSecurity(content, *state, *worldSource, cancellation);
-        if (!state->initializedWorld)
-            *state = prepareInitializedComputers(content, *state, worldSource->read, origin == SessionOrigin::Created, cancellation);
-        if (!state->criminal)
-            *state = prepareCriminalWorld(content, *state, *worldSource, cancellation);
-        if (!state->financial)
-            *state = prepareFinancialWorld(content, *state, *worldSource, origin == SessionOrigin::Created, cancellation);
-        *state = preparePasswordChallenges(content, *state, worldSource->read, cancellation);
-    }
-    if (origin == SessionOrigin::Restored) {
-        recoverStockMarketRole(content, *state, cancellation);
-        recoverFixedNoticeRoles(content, *state, cancellation);
-        recoverIntroversionRole(content, *state, cancellation);
-        recoverProtovisionRole(content, *state, cancellation);
-    }
-    if (!state->pendingPlayerBank)
-        *state = preparePlayerFinancial(content, *state, origin == SessionOrigin::Created, cancellation);
-    *state = prepareAdministrationCypher(content, *state, cancellation);
-    auto gatewayRestore = GatewayRestore::Keep;
-    std::chrono::steady_clock::duration actorElapsed{};
-    if (origin == SessionOrigin::Created) {
+        if (!state->pendingPlayerBank)
+            *state = preparePlayerFinancial(content, *state, true, cancellation);
+        *state = prepareAdministrationCypher(content, *state, cancellation);
         actorElapsed = prepareNewSessionWorld(content, *state,
             {.worldSource = worldSource, .resources = runtimeResources, .beforeInitialOffers = beforeInitialOffers,
              .newMailboxes = newMailboxes, .registeredRank = registeredRank, .selectedGateway = selectedGateway,
              .publicRouteOpened = publicRouteOpened}, cancellation);
     } else {
+        repairRestoredWorld(content, *state, worldSource, cancellation);
         const auto restored = prepareRestoredSessionWorld(content, *state, worldSource,
                                                           {.newMailboxes = newMailboxes}, cancellation);
         actorElapsed = restored.actorElapsed;

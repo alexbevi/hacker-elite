@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduled_event_fixture.h"
+#include "game/company_world.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "content/content_set.h"
@@ -192,6 +193,7 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
                  std::pair{"failed-restore", "restore failed after schedule"},
                  std::pair{"omitted-restore", "flow omitted required steps"},
                  std::pair{"premature-restore", "step is unavailable"},
+                 std::pair{"known-file-repair", "Restored world repair step is unavailable"},
              }) {
             const auto rejected = ContentSet::load({base, root / folder}, &data);
             bool correctFailure = false;
@@ -203,6 +205,56 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
             require(correctFailure, "Invalid restored flow reached publication or failed at an unexpected step");
             verifyReadOnly();
         }
+
+        const auto legacyRoot = root / "legacy-world";
+        const SessionStorage legacy(legacyRoot);
+        const auto savedLegacy = bytes(legacyRoot / "Agent.state0");
+        const auto modifiedLegacy = fs::last_write_time(legacyRoot / "Agent.state0");
+        const auto checkLegacyFiles = [&] {
+            require(bytes(legacyRoot / "Agent.state0") == savedLegacy &&
+                        fs::last_write_time(legacyRoot / "Agent.state0") == modifiedLegacy &&
+                        !fs::exists(legacyRoot / "Agent.state1"),
+                    "Repair preparation wrote a legacy save");
+        };
+        const auto unavailableRepair = ContentSet::load({base, root / "unavailable-legacy-repair"}, &data);
+        const auto inspected = legacy.load(profile, unavailableRepair);
+        require(inspected.has_value(), "Storage inspection attempted live repair");
+        bool unavailableRejected = false;
+        try {
+            (void)prepareSession(legacy, unavailableRepair, profile, forbidden);
+        } catch (const std::runtime_error &error) {
+            unavailableRejected = std::string_view(error.what()) == "Restored world repair step is unavailable";
+        }
+        require(unavailableRejected, "A repair ran without a world source");
+        checkLegacyFiles();
+
+        unsigned attemptedReads = 0;
+        const CompanyWorldSource failedSource{
+            [&]() -> Image {
+                ++attemptedReads;
+                throw std::runtime_error("Fixture world mask unavailable");
+            },
+            [&](std::string_view) -> std::vector<std::uint8_t> {
+                ++attemptedReads;
+                throw std::runtime_error("Fixture world data unavailable");
+            },
+        };
+        rejects([&] { (void)prepareSession(legacy, content, profile, forbidden, {}, &failedSource); });
+        require(attemptedReads > 0, "Legacy repair did not reach the unavailable mounted dependency");
+        checkLegacyFiles();
+
+        const auto selectedRepair = ContentSet::load({base, root / "selected-legacy-repair"}, &data);
+        const auto repaired = prepareSession(legacy, selectedRepair, profile, forbidden);
+        const auto &state = *repaired.state();
+        const auto *bank = state.findHost("128.185.0.4");
+        const auto bankFiles = bank && bank->files ? bank->files->entries().size() : 0;
+        const std::array<ScriptValue, 5> repairFacts{
+            inspected->state.remoteFilesInitialized, state.remoteFilesInitialized, state.companyWorld.has_value(),
+            state.date == inspected->state.date, std::int64_t(bankFiles),
+        };
+        scenario.invoke("check_legacy_repair", repairFacts);
+        checkLegacyFiles();
+        verifyReadOnly();
     }
     auto changed = storage.load(profile, content)->state; changed.account.balance = 999; storage.save(changed, content);
     storageRejects([&] { session.publish(restoring, content); }, SessionStorageCode::Stale);

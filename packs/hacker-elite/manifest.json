@@ -30,6 +30,7 @@
     "opening-missions-v1",
     "new-session-world-v1",
     "restore-session-world-v1",
+    "restore-world-repairs-v1",
     "opening-route-handoff-v1",
     "opening-public-connection-v1",
     "opening-public-route-v1",
@@ -657,6 +658,13 @@
       "state_schema": null,
       "exports": {
         "prepare": {"function": "prepare", "arguments": ["boolean", "boolean", "boolean"], "result": "nil"}
+      }
+    },
+    "session.restore-repairs": {
+      "script": "src/game/session/restore_repairs.lua",
+      "state_schema": null,
+      "exports": {
+        "prepare": {"function": "prepare", "arguments": ["boolean", "boolean"], "result": "nil"}
       }
     },
     "session.restore-world": {

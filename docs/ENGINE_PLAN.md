@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move legacy world repair decisions into the restore flow.** Let Lua inspect
-which saved facts and mounted resources are available and select the repair
-steps before actor preparation. Preserve existing facts and keep quiescent
-storage inspection free of script execution. Verify repair on legacy and
-current records, including an unavailable repair dependency.
+**Let Lua choose when the desktop needs a redraw.** Move the combination of
+simulation speed, pending world work and widget activity into the pack's
+desktop activity policy. Keep renderer state and worker deadlines in the
+host. Verify paused redraws, tooltip expiry and worker-completion wakeups.
 
 ## Desktop and core simulation priorities
 

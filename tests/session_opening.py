@@ -85,7 +85,8 @@ def interest_opening_fixtures(root, profiles):
 
     mask = root / "interest-mask.tif"
     fixture.mask(mask)
-    body = records.version7(starting_body(profiles, mask))
+    initial = starting_body(profiles, mask)
+    body = records.version7(initial)
     body["version"] = 8
     body["state"]["mission_board"] = None
     for name in ("legacy-interest", "known-interest"):
@@ -99,6 +100,28 @@ def interest_opening_fixtures(root, profiles):
     (root / "interest_opening.lua").write_bytes(
         (Path(__file__).parent / "lua/scenarios/interest_opening.lua").read_bytes()
     )
+    legacy = root / "legacy-world"
+    legacy.mkdir()
+    fixture.checkpoint(legacy, [BASE])
+    initial["version"] = 2
+    initial["state"]["account"].pop("logs")
+    initial["state"].pop("remote_files_initialized")
+    for host in initial["state"]["hosts"]:
+        host.pop("files")
+        host.pop("recent_hacks")
+    (legacy / "Agent.state0").write_bytes(records.record(initial))
+
+
+def restore_flow_pack(root, base, name, target, feature, source):
+    folder = root / name
+    pack = gameplay_pack(folder)
+    pack["id"] = name
+    pack["dependencies"] = {"hacker-elite": base["version"]}
+    pack["requires"].append(feature)
+    pack["behaviors"] = {"restore": dict(base["behaviors"][target], script="scripts/flow.lua")}
+    pack["replacements"] = {f"hacker-elite:{target}": "restore"}
+    write_json(folder / "manifest.json", pack)
+    (folder / "scripts/flow.lua").write_text(source, encoding="utf-8")
 
 
 def restore_flow_fixtures(root):
@@ -121,18 +144,31 @@ def restore_flow_fixtures(root):
         "omitted-restore": steps,
         "premature-restore": "host.restore_schedule()",
     }.items():
-        folder = root / name
-        pack = gameplay_pack(folder)
-        pack["id"] = name
-        pack["dependencies"] = {"hacker-elite": base["version"]}
-        pack["requires"].append("restore-session-world-v1")
-        pack["behaviors"] = {"restore": dict(base["behaviors"][target], script="scripts/flow.lua")}
-        pack["replacements"] = {f"hacker-elite:{target}": "restore"}
-        write_json(folder / "manifest.json", pack)
-        (folder / "scripts/flow.lua").write_text(
+        restore_flow_pack(
+            root, base, name, target, "restore-session-world-v1",
             "return {prepare = function(needs_npc_facts)\n"
             "  if needs_npc_facts then host.prepare_npc_facts() end\n"
-            + body + "\n  return nil\nend}\n", encoding="utf-8")
+            + body + "\n  return nil\nend}\n",
+        )
+
+    for name, source in {
+        "selected-legacy-repair": """
+          return {prepare = function(mounted, registered)
+            assert(not mounted and registered)
+            assert(not host.has_saved_fact("remote_files"))
+            assert(not host.has_saved_fact("companies"))
+            host.repair_remote_files()
+            host.recover_service_roles()
+            host.prepare_player_accounts()
+            host.prepare_administration()
+            return nil
+          end}
+        """,
+        "unavailable-legacy-repair": "return {prepare = function() host.repair_companies(); return nil end}",
+        "known-file-repair": "return {prepare = function() host.repair_remote_files(); return nil end}",
+    }.items():
+        restore_flow_pack(root, base, name, "session.restore-repairs", "restore-world-repairs-v1", source)
+
     (root / "session_restore.lua").write_bytes(
         (Path(__file__).parent / "lua/scenarios/session_restore.lua").read_bytes()
     )
