@@ -6,6 +6,7 @@
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
+#include "scheduled_event_fixture.h"
 #include <SDL3/SDL_main.h>
 #include <fstream>
 #include <iostream>
@@ -189,6 +190,64 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(notice && notice->caption == "Upgrade complete" &&
                         frontend.session()->connected && frontend.session()->route.back() == "234.773.0.666",
                     "Recovery entry lost its upgrade notice or post-publication connection");
+        }
+        {
+            const auto workerRoot = root / "restart-worker-active";
+            const auto workerConfig = root / "restart-worker-config";
+            fs::copy(active, workerRoot, fs::copy_options::recursive);
+            fs::copy(config, workerConfig, fs::copy_options::recursive);
+            auto shared = load(workerRoot, workerConfig, false, "desktop-quiet-redraw");
+            OnboardingProfile profile;
+            require(shared->onboarding->load("Agent", profile).succeeded(), "Cannot read worker checkpoint");
+            auto saved = shared->sessions->load(profile, *shared->content);
+            require(saved && saved->state.worldSchedule, "Missing worker schedule");
+            auto &state = saved->state;
+            state.speed = 3;
+            state.worldSchedule->insertPack(state.date - 1, Test::basePackEvent("loan-interest"));
+            state.loanInterestNext = state.worldSchedule->firstLoanInterestDeadline();
+            shared->sessions->save(state, *shared->content);
+
+            require(!shared->preferences->setAudio({.muted = true, .musicEnabled = false}).cleanup,
+                    "Cannot configure silent worker fixture");
+            Frontend frontend(*window, *renderer, *shared, 0);
+            restore(frontend);
+            require(frontend.desktop() && frontend.session(), "Quiet redraw fixture did not restore Desktop");
+
+            using enum ScriptKind;
+            const auto script = Detail::readFile(root / "desktop_activity.lua", maxScriptSourceBytes);
+            ScriptProgram scenario(std::string(script.begin(), script.end()), "desktop_activity.lua", {
+                {"loan", {}, Integer, [&](auto) -> ScriptValue { return std::int64_t(frontend.session()->account.loan); }},
+                {"running", {}, Boolean, [&](auto) { return frontend.desktop()->simulationRunning(); }},
+                {"animating", {}, Boolean, [&](auto) { return frontend.desktop()->animating(); }},
+                {"worker_delay", {}, Integer, [&](auto) -> ScriptValue {
+                    return std::int64_t(frontend.desktop()->workerWakeDelay().value_or(0));
+                }},
+                {"held", {}, Boolean, [&](auto) { return frontend.desktop()->worldClockHeld(); }},
+                {"redraw", {}, Boolean, [&](auto) { return frontend.redrawOnTimeout(); }},
+                {"update", {Integer}, Nil, [&](auto args) -> ScriptValue {
+                    frontend.update(static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
+                    return {};
+                }},
+                {"pause", {Integer}, Nil, [&](auto args) -> ScriptValue {
+                    click(frontend, frontend.desktop()->buttons(), "hud_speed 0",
+                          static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
+                    return {};
+                }},
+                {"wait_delay", {Integer}, Integer, [&](auto args) -> ScriptValue {
+                    return std::int64_t(frontend.waitTimeout(static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])))
+                                            .value_or(0));
+                }},
+                {"drain_worker", {Integer}, Nil, [&](auto args) -> ScriptValue {
+                    auto now = static_cast<std::uint32_t>(std::get<std::int64_t>(args[0]));
+                    const auto deadline = SDL_GetTicks() + 5000;
+                    while (frontend.desktop()->workerWakeDelay() && SDL_GetTicks() < deadline) {
+                        frontend.update(now++);
+                        SDL_Delay(1);
+                    }
+                    return {};
+                }},
+            });
+            scenario.invoke("check_worker_wake");
         }
         fs::rename(parked, mask);
         std::cout << "Fresh process restored selected and booted UI-generated records without a world mask or "

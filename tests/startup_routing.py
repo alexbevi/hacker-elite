@@ -129,6 +129,16 @@ def fixtures(root, base):
             encoding="utf-8",
         )
 
+    quiet = view_pack(root, "0.1.0", "startup-desktop-quiet-redraw", "desktop-frame-activity")
+    (quiet / "layout.lua").write_text(
+        'return { sources = function() host.select_redraw_sources(""); return nil end }\n', encoding="utf-8"
+    )
+    manifest = json.loads((quiet / "manifest.json").read_text())
+    manifest["views"]["wake"] = {"script": "wake.lua", "replaces": "hacker-elite:frontend-wake"}
+    write_json(quiet / "manifest.json", manifest)
+    (quiet / "wake.lua").write_text('return { wake = function() return 500 end }\n', encoding="utf-8")
+    shutil.copyfile(tests / "lua/scenarios/desktop_activity.lua", root / "desktop_activity.lua")
+
     broken_feedback = root / "bad-feedback-base"
     shutil.copytree(base, broken_feedback)
     catalog_path = broken_feedback / "locales/en.json"

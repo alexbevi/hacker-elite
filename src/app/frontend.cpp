@@ -1883,7 +1883,8 @@ Frontend::WakeState Frontend::wakeState(bool animation) const {
     const bool audio = _audioPreferencesReady && (music || pendingMusicScreen() || _audio.needsService());
     return {animation, openingClock, music, audio, autosavePending(),
             _session.autosaveRunning(), _desktop && _desktop->worldClockHeld(),
-            _desktop ? _desktop->nextWakeDelay() : std::nullopt};
+            _desktop ? _desktop->nextWakeDelay() : std::nullopt,
+            _desktop ? _desktop->workerWakeDelay() : std::nullopt};
 }
 
 std::optional<int> Frontend::evaluateWake(ScriptProgram &view, Screen screen, std::uint32_t now,
@@ -1897,13 +1898,13 @@ std::optional<int> Frontend::evaluateWake(ScriptProgram &view, Screen screen, st
     const auto request = view.invoke(wakePolicy.entry, args);
     if (!std::holds_alternative<std::monostate>(request))
         return ViewArguments::number(request, 1, std::numeric_limits<int>::max());
-    if (!state.servicePoll() && (state.animation || state.openingClock || state.autosave))
+    if (!state.servicePoll() && !state.workerDelay && (state.animation || state.openingClock || state.autosave))
         throw std::runtime_error("Frontend wake policy omitted an active deadline");
     return {};
 }
 
 std::optional<int> Frontend::waitTimeout(std::uint32_t now) {
-    const auto state = wakeState(animating());
+    const auto state = wakeState(animating() || (_desktop && _desktop->simulationRunning()));
     std::optional<int> timeout;
     if (_wakeView) {
         try {
@@ -1920,8 +1921,8 @@ std::optional<int> Frontend::waitTimeout(std::uint32_t now) {
     }
 
     if (state.servicePoll()) timeout = std::min(serviceDelay, timeout.value_or(serviceDelay));
-    if (const auto delay = _desktop ? _desktop->nextWakeDelay() : std::nullopt)
-        timeout = std::min(*delay, timeout.value_or(*delay));
+    for (const auto deadline : {state.remoteDelay, state.workerDelay})
+        if (deadline) timeout = std::min(*deadline, timeout.value_or(*deadline));
     return timeout;
 }
 

@@ -54,7 +54,7 @@ struct Fixture {
         if (custom) packs.push_back(example);
         if (name == "bad-status" || name == "bad-finance" || name == "send-glyph" || name == "send-french" ||
             name == "send-provider" || name == "interest-glyph" || name == "reward-glyph" || name == "presentation-update" ||
-            name == "duplicate-service" || name == "omitted-world-update" || name == "quiet-frames" ||
+            name == "duplicate-service" || name == "omitted-world-update" || name == "quiet-frames" || name == "quiet-redraw" ||
             name == "worker-speed" || name == "worker-invalid" || name == "worker-activity" || name.starts_with("world-refresh-"))
             packs.push_back(root / name);
         if (name == "reward-swap" || name == "reward-glyph") packs.push_back(root / "reward-silent");
@@ -1015,27 +1015,39 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         require(!updates.reply(*stale, WorldUpdateDecision::Accept) && !f.session.state(),
                 "A reply to a retired session published a world update");
     }
-    for (const std::string_view name : {"default-frames", "quiet-frames"}) {
+    for (const std::string_view name : {"default-frames", "quiet-frames", "quiet-redraw"}) {
         Fixture f(root, data, base, font, example, name);
         auto &state = *f.session.state();
         Desktop desktop(renderer, *f.shared, f.session, state, 0, Desktop::Entry::Restored);
         open(desktop, renderer);
-        state.speed = 0;
-        desktop.update(2000);
-        require(!desktop.animating(), "Paused idle Desktop requested a frame");
-        desktop.buttons().requestTooltip("Frame activity", 2001);
-        require(desktop.buttons().tooltipAnimating() && desktop.animating() == (name == "default-frames"),
-                "Desktop did not use the selected tooltip activity policy");
-        if (name == "quiet-frames") {
-            const auto tooltip = desktop.buttons().get("tooltip");
-            require(tooltip && tooltip->bounds.x == 40 && tooltip->bounds.w == 300,
-                    "Desktop ignored the selected tooltip bounds");
-            desktop.update(2027);
-            require(tooltip->caption == "F" && desktop.buttons().tooltipAnimating(),
-                    "Paused Desktop ignored the selected tooltip cadence");
-        }
-        desktop.update(4000);
-        require(!desktop.buttons().tooltipAnimating() && !desktop.animating(), "Finished tooltip retained animation");
+
+        using enum ScriptKind;
+        const auto source = Detail::readFile(root / "desktop_activity.lua", maxScriptSourceBytes);
+        ScriptProgram scenario(std::string(source.begin(), source.end()), "desktop_activity.lua", {
+            {"speed", {Integer}, Nil, [&](auto args) -> ScriptValue {
+                state.speed = static_cast<unsigned>(std::get<std::int64_t>(args[0]));
+                return {};
+            }},
+            {"update", {Integer}, Nil, [&](auto args) -> ScriptValue {
+                desktop.update(static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
+                return {};
+            }},
+            {"animating", {}, Boolean, [&](auto) { return desktop.animating(); }},
+            {"tooltip", {String, Integer}, Nil, [&](auto args) -> ScriptValue {
+                desktop.buttons().requestTooltip(std::get<std::string>(args[0]),
+                                                static_cast<std::uint32_t>(std::get<std::int64_t>(args[1])));
+                return {};
+            }},
+            {"tooltip_animating", {}, Boolean, [&](auto) { return desktop.buttons().tooltipAnimating(); }},
+            {"tooltip_at", {Integer, Integer}, Boolean, [&](auto args) {
+                const auto tooltip = desktop.buttons().get("tooltip");
+                return tooltip && tooltip->bounds.x == std::get<std::int64_t>(args[0]) &&
+                    tooltip->bounds.w == std::get<std::int64_t>(args[1]);
+            }},
+            {"tooltip_caption", {}, String, [&](auto) { return caption(desktop, "tooltip"); }},
+        });
+        const std::array<ScriptValue, 2> args{name == "default-frames", name == "quiet-frames"};
+        scenario.invoke("check_tooltip", args);
     }
     {
         Fixture f(root, data, base, font, example, "worker");

@@ -1724,16 +1724,22 @@ without running Lua on the modal input path. Recreate the dialog owner to apply 
 ### Desktop frame activity
 
 The [Desktop activity view](../../packs/hacker-elite/src/app/desktop/frame_activity.lua)
-exports `sources()`, a whitespace-separated list of IDs for presentation
-components that can request timed frames. The bundled list names all supported
-sources. A replacement can omit sources or return an empty list. Desktop
-rejects unknown or repeated IDs before publishing the view. It resolves the
-list once during preparation and samples the selected components in that order
-for both frontend wake and redraw. Reopen Desktop to apply edits.
+exports `sources()`. It calls `host.select_redraw_sources(ids)` once and
+returns nil. `ids` is a whitespace-separated list of presentation activity
+sources. The list may include `session-clock` for a running simulation and
+`world-worker` for pending background work, alongside widget IDs such as
+`tooltip`, `messages` and `remote-page`. The bundled view selects all sources.
+A list can be empty. Desktop resolves it once during preparation, rejects
+unknown or repeated IDs, and samples its native probes in the chosen order.
+Reopen Desktop to apply edits.
 
-A running session clock and pending world worker also request service. Native
-phone deadlines and event-driven invalidation still reach the frontend. If
-Desktop's frame update fails, the recovery dialog keeps its own animation.
+Older `sources()` providers return a string of widget IDs. Desktop adds
+`session-clock` and `world-worker` to those lists. Running simulation remains
+a timed wake input when omitted from redraw. Pending workers keep the native
+service deadline through cancellation and completion, including after a pause.
+Remote pane deadlines and event-driven invalidation reach the frontend
+independently. If Desktop's frame update fails, the recovery dialog supplies
+its own animation.
 
 ### Frontend redraw policy
 

@@ -101,7 +101,7 @@ private:
     std::vector<UpdatePhase> evaluateUpdateOrder(ScriptProgram &view, Screen screen) const;
     struct WakeState {
         bool animation, openingClock, music, audio, saving, autosave, worldHeld;
-        std::optional<int> remoteDelay;
+        std::optional<int> remoteDelay, workerDelay;
         bool servicePoll() const { return audio || saving || worldHeld; }
     };
     WakeState wakeState(bool animation) const;

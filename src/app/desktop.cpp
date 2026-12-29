@@ -5407,8 +5407,20 @@ bool Desktop::takeRedrawRequest() {
     auto *page = _remotePage.onDemand();
     return page && page->takeRedrawRequest();
 }
+bool Desktop::simulationRunning() const {
+    return live() && _frameUpdate && _session->state()->speed != 0;
+}
+
+std::optional<int> Desktop::workerWakeDelay() const {
+    constexpr int workerPollDelay = 16;
+    if (live() && _frameUpdate && _worldUpdates.backgroundPending()) return workerPollDelay;
+    return {};
+}
+
 void Desktop::prepareFrameActivity(const ContentSet &content) {
     static constexpr DesktopOperation<AnimationSource> sources[]{
+        {"session-clock", [](const Desktop &d) { return d.simulationRunning(); }},
+        {"world-worker", [](const Desktop &d) { return d._worldUpdates.backgroundPending(); }},
         {"cpu", [](const Desktop &d) { return d._cpu->animating(); }},
         {"task-windows", [](const Desktop &d) { return d._taskWindows.animating(); }},
         {"expanded-map", [](const Desktop &d) { return d._expandedActive && d._expanded->animating(); }},
@@ -5422,15 +5434,31 @@ void Desktop::prepareFrameActivity(const ContentSet &content) {
         {"messages", [](const Desktop &d) { return d._messages.animating(); }},
         {"tooltip", [](const Desktop &d) { return d._buttons.tooltipAnimating(); }},
     };
-    const auto view = content.activateView("hacker-elite:desktop-frame-activity");
-    _animationSources = desktopSelection(std::get<std::string>(view->invoke("sources", {})), sources);
+    using enum ScriptKind;
+    bool choosing = false;
+    std::optional<std::vector<AnimationSource>> selected;
+    const auto view = content.activateView("hacker-elite:desktop-frame-activity", {
+        {"select_redraw_sources", {String}, Nil, [&](auto args) -> ScriptValue {
+            if (!choosing || selected) throw std::runtime_error("Desktop redraw sources must be selected once");
+            selected = desktopSelection(std::get<std::string>(args[0]), sources);
+            return {};
+        }},
+    });
+    choosing = true;
+    const auto result = view->invoke("sources");
+    if (selected && std::holds_alternative<std::monostate>(result)) {
+        _redrawSources = std::move(*selected);
+    } else if (const auto *legacy = std::get_if<std::string>(&result); legacy && !selected) {
+        _redrawSources = desktopSelection("session-clock world-worker " + *legacy, sources);
+    } else {
+        throw std::runtime_error("Invalid Desktop redraw source declaration");
+    }
 }
 
 bool Desktop::animating() const {
     if (!live()) return false;
     if (!_frameUpdate) return _messages.animating();
-    return _session->state()->speed || _worldUpdates.backgroundPending() ||
-           std::ranges::any_of(_animationSources, [this](auto active) { return active(*this); });
+    return std::ranges::any_of(_redrawSources, [this](auto active) { return active(*this); });
 }
 void Desktop::prepareDrawLayers(const ContentSet &content) {
     static constexpr DesktopOperation<DrawLayer> layers[]{

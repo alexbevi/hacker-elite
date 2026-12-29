@@ -126,6 +126,11 @@ return {{open = empty, compose = empty, handle = handle}}
         return "form"
     end }
     """)
+    quiet_redraw = view_pack(root, manifest["version"], "quiet-redraw", "desktop-frame-activity")
+    (quiet_redraw / "layout.lua").write_text(
+        'return { sources = function() host.select_redraw_sources(""); return nil end }\n', encoding="utf-8"
+    )
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/desktop_activity.lua", root / "desktop_activity.lua")
     for name, decision in (("worker-speed", "speed == 2 and mail"), ("worker-invalid", '"invalid"')):
         view = view_pack(root, manifest["version"], name, "world-worker-eligibility")
         (view / "layout.lua").write_text(

@@ -82,6 +82,8 @@ public:
     FrameActivity frameActivity() const;
     std::optional<int> nextWakeDelay() const;
     bool takeRedrawRequest();
+    bool simulationRunning() const;
+    std::optional<int> workerWakeDelay() const;
     bool worldClockHeld() const { return _worldUpdates.holdingClock(); }
     bool canAdvanceSessionClock() const { return _frameUpdate && !worldClockHeld(); }
     void setButtonAnimations(bool enabled) { _buttonAnimations = enabled; }
@@ -715,7 +717,7 @@ private:
     std::unique_ptr<ScriptProgram> _serviceUpdate;
     std::unique_ptr<ScriptProgram> _frameUpdate;
     using AnimationSource = bool (*)(const Desktop &);
-    std::vector<AnimationSource> _animationSources;
+    std::vector<AnimationSource> _redrawSources;
     std::uint32_t _frameOperationsUsed = 0;
     std::uint32_t _frameServicesUsed = 0;
     bool _localFormScheduledByView = false;

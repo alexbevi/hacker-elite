@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua choose when the desktop needs a redraw.** Move the combination of
-simulation speed, pending world work and widget activity into the pack's
-desktop activity policy. Keep renderer state and worker deadlines in the
-host. Verify paused redraws, tooltip expiry and worker-completion wakeups.
+**Let Lua choose visible desktop layers.** Extend the pack's draw-order
+policy to select layers from the active pane, map and gateway state. Keep
+clipping, blend state and batched draw delivery in C++. Verify default
+overlay precedence and a replacement during live navigation.
 
 ## Desktop and core simulation priorities
 
