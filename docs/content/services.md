@@ -462,7 +462,10 @@ The same candidate clears the live route through the checked disconnect path.
 Pending orders and legal events retain their saved payloads. Desktop prepares the
 Connection Lost screen and saves the playable replacement before leaving the
 session. A failed preflight or save leaves the live gateway in place. Both driver
-confirmation and Revelation's gateway reset use this path.
+confirmation and Revelation's gateway reset use this path. When the host keeps
+Desktop open, the [Lua toolbar selector](runtime.md#hud-toolbar) prepares
+against the candidate gateway before the checked disconnect. A rejected
+selector keeps the live gateway, connection, pane and controls intact.
 The [timed form](runtime.md#timed-endings) begins blank, reveals its message
 after more than four whole seconds and enables Return to Login more than
 four whole seconds later.

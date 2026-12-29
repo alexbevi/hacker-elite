@@ -2275,7 +2275,8 @@ with the `form` observation. Desktop calls `open()` once, then calls
 `lan-view`. Return `"form"` for each. The base needs at least one control.
 The [upgrade selector](../../packs/hacker-elite/src/ui/widgets/hud_toolbar_upgrades.lua)
 runs `handle() -> "selected"` on entry, when a purchase changes the owned
-upgrades, and on toolbar reload. It can query `host.owns_upgrade(id)` and
+upgrades, on toolbar reload, and when a replacement gateway is published
+within a live Desktop. It can query `host.owns_upgrade(id)` and
 request each section once with `host.show_part(part, upgrade_id)`. The host
 validates the part and checks that the named upgrade is owned. The bundled
 selector requests the Connection Analysis and LAN View sections for their
@@ -2312,9 +2313,9 @@ Use `host.bind_form(form_id)` to allow navigation without a selected image,
 as with the independent Software launcher. Use the qualified view ID as
 the destination of `navigate`. A destination
 bound only in the Analysis section requires that section to be attached.
-Removing the upgrade clears pending requests and retires a selected pane
-that depended on that section. Desktop reports the qualified ID as
-`selected` after successfully preparing the form.
+Publishing a replacement gateway clears pending requests and retires a
+selected pane that depended on that section. Desktop reports the qualified
+ID as `selected` after successfully preparing the form.
 The [replacement](../../tests/fixtures/view-packs/compact-toolbar/src/ui/widgets/hud_toolbar.lua)
 uses a single shortcut to switch from Finance to Connection Analysis.
 

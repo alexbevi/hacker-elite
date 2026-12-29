@@ -7,7 +7,6 @@
 #include <variant>
 
 namespace HackerElite {
-enum class HudUpgrade { ConnectionAnalysis, LanView };
 class HudToolbar {
 public:
     struct PackPane {
@@ -36,8 +35,9 @@ public:
     bool bindsForm(std::string_view target) const;
     std::string_view selection() const;
     void setSelection(Request pane);
-    void installUpgrade(HudUpgrade upgrade, std::uint32_t now);
-    bool removeUpgrade(HudUpgrade upgrade);
+    enum class SelectionLoss { Reject, Clear };
+    bool configureUpgrades(std::span<const std::string> owned, std::uint32_t now,
+                           const std::function<void()> &publish = {}, SelectionLoss loss = SelectionLoss::Reject);
     bool takeLanViewRequest();
     bool animating() const;
     std::optional<Request> takeRequest();
@@ -51,10 +51,9 @@ private:
     HudToolbar(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages,
                int screenHeight, std::uint32_t now, ScriptCancellation cancellation);
     std::vector<std::shared_ptr<Button>> registrations() const;
-    void configureUpgrades(std::span<const std::string> owned, std::uint32_t now,
-                           const std::function<void()> &publish = {});
-    void configureParts(std::array<bool, 2> parts, std::uint32_t now, const std::function<void()> &publish,
-                        ButtonManager::Replacement::Interaction interaction);
+    bool configureParts(std::array<bool, 2> parts, std::uint32_t now, const std::function<void()> &publish,
+                        ButtonManager::Replacement::Interaction interaction,
+                        SelectionLoss loss = SelectionLoss::Reject);
     void reload(SDL_Renderer &renderer, ViewSource source, std::uint32_t now,
                 std::span<const std::string> upgrades, bool lanHighlighted);
     struct State;

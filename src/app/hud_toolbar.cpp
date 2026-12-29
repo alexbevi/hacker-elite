@@ -9,6 +9,8 @@
 
 namespace HackerElite {
 namespace {
+enum class HudUpgrade { ConnectionAnalysis, LanView };
+
 struct UpgradePart {
     HudUpgrade upgrade;
     std::string_view name;
@@ -74,16 +76,18 @@ struct HudToolbar::State : std::enable_shared_from_this<State> {
         return "none";
     }
 
-    static int selectionIndex(const Request &pane, const FormBindings &forms, bool analysisAttached) {
-        if (const auto *pack = std::get_if<PackPane>(&pane)) {
-            const auto found = forms.find(pack->target);
-            if (found == forms.end())
-                throw std::runtime_error("Selected pack pane is absent from the toolbar");
-            if (!found->second.selectsInBase && !(found->second.selectsWithUpgrade && analysisAttached))
-                throw std::runtime_error("Selected form has no available toolbar selection binding");
-            return found->second.index;
-        }
-        return 0;
+    static std::optional<int> selectionIndex(const Request &pane, const FormBindings &forms, bool analysisAttached) {
+        const auto *pack = std::get_if<PackPane>(&pane);
+        if (!pack) return 0;
+        const auto found = forms.find(pack->target);
+        if (found == forms.end() || !selectable(found->second, analysisAttached)) return {};
+        return found->second.index;
+    }
+
+    [[noreturn]] static void rejectSelection(const Request &pane, const FormBindings &forms) {
+        if (!forms.contains(std::get<PackPane>(pane).target))
+            throw std::runtime_error("Selected pack pane is absent from the toolbar");
+        throw std::runtime_error("Selected form has no available toolbar selection binding");
     }
 
     int registerForm(FormBindings &forms, const std::string &target, bool requiresUpgrade, bool selectable) const {
@@ -106,8 +110,8 @@ struct HudToolbar::State : std::enable_shared_from_this<State> {
         return binding.inBase || installed(HudUpgrade::ConnectionAnalysis);
     }
 
-    bool selectable(const PaneBinding &binding) const {
-        return binding.selectsInBase || (binding.selectsWithUpgrade && installed(HudUpgrade::ConnectionAnalysis));
+    static bool selectable(const PaneBinding &binding, bool analysisAttached) {
+        return binding.selectsInBase || (binding.selectsWithUpgrade && analysisAttached);
     }
 
     auto &upgradeView(HudUpgrade upgrade) {
@@ -133,8 +137,9 @@ struct HudToolbar::State : std::enable_shared_from_this<State> {
         using enum ScriptKind;
         auto view = std::make_unique<ViewCanvas>(renderer, source, buttons, messages,
             form.target, now, [weak = weak_from_this()](const auto &button, std::string action) {
-                button->on(PointerAction::Up, [weak, action = std::move(action)](Button &) {
-                    if (auto state = weak.lock()) state->activate(action);
+                button->on(PointerAction::Up, [weak, action = std::move(action)](Button &control) {
+                    if (auto state = weak.lock(); state && state->buttons.get(control.id()).get() == &control)
+                        state->activate(action);
                 });
             });
         auto host = view->bindings();
@@ -266,38 +271,33 @@ void HudToolbar::rebaseClock(std::uint32_t now) noexcept {
 HudToolbar::Request HudToolbar::resolve(std::string_view target) const { return _state->resolve(target); }
 bool HudToolbar::bindsForm(std::string_view target) const {
     const auto found = _state->boundForms.find(target);
-    return found != _state->boundForms.end() && _state->selectable(found->second);
+    return found != _state->boundForms.end() &&
+           State::selectable(found->second, _state->installed(HudUpgrade::ConnectionAnalysis));
 }
 std::string_view HudToolbar::selection() const { return _state->selection(); }
 
 void HudToolbar::setSelection(Request pane) {
     const auto index = _state->selectionIndex(pane, _state->boundForms, _state->installed(HudUpgrade::ConnectionAnalysis));
+    if (!index) State::rejectSelection(pane, _state->boundForms);
     if (_state->stopped()) return;
     _state->selected = std::move(pane);
-    _state->bar->select(index);
-    if (_state->analysis) _state->analysis->select(index);
+    _state->bar->select(*index);
+    if (_state->analysis) _state->analysis->select(*index);
 }
-void HudToolbar::installUpgrade(HudUpgrade upgrade, std::uint32_t now) {
-    if (_state->stopped() || _state->installed(upgrade)) return;
-    std::array parts{_state->installed(upgradeParts[0].upgrade), _state->installed(upgradeParts[1].upgrade)};
-    parts[upgrade == upgradeParts[0].upgrade ? 0 : 1] = true;
-    configureParts(parts, now, {}, ButtonManager::Replacement::Interaction::Retain);
-}
-
-void HudToolbar::configureUpgrades(std::span<const std::string> owned, std::uint32_t now,
-                                  const std::function<void()> &publish) {
-    configureParts(selectUpgradeParts(_state->source.content, owned), now, publish,
-                   ButtonManager::Replacement::Interaction::Retain);
+bool HudToolbar::configureUpgrades(std::span<const std::string> owned, std::uint32_t now,
+                                  const std::function<void()> &publish, SelectionLoss loss) {
+    return configureParts(selectUpgradeParts(_state->source.content, owned), now, publish,
+                          ButtonManager::Replacement::Interaction::Retain, loss);
 }
 
-void HudToolbar::configureParts(std::array<bool, 2> parts, std::uint32_t now, const std::function<void()> &publish,
-                               ButtonManager::Replacement::Interaction interaction) {
+bool HudToolbar::configureParts(std::array<bool, 2> parts, std::uint32_t now, const std::function<void()> &publish,
+                               ButtonManager::Replacement::Interaction interaction, SelectionLoss loss) {
     auto &state = *_state;
     if (state.stopped()) throw std::runtime_error("Cannot configure an inactive toolbar");
     const std::array installed{state.installed(upgradeParts[0].upgrade), state.installed(upgradeParts[1].upgrade)};
     if (parts == installed) {
         if (publish) publish();
-        return;
+        return false;
     }
 
     std::vector<std::shared_ptr<Button>> removed;
@@ -312,48 +312,37 @@ void HudToolbar::configureParts(std::array<bool, 2> parts, std::uint32_t now, co
     std::array<std::unique_ptr<ViewCanvas>, 2> prepared;
     for (std::size_t i = 0; i < parts.size(); ++i) {
         if (!parts[i] || installed[i]) continue;
-        if (auto &view = state.upgradeView(upgradeParts[i].upgrade); view)
-            replacement.attach(view->registrations());
-        else
-            prepared[i] = state.compose(std::string(upgradeParts[i].name), forms);
+        prepared[i] = state.compose(std::string(upgradeParts[i].name), forms);
     }
     const auto selected = State::selectionIndex(state.selected, forms, parts[0]);
+    if (!selected && loss == SelectionLoss::Reject)
+        State::rejectSelection(state.selected, forms);
     if (publish) publish();
 
     state.boundForms.swap(forms);
+    if (!selected) {
+        state.selected = ClosePane{};
+        state.request.reset();
+    }
     for (std::size_t i = 0; i < parts.size(); ++i) {
         auto &view = state.upgradeView(upgradeParts[i].upgrade);
-        if (prepared[i]) view.swap(prepared[i]);
-        if (parts[i] && !installed[i]) view->restartSlides(now);
+        if (!parts[i]) view.reset();
+        if (prepared[i]) {
+            view.swap(prepared[i]);
+            view->restartSlides(now);
+        }
     }
     if (!parts[1]) state.lanRequested = false;
     if (state.request) {
         const auto *requested = std::get_if<PackPane>(&*state.request);
-        if (requested && !state.available(state.boundForms.find(requested->target)->second))
+        if (requested && !state.available(state.boundForms.at(requested->target)))
             state.request.reset();
     }
     state.now = now;
-    state.bar->select(selected);
-    if (state.analysis) state.analysis->select(selected);
+    state.bar->select(selected.value_or(0));
+    if (state.analysis) state.analysis->select(selected.value_or(0));
     replacement.commit(interaction);
-}
-bool HudToolbar::removeUpgrade(HudUpgrade upgrade) {
-    auto &state = *_state;
-    const auto &view = state.upgradeView(upgrade);
-    if (!view) return false;
-    for (const auto &button : view->registrations()) state.buttons.remove(button);
-    if (upgrade == HudUpgrade::LanView) {
-        state.lanRequested = false;
-        return false;
-    }
-    if (state.request) {
-        const auto *requested = std::get_if<PackPane>(&*state.request);
-        if (requested && !state.available(state.boundForms.at(requested->target))) state.request.reset();
-    }
-    const auto *selected = std::get_if<PackPane>(&state.selected);
-    if (!selected || state.selectable(state.boundForms.at(selected->target))) return false;
-    setSelection(ClosePane{});
-    return true;
+    return !selected;
 }
 bool HudToolbar::takeLanViewRequest() {
     return std::exchange(_state->lanRequested, false) && !_state->stopped();

@@ -68,6 +68,7 @@ void installedProgramsJourney(SDL_Window &window, SDL_Renderer &renderer, const 
     Snapshots<FileBank> fileSnapshots;
     Snapshots<TaskHandle> taskHandles;
     const auto work = std::make_shared<unsigned>(0);
+    const auto saved = shared.sessions->load(state.profile, *shared.content);
     const auto capturedTask = [&](Args args) { return taskHandles.at(number(args[0])); };
 
     const std::vector<ScriptHostFunction> bindings{
@@ -181,6 +182,10 @@ void installedProgramsJourney(SDL_Window &window, SDL_Renderer &renderer, const 
         {"file_at", {Integer}, String, [&](Args args) {
             const auto *file = gateway.files.atMemory(number(args[0]));
             return file ? file->data.title : std::string{};
+        }},
+        {"storage_unchanged", {}, Boolean, [&](Args) {
+            const auto current = shared.sessions->load(state.profile, *shared.content);
+            return saved && current && saved->record == current->record;
         }},
         {"world_round_trips", {}, Boolean, [&](Args) {
             const auto &content = *shared.content;
@@ -1006,6 +1011,8 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
             runDeferred(packs, scenario);
         }
     }
+    if (!custom)
+        runDeferred({base, root / "rejected-loss-toolbar"}, "rejected_loss_toolbar");
     gatewayLossJourney(window, renderer, *shared, profile, custom);
     if (!custom)
         runDeferred({base, root / "defer-both"}, "terminal_deferred");

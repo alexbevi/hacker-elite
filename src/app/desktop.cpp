@@ -6024,14 +6024,13 @@ void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
         auto disconnect = prepareDisconnect(&after, change.lostLogins());
         installDisconnection(disconnect, [&] { _session->commitSecurity(change); });
     };
-    if (memoryPane()) memoryPane()->publishWorld(after, commit);
-    else commit();
+    const bool lostSelection = _toolbar->configureUpgrades(after.gateway.upgrades, _now, commit,
+                                                           HudToolbar::SelectionLoss::Clear);
     _layout.reset();
     _software.reset();
     const auto *pane = localFormPane();
-    if (analysisPane() || (pane && !pane->isStatus() && pane->isInspection())) installLocal(HudToolbar::ClosePane{});
-    if (_toolbar->removeUpgrade(HudUpgrade::ConnectionAnalysis)) retireLocal();
-    _toolbar->removeUpgrade(HudUpgrade::LanView);
+    if (lostSelection || analysisPane() || (pane && !pane->isStatus() && pane->isInspection()))
+        installLocal(HudToolbar::ClosePane{});
 }
 void Desktop::serviceGatewayDevices() {
     for (auto *view : _taskWindows.ofType<GatewayDeviceWindow>()) {

@@ -140,7 +140,7 @@ local function starter_files()
          "Replacement Gateway did not restore the starter files")
 end
 
-local function replacement(custom)
+local function replacement(custom, reject_toolbar)
   local link = host.link_index("128.185.0.8")
   assert(link >= 0, "Missing Internal Services fixture link")
   click("linksscreen_link " .. link)
@@ -150,7 +150,13 @@ local function replacement(custom)
   end
   assert(host.connected(), "Fixture could not dial Internal Services")
 
+  local analyser = host.control("hud_analyser")
+  local lan = host.control("hud_lanview")
+  local finance = host.control("hud_finance")
+  click("hud_analyser")
+  local pane = host.control("analysis_close")
   host.set_gateway_instance(7)
+  local gateway = host.gateway_snapshot()
   local balance = host.balance()
   local old_files = {}
   for index = 1, host.file_entry_count() do
@@ -159,7 +165,17 @@ local function replacement(custom)
   end
   local suffix = " " .. launch("Gateway_Nuke")
   click("gatenuke_yes" .. suffix)
+  assert(host.control("analysis_close") == pane, "Driver launch replaced the selected analysis pane")
   click("gatenuke_yes" .. suffix)
+  if reject_toolbar then
+    local diagnostic = host.diagnostic()
+    assert(host.contains(diagnostic, "Replacement toolbar rejected"), diagnostic)
+    assert(host.gateway_snapshot() == gateway and host.connected() and host.storage_unchanged(),
+           "Rejected toolbar changed the live gateway, connection or save")
+    assert(host.control("hud_analyser") == analyser and host.control("hud_lanview") == lan
+           and host.control("analysis_close") == pane and host.control("hud_finance") == finance)
+    return nil
+  end
   assert(host.gateway_replaced() and host.gateway_number("instance") == 8 and host.balance() == balance
          and host.gateway_number("proximity") == 0, "Gateway replacement identity or balance changed")
   assert(not host.connected() and host.route_address(1) == "127.0.0.1" and host.route_address(2) == "",
@@ -175,8 +191,20 @@ local function replacement(custom)
   end
   assert(host.task_instance("Gateway_Nuke") == 0 and not host.exists("hud_analyser") and not host.exists("hud_lanview"),
          "Replacement kept the old task or upgrade controls")
+  assert(not host.exists("analysis_close") and host.control("hud_finance") == finance)
+  host.activate_retired(analyser)
+  host.activate_retired(lan)
+  click("hud_finance")
+  assert(host.exists("finance_title") and not host.modal() and host.diagnostic() == "",
+         "Retired toolbar control interfered with a live action")
   assert(host.world_round_trips(), "Replacement Gateway state did not round trip")
   assert(host.diagnostic() == "", "Gateway driver reported a controller error")
+end
+
+local function rejected_loss_toolbar()
+  click("okbutton 0 0 127.0.0.1")
+  host.tick(1000)
+  return replacement(false, true)
 end
 
 local function launch_campaign(program)
@@ -474,5 +502,6 @@ return {
   faith_first = faith_first,
   duplicate_deferred = duplicate_deferred,
   terminal_deferred = terminal_deferred,
+  rejected_loss_toolbar = rejected_loss_toolbar,
   wrong_campaign_effect = wrong_campaign_effect,
 }

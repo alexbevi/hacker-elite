@@ -10,7 +10,7 @@ import tempfile
 from zipfile import ZipFile
 
 from catalog_fixture import message, write_json
-from desktop import fixtures
+from desktop import connection_analysis_assets, fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
 from view_fixture import view_pack
@@ -18,6 +18,7 @@ from view_fixture import view_pack
 
 def fixture(root, base):
     fixtures(root, base)
+    connection_analysis_assets(root)
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/gateway_devices.lua", root / "gateway_devices.lua")
     model = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
     ending = view_pack(root, model["version"], "gateway-ending-route", "live-ending-destination")
@@ -26,6 +27,9 @@ def fixture(root, base):
   return "ending"
 end}
 """, encoding="utf-8")
+    toolbar = view_pack(root, model["version"], "rejected-loss-toolbar", "hud-toolbar-upgrades")
+    shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/rejected_loss_toolbar.lua",
+                    toolbar / "layout.lua")
     sensor = view_pack(root, model["version"], "sensor-view", "motion-sensor-window",
                        {"busy": message("Movement detected")})
     shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/motion_sensor.lua", sensor / "layout.lua")

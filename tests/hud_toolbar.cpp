@@ -43,6 +43,10 @@ Files snapshot(const fs::path &root) {
         files[e.path().filename()] = {Detail::readFile(e.path(), 4 * 1024 * 1024), e.last_write_time()};
     return files;
 }
+const std::array<std::string, 1> analysisUpgrade{"HUD_ConnectionAnalysis"};
+const std::array<std::string, 1> lanUpgrade{"HUD_LANView"};
+const std::array<std::string, 2> bothUpgrades{"HUD_ConnectionAnalysis", "HUD_LANView"};
+
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
     const Sdl sdl;
     check(SDL_Init(SDL_INIT_VIDEO));
@@ -167,7 +171,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "Selected toolbar button did not request local close");
         }
         toolbar.setSelection(HudToolbar::ClosePane{});
-        toolbar.installUpgrade(HudUpgrade::ConnectionAnalysis, 701);
+        toolbar.configureUpgrades(analysisUpgrade, 701);
         toolbar.update(1401);
         const auto analysis = buttons.get("hud_analyser");
         const auto mail = buttons.get("hud_sendmail");
@@ -192,7 +196,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         rejects([&] { toolbar.setSelection(HudToolbar::PackPane{"missing:form"}); });
         toolbar.setSelection(HudToolbar::PackPane{"hacker-elite:memory-pane"});
         require(!buttons.get("hud_lanview"), "LAN View appeared before attachment");
-        toolbar.installUpgrade(HudUpgrade::LanView, 1401);
+        toolbar.configureUpgrades(bothUpgrades, 1401);
         const auto lan = buttons.get("hud_lanview");
         const SDL_Rect lanBounds{222, 726, 32, 24};
         require(lan && SDL_RectsEqual(&lan->bounds, &lanBounds) && lan->caption == "LAN",
@@ -201,7 +205,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(toolbar.takeLanViewRequest() && !toolbar.takeRequest() && toolbar.selection() == "hacker-elite:memory-pane",
                 "LAN View toggle changed the local pane");
         click(toolbar, buttons, "hud_lanview");
-        toolbar.removeUpgrade(HudUpgrade::LanView);
+        toolbar.configureUpgrades(analysisUpgrade, 1401);
         require(!buttons.get("hud_lanview") && !toolbar.takeLanViewRequest(), "Removed LAN View retained an intent");
         click(toolbar, buttons, "hud_software");
         require(toolbar.takeRequest() == HudToolbar::Request{HudToolbar::PackPane{"hacker-elite:software-launcher"}},
@@ -234,29 +238,26 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     shortcut->bounds.x == 200 && shortcut->bounds.y == 450, "Replacement toolbar layout differs");
         toolbar.update(200);
         require(shortcut->bounds.x == 300 && !toolbar.animating(), "Replacement slide duration ignored");
-        {
-            ButtonManager::Replacement purchase(buttons, {});
-            toolbar.installUpgrade(HudUpgrade::ConnectionAnalysis, 400);
-            require(bool(buttons.get("inspect")), "Upgrade missing during purchase preparation");
-        }
-        require(!buttons.get("inspect") && !toolbar.animating(), "Rolled back upgrade remained active");
-        {
-            ButtonManager::Replacement purchase(buttons, {});
-            toolbar.installUpgrade(HudUpgrade::LanView, 400);
-            require(bool(buttons.get("inspect_lan")), "LAN upgrade missing during purchase preparation");
-        }
-        require(!buttons.get("inspect_lan"), "Rolled back LAN upgrade remained attached");
-        toolbar.installUpgrade(HudUpgrade::LanView, 450);
+        bool prepared = false;
+        rejects([&] {
+            toolbar.configureUpgrades(analysisUpgrade, 400, [&] {
+                prepared = bool(buttons.get("inspect"));
+                throw std::runtime_error("Rejected publication");
+            });
+        });
+        require(prepared && !buttons.get("inspect") && !toolbar.animating(),
+                "Rejected publication did not roll back the prepared upgrade");
+        toolbar.configureUpgrades(lanUpgrade, 450);
         const auto lan = buttons.get("inspect_lan");
         require(lan && lan->bounds.x == 370 && lan->bounds.y == 450 && !buttons.get("hud_lanview"),
                 "Replacement LAN layout did not supply the installed control");
         click(toolbar, buttons, "inspect_lan");
         require(toolbar.takeLanViewRequest(), "Replacement LAN control did not request the map");
         auto conflict = buttons.add("inspect", {0, 0, 1, 1});
-        rejects([&] { toolbar.installUpgrade(HudUpgrade::ConnectionAnalysis, 450); });
+        rejects([&] { toolbar.configureUpgrades(bothUpgrades, 450); });
         require(buttons.contains(conflict), "Upgrade replaced a foreign control");
         buttons.remove(conflict);
-        toolbar.installUpgrade(HudUpgrade::ConnectionAnalysis, 500);
+        toolbar.configureUpgrades(bothUpgrades, 500);
         require(toolbar.animating() && shortcut->bounds.x == 300, "Upgrade failed to start independently");
         toolbar.update(550);
         require(buttons.get("inspect")->bounds.x == 269, "Upgrade did not truncate its stored float displacement");
@@ -271,17 +272,18 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Selected destination ignored");
         toolbar.setSelection(HudToolbar::PackPane{"hacker-elite:connection-analysis"});
         click(toolbar, buttons, "inspect");
-        require(toolbar.removeUpgrade(HudUpgrade::ConnectionAnalysis), "Removed upgrade retained selection");
+        require(toolbar.configureUpgrades(lanUpgrade, 600, {}, HudToolbar::SelectionLoss::Clear),
+                "Removed upgrade retained selection");
         require(!toolbar.takeRequest() && !buttons.get("inspect") && toolbar.selection() == "none",
                 "Removed upgrade retained an intent or its controls");
-        toolbar.installUpgrade(HudUpgrade::ConnectionAnalysis, 700);
+        toolbar.configureUpgrades(bothUpgrades, 700);
         toolbar.update(700, false);
         require(buttons.get("inspect")->bounds.x == 340, "Disabled upgrade animation did not settle");
-        toolbar.removeUpgrade(HudUpgrade::ConnectionAnalysis);
-        toolbar.installUpgrade(HudUpgrade::ConnectionAnalysis, 800);
+        toolbar.configureUpgrades(lanUpgrade, 700);
+        toolbar.configureUpgrades(bothUpgrades, 800);
         toolbar.update(850);
         require(buttons.get("inspect")->bounds.x == 269, "Reinstalled upgrade did not restart");
-        toolbar.removeUpgrade(HudUpgrade::ConnectionAnalysis);
+        toolbar.configureUpgrades(lanUpgrade, 850);
         toolbar.setSelection(HudToolbar::PackPane{"hacker-elite:finance-pane"});
         click(toolbar, buttons, "shortcut");
         require(!toolbar.takeRequest() && toolbar.takeError() && messages.visible(),
@@ -336,7 +338,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         HudToolbar toolbar(*renderer, *shared, buttons, messages, 768, 0);
         const auto shortcut = buttons.get("shortcut");
-        rejects([&] { toolbar.installUpgrade(HudUpgrade::LanView, 1); });
+        rejects([&] { toolbar.configureUpgrades(lanUpgrade, 1); });
         require(buttons.get("shortcut") == shortcut && !buttons.get("inspect_lan"),
                 "Failed upgrade preparation changed live controls");
     }

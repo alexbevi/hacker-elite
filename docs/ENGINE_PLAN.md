@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Apply the Lua toolbar policy when a gateway is lost.** Reconcile the
-toolbar with the replacement gateway's upgrades inside Desktop publication.
-Verify the selected pane, input callback retirement, and storage rollback
-when preparation fails.
+**Move gateway-loss pane retirement policy into Lua.** Let the pack decide
+which pane can remain after gateway replacement using the candidate gateway
+and the pane's registered snapshot. Check that obsolete inspections close,
+valid panes survive, and a rejected decision leaves the live Desktop intact.
 
 ## Desktop and core simulation priorities
 

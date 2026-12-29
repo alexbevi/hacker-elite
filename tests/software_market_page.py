@@ -11,7 +11,7 @@ import tempfile
 
 from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
-from desktop import fixtures
+from desktop import connection_analysis_assets, fixtures
 from gameplay_pack_fixture import gameplay_pack
 from software_market_fixture import market_pack
 from tiff_probe import tiff
@@ -283,24 +283,7 @@ end}
         write_json(shop / "manifest.json", manifest)
         if not retail:
             fixtures(root, base)
-            analyser = root / "graphics/analyser"
-            analyser.mkdir(exist_ok=True)
-            for name, size, blue in [
-                ("localhost", 40, 150), ("remotehost", 40, 180), ("unknown", 32, 110),
-                ("secure", 32, 230), ("nonsecure", 32, 75),
-            ]:
-                pixels = bytearray(bytes((30, 60, blue)) * size * size)
-                if size == 32:
-                    # The fixture theme uses RGB (0.1, 0.2, 0.3) as its background key.
-                    key = bytes((26, 51, 77))
-                    for y in range(size):
-                        for x in range(size):
-                            if x < 2 or y < 2 or x >= size - 2 or y >= size - 2 or (x, y) == (6, 6):
-                                offset = (y * size + x) * 3
-                                pixels[offset:offset + 3] = key
-                suffixes = ("",) if name == "unknown" else ("", "_h", "_c")
-                for suffix in suffixes:
-                    (analyser / f"{name}{suffix}.tif").write_bytes(tiff(size, size, 3, bytes(pixels)))
+            connection_analysis_assets(root)
             software = root / "graphics/software"
             software.mkdir(exist_ok=True)
             for name, size, color in [
