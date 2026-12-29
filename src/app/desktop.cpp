@@ -5609,22 +5609,22 @@ bool Desktop::launchSoftware(const SoftwareLauncher::Selection &selection, std::
     }
 }
 void Desktop::installTask(TaskHandle handle, std::uint32_t now, TaskHandle previous) {
-    auto &tasks = *_session->tasks();
     const auto audioSize = _taskSounds.size();
     try {
         presentTaskWindow(handle, now, TaskWindowEntry::Launch);
-        _cpu->synchronize(tasks.snapshot(), now);
+        const auto *tasks = _session->tasks();
+        if (!tasks || !tasks->contains(handle))
+            throw std::runtime_error("Task disappeared during presentation");
+        _cpu->synchronize(tasks->snapshot(), now);
         _session->completeTaskStartup(handle, previous, *_shared->content);
     } catch (...) {
         _taskSounds.resize(audioSize);
         _taskWindows.remove(handle);
-        if (tasks.active()) {
-            try {
-                tasks.remove(handle, TaskRetirement::Failed);
-                if (tasks.contains(previous)) tasks.select(previous);
-                _cpu->synchronize(tasks.snapshot(), now);
-            }
-            catch (const std::exception &cleanup) { record("tasks", cleanup.what()); }
+        try {
+            if (_session->rollbackTaskStartup(handle, previous))
+                _cpu->synchronize(_session->tasks()->snapshot(), now);
+        } catch (const std::exception &cleanup) {
+            record("tasks", cleanup.what());
         }
         throw;
     }

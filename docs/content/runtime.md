@@ -2100,10 +2100,11 @@ the work through its recovery path.
 ### Desktop task startup
 
 After Desktop prepares a new task's window and CPU row, it asks GameSession
-to apply the selected [startup policy](tasks.md#task-startup). A failure
-removes the candidate task and controls, restores the previous live selection,
-and discards the staged launch cues. CPU reopen and page attachment keep the
-task's existing startup state.
+to apply the selected [startup policy](tasks.md#task-startup). If presentation
+or startup fails, Desktop discards candidate controls and launch cues.
+GameSession retires the candidate and restores the previous live selection
+in the same task registry. Desktop then refreshes the CPU rows. CPU reopen
+and page attachment keep the task's existing startup state.
 
 ### Desktop task-window routing
 

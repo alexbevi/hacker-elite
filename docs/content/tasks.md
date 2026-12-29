@@ -529,7 +529,7 @@ keeps the registry selection and opens the Directory when available.
 The startup behavior contributes to the gameplay fingerprint. Packs replacing
 the former `hacker-elite:task-startup` Desktop view can now replace this
 gameplay behavior. The [Desktop launch](runtime.md#desktop-task-startup)
-prepares presentation and owns its cleanup.
+prepares presentation and owns its cleanup. GameSession owns task rollback.
 
 ## Agent Directory
 

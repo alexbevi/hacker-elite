@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move installed task rollback into GameSession.** Let the session own
-retirement and restoration of the previous launch selection. Keep Desktop
-responsible for aborting window and cue publication. Verify a failure
-during presentation and a failure in the Lua startup effect.
+**Submit installed-software launches by file identity.** Let GameSession
+resolve and validate the selected file before choosing its Lua launch rule.
+Verify that a stale menu row cannot launch a replacement file with the
+same title and version, and that rejection discards staged cues.
 
 ## Desktop and core simulation priorities
 

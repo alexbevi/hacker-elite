@@ -1921,6 +1921,17 @@ void GameSession::completeTaskStartup(TaskHandle handle, TaskHandle previous, co
         openAgentDirectory(handle, content);
 }
 
+bool GameSession::rollbackTaskStartup(TaskHandle handle, TaskHandle previous) {
+    const auto tasks = _tasks;
+    if (!tasks || !handle || handle.owner != tasks->_owner || !tasks->active())
+        return false;
+
+    tasks->remove(handle, TaskRetirement::Failed);
+    if (tasks->contains(previous))
+        tasks->select(previous);
+    return true;
+}
+
 bool GameSession::revelationTracker(TaskHandle handle) const {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;
     return entry && dynamic_cast<const RevelationTrackerTask *>(entry->task.get());

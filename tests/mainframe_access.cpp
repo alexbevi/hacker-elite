@@ -2553,15 +2553,36 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     }
     if (f.name == "agent-directory-failure" || f.name == "agent-directory-invalid-view" ||
         f.name == "agent-directory-projection-player" || f.name == "agent-directory-projection-incomplete") {
+        const bool presentationFailed = f.name == "agent-directory-invalid-view";
+        const bool startupFailed = f.name == "agent-directory-failure";
+        TaskHandle prior;
+        if (presentationFailed || startupFailed) {
+            prior = game.startTutorial(*f.shared->content, f.shared->locale);
+            t.frame();
+        }
+        const auto priorRow = t.desktop.buttons().get("svb_priority 0");
+        require(bool(priorRow) == bool(prior), "Expected the previous task row before Directory launch");
+        t.desktop.takeSoundCommands();
         t.clickSoftware(agentDirectoryProgram, 10);
         t.frame(false);
         const auto error = t.desktop.takeError();
         require(error && !game.tasks()->first(agentDirectoryProgram) &&
-                    !t.desktop.buttons().get("svb_priority 0") &&
+                    game.tasks()->selected() == prior && (!prior || game.tasks()->contains(prior)) &&
+                    t.desktop.buttons().get("svb_priority 0") == priorRow &&
+                    !t.desktop.buttons().get("svb_priority 1") &&
                     std::ranges::none_of(t.desktop.buttons().drawing(), [](const auto &row) {
                         return row.button->id().starts_with("agent_directory_");
+                    }) && std::ranges::none_of(t.desktop.takeSoundCommands(), [](const auto &sound) {
+                        const auto *cue = std::get_if<PlaySound>(&sound);
+                        return cue && cue->resource == "sounds/runsoftware.wav";
                     }) && *state.worldSchedule == before && state.randomSeed == random,
-                "Failed directory launch published a view, task, or scheduled callback");
+                "Failed Directory launch changed the previous task or published a window, cue, or callback");
+        if (presentationFailed)
+            require(error->find("fixture layout rejection") != std::string::npos,
+                    "Directory failed before the presentation preflight");
+        if (startupFailed)
+            require(error->find("after schedule") != std::string::npos,
+                    "Directory failed before the Lua startup effect");
         if (f.name == "agent-directory-projection-player")
             require(error->find("Invalid Agent Directory row") != std::string::npos,
                     "Directory failed before rejecting a readable Player identity");
