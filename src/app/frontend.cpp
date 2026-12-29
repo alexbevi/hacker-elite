@@ -222,7 +222,7 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData 
     }
     try {
         if (auto cue = selectPressCue(*shared.content))
-            _click.emplace(frontendResources(shared), _audio, std::move(*cue));
+            _click = std::make_unique<ClickSound>(frontendResources(shared), _audio, std::move(*cue));
     } catch (const std::exception &) {
         _failed = true;
         std::fputs("Hacker Elite: Press feedback policy failed; feedback disabled\n", stderr);
@@ -403,8 +403,23 @@ void Frontend::reloadLogin(std::uint32_t now) {
         auto wake = activatePolicy(*candidate, wakePolicy);
         auto redraw = activatePolicy(*candidate, redrawPolicy);
         auto musicRequest = activatePolicy(*candidate, musicRequestPolicy);
+        auto cue = selectPressCue(*candidate);
+        const bool keepSample = cue && _click && cue->resource == _click->resource();
         auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, *_shared->assets, *candidate, now);
         next->prepareReplacement(*_login);
+        std::unique_ptr<ClickSound> click;
+        try {
+            if (cue && !keepSample) {
+                click = std::make_unique<ClickSound>(frontendResources(*_shared), _audio, std::move(*cue));
+                if (click->availability() != ClickAvailability::Ready)
+                    throw std::runtime_error("Replacement click sound unavailable");
+            }
+        } catch (...) {
+            _login->input.handoffFocus(next->input);
+            throw;
+        }
+        if (keepSample) _click->setGain(cue->gain);
+        else _click = std::move(click);
         _login = std::move(next);
         _inputView = std::move(input);
         _updateView = std::move(update);

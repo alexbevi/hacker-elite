@@ -207,7 +207,7 @@ private:
     CatalogLoginData *_shared;
     AudioOutput _audio;
     MenuMusic _music;
-    std::optional<ClickSound> _click;
+    std::unique_ptr<ClickSound> _click;
     EffectPlayback _sounds;
     AudioPreferences _audioPreferences;
     OptionsPreferences _optionsPreferences;

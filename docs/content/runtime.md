@@ -1536,11 +1536,14 @@ a WAV relative to `sounds/` and an integer gain from 0 to 100. Return `nil`.
 Omit the cue for intentional silence. The default selects `mouseclick.wav`
 at 25 percent gain.
 
-The frontend configures and preloads the cue once at construction. A rejected
-configuration is reported and leaves press feedback silent. A missing or
-unreadable WAV is also silent for that frontend. The shared audio mixer
-combines the selected gain with the effects master. The native button manager
-requests the cue after accepting a control press, including repeated presses.
+The frontend configures and preloads the cue at construction. Rejected
+configuration and unavailable samples leave startup feedback silent.
+Login reload can change the gain, select another WAV, or switch to silence.
+An unchanged path reuses its existing preload. Rejected configuration or a
+failed replacement preload preserves the previously selected cue.
+The shared audio mixer combines the selected gain with the effects master.
+The native button manager requests the cue after accepting a control press,
+including repeated presses.
 It checks the control's registration identity before setting its pressed state.
 See [click evidence and checks](../evidence/click-sound.md).
 
@@ -2862,9 +2865,10 @@ At Login, the host reserves F5 for development reload. It prepares the
 layout, catalogs, [foreground order](#frontend-screen-identity),
 [input](#frontend-input-routing),
 [update](#frontend-update-order), [wake](#frontend-wake-policy),
-[redraw](#frontend-redraw-policy), and [music requests](#menu-music) together.
-Disposable VMs check the Login input routes, update order, and wake and redraw
-results with and without animation. A close response ends that input VM's probe. The frontend
+[redraw](#frontend-redraw-policy), [music requests](#menu-music), and
+[press feedback](#frontend-press-feedback) together. Disposable VMs check the
+Login input routes, update order, and wake and redraw results with and without
+animation. A close response ends that input VM's probe. The frontend
 publishes fresh VMs with the prepared screen and computes a fresh update
 plan on the next frame. A rejected candidate leaves the current screen and
 policies active.

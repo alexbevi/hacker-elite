@@ -32,6 +32,7 @@ def fixtures(root):
     tone = wav(struct.pack("<h", 16384) * 66150, bits=16)
     for name in ["mouseclick", "custom"]:
         (root / "sounds" / (name + ".wav")).write_bytes(tone)
+    (root / "sounds/replacement.wav").write_bytes(wav(struct.pack("<h", 8192) * 66150, bits=16))
     # Remove the archived click so a missing loose sample cannot fall back to it.
     with zipfile.ZipFile(root / "sounds.dat") as reader:
         entries = [(name, reader.read(name)) for name in reader.namelist()
@@ -50,6 +51,7 @@ def fixtures(root):
     for name, configure in (
         ("custom-press-feedback", 'host.cue("custom.wav", 80); return nil'),
         ("silent-press-feedback", "return nil"),
+        ("reload-press-feedback", 'host.cue("mouseclick.wav", 25); return nil'),
         ("invalid-press-feedback", 'host.cue("custom.wav", 80); error("Reject staged cue")'),
     ):
         pack = view_pack(root, "0.1.0", name, "frontend-press-feedback")
@@ -60,9 +62,11 @@ def fixtures(root):
 
 if __name__ == "__main__":
     contract, app, data, base = [str(Path(x).resolve()) for x in sys.argv[1:5]]
+    scenario = Path(__file__).parent / "lua/scenarios/press_feedback.lua"
     with tempfile.TemporaryDirectory(prefix="hacker élite click ") as temporary:
         root = Path(temporary)
         fixtures(root)
+        (root / "press_feedback.lua").write_bytes(scenario.read_bytes())
         env = os.environ | {"SDL_AUDIO_DRIVER": "dummy"}
         result = subprocess.run(
             [contract, str(root), data, base],

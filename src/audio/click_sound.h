@@ -19,10 +19,12 @@ public:
     ClickSound &operator=(const ClickSound &) = delete;
     std::optional<EffectVoice> play();
     ClickAvailability availability() const { return _availability; }
+    std::string_view resource() const { return _selection.resource; }
+    void setGain(float gain) noexcept { _selection.gain = gain; }
 
 private:
     AudioOutput &_output;
-    const PlaySound _selection;
+    PlaySound _selection;
     ClickAvailability _availability = ClickAvailability::Unavailable;
 };
 } // namespace HackerElite

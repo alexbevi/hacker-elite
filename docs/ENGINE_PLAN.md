@@ -189,9 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the frontend press feedback cue with Login.** Stage the selected
-cue before publishing the Login candidate. Verify that a valid edit applies
-to the next press and that a rejected cue leaves the previous feedback active.
+**Move authored assignment expiry rule selection into Lua.** Let the
+[deadline event](content/mission-scheduling.md#authored-assignment-deadlines)
+select its rule. Keep date, assignment identity and checked publication in
+the host. Verify default and replacement rules against a reopened save and
+preserve the existing handler contract for older providers.
 
 ## Desktop and core simulation priorities
 

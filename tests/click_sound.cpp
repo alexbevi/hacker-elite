@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/frontend.h"
+#include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <atomic>
 #include <cmath>
@@ -172,6 +173,7 @@ void frontend(const fs::path &root, const fs::path &data, const fs::path &base, 
     std::vector<fs::path> packs{base, root / "quiet-help"};
     if (!overlay.empty())
         packs.push_back(root / overlay);
+    if (overlay == "reload-press-feedback") shared->developmentPacks = packs;
     shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
     Tap tap;
     Frontend f(*window, *renderer, *shared, 0);
@@ -188,6 +190,59 @@ void frontend(const fs::path &root, const fs::path &data, const fs::path &base, 
                                             &e.button.y));
         f.event(e, 100);
     };
+    const auto voices = [&](unsigned expected) {
+        unsigned spare = 0;
+        while (f.audioOutput().playEffect("sounds/mouseclick.wav"))
+            ++spare;
+        if (spare != effectVoiceCount - expected)
+            throw std::runtime_error("Expected " + std::to_string(expected) + " click voices, observed " +
+                                     std::to_string(effectVoiceCount - spare));
+        f.audioOutput().stopEffects();
+    };
+    if (overlay == "reload-press-feedback") {
+        auto &output = f.audioOutput();
+        check(SDL_SetAudioPostmixCallback(output.deviceId(), Tap::observe, &tap));
+        output.setEffectGain(1);
+        output.start();
+        const auto bytes = Detail::readFile(root / "press_feedback.lua", 65536);
+        using enum ScriptKind;
+        using Args = std::span<const ScriptValue>;
+        ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "press_feedback.lua", {
+            {"edit", {String}, Nil, [&](Args args) -> ScriptValue {
+                std::ofstream script(root / overlay / "layout.lua");
+                require(bool(script << std::get<std::string>(args[0])), "Could not edit cue fixture");
+                return {};
+            }},
+            {"key", {String}, Nil, [&](Args args) -> ScriptValue {
+                SDL_Event key{};
+                key.type = SDL_EVENT_KEY_DOWN;
+                key.key.windowID = SDL_GetWindowID(window.get());
+                key.key.key = SDL_GetKeyFromName(std::get<std::string>(args[0]).c_str());
+                f.event(key, 101);
+                return {};
+            }},
+            {"dialog", {}, Boolean, [&](Args) { return f.login()->controls.messages.visible(); }},
+            {"close_dialog", {}, Nil, [&](Args) -> ScriptValue {
+                event(SDL_EVENT_MOUSE_BUTTON_UP, f.login()->controls.buttons, "msgbox_close");
+                return {};
+            }},
+            {"text_active", {}, Boolean, [&](Args) { return SDL_TextInputActive(window.get()); }},
+            {"expect_gain", {Integer}, Nil, [&](Args args) -> ScriptValue {
+                event(SDL_EVENT_MOUSE_BUTTON_DOWN, f.login()->controls.buttons, "newgame");
+                tap.expect(output, static_cast<float>(std::get<std::int64_t>(args[0])) / 1000.f);
+                output.stopEffects();
+                return {};
+            }},
+            {"expect_silent", {}, Nil, [&](Args) -> ScriptValue {
+                output.pause();
+                event(SDL_EVENT_MOUSE_BUTTON_DOWN, f.login()->controls.buttons, "newgame");
+                voices(0);
+                return {};
+            }},
+        });
+        std::get<std::monostate>(suite.invoke("reload"));
+        return;
+    }
     if (!overlay.empty()) {
         const bool invalid = overlay == "invalid-press-feedback";
         require(f.failed() == invalid && f.login(), "Press cue selection affected frontend availability");
@@ -203,15 +258,6 @@ void frontend(const fs::path &root, const fs::path &data, const fs::path &base, 
         }
         return;
     }
-    const auto voices = [&](unsigned expected) {
-        unsigned spare = 0;
-        while (f.audioOutput().playEffect("sounds/mouseclick.wav"))
-            ++spare;
-        if (spare != effectVoiceCount - expected)
-            throw std::runtime_error("Expected " + std::to_string(expected) + " click voices, observed " +
-                                     std::to_string(effectVoiceCount - spare));
-        f.audioOutput().stopEffects();
-    };
     event(SDL_EVENT_MOUSE_BUTTON_DOWN, f.login()->controls.buttons, "newgame");
     event(SDL_EVENT_MOUSE_BUTTON_DOWN, f.login()->controls.buttons, "newgame");
     voices(2);
@@ -241,7 +287,8 @@ int main(int argc, char **argv) {
             return fs::path(std::u8string(s.begin(), s.end()));
         };
         run(path(argv[1]));
-        for (const std::string_view pack : {"", "custom-press-feedback", "silent-press-feedback", "invalid-press-feedback"})
+        for (const std::string_view pack : {"", "custom-press-feedback", "silent-press-feedback",
+                                            "invalid-press-feedback", "reload-press-feedback"})
             frontend(path(argv[1]), path(argv[2]), path(argv[3]), pack);
         return 0;
     } catch (const std::exception &e) {
