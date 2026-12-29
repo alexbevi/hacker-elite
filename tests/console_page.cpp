@@ -226,7 +226,7 @@ void play(Fixture &f, const std::string &script, const std::string &name, Bindin
     std::get<std::monostate>(suite.invoke("run", args));
 }
 
-bool outputVisible(Page &page) {
+std::int64_t outputPixels(Page &page, SDL_Rect area) {
     auto &renderer = page.renderer;
     require(SDL_SetRenderClipRect(&renderer, nullptr) && SDL_SetRenderDrawColor(&renderer, 0, 0, 0, 255) &&
                 SDL_RenderClear(&renderer), "Clear failed");
@@ -235,14 +235,15 @@ bool outputVisible(Page &page) {
                                                                     SDL_DestroySurface);
     require(bool(pixels), "Console pixel read failed");
     const auto color = page.f.shared->assets->theme.color("DefaultText").rgb();
-    for (int y = 50; y < 365; ++y) {
-        for (int x = 22; x < 412; ++x) {
+    std::int64_t count = 0;
+    for (int y = area.y; y < area.y + area.h; ++y) {
+        for (int x = area.x; x < area.x + area.w; ++x) {
             Uint8 r, g, b, alpha;
             require(SDL_ReadSurfacePixel(pixels.get(), x, y, &r, &g, &b, &alpha), "Pixel read failed");
-            if (r == color.r && g == color.g && b == color.b) return true;
+            if (r == color.r && g == color.g && b == color.b) ++count;
         }
     }
-    return false;
+    return count;
 }
 
 void pageScenario(Fixture &f, SDL_Renderer &renderer, const fs::path &root, const fs::path &base,
@@ -288,7 +289,12 @@ void pageScenario(Fixture &f, SDL_Renderer &renderer, const fs::path &root, cons
         {"valid_rows", {}, Boolean, [&](Args) {
             return std::ranges::all_of(page.rows(), [](const auto &row) { return validUtf8(row); });
         }},
-        {"visible", {}, Boolean, [&](Args) { return outputVisible(page); }},
+        {"visible", {}, Boolean, [&](Args) { return outputPixels(page, {22, 50, 390, 315}) > 0; }},
+        {"output_pixels", {Integer, Integer, Integer, Integer}, Integer, [&](Args a) {
+            const SDL_Rect area{static_cast<int>(number(a[0])), static_cast<int>(number(a[1])),
+                                static_cast<int>(number(a[2])), static_cast<int>(number(a[3]))};
+            return outputPixels(page, area);
+        }},
         {"populated", {}, Integer, [&](Args) -> std::int64_t {
             return std::ranges::count_if(f.files().entries(), [](const auto &v) { return v.has_value(); });
         }},

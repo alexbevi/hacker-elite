@@ -2,6 +2,7 @@
 local field = "console_typehere"
 local function cases()
     host.scenario("parser", false, "", "sparse")
+    host.scenario("output-style", false, "", "")
     for _, name in ipairs({"timed", "rejected", "cancel", "stale"}) do
         host.scenario(name, false, "", "")
     end
@@ -101,6 +102,35 @@ local function parser()
     host.compose("")
     command("exit")
     assert(host.navigation() == "menu")
+end
+
+local function output_style()
+    command("cd sys")
+    host.post("dir", false)
+    tick(1)
+    tick(100)
+    local latest = "console_text 20"
+    local partial = host.caption(latest)
+    assert(partial ~= "" and partial ~= "sys:>dir")
+    assert(host.output_pixels(22, 350, 90, 15) > 0)
+    host.reload("centered", 0)
+    assert(host.caption(latest) == partial)
+    assert(host.output_pixels(22, 350, 90, 15) == 0)
+    assert(host.output_pixels(175, 350, 90, 15) > 0)
+    tick(100)
+    assert(host.caption(latest) == "sys:>dir")
+    host.reload("original", 0)
+    drain()
+
+    local line = string.rep("Zoë é ", 90)
+    host.post(line, true)
+    tick(1)
+    tick(200)
+    assert(host.caption(latest) == line and host.valid_rows())
+    assert(host.output_pixels(22, 350, 390, 15) > 0)
+    assert(host.output_pixels(412, 350, 10, 15) == 0)
+    assert(host.output_pixels(22, 365, 390, 4) == 0)
+    drain()
 end
 
 local function timed()
@@ -562,7 +592,7 @@ local function launch(name)
 end
 
 local pages = {
-    parser = parser, timed = timed, rejected = rejected, cancel = cancel, stale = cancel, proxy = proxy,
+    parser = parser, ["output-style"] = output_style, timed = timed, rejected = rejected, cancel = cancel, stale = cancel, proxy = proxy,
     ["queue-back"] = queue_order, ["queue-front"] = queue_order, ["queue-invalid"] = invalid_placement,
     program = program, ["program-cancelled"] = cancelled_program, ["program-changed"] = changed_program,
     ["program-feedback-failure"] = failed_feedback,

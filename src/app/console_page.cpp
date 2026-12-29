@@ -72,7 +72,6 @@ struct Display {
     std::unique_ptr<LoginInput> input;
     std::vector<Control> rows;
     Control field, post;
-    CatalogSelection blank;
 
     Display(const ContentSet &views, ViewRoute route)
         : content(views), target(GameEntry::formTarget(std::move(route), "", "Console")),
@@ -97,9 +96,19 @@ std::vector<std::string> readHistory(Display &page) {
     return captions;
 }
 
-void publishHistory(Display &page, std::vector<std::string> captions) {
-    for (std::size_t i = 0; i < captions.size(); ++i)
-        page.rows[i]->caption = std::move(captions[i]);
+std::vector<ViewCanvas::Caption> prepareHistory(Display &page, const std::vector<std::string> &captions) {
+    std::vector<ViewCanvas::Caption> prepared;
+    for (std::size_t i = 0; i < captions.size(); ++i) {
+        if (page.rows[i]->caption == captions[i]) continue;
+        auto caption = page.canvas->prepareRegionCaption(page.rows[i], captions[i]);
+        page.canvas->preflightCaption(caption);
+        prepared.push_back(std::move(caption));
+    }
+    return prepared;
+}
+
+void publishHistory(Display &page, std::vector<ViewCanvas::Caption> captions) {
+    for (auto &caption : captions) page.canvas->publishCaption(std::move(caption));
 }
 } // namespace
 
@@ -109,7 +118,6 @@ struct ConsolePage::State {
     GameSession *session;
     ButtonManager *buttons;
     MessageBox *messages;
-    RemoteTextPainter painter;
     std::shared_ptr<Display> display;
     std::list<Command> queue;
     CaptionReveal reveal;
@@ -130,7 +138,7 @@ struct ConsolePage::State {
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
           std::uint32_t time, const RetainedLanMenuChoice *choice)
         : renderer(&r), shared(&s), session(&game), buttons(&b), messages(&m),
-          painter(r,s.assets->fonts,s.assets->theme), reveal(s.data),
+          reveal(s.data),
           revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
         const bool permitted = choice ? game.permitsRetainedLanEntry(*choice, RemoteOperation::OpenConsole) :
             game.permitsRemote(RemoteOperation::OpenConsole);
@@ -144,12 +152,6 @@ struct ConsolePage::State {
             lanOwner = owner->id;
             lanConnection = game.lanConnectionEpoch();
         }
-    }
-    RemoteText line(const Display &page, const std::string &text, SDL_Rect bounds) const {
-        auto selected = page.blank;
-        selected.message.text = text;
-        return prepareRemoteText(shared->data, shared->assets->fonts, selected, RemoteTextStyle::ConsoleText, bounds,
-                                 !shared->localized && shared->locale == "en");
     }
     bool attached() const {
         const auto *state = session->state();
@@ -350,28 +352,16 @@ struct ConsolePage::State {
         auto insertion = queue.end();
         if (!pending.empty() && placementFor(*display->placement, action) == QueuePlacement::Front)
             insertion = deadline ? std::next(queue.begin()) : queue.begin();
-        std::vector<std::string> captions;
+        std::vector<ViewCanvas::Caption> history;
         if (caption) {
             changeHistory(*display, "roll", display->rows.size(), caption->text());
-            captions = readHistory(*display);
+            const auto captions = readHistory(*display);
             if (captions.back() != caption->text())
                 throw std::runtime_error("Invalid current Console history caption");
+            history = prepareHistory(*display, captions);
+            preflightLine(*display, output);
         }
-        if (caption || (!pending.empty() && action != "submit")) {
-            display->canvas->draw(true, [&] {
-                if (caption) {
-                    for (std::size_t i = 0; i + 1 < captions.size(); ++i) {
-                        const auto &text = captions[i];
-                        const bool seen = std::ranges::any_of(display->rows, [&](const auto &row) {
-                            return row->caption == text;
-                        });
-                        if (!seen) painter.draw(line(*display, text, display->rows[i]->bounds));
-                    }
-                    painter.draw(line(*display, output, display->rows.back()->bounds));
-                }
-                preflight(*display, pending);
-            });
-        }
+        if (!pending.empty() && action != "submit") preflight(*display, pending);
         if (dialog) display->canvas->showError(dialog->first, dialog->second, now);
         if (change) {
             if (change->outcome() == ConsoleOutcome::Disconnected) disconnection.emplace(std::move(*change));
@@ -380,7 +370,7 @@ struct ConsolePage::State {
         if (prompt) prompt->publish();
         if (caption) {
             reveal = std::move(*caption);
-            publishHistory(*display, std::move(captions));
+            publishHistory(*display, std::move(history));
         }
         directory = next;
         if (nextViewState) viewState = *nextViewState;
@@ -419,18 +409,21 @@ struct ConsolePage::State {
         });
     }
 
-    void preflight(const Display &page, const std::list<Command> &commands) {
+    void preflightLine(Display &page, std::string_view text) {
+        page.canvas->preflightCaption(page.canvas->prepareRegionCaption(page.rows.back(), text));
+    }
+
+    void preflight(Display &page, const std::list<Command> &commands) {
         for (const auto &command : commands)
-            if (command.action == "text") painter.draw(line(page, command.value, page.rows.back()->bounds));
+            if (command.action == "text") preflightLine(page, command.value);
     }
 
     void render(Display &page, bool preview = false) {
-        page.canvas->draw(preview, [&] {
-            if (preview) preflight(page, queue);
-            for (const auto &row : page.rows) painter.draw(line(page, row->caption, row->bounds));
-            if (!SDL_SetRenderClipRect(renderer, nullptr)) throw std::runtime_error(SDL_GetError());
-            page.input->draw(now / 1000);
-        });
+        if (preview) {
+            preflight(page, queue);
+            if (reveal.active()) preflightLine(page, reveal.target());
+        }
+        page.canvas->draw(preview, [&] { page.input->draw(now / 1000); });
     }
 
     ConsoleStep nextStep(ScriptProgram &policy) const {
@@ -467,15 +460,20 @@ struct ConsolePage::State {
             });
         auto host = page->canvas->bindings();
         using enum ScriptKind;
+        std::optional<CatalogSelection> legacyOutput;
         host.push_back({"output_style", {String}, Nil, [&](Args a) -> ScriptValue {
-            page->blank = content.viewText(page->target, shared->locale, string(a[0]));
+            legacyOutput = content.viewText(page->target, shared->locale, string(a[0]));
             return {};
         }});
         const std::array<ScriptValue, 2> args{std::string(consoleDirectoryName(directory)), viewState};
         const auto prompt = content.invokeView(page->target, "compose", args, std::move(host));
-        if (page->rows.empty() || !page->field || !page->post || page->blank.provider.empty() ||
+        if (page->rows.empty() || !page->field || !page->post ||
             (display && page->rows.size() != display->rows.size()))
             throw std::runtime_error("Invalid Console controls or changed history size");
+        for (const auto &row : page->rows) {
+            if (legacyOutput) page->canvas->bindRegionCaption(row, *legacyOutput, RemoteTextStyle::InsetWrapped);
+            page->canvas->preflightCaption(page->canvas->prepareRegionCaption(row, ""));
+        }
         page->history = content.activateView(historyTarget);
         const std::array<ScriptValue, 1> rowCount{std::int64_t(page->rows.size())};
         if (!std::holds_alternative<std::monostate>(page->history->invoke("open", rowCount)))
@@ -490,7 +488,7 @@ struct ConsolePage::State {
                 if (captions[i] != display->rows[i]->caption)
                     throw std::runtime_error("Console history did not preserve its visible captions");
         }
-        publishHistory(*page, std::move(captions));
+        publishHistory(*page, prepareHistory(*page, captions));
         page->field->caption = display ? display->field->caption : prompt;
         buttons->makeEditable(page->field->id());
         page->input = std::make_unique<LoginInput>(*SDL_GetRenderWindow(renderer), *renderer, shared->data,
@@ -542,8 +540,9 @@ void ConsolePage::update(std::uint32_t now) {
         case ConsoleStep::Reveal:
             s.reveal.update(now);
             if (s.display->rows.back()->caption != s.reveal.text()) {
+                auto caption = s.display->canvas->prepareRegionCaption(s.display->rows.back(), s.reveal.text());
                 changeHistory(*s.display, "set", s.display->rows.size(), s.reveal.text());
-                s.display->rows.back()->caption = s.reveal.text();
+                s.display->canvas->publishCaption(std::move(caption));
             }
             break;
         case ConsoleStep::StartDelay:

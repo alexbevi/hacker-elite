@@ -38,6 +38,16 @@ void run(const IcuData &data, const FontSet &fonts) {
     const auto legacy = prepareRemoteText(data, fonts, caption, RemoteTextStyle::Button, label, true);
     const auto shaped = prepareRemoteText(data, fonts, caption, RemoteTextStyle::Body, label, false);
     const auto unclipped = prepareRemoteText(data, fonts, caption, RemoteTextStyle::MenuOption, label, true);
+    auto wrapped = caption;
+    wrapped.message.text = "A A A A A A A A A A A A A A A A";
+    constexpr SDL_Rect narrow{10, 10, 30, 15};
+    const auto legacyWrapped = prepareRemoteText(data, fonts, wrapped, RemoteTextStyle::InsetWrapped, narrow, false);
+    wrapped.message.text += " é";
+    const auto shapedWrapped = prepareRemoteText(data, fonts, wrapped, RemoteTextStyle::InsetWrapped, narrow, false);
+    if (!legacyWrapped.legacy || legacyWrapped.lines.size() < 3 ||
+        !shapedWrapped.shaped || shapedWrapped.shaped->lines.size() < 2)
+        throw std::runtime_error("Inset caption did not wrap long text in both layout modes");
+
     constexpr std::array<Uint8, 3> red{255, 0, 0}, black{0, 0, 0};
 
     const auto expectClip = [&](const SDL_Rect *expected) {

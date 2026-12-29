@@ -24,7 +24,7 @@ enum class RemoteTextStyle {
     MenuLabel,
     ClippedBody,
     ClippedTitle,
-    ConsoleText,
+    InsetWrapped,
     ClippedButton,
     Column,
     DimmedColumn,

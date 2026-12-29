@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Console output styling into the pack.** Let the selected screen choose
-the text layout and style for output through shared rendering primitives.
-Verify clipping, wrapping, long UTF-8 lines and reload during reveal. Retire
-the Console-specific drawing path once the shared primitive covers it.
+**Move Console command binding to the shared action surface.** Route
+pack-selected Console requests through checked host commands. Preserve
+staging, authority and callback lifetime for delete, launch and shutdown.
+Exercise an alternate view and a cancelled staged operation.
 
 ## Desktop and core simulation priorities
 

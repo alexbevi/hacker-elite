@@ -46,6 +46,7 @@ Style textStyle(const std::string &name) {
     if (name == "text") return Style::Text;
     if (name == "inset-large") return Style::InsetLarge;
     if (name == "inset-medium") return Style::InsetMedium;
+    if (name == "inset-wrapped") return Style::InsetWrapped;
     if (name == "overlay-title") return Style::OverlayTitle;
     if (name == "mini-title") return Style::MiniTitle;
     if (name == "title") return Style::Title;
@@ -209,6 +210,11 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
         }},
         {"region", {String, Integer, Integer, Integer, Integer, String, String}, Nil, [this](Args a) -> ScriptValue {
             add(a, 1, 5).region = true;
+            return {};
+        }},
+        {"region_caption", {String, String}, Nil, [this](Args a) -> ScriptValue {
+            if (_items.empty()) throw std::runtime_error("Caption requires a region");
+            bindRegionCaption(_items.size() - 1, lookup(string(a[0])), textStyle(string(a[1])));
             return {};
         }},
         {"text", {String, String, String, Integer, Integer, Integer, Integer, String, String}, Nil,
@@ -741,9 +747,47 @@ ViewCanvas::Caption ViewCanvas::prepareLiveCaption(std::size_t index, const Cata
                                                     RemoteTextStyle style) {
     auto caption = prepareCaption(index, value, style);
     caption.label.ink = Rgb{255, 255, 255};
+    preflightCaption(caption);
+    return caption;
+}
+
+std::size_t ViewCanvas::controlIndex(const std::shared_ptr<Button> &control) const {
+    const auto it = std::ranges::find(_items, control, &Item::control);
+    if (it == _items.end()) throw std::runtime_error("Caption control is outside the view");
+    return static_cast<std::size_t>(it - _items.begin());
+}
+
+void ViewCanvas::bindRegionCaption(std::size_t index, const CatalogSelection &source, RemoteTextStyle style) {
+    auto &item = _items.at(index);
+    if (!item.region || item.text || item.destination.w <= 20 || item.destination.h <= 4)
+        throw std::runtime_error("Caption requires an unbound region with room for text");
+    if (style != Style::InsetWrapped && style != Style::ClippedBody &&
+        style != Style::ClippedText && style != Style::ClippedButton)
+        throw std::runtime_error("Unsupported region caption style");
+    item.source = source;
+    item.regionCaption = true;
+    auto initial = source;
+    initial.message.text.clear();
+    publishCaption(prepareCaption(index, initial, style));
+}
+
+void ViewCanvas::bindRegionCaption(const std::shared_ptr<Button> &control, const CatalogSelection &source,
+                                   RemoteTextStyle style) {
+    bindRegionCaption(controlIndex(control), source, style);
+}
+
+ViewCanvas::Caption ViewCanvas::prepareRegionCaption(const std::shared_ptr<Button> &control, std::string_view text) const {
+    const auto index = controlIndex(control);
+    const auto &item = _items[index];
+    if (!item.regionCaption) throw std::runtime_error("Region has no live caption");
+    auto source = *item.source;
+    source.message.text = text;
+    return prepareCaption(index, source, item.text->style);
+}
+
+void ViewCanvas::preflightCaption(const Caption &caption) {
     const auto bounds = caption.label.bounds;
     _painter.draw(positioned(caption.label, {0, 0, bounds.w, bounds.h}), 0);
-    return caption;
 }
 
 void ViewCanvas::publishCaption(Caption value) noexcept {

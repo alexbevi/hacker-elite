@@ -28,8 +28,8 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
                        style == Style::OverlayTitle;
     const bool medium = style == Style::Subtitle || style == Style::InsetMedium;
     const auto role = large ? FontRole::Large : medium ? FontRole::Medium : FontRole::Small;
-    const bool legacy = (reference || style == Style::ConsoleText) && referenceText(selected);
-    const bool local = insetCaption || style == Style::ConsoleText || style == Style::LocalText ||
+    const bool legacy = (reference || style == Style::InsetWrapped) && referenceText(selected);
+    const bool local = insetCaption || style == Style::InsetWrapped || style == Style::LocalText ||
                        style == Style::MiniTitle || style == Style::ClippedText || style == Style::ClippedBody;
     const bool column = style == Style::Column || style == Style::DimmedColumn;
     const bool centered = style == Style::CenteredCaption;
@@ -39,11 +39,11 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
     if ((centered || (legacy && label)) && value.text.find_first_of("\r\n\v\f") != std::string::npos)
         throw std::runtime_error("Expected a single line");
     if (legacy) {
-        value.lines = panel || style == Style::GridCell || style == Style::ConsoleText || style == Style::Body || style == Style::LocalText || style == Style::ClippedBody
+        value.lines = panel || style == Style::GridCell || style == Style::InsetWrapped || style == Style::Body || style == Style::LocalText || style == Style::ClippedBody
                           ? wrapLegacyText(value.text, bounds.w, fonts.get(role))
                           : std::vector<std::string>{value.text};
         for (const auto &line : value.lines) {
-            if (style == Style::ConsoleText || label || panel) fonts.get(role).layoutLegacy(line);
+            if (style == Style::InsetWrapped || label || panel) fonts.get(role).layoutLegacy(line);
             else fonts.get(role).shapeRun(line, {TextDirection::LeftToRight, "Latn", "en"});
         }
     } else {
@@ -56,7 +56,7 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
             : prepareTextBox(data, value.text, selected.message.locale, "publicserver.text", fonts, region,
                                       role, style == Style::Button ? TextAlignment::Center : TextAlignment::Start);
         if (style == Style::ClippedButton || centered) value.shaped->alignment = TextAlignment::Center;
-        const bool clipped = label || panel || style == Style::ConsoleText || style == Style::ClippedText ||
+        const bool clipped = label || panel || style == Style::InsetWrapped || style == Style::ClippedText ||
                              style == Style::ClippedTitle || style == Style::ClippedBody;
         const bool tooTall = value.shaped->above + value.shaped->below > region.h;
         if (!insetCaption && !centered && (clipped ? tooTall : !textFits(*value.shaped))) {
@@ -124,7 +124,7 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const
     const bool button = part.style == Style::Button || part.style == Style::ClippedButton || centered;
     const bool column = part.style == Style::Column || part.style == Style::DimmedColumn;
     const bool insetCaption = part.style == Style::InsetLarge || part.style == Style::InsetMedium;
-    const bool inset = insetCaption || part.style == Style::PanelText || part.style == Style::ConsoleText || part.style == Style::Body ||
+    const bool inset = insetCaption || part.style == Style::PanelText || part.style == Style::InsetWrapped || part.style == Style::Body ||
                        part.style == Style::LocalText || part.style == Style::ClippedText || part.style == Style::ClippedBody ||
                        part.style == Style::MiniTitle;
     if (part.legacy) {

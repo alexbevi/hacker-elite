@@ -76,6 +76,22 @@ return {open = open, compose = compose, handle = handle}
             replacement["views"]["history"] = {"script": script, "replaces": "hacker-elite:console-history"}
             (terminal / script).write_text(history_script.replace("CAPTION", caption), encoding="utf-8")
             write_json(terminal / (name + ".json"), replacement)
+        centered = copy.deepcopy(original)
+        centered["views"]["centered"] = {"script": "centered.lua", "replaces": "hacker-elite:remote-console"}
+        (terminal / "centered.lua").write_text("""
+local key = "hacker-elite:remote.console."
+local function compose(directory)
+    for row = 0, 20 do
+        host.region("console_text " .. row, 22, 50 + row * 15, 390, 15, "output", "")
+        host.region_caption(key .. "blank", "clipped-button")
+    end
+    host.region("console_typehere", 20, 371, 355, 15, "edit", "")
+    host.text("console_post", key .. "post", "button", 375, 371, 55, 15, "submit", "")
+    return directory .. ":>"
+end
+return {open = function() return "/" end, compose = compose, handle = function(dir) return dir end}
+""", encoding="utf-8")
+        write_json(terminal / "centered.json", centered)
         shutil.copyfile(Path(__file__).parent / 'lua/scenarios/console.lua', root / 'console.lua')
         for name in ('worldmaplarge_mask_new', 'worldmaplarge_mask_defcon'):
             (root / f'ui/graphics/{name}.tif').write_bytes(tiff(8, 8, 3, bytes([255, 255, 255]) * 64))

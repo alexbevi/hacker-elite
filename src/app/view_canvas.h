@@ -34,6 +34,9 @@ public:
     Caption prepareCaption(std::size_t index, const CatalogSelection &value,
                            RemoteTextStyle style = RemoteTextStyle::ClippedButton) const;
     Caption prepareLiveCaption(std::size_t index, const CatalogSelection &value, RemoteTextStyle style);
+    void bindRegionCaption(const std::shared_ptr<Button> &control, const CatalogSelection &source, RemoteTextStyle style);
+    Caption prepareRegionCaption(const std::shared_ptr<Button> &control, std::string_view text) const;
+    void preflightCaption(const Caption &caption);
     void publishCaption(Caption value) noexcept;
     void startCaptionReveal(std::string_view name, std::uint32_t started, std::uint32_t now);
     void pressWhen(int value, bool invertPress = false);
@@ -61,6 +64,7 @@ private:
     struct Item {
         Shape shape = Shape::None;
         bool button = false, link = false, region = false, hitBox = false;
+        bool regionCaption = false;
         std::optional<Rgb> fill;
         std::optional<Rgb> boxColor;
         bool outline = false, activeOnly = false;
@@ -98,6 +102,8 @@ private:
     Item &control(const std::string &id, SDL_Rect bounds, bool interactive);
     void sprite(Args args, std::string_view diagram);
     Item &add(Args args, std::size_t geometry, std::size_t action);
+    std::size_t controlIndex(const std::shared_ptr<Button> &control) const;
+    void bindRegionCaption(std::size_t index, const CatalogSelection &source, RemoteTextStyle style);
     const ImageTexture *image(const std::string &name, int opacity, ImageSampling sampling = ImageSampling::Nearest);
     void reveal(int duration, std::string initial);
     RemoteText preparePrefix(const Item &item) const;
