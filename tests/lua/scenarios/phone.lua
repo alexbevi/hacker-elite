@@ -238,6 +238,14 @@ local function idle_call()
     host.tick(1)
     assert(host.redraw_requested() and not host.redraw_requested())
     assert(host.caption(transcript) == " \nRinging..." and host.sound_events(ring) == "play")
+    assert(host.sound_events(ring) == "")
+
+    host.wait(host.wake_delay() + 1)
+    host.tick(1)
+    assert(host.caption(transcript) == " \nRinging...\nRinging...")
+    host.mouse("worldmap_connect", true)
+    host.mouse("worldmap_connect", false)
+    assert(not host.connected() and not host.exists(transcript) and host.sound_events(ring) == "")
 end
 
 local function desktop(name)

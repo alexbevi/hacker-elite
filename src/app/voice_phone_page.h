@@ -35,7 +35,7 @@ class VoicePhonePage final : public OnDemandPanePresentation {
     std::optional<VoicePhoneObservation> observation() const;
     const VoicePhoneFacts &facts() const;
     std::vector<std::shared_ptr<Button>> registrations() const override;
-    std::vector<SoundCommand> takeSoundCommands();
+    std::vector<SoundCommand> takeSoundCommands() override;
 
   private:
     struct State;

@@ -77,7 +77,7 @@ class RemoteView final : public RemotePageInput {
     bool takeMenuRequest();
     std::optional<RemoteMenu> parentMenu() const;
     bool stopsOnError() const;
-    std::vector<SoundCommand> takeSoundCommands();
+    std::vector<SoundCommand> takeSoundCommands() override;
     std::optional<PreparedSessionCommand> takeCommand();
     std::optional<std::string> takeError();
     std::vector<std::shared_ptr<Button>> registrations() const override;

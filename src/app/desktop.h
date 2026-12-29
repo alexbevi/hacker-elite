@@ -539,6 +539,7 @@ private:
         std::optional<PageReload> reloadTarget(Desktop &desktop) const;
         bool animating() const;
         OnDemandPanePresentation *onDemand() const;
+        std::vector<SoundCommand> takeSoundCommands();
         void update(std::uint32_t now);
         enum class EventResult { Unhandled, Handled, HandledWithTaskRefresh };
         EventResult earlyEvent(const SDL_Event &event, std::uint32_t now);

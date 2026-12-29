@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Collect sounds through the active remote pane.** Replace Desktop's
-sound dispatch for phones, public services and remote views with one drain
-from the active pane. Keep other effect sources in order. Verify a cue plays
-once and a queued sound is discarded on disconnect or pane replacement.
+**Extract shared caption-cue presentation.** Give remote forms a host for
+Lua-selected captions, deadlines and sound cues. Use the phone as the first
+caller. Exercise the shared host with a synthetic sequence that has no phone
+phases or session facts. Preserve one-cue updates, atomic publication and
+reload at the accepted cue.
 
 ## Desktop and core simulation priorities
 

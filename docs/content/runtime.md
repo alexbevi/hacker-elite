@@ -1785,6 +1785,12 @@ frame view discards pending work, releases the worker hold, stops
 session-clock advancement and reports a generic view error. During that
 condition, native dialog updates keep the error and exit path usable.
 
+Desktop collects committed sounds from its own queues and tasks, then drains
+[the current remote pane](../../src/ui/pane_presentation.h). Notifications,
+software, the expanded map and the dialler follow in that order. A pane hands
+off each command once. Retiring the pane discards commands it still owns.
+A parked pane cannot publish while inactive.
+
 ### World-update presentation
 
 For a nonterminal world proposal with a refresh, cue, or forced disconnect,

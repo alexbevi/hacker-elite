@@ -97,7 +97,7 @@ public:
     };
     std::optional<Request> takeRequest();
     std::optional<std::string> takeError();
-    std::vector<SoundCommand> takeSoundCommands();
+    std::vector<SoundCommand> takeSoundCommands() override;
     void showMessage(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now);
     std::vector<std::shared_ptr<Button>> registrations() const override;
 private:

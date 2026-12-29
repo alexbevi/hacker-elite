@@ -2251,6 +2251,11 @@ bool Desktop::ActiveRemotePage::animating() const {
 OnDemandPanePresentation *Desktop::ActiveRemotePage::onDemand() const {
     return dynamic_cast<OnDemandPanePresentation *>(presentation<PanePresentation>(_page));
 }
+std::vector<SoundCommand> Desktop::ActiveRemotePage::takeSoundCommands() {
+    if (auto *page = presentation<PanePresentation>(_page))
+        return page->takeSoundCommands();
+    return {};
+}
 void Desktop::ActiveRemotePage::update(std::uint32_t now) {
     if (get<FilteredList>()) return;
     std::visit([now](const auto &page) {
@@ -5360,18 +5365,8 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
     result.insert(result.end(), std::make_move_iterator(_taskSounds.begin()),
                   std::make_move_iterator(_taskSounds.end()));
     _taskSounds.clear();
-    if (auto *service = publicService()) {
-        auto commands = service->takeSoundCommands();
-        result.insert(result.end(), std::make_move_iterator(commands.begin()), std::make_move_iterator(commands.end()));
-    }
-    if (auto *phone = _remotePage.get<VoicePhonePage>()) {
-        auto commands = phone->takeSoundCommands();
-        result.insert(result.end(), std::make_move_iterator(commands.begin()), std::make_move_iterator(commands.end()));
-    }
-    if (auto *view = _remotePage.get<RemoteView>()) {
-        auto commands = view->takeSoundCommands();
-        result.insert(result.end(), std::make_move_iterator(commands.begin()), std::make_move_iterator(commands.end()));
-    }
+    auto remoteSounds = _remotePage.takeSoundCommands();
+    result.insert(result.end(), std::make_move_iterator(remoteSounds.begin()), std::make_move_iterator(remoteSounds.end()));
     if (_notifications && live()) {
         auto commands = _notifications->takeSoundCommands();
         result.insert(result.end(), std::make_move_iterator(commands.begin()), std::make_move_iterator(commands.end()));
