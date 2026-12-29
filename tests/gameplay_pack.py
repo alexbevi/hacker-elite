@@ -249,7 +249,10 @@ class GameplayPack(unittest.TestCase):
              "financial-record-v1 requires behaviors-v1"),
             (lambda m: (m["requires"].append("bank-transfer-access-v1"), m["requires"].remove("behaviors-v1")),
              "bank-transfer-access-v1 requires behaviors-v1"),
-            (lambda m: m.update(behaviors={}), "1..256"),
+            (lambda m: m.update(behaviors={}), "1..512"),
+            (lambda m: m.update(behaviors={
+                f"sample.rule{index}": m["behaviors"]["sample.flow"] for index in range(513)
+            }), "1..512"),
             (
                 lambda m: m["behaviors"]["sample.flow"]["exports"]["start"].update(
                     result="table"

@@ -22,7 +22,7 @@
     "world-schedule-stateless-v9",
     "pack-event-cadence-v1",
     "world-scheduler-dispatch-v1",
-    "world-scheduler-flow-rules-v1",
+    "world-dispatch-policy-v1",
     "world-queue-policy-v1",
     "opening-finalization-v1",
     "opening-actors-v1",
@@ -1487,6 +1487,13 @@
       "state_schema": null,
       "exports": {
         "select_speed": { "function": "select_speed", "arguments": ["integer", "boolean"], "result": "integer" }
+      }
+    },
+    "world.dispatch-policy": {
+      "script": "src/game/world/dispatch_policy.lua",
+      "state_schema": null,
+      "exports": {
+        "select": { "function": "select", "arguments": [], "result": "nil" }
       }
     },
     "world.scheduler-flow": {

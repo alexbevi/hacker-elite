@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/pack_simulation.h"
 #include "engine/event_scheduling.h"
+#include "engine/queue_flow.h"
 #include "engine/queue_order.h"
 #include "engine/state_key.h"
 #include "engine/stateful_event.h"
@@ -167,12 +168,12 @@ void dispatchDueBatch(const ContentSet &content, std::span<const WorldEvent> due
 } // namespace
 
 void dispatchPackBatches(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
-                         const PackSchedulerRules &rules, const ScriptCancellation &cancellation,
+                         std::string_view selector, const ScriptCancellation &cancellation,
                          const std::function<void(const WorldEvent &)> &dispatchEvent) {
     const auto firstBatch = schedule.detachDue(now);
     if (firstBatch.empty()) return;
 
-    invokeQueueFlow(content, rules, cancellation, [&] { return schedule.events.size(); },
+    invokeQueueFlow(content, selector, cancellation, [&] { return schedule.events.size(); },
                     [&](unsigned batch, std::string_view rule) {
                         if (batch == 1)
                             dispatchDueBatch(content, firstBatch, rule, cancellation, dispatchEvent);

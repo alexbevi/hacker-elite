@@ -25,7 +25,7 @@ def run(home, mode, *packs, reject=False, base_pack=base):
     assert result.returncode == (1 if reject else 0), (mode, packs, result.stderr)
     if reject and mode == "new":
         assert not list(home.glob("Agent.state*")), "Failed opening published a session slot"
-    elif reject or mode in ("inspect", "open") or mode.startswith("reject"):
+    elif reject or mode in ("inspect", "open", "check-dispatch-policy") or mode.startswith("reject"):
         assert snapshot() == before, f"{mode} wrote the profile"
 
 
@@ -171,13 +171,14 @@ def upgrade(root):
     assert latest(home)["state"]["world_schedule"]["records"] == records
 
 
-def scheduler_policy(folder, operation, source, *, dispatch=False, rules=None):
+def scheduler_policy(folder, operation, source, *, dispatch=False, rules=None,
+                     feature="world-scheduler-flow-rules-v1"):
     manifest = json.loads((delivery / "manifest.json").read_text())
     manifest["id"] = f"scheduler-{operation}-test"
     if dispatch:
         manifest["requires"].append("world-scheduler-dispatch-v1")
     model = json.loads((base / "manifest.json").read_text())
-    target = f"world.scheduler-{operation}"
+    target = "world.dispatch-policy" if operation == "policy" else f"world.scheduler-{operation}"
     declaration = model["behaviors"][target]
     declaration["script"] = "src/game/scheduler.lua"
     manifest["behaviors"] = {operation: declaration}
@@ -186,7 +187,7 @@ def scheduler_policy(folder, operation, source, *, dispatch=False, rules=None):
     path.parent.mkdir(parents=True)
     path.write_text(source)
     if rules:
-        manifest["requires"].append("world-scheduler-flow-rules-v1")
+        manifest["requires"].append(feature)
         for name, code in rules.items():
             declaration = model["behaviors"][f"world.scheduler-{name}"]
             declaration["script"] = f"src/game/{name}.lua"
@@ -256,6 +257,43 @@ def batch_order(root):
         pending = [event["pack"]["payload"] for event in queue["events"]
                    if event.get("pack", {}).get("owner") == "dispatch-test"]
         assert pending == ["d", "e"], "A deadline at equality was included in the due batch"
+
+    rules = {
+        "flow": """
+            return {run = function()
+              host.dispatch_batch()
+              assert(not host.follow_up_requested())
+              return nil
+            end}
+        """,
+        "order": reverse_order.replace("append_event", "dispatch_event"),
+        "pass": """
+            return {second_pass = function(before, after)
+              assert(after ~= before)
+              return false
+            end}
+        """,
+    }
+    selector = """
+        return {select = function()
+          host.bind("scheduler-policy-test:alternate.flow",
+                    "scheduler-policy-test:alternate.order",
+                    "scheduler-policy-test:alternate.pass")
+          return nil
+        end}
+    """
+    selected = scheduler_policy(root / "selected-dispatch", "policy", selector,
+                                dispatch=True, rules=rules, feature="world-dispatch-policy-v1")
+    profile = root / "selected-dispatch-profile"
+    shutil.copytree(home, profile)
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/world_dispatch_policy.lua",
+                    profile / "world_dispatch_policy.lua")
+    run(profile, "later", pack, selected)
+    run(profile, "check-dispatch-policy", pack, selected)
+
+    broken = scheduler_policy(root / "broken-dispatch", "policy", selector.replace("alternate.pass", "alternate.order"),
+                              dispatch=True, rules=rules, feature="world-dispatch-policy-v1")
+    run(home, "reject-flow", pack, broken)
 
     first_on_tie = scheduler_policy(root / "first-on-tie", "insertion", """
         return {position = function(date, count)

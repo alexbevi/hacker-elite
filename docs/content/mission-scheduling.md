@@ -278,27 +278,32 @@ Older ordering providers call `host.append_event(index)`. The engine checks
 their full permutation before executing the selected sequence.
 
 For a nonempty due prefix, the [engine](../../src/engine/queue_flow.cpp)
-runs the selected
-[`hacker-elite:world.scheduler-flow`](../../packs/hacker-elite/src/game/world/scheduler_flow.lua)
-behavior, which exports `run() -> nil` with a null state schema. With
-`world-scheduler-flow-rules-v1`, the flow calls
-`host.dispatch_ordered_batch(order_rule)` for the admitted batch and may call
-it once more. It can ask `host.should_dispatch_follow_up(pass_rule)` once after
-the first batch and before the second. A bare name resolves in the flow's owning
-pack. A qualified name can also refer to the selected flow provider's pack.
-The pass rule exports `second_pass(before, after) -> boolean` with a null state
-schema. Its arguments are the remaining count immediately after detachment and
-after callbacks.
+activates the [dispatch selector](../../packs/hacker-elite/src/game/world/dispatch_policy.lua)
+`hacker-elite:world.dispatch-policy`. The selector requires
+`world-dispatch-policy-v1`, exports stateless `select() -> nil`, and calls
+`host.bind(flow, order, pass)` once. Bare behavior names resolve in the
+selector target's pack. Qualified names can also refer to the selected
+selector provider's pack.
 
-The bundled flow selects `world.scheduler-order` and
+The selected flow exports stateless `run() -> nil`. It calls
+`host.dispatch_batch()` for the first batch and can call it once more with
+the same bound order rule. It can call `host.follow_up_requested()` once
+between batches. The bound pass rule exports stateless
+`second_pass(before, after) -> boolean`. The counts are taken immediately
+after detaching the first batch and after its callbacks. The bundled selector
+binds `world.scheduler-flow`, `world.scheduler-order` and
 [`world.scheduler-pass`](../../packs/hacker-elite/src/game/world/scheduler_pass.lua).
-The latter requests a second batch when the counts differ, matching
-[EventScheduler::Update](../evidence/ordinary-missions.md). Older flows use
-`host.dispatch_batch()` and `host.follow_up_requested()` for those fixed
-targets. A replacement flow can defer freshly due events or dispatch the
-second batch directly. An empty initial prefix needs no flow call. Invalid
-flow operations and failed callbacks discard the entire update, including
-completed batches.
+The bundled pass requests a second batch when the counts differ, matching
+[EventScheduler::Update](../evidence/ordinary-missions.md).
+
+With `world-scheduler-flow-rules-v1`, a flow can instead choose targets per
+call with `host.dispatch_ordered_batch(order_rule)` and
+`host.should_dispatch_follow_up(pass_rule)`. A bare name resolves in the
+flow target's pack. A qualified name can also refer to the selected flow
+provider's pack. The same sequencing rules apply. A replacement flow can
+defer freshly due events or dispatch the second batch directly. An empty
+initial prefix skips the selector and flow. Invalid operations and failed
+callbacks discard the entire update, including completed batches.
 
 After callbacks, the selected
 [`hacker-elite:world.post-dispatch-speed`](../../packs/hacker-elite/src/game/world/post_dispatch_speed.lua)

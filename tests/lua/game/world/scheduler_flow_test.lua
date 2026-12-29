@@ -8,10 +8,10 @@ local function cases()
 end
 
 local function check_batches(follow_up)
-  host.stub_flag("should_dispatch_follow_up", "world.scheduler-pass", follow_up)
-  host.expect_string("dispatch_ordered_batch", "world.scheduler-order")
+  host.stub_boolean("follow_up_requested", follow_up)
+  host.expect_call("dispatch_batch")
   if follow_up then
-    host.expect_string("dispatch_ordered_batch", "world.scheduler-order")
+    host.expect_call("dispatch_batch")
   end
   return host.run()
 end

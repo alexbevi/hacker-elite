@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let the pack select the world dispatch rules.** Move the due-batch flow,
-event order and follow-up policy targets into a pack selector. Keep the host
-checks for a complete due prefix, one dispatch per event and transactional
-publication. Verify a replacement on a saved queue with tied due events.
+**Move post-dispatch speed decisions into the dispatch flow.** Let Lua decide
+when to consult the speed policy and select its provider. Keep speed range
+checks and publish the result with the candidate queue. Verify terminal
+updates, idle ticks and rollback on an invalid speed.
 
 ## Desktop and core simulation priorities
 

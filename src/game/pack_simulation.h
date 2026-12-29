@@ -3,7 +3,6 @@
 #include "content/content_set.h"
 #include "engine/event_cadence.h"
 #include "engine/pack_rule.h"
-#include "engine/queue_flow.h"
 #include "game/world_schedule.h"
 
 #include <array>
@@ -36,7 +35,7 @@ private:
 };
 
 void dispatchPackBatches(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
-                         const PackSchedulerRules &rules, const ScriptCancellation &cancellation,
+                         std::string_view selector, const ScriptCancellation &cancellation,
                          const std::function<void(const WorldEvent &)> &dispatchEvent);
 
 void seedPackOpeningEvents(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,

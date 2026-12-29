@@ -3,6 +3,7 @@
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
 #include <algorithm>
 #include <iostream>
 
@@ -11,6 +12,25 @@ using namespace HackerElite;
 namespace fs = std::filesystem;
 void require(bool condition) {
     if (!condition) throw std::runtime_error("Invalid pack simulation test state");
+}
+
+void checkDispatchPolicy(const WorldSchedule &schedule, const fs::path &file) {
+    const auto bytes = Detail::readFile(file, maxScriptSourceBytes);
+    using enum ScriptKind;
+    ScriptProgram scenario(std::string(bytes.begin(), bytes.end()), "world_dispatch_policy.lua", {
+        {"record_text", {String, String}, String, [&](auto args) -> ScriptValue {
+            const auto &record = schedule.records.at(std::get<std::string>(args[0]));
+            return std::get<std::string>(record.fields.at(std::get<std::string>(args[1])));
+        }},
+        {"pending_payloads", {String}, String, [&](auto args) -> ScriptValue {
+            const auto &owner = std::get<std::string>(args[0]);
+            std::string payloads;
+            for (const auto &event : schedule.events)
+                if (event.pack && event.pack->owner == owner) payloads += event.pack->payload;
+            return payloads;
+        }},
+    });
+    require(std::holds_alternative<std::monostate>(scenario.invoke("check")));
 }
 
 bool rejectsLater(const fs::path &mode) {
@@ -92,6 +112,10 @@ int main(int argc, char *argv[]) {
         GameSession session;
         session.publish(opening, content);
         if (mode == "open") return 0;
+        if (mode == "check-dispatch-policy") {
+            checkDispatchPolicy(*session.state()->worldSchedule, home / "world_dispatch_policy.lua");
+            return 0;
+        }
         if (mode == "new") {
             auto &state = *session.state();
             state.bootComplete = true;

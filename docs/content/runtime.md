@@ -3390,7 +3390,7 @@ and catalog fields:
 Lua language is exactly `5.5`; the engine pins its release/patch execution
 contract separately. This describes the primitive invocation mechanism, not a
 new game-command API. Game host operations still need their recovered use case.
-There are 1..256 local behavior IDs using the existing local-ID spelling, and
+There are 1..512 local behavior IDs using the existing local-ID spelling, and
 1..32 public exports per behavior. Public/Lua function names are 1..64-byte ASCII
 identifiers (letter/underscore, then letters/digits/underscores). Each export
 requires `function`, `arguments` and `result`; at most 16 argument kinds, chosen

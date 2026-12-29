@@ -645,11 +645,9 @@ void SessionSecurity::ScheduledDispatch::dispatchEvent(const WorldEvent &event) 
 }
 
 SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run() {
-    constexpr PackSchedulerRules rules{"hacker-elite:world.scheduler-flow",
-                                       "hacker-elite:world.scheduler-order",
-                                       "hacker-elite:world.scheduler-pass"};
     bool dispatched = false;
-    dispatchPackBatches(*_security._content, _schedule, _after.date, rules, _security._cancellation,
+    dispatchPackBatches(*_security._content, _schedule, _after.date, "hacker-elite:world.dispatch-policy",
+                        _security._cancellation,
                         [&](const WorldEvent &event) {
                             dispatchEvent(event);
                             dispatched = true;
