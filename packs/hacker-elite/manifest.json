@@ -101,6 +101,7 @@
     "public-bank-v1",
     "mission-expiry-v1",
     "mission-deadline-v1",
+    "pack-mission-deadline-rule-v1",
     "world-housekeeping-v1",
     "pack-board-housekeeping-v1",
     "pack-mission-offer-effects-v1",

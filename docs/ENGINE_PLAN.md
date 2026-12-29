@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move authored assignment expiry rule selection into Lua.** Let the
-[deadline event](content/mission-scheduling.md#authored-assignment-deadlines)
-select its rule. Keep date, assignment identity and checked publication in
-the host. Verify default and replacement rules against a reopened save and
-preserve the existing handler contract for older providers.
+**Move board housekeeping sequencing into Lua.** Let the selected
+[offer-expiry handler](content/mission-scheduling.md#offer-ageing-and-expiry)
+prepare the chosen rule and request log, news and offer updates in order.
+Keep checked operations and atomic publication in the host. Compare ordered
+effects and the next deadline after reopening a checkpoint.
 
 ## Desktop and core simulation priorities
 

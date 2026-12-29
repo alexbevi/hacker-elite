@@ -354,11 +354,14 @@ The [stateless pack event](sessions.md#stateless-pack-events)
 `hacker-elite:events.mission-deadline` carries the active authored assignment
 ID as a canonical decimal unsigned 32-bit integer greater than zero. The
 shared queue dispatches by pack and event name only after the due date.
-The handler calls `host.expiry_allowed()`
-to check the captured assignment. A missing assignment returns false.
-For a still-active assignment, the host activates the selected
-`hacker-elite:missions.deadline` behavior with `mission-deadline-v1`,
-`behaviors-v1`, and null state schema. Its single export has no host operations.
+A handler declaring `pack-mission-deadline-rule-v1` calls
+`host.select_assignment_expiry(rule)` once to check the captured assignment.
+A bare name resolves in the event's owning pack. A qualified name can refer to
+that pack or the selected handler's pack. The bundled handler selects
+`missions.deadline`. A missing assignment returns false.
+For a still-active assignment, the host activates the named behavior with
+`mission-deadline-v1`, `behaviors-v1`, and null state schema. Its single
+export has no host operations.
 
 ```text
 expire(assignment_id: integer, definition: string, date: integer, deadline: integer) -> boolean
@@ -367,14 +370,16 @@ expire(assignment_id: integer, definition: string, date: integer, deadline: inte
 The definition is qualified. The bundled handler calls
 `host.expire_assignment()` only after a true result. The host removes the captured
 assignment once and publishes the expiry with the world update. A false result
-consumes the deadline and retains the assignment, if it still exists. Earlier
-event providers can still call `host.apply()` for the combined check and expiry.
-The default policy approves due assignments. An invalid result or script failure discards the complete
-update, including any earlier expiry in the due batch. Equal-date deadlines
+consumes the deadline and retains the assignment, if it still exists.
+Earlier providers use `host.expiry_allowed()` or the combined `host.apply()`,
+both with the selected `hacker-elite:missions.deadline` behavior.
+The default policy approves due assignments. An invalid result or script
+failure discards the complete update, including any earlier expiry in the
+due batch. Equal-date deadlines
 keep insertion order, including after save and restore. The
 [assignment contract](missions.md#mission-contribution-offer-preparation)
 owns date selection and completion cleanup.
-[Saved continuation check](../../tests/mission_expiry.cpp).
+[Saved continuation scenario](../../tests/lua/scenarios/assignment_deadline.lua).
 
 ## Offer ageing and expiry
 

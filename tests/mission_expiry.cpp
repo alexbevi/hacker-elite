@@ -210,37 +210,40 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
         require(encodeSessionRecord(state, unchecked) == before && unchanged && unchanged->record == saved->record,
                 "Unchecked expiry changed live assignments or the legacy save");
     }
-    const auto keeping = ContentSet::load({base, root / "timed", root / "deadline-keep"}, &data);
-    {
-        auto retained = prepareSession(storage, keeping, profile, {});
-        GameSession custom;
-        custom.publish(retained, keeping);
-        tick(custom, due + 1);
-        require(deadlines(*custom.state()).empty() && custom.state()->missions.size() == 2 &&
-                    std::ranges::find(custom.state()->missions, lateId, &SessionMission::id) != custom.state()->missions.end(),
-                "Selected deadline policy did not retain its assignment after consuming the event");
-    }
-    auto restored = prepareSession(storage, content, profile, {});
-    GameSession reopened;
-    reopened.publish(restored, content);
-    require(deadlines(*reopened.state()) == ids, "Restoring reordered or lost equal-time deadlines");
     tick(live, due + 1);
-    tick(reopened, due + 1);
-    require(live.state()->sameWorld(*reopened.state()) && deadlines(*live.state()).empty() &&
-                live.state()->missions.size() == 1,
-            "Authored expiry repeated payment, left an assignment or diverged after restart");
-    const auto compatibility = ContentSet::load({base, root / "timed", root / "deadline-apply"}, &data);
-    auto compatibleRestore = prepareSession(storage, compatibility, profile, {});
-    GameSession compatible;
-    compatible.publish(compatibleRestore, compatibility);
-    tick(compatible, due + 1);
-    require(compatible.state()->sameWorld(*reopened.state()),
-            "The combined expiry operation changed legacy replay effects");
-
-    reopened.save(storage, content);
-    auto settled = prepareSession(storage, content, profile, {});
-    require(settled.state()->sameWorld(*reopened.state()) && deadlines(*settled.state()).empty(),
-            "Accepted mission expiry did not persist across another opening");
+    const auto source = Detail::readFile(root / "assignment_deadline.lua", 65536);
+    std::unique_ptr<ContentSet> selection;
+    std::unique_ptr<GameSession> replay;
+    using enum ScriptKind;
+    using Args = std::span<const ScriptValue>;
+    ScriptProgram suite(std::string(source.begin(), source.end()), "assignment_deadline.lua", {
+        {"replay", {String}, Nil, [&](Args args) -> ScriptValue {
+            std::vector<fs::path> packs{base, root / "timed"};
+            const auto &provider = std::get<std::string>(args[0]);
+            if (!provider.empty()) packs.push_back(root / provider);
+            replay.reset();
+            selection = std::make_unique<ContentSet>(ContentSet::load(packs, &data));
+            auto restored = prepareSession(storage, *selection, profile, {});
+            replay = std::make_unique<GameSession>();
+            replay->publish(restored, *selection);
+            require(deadlines(*replay->state()) == ids, "Restoring reordered or lost equal-time deadlines");
+            tick(*replay, due + 1);
+            return {};
+        }},
+        {"pending_deadlines", {}, Integer, [&](Args) -> std::int64_t { return deadlines(*replay->state()).size(); }},
+        {"assignment_count", {}, Integer, [&](Args) -> std::int64_t { return replay->state()->missions.size(); }},
+        {"late_assignment_active", {}, Boolean, [&](Args) {
+            const auto &missions = replay->state()->missions;
+            return std::ranges::find(missions, lateId, &SessionMission::id) != missions.end();
+        }},
+        {"matches_live", {}, Boolean, [&](Args) { return replay->state()->sameWorld(*live.state()); }},
+        {"save_and_reopen", {}, Boolean, [&](Args) {
+            replay->save(storage, *selection);
+            auto settled = prepareSession(storage, *selection, profile, {});
+            return settled.state()->sameWorld(*replay->state()) && deadlines(*settled.state()).empty();
+        }},
+    });
+    std::get<std::monostate>(suite.invoke("run"));
 }
 
 void boundaries(const IcuData &data, const fs::path &base, const fs::path &root) {

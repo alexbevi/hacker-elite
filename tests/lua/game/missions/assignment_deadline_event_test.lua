@@ -19,14 +19,14 @@ local function canonical_assignment_id()
 end
 
 local function expire_once()
-  host.stub_boolean("expiry_allowed", true)
+  host.stub_flag("select_assignment_expiry", "missions.deadline", true)
   host.expect_call("expire_assignment")
   host.dispatch("42", 100, 110)
   return nil
 end
 
 local function retain_without_approval()
-  host.stub_boolean("expiry_allowed", false)
+  host.stub_flag("select_assignment_expiry", "missions.deadline", false)
   host.dispatch("42", 100, 110)
   return nil
 end

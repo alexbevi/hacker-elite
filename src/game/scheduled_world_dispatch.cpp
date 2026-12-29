@@ -38,7 +38,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view missionDeadlineTarget = "hacker-elite:missions.deadline";
+constexpr std::string_view legacyMissionDeadlineTarget = "hacker-elite:missions.deadline";
 constexpr std::string_view recentHackTarget = "hacker-elite:world.recent-hacks";
 
 unsigned postDispatchSpeed(const ContentSet &content, unsigned speed, bool terminal, ScriptCancellation cancellation) {
@@ -596,7 +596,7 @@ private:
     void publishPlotScene(PreparedPlotScene prepared);
     void addBankRobberyBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
     void addPersonLegalBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
-    bool missionExpiryAllowed(const SessionMission &mission, std::uint32_t deadline) const;
+    bool missionExpiryAllowed(std::string_view target, const SessionMission &mission, std::uint32_t deadline) const;
     NpcDispatchObservation stageNpcMission(const WorldEvent &event, std::string_view rule = npcMissionDispatchTarget);
     void completeNpcMission(const WorldEvent &event, NpcDispatchObservation observation);
     NpcAttemptObservation stageNpcAttempt(std::string_view investigator, std::string_view rule);
@@ -1089,10 +1089,10 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         if (const auto assignment = missionDeadlineAssignment(event)) {
             using enum ScriptKind;
             const auto mission = std::ranges::find(_after.missions, *assignment, &SessionMission::id);
-            const auto check = [this, &expiryAllowed, mission, deadline = event.date](std::span<const ScriptValue>) -> ScriptValue {
+            const auto check = [this, &expiryAllowed, mission, deadline = event.date](std::string_view rule) -> ScriptValue {
                 if (expiryAllowed) throw std::runtime_error("Duplicate assignment expiry evaluation");
                 expiryAllowed = false;
-                if (mission != _after.missions.end()) expiryAllowed = missionExpiryAllowed(*mission, deadline);
+                if (mission != _after.missions.end()) expiryAllowed = missionExpiryAllowed(rule, *mission, deadline);
                 return *expiryAllowed;
             };
             const auto remove = [this, &expiryAllowed, mission](std::span<const ScriptValue>) -> ScriptValue {
@@ -1102,12 +1102,19 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 expiryAllowed = false;
                 return {};
             };
-            actions.push_back({"expiry_allowed", {}, Boolean, check});
+            if (handler.requirements.contains("pack-mission-deadline-rule-v1")) {
+                actions.push_back(packRuleOperation("select_assignment_expiry", Boolean, event.pack->owner, handler,
+                                                   "Unavailable assignment expiry rule", check));
+            } else {
+                actions.push_back({"expiry_allowed", {}, Boolean, [check](auto) {
+                    return check(legacyMissionDeadlineTarget);
+                }});
+                actions.push_back({"apply", {}, Nil, [check, remove](auto) -> ScriptValue {
+                    if (std::get<bool>(check(legacyMissionDeadlineTarget))) remove({});
+                    return {};
+                }});
+            }
             actions.push_back({"expire_assignment", {}, Nil, remove});
-            actions.push_back({"apply", {}, Nil, [check, remove](auto) -> ScriptValue {
-                if (std::get<bool>(check({}))) remove({});
-                return {};
-            }});
         }
         if (isGatewayExchangeEvent(event))
             addGatewayExchangeBindings(actions, event, handler, target, requiredEffect, exchangeStaged);
@@ -1342,12 +1349,12 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         _effects.npcDispatches.back().nextDate = successor.value_or(0);
 }
 
-bool SessionSecurity::ScheduledDispatch::missionExpiryAllowed(const SessionMission &mission,
+bool SessionSecurity::ScheduledDispatch::missionExpiryAllowed(std::string_view target, const SessionMission &mission,
                                                               std::uint32_t deadline) const {
     if (!mission.definition) throw std::runtime_error("Mission deadline requires an authored assignment");
 
     const auto &content = *_security._content;
-    const auto selected = content.behavior(missionDeadlineTarget);
+    const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto expire = exports.find("expire");
     using enum ScriptKind;
@@ -1358,7 +1365,7 @@ bool SessionSecurity::ScheduledDispatch::missionExpiryAllowed(const SessionMissi
 
     const std::array<ScriptValue, 4> args{std::int64_t(mission.id), *mission.definition,
                                           std::int64_t(_after.date), std::int64_t(deadline)};
-    auto rule = content.activate(missionDeadlineTarget, {}, _security._cancellation);
+    auto rule = content.activate(target, {}, _security._cancellation);
     return std::get<bool>(rule->invoke("expire", args, _security._cancellation));
 }
 

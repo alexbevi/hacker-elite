@@ -53,6 +53,19 @@ end
 def fixtures(root, base):
     timed_pack(root / "timed")
     model = json.loads((base / 'manifest.json').read_text())
+    event_target = "events.mission-deadline"
+    event_declaration = model["behaviors"][event_target]
+
+    def write_deadline_event(folder, manifest, dispatch):
+        declaration = copy.deepcopy(event_declaration)
+        declaration["script"] = "scripts/event.lua"
+        manifest["behaviors"]["event"] = declaration
+        manifest["replacements"]["hacker-elite:" + event_target] = "event"
+        (folder / declaration["script"]).write_text(
+            "local function accepts() return true end\n"
+            f"local function dispatch()\n  {dispatch}\n  return nil\nend\n"
+            "return { accepts = accepts, dispatch = dispatch }\n", encoding="utf-8")
+
     for name, outcome in {
         "deadline-keep": 'return definition ~= "org.example.timed:late"',
         "deadline-error": 'if definition == "org.example.timed:late" then while true do end end; return true',
@@ -64,7 +77,14 @@ def fixtures(root, base):
         declaration = copy.deepcopy(model["behaviors"]["missions.deadline"])
         declaration["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"deadline": declaration}
-        manifest["replacements"] = {"hacker-elite:missions.deadline": "deadline"}
+        manifest["replacements"] = {}
+        if name == "deadline-keep":
+            manifest["requires"].extend(["world-event-handlers-v1", "pack-mission-deadline-rule-v1"])
+            rule = manifest["id"] + ":deadline"
+            write_deadline_event(folder, manifest,
+                                 f'if host.select_assignment_expiry("{rule}") then host.expire_assignment() end')
+        else:
+            manifest["replacements"]["hacker-elite:missions.deadline"] = "deadline"
         write_json(folder / "manifest.json", manifest)
         (folder / declaration["script"]).write_text(
             'return {expire = function(id, definition, date, deadline)\n'
@@ -72,22 +92,18 @@ def fixtures(root, base):
             f'  {outcome}\n'
             'end}\n'
         )
-    event_target = "events.mission-deadline"
-    event_source = (base / model["behaviors"][event_target]["script"]).read_text(encoding="utf-8")
     for name, dispatch in {
         "deadline-apply": "host.apply()",
+        "deadline-legacy-check": "if host.expiry_allowed() then host.expire_assignment() end",
         "deadline-unchecked": "host.expire_assignment()",
     }.items():
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["dependencies"] = {"hacker-elite": model["version"]}
-        declaration = copy.deepcopy(model["behaviors"][event_target])
-        declaration["script"] = "scripts/flow.lua"
-        manifest["behaviors"] = {"event": declaration}
-        manifest["replacements"] = {"hacker-elite:" + event_target: "event"}
+        manifest["behaviors"] = {}
+        manifest["replacements"] = {}
+        write_deadline_event(folder, manifest, dispatch)
         write_json(folder / "manifest.json", manifest)
-        (folder / declaration["script"]).write_text(event_source.replace(
-            "if host.expiry_allowed() then host.expire_assignment() end", dispatch), encoding="utf-8")
 
     for name, body in {
         "offer-handler-legacy": "host.apply(); host.reschedule(host.next_deadline())",
@@ -228,6 +244,8 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='hacker élite expiry ') as temporary:
         root = Path(temporary)
         fixtures(root, base)
+        scenario = Path(__file__).parent / "lua/scenarios/assignment_deadline.lua"
+        (root / "assignment_deadline.lua").write_bytes(scenario.read_bytes())
         modes = [['--prepare']] + [['--resume', name, str(stage)] for stage in [1, 2] for name in ['default', 'custom']]
         for mode in modes:
             result = subprocess.run([str(binary), str(data), str(base), str(root), *mode], capture_output=True,
