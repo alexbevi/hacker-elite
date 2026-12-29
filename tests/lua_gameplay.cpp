@@ -446,6 +446,7 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
         {"expect_two_integers_string", {String, Integer, Integer, String}, Nil, expect},
         {"expect_notice_recipe", {String, Integer, String, String, String, String, String, Integer}, Nil, expect},
         {"stub_index_integer", {String, Integer, Integer}, Nil, stub},
+        {"stub_index_number", {String, Integer, Number}, Nil, stub},
         {"stub_binary_integer", {String, Integer, Integer, Integer}, Nil, stub},
         {"stub_index_string", {String, Integer, String}, Nil, stub},
         {"expect_index_key_text", {String, Integer, String, String}, Nil, [&](Args args) -> ScriptValue {

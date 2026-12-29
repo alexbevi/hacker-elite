@@ -3,7 +3,7 @@
 local target = "hacker-elite:world.security-reset"
 
 local function cases()
-  for _, name in ipairs({"deadline", "preorder", "unchanged_computer"}) do
+  for _, name in ipairs({"deadline", "preorder", "unchanged_computer", "clean_recovery", "infected_recovery"}) do
     host.test(name, target, "")
   end
   return nil
@@ -41,4 +41,29 @@ local function unchanged_computer()
   return nil
 end
 
-return { cases = cases, deadline = deadline, preorder = preorder, unchanged_computer = unchanged_computer }
+local function expect_recovery(version, sequence)
+  host.stub_index_flag("computer_running", 0, false)
+  host.stub_index_flag("revelation_known", 0, true)
+  host.stub_index_flag("files_known", 0, true)
+  host.stub_index_number("revelation_version", 0, version)
+  host.expect_integer_string("recover_in_order", 0, sequence)
+  host.check(0)
+  return nil
+end
+
+local function clean_recovery()
+  return expect_recovery(0.0, "report restart clear-infection acknowledge-deletion")
+end
+
+local function infected_recovery()
+  return expect_recovery(1.25, "restart untrack notify clear-infection acknowledge-deletion")
+end
+
+return {
+  cases = cases,
+  deadline = deadline,
+  preorder = preorder,
+  unchanged_computer = unchanged_computer,
+  clean_recovery = clean_recovery,
+  infected_recovery = infected_recovery,
+}

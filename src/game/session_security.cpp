@@ -598,32 +598,50 @@ SessionSecurity::PreparedReset SessionSecurity::prepareResetEffects(SessionState
                     if (computer.running || !computer.revelationVersion || host == after.hosts.end() || !host->files ||
                         (*computer.revelationVersion > 0.0f) != recovery->infected)
                         throw std::runtime_error("Recovery observations are unavailable");
-                    if (recovery->news) {
-                        if (!after.news || after.news->size() >= 4096) throw std::runtime_error("Recovery news history is unavailable");
-                        after.news->insert(after.news->begin(),*recovery->news);
+                    const auto version = *computer.revelationVersion;
+                    bool untracked = false;
+                    for (const auto step : recovery->steps) {
+                        using enum SecurityRecoveryStep;
+                        switch (step) {
+                        case Report:
+                            if (!after.news || after.news->size() >= 4096)
+                                throw std::runtime_error("Recovery news history is unavailable");
+                            if (recovery->news) {
+                                after.news->insert(after.news->begin(), *recovery->news);
+                            } else {
+                                auto report = prepareComputerDestructionNews(*_content,
+                                    facts[recovery->computer].destructionReport(after.randomSeed), _cancellation);
+                                after.news->insert(after.news->begin(), std::move(report.news));
+                                after.randomSeed = report.randomSeed;
+                            }
+                            break;
+                        case Restart:
+                            computer.running = true;
+                            break;
+                        case Untrack:
+                            if (!after.plotInfections) throw std::runtime_error("Recovery requires a saved infection list");
+                            removeTrackedInfectionRows(*after.plotInfections, computer.address);
+                            untracked = true;
+                            break;
+                        case Notify: {
+                            auto *queue = schedule;
+                            if (!queue && after.worldSchedule) queue = &*after.worldSchedule;
+                            if (!queue) throw std::runtime_error("Recovery notification requires a saved plot schedule");
+                            runPlotRecovery(*_content, after, *queue, computer.address, version,
+                                            PlotRecoveryPhase::OfflineSweep, _cancellation);
+                            break;
+                        }
+                        case ClearInfection:
+                            if (recovery->infected && (!after.plotInfections || (!(computer.siteNotice && untracked) &&
+                                std::ranges::find(*after.plotInfections, computer.address) != after.plotInfections->end())))
+                                throw std::runtime_error("Clearing an infection requires removing it from the tracked list");
+                            computer.revelationVersion = 0.0f;
+                            break;
+                        case AcknowledgeDeletion:
+                            host->files->acknowledgeDeletion();
+                            break;
+                        }
                     }
-                    using namespace SecurityRecoveryEffects;
-                    const auto effects = recovery->effects;
-                    computer.running = true;
-                    if (effects & untrack) {
-                        if (!after.plotInfections) throw std::runtime_error("Recovery requires a saved infection list");
-                        removeTrackedInfectionRows(*after.plotInfections, computer.address);
-                    }
-                    if (effects & notify) {
-                        auto *queue = schedule;
-                        if (!queue && after.worldSchedule) queue = &*after.worldSchedule;
-                        if (!queue) throw std::runtime_error("Recovery notification requires a saved plot schedule");
-                        runPlotRecovery(*_content, after, *queue, computer.address, *computer.revelationVersion,
-                                        PlotRecoveryPhase::OfflineSweep, _cancellation);
-                    }
-                    if (effects & clearInfection) {
-                        const bool removedNoticeRows = computer.siteNotice && (effects & untrack);
-                        if (recovery->infected && (!after.plotInfections || (!removedNoticeRows &&
-                            std::ranges::find(*after.plotInfections, computer.address) != after.plotInfections->end())))
-                            throw std::runtime_error("Clearing an infection requires removing it from the tracked list");
-                        computer.revelationVersion = 0.0f;
-                    }
-                    if (effects & acknowledgeDeletion) host->files->acknowledgeDeletion();
                     continue;
                 }
                 const auto *deletion=std::get_if<SecurityDeletionNews>(&changes.observations[observations]);
@@ -2850,12 +2868,13 @@ void SessionSecurityChange::Data::logInvestigations(const SessionState &state) c
                 HE_DEBUG(2, Debug::Component::Tracing, "Deletion news committed target=%s date=%u provider=%s",
                     computer.address.c_str(),observed.news.date,observed.provider.c_str());
             } else if constexpr (std::is_same_v<Event,SecurityComputerRecovery>) {
+                const bool cleared = std::ranges::find(observed.steps, SecurityRecoveryStep::ClearInfection) != observed.steps.end();
+                const bool reported = std::ranges::find(observed.steps, SecurityRecoveryStep::Report) != observed.steps.end();
                 HE_DEBUG(2, Debug::Component::Tracing,
                     "Offline recovery committed target=%s infection=%s report=%s date=%u provider=%s news-provider=%s",
-                    computer.address.c_str(), observed.infected ?
-                        ((observed.effects & SecurityRecoveryEffects::clearInfection) ? "cleared" : "retained") : "clean",
-                    observed.news ? "published" : "skipped", state.date,
-                    owner->_reset.provider().c_str(),observed.news ? observed.provider.c_str() : "none");
+                    computer.address.c_str(), observed.infected ? (cleared ? "cleared" : "retained") : "clean",
+                    reported ? "published" : "skipped", state.date,
+                    owner->_reset.provider().c_str(), reported ? observed.provider.c_str() : "none");
             } else {
                 constexpr std::array outcomes{"created","trace-action","chance","duplicate","declined"};
                 const auto outcomeIndex = static_cast<std::size_t>(observed.result.outcome);

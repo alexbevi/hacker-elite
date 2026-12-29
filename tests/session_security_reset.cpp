@@ -394,7 +394,7 @@ void runSceneLaunch(const fs::path &dataPath, const fs::path &base, const fs::pa
 }
 void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::path &root, bool restart) {
     const IcuData data(dataPath);
-    const auto run = [&](GameSession &session, const ContentSet &content) {
+    const auto run = [&](GameSession &session, const ContentSet &content, bool reordered = false) {
         auto &state = *session.state();
         const auto before = state;
         auto recovery = session.prepareWorldUpdate();
@@ -421,11 +421,12 @@ void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::pa
                     target->logs == previous->logs && target->records == previous->records &&
                     target->security == previous->security, "Plot recovery changed unrelated computer facts");
         }
-        require(state.news->size() == 2 && state.news->front().type == 40 && state.news->back().type == 41,
-                "Plot recovery published the clean report or lost callback order");
+        std::vector<std::int32_t> newsTypes;
+        for (const auto &item : *state.news) newsTypes.push_back(item.type);
+        const auto expectedNews = reordered ? std::vector{42, 40, 44, 41} : std::vector{40, 41};
+        require(newsTypes == expectedNews, "Plot recovery news did not follow the requested order");
         SessionRandom random(before.randomSeed);
-        random.draw(0, 2);
-        random.draw(0, 2);
+        for (std::size_t i = 0; i < expectedNews.size(); ++i) random.draw(0, 2);
         require(state.randomSeed == random.state(), "Plot recovery changed callback RNG order");
         const auto plot = std::ranges::find_if(state.worldSchedule->events, isPlotSceneEvent);
         require(plot != state.worldSchedule->events.end() && plot->date == state.date + 3600 &&
@@ -484,7 +485,9 @@ void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::pa
         const auto saved = SessionStorage(fixture.home).load(fixture.profile, content);
         require(saved && saved->state.sameWorld(state), "Restart-only effects did not survive reload");
     }
-    for (const std::string name : {"plot-cleanup", "plot-cleanup-failed"}) {
+    for (const std::string name : {"plot-cleanup", "plot-cleanup-failed",
+                                  "plot-cleanup-reordered", "plot-cleanup-reordered-failed"}) {
+        const bool reordered = name.find("reordered") != std::string::npos;
         const auto content = ContentSet::load({base, root / name}, &data);
         Fixture fixture(content, root / (name + "-saved"), root, {.peer=true, .offline=true, .revelationVersion=0.0f});
         auto &state = *fixture.session.state();
@@ -520,15 +523,18 @@ void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::pa
             state.plotRecoveryGate = true;
             state.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
         }
+        if (reordered) state.randomSeed = 12345u;
         fixture.save();
-        if (name == "plot-cleanup-failed") {
+        if (name.ends_with("-failed")) {
             const auto before = fixture.record();
             rejects([&] { (void)fixture.session.prepareWorldUpdate(); });
             require(fixture.record() == before, "Failed second recovery published earlier plot effects");
         } else {
-            const auto completed = run(fixture.session, content);
-            std::ofstream out(expected, std::ios::binary);
-            out.write(reinterpret_cast<const char *>(completed.data()), completed.size());
+            const auto completed = run(fixture.session, content, reordered);
+            if (!reordered) {
+                std::ofstream out(expected, std::ios::binary);
+                out.write(reinterpret_cast<const char *>(completed.data()), completed.size());
+            }
         }
     }
 }

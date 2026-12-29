@@ -54,8 +54,6 @@ local function reset(i)
     host.enable_all(i)
     return names ~= nil
 end
-local report, acknowledge_deletion, untrack, notify, clear_infection = 1, 2, 4, 8, 16
-
 local function has_disabled_system(i, count)
     for s = 0, count - 1 do
         if not host.system_enabled(i, s) then return true end
@@ -68,9 +66,9 @@ local function check(i)
         if not host.revelation_known(i) then error("Unknown Revelation history") end
         if not host.files_known(i) then error("Unknown deletion history") end
         if host.revelation_version(i) == 0.0 then
-            host.recover_with_effects(i, clear_infection | acknowledge_deletion | report)
+            host.recover_in_order(i, "report restart clear-infection acknowledge-deletion")
         else
-            host.recover_with_effects(i, clear_infection | acknowledge_deletion | untrack | notify)
+            host.recover_in_order(i, "restart untrack notify clear-infection acknowledge-deletion")
         end
         return nil
     end

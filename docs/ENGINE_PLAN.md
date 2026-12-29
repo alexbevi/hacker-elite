@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move offline computer recovery order into Lua.** Let the reset rule order
-the restart, deletion acknowledgement, infection removal and campaign callback
-on the private candidate. Preserve the bundled observation and RNG order,
-and verify a custom sequence and rollback after a late failure.
+**Reload Desktop frame policies from the pack.** Validate frame sequencing,
+activity, presentation and service policies before publishing the reload.
+Exercise changed frame order and a rejected policy while the session remains
+live, including a frame that holds the simulation clock for pending work.
 
 ## Desktop and core simulation priorities
 

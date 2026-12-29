@@ -35,6 +35,10 @@ struct SecurityResetComputer {
     std::optional<AccessLogBank> logs{};
     std::optional<SecurityDeletionFacts> deletion{};
     std::optional<float> revelationVersion{};
+    ComputerDestructionNewsInput destructionReport(SessionRandomState seed) const {
+        const auto &files = deletion.value();
+        return {files.date, seed, address, files.company, name, files.pending};
+    }
 };
 struct SecurityResetMission {
     std::uint32_t type;
@@ -82,14 +86,12 @@ struct SecurityDeletionNews {
     std::string provider;
     bool operator==(const SecurityDeletionNews &) const = default;
 };
-namespace SecurityRecoveryEffects {
-inline constexpr unsigned report = 1, acknowledgeDeletion = 2, untrack = 4, notify = 8, clearInfection = 16;
-}
+enum class SecurityRecoveryStep { Report, Restart, Untrack, Notify, ClearInfection, AcknowledgeDeletion };
 struct SecurityComputerRecovery {
     std::size_t computer;
     std::optional<SessionNews> news;
     std::string provider;
-    unsigned effects;
+    std::vector<SecurityRecoveryStep> steps;
     bool infected;
     bool operator==(const SecurityComputerRecovery &) const = default;
 };
@@ -163,5 +165,6 @@ class SecurityResetRule {
     bool _offlineRecovery = false;
     bool _infectedRecovery = false;
     bool _scriptedRecovery = false;
+    bool _orderedRecovery = false;
 };
 } // namespace HackerElite

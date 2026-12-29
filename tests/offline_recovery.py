@@ -54,19 +54,17 @@ def fixtures(root, base):
         pack(name, 'world.computer-destruction-news',
              [] if name == 'recovery-news-feature' else ['computer-destruction-news-v1'], wrapped)
     reset = behavior_script(base, 'world.security-reset').read_text()
-    clean = 'host.recover_with_effects(i, clear_infection | acknowledge_deletion | report)'
-    infected = 'host.recover_with_effects(i, clear_infection | acknowledge_deletion | untrack | notify)'
+    clean = 'host.recover_in_order(i, "report restart clear-infection acknowledge-deletion")'
+    infected = 'host.recover_in_order(i, "restart untrack notify clear-infection acknowledge-deletion")'
     assert reset.count(clean) == reset.count(infected) == 1
     pack('recovery-silent', 'world.security-reset', ['security-reset-v3', 'security-offline-recovery-v1'],
          reset.replace(clean, 'host.recover_clean(i, false)').replace(infected, 'host.recover_infected(i)'))
-    for name, replacement in [
-        ('recovery-parent-late', clean + ';error("reset-publication-private-marker")'),
-        ('recovery-restart-infected', 'host.recover_with_effects(i, 0)'),
-        ('recovery-clear-tracked', 'host.recover_with_effects(i, clear_infection)'),
-    ]:
-        marker = clean if name == 'recovery-parent-late' else infected
+    pack('recovery-parent-late', 'world.security-reset', ['security-reset-v3', 'security-offline-recovery-v4'],
+         reset.replace(clean, clean + ';error("reset-publication-private-marker")'))
+    legacy = reset.replace(clean, 'host.recover_with_effects(i, 19)')
+    for name, effects in [('recovery-restart-infected', 0), ('recovery-clear-tracked', 16)]:
         pack(name, 'world.security-reset', ['security-reset-v3', 'security-offline-recovery-v3'],
-             reset.replace(marker, replacement))
+             legacy.replace(infected, f'host.recover_with_effects(i, {effects})'))
     for name in ['scene-launch', 'scene-launch-failed']:
         failure = 'error("reset-publication-private-marker")' if name.endswith('-failed') else ''
         pack(name, 'world.plot-scene', ['plot-scene-v23'], '''
@@ -135,14 +133,16 @@ end}''')
     host.revelation_version(address, 0.0)
     return address
 end}''')
-    for name in ['plot-cleanup', 'plot-cleanup-failed']:
+    for name in ['plot-cleanup', 'plot-cleanup-failed', 'plot-cleanup-reordered', 'plot-cleanup-reordered-failed']:
+        reordered = 'reordered' in name
+        draw = 'assert(host.random(0, 2) == 0); remaining = remaining - 1' if reordered else 'host.random(0, 2)'
         failure = 'error("reset-publication-private-marker")' if name.endswith('-failed') else ''
         pack(name, 'world.plot-recovery', ['messageformat-v1', 'plot-recovery-v5', 'plot-scene-v21'], '''
 return {recover=function(date, address, version, remaining)
     assert((address == "10.20.30.41" and version == 1.25) or
            (address == "10.20.30.42" and version == 1.5))
+    ''' + draw + '''
     assert((remaining == 0 or remaining == 1) and host.recovery_phase() == "offline")
-    host.random(0, 2)
     host.news(40 + remaining, "org.example.recovery:headline", "org.example.recovery:details")
     if remaining == 0 and host.campaign_recovery_gate() == 1 and host.campaign_faction() == "arunmor"
             and host.special_completed(24) == 0
@@ -161,6 +161,21 @@ end}''')
         scene['script'] = 'scripts/scene.lua'
         manifest['behaviors']['scene'] = scene
         manifest['replacements']['hacker-elite:world.plot-scene'] = 'scene'
+        if reordered:
+            manifest['requires'] += ['security-reset-v3', 'security-offline-recovery-v4', 'computer-destruction-news-v1']
+            for target, script in [('world.security-reset', 'reset'), ('world.computer-destruction-news', 'report')]:
+                behavior = copy.deepcopy(model['behaviors'][target])
+                behavior['script'] = f'scripts/{script}.lua'
+                manifest['behaviors'][script] = behavior
+                manifest['replacements']['hacker-elite:' + target] = script
+            (folder / 'scripts/reset.lua').write_text(reset.replace(infected,
+                'host.recover_in_order(i, "restart notify untrack clear-infection acknowledge-deletion report")'))
+            (folder / 'scripts/report.lua').write_text('''return {create=function(deleted)
+    assert(deleted)
+    local draw = host.random(0, 2)
+    host.news(42 + draw, "org.example.recovery:headline", "org.example.recovery:details")
+    return nil
+end}''')
         write_json(folder / 'manifest.json', manifest)
         path = folder / 'locales/en.json'
         catalog = json.loads(path.read_text())

@@ -10,11 +10,44 @@
 #include <map>
 #include <nlohmann/json.hpp>
 #include <set>
+#include <ranges>
 #include <cmath>
 
 namespace HackerElite {
 namespace {
 void require(bool value) { if (!value) throw std::runtime_error("Invalid security reset contract or scope"); }
+constexpr unsigned report = 1, acknowledgeDeletion = 2, untrack = 4, notify = 8, clearInfection = 16;
+
+std::vector<SecurityRecoveryStep> legacyRecoverySteps(unsigned effects) {
+    using enum SecurityRecoveryStep;
+    constexpr std::array order{
+        std::pair{report, Report}, std::pair{0u, Restart}, std::pair{untrack, Untrack},
+        std::pair{notify, Notify}, std::pair{clearInfection, ClearInfection},
+        std::pair{acknowledgeDeletion, AcknowledgeDeletion},
+    };
+    std::vector<SecurityRecoveryStep> steps;
+    for (const auto [flag, step] : order)
+        if (!flag || (effects & flag)) steps.push_back(step);
+    return steps;
+}
+
+std::vector<SecurityRecoveryStep> recoverySteps(std::string_view sequence) {
+    using enum SecurityRecoveryStep;
+    constexpr std::array<std::pair<std::string_view, SecurityRecoveryStep>, 6> names{{
+        {"report", Report}, {"restart", Restart}, {"untrack", Untrack}, {"notify", Notify},
+        {"clear-infection", ClearInfection}, {"acknowledge-deletion", AcknowledgeDeletion},
+    }};
+    std::vector<SecurityRecoveryStep> steps;
+    for (const auto word : sequence | std::views::split(' ')) {
+        const std::string_view name(word.begin(), word.end());
+        const auto step = std::ranges::find_if(names, [&](const auto &entry) { return entry.first == name; });
+        require(step != names.end() && std::ranges::find(steps, step->second) == steps.end());
+        steps.push_back(step->second);
+    }
+    require(std::ranges::find(steps, Restart) != steps.end());
+    return steps;
+}
+
 bool text(std::string_view value, std::size_t limit) {
     if (value.size() > limit || value.find('\0') != value.npos) return false;
     try { (void)nlohmann::json(value).dump(); return true; }
@@ -54,7 +87,8 @@ SecurityResetRule::SecurityResetRule(const ContentSet &content, ScriptCancellati
     _provider = selected.provider;
     _infectedRecovery = selected.requirements.contains("security-offline-recovery-v2");
     _scriptedRecovery = selected.requirements.contains("security-offline-recovery-v3");
-    _offlineRecovery = _scriptedRecovery || _infectedRecovery ||
+    _orderedRecovery = selected.requirements.contains("security-offline-recovery-v4");
+    _offlineRecovery = _orderedRecovery || _scriptedRecovery || _infectedRecovery ||
         selected.requirements.contains("security-offline-recovery-v1");
     const auto &exports = selected.declaration.exports;
     const auto matches = [&](std::string_view name, std::vector<ScriptKind> args, ScriptKind result) {
@@ -309,26 +343,29 @@ SecurityResetCandidate SecurityResetRule::prepare(Operation operation, std::span
                     require(c.revelationVersion.has_value()); return double(*c.revelationVersion);
                 });
                 computer("files_known",ScriptKind::Boolean,[](const auto &c)->ScriptValue{return c.deletion.has_value();});
-                using namespace SecurityRecoveryEffects;
-                const auto recoverComputer = [&](std::size_t c, unsigned effects) {
+                const auto recoverComputer = [&](std::size_t c, std::vector<SecurityRecoveryStep> steps) {
                     const auto &facts = computers[c];
                     require(checking && facts.writable && !facts.running && facts.revelationVersion &&
                             facts.deletion && !deleted.contains(c) && recovered.emplace(c).second);
                     const bool infected = *facts.revelationVersion > 0.0f;
-                    require(infected || !(effects & (untrack | notify)));
-                    SecurityComputerRecovery result{c, {}, {}, effects, infected};
+                    using enum SecurityRecoveryStep;
+                    const bool notifies = std::ranges::find(steps, Notify) != steps.end();
+                    require(infected || (!notifies && std::ranges::find(steps, Untrack) == steps.end()));
+                    const bool reports = std::ranges::find(steps, Report) != steps.end();
+                    SecurityComputerRecovery result{c, {}, {}, std::move(steps), infected};
                     try {
-                        if (effects & report) {
-                            auto child = prepareComputerDestructionNews(*_content,
-                                {facts.deletion->date, random.state(), facts.address, facts.deletion->company,
-                                 facts.name, facts.deletion->pending}, _cancellation);
-                            active();
-                            random = SessionRandom(child.randomSeed);
-                            result.news = std::move(child.news);
+                        if (reports) {
                             result.provider = _content->behavior(computerDestructionNewsTarget).provider;
+                            if (!_orderedRecovery || !notifies) {
+                                auto child = prepareComputerDestructionNews(*_content,
+                                    facts.destructionReport(random.state()), _cancellation);
+                                active();
+                                random = SessionRandom(child.randomSeed);
+                                result.news = std::move(child.news);
+                            }
                         }
                         candidate.observations.emplace_back(std::move(result));
-                        if (effects & notify) {
+                        if (notifies) {
                             require(bool(recover));
                             random = SessionRandom(recover({random.state(), candidate}));
                             active();
@@ -338,13 +375,19 @@ SecurityResetCandidate SecurityResetRule::prepare(Operation operation, std::span
                         throw;
                     }
                 };
-                if (_scriptedRecovery) {
+                if (_orderedRecovery) {
+                    hosts.push_back({"recover_in_order", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil,
+                        [&, recoverComputer](std::span<const ScriptValue> a) -> ScriptValue {
+                            recoverComputer(at(a[0]), recoverySteps(std::get<std::string>(a[1])));
+                            return {};
+                        }});
+                } else if (_scriptedRecovery) {
                     hosts.push_back({"recover_with_effects", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
                         [&, recoverComputer](std::span<const ScriptValue> a) -> ScriptValue {
                             const auto effects = integer(a[1]);
                             constexpr unsigned allEffects = report | acknowledgeDeletion | untrack | notify | clearInfection;
                             require(effects >= 0 && static_cast<unsigned>(effects) <= allEffects);
-                            recoverComputer(at(a[0]), static_cast<unsigned>(effects));
+                            recoverComputer(at(a[0]), legacyRecoverySteps(static_cast<unsigned>(effects)));
                             return {};
                         }});
                 } else {
@@ -352,7 +395,7 @@ SecurityResetCandidate SecurityResetRule::prepare(Operation operation, std::span
                         [&, recoverComputer](std::span<const ScriptValue> a) -> ScriptValue {
                             const auto c = at(a[0]);
                             require(computers[c].revelationVersion == 0.0f);
-                            recoverComputer(c, clearInfection | acknowledgeDeletion | (std::get<bool>(a[1]) ? report : 0));
+                            recoverComputer(c, legacyRecoverySteps(clearInfection | acknowledgeDeletion | (std::get<bool>(a[1]) ? report : 0)));
                             return {};
                         }});
                     if (_infectedRecovery) {
@@ -360,7 +403,7 @@ SecurityResetCandidate SecurityResetRule::prepare(Operation operation, std::span
                             [&, recoverComputer](std::span<const ScriptValue> a) -> ScriptValue {
                                 const auto c = at(a[0]);
                                 require(computers[c].revelationVersion > 0.0f);
-                                recoverComputer(c, clearInfection | untrack | notify | acknowledgeDeletion);
+                                recoverComputer(c, legacyRecoverySteps(clearInfection | untrack | notify | acknowledgeDeletion));
                                 return {};
                             }});
                     }

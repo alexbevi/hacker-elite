@@ -1169,13 +1169,23 @@ clears the infection and acknowledges deletion in that order, applying the
 effects requested by the rule. Runtime v449 retains the infection date when
 this host or the Faith host clears the version.
 
-The default Lua check requires captured Revelation and deletion history. It
-chooses report, acknowledgement and clean version for clean computers. For
-positive versions it chooses removal, notification, clearance and
-acknowledgement. It returns after either recovery, leaving file rows, deleted
-originals, logs, passwords and disabled systems for later running checks. The
-current Player connection is preserved. New connections use the updated
-running state.
+`security-offline-recovery-v4` replaces the effects mask with
+`recover_in_order(computer, sequence)`. The sequence is space-separated. It
+includes `restart` once and can include `report`, `acknowledge-deletion`,
+`untrack`, `notify` and `clear-infection` once each. The checks above apply to
+each effect against the candidate at its step. The report uses captured
+deletion facts, and the callback receives the original infection version
+and the count at the `notify` step. Reports and callbacks consume the same
+candidate RNG in the order requested. Invalid or failed steps discard the
+whole sweep. Runtime v1074 adds the ordered operation.
+
+The bundled Lua check requires captured Revelation and deletion history.
+For a clean computer it selects report, restart, clearance and acknowledgement.
+For a positive version it selects restart, removal, campaign notification,
+clearance and acknowledgement. It returns after either recovery, leaving
+file rows, deleted originals, logs, passwords and disabled systems for later
+running checks. The current Player connection is preserved. New connections
+use the updated running state.
 
 The v1 `recover_clean(computer, report)` adapter restores running state, writes
 positive binary32 zero and acknowledges deletion, with a report if requested.
