@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move deferred campaign task servicing into GameSession.** Let the session
-own the Lua-selected order of pending work and skip retired task handles.
-The Desktop receives publication requests and feedback as the pass runs.
-Verify that a failed order consumes no work and that a terminal publication
-stops the pass.
+**Move automatic campaign release dispatch into GameSession.** Let a
+selected gameplay rule service queued releases through checked task launch.
+Have Desktop present outcomes from accepted launches. Verify repeated
+releases, launch failure, and cue timing.
 
 ## Desktop and core simulation priorities
 

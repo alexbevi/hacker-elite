@@ -1848,30 +1848,82 @@ bool GameSession::revelationTracker(TaskHandle handle) const {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;
     return entry && dynamic_cast<const RevelationTrackerTask *>(entry->task.get());
 }
-CampaignTaskKind GameSession::pendingCampaignTaskKind(const Task &task) {
+GameSession::CampaignTaskKind GameSession::pendingCampaignTaskKind(const Task &task) {
     if (const auto *release = dynamic_cast<const RevelationReleaseTask *>(&task); release && release->pending())
         return CampaignTaskKind::Revelation;
     if (const auto *faith = dynamic_cast<const FaithTask *>(&task); faith && faith->pending())
         return CampaignTaskKind::Faith;
     return CampaignTaskKind::None;
 }
-CampaignTaskKind GameSession::pendingCampaignTaskKind(TaskHandle handle) const {
-    const auto entry = _tasks ? _tasks->find(handle) : nullptr;
-    return entry ? pendingCampaignTaskKind(*entry->task) : CampaignTaskKind::None;
-}
-std::vector<TaskHandle> GameSession::pendingCampaignTasks() const {
-    std::vector<TaskHandle> pending;
-    if (_tasks)
-        for (const auto &entry : _tasks->_entries)
-            if (pendingCampaignTaskKind(*entry->task) != CampaignTaskKind::None)
-                pending.push_back(entry->record.handle);
-    return pending;
+void GameSession::dispatchDeferredCampaignTasks(const ContentSet &content, const DeferredCampaignCallbacks &callbacks) {
+    const auto revision = _revision;
+    const auto tasks = _tasks;
+    if (_failedDeferredCampaignRevision == revision || !tasks || !_state || !_state->bootComplete)
+        return;
+
+    struct Pending {
+        TaskHandle handle;
+        CampaignTaskKind kind;
+    };
+    std::vector<Pending> pending;
+    for (const auto &entry : tasks->_entries) {
+        const auto kind = pendingCampaignTaskKind(*entry->task);
+        if (kind != CampaignTaskKind::None)
+            pending.push_back({entry->record.handle, kind});
+    }
+    if (pending.empty() || !tasks->active())
+        return;
+
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:tasks.campaign-deferred";
+    std::vector<TaskHandle> ordered;
+    ordered.reserve(pending.size());
+    try {
+        const auto rule = content.behavior(target);
+        if (!rule.requirements.contains("campaign-deferred-v1") || rule.declaration.stateSchema || !usesGameplay(content))
+            throw std::runtime_error("Invalid deferred campaign task contract");
+
+        const auto slot = [&](auto args) -> Pending & {
+            const auto index = std::get<std::int64_t>(args[0]);
+            if (index < 1 || std::uint64_t(index) > pending.size() || !pending[index - 1].handle)
+                throw std::runtime_error("Invalid deferred campaign task slot");
+            return pending[index - 1];
+        };
+        const auto dispatcher = content.activate(target, {
+            {"kind", {Integer}, String, [&](auto args) -> ScriptValue {
+                return std::string(slot(args).kind == CampaignTaskKind::Faith ? "faith" : "revelation");
+            }},
+            {"visit", {Integer}, Nil, [&](auto args) -> ScriptValue {
+                ordered.push_back(std::exchange(slot(args).handle, {}));
+                return {};
+            }},
+        });
+        const std::array<ScriptValue, 1> args{std::int64_t(pending.size())};
+        (void)std::get<std::monostate>(dispatcher->invoke("dispatch", args));
+        if (ordered.size() != pending.size())
+            throw std::runtime_error("Incomplete deferred campaign task order");
+    } catch (const std::exception &) {
+        _failedDeferredCampaignRevision = revision;
+        callbacks.present(CampaignTaskFailure{CampaignTaskStage::DeferredOrder, "Deferred campaign task dispatch failed", {}});
+        return;
+    }
+
+    for (auto handle : ordered) {
+        if (_revision != revision || !tasks->active())
+            break;
+        const auto result = dispatchCampaignTask(handle, content, callbacks.worldPending(), false, callbacks.publishGatewayLoss);
+        if (!std::holds_alternative<std::monostate>(result))
+            callbacks.present(result);
+    }
 }
 CampaignTaskResult GameSession::dispatchCampaignTask(TaskHandle handle, const ContentSet &content, bool worldPending,
     bool afterTick, const std::function<void(SessionSecurityChange &)> &publishGatewayLoss) {
     const auto tasks = _tasks;
-    const auto kind = pendingCampaignTaskKind(handle);
-    if (kind == CampaignTaskKind::None || !tasks->active() || !_state)
+    const auto entry = tasks ? tasks->find(handle) : nullptr;
+    if (!entry || !_state)
+        return {};
+    const auto kind = pendingCampaignTaskKind(*entry->task);
+    if (kind == CampaignTaskKind::None || !tasks->active())
         return {};
 
     const bool terminal = bool(_state->obituary);

@@ -382,7 +382,7 @@ private:
     bool publishRevelationRelease();
     void serviceDeferredCampaignTasks();
     void serviceCampaignTask(TaskHandle task, bool afterTick);
-    bool _deferredCampaignFailed = false;
+    void presentCampaignTask(const CampaignTaskResult &result);
     std::optional<HudNotifications::Change> prepareWorldPresentation(const SessionState &after);
     void sendMail(SessionDraft draft);
     void abandonMission(NotificationIdentity entry);

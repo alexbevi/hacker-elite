@@ -472,12 +472,16 @@ can read its `faith` or `revelation` kind with `host.kind(slot)`.
 Call `host.visit(slot)` once per slot to declare the complete service order.
 The bundled rule visits slots in snapshot order.
 
-Desktop validates the full order before servicing any task. It resolves
+GameSession validates the full order before servicing any task. It resolves
 each handle again because Faith can retire both itself and its target.
 Retired slots are skipped. The per-task router still decides whether each
-offered observation can run while world publication is pending. A rejected
-batch reports one task error and disables its deferred pass for this Desktop.
-The normal CPU callbacks still use the per-task router.
+offered observation can run while world publication is pending. The pass
+stops if publication changes the session revision or retires its task registry.
+Desktop receives publication requests and feedback as the pass runs.
+
+A rejected order consumes no pending observations, reports one task error,
+and disables the deferred pass for the current session revision. The normal
+CPU callbacks still use the per-task router.
 
 ## Campaign task feedback
 

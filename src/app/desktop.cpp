@@ -4823,59 +4823,25 @@ void Desktop::serviceRevelationRelease() {
 }
 
 void Desktop::serviceDeferredCampaignTasks() {
-    if (!live() || _deferredCampaignFailed) return;
-    auto pending = _session->pendingCampaignTasks();
-    if (pending.empty() || !_session->tasks()->active()) return;
-
-    using enum ScriptKind;
-    constexpr auto target = "hacker-elite:tasks.campaign-deferred";
-    std::vector<TaskHandle> ordered;
-    ordered.reserve(pending.size());
-    try {
-        const auto &content = *_shared->content;
-        const auto rule = content.behavior(target);
-        if (!rule.requirements.contains("campaign-deferred-v1") || rule.declaration.stateSchema ||
-            !_session->usesGameplay(content))
-            throw std::runtime_error("Invalid deferred campaign task contract");
-        const auto slot = [&](auto args) -> TaskHandle & {
-            const auto index = std::get<std::int64_t>(args[0]);
-            if (index < 1 || std::uint64_t(index) > pending.size() || !pending[index - 1])
-                throw std::runtime_error("Invalid deferred campaign task slot");
-            return pending[index - 1];
-        };
-        const auto dispatcher = content.activate(target, {
-            {"kind", {Integer}, String, [&](auto args) -> ScriptValue {
-                const auto kind = _session->pendingCampaignTaskKind(slot(args));
-                return std::string(kind == CampaignTaskKind::Faith ? "faith" : "revelation");
-            }},
-            {"visit", {Integer}, Nil, [&](auto args) -> ScriptValue {
-                ordered.push_back(std::exchange(slot(args), {}));
-                return {};
-            }},
-        });
-        const std::array<ScriptValue, 1> args{std::int64_t(pending.size())};
-        (void)std::get<std::monostate>(dispatcher->invoke("dispatch", args));
-        if (ordered.size() != pending.size())
-            throw std::runtime_error("Incomplete deferred campaign task order");
-    } catch (const std::exception &) {
-        record(target, "Deferred campaign task dispatch failed");
-        _taskFailure = true;
-        _deferredCampaignFailed = true;
-        return;
-    }
-
-    for (auto task : ordered) {
-        if (!live() || !_session->tasks()->active()) break;
-        serviceCampaignTask(task, false);
-    }
+    if (!live()) return;
+    _session->dispatchDeferredCampaignTasks(*_shared->content, {
+        [this] { return _worldUpdates.backgroundPending(); },
+        [this](SessionSecurityChange &change) { publishGatewayDestruction(change); },
+        [this](const CampaignTaskResult &result) { presentCampaignTask(result); },
+    });
 }
 void Desktop::serviceCampaignTask(TaskHandle task, bool afterTick) {
     if (!live()) return;
     const auto result = _session->dispatchCampaignTask(task, *_shared->content, _worldUpdates.backgroundPending(),
         afterTick, [this](SessionSecurityChange &change) { publishGatewayDestruction(change); });
+    presentCampaignTask(result);
+}
+
+void Desktop::presentCampaignTask(const CampaignTaskResult &result) {
     if (const auto *failure = std::get_if<CampaignTaskFailure>(&result)) {
         using enum CampaignTaskStage;
         switch (failure->stage) {
+        case DeferredOrder: record("hacker-elite:tasks.campaign-deferred", failure->error); break;
         case Routing: record("desktop.campaign-task-routing", failure->error); break;
         case Faith: record("desktop.faith", failure->error); break;
         case GatewayLoss: record("desktop.revelation-release", failure->error); break;

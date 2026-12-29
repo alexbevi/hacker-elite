@@ -391,7 +391,7 @@ local function reload_devices()
   return nil
 end
 
-local function deferred_campaign_order(rejected)
+local function deferred_campaign_order(expected)
   if host.exists("okbutton 0 0 127.0.0.1") then
     click("okbutton 0 0 127.0.0.1")
     host.tick(1000)
@@ -410,10 +410,21 @@ local function deferred_campaign_order(rejected)
   local cursor = host.make_world_due()
   host.tick(0)
   assert(host.world_cursor() > cursor, "The world did not publish before the deferred pass")
+  if expected == "terminal" then
+    assert(host.terminal_publications() == 1 and host.gateway_replaced(), "Deferred gateway loss was not published")
+    assert(not host.task_live(revelation) and not host.task_live(faith), "Terminal publication left tasks active")
+    assert(faith_cues(false) == 0 and not host.modal() and host.diagnostic() == "",
+           "Deferred service continued after terminal publication")
+    return nil
+  end
+
   assert(host.gateway_snapshot() == gateway, "A deferred Revelation reset escaped its selected order")
-  if rejected then
+  if expected == "rejected" then
     assert(host.task_live(revelation) and host.task_live(faith) and faith_cues(false) == 0)
     assert(host.contains(host.diagnostic(), "Deferred campaign task dispatch failed"))
+    host.tick(0)
+    assert(host.task_live(revelation) and host.task_live(faith) and host.diagnostic() == "",
+           "The rejected order ran again on the same session")
   else
     assert(not host.task_live(revelation) and not host.task_live(faith) and faith_cues(false) == 1)
     assert(host.modal() and host.diagnostic() == "", "The retired Revelation slot was not skipped")
@@ -422,11 +433,15 @@ local function deferred_campaign_order(rejected)
 end
 
 local function faith_first()
-  return deferred_campaign_order(false)
+  return deferred_campaign_order("purge")
 end
 
 local function duplicate_deferred()
-  return deferred_campaign_order(true)
+  return deferred_campaign_order("rejected")
+end
+
+local function terminal_deferred()
+  return deferred_campaign_order("terminal")
 end
 
 local function wrong_campaign_effect()
@@ -452,5 +467,6 @@ return {
   reload_devices = reload_devices,
   faith_first = faith_first,
   duplicate_deferred = duplicate_deferred,
+  terminal_deferred = terminal_deferred,
   wrong_campaign_effect = wrong_campaign_effect,
 }

@@ -526,15 +526,19 @@ private:
     std::unique_ptr<SessionState> _before, _after;
     GatewayPurchaseOutcome _outcome;
 };
-enum class CampaignTaskKind { None, Revelation, Faith };
 enum class FaithOutcome { Waiting, NoRevelation, Purged };
-enum class CampaignTaskStage { Routing, Faith, GatewayLoss };
+enum class CampaignTaskStage { DeferredOrder, Routing, Faith, GatewayLoss };
 struct CampaignTaskFailure {
     CampaignTaskStage stage;
     std::string error;
     std::optional<std::string> cleanupError;
 };
 using CampaignTaskResult = std::variant<std::monostate, FaithOutcome, CampaignTaskFailure>;
+struct DeferredCampaignCallbacks {
+    std::function<bool()> worldPending;
+    std::function<void(SessionSecurityChange &)> publishGatewayLoss;
+    std::function<void(const CampaignTaskResult &)> present;
+};
 
 class GameSession {
 public:
@@ -629,8 +633,7 @@ public:
     const GatewayDeviceState *gatewayDevice(TaskHandle handle) const;
     void setGatewayDeviceVisible(TaskHandle handle, bool visible);
     std::optional<SessionSecurityChange> prepareGatewayDestruction(TaskHandle handle, const ContentSet &content);
-    std::vector<TaskHandle> pendingCampaignTasks() const;
-    CampaignTaskKind pendingCampaignTaskKind(TaskHandle handle) const;
+    void dispatchDeferredCampaignTasks(const ContentSet &content, const DeferredCampaignCallbacks &callbacks);
     CampaignTaskResult dispatchCampaignTask(TaskHandle handle, const ContentSet &content, bool worldPending,
         bool afterTick, const std::function<void(SessionSecurityChange &)> &publishGatewayLoss);
     const TraceTrackerState *traceTracker(TaskHandle handle) const;
@@ -925,6 +928,7 @@ private:
     TaskHandle addVoiceAnalyserTask(const ContentSet &content, const FileData &program, const GatewayDefinitions &gateways);
     std::unique_ptr<FileTaskTargetCommit> prepareVoiceAnalyserTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
+    enum class CampaignTaskKind { None, Revelation, Faith };
     static CampaignTaskKind pendingCampaignTaskKind(const Task &task);
     std::optional<SessionSecurityChange> prepareRevelationDestruction(TaskHandle handle, const ContentSet &content);
     std::optional<FaithOutcome> applyFaithTick(TaskHandle handle);
@@ -1054,6 +1058,7 @@ private:
     TutorialObservation _taskObservation;
     // Borrowed only during synchronous dispatch; observer tasks share its clock.
     const TaskClock *_taskDispatchClock = nullptr;
+    std::optional<std::uint64_t> _failedDeferredCampaignRevision;
     // An active update retains this owner if a task callback resets the session.
     // Payloads borrow this GameSession, which must outlive the update call.
     std::shared_ptr<TaskRegistry> _tasks;

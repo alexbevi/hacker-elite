@@ -54,6 +54,15 @@ void installedProgramsJourney(SDL_Window &window, SDL_Renderer &renderer, const 
     state.gateway.upgrades.push_back("HUD_LANView");
     Desktop desktop(renderer, shared, session, state, 0, Desktop::Entry::Restored);
     desktop.start(0);
+    std::int64_t terminalPublications = 0;
+    if (singleScenario == "terminal_deferred") {
+        desktop.setTerminalPublication([&](Desktop::LiveEnding ending, const SessionState &, std::uint32_t,
+                                          const Desktop::TerminalAcceptance &accept) {
+            require(ending == Desktop::LiveEnding::GatewayLoss, "Unexpected deferred terminal publication");
+            (void)accept();
+            ++terminalPublications;
+        });
+    }
     const Test::InspectionScenario scenario(renderer, window, root, "gateway_devices.lua");
     Snapshots<SessionGateway> gatewaySnapshots;
     Snapshots<FileBank> fileSnapshots;
@@ -139,6 +148,7 @@ void installedProgramsJourney(SDL_Window &window, SDL_Renderer &renderer, const 
             return {};
         }},
         {"gateway_replaced", {}, Boolean, [&](Args) { return gateway.selfDestructed; }},
+        {"terminal_publications", {}, Integer, [&](Args) { return terminalPublications; }},
         {"gateway_definition", {}, String, [&](Args) { return gateway.definition; }},
         {"gateway_number", {String}, Integer, [&](Args args) -> std::int64_t {
             const auto &field = text(args[0]);
@@ -970,12 +980,21 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
     GameSession devices;
     restore(devices);
     installedProgramsJourney(window, renderer, *shared, devices, root, custom);
+    const auto runDeferred = [&](const std::vector<std::filesystem::path> &packs, std::string_view scenario) {
+        auto original = std::exchange(shared->content,
+            std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data)));
+        const auto &selected = *shared->content;
+        auto opening = prepareSession(*shared->sessions, selected, profile, {}, {}, nullptr, shared->resources->reader());
+        GameSession deferred;
+        deferred.publish(opening, selected);
+        installedProgramsJourney(window, renderer, *shared, deferred, root, false, scenario);
+        shared->content = std::move(original);
+    };
     if (!custom) {
         const auto routeOnly = ContentSet::load({base, root / "defer-both"}, &shared->data);
         const auto feedbackOnly = ContentSet::load({base, root / "campaign-feedback"}, &shared->data);
         require(routeOnly.sha256() != content.sha256() && feedbackOnly.sha256() == content.sha256(),
                 "Campaign routing and feedback have incorrect gameplay identity");
-        auto original = std::move(shared->content);
         for (const auto &[name, scenario] : {
                  std::pair{"faith-first", "faith_first"},
                  std::pair{"duplicate-deferred", "duplicate_deferred"},
@@ -984,16 +1003,12 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
             std::vector<std::filesystem::path> packs{base, root / name};
             if (!wrongEffect)
                 packs.insert(packs.begin() + 1, root / "defer-both");
-            shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
-            const auto &selected = *shared->content;
-            auto opening = prepareSession(*shared->sessions, selected, profile, {}, {}, nullptr, shared->resources->reader());
-            GameSession deferred;
-            deferred.publish(opening, selected);
-            installedProgramsJourney(window, renderer, *shared, deferred, root, false, scenario);
+            runDeferred(packs, scenario);
         }
-        shared->content = std::move(original);
     }
     gatewayLossJourney(window, renderer, *shared, profile, custom);
+    if (!custom)
+        runDeferred({base, root / "defer-both"}, "terminal_deferred");
 }
 } // namespace
 
