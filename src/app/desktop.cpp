@@ -3185,18 +3185,23 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             _expanded->reload(*candidate, _shared->assets->theme, *_shared->resources, _now);
         });
     }});
-    const auto page = [&]() -> std::optional<PageReload> {
-        if (_expandedActive) return {};
+    const auto offerPage = [&](std::string_view id, const PageReload &page) {
+        offer(true, {id, [&ownsPress, &page] { return ownsPress(page.owner); },
+            [&publish, &page] {
+                return publish(page.operation, [&](const auto &candidate) { page.apply(*candidate); });
+            }});
+    };
+    const auto remotePage = _expandedActive ? std::optional<PageReload>{} : _remotePage.reloadTarget(*this);
+    std::optional<PageReload> lanPage;
+    if (!_expandedActive) {
         if (auto *lan = _lanNavigation.get(); lan && !lan->routeName().empty()) {
-            return PageReload{*lan, lan->routeName(), [this, lan](const ContentSet &candidate) {
+            lanPage.emplace(PageReload{*lan, lan->routeName(), [this, lan](const ContentSet &candidate) {
                 lan->reload(candidate, _now);
-            }};
+            }});
         }
-        return _remotePage.reloadTarget(*this);
-    }();
-    offer(page.has_value(), {"page", [&] { return ownsPress(page->owner); }, [&] {
-        return publish(page->operation, [&](const auto &candidate) { page->apply(*candidate); });
-    }});
+    }
+    if (remotePage) offerPage("page", *remotePage);
+    if (lanPage) offerPage("lan-overlay", *lanPage);
 
     try {
         const auto *accepted = selectedView(reloadPolicy);
@@ -6567,7 +6572,9 @@ bool Desktop::admitTaskViewAttachment(std::string_view phase, std::size_t taskCo
 }
 
 void Desktop::commitRemotePage(ButtonManager::Replacement &controls, std::string_view handoff) {
-    controls.commit();
+    using Replacement = ButtonManager::Replacement;
+    controls.commit(Replacement::Interaction::Reset,
+                    handoff == "reload" ? Replacement::Placement::PreviousLayer : Replacement::Placement::Front);
     remotePagePublished(handoff);
 }
 

@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
-local contextual_targets = { "task", "launcher", "gateway", "inspection", "pane", "expanded-map", "page" }
+local contextual_targets = { "task", "launcher", "gateway", "inspection", "pane", "expanded-map", "lan-overlay", "page" }
 
 local function shortcut(shift, control, alt)
   if shift then

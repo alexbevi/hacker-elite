@@ -3161,11 +3161,14 @@ The shortcut runs on the SDL thread between input events. The running
 `handle(shift, control, alt, ...)` with the available target IDs. It returns one
 offered ID or an empty string to leave the view alone. IDs cover `layers`, `quicksaves`,
 `cpu`, `header`, `toolbar`, `notices`, `compact-map`, the pointed `task`,
-`launcher`, `gateway`, `inspection`, `pane`, `expanded-map`, and the active
-`page`. The active remote page offers its own route and replacement operation.
-An open LAN overlay supplies the page target and its controls while it covers
-the underlying screen. During a held press, only the target that owns the
-pressed control can reload. The active shortcut policy selects the
+`launcher`, `gateway`, `inspection`, `pane`, `expanded-map`, the retained
+`lan-overlay`, and the active remote `page`. The two page candidates each
+supply their own route and replacement operation. The default Lua policy chooses
+the LAN candidate first when both are offered. Replacement policies can choose
+either ID explicitly. Reloading the lower page keeps its controls in their
+previous layer. An expanded map suppresses both page candidates. During a held
+press, only the chosen target that owns the pressed control can reload.
+The active shortcut policy selects the
 `layers` reload. Desktop probes the candidate shortcut policy with all eight
 modifier combinations and the currently offered targets. The next shortcut
 uses the accepted policy and checks its result against that event's targets.

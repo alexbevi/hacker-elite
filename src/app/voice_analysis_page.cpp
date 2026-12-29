@@ -179,7 +179,8 @@ void VoiceAnalysisPage::reload(const ContentSet &content, std::uint32_t now) {
     ButtonManager::Replacement replacement(s.buttons, registrations());
     s.build(*s.session.state(), [&content](std::string_view) { return &content; }, now, s.form->operation);
     s.publish(std::move(proof), s.phase);
-    replacement.commit();
+    replacement.commit(ButtonManager::Replacement::Interaction::Reset,
+                       ButtonManager::Replacement::Placement::PreviousLayer);
 }
 std::optional<std::string> VoiceAnalysisPage::takeError() {
     return std::exchange(_state->error, {});

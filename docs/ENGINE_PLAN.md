@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select the page for desktop reload in Lua.** Give the selected reload
-policy distinct candidates for the active remote page and the LAN overlay.
-Move page precedence out of the C++ candidate builder. Verify that reload
-targets the LAN overlay when open, returns to the underlying page after
-closing, and respects held controls and expanded-map visibility.
+**Select the map handoff for remote navigation in Lua.** Extend the current
+remote navigation policy to page entry points that still default to collapsing
+the expanded map in C++. Keep control replacement and map publication checked.
+Verify that navigation through the default and a replacement provider preserves
+the selected map mode and restores the previous page and map on failure.
 
 ## Desktop and core simulation priorities
 

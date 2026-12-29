@@ -821,7 +821,41 @@ end}
 
 def menu_scenarios(command, root, script):
     reload_fixture(root, "shortcuts", routing=True)
+    if script == "lan_menu.lua":
+        lan_reload_fixture(root)
     desktop_scenarios(command, root, script)
+
+
+def lan_reload_fixture(root):
+    pack = root / "shortcuts"
+    original = json.loads((pack / "original.json").read_text())
+    for name, target, marker in (
+        ("invalid-overlay", "lan-preview", "Rejected LAN preview"),
+        ("invalid-challenge", "remote-challenges", "Rejected challenge page"),
+    ):
+        manifest = copy.deepcopy(original)
+        script = f"{name}.lua"
+        manifest["views"]["failed-reload"] = {"script": script, "replaces": "hacker-elite:" + target}
+        (pack / script).write_text(f"""
+local function empty() return "" end
+return {{open = function() error("{marker}") end, compose = empty, handle = empty}}
+""", encoding="utf-8")
+        write_json(pack / f"{name}.json", manifest)
+
+    original["views"]["page-first"] = {"script": "page_first.lua", "replaces": "hacker-elite:desktop-reload"}
+    (pack / "page_first.lua").write_text("""
+local function empty() return "" end
+local function handle(shift, control, alt, ...)
+    if shift and alt and not control then return "layers" end
+    if shift or control or alt then return "" end
+    local offered = {}
+    for _, id in ipairs({...}) do offered[id] = true end
+    assert(offered["lan-overlay"] and offered.page, "Expected distinct LAN and remote candidates")
+    return "page"
+end
+return {open = empty, compose = empty, handle = handle}
+""", encoding="utf-8")
+    write_json(pack / "page-first.json", original)
 
 
 if __name__ == '__main__':

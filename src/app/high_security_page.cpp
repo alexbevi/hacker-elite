@@ -374,7 +374,9 @@ void HighSecurityPage::replaceView(const ContentSet &content, std::uint32_t now,
     }
     _state.swap(next._state);
     start();
-    replacement.commit();
+    using Placement = ButtonManager::Replacement::Placement;
+    replacement.commit(ButtonManager::Replacement::Interaction::Reset,
+                       change ? Placement::Front : Placement::PreviousLayer);
 }
 std::vector<std::shared_ptr<Button>> HighSecurityPage::registrations() const {
     return _state->registrations();

@@ -244,7 +244,8 @@ void PasswordScreenPage::reload(const ContentSet &content, std::uint32_t now) {
     next.draw();
     _state.swap(next._state);
     start();
-    replacement.commit();
+    replacement.commit(ButtonManager::Replacement::Interaction::Reset,
+                       ButtonManager::Replacement::Placement::PreviousLayer);
 }
 void PasswordScreenPage::start() noexcept {
     _state->access = _state->session.remoteAccessEpoch();

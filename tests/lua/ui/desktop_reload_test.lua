@@ -22,16 +22,19 @@ end
 
 local function precedence()
   local targets = {
-    "page pane launcher gateway inspection task expanded-map",
-    "page pane launcher gateway inspection expanded-map",
-    "page pane gateway inspection expanded-map",
-    "page pane inspection expanded-map",
-    "page pane expanded-map",
-    "page expanded-map",
+    "page lan-overlay pane launcher gateway inspection task expanded-map",
+    "page lan-overlay pane launcher gateway inspection expanded-map",
+    "page lan-overlay pane gateway inspection expanded-map",
+    "page lan-overlay pane inspection expanded-map",
+    "page lan-overlay pane expanded-map",
+    "page lan-overlay expanded-map",
+    "page lan-overlay",
     "page",
+    "lan-overlay",
     "",
   }
-  local expected = { "task", "launcher", "gateway", "inspection", "pane", "expanded-map", "page", "" }
+  local expected = { "task", "launcher", "gateway", "inspection", "pane", "expanded-map", "lan-overlay",
+    "page", "lan-overlay", "" }
   for index, offer in ipairs(targets) do
     assert(host.reload_target(false, false, false, offer) == expected[index])
   end
