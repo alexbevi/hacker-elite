@@ -42,6 +42,7 @@ public:
     }
     bool running() const override { return world().speed != 0; }
     bool blocked() const override { return bool(_buttons.get("worldmap_largemap")); }
+    bool blocksClose() const override { return !_remote && blocked(); }
     const List::Keys &keys() const override { return _remote ? _captured : world().links; }
 
     bool current(const List::Selection &item, bool allowMissing = false) const override {

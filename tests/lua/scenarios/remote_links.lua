@@ -181,6 +181,75 @@ local function open_links(menu, choice)
     return true
 end
 
+local return_handoff = {
+    ["directory-small"] = "stay",
+    ["directory-persist"] = "collapse",
+    ["directory-custom"] = "keep",
+    ["directory-return-invalid"] = "invalid",
+    ["host-pages"] = "stay",
+    ["host-pages-custom"] = "keep",
+}
+
+local function close_links(menu, mode)
+    local choice = return_handoff[mode]
+    if not choice then
+        click(close)
+        return
+    end
+
+    click("worldmap_smallmap")
+    local map, exit = host.control("worldmap_largemap"), host.control("worldmap_close")
+    local old, world = host.control(close), host.record()
+    local function request_close()
+        click(close)
+        assert(host.same_session() and host.record() == world)
+        return host.diagnostic()
+    end
+    local function assert_unchanged()
+        assert(host.control(close) == old and host.control("worldmap_largemap") == map
+               and host.control("worldmap_close") == exit)
+    end
+
+    if choice == "collapse" then
+        host.reserve(menu)
+        local reserved = host.control(menu)
+        local diagnostic = request_close()
+        assert(diagnostic ~= "" and host.modal(), diagnostic)
+        assert_unchanged()
+        assert(host.control(menu) == reserved)
+        host.dismiss()
+        host.release(menu)
+    end
+
+    local diagnostic = request_close()
+    if choice == "stay" or choice == "invalid" then
+        assert_unchanged()
+        assert(not host.exists(menu))
+        if choice == "invalid" then
+            assert(host.contains(diagnostic, "Invalid remote Links return map handoff") and host.modal(), diagnostic)
+            host.dismiss()
+        else
+            assert(diagnostic == "" and not host.modal(), diagnostic)
+        end
+        click("worldmap_close")
+        click(close)
+    else
+        assert(diagnostic == "" and not host.modal(), diagnostic)
+        assert(host.exists(menu) and not host.exists(close), "Links Close did not publish the parent menu")
+        local parent = host.control(menu)
+        host.activate_retired(old)
+        if choice == "keep" then
+            assert(host.control("worldmap_largemap") == map and host.control("worldmap_close") == exit)
+            click("worldmap_close")
+        else
+            host.activate_retired(exit)
+        end
+        assert(host.control(menu) == parent)
+    end
+    assert(not host.exists("worldmap_largemap") and host.exists("worldmap_smallmap"))
+    assert(host.same_session() and host.record() == world)
+end
+
 local function run(mode, source, target)
     local company = mode == "host-pages" or mode == "host-pages-custom"
     local menu = (company and "menuscreentext 2 6 " or "menuscreentext 0 2 ") .. source
@@ -212,7 +281,7 @@ local function run(mode, source, target)
         return nil
     end
     if mode ~= "host-pages-custom" then store(i, mode == "directory-persist") end
-    click(close)
+    close_links(menu, mode)
     assert(host.exists(menu) and host.same_session())
     if company then
         tick(1000)

@@ -36,6 +36,7 @@ public:
         virtual bool live() const = 0;
         virtual bool running() const = 0;
         virtual bool blocked() const = 0;
+        virtual bool blocksClose() const { return blocked(); }
         virtual const Keys &keys() const = 0;
         virtual Item read(const std::string &key) const = 0;
         virtual std::optional<std::string> search(const std::string &key, bool canonical) const = 0;

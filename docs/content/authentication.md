@@ -2162,13 +2162,17 @@ must support all three sources. Replace one route to change just that source.
   [Removal permission](tutorial.md#l2b-link-permission-and-c-links-view) belongs
   to the selected game rule.
 
-When opening remote Links with the expanded map active, Desktop calls the
+With the expanded map active, Desktop calls the
 [remote Links map policy](../../packs/hacker-elite/src/app/desktop/remote_links_map_handoff.lua)
-with `handle(operation)`. The operation is `internic.directory` or `links.list`
-after Desktop validates the source menu. Return `keep` to open Links beneath
-the expanded map or `collapse` to return to the compact map. The default
-collapses for both routes. An invalid choice or failed list preparation
-leaves the source menu, map and connection intact.
+with `handle(operation, action)`. The operation is `internic.directory` or
+`links.list`, and the action is `open` or `close`. Return `keep` to publish the
+destination beneath the expanded map or `collapse` to restore the compact map.
+On Close, `stay` leaves Links and the map open. The default collapses on open
+and stays on close. Row and filter input remains blocked while the map is
+expanded. Desktop validates the close destination against the current
+connection and prepares its controls before retiring Links. An invalid choice
+or failed destination preparation preserves the source controls, map,
+connection and grant.
 
 F5 rebuilds the active route with the applied filter, editable draft, focus
 and separate row and thumb offsets. Remote lists retain their opening snapshot.

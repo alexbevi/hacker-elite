@@ -248,9 +248,9 @@ struct FilteredList::State final : Publication, std::enable_shared_from_this<Fil
         }
         return result;
     }
-    bool available() const {
-        return live() && !failed && !pending && !messages->visible() && !model->blocked();
-    }
+    bool ready() const { return live() && !failed && !pending && !messages->visible(); }
+    bool available() const { return ready() && !model->blocked(); }
+    bool canRequestClose() const { return ready() && !model->blocksClose(); }
     Indices filter(const Keys &keys, std::string_view pattern) const {
         if (keys.size() > std::size_t(std::numeric_limits<int>::max()))
             throw std::runtime_error("List exceeds scrollbar count");
@@ -342,7 +342,9 @@ struct FilteredList::State final : Publication, std::enable_shared_from_this<Fil
         thumbIndex = index;
     }
     void dispatch(std::string role, std::optional<std::size_t> index = {}) {
-        if (!available() || closing || activating || (index && *index >= rows.size())) return;
+        const bool closeControl = !index && role == "close";
+        if (!(closeControl ? canRequestClose() : available()) || closing || activating ||
+            (index && *index >= rows.size())) return;
         try {
             const auto *row = index ? &rows[*index] : nullptr;
             Selection item;
@@ -355,6 +357,7 @@ struct FilteredList::State final : Publication, std::enable_shared_from_this<Fil
                 source, std::int64_t(value ? value->status : 0), row && current(item));
             if (!result.command) return;
             const auto &command = *result.command;
+            if (model->blocked() && command.name != "close") return;
             if (command.name == "filter" && input && command.argument.empty()) {
                 apply(extraControls[4]->caption);
             } else if (command.name == "close" && close && command.argument.empty()) {
@@ -638,7 +641,7 @@ std::optional<FilteredList::Selection> FilteredList::takeRequest() {
 }
 std::optional<std::string> FilteredList::takeError() { return std::exchange(_state->error, {}); }
 bool FilteredList::accepts(const Selection &request) const { return _state->current(request); }
-bool FilteredList::takeCloseRequest() { return std::exchange(_state->closing, false) && _state->available(); }
+bool FilteredList::takeCloseRequest() { return std::exchange(_state->closing, false) && _state->canRequestClose(); }
 const GameEntry::Form &FilteredList::form() const { return _state->form; }
 const FilteredList::Keys &FilteredList::keys() const { return _state->full; }
 bool FilteredList::filterFocused() const {

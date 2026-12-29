@@ -38,6 +38,10 @@ struct Fixture {
             args.insert(args.end(), {"--pack", path(root / name)});
         if (name == "directory-custom" || name == "directory-bad")
             args.insert(args.end(), {"--pack", path(root / "remote-links-map-keep")});
+        if (name == "directory-persist")
+            args.insert(args.end(), {"--pack", path(root / "remote-links-map-collapse")});
+        if (name == "directory-return-invalid")
+            args.insert(args.end(), {"--pack", path(root / "remote-links-map-invalid-return")});
         if (name == "directory-map-invalid")
             args.insert(args.end(), {"--pack", path(root / "remote-links-map-invalid")});
         if (name == "directory-store-custom") args.insert(args.end(), {"--pack", path(root / "discovery-custom")});
@@ -297,7 +301,8 @@ void directory(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,
         rejects([&]{f.game.prepareDirectoryLink(Test::companyPublic,content);});
     }
     for (const auto name : {"directory-small", "directory-persist", "directory-custom", "directory-direct",
-                            "directory-bad", "directory-map-invalid", "directory-store-default", "directory-store-custom"}) {
+                            "directory-bad", "directory-map-invalid", "directory-return-invalid",
+                            "directory-store-default", "directory-store-custom"}) {
         Fixture f(root,data,base,font,name);Tour t(renderer,f);t.dial(address);t.key(SDLK_RETURN);t.advance(1100);
         Test::Scenario::DesktopInput input{&renderer, SDL_GetRenderWindow(&renderer), t.desktop.get(), t.now, {}};
         Test::linksScenario(input, *f.shared, f.game, root, name, Test::companyPublic);

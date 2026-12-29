@@ -286,6 +286,7 @@ private:
     struct GatewayLinks { std::string_view operation; };
     void installPublic(std::variant<PublicNavigation, GatewayLinks> page, std::uint32_t now,
                        Connection *connection = nullptr);
+    enum class ExpandedMapHandoff { Collapse, Keep };
     struct PublicServiceLanding {
         PublicServicePage::Entry entry = PublicServicePage::Entry::Menu;
         std::string_view operation = {};
@@ -294,6 +295,7 @@ private:
         std::optional<PublicServicePage::ContactVisit> contact = {};
         std::variant<std::monostate, Connection *, SessionAuthentication *, SessionHighSecurityChange *,
                      SessionPersonalMailCancel *, SessionLinkDiscovery *> transition = {};
+        ExpandedMapHandoff map = ExpandedMapHandoff::Collapse;
     };
     void installPublicService(std::uint32_t now);
     void installPublicService(std::uint32_t now, PublicServiceLanding landing);
@@ -324,7 +326,8 @@ private:
         void commit(GameSession &session) const;
     };
     void publishHighSecurityLanding(SessionHighSecurityChange &change, const SessionAuthentication &authentication);
-    void installComputerMenu(RemoteMenu menu = RemoteMenu::Main, RemoteLogin login = {});
+    void installComputerMenu(RemoteMenu menu = RemoteMenu::Main, RemoteLogin login = {},
+                             ExpandedMapHandoff map = ExpandedMapHandoff::Collapse);
     void installComputer(std::uint32_t now, std::string_view operation = {});
     void installComputer(std::uint32_t now, RemoteComputerPage::Screen screen, Connection *connection);
     using HighSecuritySource = std::variant<CurrentRemotePage, PreparedConnection, PendingHighSecurityChange>;
@@ -356,6 +359,7 @@ private:
         RemoteTransition *transition = nullptr;
         RemoteBranch branch{};
         const RetainedLanMenuChoice *retainedChoice = nullptr;
+        ExpandedMapHandoff map = ExpandedMapHandoff::Collapse;
     };
     bool installRemoteView(RemoteEntry entry);
     bool reloadView(SDL_Keymod modifiers);

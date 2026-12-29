@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move map handoff on remote Links return into Lua.** Let the pack choose
-whether closing Directory or company Links retains the expanded map or
-restores the compact map. Validate the parent menu and its controls before
-retiring the Links page. Preserve the active connection and grant.
+**Move remote menu child map handoff into Lua.** Let the pack select the map
+mode when opening a checked remote menu child. Apply the choice through the
+shared page replacement, preserving the child's current grant and the map's
+animation. Verify a child with the default and replacement policy, including
+failure during destination preparation.
 
 ## Desktop and core simulation priorities
 
