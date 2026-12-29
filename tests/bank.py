@@ -16,7 +16,7 @@ from gameplay_pack_fixture import gameplay_pack
 from initial_loading import dialler_images
 from map_handoff import fixtures as desktop_fixtures
 from public_server_menu_fixture import menu_images
-from view_fixture import bank_scenario
+from view_fixture import bank_scenario, view_pack
 
 
 def fixtures(root, base):
@@ -24,6 +24,23 @@ def fixtures(root, base):
     bank_scenario(root)
     dialler_images(root)
     menu_images(root)
+    version = json.loads((base / "manifest.json").read_text())["version"]
+    for mode in ("custom", "invalid"):
+        name = "bank-navigation-" + mode
+        pack = view_pack(root, version, name, "desktop-navigation-notice", {
+            "title": "Account menu stays open",
+            "body": "That option is unavailable. Your bank connection is still active.",
+        })
+        result = '"notice"' if mode == "custom" else '"unexpected"'
+        (pack / "layout.lua").write_text(f"""
+local function empty() return "" end
+local function handle(outcome, context, operation)
+    assert(outcome == "bank-page-unavailable" and context == "bank" and operation == "")
+    host.notice("{name}:title", "{name}:body")
+    return {result}
+end
+return {{open = empty, compose = empty, handle = handle}}
+""", encoding="utf-8")
     originals = json.loads((base / "locales/en.json").read_text())["messages"]
     for name, entries in [
         ("custom", {"title": "Vault: {bank}", "account.label": "My account e\u0301"}),

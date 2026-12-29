@@ -253,8 +253,10 @@ private:
         CatalogSelection title;
         CatalogSelection body;
     };
-    DialogText prepareDialogText(std::string_view key) const;
-    void showNavigationMessage(std::string_view key, MessageOwner owner = MessageOwner::Desktop);
+    enum class NavigationNotice { DestinationUnavailable, BankPageUnavailable, RemoteDenied, RemoteUnavailable };
+    DialogText defaultActionFailureText() const;
+    void showNavigationNotice(NavigationNotice outcome, std::string_view context,
+                              MessageOwner owner = MessageOwner::Desktop, std::string_view operation = {});
     void publishNavigationMessage(const DialogText &message, MessageOwner owner, std::uint32_t now);
     void showActionFailure(FailureRoute failure, std::uint32_t now);
     Disconnection prepareDisconnect(const SessionState *preview = nullptr, std::span<const std::string> lostLogins = {},

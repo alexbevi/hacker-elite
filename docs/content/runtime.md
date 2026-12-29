@@ -1987,6 +1987,21 @@ failure. On a fatal navigation failure, C++ stops navigation, retires the
 dialler and offers only the Desktop destination. Invalid selection or
 rendering falls back to the generic Desktop error dialog.
 
+### Desktop navigation notices
+
+The [navigation notice view](../../packs/hacker-elite/src/app/desktop/navigation_notice.lua)
+receives `handle(outcome, context, operation)` when a navigation request
+is denied or its destination is unavailable. Outcomes are
+`destination-unavailable`, `bank-page-unavailable`, `remote-denied`, and
+`remote-unavailable`. The context is a remote site ID for remote requests
+or `bank`, `public-service`, `finance`, `map`, or `saved-link` for
+other requests. The operation is the attempted remote operation ID or empty.
+
+Call `host.notice(title_key, body_key)` once with authorized catalog keys
+and return `"notice"`. The `open` and `compose` exports return empty
+strings. The host retains the current page, connection, and notice owner.
+A rejected selection or rendering failure uses the generic action error.
+
 ### Task failure notices
 
 Desktop queues the first pending task diagnostic after the task registry

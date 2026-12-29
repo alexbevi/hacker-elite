@@ -595,19 +595,54 @@ void Desktop::showActionFailure(FailureRoute failure, std::uint32_t now) {
         publishNavigationMessage(notice->text, notice->owner, now);
     } catch (const std::exception &) {
         record(target, "Action failure notice could not be shown");
-        publishNavigationMessage(prepareDialogText("ui.action.failed"), MessageOwner::Desktop, now);
+        publishNavigationMessage(defaultActionFailureText(), MessageOwner::Desktop, now);
     }
 }
 
-Desktop::DialogText Desktop::prepareDialogText(std::string_view key) const {
-    const auto prefix = "hacker-elite:" + std::string(key);
+Desktop::DialogText Desktop::defaultActionFailureText() const {
     const auto &catalogs = _shared->content->catalogs();
-    return {catalogs.lookup(_shared->locale, prefix + ".title"), catalogs.lookup(_shared->locale, prefix + ".body")};
+    return {catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+            catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.body")};
 }
-void Desktop::showNavigationMessage(std::string_view key, MessageOwner owner) {
-    const auto message = prepareDialogText(key);
+
+namespace {
+std::pair<CatalogSelection, CatalogSelection> selectNoticeText(const CatalogLoginData &shared,
+                                                               std::string_view target,
+                                                               std::span<const ScriptValue> args) {
+    using enum ScriptKind;
+    std::optional<std::pair<CatalogSelection, CatalogSelection>> notice;
+    const auto &content = *shared.content;
+    const auto result = content.invokeView(target, "handle", args, {
+        {"notice", {String, String}, Nil, [&](auto values) -> ScriptValue {
+            if (notice) throw std::runtime_error("Repeated error notice");
+            notice.emplace(content.viewText(target, shared.locale, ViewArguments::string(values[0])),
+                           content.viewText(target, shared.locale, ViewArguments::string(values[1])));
+            return {};
+        }},
+    });
+    if (result != "notice" || !notice) throw std::runtime_error("Invalid error notice");
+    return std::move(*notice);
+}
+} // namespace
+
+void Desktop::showNavigationNotice(NavigationNotice outcome, std::string_view context, MessageOwner owner,
+                                   std::string_view operation) {
     prepareNavigationPublication();
-    publishNavigationMessage(message, owner, _now);
+
+    constexpr auto target = "hacker-elite:desktop-navigation-notice";
+    constexpr std::array<std::string_view, 4> outcomes{
+        "destination-unavailable", "bank-page-unavailable", "remote-denied", "remote-unavailable",
+    };
+    try {
+        const std::array<ScriptValue, 3> args{
+            std::string(outcomes[static_cast<std::size_t>(outcome)]), std::string(context), std::string(operation),
+        };
+        auto [title, body] = selectNoticeText(*_shared, target, args);
+        publishNavigationMessage({std::move(title), std::move(body)}, owner, _now);
+    } catch (const std::exception &) {
+        record(target, "Navigation notice could not be shown");
+        publishNavigationMessage(defaultActionFailureText(), owner, _now);
+    }
 }
 
 void Desktop::publishNavigationMessage(const DialogText &message, MessageOwner owner, std::uint32_t now) {
@@ -844,8 +879,8 @@ void Desktop::handleAction(const PublicServicePage::Request &request, FailureRou
         return;
     case LanResume:
     case Unavailable:
-        showNavigationMessage(kind == PublicServiceKind::Bank ? "desktop.bank.unavailable" : "desktop.destination.unavailable",
-                              MessageOwner::PublicService);
+        showNavigationNotice(kind == PublicServiceKind::Bank ? NavigationNotice::BankPageUnavailable :
+                             NavigationNotice::DestinationUnavailable, "public-service", MessageOwner::PublicService);
         return;
     case Topic: {
         const auto id = service->requestedTopic();
@@ -1206,20 +1241,18 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
     const auto choice = view.retainedChoice(operation);
     const bool admin = menu == RemoteMenu::Administration;
     const auto site = destination();
-    const auto prefix = (site == Destination::Mainframe || site == Destination::LanMainServer) ? "remote.mainframe." :
-                        site == Destination::Criminal ? "remote.criminal." :
-                        site == Destination::Academic ? "remote.academic." :
-                        site == Destination::SocialSecurity ? "remote.social-security." :
-                        site == Destination::CompanyInternal ? "remote.company." :
-                        site == Destination::StockMarket ? "remote.stock-market." :
-                        site == Destination::TestMachine ? "remote.test." : "remote.internal.";
+    const auto report = [&](NavigationNotice outcome, RemoteOperation attempted) {
+        const auto context = site == Destination::LanMainServer ? remoteSiteKey(RemoteComputerKind::LanMainServer) :
+                             dialSite(_session->state()->route.back()).key;
+        showNavigationNotice(outcome, context, MessageOwner::Desktop, remoteOperationName(attempted));
+    };
     const auto authorized = [&](RemoteOperation target, const std::optional<RetainedLanMenuChoice> &retained) {
         const bool marketLogs = target == RemoteOperation::ReadLogs && site == Destination::StockMarket;
         return (retained || _session->permitsRemote(target)) &&
             (!marketLogs || (admin && _session->permitsRemote(RemoteOperation::AdministerHost)));
     };
     if (!authorized(operation, choice)) {
-        showNavigationMessage(std::string(prefix) + "denied");
+        report(NavigationNotice::RemoteDenied, operation);
         return;
     }
     using enum RemoteOperation;
@@ -1267,7 +1300,7 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
     }
 
     if (std::ranges::find(children, operation, &Child::operation) == children.end()) {
-        showNavigationMessage(std::string(prefix) + "unavailable");
+        report(NavigationNotice::RemoteUnavailable, operation);
         return;
     }
 
@@ -1293,7 +1326,7 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
         installRemoteView({.destination = target, .branch = RemoteBranch::devices(*_session)});
     } else if (internalMain) {
         if (!installRemoteView({.destination = target}))
-            showNavigationMessage("remote.internal.unavailable");
+            report(NavigationNotice::RemoteUnavailable, target);
     } else {
         const auto *lan = retained ? &*retained : nullptr;
         switch (target) {
@@ -1416,7 +1449,7 @@ void Desktop::handleAction(const FinanceAccountAction &action, FailureRoute &fai
     } else if (selected && accountAvailable()) {
         startAccountDial(failure);
     } else {
-        showNavigationMessage("desktop.destination.unavailable");
+        showNavigationNotice(NavigationNotice::DestinationUnavailable, "finance");
     }
 }
 void Desktop::handleAction(BankAction action, FailureRoute &failure) {
@@ -1427,7 +1460,7 @@ void Desktop::handleAction(const BankNavigation &navigation, FailureRoute &failu
     const auto action = navigation.action;
     failure = FailureRoute::Bank;
     if (!bankAvailable()) {
-        showNavigationMessage("desktop.destination.unavailable", MessageOwner::Bank);
+        showNavigationNotice(NavigationNotice::DestinationUnavailable, "bank", MessageOwner::Bank);
         return;
     }
     switch (action) {
@@ -1453,7 +1486,7 @@ void Desktop::handleAction(const BankNavigation &navigation, FailureRoute &failu
     case Unavailable:
         break;
     }
-    showNavigationMessage("desktop.bank.unavailable", MessageOwner::Bank);
+    showNavigationNotice(NavigationNotice::BankPageUnavailable, "bank", MessageOwner::Bank);
 }
 void Desktop::handleAction(CompactMapAction action, FailureRoute &failure) {
     if (action == CompactMapAction::Expand)
@@ -1470,7 +1503,7 @@ void Desktop::handleAction(ExpandedMapAction action, FailureRoute &failure) {
         if (_session->state()->connected)
             throw std::runtime_error("Map dial requires a disconnected route");
         if (destination() == Destination::Unavailable) {
-            showNavigationMessage("desktop.destination.unavailable");
+            showNavigationNotice(NavigationNotice::DestinationUnavailable, "map");
         } else {
             installDial(nullptr, {}, nullptr, failure);
         }
@@ -1488,7 +1521,7 @@ void Desktop::handleAction(LanNodePassword, FailureRoute &) {
 void Desktop::handleAction(const LinkRequest &link, FailureRoute &failure) {
     requireReleasedLink(link);
     if (destination(link.key) == Destination::Unavailable) {
-        showNavigationMessage("desktop.destination.unavailable");
+        showNavigationNotice(NavigationNotice::DestinationUnavailable, "saved-link");
         return;
     }
     auto connection = prepareDialDisconnect();
@@ -5123,24 +5156,6 @@ namespace {
 constexpr auto taskFailureNoticeTarget = "hacker-elite:task-failure-notice";
 constexpr auto desktopErrorNoticeTextTarget = "hacker-elite:desktop-error-notice-text";
 constexpr auto desktopErrorNoticeSelectionTarget = "hacker-elite:desktop-error-notice-selection";
-
-std::pair<CatalogSelection, CatalogSelection> selectErrorNoticeText(const CatalogLoginData &shared,
-                                                                   std::string_view target,
-                                                                   std::span<const ScriptValue> args) {
-    using enum ScriptKind;
-    std::optional<std::pair<CatalogSelection, CatalogSelection>> notice;
-    const auto &content = *shared.content;
-    const auto result = content.invokeView(target, "handle", args, {
-        {"notice", {String, String}, Nil, [&](auto values) -> ScriptValue {
-            if (notice) throw std::runtime_error("Repeated error notice");
-            notice.emplace(content.viewText(target, shared.locale, ViewArguments::string(values[0])),
-                           content.viewText(target, shared.locale, ViewArguments::string(values[1])));
-            return {};
-        }},
-    });
-    if (result != "notice" || !notice) throw std::runtime_error("Invalid error notice");
-    return std::move(*notice);
-}
 }
 
 bool Desktop::showErrorNotice(std::uint32_t now, ErrorNotice kind, Debug::ErrorReference reference,
@@ -5153,7 +5168,7 @@ bool Desktop::showErrorNotice(std::uint32_t now, ErrorNotice kind, Debug::ErrorR
     if (taskCode) {
         try {
             const std::array<ScriptValue, 2> args{std::string(*taskCode), referenceText};
-            return publish(selectErrorNoticeText(*_shared, taskFailureNoticeTarget, args));
+            return publish(selectNoticeText(*_shared, taskFailureNoticeTarget, args));
         } catch (const std::exception &) {
             record(taskFailureNoticeTarget, "Task failure notice selection failed");
         }
@@ -5161,7 +5176,7 @@ bool Desktop::showErrorNotice(std::uint32_t now, ErrorNotice kind, Debug::ErrorR
 
     try {
         const std::array<ScriptValue, 2> args{std::string(errorNoticeName(kind)), referenceText};
-        return publish(selectErrorNoticeText(*_shared, desktopErrorNoticeTextTarget, args));
+        return publish(selectNoticeText(*_shared, desktopErrorNoticeTextTarget, args));
     } catch (const std::exception &) {
         record(desktopErrorNoticeTextTarget, "Error notice text could not be shown");
     }

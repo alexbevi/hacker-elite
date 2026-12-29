@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expected Desktop navigation notices into Lua.** Let the pack
-select catalog keys for denied and unavailable operations using semantic
-outcomes. Keep authority checks and modal ownership in the host. Verify a
-replacement notice leaves the same page, connection and session state intact.
+**Move remote return destination eligibility into Lua.** Pass the current
+page, retained parent and checked access facts to the
+[remote return policy](content/authentication.md#remote-computer-menus).
+Keep connection and destination authority checks in the host. Verify that
+replacement routes preserve valid returns and reject unauthorized ones.
 
 ## Desktop and core simulation priorities
 

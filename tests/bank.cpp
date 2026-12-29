@@ -241,6 +241,19 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             });
         require(snapshot(root / "active") == files, "Read-only bank navigation wrote session/profile files");
     }
+    for (const std::string_view variant : {"navigation-custom", "navigation-invalid"}) {
+        auto shared = sharedData(variant);
+        GameSession session;
+        prepare(*shared, session);
+        const auto files = snapshot(root / "active");
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        open(desktop);
+        click(desktop, "finance_account 0", 1002);
+        auto now = finish(desktop, 2000);
+        Test::Scenario::FinancialScenario(*renderer, desktop, now, session, *shared, root)
+            .run("navigation_notice", {variant == "navigation-custom"});
+        require(snapshot(root / "active") == files, "Bank navigation notice wrote session/profile files");
+    }
     for (const bool changeAgent : {false, true}) {
         auto shared = sharedData();
         GameSession session;

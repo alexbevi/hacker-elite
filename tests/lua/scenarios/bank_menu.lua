@@ -61,6 +61,26 @@ local function rejected_overview(conflict)
     return nil
 end
 
+local function navigation_notice(custom)
+    local menu, before, grant = host.control(title), host.record(), host.principal()
+    click(statement)
+    assert(host.modal() and host.control(title) == menu and host.connected())
+    assert(host.record() == before and host.principal() == grant)
+    local diagnostic = host.diagnostic()
+    if custom then
+        assert(host.caption("msgbox_title") == "Account menu stays open" and diagnostic == "")
+    else
+        assert(host.caption("msgbox_title") == "Action failed")
+        assert(host.contains(diagnostic, "desktop-navigation-notice: Navigation notice could not be shown"))
+    end
+    host.dismiss()
+    click(account)
+    assert(host.exists(close) and not host.modal() and host.record() == before)
+    click(close)
+    assert(host.exists(title) and host.connected() and host.principal() == grant)
+    return nil
+end
+
 local function check_heading()
     local background = host.rgb(20, 60)
     assert(host.different_pixels(80, 60, 350, 25, background) > 0)
@@ -585,6 +605,6 @@ local function customer(name, restart, bank, number, link, company, login, passw
 end
 
 return {
-    legacy = legacy, rejected_overview = rejected_overview,
+    legacy = legacy, rejected_overview = rejected_overview, navigation_notice = navigation_notice,
     customer = customer,
 }
