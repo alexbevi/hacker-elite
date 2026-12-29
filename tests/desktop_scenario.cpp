@@ -16,6 +16,7 @@
 #include <SDL3/SDL_main.h>
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -144,6 +145,15 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 const auto &catalog = content.catalogs();
                 return desktop->messages().show(catalog.lookup(shared->locale, text(args[0])),
                                                 catalog.lookup(shared->locale, text(args[1])), input.now);
+            }},
+            {"present_checkpoint", {String}, Nil, [&](Args args) -> ScriptValue {
+                using namespace std::chrono;
+                const auto label = leaf(text(args[0]));
+                desktop->draw();
+                check(SDL_RenderPresent(renderer.get()));
+                const auto presented = duration_cast<nanoseconds>(system_clock::now().time_since_epoch());
+                std::cout << "Presented " << label << ' ' << presented.count() << ' ' << content.sha256() << std::endl;
+                return {};
             }},
             {"frame_preserves_renderer", {}, Boolean, [&](Args) {
                 const SDL_Rect clip{13, 17, 51, 63};

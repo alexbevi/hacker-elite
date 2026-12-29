@@ -90,6 +90,41 @@ The useful change is that routing and key edits now use F5.
 | Interest after | 3.361, 3.392, 3.614, 3.590, 3.450 | 3.450 |
 | Interest before | 3.484, 3.568, 3.472, 3.494, 3.320 | 3.484 |
 
+### Remote navigation edit
+
+Build the scenario driver once, then run the benchmark against the editable
+source pack. The following commands use the Release build directory.
+
+```sh
+cmake --build build/release --target desktop-scenario
+SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy \
+  python3 tests/internal_services.py build/release/desktop-scenario \
+  build/release/_deps/icu_source-src/source/data/in/icudt79l.dat packs/hacker-elite \
+  --test-machine --benchmark-navigation
+```
+
+The [runner](../tests/internal_services.py) copies the pack and creates one
+synthetic save. The [Lua replay](../tests/lua/scenarios/remote_navigation_edit.lua)
+restores that save in each fresh process and clicks Console on the Test Machine.
+The bundled route presents Console. The same click presents Files after editing
+only the pack's child-selection script. The replay checks the observed screen,
+connection and access state. The driver compares save bytes and timestamps,
+gameplay fingerprints, and the executable digest.
+
+Measured on `1f2a6830f` with benchmark instrumentation, macOS 26.7.3,
+Intel i7-9750H and Ninja Release. Each duration includes the script write,
+process startup, restore, synthetic input, and the resulting SDL presentation.
+Fixture setup, shutdown, and physical display latency fall outside the sample.
+The trial order alternates and the table excludes each workload's first trial.
+
+| Route | Five trials in seconds | Median |
+| --- | --- | ---: |
+| Bundled Console | 0.610, 0.606, 0.598, 0.606, 0.606 | 0.606 |
+| Lua-edited Files | 0.620, 0.607, 0.645, 0.635, 0.608 | 0.620 |
+
+The two routes draw different screens. These measurements establish the
+rebuild-free edit loop for each route.
+
 ## Select the checks
 
 | Change | Starting scope | Expand when |

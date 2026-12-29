@@ -1,12 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Connect and authenticate through the real Desktop UserID and menu controls."""
 import copy
+import hashlib
 import json
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
+from statistics import median
 
 from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
@@ -736,6 +739,57 @@ return {{handle = handle}}
         (folder / "scripts/flow.lua").write_text(source)
 
 
+def benchmark_navigation(root, runner, data, base, examples):
+    tests = Path(__file__).resolve().parent
+    editable = shutil.copytree(base, root / "editable")
+    manifest = json.loads((editable / "manifest.json").read_text(encoding="utf-8"))
+    script = editable / manifest["views"]["remote-menu-child"]["script"]
+    bundled = script.read_text(encoding="utf-8")
+    signature = "local function handle(site, admin, operation, ...)\n"
+    assert bundled.count(signature) == 1
+    edit = '  if site == "test" and operation == "console.open" then return "files.list" end\n'
+    edited = bundled.replace(signature, signature + edit)
+    command = [runner, root, data, editable, tests / "fixtures/calendar-fallback.ttf", examples,
+               tests / "lua/scenarios/remote_navigation_edit.lua"]
+    binary = hashlib.sha256(runner.read_bytes()).hexdigest()
+    home = root / "remote-navigation-profiles"
+
+    def saved():
+        return {p.relative_to(home): (p.stat().st_mtime_ns, p.read_bytes())
+                for p in home.rglob("*") if p.is_file()}
+
+    subprocess.run(command, cwd=root, check=True, timeout=60)
+    checkpoint = saved()
+    assert checkpoint, "Missing navigation checkpoint"
+    trials = {"console": [], "files": []}
+    fingerprints = set()
+    for trial in range(6):
+        workloads = [("console", bundled), ("files", edited)]
+        if trial % 2:
+            workloads.reverse()
+        for expected, source in workloads:
+            started = time.time_ns()
+            script.write_text(source, encoding="utf-8")
+            result = subprocess.run([*command, "--resume", "remote-navigation"], cwd=root,
+                                    capture_output=True, encoding="utf-8", timeout=60)
+            if result.returncode:
+                raise RuntimeError(result.stderr)
+            marker, = (line.split() for line in result.stdout.splitlines() if line.startswith("Presented "))
+            _, outcome, presented, fingerprint = marker
+            assert outcome == expected, f"Expected {expected}, presented {outcome}"
+            assert int(presented) > started, "Invalid presentation timestamp"
+            assert saved() == checkpoint, "Navigation replay wrote the saved checkpoint"
+            fingerprints.add(fingerprint)
+            seconds = (int(presented) - started) / 1e9
+            print(f"{outcome} trial {trial}: {seconds:.3f}s to frame", flush=True)
+            if trial:
+                trials[outcome].append(seconds)
+    assert len(fingerprints) == 1, "Navigation edit changed gameplay identity"
+    assert hashlib.sha256(runner.read_bytes()).hexdigest() == binary, "Desktop scenario binary changed"
+    for label, samples in trials.items():
+        print(f"{label}: {', '.join(f'{sample:.3f}' for sample in samples)} (median {median(samples):.3f}s)")
+
+
 if __name__ == "__main__":
     contract, data, base = (Path(value).resolve() for value in sys.argv[1:4])
     test_machine = "--test-machine" in sys.argv
@@ -772,6 +826,10 @@ if __name__ == "__main__":
             suite = "test_machine.lua" if test_machine else "internal_services.lua"
             if administration:
                 suite = "administration.lua"
+            if "--benchmark-navigation" in sys.argv:
+                assert test_machine and not retail, "Use --test-machine with the synthetic navigation fixture"
+                benchmark_navigation(root, runner, data, base, examples)
+                sys.exit(0)
             result = subprocess.run([runner, root, data, base, tests / "fixtures/calendar-fallback.ttf", examples,
                                      tests / "lua/scenarios" / suite, *retail,
                                      *(["--case", scenario] if scenario else [])],

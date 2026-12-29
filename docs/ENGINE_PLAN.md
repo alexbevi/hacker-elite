@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Verify the source-pack edit loop for remote navigation.** Reuse a
-saved checkpoint and the same engine binary to compare the bundled route
-with a pack-only change. Check publication and restore, then record the
-iteration time alongside the existing layout and gameplay benchmarks.
+**Move the desktop worker wake interval into Lua.** Let the frontend wake
+policy select when to poll a pending world result. Keep worker lifetime, ordered
+publication and the SDL wait native. Verify that paused sessions still wake for
+worker completion and idle sessions do not poll.
 
 ## Desktop and core simulation priorities
 
