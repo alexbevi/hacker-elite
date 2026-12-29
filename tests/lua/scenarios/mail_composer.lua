@@ -83,6 +83,42 @@ local function edit()
   return nil
 end
 
+local function send_handoff()
+  open()
+  local send, reader = "sendmail_send", "email_title"
+  local queued = host.saved("to") ~= "PLAYER"
+  local editor, old_send = host.control(title), host.control(send)
+  local expected_subject = queued and host.message("subject") or "Handoff subject"
+  host.move(body)
+  host.text_input(" edited")
+  local visible = host.caption(body)
+  assert(visible ~= host.saved("body") and host.unchanged())
+  host.silent()
+
+  host.reserve(reader)
+  local foreign = host.control(reader)
+  click(send)
+  assert(host.modal() and host.diagnostic() ~= "", host.diagnostic())
+  assert(host.control(title) == editor and host.control(send) == old_send and host.control(reader) == foreign)
+  assert(host.caption(body) == visible and host.saved("body") == "Handoff body")
+  assert(host.unchanged() and host.pending_count() == 0 and host.message_count() == 1 and host.silent())
+
+  host.dismiss()
+  host.release(reader)
+  click(send)
+  assert(not host.modal() and not host.exists(title) and host.exists(reader), host.diagnostic())
+  assert(host.message_count() == (queued and 1 or 2) and host.pending_count() == (queued and 1 or 0))
+  if queued then assert(host.pending_body() == visible and host.silent()) end
+  host.store()
+  assert(host.saved("to") == "" and host.saved("subject") == "" and host.saved("body") == "" and host.roundtrip())
+  host.tick(3000)
+  assert(host.contains(host.caption("email_subject"), expected_subject))
+  if not queued then assert(host.contains(host.caption("email_body box"), visible)) end
+  click(queued and "hud_message 0" or "hud_message 1")
+  assert(not host.exists(reader) and not host.modal())
+  return nil
+end
+
 local function limits()
   open()
   host.move(to)
@@ -323,5 +359,5 @@ return {
   edit = edit, limits = limits, translated = translated, failed_start = failed_start, failed_clear = failed_clear,
   prefill = prefill, retire = retire, cancel = cancel, failed_reply = failed_reply, translated_reply = translated_reply,
   empty_reply = empty_reply, long_reply = long_reply, replacement = replacement, reload = reload,
-  reply_without_shortcut = reply_without_shortcut
+  reply_without_shortcut = reply_without_shortcut, send_handoff = send_handoff
 }

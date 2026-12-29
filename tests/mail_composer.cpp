@@ -180,6 +180,18 @@ void run(Test::MailScenario &fixture) {
         model.validate(*shared->content);
         fixture.inspect("reload", *shared, session);
     }
+    for (const auto *recipient : {"PLAYER", "internal@Uplink.net"}) {
+        auto shared = fixture.load("send-handoff");
+        GameSession session;
+        fixture.prepare(*shared, session);
+        auto &state = *session.state();
+        state.draft = {recipient, "Handoff subject", "Handoff body", {}};
+        using enum ScriptKind;
+        fixture.inspect("send_handoff", *shared, session, {
+            {"pending_count", {}, Integer, [&](auto) { return std::int64_t(state.mail->pending.size()); }},
+            {"pending_body", {}, String, [&](auto) { return state.mail->pending.at(0).draft.body; }},
+        });
+    }
     for (const auto name : {"feature", "target"}) {
         try {
             auto shared = fixture.load(std::string("retired-") + name);

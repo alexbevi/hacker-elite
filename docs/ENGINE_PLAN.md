@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select the Composer Send pane handoff from Lua.** Reuse checked local
-pane preparation for the mail admission preview. Preserve the default
-close and accepted draft clearing. Exercise a replacement destination and
-keep the editor, draft and mail queue intact when presentation rejects.
+**Select the mail deletion pane handoff from Lua.** Reuse the checked mail
+pane handoff for the proposed inbox. Preserve the default close and cue.
+Verify that a pack can select a surviving message after its slot shifts
+and that failed presentation preserves the inbox and reader.
 
 ## Desktop and core simulation priorities
 

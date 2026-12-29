@@ -14,12 +14,21 @@ from catalog_fixture import replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures as desktop_fixtures
 from gameplay_pack_fixture import gameplay_pack
-from view_fixture import reload_fixture
+from view_fixture import reload_fixture, view_pack
 
 
 def fixtures(root, base):
     desktop_fixtures(root, base)
     reload_fixture(root, "alternate-composer")
+    version = json.loads((base / "manifest.json").read_text(encoding="utf-8"))["version"]
+    handoff = view_pack(root, version, "composer-send-handoff", "composer-send-handoff")
+    (handoff / "layout.lua").write_text("""local function empty() return "" end
+local function handle(messages)
+    host.open_notification("message", messages)
+    return "notification"
+end
+return {open = empty, compose = empty, handle = handle}
+""", encoding="utf-8")
     compact = Path(__file__).parent / "fixtures/view-packs/compact-toolbar"
     shutil.copytree(compact, root / "composer-compact-toolbar")
     (root / "alternate-composer/src/ui/panes/failed.lua").write_text("""

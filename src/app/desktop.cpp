@@ -5203,14 +5203,15 @@ void Desktop::publishMail(PreparedSessionCommand &change) {
     change.commit(*_session);
     if (notifications) _notifications->publishChange(*notifications);
 }
-std::optional<NotificationIdentity> Desktop::selectAbandonmentNotification(const SessionState &candidate) {
+std::optional<NotificationIdentity> Desktop::selectMailNotification(std::string_view policy,
+                                                                    const SessionState &candidate) {
     using enum ScriptKind;
     std::optional<NotificationIdentity> selected;
     const std::array<ScriptValue, 2> facts{
         std::int64_t(candidate.messages.size()), std::int64_t(candidate.missions.size()),
     };
     const auto choose = [&](auto args) -> ScriptValue {
-        if (selected) throw std::runtime_error("Duplicate abandonment destination");
+        if (selected) throw std::runtime_error("Duplicate mail handoff destination");
         const auto &kind = ViewArguments::string(args[0]);
         if (kind == "message") {
             const auto index = ViewArguments::number(args[1], 1, candidate.messages.size()) - 1;
@@ -5219,15 +5220,48 @@ std::optional<NotificationIdentity> Desktop::selectAbandonmentNotification(const
             const auto index = ViewArguments::number(args[1], 1, candidate.missions.size()) - 1;
             selected = {NotificationKind::Mission, std::uint32_t(index), candidate.missions[index].id};
         } else {
-            throw std::runtime_error("Invalid abandonment notification kind");
+            throw std::runtime_error("Invalid mail handoff notification kind");
         }
         return {};
     };
-    const auto result = _shared->content->invokeView("hacker-elite:mission-abandonment-handoff", "handle", facts,
+    const auto result = _shared->content->invokeView(policy, "handle", facts,
                                                     {{"open_notification", {String, Integer}, Nil, choose}});
     if (result != (selected ? "notification" : "close"))
-        throw std::runtime_error("Invalid abandonment handoff");
+        throw std::runtime_error("Invalid mail handoff");
     return selected;
+}
+
+void Desktop::publishMailHandoff(PreparedSessionCommand &change, std::string_view policy,
+                                 std::string_view currentPane, std::optional<PlaySound> cue) {
+    const auto &candidate = change.state();
+    const auto selected = selectMailNotification(policy, candidate);
+    ButtonManager::Replacement replacement(_buttons, _localPane.registrations());
+    ActiveLocalPane next;
+    if (selected) {
+        auto [reader, phase] = prepareNotification(*selected, currentPane, &candidate);
+        next.install(std::move(reader), phase);
+    }
+    if (cue) {
+        _sounds.stage(*cue);
+        _sounds.preparePublication();
+    }
+    auto notifications = prepareWorldPresentation(candidate);
+    if (notifications)
+        notifications->select(selected);
+    else if (selected && !_notifications->current(*selected))
+        throw std::runtime_error("Mail handoff requires a current notification");
+
+    change.commit(*_session);
+    if (notifications)
+        _notifications->publishChange(*notifications);
+    else
+        _notifications->setSelection(selected);
+    // The accepted Send already owns the cleared draft. Retiring the editor
+    // through ordinary navigation would store its old fields over that result.
+    _localPane = std::move(next);
+    _toolbar->setSelection(HudToolbar::ClosePane{});
+    replacement.commit();
+    if (cue) _sounds.publish();
 }
 
 void Desktop::abandonMission(NotificationIdentity entry) {
@@ -5236,24 +5270,7 @@ void Desktop::abandonMission(NotificationIdentity entry) {
     if (!_notifications->current(entry)) { request(LocalNavigation{LocalAction::Close}, _now); return; }
     try {
         auto change = prepareSessionCommand(*_session, AbandonSessionMission{entry.id});
-        const auto &candidate = change.state();
-        const auto selected = selectAbandonmentNotification(candidate);
-        ButtonManager::Replacement replacement(_buttons, pane->registrations());
-        ActiveLocalPane next;
-        if (selected) {
-            auto [reader, phase] = prepareNotification(*selected, "mission", &candidate);
-            next.install(std::move(reader), phase);
-        }
-        if (const auto &cue = pane->closeSound()) _sounds.stage(*cue);
-        _sounds.preparePublication();
-        auto notifications = prepareWorldPresentation(candidate);
-        if (!notifications) throw std::logic_error("Abandonment requires notification publication");
-        notifications->select(selected);
-        change.commit(*_session);
-        _notifications->publishChange(*notifications);
-        _localPane = std::move(next);
-        replacement.commit();
-        _sounds.publish();
+        publishMailHandoff(change, "hacker-elite:mission-abandonment-handoff", "mission", pane->closeSound());
     } catch (const std::exception &error) {
         _sounds.discardStaged();
         record("desktop.mission.abandon", error.what());
@@ -5283,15 +5300,7 @@ void Desktop::sendMail(SessionDraft draft) {
     if (!composer() || !live() || _messages.visible()) return;
     try {
         auto change = prepareSessionCommand(*_session, SendSessionMail{std::move(draft), _shared->locale});
-        const auto removed = composer()->registrations();
-        ButtonManager::Replacement retirement(_buttons, removed);
-        publishMail(change);
-        // The accepted candidate already cleared the draft. Ordinary pane
-        // retirement would store the old visible fields over that result.
-        _localPane.reset();
-        _toolbar->setSelection(HudToolbar::ClosePane{});
-        _notifications->setSelection({});
-        retirement.commit();
+        publishMailHandoff(change, "hacker-elite:composer-send-handoff", _toolbar->selection());
     } catch (const std::exception &error) {
         record("desktop.compose.send", error.what());
         _mailFailure = true;

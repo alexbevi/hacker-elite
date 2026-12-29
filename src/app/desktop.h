@@ -394,6 +394,9 @@ private:
     void sendMail(SessionDraft draft);
     void abandonMission(NotificationIdentity entry);
     void deleteMail(LocalPane::DeleteMessage request, std::uint32_t now);
+    std::optional<NotificationIdentity> selectMailNotification(std::string_view policy, const SessionState &candidate);
+    void publishMailHandoff(PreparedSessionCommand &change, std::string_view policy, std::string_view currentPane,
+                            std::optional<PlaySound> cue = {});
     void publishMail(PreparedSessionCommand &change);
     void updateGatewayForm(std::uint32_t now);
     void navigationFailure(const std::exception &why, std::uint32_t now);
@@ -410,7 +413,6 @@ private:
     void retireLocal();
     std::pair<std::unique_ptr<LocalFormPane>, LocalPane::Phase> prepareNotification(
         NotificationIdentity entry, std::string_view currentPane, const SessionState *candidate = nullptr);
-    std::optional<NotificationIdentity> selectAbandonmentNotification(const SessionState &candidate);
     void installNotification(NotificationIdentity entry, std::string_view currentPane);
     void openLayout(PaneHandoff handoff, std::string_view requested, std::string_view overlay);
     void closeLayout();

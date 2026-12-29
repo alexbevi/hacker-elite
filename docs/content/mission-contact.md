@@ -123,13 +123,8 @@ assignment closes the pane without failing its replacement. The HUD pause
 dialog blocks both releases. Resuming retains the armed confirmation.
 
 The [handoff view](../../packs/hacker-elite/src/app/desktop/mission_abandonment_handoff.lua)
-`hacker-elite:mission-abandonment-handoff` receives `handle(messages, missions)`
-with notification counts from the proposed session. Return `close` to
-retire the pane. To open a notification, call
-`host.open_notification(kind, index)` once and return `notification`.
-Kind is `message` or `mission`, and the index is one-based in the proposed
-list. Desktop checks the captured ID and composes the selected reader
-before publication. The bundled view returns `close`.
+uses the [mail pane handoff contract](mail.md#mail-pane-handoff). The
+bundled view closes the mission pane.
 
 Desktop stages the pane, notification rows and close cue before committing
 the mail command. Failure preserves the world, current pane and confirmation

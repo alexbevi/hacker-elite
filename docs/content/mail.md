@@ -1583,12 +1583,12 @@ and copied Data. Pending reveal targets and IME preedit stay out of the
 snapshot. Duplicate callbacks coalesce until the request is taken.
 Cancellation, ownership loss and teardown discard the request.
 
-Desktop passes the snapshot to checked admission, temporarily detaches the
-composer/picker registrations, and prepares prospective notification callbacks,
-tooltips and rendering through the same path as world-result publication.
-Only after acceptance does it commit mail, publish notifications and destroy the
-composer. Ordinary close storage is deliberately bypassed so old visible fields
-cannot overwrite the cleared draft. Selection/input retire with the controls.
+Desktop passes the snapshot to checked admission. The
+[Composer Send view](../../packs/hacker-elite/src/app/desktop/composer_send_handoff.lua)
+then chooses a [pane handoff](#mail-pane-handoff) from the proposed session.
+The bundled view closes the editor. Desktop preflights the chosen reader
+and any changed notification rows before committing admission. It retires
+the editor without storing its visible fields over the cleared draft.
 
 Preflight or capacity failure leaves live game state, retained draft, controls
 and files intact. Existing generic failure feedback appears once; the user can
@@ -1615,3 +1615,16 @@ raster and other-platform acceptance remain separate.
 
 Incoming player attachments,
 plot recipients and other mission families remain explicitly unsupported.
+
+#### Mail pane handoff
+
+`hacker-elite:composer-send-handoff` and
+`hacker-elite:mission-abandonment-handoff` receive `handle(messages, missions)`
+with notification counts from the proposed session. Return `close` to
+retire the current pane. To open a notification, call
+`host.open_notification(kind, index)` once and return `notification`.
+Kind is `message` or `mission`, and the index is one-based in the proposed
+list. Desktop checks the entry ID and prepares the reader, notification
+selection, and any changed HUD rows as part of the same publication.
+Queued Send can select an existing notification. Immediate delivery can
+select its new inbox entry.
