@@ -1565,6 +1565,13 @@
         "prefer_inbox": { "function": "prefer_inbox", "arguments": ["string", "boolean"], "result": "boolean" }
       }
     },
+    "world.mail-admission": {
+      "script": "src/game/world/mail_admission.lua",
+      "state_schema": null,
+      "exports": {
+        "select": { "function": "select", "arguments": ["string"], "result": "string" }
+      }
+    },
     "world.mail-recipient-route": {
       "script": "src/game/world/mail_recipient_route.lua",
       "state_schema": null,

@@ -876,14 +876,27 @@ attachment and claims. Preparation publishes nothing. The result exposes a
 read-only proposed world and Queued/Delivered/Bounced outcome for C++ preflight.
 The [composer](#composer-send) publishes only after preflight.
 
-Selected world.mail route chooses the canonical destination, independently of
-active missions and translations. PLAYER or the selected player alias delivers
-immediately. An unknown recipient invokes the selected bounce event immediately;
-the default creates MAIL SERVER mail with the original body and recovered
-unknown-recipient subject. Bounce input has no mission/link facts because native
-Message::Send does not evaluate missions. No default is called after custom error
-or unsupported output. Other canonical recipients append one owned body-7 queue
-entry stamped with the current date and raw sender PLAYER.
+The selected world.mail route supplies the canonical destination independently
+of active missions and translations.
+[`world.mail-admission`](../../packs/hacker-elite/src/game/world/mail_admission.lua)
+exports stateless `select(recipient: string) -> string` since runtime v1096.
+It receives `PLAYER` for a player alias, the routed mailbox key, or the
+empty string for an unknown recipient. Its choices are:
+
+| Result | Checked operation |
+| --- | --- |
+| `deliver` | Append directly to the Player inbox. Requires the `PLAYER` destination. |
+| `queue` | Capture and queue the submission for its routed mailbox. Requires a nonempty destination other than `PLAYER`. |
+| `bounce` | Evaluate the selected bounce event and publish its response. |
+| `reject` | Reject the attempt before preparing mail or draft changes. |
+
+The bundled rule delivers to Player, queues other routed keys and bounces
+unknown recipients. The default bounce creates MAIL SERVER mail with the
+original body and recovered unknown-recipient subject. Bounce input has
+no mission/link facts. Recipient submissions append an owned body-7 queue
+entry stamped with the current date and raw sender PLAYER. Rejection,
+invalid output or provider failure leaves the draft and world intact.
+[Lua admission and rollback checks](../../tests/lua/scenarios/mail_admission.lua).
 
 Recipient admission captures any missing claim IDs from the current mission
 descriptions in the composing locale. This is text capture, not an acceptance

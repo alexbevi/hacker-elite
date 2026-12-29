@@ -211,6 +211,32 @@ void applyMail(SessionState &after, MailEvaluation result) {
     applyMailEffects(after, result, applied);
     applyMailReplies(after, std::move(result.responses));
 }
+MailAdmission selectMailAdmission(const ContentSet &content, std::string_view recipient,
+                                  const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:world.mail-admission";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto entry = exports.find("select");
+    if (selected.declaration.stateSchema || exports.size() != 1 || entry == exports.end() ||
+        entry->second.arguments != std::vector{String} || entry->second.result != String)
+        throw std::runtime_error("Invalid mail admission rule contract");
+
+    std::string choice;
+    try {
+        auto rule = content.activate(target, {}, cancellation);
+        const std::array<ScriptValue, 1> args{std::string(recipient)};
+        choice = std::get<std::string>(rule->invoke("select", args, cancellation));
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, "Mail admission rule failed");
+    }
+    if (choice == "deliver" && recipient == "PLAYER") return MailAdmission::Delivered;
+    if (choice == "queue" && !recipient.empty() && recipient != "PLAYER") return MailAdmission::Queued;
+    if (choice == "bounce") return MailAdmission::Bounced;
+    if (choice == "reject") throw std::runtime_error("Mail admission declined by the selected rule");
+    throw std::runtime_error("Invalid mail admission disposition");
+}
+
 std::unique_ptr<BehaviorInstance> activateMailHeadChoice(const ContentSet &content,
                                                        const ScriptCancellation &cancellation) {
     using enum ScriptKind;
@@ -657,13 +683,16 @@ MailSendResult SessionMail::prepareSend(const SessionState &state, SessionDraft 
     const auto actor = state.findActor(draft.to);
     const bool knownPerson = actor && std::holds_alternative<PersonActor>(*actor);
     const auto recipient = _rule.route(draft.to, state.profile.registration.name, companyMailboxes(state), knownPerson);
-    MailSendResult result{state, MailAdmission::Queued};
+    const auto outcome = selectMailAdmission(*_content, recipient, _cancellation);
+    MailSendResult result{state, outcome};
     auto &after = result.state;
     auto &mail = *after.mail;
-    if (recipient == "PLAYER") {
-        if (draft.attachment) throw std::runtime_error("Incoming player attachments are unsupported");
-        if (after.messages.size() == 256 || mail.nextMessageId == UINT32_MAX)
-            throw std::runtime_error("Player inbox is full or its identities are exhausted");
+    if (outcome == MailAdmission::Delivered && draft.attachment)
+        throw std::runtime_error("Incoming player attachments are unsupported");
+    if (outcome != MailAdmission::Queued && (after.messages.size() == 256 || mail.nextMessageId == UINT32_MAX))
+        throw std::runtime_error("Player inbox is full or its identities are exhausted");
+
+    if (outcome == MailAdmission::Delivered) {
         after.messages.push_back({mail.nextMessageId++,
                                   after.date,
                                   draft.to,
@@ -673,10 +702,7 @@ MailSendResult SessionMail::prepareSend(const SessionState &state, SessionDraft 
                                   {},
                                   {},
                                   "PLAYER"});
-        result.outcome = MailAdmission::Delivered;
-    } else if (recipient.empty()) {
-        if (after.messages.size() == 256 || mail.nextMessageId == UINT32_MAX)
-            throw std::runtime_error("Player inbox is full or its identities are exhausted");
+    } else if (outcome == MailAdmission::Bounced) {
         auto input = mailInput(*_content, after, {"PLAYER", {}, std::move(draft)}, MailEvent::Bounce, _cancellation);
         auto response = _rule.process(MailEvent::Bounce, input);
         if (!response) throw std::runtime_error("Selected bounce outcome is unsupported");
@@ -687,7 +713,6 @@ MailSendResult SessionMail::prepareSend(const SessionState &state, SessionDraft 
             _rule.cancel();
             throw;
         }
-        result.outcome = MailAdmission::Bounced;
     } else {
         if (mail.pending.size() == 256 || mail.nextQueueId == UINT32_MAX)
             throw std::runtime_error("Recipient queue is full or its identities are exhausted");

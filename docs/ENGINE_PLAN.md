@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Send admission disposition into Lua.** Let the pack choose immediate
-delivery, queued submission or a bounce from validated recipient facts.
-Keep inbox limits, identity allocation, captured claims and draft clearing
-within the checked admission transaction. Exercise default outcomes and
-rollback after a rejected disposition.
+**Select automatic mail claim capture in Lua.** Let the pack choose which
+missing claim descriptions to snapshot for a queued draft or saved Player
+inbox message. Keep the captured IDs, descriptions and composing locale under
+checked publication. Verify that a replacement can narrow capture while
+existing claim text survives admission and save/load.
 
 ## Desktop and core simulation priorities
 

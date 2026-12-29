@@ -12,6 +12,8 @@
 #include "npc_trace_fixture.h"
 #include "software_market_world_fixture.h"
 #include "debug/log.h"
+#include "resources/detail.h"
+#include "scripts/program.h"
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -1346,6 +1348,58 @@ void immediateMail(const ContentSet &content, const fs::path &root) {
             "Unmatched mail to a known recipient bounced or invented a mission");
     s.commitSecurity(consumed);
 }
+void selectedAdmission(const IcuData &icu, const fs::path &base, const fs::path &root) {
+    const auto script = Detail::readFile(root / "mail_admission.lua", maxScriptSourceBytes);
+    for (const bool failed : {false, true}) {
+        const std::string name = failed ? "failed-mail-admission" : "selected-mail-admission";
+        const auto content = ContentSet::load({base, root / name}, &icu);
+        Fixture fixture(content, root / (name + "-session"));
+        auto &session = fixture.session;
+        auto &world = *session.state();
+        world.draft = {"Retained", "Subject", "Original body", {}};
+        const SessionStorage storage(fixture.home);
+        session.save(storage, content);
+        const auto before = encodeSessionRecord(world, content);
+        const auto files = disk(fixture.home);
+        std::optional<SessionMailSend> candidate;
+        using enum ScriptKind;
+        ScriptProgram scenario(std::string(script.begin(), script.end()), "mail_admission.lua", {
+            {"prepare", {String}, String, [&](auto args) -> ScriptValue {
+                auto submission = world.draft;
+                submission.to = std::get<std::string>(args[0]);
+                try {
+                    candidate.emplace(session.prepareMailSend(std::move(submission), "en"));
+                    return std::string(candidate->outcome() == MailAdmission::Bounced ? "bounce" : "other");
+                } catch (const std::exception &error) {
+                    return std::string(error.what());
+                }
+            }},
+            {"unchanged", {}, Boolean, [&](auto) {
+                return encodeSessionRecord(world, content) == before && disk(fixture.home) == files;
+            }},
+            {"publish", {}, Nil, [&](auto) -> ScriptValue {
+                session.commitMailSend(candidate.value());
+                candidate.reset();
+                return {};
+            }},
+            {"inbox_count", {}, Integer, [&](auto) { return std::int64_t(world.messages.size()); }},
+            {"queue_count", {}, Integer, [&](auto) { return std::int64_t(world.mail->pending.size()); }},
+            {"draft_empty", {}, Boolean, [&](auto) { return world.draft == SessionDraft{}; }},
+            {"sender", {}, String, [&](auto) { return world.messages.back().sender; }},
+            {"body", {}, String, [&](auto) { return formatSessionText(content, "en", world.messages.back().body); }},
+            {"disk_unchanged", {}, Boolean, [&](auto) { return disk(fixture.home) == files; }},
+            {"roundtrip", {}, Boolean, [&](auto) {
+                session.save(storage, content);
+                GameSession reopened;
+                fixture.restore(reopened);
+                return encodeSessionRecord(*reopened.state(), content) == encodeSessionRecord(world, content);
+            }},
+        });
+        const std::array<ScriptValue, 1> args{failed};
+        scenario.invoke("run", args);
+    }
+}
+
 void admissionGuards(const ContentSet &content, const fs::path &base, const IcuData &icu, const fs::path &root) {
     Fixture f(content, root / "admission-guards");
     auto &s = f.session;
@@ -1852,6 +1906,7 @@ int main(int argc, char *argv[]) {
         admission(selected, root, true);
         repeatedCompanyMailbox(content, root);
         immediateMail(content, root);
+        selectedAdmission(icu, base, root);
         admissionGuards(content, base, icu, root);
         documentMail(content, base, icu, root);
         abandonment(content, base, icu, root);

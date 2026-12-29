@@ -3,6 +3,7 @@
 
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -129,6 +130,33 @@ def contribution_fixtures(root):
         )
 
 
+def admission_fixtures(root, base):
+    model = json.loads((base / "manifest.json").read_text())
+    target = "world.mail-admission"
+    for name, body in (
+        ("selected-mail-admission", """
+            if recipient == "PLAYER" then return "reject" end
+            if recipient == "internal@Uplink.net" then return "bounce" end
+            assert(recipient == "")
+            return "queue"
+        """),
+        ("failed-mail-admission", 'error("mail-private-marker")'),
+    ):
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack["id"] = "org.example." + name
+        pack["dependencies"] = {"hacker-elite": model["version"]}
+        declaration = dict(model["behaviors"][target], script="scripts/admission.lua")
+        pack["behaviors"] = {"admission": declaration}
+        pack["replacements"] = {"hacker-elite:" + target: "admission"}
+        write_json(folder / "manifest.json", pack)
+        (folder / declaration["script"]).write_text(
+            f"return {{select = function(recipient) {body} end}}", encoding="utf-8"
+        )
+    scenario = Path(__file__).parent / "lua/scenarios/mail_admission.lua"
+    shutil.copyfile(scenario, root / scenario.name)
+
+
 if __name__ == "__main__":
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     example = (
@@ -142,6 +170,7 @@ if __name__ == "__main__":
         sender_fixtures(root, base)
         document_fixtures(root, base)
         contribution_fixtures(root)
+        admission_fixtures(root, base)
         result = subprocess.run(
             [str(binary), str(data), str(base), str(root), str(example)],
             capture_output=True,
