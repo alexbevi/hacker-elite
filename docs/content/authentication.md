@@ -1279,6 +1279,16 @@ checks the live grant before opening protected content and also requires
 A failed reload or destination setup keeps the old controls. Returning from
 a topic uses the last accepted index provider.
 
+The [topic navigation policy](../../packs/hacker-elite/src/app/public_topic_navigation.lua)
+receives `handle(site, phase, topic, action, argument, launch_ready)` from the
+accepted view pack. At the index, `topic` is empty and the policy returns a
+topic ID. In the reader it can return `index` or request `exercise` when
+`launch_ready` is true. An empty or unavailable destination leaves the current
+view open with a navigation error. The host checks that a selected topic is
+registered for the current site and checks the live grant before opening it.
+Launching the exercise also requires a revealed launcher on the current
+briefing. The default policy follows the bundled view's command.
+
 ### Read-only service topics
 
 Each bundled notebook note, bulletin announcement and game-server topic

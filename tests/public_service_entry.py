@@ -863,6 +863,29 @@ if __name__ == '__main__':
             invalid = "incomplete" if name in ("grid", "router") else "failed"
             broken["views"][name]["script"] = f"src/ui/screens/{invalid}.lua"
             write_json(reception / f"bad-{name}.json", broken)
+        topic_navigation = json.loads((reception / "original.json").read_text())
+        topic_navigation["views"]["topic-navigation"] = {
+            "script": "src/app/topic_navigation.lua", "replaces": "hacker-elite:public-topic-navigation",
+        }
+        write_json(reception / "topic-navigation.json", topic_navigation)
+        (reception / "src/app/topic_navigation.lua").write_text("""
+local redirects = {
+    andromeda = {charter = "directory"},
+    introversion = {overview = "review"},
+}
+
+local function handle(site, phase, topic, action, argument, launch_ready)
+    local routes = assert(redirects[site])
+    assert(not launch_ready)
+    if phase == "index" then
+        assert(topic == "" and action == "topic")
+        return assert(routes[argument])
+    end
+    assert(phase == "reader" and action == "menu" and argument == "")
+    return "exercise"
+end
+return {handle = handle}
+""", encoding="utf-8")
         for scenario in ("service_topics.lua", "signal_exercise.lua", "personal_mail.lua", "lan_router.lua"):
             shutil.copyfile(Path(__file__).parent / "lua/scenarios" / scenario, root / scenario)
         alternate_topic_forms(root, base)

@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move service-topic navigation into Lua.** Route topic index selection,
-return to the index and exercise launch through checked page capabilities.
-Keep the current connection, authenticated topic scope and exercise state
-validated by the host. Verify a replacement redirect and rollback from a
-topic across one public and one authenticated service.
+**Move Mail Settings actions into Lua.** Route list and reader commands
+through checked open, cancel, return and text window operations. Keep
+pending-message identity, live access and save publication in the host.
+Use the existing personal mail journey to verify that a replacement can
+change a route and that a stale message leaves the list and save intact.
 
 ## Desktop and core simulation priorities
 

@@ -584,6 +584,27 @@ struct PublicServicePage::State {
         const auto operation = topicForm("topic", id);
         return !operation.empty() && !GameEntry::lookup(form->content, operation).target.empty();
     }
+    Request selectTopicDestination(const ViewCommand &command) {
+        using enum PublicServiceRequest;
+        const bool reading = topicPage();
+        const bool launchReady = briefingPage() && !command.argument.empty() && view->revealedButton(command.argument);
+        const std::array<ScriptValue, 6> args{
+            viewSite(), std::string(reading ? "reader" : "index"), topicAccess->topic,
+            command.name, command.argument, launchReady,
+        };
+        const auto policy = form->content.activateView("hacker-elite:public-topic-navigation");
+        auto selected = std::get<std::string>(policy->invoke("handle", args));
+
+        if (reading) {
+            if (selected == "index") return Menu;
+            if (selected == "exercise" && launchReady) return OpenSimulation;
+            throw std::runtime_error("Invalid service topic return");
+        }
+        if (!allowedTopic(selected))
+            throw std::runtime_error("Invalid service topic");
+        requestedTopic = std::move(selected);
+        return Topic;
+    }
     struct ServiceDestination {
         std::string_view operation;
         std::string_view legacy;
@@ -754,20 +775,8 @@ struct PublicServicePage::State {
                 mailAction(*command);
                 return true;
             }
-            if (topicPage()) {
-                if (command->name == "menu" && command->argument.empty())
-                    request = PublicServiceRequest::Menu;
-                else if (command->name == "exercise" && briefingPage() && view->revealedButton(command->argument))
-                    request = PublicServiceRequest::OpenSimulation;
-                else
-                    throw std::runtime_error("Invalid service topic return");
-                return true;
-            }
             if (topicAccess) {
-                if (command->name != "topic" || !allowedTopic(command->argument))
-                    throw std::runtime_error("Invalid service topic");
-                requestedTopic = command->argument;
-                request = PublicServiceRequest::Topic;
+                request = selectTopicDestination(*command);
                 return true;
             }
             if (welcome && command->argument.empty()) request = selectDestination(command->name);

@@ -185,9 +185,34 @@ local function check_index(site, heading, rows)
   end
 end
 
+local function replacement_navigation(address, site, rows)
+  host.pause(true)
+  reload("topic-navigation")
+  host.advance(1000)
+  local saved, level = host.record(), host.level()
+  host.click(site .. "_topic " .. rows[1][1])
+  assert(host.caption(subtitle) == rows[2][2], host.diagnostic())
+  assert(host.destination() == address and host.level() == level and host.record() == saved)
+  local back = advance(address)
+  local reader = host.control(back)
+  host.click(back)
+  local error = host.diagnostic()
+  assert(host.contains(error, "Invalid service topic return"), error)
+  assert(host.modal() and host.control(back) == reader and not host.exists(menu))
+  assert(host.destination() == address and host.level() == level and host.record() == saved)
+  host.dismiss()
+
+  reload("original")
+  host.click(back)
+  assert(host.exists(menu) and host.record() == saved and host.level() == level)
+  reload("original")
+  host.pause(false)
+end
+
 local function topics(address, site, heading, rows, name)
   local restricted = name == "restricted"
   if name ~= "restored" then preview_index(address, site, rows, restricted) end
+  if name == "preview" then replacement_navigation(address, site, rows) end
   local authorized = host.authorized()
   host.snapshot()
   for i, row in ipairs(rows) do
