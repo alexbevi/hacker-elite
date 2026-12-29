@@ -983,12 +983,17 @@ An invalid result rejects startup or the reload candidate before it takes
 effect.
 
 [`hacker-elite:desktop-lan-view-request`](../../packs/hacker-elite/src/app/desktop/lan_view_request.lua)
-receives `handle(modal, retained, remote)` when the toolbar submits a LAN
-View request. The last two flags indicate current LAN views held behind
-another page or active in the remote pane. Return `"retained"`, `"remote"`,
-or `""` to discard the request. The bundled rule declines under a modal
-dialog and otherwise prefers the retained view. Desktop checks the upgrade,
-rejects an unavailable target or a toggle under a dialog, and consumes the
+receives `handle(modal, retained, remote, retained_open, remote_open)`
+when the toolbar submits a LAN View request. The availability flags identify
+a current LAN view held behind another page or active in the remote pane.
+Runtime v1091 adds the open flags and allows explicit actions such as
+`"retained:open"` or `"remote:close"`. Asking for its current state leaves a
+view and its inspection intact. Returning `""` discards the request. Earlier
+policies can still return a bare `"retained"` or `"remote"` to toggle that view.
+
+The bundled rule declines under a modal dialog and otherwise toggles the
+retained view if available, or the remote view. Desktop checks the upgrade,
+rejects an unavailable target or a request under a dialog, and consumes the
 request once. The policy VM belongs to Desktop and is replaced with the
 other request policies on shell reload.
 

@@ -1861,11 +1861,14 @@ PublicServiceKind PublicServicePage::kind() const { return _state->kind; }
 bool PublicServicePage::currentLan() const {
     return _state->lan && _state->current();
 }
-void PublicServicePage::toggleLanView() {
+bool PublicServicePage::lanViewOpen() const {
+    return _state->lan && _state->lan->open;
+}
+void PublicServicePage::setLanViewOpen(bool open) {
     auto &s = *_state;
-    if (!s.lan || !s.live()) return;
-    if (s.lan->open) s.lan->open = false;
-    else s.openLanViewAtCurrent();
+    if (!s.lan || !s.live() || s.lan->open == open) return;
+    if (open) s.openLanViewAtCurrent();
+    else s.lan->open = false;
     s.setLanControls();
 }
 void PublicServicePage::parkLan(bool keepViewOpen) {

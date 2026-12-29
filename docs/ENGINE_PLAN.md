@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the LAN View open and close decision into Lua.** Let the desktop
-pack choose the action for the current selected view. Keep ownership and
-checked presentation in C++. Verify active and retained views, repeated
-clicks, and replacement behavior when the view is already open.
+**Move Gateway open destination routing into Lua.** Let the selected pack
+choose which registered view responds to a Gateway open command. Keep
+session checks and atomic view publication in C++. Verify the public server
+and saved links routes, replacement selection, and rejected destinations.
 
 ## Desktop and core simulation priorities
 

@@ -4504,17 +4504,30 @@ void Desktop::consumeLanViewRequest() {
     const bool hasRetained = retained && retained->currentLan();
     const bool hasRemote = remote && remote->currentLan();
     const bool modal = _messages.visible();
-    const std::array<ScriptValue, 3> facts{modal, hasRetained, hasRemote};
+    const std::array<ScriptValue, 5> facts{
+        modal, hasRetained, hasRemote, hasRetained && retained->lanViewOpen(), hasRemote && remote->lanViewOpen(),
+    };
     try {
-        const auto route = std::get<std::string>(_requests.lanView->invoke("handle", facts));
-        if (route.empty()) return;
+        const auto selected = std::get<std::string>(_requests.lanView->invoke("handle", facts));
+        if (selected.empty()) return;
         if (modal) throw std::runtime_error("A dialog blocks the LAN View request");
-        if (route == "retained" && hasRetained)
-            retained->toggleLanView();
-        else if (route == "remote" && hasRemote)
-            remote->toggleLanView();
-        else
-            throw std::runtime_error("Selected LAN View target is unavailable");
+
+        const std::string_view request = selected;
+        const auto separator = request.find(':');
+        const auto target = request.substr(0, separator);
+        PublicServicePage *page = nullptr;
+        if (target == "retained" && hasRetained) page = retained;
+        if (target == "remote" && hasRemote) page = remote;
+        if (!page) throw std::runtime_error("Selected LAN View target is unavailable");
+
+        if (separator == std::string_view::npos) {
+            page->setLanViewOpen(!page->lanViewOpen());
+            return;
+        }
+        const auto action = request.substr(separator + 1);
+        if (action != "open" && action != "close")
+            throw std::runtime_error("Invalid LAN View action");
+        page->setLanViewOpen(action == "open");
     } catch (const std::exception &error) {
         record("desktop.lan-view", error.what());
     }

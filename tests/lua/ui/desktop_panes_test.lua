@@ -140,11 +140,12 @@ local function map_requests()
 end
 
 local function lan_view_request()
-    assert(host.step_conditions("handle", true, true, true) == "")
-    assert(host.step_conditions("handle", false, true, true) == "retained")
-    assert(host.step_conditions("handle", false, true, false) == "retained")
-    assert(host.step_conditions("handle", false, false, true) == "remote")
-    assert(host.step_conditions("handle", false, false, false) == "")
+    assert(host.step_conditions("handle", true, true, true, true, false) == "")
+    assert(host.step_conditions("handle", false, true, true, false, true) == "retained:open")
+    assert(host.step_conditions("handle", false, true, false, true, false) == "retained:close")
+    assert(host.step_conditions("handle", false, false, true, false, false) == "remote:open")
+    assert(host.step_conditions("handle", false, false, true, false, true) == "remote:close")
+    assert(host.step_conditions("handle", false, false, false, false, false) == "")
     return nil
 end
 

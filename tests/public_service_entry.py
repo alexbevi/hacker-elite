@@ -801,6 +801,16 @@ end
 return {handle = handle}
 """, encoding="utf-8")
 
+    pack = view_pack(root, version, "lan-view-open-only", "desktop-lan-view-request")
+    (pack / "layout.lua").write_text("""
+local function handle(modal, retained, remote)
+    if modal then return "" end
+    if retained then return "retained:open" end
+    return remote and "remote:open" or ""
+end
+return {handle = handle}
+""", encoding="utf-8")
+
     pack = view_pack(root, version, "lan-view-disconnect-first", "desktop-shell-requests")
     (pack / "layout.lua").write_text("""
 return {order = function()

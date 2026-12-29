@@ -55,7 +55,8 @@ public:
     void start() noexcept;
     PublicServiceKind kind() const;
     bool currentLan() const;
-    void toggleLanView();
+    bool lanViewOpen() const;
+    void setLanViewOpen(bool open);
     void parkLan(bool keepViewOpen = false);
     void resumeLan();
     void resumeLanAfterAuthentication();

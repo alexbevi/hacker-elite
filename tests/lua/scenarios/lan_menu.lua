@@ -25,6 +25,7 @@ local function cases()
     host.scenario("invalid-priority", "en", "lan-invalid-priority", "", "", 12345, false)
     host.scenario("lan-view-default", "en", "", "", "", 12345, false)
     host.scenario("lan-view-routing", "en", "lan-view-routing", "lan-view-disconnect-first", "", 12345, false)
+    host.scenario("lan-view-open-only", "en", "lan-view-open-only", "", "", 12345, false)
     return nil
 end
 
@@ -33,7 +34,7 @@ local function click(id)
     host.mouse(id, false)
 end
 
-local function dial(level)
+local function dial(level, repeat_open)
     local address = host.mainframe(level)
     host.lan_main_server(address)
     host.set("speed", 1)
@@ -48,6 +49,10 @@ local function dial(level)
     end
     assert(host.destination() == address and host.fact("lanNode") == 3, host.diagnostic())
     click("hud_lanview")
+    if repeat_open then
+        click("hud_lanview")
+        assert(host.bounds("lan_scale", "w") > 0, "An explicit open closed the active LAN View")
+    end
     click("lansystem 7")
     click("lansystem 15")
     click("lan_connect")
@@ -244,13 +249,34 @@ local function check_lan_view_routing(replaced)
     assert(host.contains(diagnostic, "Selected LAN View target is unavailable"), diagnostic)
 end
 
+local function check_open_only()
+    host.set("speed", 0)
+    local auth = host.control(finish)
+    click("hud_lanview")
+    click("lansystem 7")
+    local inspection = host.caption("lan_node_preview")
+    assert(inspection ~= "" and inspection ~= "Main Server", inspection)
+    local inspected = host.record()
+
+    click("hud_lanview")
+    assert(host.bounds("lan_scale", "w") > 0)
+    assert(host.caption("lan_node_preview") == inspection and host.record() == inspected,
+        "Reopening a visible retained view reset its inspection or changed world state")
+    assert(host.control(finish) == auth and host.principal() == "" and host.diagnostic() == "")
+end
+
 local function run(name)
     local level = name == "limited" and 2 or 1
-    local address = dial(level)
+    local address = dial(level, name == "lan-view-open-only")
     local connection = host.fact("lanConnection")
     local disk = host.disk()
     if name == "lan-view-default" or name == "lan-view-routing" then
         check_lan_view_routing(name == "lan-view-routing")
+        assert(host.disk() == disk)
+        return nil
+    end
+    if name == "lan-view-open-only" then
+        check_open_only()
         assert(host.disk() == disk)
         return nil
     end
