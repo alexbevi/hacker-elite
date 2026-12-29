@@ -494,9 +494,15 @@ physical trace. Both batches use the same captured actor order and private
 world. The selected [`hacker-elite:world.connected-sweep`](../../packs/hacker-elite/src/game/world/sweep.lua)
 provider uses `before_player()` to request the first batch. Only the
 mail query and delivery hosts are available during that call. The later
-`sweep()` export uses the [world sweep phase API](sessions.md#session-starting-date-and-world-warm-up)
-and can deliver only the remaining batch when an order was captured. A
-replacement can hold a batch for a later tick. The default delivers each
+`sweep()` export uses the [world sweep phase API](sessions.md#session-starting-date-and-world-warm-up).
+Runtime v1082 adds `host.recipient_order_captured()` to this phase. When true,
+the Lua sweep can call `host.deliver_remaining_recipient_mail()` for the
+captured suffix. When false, it can call `host.deliver_fresh_recipient_mail()`
+to capture an order from the current candidate. The host validates the choice
+and permits one delivery across both operations and the legacy
+`host.deliver_recipient_mail()`, which selects the appropriate batch.
+
+A replacement can hold a batch for a later tick. The default delivers each
 available batch once and runs due events after the second batch. A provider
 failure discards both batches and the Player update and reports a generic
 sweep error with the original failure kind.

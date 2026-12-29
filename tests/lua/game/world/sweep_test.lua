@@ -11,6 +11,8 @@ local function cases()
   host.test("before_player", "hacker-elite:world.connected-sweep", "")
   host.test("empty_before_player", "hacker-elite:world.connected-sweep", "")
   host.test("after_player", "hacker-elite:world.connected-sweep", "")
+  host.test("after_player_remaining", "hacker-elite:world.connected-sweep", "")
+  host.test("after_player_fresh", "hacker-elite:world.connected-sweep", "")
   local prepare = "hacker-elite:world.connected-preparation"
   local admission = "hacker-elite:world.connected-admission"
   host.test("connected_admission", admission, "")
@@ -67,6 +69,25 @@ local function empty_before_player()
   host.stub_boolean("has_recipient_mail", false)
   host.before_player()
   return nil
+end
+
+local function expect_connected_delivery(order_captured, delivery)
+  host.stub_boolean("has_recipient_mail", true)
+  host.stub_boolean("dispatch_needs_candidate", true)
+  host.expect_call("computer_activity")
+  host.expect_boolean_result("recipient_order_captured", order_captured)
+  host.expect_call(delivery)
+  host.expect_call("dispatch_due_events")
+  host.sweep()
+  return nil
+end
+
+local function after_player_remaining()
+  return expect_connected_delivery(true, "deliver_remaining_recipient_mail")
+end
+
+local function after_player_fresh()
+  return expect_connected_delivery(false, "deliver_fresh_recipient_mail")
 end
 
 local function expect_recipient_readiness(actor_world, pending)
@@ -152,6 +173,8 @@ return {
   before_player = before_player,
   empty_before_player = empty_before_player,
   after_player = mail_then_events,
+  after_player_remaining = after_player_remaining,
+  after_player_fresh = after_player_fresh,
   connected_admission = connected_admission,
   connected_admission_without_queue = connected_admission_without_queue,
   connected_admission_queue = connected_admission_queue,

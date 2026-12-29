@@ -26,28 +26,37 @@ local function run(mode)
     assert(host.unchanged() and host.cursor() == 0, "Omitted recipient order published mail or a trace hop")
     return nil
   end
-  if mode == "admission-refused" or mode == "rejected" then
+  local rejected = {
+    ["admission-refused"] = "Connected tick admission declined required preparation",
+    ["wrong-batch"] = "Connected sweep requested the wrong recipient batch",
+    ["duplicate-batch"] = "World sweep evaluation failed",
+  }
+  if rejected[mode] or mode == "rejected" then
     assert(failure ~= "" and not host.contains(failure, "incoming-private-marker"))
-    if mode == "admission-refused" then
-      assert(failure == "Connected tick admission declined required preparation", failure)
-    end
+    if rejected[mode] then assert(failure == rejected[mode], failure) end
     assert(host.unchanged() and host.cursor() == 0, "Rejected preparation published mail or a trace hop")
     return nil
   end
 
   assert(failure == "" and host.unchanged(), failure)
+  local fresh = mode == "fresh"
   local held = mode == "held"
   local reversed = mode == "reversed"
   local early_range = reversed and 200000 or 100000
   local late_range = reversed and 100000 or 200000
-  local first = held and 0 or host.draw(early_range, early_range + 99999)
+  local delivered_early = not fresh and not held
+  local first = delivered_early and host.draw(early_range, early_range + 99999)
   for _ = 1, 12 do host.draw(0, 2147483647) end
   local second = host.draw(late_range, late_range + 99999)
   host.publish()
   assert(host.cursor() == 1 and host.matches_random(), "Recipient preparation changed the trace or RNG order")
-  assert(host.news_count() == (held and 1 or 2) and host.news_type(1) == second)
-  if not held then assert(host.news_type(2) == first) end
-  assert(host.pending(true) == (held and 1 or 0) and host.pending(false) == 0)
+  assert(host.news_count() == (delivered_early and 2 or 1) and host.news_type(1) == second)
+  if delivered_early then assert(host.news_type(2) == first) end
+  if fresh then
+    assert(host.legacy_pending() == 0)
+  else
+    assert(host.pending(true) == (held and 1 or 0) and host.pending(false) == 0)
+  end
   return nil
 end
 

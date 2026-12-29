@@ -1,8 +1,13 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local function deliver_mail()
-  if host.has_recipient_mail() then
+  if not host.has_recipient_mail() then return nil end
+  if not host.recipient_order_captured then
     host.deliver_recipient_mail()
+  elseif host.recipient_order_captured() then
+    host.deliver_remaining_recipient_mail()
+  else
+    host.deliver_fresh_recipient_mail()
   end
   return nil
 end

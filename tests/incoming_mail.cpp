@@ -1713,7 +1713,13 @@ void recipientTraceOrder(const ContentSet &content, const SessionState &seed, co
     const SessionActorReference mailbox = MailboxActor{"Fixture Company"};
     const SessionActorReference person = PersonActor{7};
     input.actorWorld->order = {mailbox, PlayerActor{}, person, PersonActor{9}};
-    if (!mode.starts_with("optional-")) {
+    if (mode == "fresh") {
+        input.actorWorld.reset();
+        auto &mail = *input.mail;
+        const auto &recipient = input.companyWorld->companies.front().mailbox;
+        mail.pending.push_back({mail.nextQueueId++, input.date, "PLAYER", recipient,
+            {recipient, "Report", "late", {}}, {}});
+    } else if (!mode.starts_with("optional-")) {
         for (const auto &[actor, body] : std::array{std::pair{mailbox, "early"}, std::pair{person, "late"}}) {
             auto &inbox = **input.findIncomingMail(actor);
             inbox.messages.push_back({inbox.nextMessageId++, input.date, std::string(input.actorFacts(actor)->name),
@@ -1785,6 +1791,7 @@ void recipientTraceOrder(const ContentSet &content, const SessionState &seed, co
         {"news_type", {Integer}, Integer, [&](auto args) {
             return std::int64_t(world.news->at(std::get<std::int64_t>(args[0]) - 1).type);
         }},
+        {"legacy_pending", {}, Integer, [&](auto) { return std::int64_t(world.mail->pending.size()); }},
         {"pending", {Boolean}, Integer, [&](auto args) {
             const auto &actor = std::get<bool>(args[0]) ? mailbox : person;
             return std::int64_t((*world.findIncomingMail(actor))->messages.size());
@@ -1819,6 +1826,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     contributedReportProgress(ContentSet::load({base, root / "two-reports", root / "zzz-failure"}, &icu), known, true);
     recipientPreorder(content, known);
     recipientTraceOrder(selected("trace-mail-order"), known, root / "trace-mail-session", "ordered");
+    recipientTraceOrder(selected("trace-mail-order"), known, root / "trace-fresh-order", "fresh");
     recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "admit-connected-mail"}, &icu),
         known, root / "trace-admission-selected", "ordered");
     recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "decline-connected-mail"}, &icu),
@@ -1831,6 +1839,10 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         known, root / "trace-mail-held", "held");
     recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "failed-connected-sweep"}, &icu),
         known, root / "trace-sweep-failure", "rejected");
+    recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "fresh-with-captured-order"}, &icu),
+        known, root / "trace-wrong-batch", "wrong-batch");
+    recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "repeat-connected-delivery"}, &icu),
+        known, root / "trace-duplicate-batch", "duplicate-batch");
     recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "omit-connected-recipients"}, &icu),
         known, root / "trace-preparation-omission", "omitted-order");
     recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "reverse-recipients"}, &icu),

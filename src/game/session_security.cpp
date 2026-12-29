@@ -192,6 +192,16 @@ void runCheckedWorldFlow(const ContentSet &content, std::string_view target, con
     if (phaseFailure) std::rethrow_exception(phaseFailure);
 }
 
+enum class ConnectedRecipientBatch { Remaining, Fresh };
+struct ConnectedRecipientDelivery {
+    bool orderCaptured;
+    std::function<void(ConnectedRecipientBatch)> deliver;
+
+    ConnectedRecipientBatch availableBatch() const {
+        return orderCaptured ? ConnectedRecipientBatch::Remaining : ConnectedRecipientBatch::Fresh;
+    }
+};
+
 struct WorldSweepPhases {
     std::function<void()> activity;
     std::function<bool()> hasMail;
@@ -202,6 +212,7 @@ struct WorldSweepPhases {
     std::function<bool()> connected;
     std::function<bool()> actorWorldAvailable;
     std::function<bool()> recipientQueueNonempty;
+    std::optional<ConnectedRecipientDelivery> connectedRecipients;
 };
 
 void runWorldSweep(const ContentSet &content, std::string_view target, const ScriptCancellation &cancellation,
@@ -235,8 +246,25 @@ void runWorldSweep(const ContentSet &content, std::string_view target, const Scr
             active();
             return phases.hasMail();
         }},
-        {"deliver_recipient_mail", {}, Nil, once(mailApplied, phases.deliverMail)},
+        {"deliver_recipient_mail", {}, Nil, once(mailApplied, [&] {
+            if (phases.connectedRecipients)
+                phases.connectedRecipients->deliver(phases.connectedRecipients->availableBatch());
+            else
+                phases.deliverMail();
+        })},
     };
+    if (phases.connectedRecipients) {
+        operations.push_back({"recipient_order_captured", {}, Boolean, [&](auto) -> ScriptValue {
+            active();
+            return phases.connectedRecipients->orderCaptured;
+        }});
+        operations.push_back({"deliver_remaining_recipient_mail", {}, Nil, once(mailApplied, [&] {
+            phases.connectedRecipients->deliver(ConnectedRecipientBatch::Remaining);
+        })});
+        operations.push_back({"deliver_fresh_recipient_mail", {}, Nil, once(mailApplied, [&] {
+            phases.connectedRecipients->deliver(ConnectedRecipientBatch::Fresh);
+        })});
+    }
     if (phases.activity)
         operations.push_back({"computer_activity", {}, Nil, once(activityApplied, phases.activity)});
     const auto needsCandidate = [&] {
@@ -2172,23 +2200,27 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         const auto nextUpdate = data->after ? data->after->worldNextUpdate : data->progress->nextUpdate;
         if (!world || nextUpdate == source.worldNextUpdate) return;
         const WorldDispatchTiming timing("world-preparation");
+        const auto deliverBatch = [&](ConnectedRecipientBatch batch) {
+            if (!needsRecipientSweep()) throw std::runtime_error("World sweep has no recipient mail");
+            const bool remaining = batch == ConnectedRecipientBatch::Remaining;
+            if (remaining != recipientOrder.has_value())
+                throw std::runtime_error("Connected sweep requested the wrong recipient batch");
+            prepareWorldCandidate();
+            if (remaining) {
+                const auto recipients = std::span<const MailRecipient>(recipientOrder->recipients)
+                    .subspan(recipientOrder->beforePlayer);
+                stageRecipients(recipients);
+            } else {
+                stageRecipients(std::nullopt);
+            }
+        };
         runWorldSweep(*owner->_content, connectedSweep, owner->_cancellation, {
             .activity = stageWorldActivity,
             .hasMail = needsRecipientSweep,
-            .deliverMail = [&] {
-                if (!needsRecipientSweep()) throw std::runtime_error("World sweep has no recipient mail");
-                prepareWorldCandidate();
-                if (recipientOrder) {
-                    const auto batch = std::span<const MailRecipient>(recipientOrder->recipients)
-                        .subspan(recipientOrder->beforePlayer);
-                    stageRecipients(batch);
-                } else {
-                    stageRecipients(std::nullopt);
-                }
-            },
             .dispatch = stageWorldDispatch,
             .needsDispatchCandidate = fullPreparation,
             .dueEvents = dueEvents,
+            .connectedRecipients = ConnectedRecipientDelivery{recipientOrder.has_value(), deliverBatch},
         });
         if (!data->after) data->dispatchAllowed = false;
     };

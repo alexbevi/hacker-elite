@@ -207,9 +207,15 @@ def other_fixtures(root, base, model):
             'if body == "late" then error("incoming-private-marker") end' if name.endswith('-error') else ''))
 
     target = 'world.connected-sweep'
-    for name, before_player, tail in [
-        ('hold-early-mail', '', ''),
-        ('failed-connected-sweep', 'host.deliver_recipient_mail();', 'error("incoming-private-marker")'),
+    for name, before_player, delivery, tail in [
+        ('hold-early-mail', '',
+         'assert(host.recipient_order_captured()); host.deliver_remaining_recipient_mail()', ''),
+        ('failed-connected-sweep', 'host.deliver_recipient_mail()',
+         'host.deliver_recipient_mail()', 'error("incoming-private-marker")'),
+        ('fresh-with-captured-order', '',
+         'assert(host.recipient_order_captured()); host.deliver_fresh_recipient_mail()', ''),
+        ('repeat-connected-delivery', 'host.deliver_recipient_mail()',
+         'host.deliver_remaining_recipient_mail(); host.deliver_recipient_mail()', ''),
     ]:
         folder = root / name
         manifest = gameplay_pack(folder)
@@ -223,7 +229,7 @@ def other_fixtures(root, base, model):
             before_player=function() {before_player} return nil end,
             sweep=function()
                 host.computer_activity()
-                if host.has_recipient_mail() then host.deliver_recipient_mail() end
+                if host.has_recipient_mail() then {delivery} end
                 host.dispatch_due_events()
                 {tail}
                 return nil

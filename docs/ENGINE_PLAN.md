@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move post-Player recipient batch selection into Lua.** Expose whether the
-connected tick captured a recipient order. Let the sweep request the remaining
-batch or a fresh capture, and keep slice validation in C++. Verify held early
-mail, reversed recipient order, and rollback after late delivery.
+**Move world sweep dispatch readiness into Lua.** Pass raw candidate and
+scheduled-event facts to the sweep. Preserve clock-only ticks and keep the
+checked due-prefix operation in C++. Verify idle, due-event and mail-only
+ticks, and rejection when a sweep omits required dispatch.
 
 ## Desktop and core simulation priorities
 
