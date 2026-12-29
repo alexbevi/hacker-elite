@@ -540,6 +540,7 @@
     "personal-mail": { "script": "src/ui/screens/personal_mail.lua", "imports": ["menu", "service_message", "welcome"] },
     "service-topic": { "script": "src/ui/screens/service_topic.lua", "imports": ["welcome"] },
     "public-menu": { "script": "src/ui/screens/public_menu.lua", "imports": ["menu"] },
+    "public-menu-navigation": {"script": "src/app/public_menu_navigation.lua"},
     "remote-menu": { "script": "src/ui/screens/remote_menu.lua", "imports": ["remote", "menu", "remote_menus"] },
     "help": { "script": "src/ui/screens/help.lua" },
     "news": { "script": "src/ui/screens/news.lua" },

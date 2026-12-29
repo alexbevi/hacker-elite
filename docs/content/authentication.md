@@ -1330,7 +1330,19 @@ opening either form. Bank About requires a canonical company. Manage requires a 
 [Create](financial-world.md#opening-an-additional-bank-account)
 checks that the bank can open another account. InterNIC Admin needs a known
 password challenge. A failed transition keeps the current menu and connection.
-F5 preserves elapsed motion and the administrator grant. Returning from a child uses the last accepted menu provider.
+
+The ordinary Bank and Stock Market menus call the
+[public navigation policy](../../packs/hacker-elite/src/app/public_menu_navigation.lua)
+after validating the view command. `handle(site, requested, ...)` receives
+the canonical requested operation, or `unavailable`, and the available
+operations as trailing arguments. The policy can select an available
+operation or return an empty string to show the unavailable notice. A
+cross-site or unavailable selection fails before navigation. The host
+rechecks the prepared menu scope before taking the request and keeps the
+destination's own connection and permission checks at publication.
+
+F5 preserves elapsed motion and the administrator grant. Returning from a
+child uses the last accepted menu provider.
 
 ### Returning-agent registration
 

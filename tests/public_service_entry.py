@@ -899,6 +899,31 @@ if __name__ == '__main__':
                     "script": script, "imports": menu["imports"], "replaces": "hacker-elite:public-menu",
                 }
                 write_json(pack / f"{name}.json", original)
+            for name, bank, market in (
+                ("redirect-public-navigation", "bank.contacts", "stock-market.public-welcome"),
+                ("cross-site-public-navigation", "stock-market.registration", "bank.registration"),
+            ):
+                script = f"src/app/{name}.lua"
+                (pack / script).write_text(f"""
+local function handle(site, requested, ...)
+    local offered = {{}}
+    for _, operation in ipairs({{...}}) do offered[operation] = true end
+    if site == "bank" then
+        assert(requested == "bank.registration" and offered[requested] and offered["bank.contacts"])
+        assert(not offered["stock-market.registration"])
+        return "{bank}"
+    end
+    assert(site == "stock-market" and requested == "stock-market.registration")
+    assert(offered[requested] and offered["stock-market.public-welcome"] and not offered["bank.registration"])
+    return "{market}"
+end
+return {{handle = handle}}
+""", encoding="utf-8")
+                replacement = json.loads((pack / "original.json").read_text())
+                replacement["views"]["public-navigation"] = {
+                    "script": script, "replaces": "hacker-elite:public-menu-navigation",
+                }
+                write_json(pack / f"{name}.json", replacement)
         if '--bank-opening' in sys.argv:
             folder = root / 'bank-opening-custom'
             manifest = gameplay_pack(folder)

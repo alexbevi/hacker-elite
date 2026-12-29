@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move public service menu navigation into Lua.** Start with the Bank and
-Stock Market public menus. Give the pack the requested action and the
-available page adapters. Keep login, account creation and administrative
-grants checked at publication. Exercise a replacement route and reject a
-destination outside the current public service.
+**Move InterNIC and public administration routing into Lua.** Use the
+public navigation policy for the InterNIC directory and password actions
+and the Bank and InterNIC administrator menus. Consolidate the host's
+destination tables and preserve live Logs and Records grants. Verify that
+a replacement cannot offer a denied administrative child.
 
 ## Desktop and core simulation priorities
 
