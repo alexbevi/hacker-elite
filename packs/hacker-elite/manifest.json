@@ -586,49 +586,49 @@
       "state_schema": null
     },
     "session.registration-flow": {
-      "script": "src/game/world/registration_flow.lua",
+      "script": "src/game/session/registration_flow.lua",
       "state_schema": null,
       "exports": {
         "register": {"function": "register", "arguments": ["boolean"], "result": "nil"}
       }
     },
     "session.late-world-opening": {
-      "script": "src/game/world/late_world_opening.lua",
+      "script": "src/game/session/late_world_opening.lua",
       "state_schema": null,
       "exports": {
         "prepare": {"function": "prepare", "arguments": [], "result": "nil"}
       }
     },
     "session.opening-schedule": {
-      "script": "src/game/world/opening_schedule.lua",
+      "script": "src/game/session/opening_schedule.lua",
       "state_schema": null,
       "exports": {
         "prepare": {"function": "prepare", "arguments": ["boolean"], "result": "nil"}
       }
     },
     "session.opening-finalization": {
-      "script": "src/game/world/opening_finalization.lua",
+      "script": "src/game/session/opening_finalization.lua",
       "state_schema": null,
       "exports": {
         "finish": {"function": "finish", "arguments": ["boolean", "boolean", "boolean", "boolean"], "result": "nil"}
       }
     },
     "session.opening-actors": {
-      "script": "src/game/world/opening_actors.lua",
+      "script": "src/game/session/opening_actors.lua",
       "state_schema": null,
       "exports": {
         "prepare": {"function": "prepare", "arguments": ["boolean"], "result": "nil"}
       }
     },
     "session.opening-missions": {
-      "script": "src/game/missions/opening_missions.lua",
+      "script": "src/game/session/opening_missions.lua",
       "state_schema": null,
       "exports": {
         "prepare": {"function": "prepare", "arguments": ["boolean"], "result": "nil"}
       }
     },
     "session.new-world": {
-      "script": "src/game/world/new_session_world.lua",
+      "script": "src/game/session/new_world.lua",
       "state_schema": null,
       "exports": {
         "prepare": {"function": "prepare", "arguments": ["boolean", "boolean", "boolean"], "result": "nil"}
@@ -642,28 +642,28 @@
       }
     },
     "session.opening-route-handoff": {
-      "script": "src/game/world/opening_route_handoff.lua",
+      "script": "src/game/session/opening_route_handoff.lua",
       "state_schema": null,
       "exports": {
         "close": {"function": "close", "arguments": ["string"], "result": "boolean"}
       }
     },
     "session.opening-menu-update": {
-      "script": "src/game/world/opening_menu_update.lua",
+      "script": "src/game/session/opening_menu_update.lua",
       "state_schema": null,
       "exports": {
         "order": {"function": "order", "arguments": [], "result": "string"}
       }
     },
     "session.opening-mode": {
-      "script": "src/game/world/opening_mode.lua",
+      "script": "src/game/session/opening_mode.lua",
       "state_schema": null,
       "exports": {
         "mode": {"function": "mode", "arguments": ["boolean", "boolean"], "result": "string"}
       }
     },
     "session.start-date": {
-      "script": "src/session_start_date.lua",
+      "script": "src/game/session/start_date.lua",
       "exports": {
         "choose": {
           "function": "choose",
@@ -720,7 +720,7 @@
       "state_schema": null
     },
     "session.initialize": {
-      "script": "src/session_initialize.lua",
+      "script": "src/game/session/initialize.lua",
       "exports": {
         "initialize_files": {
           "function": "initialize_files",
@@ -762,7 +762,7 @@
       }
     },
     "session.clock": {
-      "script": "src/session_clock.lua",
+      "script": "src/game/session/clock.lua",
       "exports": {
         "advance": {
           "function": "advance",

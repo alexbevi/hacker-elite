@@ -10961,7 +10961,7 @@ fallback to a base rule, live model, filesystem write or automatic retry. Future
 session creation must pass the generator after its earlier world draws and publish
 both returned values only with the fully validated candidate.
 
-Base [session_start_date.lua](../../packs/hacker-elite/src/session_start_date.lua)
+The base [starting date rule](../../packs/hacker-elite/src/game/session/start_date.lua)
 owns dates, daily/hour/minute rules and termination. C++ has no duplicate warmup
 constants or loop. No display strings are added; the existing calendar catalogs
 remain presentation-only. Custom providers can change policy through exactly the

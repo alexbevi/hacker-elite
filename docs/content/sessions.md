@@ -30,7 +30,7 @@ tools and older replacements. The default adds one day, then draws hours
 in -6..5 and minutes in 0..59 until it reaches 24 March 2010. The default
 scales a 31-bit draw by the size of each range before truncating.
 
-The stateless [opening mode rule](../../packs/hacker-elite/src/game/world/opening_mode.lua)
+The stateless [opening mode rule](../../packs/hacker-elite/src/game/session/opening_mode.lua)
 `hacker-elite:session.opening-mode` requires `session-opening-mode-v1`.
 Its `mode(calendar_supports_warmup, starter_missions_supported) -> string`
 receives whether the selected date and mission providers support warm-up.
@@ -81,7 +81,7 @@ providers still get the selected connection as part of fixed-service
 preparation. Date-only creation skips the route.
 
 At gateway boot, if the route was opened, the stateless
-[`hacker-elite:session.opening-route-handoff`](../../packs/hacker-elite/src/game/world/opening_route_handoff.lua)
+[`hacker-elite:session.opening-route-handoff`](../../packs/hacker-elite/src/game/session/opening_route_handoff.lua)
 behavior requires `opening-route-handoff-v1` and receives
 `close(entry: string) -> boolean`. The entry is `menus` for an opening that
 ran in the menus or `connected-checkpoint` when a checkpoint prepares and
@@ -129,7 +129,7 @@ opening uses [the provisional localhost position](#session-creation) during
 generation and warm-up.
 An interactive opening keeps the warm-up's world cursor until the first
 live menu update. The stateless
-[`hacker-elite:session.opening-menu-update`](../../packs/hacker-elite/src/game/world/opening_menu_update.lua)
+[`hacker-elite:session.opening-menu-update`](../../packs/hacker-elite/src/game/session/opening_menu_update.lua)
 rule requires `opening-menu-update-v1`. Its `order() -> string` returns
 `clock sweep` or `sweep clock`. The host validates the order before preparing
 the menu world and reuses it until gateway boot. The default advances the
@@ -1893,7 +1893,7 @@ early account declaration. `seed_player_bank(cursor: integer) -> nil` captures
 the newly created bank's signed cursor once. The population and database
 initializers see `registration_pending() -> boolean` and defer their Player records.
 
-The stateless [registration flow](../../packs/hacker-elite/src/game/world/registration_flow.lua)
+The stateless [registration flow](../../packs/hacker-elite/src/game/session/registration_flow.lua)
 `hacker-elite:session.registration-flow` requires `opening-registration-flow-v1`
 and exports `register(pending_bank: boolean) -> nil`. The default calls
 `host.open_account()` when the bank is pending, then `host.set_rank()` and

@@ -42,6 +42,7 @@ packs/hacker-elite/
     app/main.lua
     game/bank/loan_terms.lua
     game/bank/loan_interest.lua
+    game/session/clock.lua
     game/missions/generation.lua
     ui/screens/help.lua
     ui/screens/news.lua
@@ -185,10 +186,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Group session lifecycle rules under `src/game/session/`.** Move the
-clock, starting date, initialization and session opening rules into the
-pack's session module directory. Keep behavior IDs and save schemas stable,
-update manifest and evidence links, and verify opening and legacy saves.
+**Move tooltip layout and reveal timing into Lua.** Let the pack supply
+bounds, padding and reveal cadence for Login and Desktop. Keep shaping,
+grapheme-safe reveal and capture lifetime in native primitives. Verify paused
+updates, localized bounds and tooltip retirement when a screen closes.
 
 ## Desktop and core simulation priorities
 
