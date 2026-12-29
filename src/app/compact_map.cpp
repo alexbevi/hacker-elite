@@ -229,8 +229,9 @@ void CompactMap::update(std::uint32_t now) {
 }
 std::optional<CompactMapAction> CompactMap::takeRequest() {
     auto pending = std::exchange(_state->pending, {});
+    if (!pending) return {};
     const auto *model = _state->live();
-    return pending && model && pending->route == model->route && pending->connected == model->connected
+    return model && pending->route == model->route && pending->connected == model->connected
                ? std::optional(pending->action)
                : std::nullopt;
 }

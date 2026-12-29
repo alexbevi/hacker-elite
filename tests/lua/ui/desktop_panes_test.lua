@@ -10,6 +10,7 @@ local function cases()
     host.test("overlay_forms", "hacker-elite:desktop-overlay-form", "")
     host.test("reader_forms", "hacker-elite:notification-reader-form", "")
     host.test("map_forms", "hacker-elite:desktop-map-form", "")
+    host.test("map_requests", "hacker-elite:desktop-map-requests", "")
     return nil
 end
 
@@ -128,8 +129,17 @@ local function map_forms()
     return nil
 end
 
+local function map_requests()
+    for _, source in ipairs({ "compact", "expanded" }) do
+        for _, overlay in ipairs({ "compact", "expanded", "layout" }) do
+            assert(host.step_text("handle", source, overlay) == (source == overlay and "deliver" or ""))
+        end
+    end
+    return nil
+end
+
 return {
     cases = cases, entry = entry, navigation = navigation, overlays = overlays,
     replacement = replacement, pane_forms = pane_forms, pane_phases = pane_phases, overlay_forms = overlay_forms,
-    reader_forms = reader_forms, map_forms = map_forms, gateway_loss_pane = gateway_loss_pane,
+    reader_forms = reader_forms, map_forms = map_forms, map_requests = map_requests, gateway_loss_pane = gateway_loss_pane,
 }

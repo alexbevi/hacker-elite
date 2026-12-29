@@ -972,6 +972,16 @@ C++ checks modal state, the current LAN owner and notification slot and ID
 before publishing the affected navigation. An invalid startup order reports
 an error and uses the default order for recovery.
 
+[`hacker-elite:desktop-map-requests`](../../packs/hacker-elite/src/app/desktop/map_requests.lua)
+exports `handle(source, overlay)`. Desktop evaluates both sources (`compact`
+and `expanded`) for all three overlays (`compact`, `expanded`, and `layout`)
+at startup and on shell reload. Return `"deliver"` to allow a current request
+or `""` to discard it. The default admits requests from the visible map.
+The host still checks captured controls and route identity. A stale or
+declined request is consumed and cannot replay when the overlay changes.
+An invalid result rejects startup or the reload candidate before it takes
+effect.
+
 ### Connection Analysis pane
 
 The toolbar's upgrade section selects

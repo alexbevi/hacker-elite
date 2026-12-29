@@ -727,9 +727,17 @@ private:
     std::optional<InputRouting> _pendingInputRouting;
     std::optional<LocalInputSlot> _localInputSlot;
     using RequestDelivery = void (*)(Desktop &, std::uint32_t);
+    enum class MapRequestOverlay { Compact, Expanded, Layout };
+    using MapRequestEligibility = std::array<bool, 3>;
+    struct MapRequests {
+        MapRequestEligibility compact, expanded;
+    };
     struct RequestOrders {
         std::vector<RequestDelivery> remote, shell, desktop;
+        MapRequests maps;
     };
+    static MapRequests selectMapRequests(const ContentSet &content);
+    bool admitsMapRequest(const MapRequestEligibility &eligibility) const;
     std::vector<RequestDelivery> selectRemoteRequests(const ContentSet &content, bool recover);
     std::vector<RequestDelivery> selectShellRequests(const ContentSet &content, bool recover);
     std::vector<RequestDelivery> selectDesktopRequests(const ContentSet &content, bool recover);

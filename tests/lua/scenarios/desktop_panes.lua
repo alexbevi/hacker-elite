@@ -20,6 +20,8 @@ local function cases()
     host.scenario("request_order_replaced", "en", "requests-local-first", "", "", 12345, false)
     host.scenario("request_order_invalid", "en", "requests-invalid-order", "", "", 12345, false)
     host.scenario("request_orders_reload", "en", "", "", "requests-development", 12345, false)
+    host.scenario("map_request_reload", "en", "", "", "map-requests-development", 12345, false)
+    host.scenario("stale_map_request", "en", "requests-local-first", "", "", 12345, false)
     host.scenario("map_stack_default", "en", "map-stacking-panes", "", "", 12345, false)
     host.scenario("map_stack_replaced", "en", "map-stacking-panes", "map-stacking-front", "", 12345, false)
     host.scenario("pane_phase_reordered", "en", "pane-phase", "", "", 12345, false)
@@ -265,6 +267,44 @@ local function map_stacking(map_first)
         assert(not host.exists(title))
     end
     assert(host.record() == before and not host.modal())
+end
+
+function check.map_request_reload()
+    click(small)
+    local expanded = host.control(large)
+    local function reload(body)
+        host.write_lua_source("layout", "return {handle = function(source, overlay) " .. body .. " end}")
+        host.key("Shift+Alt+F5", false)
+    end
+
+    reload('return source == "compact" and overlay == "compact" and "deliver" or ""')
+    assert(not host.modal() and host.diagnostic() == "")
+    click("worldmap_close")
+    assert(host.control(large) == expanded and not host.exists(small))
+
+    reload('if overlay == "layout" then return "wrong" end; return source == overlay and "deliver" or ""')
+    assert(host.modal() and host.contains(host.diagnostic(), "hacker-elite:desktop-map-requests"))
+    host.dismiss()
+    click("worldmap_close")
+    assert(host.control(large) == expanded and not host.exists(small))
+
+    reload('return source == overlay and "deliver" or ""')
+    assert(not host.modal() and host.diagnostic() == "")
+    assert(host.control(large) == expanded and not host.exists(small), "Reload replayed a declined click")
+    click("worldmap_close")
+    assert(host.exists(small) and not host.exists(large))
+end
+
+function check.stale_map_request()
+    click("hud_hardware")
+    host.activate(small)
+    host.activate("hw_showgateway")
+    host.tick(1)
+    assert(host.exists("gateway_background") and not host.exists(small) and not host.exists(large))
+    click("gateway_close")
+    assert(host.exists(small) and not host.exists(large), "The old compact request outlived its overlay")
+    click(small)
+    assert(host.exists(large) and not host.exists(small))
 end
 
 function check.map_stack_default()

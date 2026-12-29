@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move desktop map request eligibility into Lua.** Let the pack decide which
-compact and expanded map requests proceed for the current overlay. Keep
-control ownership and checked map publication in C++. Verify overlay changes,
-stale requests and replacement routing through the desktop shell.
+**Move LAN View request routing into Lua.** Give the desktop pack the
+available LAN view targets and modal state. Keep upgrade checks, current
+service ownership and publication in C++. Verify target selection, modal
+suppression and stale service requests.
 
 ## Desktop and core simulation priorities
 

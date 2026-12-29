@@ -434,6 +434,7 @@
     "world-update-audio": {"script": "src/app/world_update_audio.lua"},
     "world-update-presentation": {"script": "src/app/world_update_presentation.lua"},
     "desktop-map-form": {"script": "src/app/desktop/map_form.lua"},
+    "desktop-map-requests": {"script": "src/app/desktop/map_requests.lua"},
     "desktop-overlay-form": {"script": "src/app/desktop/overlay_form.lua", "imports": ["toolbar_panes"]},
     "notification-reader-form": {"script": "src/app/notification_reader_form.lua"},
     "desktop-pane-form": {"script": "src/app/desktop/pane_form.lua", "imports": ["toolbar_panes"]},

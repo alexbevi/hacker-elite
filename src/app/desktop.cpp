@@ -4533,14 +4533,14 @@ std::vector<Desktop::RequestDelivery> Desktop::selectShellRequests(const Content
                 d.request(LocalNavigation{*notification}, now);
         }},
         {"compact-map", [](Desktop &d, std::uint32_t now) {
-            if (!d._layout)
-                if (auto request = d._map->takeRequest())
-                    d.request(*request, now);
+            const auto request = d._map->takeRequest();
+            if (request && d.admitsMapRequest(d._requests.maps.compact))
+                d.request(*request, now);
         }},
         {"expanded-map", [](Desktop &d, std::uint32_t now) {
-            if (d._expandedActive)
-                if (auto request = d._expanded->takeRequest())
-                    d.request(*request, now);
+            const auto request = d._expanded ? d._expanded->takeRequest() : std::nullopt;
+            if (request && d.admitsMapRequest(d._requests.maps.expanded))
+                d.request(*request, now);
         }},
     };
     constexpr auto target = "hacker-elite:desktop-shell-requests";
@@ -5701,9 +5701,41 @@ void Desktop::prepareDrawLayers(const ContentSet &content, std::optional<DrawLay
     _drawLayers = std::move(layers);
 }
 
+Desktop::MapRequests Desktop::selectMapRequests(const ContentSet &content) {
+    constexpr auto target = "hacker-elite:desktop-map-requests";
+    try {
+        const auto view = content.activateView(target);
+        const auto select = [&](std::string_view source) {
+            constexpr std::array overlays{
+                std::pair{MapRequestOverlay::Compact, "compact"},
+                std::pair{MapRequestOverlay::Expanded, "expanded"},
+                std::pair{MapRequestOverlay::Layout, "layout"},
+            };
+            MapRequestEligibility eligibility{};
+            for (const auto &[overlay, name] : overlays) {
+                const std::array<ScriptValue, 2> args{std::string(source), std::string(name)};
+                const auto result = std::get<std::string>(view->invoke("handle", args));
+                if (!result.empty() && result != "deliver")
+                    throw std::runtime_error("Invalid map request eligibility");
+                eligibility[static_cast<std::size_t>(overlay)] = result == "deliver";
+            }
+            return eligibility;
+        };
+        return {select("compact"), select("expanded")};
+    } catch (const std::exception &error) {
+        throw std::runtime_error(std::string(target) + ": " + error.what());
+    }
+}
+
+bool Desktop::admitsMapRequest(const MapRequestEligibility &eligibility) const {
+    if (_layout) return eligibility[static_cast<std::size_t>(MapRequestOverlay::Layout)];
+    if (_expandedActive) return eligibility[static_cast<std::size_t>(MapRequestOverlay::Expanded)];
+    return eligibility[static_cast<std::size_t>(MapRequestOverlay::Compact)];
+}
+
 Desktop::RequestOrders Desktop::selectRequestOrders(const ContentSet &content, bool recover) {
     return {selectRemoteRequests(content, recover), selectShellRequests(content, recover),
-            selectDesktopRequests(content, recover)};
+            selectDesktopRequests(content, recover), selectMapRequests(content)};
 }
 
 void Desktop::reloadDesktopLayers(const ContentSet &content) {

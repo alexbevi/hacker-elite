@@ -433,6 +433,9 @@ return {open = empty, compose = empty, handle = handle}
         manifest["views"][name] = {"script": script, "replaces": f"hacker-elite:desktop-{name}-requests"}
     write_json(manifest_path, manifest)
 
+    map_requests = view_pack(root, "0.1.0", "map-requests-development", "desktop-map-requests")
+    (map_requests / "layout.lua").write_bytes((scripts / "map_requests.lua").read_bytes())
+
     panes = view_pack(root, "0.1.0", "map-stacking-panes", "desktop-panes")
     alternate = Path(__file__).parent / "fixtures/view-packs/alternate-panes/src/app/desktop_panes.lua"
     (panes / "layout.lua").write_bytes(alternate.read_bytes())
