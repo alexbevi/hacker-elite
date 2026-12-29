@@ -6005,9 +6005,10 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
     }
 }
 void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
-    if (_terminalPublication) {
-        if (!_shared->sessions)
-            throw std::logic_error("Gateway loss requires session storage");
+    const bool endingAvailable = _terminalPublication && _shared->sessions;
+    const std::array<ScriptValue, 1> facts{endingAvailable};
+    const auto destination = _shared->content->invokeView("hacker-elite:gateway-loss-destination", "handle", facts, {});
+    if (destination == "connection-lost" && endingAvailable) {
         bool accepted = false;
         _terminalPublication(LiveEnding::GatewayLoss, change.state(), _now, [&] {
             auto result = _session->completeGatewayLoss(change, *_shared->sessions, *_shared->content);
@@ -6018,6 +6019,8 @@ void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
             throw std::logic_error("Gateway loss presenter did not accept the replacement");
         return;
     }
+    if (destination != "desktop")
+        throw std::runtime_error("Invalid gateway loss destination");
     const auto &after = change.state();
     bool closePane = false;
     if (const auto *pane = localFormPane()) {

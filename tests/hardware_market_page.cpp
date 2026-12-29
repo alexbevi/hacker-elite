@@ -201,25 +201,24 @@ void installedProgramsJourney(SDL_Window &window, SDL_Renderer &renderer, const 
 }
 
 void gatewayLossJourney(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData &shared,
-                        const OnboardingProfile &profile, bool custom) {
+                        const OnboardingProfile &profile, const std::filesystem::path &root,
+                        std::string_view variant, std::string_view operation) {
+    using enum ScriptKind;
+    using namespace Test::Scenario;
     Frontend front(window, renderer, shared, 0);
     std::uint32_t now = 0;
-    const auto login = [&] {
-        require(front.login() && front.login()->input.replace("userid_name", profile.registration.name) &&
-                    front.login()->input.replace("userid_code", "irrelevant"),
-                "Gateway loss fixture could not fill Login");
-        SDL_Event enter{};
-        enter.type = SDL_EVENT_KEY_DOWN;
-        enter.key.key = SDLK_RETURN;
-        enter.key.windowID = SDL_GetWindowID(&window);
-        front.event(enter, ++now);
-        require(front.desktop() && front.session() && !front.connectionLost(), "Profile did not open in Desktop");
+    std::optional<SessionState> liveBefore;
+    const auto before = shared.sessions->load(profile, *shared.content);
+    const auto buttons = [&]() -> ButtonManager & {
+        if (auto *desktop = front.desktop()) return desktop->buttons();
+        if (auto *ending = front.connectionLost()) return ending->buttons;
+        throw std::runtime_error("Gateway loss scenario has no active controls");
     };
-    const auto click = [&](ButtonManager &buttons, std::string_view id, bool hover = false) {
-        const auto button = buttons.get(id);
-        if (!button) throw std::runtime_error("Missing gateway loss control: " + std::string(id));
+    const auto pointer = [&](Args a, bool hover) -> ScriptValue {
+        const auto control = buttons().get(text(a[0]));
+        require(bool(control), "Missing gateway loss control");
         float x = 0, y = 0;
-        sdl(SDL_RenderCoordinatesToWindow(&renderer, button->bounds.x + 2.f, button->bounds.y + 2.f, &x, &y));
+        sdl(SDL_RenderCoordinatesToWindow(&renderer, control->bounds.x + 2.f, control->bounds.y + 2.f, &x, &y));
         SDL_Event event{};
         if (hover) {
             event.type = SDL_EVENT_MOUSE_MOTION;
@@ -234,72 +233,73 @@ void gatewayLossJourney(SDL_Window &window, SDL_Renderer &renderer, CatalogLogin
             event.button.y = y;
         }
         front.event(event, ++now);
+        return {};
     };
-    login();
-    click(front.desktop()->buttons(), "okbutton 0 0 127.0.0.1");
-    const auto launch = [&] {
-        auto &buttons = front.desktop()->buttons();
-        click(buttons, "hud_software");
-        front.update(now += 600);
-        click(buttons, "hud_swmenu 2", true);
-        front.update(now += 600);
-        for (const auto &row : buttons.drawing()) {
-            if (row.button->id().starts_with("hud_software ") && row.button->caption.starts_with("Gateway_Nuke")) {
-                click(buttons, row.button->id());
-                for (const auto &control : buttons.drawing())
-                    if (control.button->id().starts_with("gatenuke_yes "))
-                        return control.button->id().substr(std::string("gatenuke_yes ").size());
-                break;
-            }
-        }
-        throw std::runtime_error("Installed Gateway_Nuke did not open");
-    };
-    const auto generation = front.session()->generation;
-    auto nuke = launch();
-    click(front.desktop()->buttons(), "gatenuke_yes " + nuke);
-    click(front.desktop()->buttons(), "gatenuke_no " + nuke);
-    require(front.desktop() && front.session()->generation == generation && !front.session()->gateway.selfDestructed,
-            "Cancellation changed or saved the gateway");
-    nuke = launch();
-    click(front.desktop()->buttons(), "gatenuke_yes " + nuke);
-    click(front.desktop()->buttons(), "gatenuke_yes " + nuke);
-    for (unsigned frame = 0; !front.connectionLost() && frame < 500; ++frame) {
-        SDL_Delay(1);
-        front.update(++now);
-    }
-    const auto *ending = front.connectionLost();
-    require(ending && ending->form.operation() == (custom ? "ending" : "gateway.loss") &&
-                !front.disavowed() && !front.desktop() && !front.session() && !front.obituary(),
-            "Confirmed destruction did not enter the selected interstitial");
-    auto &buttons = front.connectionLost()->buttons;
-    require(buttons.get("connection_lost")->caption == " " && !buttons.get("connection_lost_mainmenu"),
-            "Connection Lost did not start blank");
-    const auto saved = shared.sessions->load(profile, *shared.content);
-    require(saved && saved->state.gateway.selfDestructed && !saved->state.obituary &&
-                saved->state.generation == generation + 1 &&
-                saved->state.gateway.cpus == std::vector<std::uint32_t>{custom ? 80u : 60u},
-            "Connection Lost did not save the playable replacement once");
-    front.update(now += 4000);
-    require(buttons.get("connection_lost")->caption == " " && !buttons.get("connection_lost_mainmenu"),
-            "Connection Lost revealed at the four-second equality boundary");
-    for (unsigned tick = 0; tick < 300 && buttons.get("connection_lost")->caption == " "; ++tick)
-        front.update(now += 100);
-    require(buttons.get("connection_lost")->caption != " " && !buttons.get("connection_lost_mainmenu"),
-            "Connection Lost did not start revealing before Return");
-    front.update(now += 4000);
-    require(buttons.get("connection_lost")->caption == "Connection to the gateway lost.",
-            "Connection Lost did not finish revealing its caption");
-    require(!buttons.get("connection_lost_mainmenu"), "Return appeared within four seconds of the caption");
-    front.update(now += 1000);
-    click(buttons, "connection_lost_mainmenu");
-    require(front.login() && !front.session() && !front.connectionLost(), "Return did not reach Login");
-    login();
-    require(!front.session()->gateway.selfDestructed &&
-                front.desktop()->buttons().get("messagescreen_click 0 127.0.0.1"),
-            "Reopening did not consume the flag and show Upgrade complete");
-    require(front.session()->connected && front.session()->route.back() == "234.773.0.666",
-            "Reopening did not connect to the Uplink Public Access Server");
+    const auto script = Detail::readFile(root / "gateway_loss.lua", maxScriptSourceBytes);
+    ScriptProgram suite(std::string(script.begin(), script.end()), "gateway_loss.lua", {
+        {"login", {}, Nil, [&](Args) -> ScriptValue {
+            require(front.login() && front.login()->input.replace("userid_name", profile.registration.name) &&
+                        front.login()->input.replace("userid_code", "irrelevant"),
+                    "Gateway loss fixture could not fill Login");
+            SDL_Event event{};
+            event.type = SDL_EVENT_KEY_DOWN;
+            event.key.key = SDLK_RETURN;
+            event.key.windowID = SDL_GetWindowID(&window);
+            front.event(event, ++now);
+            return {};
+        }},
+        {"surface", {}, String, [&](Args) {
+            if (front.desktop() && front.session()) return std::string("desktop");
+            if (front.connectionLost() && !front.disavowed() && !front.desktop() && !front.session() && !front.obituary())
+                return std::string("connection-lost");
+            if (front.login() && !front.session() && !front.connectionLost()) return std::string("login");
+            return std::string{};
+        }},
+        {"operation", {}, String, [&](Args) { return std::string(front.connectionLost()->form.operation()); }},
+        {"mouse", {String, Boolean}, Nil, [&](Args a) { return pointer(a, std::get<bool>(a[1])); }},
+        {"point_at", {String}, Nil, [&](Args a) { return pointer(a, true); }},
+        {"tick", {Integer}, Nil, [&](Args a) -> ScriptValue {
+            const auto elapsed = number(a[0]);
+            if (elapsed == 1) SDL_Delay(1);
+            front.update(now += elapsed);
+            return {};
+        }},
+        {"find_control", {String, String}, String, [&](Args a) {
+            for (const auto &row : buttons().drawing())
+                if (row.button->id().starts_with(text(a[0])) && row.button->caption.starts_with(text(a[1])))
+                    return row.button->id();
+            return std::string{};
+        }},
+        {"exists", {String}, Boolean, [&](Args a) { return bool(buttons().get(text(a[0]))); }},
+        {"caption", {String}, String, [&](Args a) {
+            const auto control = buttons().get(text(a[0]));
+            require(bool(control), "Missing gateway loss caption");
+            return control->caption;
+        }},
+        {"capture_world", {}, Nil, [&](Args) -> ScriptValue { liveBefore = *front.session(); return {}; }},
+        {"same_world", {}, Boolean, [&](Args) {
+            return front.session() && liveBefore && liveBefore->sameWorld(*front.session());
+        }},
+        {"failed", {}, Boolean, [&](Args) { return front.failed(); }},
+        {"generation", {}, Integer, [&](Args) { return std::int64_t(front.session()->generation); }},
+        {"replaced", {}, Boolean, [&](Args) { return front.session()->gateway.selfDestructed; }},
+        {"route", {}, String, [&](Args) { return front.session()->route.back(); }},
+        {"connected", {}, Boolean, [&](Args) { return front.session()->connected; }},
+        {"same_save", {}, Boolean, [&](Args) {
+            const auto current = shared.sessions->load(profile, *shared.content);
+            return before && current && current->record == before->record;
+        }},
+        {"saved_replacement", {Integer, Integer}, Boolean, [&](Args a) {
+            const auto saved = shared.sessions->load(profile, *shared.content);
+            return saved && saved->state.gateway.selfDestructed && !saved->state.obituary &&
+                   saved->state.generation == number(a[0]) &&
+                   saved->state.gateway.cpus == std::vector<std::uint32_t>{std::uint32_t(number(a[1]))};
+        }},
+    });
+    const std::array<ScriptValue, 2> args{std::string(variant), std::string(operation)};
+    std::get<std::monostate>(suite.invoke("run", args));
 }
+
 void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::path &root,
              const std::filesystem::path &icu, const std::filesystem::path &base,
              const std::filesystem::path &font, bool custom) {
@@ -1020,7 +1020,16 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         runDeferred({base, root / "reopen-loss-overlays"}, "reopen_loss_overlays");
         runDeferred({base, root / "reject-loss-overlay"}, "reject_loss_overlay");
     }
-    gatewayLossJourney(window, renderer, *shared, profile, custom);
+    if (!custom) {
+        for (const auto &[pack, variant] : {std::pair{"stay-after-gateway-loss", "desktop"},
+                                           std::pair{"reject-gateway-loss-destination", "rejected"}}) {
+            auto original = std::exchange(shared->content,
+                std::make_unique<const ContentSet>(ContentSet::load({base, root / pack}, &shared->data)));
+            gatewayLossJourney(window, renderer, *shared, profile, root, variant, "");
+            shared->content = std::move(original);
+        }
+    }
+    gatewayLossJourney(window, renderer, *shared, profile, root, "connection-lost", custom ? "ending" : "gateway.loss");
     if (!custom)
         runDeferred({base, root / "defer-both"}, "terminal_deferred");
 }

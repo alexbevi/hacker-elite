@@ -22,12 +22,23 @@ def fixture(root, base):
     connection_analysis_assets(root)
     layout_images(root, width=200, height=140)
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/gateway_devices.lua", root / "gateway_devices.lua")
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/gateway_loss.lua", root / "gateway_loss.lua")
     model = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
     ending = view_pack(root, model["version"], "gateway-ending-route", "live-ending-destination")
     (ending / "layout.lua").write_text("""return {handle = function(kind, reason)
   assert(kind == "gateway-loss" and reason == "")
   return "ending"
 end}
+""", encoding="utf-8")
+    for name, choice in (("stay-after-gateway-loss", "desktop"),
+                         ("reject-gateway-loss-destination", "invalid")):
+        route = view_pack(root, model["version"], name, "gateway-loss-destination")
+        (route / "layout.lua").write_text(f"""
+local function empty() return "" end
+return {{open = empty, compose = empty, handle = function(ending_available)
+    assert(ending_available, "Expected the Frontend ending presenter")
+    return "{choice}"
+end}}
 """, encoding="utf-8")
     toolbar = view_pack(root, model["version"], "rejected-loss-toolbar", "hud-toolbar-upgrades")
     shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/rejected_loss_toolbar.lua",

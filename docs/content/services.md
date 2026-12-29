@@ -459,14 +459,18 @@ starting hardware and selected starter files, advances the known instance ID and
 records the self-destruct flag and zero proximity. File IDs continue from the
 prior bank's next ID.
 The same candidate clears the live route through the checked disconnect path.
-Pending orders and legal events retain their saved payloads. Desktop prepares the
-Connection Lost screen and saves the playable replacement before leaving the
-session. A failed preflight or save leaves the live gateway in place. Both driver
-confirmation and Revelation's gateway reset use this path. When the host keeps
-Desktop open, the [toolbar selector](runtime.md#hud-toolbar),
-[pane policy](runtime.md#gateway-loss-pane-policy) and
-[overlay policy](runtime.md#gateway-loss-overlay-policy) run before the
-checked disconnect.
+Pending orders and legal events retain their saved payloads. Both driver
+confirmation and Revelation's gateway reset use the selected
+[gateway-loss destination](../../packs/hacker-elite/src/app/desktop/gateway_loss_destination.lua).
+Its `handle(ending_available)` receives true when the host can present the
+interstitial and save. Return `connection-lost` to use that route or `desktop`
+to continue in place. The default uses Connection Lost when available.
+It prepares the screen and saves the playable replacement before leaving the
+session. The Desktop route uses the normal autosave and logoff lifecycle.
+Its [toolbar selector](runtime.md#hud-toolbar), [pane policy](runtime.md#gateway-loss-pane-policy)
+and [overlay policy](runtime.md#gateway-loss-overlay-policy) run before the
+checked disconnect. An invalid route, failed preflight or failed checked save
+leaves the live gateway in place.
 The [timed form](runtime.md#timed-endings) begins blank, reveals its message
 after more than four whole seconds and enables Return to Login more than
 four whole seconds later.

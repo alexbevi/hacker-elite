@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move gateway-loss destination selection into Lua.** Give the pack the
-available presentation routes so it can select Connection Lost or keep
-Desktop open. Preserve the default route and checked save behavior.
-Verify the selected route prepares before publication and an invalid route
-leaves the live state and save intact.
+**Move disconnect map handoff into Lua.** Let the pack choose whether
+to keep the expanded map open or restore the compact map when a connection
+ends. Preserve the default manual and world-driven disconnect behavior.
+Verify map controls and animation transfer alongside the checked disconnect.
 
 ## Desktop and core simulation priorities
 
