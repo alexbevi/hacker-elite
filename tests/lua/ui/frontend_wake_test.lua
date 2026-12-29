@@ -7,18 +7,21 @@ end
 
 local function intervals()
   local wake = host.frontend_wake
-  assert(wake(0, false, false, false, false, false, false, 0, "login", "login") == -1)
-  assert(wake(0, true, false, false, false, false, false, 0, "login", "login") == 16)
-  assert(wake(0, false, true, false, false, false, false, 0, "login", "login") == 16)
-  assert(wake(0, false, false, true, false, false, false, 16, "login", "login") == 16)
-  assert(wake(0, false, false, false, true, false, false, 0, "login", "login") == 16)
-  assert(wake(0, false, false, false, false, false, true, 0, "login", "login") == 16)
-  assert(wake(12000, false, false, false, false, true, false, 0, "desktop", "") == 1000)
-  assert(wake(12999, false, false, false, false, true, false, 0, "desktop", "") == 1)
-  assert(wake(12999, true, false, false, false, true, false, 0, "desktop", "") == 1)
-  assert(wake(0, false, false, false, false, false, false, 7, "login", "login") == 7)
-  assert(wake(0, true, false, false, false, false, false, 24, "login", "login") == 16)
-  assert(wake(12999, false, false, true, false, true, false, 16, "desktop", "") == 1)
+  assert(wake(0, false, false, false, false, false, false, 0, "login", "login", 0) == -1)
+  assert(wake(0, true, false, false, false, false, false, 0, "login", "login", 0) == 16)
+  assert(wake(0, false, true, false, false, false, false, 0, "login", "login", 0) == 16)
+  assert(wake(0, false, false, true, false, false, false, 16, "login", "login", 0) == 16)
+  assert(wake(0, false, false, false, true, false, false, 0, "login", "login", 0) == 16)
+  assert(wake(0, false, false, false, false, false, true, 0, "login", "login", 0) == 16)
+  assert(wake(12000, false, false, false, false, true, false, 0, "desktop", "", 0) == 1000)
+  assert(wake(12999, false, false, false, false, true, false, 0, "desktop", "", 0) == 1)
+  assert(wake(12999, true, false, false, false, true, false, 0, "desktop", "", 0) == 1)
+  assert(wake(0, false, false, false, false, false, false, 7, "login", "login", 0) == 7)
+  assert(wake(0, true, false, false, false, false, false, 24, "login", "login", 0) == 16)
+  assert(wake(12999, false, false, true, false, true, false, 16, "desktop", "", 0) == 1)
+  assert(wake(0, false, false, false, false, false, false, 0, "desktop", "", 120) == 120)
+  assert(wake(0, true, false, false, false, false, false, 0, "desktop", "", 7) == 7)
+  assert(wake(0, false, false, false, false, false, false, 16, "desktop", "", 120) == 16)
   return nil
 end
 

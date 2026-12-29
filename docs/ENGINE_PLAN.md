@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Include remote-page deadlines in the Lua wake policy.** Pass the next
-requested wake from the current page to the frontend policy. Keep SDL
-waiting, native service bounds and the lifetime of the active page in
-C++. Verify that a reloaded policy can request an earlier wake and that
-the active page still receives its required updates.
+**Use a shared wake and redraw capability for timed remote pages.** Route
+the current page's requested delay and redraw signal through a common
+interface. Keep retirement and deadline arbitration in the host. Test a
+phone cue, page replacement and a retired page with queued presentation
+work.
 
 ## Desktop and core simulation priorities
 

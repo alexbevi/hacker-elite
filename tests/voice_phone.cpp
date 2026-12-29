@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "desktop_input.h"
+#include "app/frontend.h"
+#include "game/company_world.h"
 #include "company_world_fixture.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
@@ -340,6 +342,68 @@ std::vector<Case> cases(const std::string &script) {
     return tests;
 }
 
+void frontendWake(SDL_Renderer &renderer, SDL_Window &window, CatalogLoginData &shared,
+                  const OnboardingProfile &profile, const fs::path &root, const std::string &script) {
+    const auto resources = shared.resources->reader();
+    const auto map = loadSessionMask(resources, profile.gateway.defcon);
+    const CompanyWorldSource worldSource{[&] { return map; },
+        [&](std::string_view key) { return resources.read(key); }};
+    const auto opening = prepareSession(*shared.sessions, *shared.content, profile,
+        [&](ScriptCancellation stop) {
+            return createSession(*shared.content, profile, map, SessionRandom(12345),
+                                 std::move(stop), SessionCreationFacts::PendingWorld);
+        }, {}, &worldSource, resources);
+    auto state = *opening.state();
+    require(state.population && !state.population->people.empty(), "Wake fixture has no generated people");
+    const auto phone = state.population->people.front().phone;
+    require(!phone.empty(), "Wake fixture has no generated phone");
+    state.links.insert(state.links.begin(), phone);
+    state.bootComplete = true;
+    shared.sessions->save(state, *shared.content);
+    Frontend frontend(window, renderer, shared, 0);
+    require(frontend.login(), "Wake fixture did not open Login");
+    frontend.update(1200);
+
+    fs::copy_file(root / "phone-wake" / "earlier.json", root / "phone-wake" / "manifest.json",
+                  fs::copy_options::overwrite_existing);
+    SDL_Event key{};
+    key.type = SDL_EVENT_KEY_DOWN;
+    key.key.windowID = SDL_GetWindowID(&window);
+    key.key.key = SDLK_F5;
+    frontend.event(key, 1201);
+    require(frontend.waitTimeout(1202) == 7 && !frontend.failed(), "Frontend wake replacement did not reload");
+
+    require(frontend.login()->input.replace("userid_name", "Agent"), "Cannot select the saved phone profile");
+    key.key.key = SDLK_RETURN;
+    frontend.event(key, 1203);
+    auto *desktop = frontend.desktop();
+    require(desktop, "Wake fixture did not restore Desktop");
+    std::uint32_t now = 1204;
+    DesktopInput input{&renderer, &window, desktop, now, {}};
+    auto bindings = input.bindings(shared.assets->theme, root, "");
+    bindings.insert(bindings.end(), {
+        {"phone_link", {}, Integer, [&](Args) -> std::int64_t {
+            const auto &links = frontend.session()->links;
+            return std::ranges::find(links, phone) - links.begin();
+        }},
+        {"remote_delay", {}, Integer, [&](Args) { return std::int64_t(desktop->nextWakeDelay().value_or(-1)); }},
+        {"wait_timeout", {Integer}, Integer, [&](Args args) {
+            return std::int64_t(frontend.waitTimeout(number(args[0])).value_or(-1));
+        }},
+        {"wait", {Integer}, Nil, [&](Args args) -> ScriptValue {
+            SDL_Delay(static_cast<std::uint32_t>(number(args[0])));
+            return {};
+        }},
+        {"update_frontend", {}, Nil, [&](Args) -> ScriptValue {
+            frontend.update(++now);
+            return {};
+        }},
+    });
+    ScriptProgram suite(script, "frontend phone wake", std::move(bindings));
+    std::get<std::monostate>(suite.invoke("frontend_wake"));
+    require(!frontend.failed(), "Phone wake journey reported a frontend failure");
+}
+
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
          const fs::path &file, std::string_view selected) {
     check(SDL_Init(SDL_INIT_VIDEO));
@@ -385,6 +449,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     shared->onboarding->complete(profile).succeeded(),
                 "Cannot create phone profile");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        if (name == "frontend-wake") {
+            frontendWake(*renderer, *window, *shared, profile, root, script);
+            continue;
+        }
         GameSession session;
         auto opening = prepareSession(
             *shared->sessions, *shared->content, profile,

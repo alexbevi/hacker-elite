@@ -25,6 +25,19 @@ def packs(root, base):
     (pack / "src/app/cross_site.lua").write_text(source.replace('return "call"', 'return "gateway.links"'), encoding="utf-8")
     write_json(pack / "cross-site.json", cross_site)
     model = json.loads((base / 'manifest.json').read_text())
+    wake = view_pack(root, model["version"], "phone-wake", "frontend-wake")
+    shutil.copyfile(wake / "manifest.json", wake / "original.json")
+    shutil.copyfile(base / model["views"]["frontend-wake"]["script"], wake / "layout.lua")
+    manifest = json.loads((wake / "original.json").read_text())
+    manifest["views"]["window"]["script"] = "earlier.lua"
+    write_json(wake / "earlier.json", manifest)
+    (wake / "earlier.lua").write_text("""
+return {wake = function(now, _, _, _, _, _, _, _, screen, _, remote_delay)
+    if remote_delay == 0 then return 7 end
+    assert(screen == "desktop" and remote_delay > 0)
+    return now % 2 == 0 and 3 or remote_delay + 1000
+end}
+""", encoding="utf-8")
     bad_timing = view_pack(root, model["version"], "bad-timing", "remote-phone")
     route_script = (pack / "src/ui/screens/ringback.lua").read_text()
     (bad_timing / "layout.lua").write_text(route_script.replace("return cursor + 1", "return cursor + 2"))

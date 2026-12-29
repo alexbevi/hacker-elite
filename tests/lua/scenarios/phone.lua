@@ -11,6 +11,7 @@ local function cases()
     host.scenario("routed", "ringback", "routing")
     host.scenario("invalid", "ringback", "bad-source")
     host.scenario("cross-site", "ringback", "cross-site")
+    host.scenario("frontend-wake", "phone-wake", "original")
     return nil
 end
 
@@ -271,4 +272,21 @@ local function desktop(name)
     return nil
 end
 
-return {cases = cases, policy = policy, calls = calls, desktop = desktop}
+local function frontend_wake()
+    click("okbutton 0 0 127.0.0.1")
+    host.advance(1100)
+    click("linksscreen_link " .. host.phone_link())
+    dial()
+    local delay = host.remote_delay()
+    assert(delay > 16 and host.wait_timeout(2) == 3)
+    host.wait(delay + 1)
+    assert(host.caption(transcript) == " ")
+    assert(host.remote_delay() == 1 and host.wait_timeout(3) == 1)
+    host.update_frontend()
+    assert(host.caption(transcript) == " \nRinging...")
+    click("worldmap_connect")
+    assert(host.remote_delay() == -1 and host.wait_timeout(2) == 7)
+    return nil
+end
+
+return {cases = cases, policy = policy, calls = calls, desktop = desktop, frontend_wake = frontend_wake}

@@ -1642,23 +1642,24 @@ ICU data file and enabled pack directories in its usage order.
 
 The retained [frontend wake view](../../packs/hacker-elite/src/app/frontend/wake.lua)
 receives
-`wake(now, animation, opening_clock, music, saving, autosave, world_held, audio_delay, screen, operation)`.
+`wake(now, animation, opening_clock, music, saving, autosave, world_held, audio_delay, screen, operation, remote_delay)`.
 The inputs include the SDL millisecond tick, activity flags, a native audio
 service deadline and the [published screen identity](#frontend-screen-identity).
 `music` indicates an enabled playlist request.
 `audio_delay` is zero when no audio service is due. An enabled request,
 a pending music decision, a live stream or a queued audio failure supplies
-a positive delay. Return a positive timeout in milliseconds, or nil when
-the frontend can wait for input. Animation, an opening clock or autosave
-requires a wake unless a native poll already covers it.
+a positive delay. `remote_delay` is the active remote page's delay in
+milliseconds, or zero when it has no timed work. Return a positive timeout in
+milliseconds, or nil when the frontend can wait for input. Animation, an
+opening clock or autosave requires a wake unless a native poll already covers it.
 
-The default takes the earliest of the audio delay, the 16 ms active-work
-cadence and the next whole-second autosave boundary. The host caps audio,
-pending-save and held-world waits at 16 ms and takes the earlier pending
-phone cue when present. The [redraw policy](#frontend-redraw-policy)
-decides separately whether a timeout needs a frame. On wake policy failure,
-the frontend retires the policy and uses native timing. SDL owns the wait
-and handles input in order.
+The default takes the earliest of the audio and remote page delays, the
+16 ms active-work cadence and the next whole-second autosave boundary. The
+host caps audio, pending-save and held-world waits at 16 ms and caps all
+waits at the active page deadline when present. The
+[redraw policy](#frontend-redraw-policy) decides whether a timeout needs a
+frame. If the wake policy fails, the frontend retires it and uses native
+timing. SDL owns the wait and handles input in order.
 
 ### Tooltip layout
 

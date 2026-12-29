@@ -1882,15 +1882,17 @@ Frontend::WakeState Frontend::wakeState(bool animation) const {
     const bool music = _audioPreferencesReady && _music.needsService();
     const bool audio = _audioPreferencesReady && (music || pendingMusicScreen() || _audio.needsService());
     return {animation, openingClock, music, audio, autosavePending(),
-            _session.autosaveRunning(), _desktop && _desktop->worldClockHeld()};
+            _session.autosaveRunning(), _desktop && _desktop->worldClockHeld(),
+            _desktop ? _desktop->nextWakeDelay() : std::nullopt};
 }
 
 std::optional<int> Frontend::evaluateWake(ScriptProgram &view, Screen screen, std::uint32_t now,
                                            const WakeState &state) const {
-    const std::array<ScriptValue, 10> args{
+    const std::array<ScriptValue, 11> args{
         std::int64_t(now), state.animation, state.openingClock, state.music, state.saving, state.autosave,
         state.worldHeld, std::int64_t(state.audio ? serviceDelay : 0),
         std::string(screenName(screen)), std::string(screenOperation(screen)),
+        std::int64_t(state.remoteDelay.value_or(0)),
     };
     const auto request = view.invoke(wakePolicy.entry, args);
     if (!std::holds_alternative<std::monostate>(request))
@@ -1918,10 +1920,8 @@ std::optional<int> Frontend::waitTimeout(std::uint32_t now) {
     }
 
     if (state.servicePoll()) timeout = std::min(serviceDelay, timeout.value_or(serviceDelay));
-    if (_desktop) {
-        if (const auto delay = _desktop->nextWakeDelay())
-            return std::min(*delay, timeout.value_or(*delay));
-    }
+    if (const auto delay = _desktop ? _desktop->nextWakeDelay() : std::nullopt)
+        timeout = std::min(*delay, timeout.value_or(*delay));
     return timeout;
 }
 
