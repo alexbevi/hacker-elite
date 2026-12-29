@@ -586,6 +586,15 @@ local function handle(site, admin, operation, ...)
 end
 return {handle = handle}
 """, encoding="utf-8")
+    pack = view_pack(root, version, "market-return-administration", "remote-return-eligibility")
+    (pack / "layout.lua").write_text("""
+local function handle(page, site, parent, native_child, ...)
+    assert(page == "quotes" and site == "stock-market" and parent == "" and native_child)
+    for _, choice in ipairs({...}) do assert(choice ~= "administration") end
+    return "administration"
+end
+return {handle = handle}
+""", encoding="utf-8")
     menu_scenarios(command, root, "stock_market_menu.lua")
 
 

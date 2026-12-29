@@ -2505,15 +2505,24 @@ role and operations collection before publishing the view or its pending
 grant. Reload uses the published operation. Returning from a child
 selects the menu again and applies that route's accepted reload selection.
 
+When a child requests its parent, the
+[eligibility policy](../../packs/hacker-elite/src/app/remote_return_eligibility.lua)
+receives `handle(page, site, parent, native_child, ...)`. The parent is the
+view's declared menu or an empty string. `native_child` is true for Links,
+stock quotes and console requests. The remaining arguments give the
+available destinations based on the current connection and access.
+Return a space-separated list of eligible destinations, with each listed
+once. The host rejects an unknown, repeated or unavailable destination.
+
 The [remote return policy](../../packs/hacker-elite/src/app/remote_return.lua)
-receives `handle(page, site, parent, ...)` when the current child requests
-its parent. The parent is the view's declared menu or an empty string. The
-remaining arguments list destinations compatible with the current page and
-site. The policy returns one of those names. Computer destinations use
-`main-menu` and `administration` and resolve through the menu route policy.
-Service destinations use `public-menu`, `public-administration`,
-`personal-menu` and `bank-menu`. The host checks the destination against the
-offer list and applies the target's existing grant and publication checks.
+receives `handle(page, site, parent, ...)` with the eligible destinations
+as separate arguments and returns one of those names. The bundled policy
+prefers the page's usual parent when eligible and otherwise uses the first
+eligible destination. Computer destinations use `main-menu` and
+`administration` and resolve through the menu route policy. Service
+destinations use `public-menu`, `public-administration`, `personal-menu`
+and `bank-menu`. The host rechecks the selected destination against the
+offer list and current access before the adapter's publication checks.
 An invalid choice leaves the child published.
 
 `compose(state, address, initial, count, selected, changed, site, admin, name, reports)`

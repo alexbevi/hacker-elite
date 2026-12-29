@@ -10,13 +10,14 @@ local menu_returns = {links = "main-menu", quotes = "main-menu", console = "main
 
 local function handle(page, site, parent, ...)
   local routes = site_returns[site]
-  if routes and routes[page] then return routes[page] end
-  if site == "stock-market" and page == "logs" then
-    for _, target in ipairs({...}) do
-      if target == "administration" then return target end
-    end
+  local preferred = routes and routes[page]
+  if site == "stock-market" and page == "logs" then preferred = "administration" end
+  preferred = preferred or menu_returns[page] or parent
+
+  for _, target in ipairs({...}) do
+    if target == preferred then return target end
   end
-  return menu_returns[page] or parent
+  return (...) or ""
 end
 
 return {handle = handle}

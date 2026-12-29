@@ -14,6 +14,7 @@ local function cases()
     add("operator")
     add("redirect-operator", "market-child-administration")
     add("redirect-guest", "market-child-administration")
+    add("return-denied", "market-return-administration")
     add("guest")
     add("restricted-guest", "stock-restricted")
     add("restricted-operator", "stock-restricted")
@@ -169,8 +170,18 @@ local function stale(submenu)
     assert(not host.exists(submenu and close or logs) and not host.modal() and host.record() == before)
 end
 
+local function rejected_return()
+    assert(not host.permitted("host.admin"))
+    click(quotes)
+    local back = "stock_market_back"
+    local button = host.control(back)
+    click(back)
+    assert(host.modal() and host.control(back) == button and not host.exists(logs))
+    assert(host.contains(host.diagnostic(), "Unavailable remote return destination in eligibility policy"))
+end
+
 local function run(name)
-    local guest = name == "guest" or name == "restricted-guest" or name == "redirect-guest"
+    local guest = name == "guest" or name == "restricted-guest" or name == "redirect-guest" or name == "return-denied"
     if not login(name, guest) then return nil end
     if name == "guest" or name == "operator" then host.capture(name .. "-entry-market") end
     if name == "main-stale" or name == "admin-stale" then
@@ -181,6 +192,8 @@ local function run(name)
     local before, epoch, disk = host.record(), host.fact("access"), host.disk()
     if name == "redirect-operator" or name == "redirect-guest" then
         redirect_quotes(guest)
+    elseif name == "return-denied" then
+        rejected_return()
     elseif guest then
         browse(name == "restricted-guest")
     elseif name == "bad-admin" then

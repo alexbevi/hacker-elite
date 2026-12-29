@@ -1388,49 +1388,77 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
 
     const std::string siteKey{site == Destination::LanMainServer ? "lan-main-server" : dialSite(world.route.back()).key};
     const std::string parentKey = !parent ? "" : *parent == RemoteMenu::Main ? "main-menu" : "administration";
-    std::vector<ScriptValue> args{page, siteKey, parentKey};
-    const auto offer = [&](std::string target) { args.emplace_back(std::move(target)); };
-    if (page == "directory" && site == Destination::InterNic) {
-        offer("public-menu");
-    } else if (page == "files" && site == Destination::PlotPersonal) {
-        if (_session->remotePrincipal()) offer("personal-menu");
-    } else if (page == "statement" && site == Destination::BankPublic) {
-        offer("bank-menu");
-    } else if ((site == Destination::InterNic && page == "logs") ||
-               (site == Destination::BankPublic && (page == "logs" || page == "records"))) {
-        if (_session->remotePrincipal()) offer("public-administration");
-    } else if (connectedRemoteComputerKind(*_session, world)) {
-        if (parent || action != View) offer("main-menu");
-        const bool internalAdmin = site == Destination::InternalServices &&
-            (parent == RemoteMenu::Administration || page == "files" || page == "logs" || page == "console");
-        const bool operatorAdmin = (site == Destination::CompanyInternal || site == Destination::StockMarket) &&
-            (parent == RemoteMenu::Administration || page == "logs" || page == "console");
-        if ((internalAdmin && _session->remotePrincipal()) ||
-            (operatorAdmin && _session->permitsRemote(RemoteOperation::AdministerHost)))
-            offer("administration");
-    }
+    enum class ReturnMenu { Main, Administration, Public, Personal, Bank, PublicAdministration };
+    static constexpr DesktopOperation<ReturnMenu> destinations[]{
+        {"main-menu", ReturnMenu::Main},
+        {"administration", ReturnMenu::Administration},
+        {"public-menu", ReturnMenu::Public},
+        {"personal-menu", ReturnMenu::Personal},
+        {"bank-menu", ReturnMenu::Bank},
+        {"public-administration", ReturnMenu::PublicAdministration},
+    };
+    const bool computerMenu = connectedRemoteComputerKind(*_session, world).has_value();
+    const auto *principal = _session->remotePrincipal();
+    const auto available = [&](ReturnMenu target) {
+        switch (target) {
+        case ReturnMenu::Main: return computerMenu;
+        case ReturnMenu::Administration:
+            if (site == Destination::InternalServices) return principal != nullptr;
+            return (site == Destination::CompanyInternal || site == Destination::StockMarket) &&
+                _session->permitsRemote(RemoteOperation::AdministerHost);
+        case ReturnMenu::Public: return site == Destination::InterNic;
+        case ReturnMenu::Personal: return site == Destination::PlotPersonal && principal;
+        case ReturnMenu::Bank: return site == Destination::BankPublic && bankAvailable();
+        case ReturnMenu::PublicAdministration:
+            return (site == Destination::InterNic || site == Destination::BankPublic) && principal;
+        }
+        return false;
+    };
 
-    auto policy = _shared->content->activateView("hacker-elite:remote-return");
+    std::vector<ScriptValue> facts{page, siteKey, parentKey, action != View};
+    for (const auto &destination : destinations)
+        if (available(destination.action)) facts.emplace_back(std::string(destination.name));
+    const auto &content = *_shared->content;
+    auto eligibility = content.activateView("hacker-elite:remote-return-eligibility");
+    const auto offered = desktopSelection(std::get<std::string>(eligibility->invoke("handle", facts)), destinations);
+    if (!std::ranges::all_of(offered, available))
+        throw std::runtime_error("Unavailable remote return destination in eligibility policy");
+
+    std::vector<ScriptValue> args{page, siteKey, parentKey};
+    for (const auto route : offered) {
+        const auto destination = std::ranges::find(destinations, route, &DesktopOperation<ReturnMenu>::action);
+        args.emplace_back(std::string(destination->name));
+    }
+    auto policy = content.activateView("hacker-elite:remote-return");
     const auto selected = std::get<std::string>(policy->invoke("handle", args));
-    const auto offered = std::span(args).subspan(3);
-    if (std::ranges::find(offered, ScriptValue{selected}) == offered.end())
+    const auto destination = std::ranges::find(destinations, selected, &DesktopOperation<ReturnMenu>::name);
+    if (destination == std::end(destinations) ||
+        std::ranges::find(offered, destination->action) == offered.end() || !available(destination->action))
         throw std::runtime_error("Unsupported remote return destination");
 
-    if (selected == "main-menu" || selected == "administration") {
-        installComputerMenu(selected == "administration" ? RemoteMenu::Administration : RemoteMenu::Main);
-    } else if (selected == "public-menu") {
+    switch (destination->action) {
+    case ReturnMenu::Main:
+        installComputerMenu(RemoteMenu::Main);
+        break;
+    case ReturnMenu::Administration:
+        installComputerMenu(RemoteMenu::Administration);
+        break;
+    case ReturnMenu::Public:
         installPublicService(_now);
-    } else if (selected == "personal-menu") {
-        const auto *principal = _session->remotePrincipal();
-        if (!principal) throw std::logic_error("Personal files return requires its current connection");
+        break;
+    case ReturnMenu::Personal: {
         PublicServicePage::TopicAccess access{*principal,
             _session->permitsRemote(RemoteOperation::BrowsePersonalComputer), {}};
         installPublicService(_now, {.topic = std::move(access)});
-    } else if (selected == "bank-menu") {
+        break;
+    }
+    case ReturnMenu::Bank:
         handleAction(BankNavigation{BankAction::ReturnToMenu, "bank.customer-menu"}, failure);
-    } else if (selected == "public-administration") {
+        break;
+    case ReturnMenu::PublicAdministration:
         installPublicService(_now, {.entry = PublicServicePage::Entry::Administration,
                                     .administration = serviceAdministrationAccess()});
+        break;
     }
 }
 void Desktop::handleAction(const FinanceAccountAction &action, FailureRoute &failure) {

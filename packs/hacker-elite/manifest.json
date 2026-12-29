@@ -342,6 +342,7 @@
     "authentication-return": {"script": "src/app/authentication_return.lua", "imports": ["challenge_list"]},
     "authentication-audio": {"script": "src/app/authentication_audio.lua"},
     "remote-return": {"script": "src/app/remote_return.lua"},
+    "remote-return-eligibility": {"script": "src/app/remote_return_eligibility.lua"},
     "remote-menu-child": {"script": "src/app/remote_menu_child.lua"},
     "remote-menu-route": {"script": "src/app/remote_menu_route.lua", "imports": ["remote_menus"]},
     "remote-landing": {"script": "src/app/remote_landing.lua", "imports": ["remote_landings"]},

@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move remote return destination eligibility into Lua.** Pass the current
-page, retained parent and checked access facts to the
-[remote return policy](content/authentication.md#remote-computer-menus).
-Keep connection and destination authority checks in the host. Verify that
-replacement routes preserve valid returns and reject unauthorized ones.
+**Move remote child destination eligibility into Lua.** Pass the checked
+operation and available child adapters to the pack. Keep connection,
+principal and retained LAN choice checks in the host. Verify that a
+replacement can change the offered child without publishing an unauthorized page.
 
 ## Desktop and core simulation priorities
 
