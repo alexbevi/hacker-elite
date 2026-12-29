@@ -200,6 +200,8 @@ struct WorldSweepPhases {
     std::function<bool()> needsDispatchCandidate;
     bool dueEvents = false;
     std::function<bool()> connected;
+    std::function<bool()> actorWorldAvailable;
+    std::function<bool()> recipientQueueNonempty;
 };
 
 void runWorldSweep(const ContentSet &content, std::string_view target, const ScriptCancellation &cancellation,
@@ -258,11 +260,16 @@ void runWorldSweep(const ContentSet &content, std::string_view target, const Scr
             schedulePrepared = true;
         })});
     }
-    if (phases.connected)
-        operations.push_back({"connected", {}, Boolean, [&](auto) -> ScriptValue {
-            active();
-            return phases.connected();
-        }});
+    const auto exposeFact = [&](const char *name, const std::function<bool()> &fact) {
+        if (fact)
+            operations.push_back({name, {}, Boolean, [&active, fact = &fact](auto) -> ScriptValue {
+                active();
+                return (*fact)();
+            }});
+    };
+    exposeFact("connected", phases.connected);
+    exposeFact("actor_world_available", phases.actorWorldAvailable);
+    exposeFact("recipient_queue_nonempty", phases.recipientQueueNonempty);
     try {
         auto rule = content.activate(target, std::move(operations), cancellation);
         running = true;
@@ -2204,20 +2211,24 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
             const auto candidate = [&]() -> const SessionState & { return data->after ? *data->after : source; };
             const auto connected = [&] { return candidate().connected; };
             bool activityDisconnected = false;
-            std::optional<bool> mailAvailable;
-            const auto mailReady = [&] {
+            const auto mailCandidate = [&]() -> const SessionState & {
                 if (sweep && !activityPrepared)
                     throw std::runtime_error("Pre-Player mail requires prepared activity");
-                if (!mailAvailable) {
-                    const auto &input = candidate();
-                    mailAvailable = input.connected && input.actorWorld && hasRecipientMail(input);
-                }
-                return *mailAvailable;
+                return candidate();
+            };
+            const auto actorWorldAvailable = [&] { return mailCandidate().actorWorld.has_value(); };
+            std::optional<bool> queuedMail;
+            const auto recipientQueueNonempty = [&] {
+                if (!queuedMail) queuedMail = hasRecipientMail(mailCandidate());
+                return *queuedMail;
+            };
+            const auto recipientOrderRequired = [&] {
+                return mailCandidate().connected && actorWorldAvailable() && recipientQueueNonempty();
             };
             WorldSweepPhases preparationPhases{
-                .hasMail = mailReady,
+                .hasMail = recipientOrderRequired,
                 .deliverMail = [&] {
-                    if (!mailReady())
+                    if (!recipientOrderRequired())
                         throw std::runtime_error("World sweep has no connected recipient queue");
                     recipientOrder = captureMailRecipientOrder(*owner->_content, candidate(), owner->_cancellation);
                     runWorldSweep(*owner->_content, connectedSweep, owner->_cancellation, {
@@ -2233,6 +2244,8 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
                     }, "before_player");
                 },
                 .connected = connected,
+                .actorWorldAvailable = actorWorldAvailable,
+                .recipientQueueNonempty = recipientQueueNonempty,
             };
             if (sweep) {
                 preparationPhases.activity = [&] {
@@ -2249,7 +2262,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
                 finishConnectedSweep();
                 return finish();
             }
-            if (mailReady() && !recipientOrder)
+            if (!recipientOrder && recipientOrderRequired())
                 throw std::runtime_error("Connected world preparation omitted the recipient order");
         }
     }

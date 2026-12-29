@@ -243,6 +243,15 @@ def other_fixtures(root, base, model):
         declaration = dict(model['behaviors'][target], script='scripts/admission.lua')
         manifest['behaviors'] = {'admission': declaration}
         manifest['replacements'] = {'hacker-elite:' + target: 'admission'}
+        if name == 'admit-connected-mail':
+            preparation = 'world.connected-preparation'
+            manifest['behaviors']['preparation'] = dict(model['behaviors'][preparation], script='scripts/prepare.lua')
+            manifest['replacements']['hacker-elite:' + preparation] = 'preparation'
+            (folder / 'scripts/prepare.lua').write_text('''return {prepare=function(activity_due)
+                assert(not activity_due and host.connected() and host.has_recipient_mail())
+                host.deliver_recipient_mail()
+                return nil
+            end}''', encoding='utf-8')
         write_json(folder / 'manifest.json', manifest)
         (folder / declaration['script']).write_text(
             f'return {{admit = function(activity, monitor, mail) '
@@ -254,7 +263,9 @@ def other_fixtures(root, base, model):
 
     target = 'world.connected-preparation'
     for name, body in (
-        ('omit-connected-recipients', 'if activity_due then host.computer_activity() end; return nil'),
+        ('omit-connected-recipients',
+         'assert(not activity_due and host.connected() and host.actor_world_available() '
+         'and host.recipient_queue_nonempty()); return nil'),
         ('reject-empty-preparation', 'assert(not activity_due); error("unexpected empty preparation")'),
     ):
         folder = root / name

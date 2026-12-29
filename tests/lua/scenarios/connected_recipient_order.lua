@@ -21,6 +21,11 @@ local function run(mode)
     assert(host.unchanged() and host.cursor() == 0, "Rejected optional preparation published a trace hop")
     return nil
   end
+  if mode == "omitted-order" then
+    assert(failure == "Connected world preparation omitted the recipient order", failure)
+    assert(host.unchanged() and host.cursor() == 0, "Omitted recipient order published mail or a trace hop")
+    return nil
+  end
   if mode == "admission-refused" or mode == "rejected" then
     assert(failure ~= "" and not host.contains(failure, "incoming-private-marker"))
     if mode == "admission-refused" then

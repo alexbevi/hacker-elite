@@ -264,13 +264,19 @@ rejects declined preparation when a due tick has required work.
 An admitted, due tick invokes
 [`hacker-elite:world.connected-preparation`](../../packs/hacker-elite/src/game/world/connected_preparation.lua)
 through `prepare(activity_due: boolean) -> nil`. It runs
-`host.computer_activity()` once when the host supplies that operation. The
-provider checks `host.connected()` before querying
-`host.has_recipient_mail()` and requesting `host.deliver_recipient_mail()`.
-That operation captures recipient order on the private candidate and runs
-the [pre-Player sweep](mail.md#canonical-employer-routing). The host checks
-the activity and recipient prerequisites, rejects omitted required phases,
-and skips the Player security step if activity disconnected the route.
+`host.computer_activity()` once when the host supplies that operation. Runtime
+v1080 exposes `host.connected()`, `host.actor_world_available()` and
+`host.recipient_queue_nonempty()` independently. The bundled Lua provider
+checks the connection first, then actor-world availability and the queue.
+Actor-world and queue reads require prior activity when activity is supplied.
+The queue fact includes both actor inboxes and legacy pending submissions.
+Earlier providers can use `host.has_recipient_mail()` for the combined check.
+
+`host.deliver_recipient_mail()` captures recipient order on the private
+candidate and runs the [pre-Player sweep](mail.md#canonical-employer-routing).
+The host checks the activity and recipient prerequisites, rejects an omitted
+required order, and skips the Player security step if activity disconnected
+the route.
 The later sweep uses the same checked due-event queue operation as a
 disconnected tick.
 

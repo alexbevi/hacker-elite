@@ -3934,7 +3934,8 @@ void installIssuedTracer(GameSession &game, const ContentSet &content, const Res
                                     .program = "revelationtracer"};
     const auto previousAddress = world.plotTracerAddress;
     auto run = game.prepareConsole(launch);
-    require(run.outcome() == ConsoleOutcome::TracerInstalled && world.plotTracerAddress == previousAddress,
+    require(run.outcome() == ConsoleOutcome::Applied && run.state().plotTracerAddress == target &&
+                world.plotTracerAddress == previousAddress,
             "The ARC Console did not stage the Tracer installation");
     game.commitConsole(run);
     require(world.plotTracerAddress == target && *world.findHost(target)->files == concealedBank,
@@ -7157,8 +7158,7 @@ void continueEarnedArunmorRecovery(GameSession &game, const ContentSet &content,
         copier->upload(target, localSlot);
         for (int attempt = 0; attempt < 32 && *game.state()->findComputer(target)->revelationVersion > 0.0f; ++attempt) {
             auto run = game.prepareConsole(runFaith);
-            require(run.outcome() == ConsoleOutcome::FaithSucceeded || run.outcome() == ConsoleOutcome::FaithFailed,
-                    "Console did not report a Faith result during CounterAttack");
+            require(run.outcome() == ConsoleOutcome::Applied, "Console did not stage Faith during CounterAttack");
             game.commitConsole(run);
         }
         require(game.state()->findComputer(target)->revelationVersion == 0.0f,

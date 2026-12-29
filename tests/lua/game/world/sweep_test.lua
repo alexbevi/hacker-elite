@@ -16,6 +16,8 @@ local function cases()
   host.test("connected_activity_then_mail", prepare, "")
   host.test("activity_disconnects_player", prepare, "")
   host.test("connected_mail_only", prepare, "")
+  host.test("connected_no_actor_world", prepare, "")
+  host.test("connected_empty_recipient_queue", prepare, "")
   host.test("disconnected_admission", "hacker-elite:world.disconnected-admission", "")
   return nil
 end
@@ -64,26 +66,42 @@ local function empty_before_player()
   return nil
 end
 
+local function expect_recipient_readiness(actor_world, pending)
+  host.expect_boolean_result("connected", true)
+  host.expect_boolean_result("actor_world_available", actor_world)
+  if not actor_world then return end
+  host.expect_boolean_result("recipient_queue_nonempty", pending)
+  if pending then host.expect_call("deliver_recipient_mail") end
+end
+
 local function connected_activity_then_mail()
-  host.stub_boolean("connected", true)
-  host.stub_boolean("has_recipient_mail", true)
   host.expect_call("computer_activity")
-  host.expect_call("deliver_recipient_mail")
+  expect_recipient_readiness(true, true)
   host.prepare(true)
   return nil
 end
 
 local function activity_disconnects_player()
-  host.stub_boolean("connected", false)
   host.expect_call("computer_activity")
+  host.expect_boolean_result("connected", false)
   host.prepare(true)
   return nil
 end
 
 local function connected_mail_only()
-  host.stub_boolean("connected", true)
-  host.stub_boolean("has_recipient_mail", true)
-  host.expect_call("deliver_recipient_mail")
+  expect_recipient_readiness(true, true)
+  host.prepare(false)
+  return nil
+end
+
+local function connected_no_actor_world()
+  expect_recipient_readiness(false)
+  host.prepare(false)
+  return nil
+end
+
+local function connected_empty_recipient_queue()
+  expect_recipient_readiness(true, false)
   host.prepare(false)
   return nil
 end
@@ -120,5 +138,7 @@ return {
   connected_activity_then_mail = connected_activity_then_mail,
   activity_disconnects_player = activity_disconnects_player,
   connected_mail_only = connected_mail_only,
+  connected_no_actor_world = connected_no_actor_world,
+  connected_empty_recipient_queue = connected_empty_recipient_queue,
   disconnected_admission = disconnected_admission,
 }

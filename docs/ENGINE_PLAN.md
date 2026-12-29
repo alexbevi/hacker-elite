@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move connected recipient sweep readiness into Lua.** Pass the captured
-connection and recipient-queue facts to the connected sweep rule. Keep checked
-recipient delivery and candidate publication in C++. Verify mail-only ticks,
-pre-Player ordering, and an activity sweep that disconnects the Player.
+**Move connected tick mail admission into Lua.** Let the admission rule
+interpret available actor state and recipient work. Keep the queue check lazy
+when activity or monitoring already requires preparation. Verify mail-only
+ticks, empty queues, and rejection when a due tick has required work.
 
 ## Desktop and core simulation priorities
 
