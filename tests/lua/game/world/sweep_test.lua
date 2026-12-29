@@ -7,6 +7,8 @@ local function cases()
   host.test("disconnected_mail_then_events", "hacker-elite:world.disconnected-sweep", "")
   host.test("disconnected_no_mail", "hacker-elite:world.disconnected-sweep", "")
   host.test("idle_dispatch", "hacker-elite:world.disconnected-sweep", "")
+  host.test("recipient_queue_dispatch", "hacker-elite:world.disconnected-sweep", "")
+  host.test("recipient_rules_inactive", "hacker-elite:world.disconnected-sweep", "")
   host.test("due_dispatch", "hacker-elite:world.disconnected-sweep", "")
   host.test("legacy_schedule_dispatch", "hacker-elite:world.disconnected-sweep", "")
   host.test("before_player", "hacker-elite:world.connected-sweep", "")
@@ -26,6 +28,7 @@ local function cases()
   host.test("connected_empty_recipient_queue", prepare, "")
   host.test("disconnected_admission", "hacker-elite:world.disconnected-admission", "")
   host.test("disconnected_admission_facts", "hacker-elite:world.disconnected-admission", "")
+  host.test("disconnected_admit_tick", "hacker-elite:world.disconnected-admission", "")
   return nil
 end
 
@@ -71,6 +74,34 @@ local function idle_dispatch()
   expect_without_candidate(true)
   host.expect_boolean_result("has_due_events", false)
   host.expect_boolean_result("has_recipient_mail", false)
+  host.sweep()
+  return nil
+end
+
+local function expect_recipient_facts(state_available, queue_nonempty, rules_active)
+  host.expect_boolean_result("recipient_state_available", state_available)
+  host.expect_boolean_result("recipient_queue_nonempty", queue_nonempty)
+  host.expect_boolean_result("recipient_rules_active", rules_active)
+end
+
+local function recipient_queue_dispatch()
+  host.expect_call("computer_activity")
+  expect_recipient_facts(true, true, true)
+  host.expect_call("deliver_recipient_mail")
+  host.expect_boolean_result("full_snapshot_requested", false)
+  host.expect_boolean_result("world_candidate_present", true)
+  host.expect_call("dispatch_due_events")
+  host.sweep()
+  return nil
+end
+
+local function recipient_rules_inactive()
+  host.expect_call("computer_activity")
+  expect_recipient_facts(true, false, false)
+  host.expect_call("deliver_recipient_mail")
+  host.expect_boolean_result("full_snapshot_requested", false)
+  host.expect_boolean_result("world_candidate_present", true)
+  host.expect_call("dispatch_due_events")
   host.sweep()
   return nil
 end
@@ -214,6 +245,14 @@ local function disconnected_admission_facts()
   return nil
 end
 
+local function disconnected_admit_tick()
+  assert(not host.admit_tick(false, false, false, false, true, true, false, true))
+  assert(host.admit_tick(false, false, false, false, true, true, true, true))
+  assert(host.admit_tick(false, false, false, false, true, false, false, true))
+  assert(host.admit_tick(false, false, false, false, true, true, false, false))
+  return nil
+end
+
 return {
   cases = cases,
   mail_then_events = mail_then_events,
@@ -221,6 +260,8 @@ return {
   disconnected_mail_then_events = mail_then_events,
   disconnected_no_mail = snapshot_dispatch,
   idle_dispatch = idle_dispatch,
+  recipient_queue_dispatch = recipient_queue_dispatch,
+  recipient_rules_inactive = recipient_rules_inactive,
   due_dispatch = due_dispatch,
   legacy_schedule_dispatch = legacy_schedule_dispatch,
   before_player = before_player,
@@ -238,4 +279,5 @@ return {
   connected_empty_recipient_queue = connected_empty_recipient_queue,
   disconnected_admission = disconnected_admission,
   disconnected_admission_facts = disconnected_admission_facts,
+  disconnected_admit_tick = disconnected_admit_tick,
 }

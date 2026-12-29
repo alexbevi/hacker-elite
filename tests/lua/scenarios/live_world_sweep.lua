@@ -9,6 +9,22 @@ local function run(mode)
     return nil
   end
 
+  if mode == "decline-recipient-mail" then
+    host.queue_mail()
+    local failure = host.prepare(false)
+    assert(failure == "Disconnected tick admission declined required world work", failure)
+    assert(host.unchanged() and host.pending_mail() > 0, "Declining required delivery published the tick")
+    return nil
+  end
+
+  if mode == "missing-recipient-state" then
+    host.forget_recipient_state()
+    local failure = host.prepare(false)
+    assert(failure == "Mail dispatch requires initialized active rules", failure)
+    assert(host.unchanged(), "A failed recipient sweep published the tick")
+    return nil
+  end
+
   local cursor = host.cursor()
   local failure = host.prepare(false)
   if mode == "admit-idle-sweep" then

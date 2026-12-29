@@ -209,31 +209,33 @@ can replace an event's handler or the rule it invokes through the manifest.
 ### Dispatch
 
 After the strict world gate, the selected
-[`hacker-elite:world.disconnected-admission`](../../packs/hacker-elite/src/game/world/disconnected_admission.lua)
-receives `admit_facts(activity, mail, due_events, snapshot_requested, candidate_present, schedule_available) -> boolean`
-as of runtime v1084. `mail` includes work needed to initialize or check
-recipient processing. `due_events` uses the strictly due prefix of the current
-queue. The default admits the sweep for activity, mail, due events, a snapshot
-request, an existing candidate or an unavailable schedule. Providers with
-only `admit(activity, mail, due_events, full_preparation)` receive the last
-three facts combined as `full_preparation`. The host rejects a decision that
-would drop required work. An idle tick without a sweep can still publish its
-clock progress.
+[`hacker-elite:world.disconnected-admission`](../../packs/hacker-elite/src/game/world/sweep.lua)
+answers whether to enter the disconnected sweep. Runtime v1085 calls
+`admit_tick(activity, due_events, snapshot_requested, candidate_present, schedule_available, recipient_state_available, recipient_queue_nonempty, recipient_rules_active) -> boolean`.
+`due_events` uses the strictly due prefix of the captured schedule. The default
+admits for activity, due events, a snapshot request, an existing candidate, an
+unavailable schedule or recipient work. Recipient work is a nonempty queue,
+missing recipient state or inactive rules. The host rejects a decision that
+would drop required work.
+
+Earlier providers can expose
+`admit_facts(activity, mail, due_events, snapshot_requested, candidate_present, schedule_available)`
+or `admit(activity, mail, due_events, full_preparation)`. Both receive combined
+recipient eligibility as `mail`. The four-argument export also receives snapshot,
+candidate and missing-schedule eligibility combined as `full_preparation`.
 
 An admitted tick invokes
 [`hacker-elite:world.disconnected-sweep`](../../packs/hacker-elite/src/game/world/sweep.lua)
 through the [opening sweep's phase API](sessions.md#session-starting-date-and-world-warm-up).
-The default runs supported computer activity and delivers recipient mail
-when needed. Runtime v1083 exposes `host.full_snapshot_requested()`,
-`host.world_candidate_present()` and `host.world_schedule_available()`
-separately. The sweep requests `host.dispatch_due_events()` for a requested
-snapshot, an existing private candidate, an unknown captured schedule, a
-strictly due event in the captured prefix, or remaining recipient work. Use
-`host.has_due_events()` and `host.has_recipient_mail()` for those last two
-facts. Earlier providers can still use `host.dispatch_needs_candidate()`
-for the combined snapshot, candidate and schedule check. The host rejects
-an omitted required dispatch and checks duplicate requests.
-An unconditional dispatch request from an existing provider leaves the
+After computer activity, the sweep reads `host.recipient_state_available()`,
+`host.recipient_queue_nonempty()` and `host.recipient_rules_active()` from the
+current candidate, or the live snapshot if no candidate exists. It uses the
+same recipient decision as admission. The sweep requests `host.dispatch_due_events()`
+for a requested snapshot, existing private candidate, unavailable schedule,
+strictly due event or remaining recipient work. Earlier providers can still
+read `host.has_recipient_mail()` and `host.dispatch_needs_candidate()` for combined
+facts. The host validates recipient delivery, rejects omitted required dispatch
+and checks duplicate requests. An unconditional dispatch request leaves the
 progress-only path intact when there is no work.
 
 An idle tick can publish the clock cursor without copying the world whether

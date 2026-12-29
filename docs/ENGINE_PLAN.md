@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move disconnected recipient sweep eligibility into Lua.** Expose the
-captured recipient queue and rule availability separately so the selected
-Lua policies can decide when to run the phase. Keep candidate publication
-and required-work validation in C++. Verify idle clock progress, mail-only
-delivery and preparation when restoring a legacy session.
+**Move post-Player recipient sweep eligibility into Lua.** Give the selected
+connected sweep the current recipient state, queue and rule readiness after
+Player processing. Keep checked recipient batches and candidate publication
+in C++. Verify pre-Player order, fresh and retained batches, and rollback.
 
 ## Desktop and core simulation priorities
 

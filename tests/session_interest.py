@@ -168,6 +168,9 @@ def fixtures(root, base):
         "omit-idle-dispatch": ("admit", "return true"),
         "admit-idle-default": ("admit_facts",
             "assert(not activity and not due and not snapshot and not candidate and schedule); return true"),
+        "decline-recipient-mail": ("admit_tick",
+            "assert(not activity and not due and not snapshot and not candidate and schedule); "
+            "assert(state_available and queued and rules_active); return false"),
         "decline-snapshot": ("admit_facts",
             "assert(not activity and not mail and not due and snapshot and candidate and schedule); return false"),
         "decline-unknown-schedule": ("admit_facts",
@@ -198,7 +201,11 @@ def fixtures(root, base):
             (directory / "scripts/flow.lua").write_text(
                 f"return {{sweep=function() {sweep}; return nil end}}", encoding="utf-8")
         write_json(directory / "manifest.json", pack)
-        args = "activity, mail, due, snapshot, candidate, schedule" if export == "admit_facts" else ""
+        args = {
+            "admit": "",
+            "admit_facts": "activity, mail, due, snapshot, candidate, schedule",
+            "admit_tick": "activity, due, snapshot, candidate, schedule, state_available, queued, rules_active",
+        }[export]
         (directory / "scripts/admission.lua").write_text(
             f"return {{{export}=function({args}) {body} end}}", encoding="utf-8")
 

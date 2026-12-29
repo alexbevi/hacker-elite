@@ -1473,11 +1473,12 @@
       }
     },
     "world.disconnected-admission": {
-      "script": "src/game/world/disconnected_admission.lua",
+      "script": "src/game/world/sweep.lua",
       "state_schema": null,
       "exports": {
         "admit": { "function": "admit", "arguments": ["boolean", "boolean", "boolean", "boolean"], "result": "boolean", "optional": true },
-        "admit_facts": { "function": "admit_facts", "arguments": ["boolean", "boolean", "boolean", "boolean", "boolean", "boolean"], "result": "boolean", "optional": true }
+        "admit_facts": { "function": "admit_facts", "arguments": ["boolean", "boolean", "boolean", "boolean", "boolean", "boolean"], "result": "boolean", "optional": true },
+        "admit_tick": { "function": "admit_tick", "arguments": ["boolean", "boolean", "boolean", "boolean", "boolean", "boolean", "boolean", "boolean"], "result": "boolean", "optional": true }
       }
     },
     "world.disconnected-sweep": {

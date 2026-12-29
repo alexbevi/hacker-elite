@@ -213,21 +213,37 @@ struct WorldSweepDispatchFacts {
     }
 };
 
+struct RecipientSweepFacts {
+    bool stateAvailable;
+    bool queueNonempty;
+    bool rulesActive;
+
+    bool required() const {
+        return !stateAvailable || queueNonempty || !rulesActive;
+    }
+};
+
 bool admitDisconnectedSweep(const ContentSet &content, const ScriptCancellation &cancellation,
-                            bool activity, bool mail, const WorldSweepDispatchFacts &dispatch) {
+                            bool activity, const RecipientSweepFacts &mail, const WorldSweepDispatchFacts &dispatch) {
     constexpr std::string_view target = "hacker-elite:world.disconnected-admission";
-    const auto readsFacts = content.behavior(target).declaration.exports.contains("admit_facts");
+    const auto &exports = content.behavior(target).declaration.exports;
     const auto policy = content.activate(target, {}, cancellation);
     const auto admitted = [&] {
-        if (readsFacts) {
-            const std::array<ScriptValue, 6> facts{activity, mail, dispatch.dueEvents,
+        if (exports.contains("admit_tick")) {
+            const std::array<ScriptValue, 8> facts{activity, dispatch.dueEvents,
+                dispatch.snapshotRequested, dispatch.candidatePresent(), dispatch.scheduleAvailable,
+                mail.stateAvailable, mail.queueNonempty, mail.rulesActive};
+            return std::get<bool>(policy->invoke("admit_tick", facts, cancellation));
+        }
+        if (exports.contains("admit_facts")) {
+            const std::array<ScriptValue, 6> facts{activity, mail.required(), dispatch.dueEvents,
                 dispatch.snapshotRequested, dispatch.candidatePresent(), dispatch.scheduleAvailable};
             return std::get<bool>(policy->invoke("admit_facts", facts, cancellation));
         }
-        const std::array<ScriptValue, 4> facts{activity, mail, dispatch.dueEvents, dispatch.needsCandidate()};
+        const std::array<ScriptValue, 4> facts{activity, mail.required(), dispatch.dueEvents, dispatch.needsCandidate()};
         return std::get<bool>(policy->invoke("admit", facts, cancellation));
     }();
-    if (!admitted && (activity || mail || dispatch.dueEvents || dispatch.needsCandidate()))
+    if (!admitted && (activity || mail.required() || dispatch.dueEvents || dispatch.needsCandidate()))
         throw std::runtime_error("Disconnected tick admission declined required world work");
     return admitted;
 }
@@ -241,6 +257,8 @@ struct WorldSweepPhases {
     std::function<bool()> connected;
     std::function<bool()> actorWorldAvailable;
     std::function<bool()> recipientQueueNonempty;
+    std::function<bool()> recipientStateAvailable;
+    std::function<bool()> recipientRulesActive;
     std::optional<ConnectedRecipientDelivery> connectedRecipients;
 };
 
@@ -337,6 +355,8 @@ void runWorldSweep(const ContentSet &content, std::string_view target, const Scr
     exposeFact("connected", phases.connected);
     exposeFact("actor_world_available", phases.actorWorldAvailable);
     exposeFact("recipient_queue_nonempty", phases.recipientQueueNonempty);
+    exposeFact("recipient_state_available", phases.recipientStateAvailable);
+    exposeFact("recipient_rules_active", phases.recipientRulesActive);
     try {
         auto rule = content.activate(target, std::move(operations), cancellation);
         running = true;
@@ -2205,11 +2225,17 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         const auto deadline = data->after ? data->after->worldNextUpdate : data->progress->nextUpdate;
         stageActivity(input, seed, deadline);
     };
-    const auto needsRecipientSweep = [&] {
-        const auto &input = data->after ? *data->after : source;
-        return !input.mail || hasRecipientMail(input) || !owner->_generation.checkActive() ||
-            !owner->_interest.checkActive() || !owner->_expiry.checkActive() || !owner->_mail.active();
+    const auto recipientState = [&]() -> const SessionState & { return data->after ? *data->after : source; };
+    const auto recipientStateAvailable = [&] { return recipientState().mail.has_value(); };
+    const auto recipientQueueNonempty = [&] { return hasRecipientMail(recipientState()); };
+    const auto recipientRulesActive = [&] {
+        return owner->_generation.checkActive() && owner->_interest.checkActive() &&
+            owner->_expiry.checkActive() && owner->_mail.active();
     };
+    const auto recipientFacts = [&] {
+        return RecipientSweepFacts{recipientStateAvailable(), recipientQueueNonempty(), recipientRulesActive()};
+    };
+    const auto needsRecipientSweep = [&] { return recipientFacts().required(); };
     const WorldSweepDispatchFacts dispatchFacts{
         .candidatePresent = [&] { return bool(data->after); },
         .snapshotRequested = preparation != SecurityPreparation::WorldUpdate,
@@ -2292,8 +2318,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         progress(source.randomSeed, next);
         if (world && next != source.worldNextUpdate) {
             const bool activity = supportsLiveComputerActivity(source);
-            const bool mail = needsRecipientSweep();
-            if (admitDisconnectedSweep(*owner->_content, owner->_cancellation, activity, mail, dispatchFacts)) {
+            if (admitDisconnectedSweep(*owner->_content, owner->_cancellation, activity, recipientFacts(), dispatchFacts)) {
                 const WorldDispatchTiming timing("world-preparation");
                 runWorldSweep(*owner->_content, "hacker-elite:world.disconnected-sweep", owner->_cancellation, {
                     .activity = stageWorldActivity,
@@ -2305,6 +2330,9 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
                     },
                     .dispatch = stageWorldDispatch,
                     .dispatchFacts = dispatchFacts,
+                    .recipientQueueNonempty = recipientQueueNonempty,
+                    .recipientStateAvailable = recipientStateAvailable,
+                    .recipientRulesActive = recipientRulesActive,
                 });
             }
             if (!data->after) data->dispatchAllowed = false;
