@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Group campaign transmission and recovery sources.** Move the campaign
-providers for timed transmission, infection observation and recovery into
-`src/game/campaign/`. Keep their manifest targets and saved references
-stable. Verify the installed source paths and the selected rule contracts.
+**Move campaign program trace interpretation into Lua.** Pass the captured
+connection facts to the campaign program so it decides how the trace affects
+a launch. Keep the legacy provider signature and the host's checked effects.
+Cover idle, active and completed traces in Lua and verify one checked launch.
 
 ## Desktop and core simulation priorities
 

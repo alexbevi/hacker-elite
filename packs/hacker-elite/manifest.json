@@ -4588,7 +4588,7 @@
       }
     },
     "world.plot-opening": {
-      "script": "src/plot.lua",
+      "script": "src/game/campaign/plot_opening.lua",
       "exports": {
         "initialize": {"function": "initialize", "arguments": [], "result": "nil"}
       },
@@ -4660,14 +4660,14 @@
       }
     },
     "world.plot-recovery": {
-      "script": "src/plot.lua",
+      "script": "src/game/campaign/plot_recovery.lua",
       "exports": {
         "recover": {"function": "recover", "arguments": ["integer", "string", "number", "integer"], "result": "nil"}
       },
       "state_schema": null
     },
     "world.plot-transmission": {
-      "script": "src/plot_transmission.lua",
+      "script": "src/game/campaign/plot_transmission.lua",
       "exports": {
         "spread": {"function": "spread", "arguments": ["integer"], "result": "nil", "optional": true},
         "spread_facts": {"function": "spread_facts", "arguments": ["boolean", "integer", "integer"], "result": "nil", "optional": true},
@@ -4681,14 +4681,14 @@
       }
     },
     "world.plot-outbreak": {
-      "script": "src/plot.lua",
+      "script": "src/game/campaign/plot_outbreak.lua",
       "exports": {
         "observe": {"function": "observe", "arguments": ["integer", "string", "integer", "integer"], "result": "nil"}
       },
       "state_schema": null
     },
     "world.plot-program": {
-      "script": "src/plot.lua",
+      "script": "src/game/campaign/plot_program.lua",
       "exports": {
         "execute": {"function": "execute", "arguments": ["integer", "string", "string", "number", "integer"], "result": "nil"}
       },
