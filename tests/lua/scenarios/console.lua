@@ -13,6 +13,8 @@ local function cases()
     host.scenario("program", false, "selected", "programs")
     host.scenario("program-cancelled", false, "selected", "programs")
     host.scenario("program-changed", false, "selected", "programs")
+    host.scenario("program-slot-mismatch", false, "selected", "programs")
+    host.scenario("program-command-scope", false, "selected", "programs")
     host.scenario("program-feedback-failure", false, "selected", "programs")
     host.scenario("desktop", true, "", "")
     host.scenario("desktop-custom", true, "selected", "")
@@ -310,6 +312,22 @@ local function cancelled_program()
     assert(host.same_world() and host.news_count() == 0)
 end
 
+local function rejected_program_request(name)
+    command("cd usr")
+    launch_probe()
+    host.snapshot()
+    if name == "program-command-scope" then
+        host.reload("wrong-command", 0)
+        local error = ""
+        while error == "" and host.animating() do error = host.tick(201) end
+        assert(host.contains(error, "Unexpected Console command"), error)
+    else
+        host.reload("mismatched", 0)
+        drain()
+    end
+    assert(host.same_world() and host.news_count() == 0)
+end
+
 local function changed_program()
     command("cd usr")
     launch_probe()
@@ -595,6 +613,7 @@ local pages = {
     parser = parser, ["output-style"] = output_style, timed = timed, rejected = rejected, cancel = cancel, stale = cancel, proxy = proxy,
     ["queue-back"] = queue_order, ["queue-front"] = queue_order, ["queue-invalid"] = invalid_placement,
     program = program, ["program-cancelled"] = cancelled_program, ["program-changed"] = changed_program,
+    ["program-slot-mismatch"] = rejected_program_request, ["program-command-scope"] = rejected_program_request,
     ["program-feedback-failure"] = failed_feedback,
 }
 

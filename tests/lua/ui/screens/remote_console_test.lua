@@ -49,11 +49,11 @@ local function directory()
 end
 
 local function system()
-  host.expect_effect("proxy")
+  host.expect_command_result("console.delete", "", "proxy")
   message("proxy")
   assert(host.dispatch("sys", "delete", "", false) == "sys")
 
-  host.expect_effect("ready-format")
+  host.expect_command_result("console.delete", "", "ready-format")
   message("delete.boot")
   message("delete.kernel", 5000)
   message("delete.os", 5000)
@@ -64,7 +64,7 @@ local function system()
   host.expect_bool_state(true)
   assert(host.dispatch("sys", "erase", "sys", false) == "sys")
 
-  host.expect_effect("applied")
+  host.expect_command_result("console.erase", "usr", "applied")
   assert(host.dispatch("sys", "erase", "usr", true) == "sys")
 
   message("empty")
@@ -73,7 +73,7 @@ local function system()
 end
 
 local function shutdown()
-  host.expect_effect("kernel-missing")
+  host.expect_command_result("console.shutdown", "", "kernel-missing")
   message("shutdown.start", 500)
   message("shutdown.complete", 500)
   message("shutdown.reboot", 2000)
@@ -96,23 +96,27 @@ local function program_admission()
   host.stub_index_text("file_name", 4, "fixture")
   host.stub_index_integer("file_type", 3, 2)
   host.stub_index_integer("file_type", 4, 2)
-  host.expect_index_text_result("run_file", 3, "applied")
+  host.expect_command_result("console.run-file", "3", "applied")
   assert(host.dispatch("usr", "execute", "fixture", false) == "usr")
   return nil
 end
 
 local function program_feedback()
-  host.expect_effect("faith-succeeded")
+  host.stub_key_count("extent", "files", 1)
+  host.stub_key_index_flag("present", "files", 1, true)
+  host.stub_index_text("file_name", 1, "FiXtUrE")
+  host.stub_index_integer("file_type", 1, 2)
+  host.expect_command_result("console.run-file", "1", "faith-succeeded")
   message("faith.success")
   message("faith.cleared")
   assert(host.dispatch("usr", "execute", "fixture", false) == "usr")
 
-  host.expect_effect("faith-failed")
+  host.expect_command_result("console.run-file", "1", "faith-failed")
   message("faith.failure")
   message("faith.active")
   assert(host.dispatch("usr", "execute", "fixture", false) == "usr")
 
-  host.expect_effect("tracer-installed")
+  host.expect_command_result("console.run-file", "1", "tracer-installed")
   message("tracer.concealing", 1000)
   message("tracer.installed")
   message("tracer.hidden")
@@ -120,7 +124,7 @@ local function program_feedback()
   assert(host.dispatch("usr", "execute", "fixture", false) == "usr")
 
   for _, outcome in ipairs({"applied", "declined", "disconnected"}) do
-    host.expect_effect(outcome)
+    host.expect_command_result("console.run-file", "1", outcome)
     assert(host.dispatch("usr", "execute", "fixture", false) == "usr")
   end
   return nil

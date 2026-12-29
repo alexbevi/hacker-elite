@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Console command binding to the shared action surface.** Route
-pack-selected Console requests through checked host commands. Preserve
-staging, authority and callback lifetime for delete, launch and shutdown.
-Exercise an alternate view and a cancelled staged operation.
+**Move Console queue state into the pack.** Let a Lua instance own pending
+presentation work and its ordering. Keep native clock samples, authority,
+bounded staging and checked game commands. Verify delay equality, F5 through
+an in-flight callback, and cancellation when the connection changes.
 
 ## Desktop and core simulation priorities
 

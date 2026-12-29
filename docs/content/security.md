@@ -1985,18 +1985,18 @@ The adapter owns input, authority checks and cancellation.
   Occupied logs expose the [shared fields](logs.md#remote-computer-logs).
   DIR and DELETE allow 65,536 calls and one million instructions per batch.
   RUN and its delayed callback allow 1,024 calls to search up to 256 slots.
-  Runtime v1079 adds `host.run_file(slot)` for the delayed callback. It stages
-  execution of the current file in that physical slot and returns the same
-  outcome as `host.apply()`. The host binds the candidate to that file's ID
-  in the current authorized bank and checks USR and executable type. Older
-  views can still call `host.apply()` to stage execution by the queued name.
-- `host.apply()` stages the current delete, erase, shutdown or program callback
-  once. For a successful program that stays connected, it returns the selected
-  [feedback token](#selected-console-programs). The view maps that token to
-  captions and timing. Erase callbacks require an approved directory. A
-  program callback must match the launch name. The host checks queued output
-  before committing the candidate. A failed handler drops its pending work
-  without retrying the operation.
+- `host.command(name, argument)` stages one checked Console action and
+  returns its outcome. Use `console.delete` and `console.shutdown` with an
+  empty argument, `console.erase` with the approved callback directory, and
+  `console.run-file` with the one-based physical slot as a decimal string.
+  Each command must match the current callback. The host binds a program
+  request to the current file ID and checks the authorized USR directory,
+  executable type and queued name. A successful program that stays connected
+  returns the selected [feedback token](#selected-console-programs).
+  The view maps the result to captions and timing. The host checks queued
+  output before committing the candidate and discards pending work if the
+  handler fails. Older views can use `host.apply()` for the current action
+  and `host.run_file(slot)` for execution by slot.
 - `host.stage_state(flag)` sets the next Console state once during an approved
   SYS erase callback. The bundled view stages true when that callback runs and
   reads the stored flag to select its SYS listing. Shutdown receives the same

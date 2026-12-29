@@ -16,12 +16,15 @@ std::string_view consoleDirectoryName(ConsoleDirectory directory) {
     constexpr std::array names{"/","pub","usr","log","rec","sys"};
     require(static_cast<unsigned>(directory) < names.size()); return names[static_cast<unsigned>(directory)];
 }
+bool consoleFileNameMatches(std::string_view title, std::string_view lowerName) {
+    return std::ranges::equal(title, lowerName, [](char stored, char name) {
+        if (stored >= 'A' && stored <= 'Z') stored += 'a' - 'A';
+        return stored == name;
+    });
+}
 const FileInstance *findConsoleFile(const FileBank &files, std::string_view lowerName) {
     for (const auto &entry : files.entries()) {
-        if (entry && std::ranges::equal(entry->data.title, lowerName, [](char stored, char name) {
-                if (stored >= 'A' && stored <= 'Z') stored += 'a' - 'A';
-                return stored == name;
-            })) return &*entry;
+        if (entry && consoleFileNameMatches(entry->data.title, lowerName)) return &*entry;
     }
     return nullptr;
 }

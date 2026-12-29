@@ -3,7 +3,9 @@
 #include "scripts/program.h"
 #include <algorithm>
 #include <array>
+#include <functional>
 #include <optional>
+#include <utility>
 
 namespace HackerElite::Engine {
 struct Input {
@@ -19,13 +21,19 @@ struct ViewCommand {
     std::string name, argument;
 };
 
-inline ScriptHostFunction commandBinding(std::optional<ViewCommand> &command) {
-    using enum ScriptKind;
-    return {"command", {String, String}, Nil, [&](std::span<const ScriptValue> values) -> ScriptValue {
-        if (command) throw std::runtime_error("Only one command is allowed per action");
-        command.emplace(std::get<std::string>(values[0]), std::get<std::string>(values[1]));
-        return {};
+inline ScriptHostFunction commandBinding(ScriptKind result, std::function<ScriptValue(ViewCommand)> stage) {
+    return {"command", {ScriptKind::String, ScriptKind::String}, result,
+            [stage = std::move(stage)](std::span<const ScriptValue> values) {
+        return stage({std::get<std::string>(values[0]), std::get<std::string>(values[1])});
     }};
+}
+
+inline ScriptHostFunction commandBinding(std::optional<ViewCommand> &command) {
+    return commandBinding(ScriptKind::Nil, [&](ViewCommand request) -> ScriptValue {
+        if (command) throw std::runtime_error("Only one command is allowed per action");
+        command.emplace(std::move(request));
+        return {};
+    });
 }
 
 inline ScriptValue invokeView(ScriptProgram &program, std::string_view entry, std::span<const ScriptValue> args = {}) {

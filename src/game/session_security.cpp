@@ -1746,7 +1746,7 @@ SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptC
             file = request.programFile ? host->files->find(*request.programFile)
                                        : findConsoleFile(*host->files, request.program);
         }
-        if (file && file->data.type == 2) {
+        if (file && file->data.type == 2 && consoleFileNameMatches(file->data.title, request.program)) {
             const auto &progress = data->connection->snapshot.progress;
             const PlotSecurityContext context{progress.tracing, progress.cursor, data->connection->route.size() - 1,
                 description};

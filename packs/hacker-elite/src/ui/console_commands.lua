@@ -116,7 +116,7 @@ local function list(directory, deleted)
 end
 
 local function delete(directory)
-  local result = host.apply()
+  local result = host.command("console.delete", "")
   if result == "proxy" then return message("proxy") end
   if directory == "/" then return message("invalid-directory") end
   if directory == "sys" and (result == "ready" or result == "ready-format") then
@@ -143,7 +143,7 @@ local function delete(directory)
 end
 
 local function shutdown()
-  local result = host.apply()
+  local result = host.command("console.shutdown", "")
   if result == "proxy" then return host.dialog(key .. "error.title", key .. "proxy") end
   message("shutdown.start", 500)
   message("shutdown.complete", 500)
@@ -203,9 +203,8 @@ local function program_feedback(result)
 end
 
 local function execute(directory, name)
-  if not host.run_file then return program_feedback(host.apply()) end
   local slot = program_slot(directory, name)
-  if slot then program_feedback(host.run_file(slot)) end
+  if slot then program_feedback(host.command("console.run-file", tostring(slot))) end
 end
 
 local function handle(directory, action, value, deleted)
@@ -227,9 +226,9 @@ local function handle(directory, action, value, deleted)
   elseif action == "delete" then
     delete(directory)
   elseif action == "erase" then
-    if value == "sys" and host.stage_state then
+    if value == "sys" then
       host.stage_state(true)
-    elseif host.apply() == "declined" then
+    elseif host.command("console.erase", value) == "declined" then
       message("declined")
     end
   elseif action == "shutdown" then

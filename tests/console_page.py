@@ -76,22 +76,51 @@ return {open = open, compose = compose, handle = handle}
             replacement["views"]["history"] = {"script": script, "replaces": "hacker-elite:console-history"}
             (terminal / script).write_text(history_script.replace("CAPTION", caption), encoding="utf-8")
             write_json(terminal / (name + ".json"), replacement)
-        centered = copy.deepcopy(original)
-        centered["views"]["centered"] = {"script": "centered.lua", "replaces": "hacker-elite:remote-console"}
-        (terminal / "centered.lua").write_text("""
+        console_layout = """
 local key = "hacker-elite:remote.console."
+local function open() return "/" end
 local function compose(directory)
     for row = 0, 20 do
         host.region("console_text " .. row, 22, 50 + row * 15, 390, 15, "output", "")
-        host.region_caption(key .. "blank", "clipped-button")
+        host.region_caption(key .. "blank", style)
     end
     host.region("console_typehere", 20, 371, 355, 15, "edit", "")
     host.text("console_post", key .. "post", "button", 375, 371, 55, 15, "submit", "")
     return directory .. ":>"
 end
-return {open = function() return "/" end, compose = compose, handle = function(dir) return dir end}
-""", encoding="utf-8")
-        write_json(terminal / "centered.json", centered)
+"""
+        mismatched_handler = """
+local function handle(directory, action)
+    if action == "text" then return directory end
+    assert(action == "execute")
+    for slot = 1, host.extent("files") do
+        if host.present("files", slot) and host.file_name(slot) == "Broken Sensor" then
+            assert(host.command("console.run-file", tostring(slot)) == "declined")
+            return directory
+        end
+    end
+    error("Missing alternate program in fixture")
+end
+"""
+        wrong_command_handler = """
+local function handle(directory, action)
+    if action == "execute" then host.command("console.shutdown", "") end
+    return directory
+end
+"""
+        for name, style, handler in (
+            ("centered", "clipped-button", "local function handle(directory) return directory end"),
+            ("mismatched", "inset-wrapped", mismatched_handler),
+            ("wrong-command", "inset-wrapped", wrong_command_handler),
+        ):
+            replacement = copy.deepcopy(original)
+            script = name + ".lua"
+            replacement["views"]["console"] = {"script": script, "replaces": "hacker-elite:remote-console"}
+            exports = "\nreturn {open = open, compose = compose, handle = handle}\n"
+            (terminal / script).write_text(
+                f'local style = "{style}"\n' + console_layout + handler + exports, encoding="utf-8"
+            )
+            write_json(terminal / (name + ".json"), replacement)
         shutil.copyfile(Path(__file__).parent / 'lua/scenarios/console.lua', root / 'console.lua')
         for name in ('worldmaplarge_mask_new', 'worldmaplarge_mask_defcon'):
             (root / f'ui/graphics/{name}.tif').write_bytes(tiff(8, 8, 3, bytes([255, 255, 255]) * 64))

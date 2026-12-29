@@ -3,11 +3,13 @@
 #include "app/game_entry.h"
 #include "app/view_arguments.h"
 #include "app/view_canvas.h"
+#include "engine/view.h"
 #include "i18n/utf8.h"
 #include "ui/access_log_rows.h"
 #include "ui/login_input.h"
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <iterator>
 #include <list>
 #include <utility>
@@ -265,7 +267,35 @@ struct ConsolePage::State {
             change.emplace(prepare(request));
             return change->feedback().empty() ? outcomeName(change->outcome()) : change->feedback();
         };
+        const auto runFile = [&](std::size_t slot) {
+            if (action != "execute") throw std::runtime_error("Unexpected Console program callback");
+            const auto *file = files().at(slot - 1);
+            if (!file) throw std::runtime_error("Console program slot is empty");
+            return prepareOutcome({.action = ConsoleAction::Run, .directory = directory,
+                .program = value, .programFile = file->id});
+        };
+        const auto stageCommand = [&](Engine::ViewCommand request) -> std::string {
+            const auto &argument = request.argument;
+            if (request.name == "console.delete" && action == "delete" && argument.empty())
+                return prepareOutcome({ConsoleAction::Delete, directory});
+            if (request.name == "console.shutdown" && action == "shutdown" && argument.empty())
+                return prepareOutcome({ConsoleAction::Shutdown, directory, viewState});
+            if (request.name == "console.erase" && action == "erase" && argument == value && value != "sys")
+                return prepareOutcome({ConsoleAction::Erase, directoryFor(value)});
+            if (request.name == "console.run-file" && action == "execute") {
+                std::size_t slot = 0;
+                const auto end = argument.data() + argument.size();
+                const auto parsed = std::from_chars(argument.data(), end, slot);
+                if (parsed.ec != std::errc{} || parsed.ptr != end || slot < 1 || slot > FileBank::maxFiles)
+                    throw std::runtime_error("Invalid Console program slot");
+                return runFile(slot);
+            }
+            throw std::runtime_error("Unexpected Console command");
+        };
         auto host = sources();
+        host.push_back(Engine::commandBinding(String, [&](Engine::ViewCommand request) -> ScriptValue {
+            return stageCommand(std::move(request));
+        }));
         host.insert(host.end(), {
             {"string_arg", {String, String}, Nil, [&](Args a) { return argument(string(a[0]), string(a[1])); }},
             {"integer_arg", {String, Integer}, Nil, [&](Args a) { return argument(string(a[0]), std::get<std::int64_t>(a[1])); }},
@@ -285,22 +315,17 @@ struct ConsolePage::State {
                 return {};
             }},
             {"run_file", {Integer}, String, [&](Args a) -> std::string {
-                if (action != "execute") throw std::runtime_error("Unexpected Console program callback");
-                const auto slot = number(a[0], 1, FileBank::maxFiles) - 1;
-                const auto *file = files().at(slot);
-                if (!file) throw std::runtime_error("Console program slot is empty");
-                return prepareOutcome({.action = ConsoleAction::Run, .directory = directory,
-                    .program = value, .programFile = file->id});
+                return runFile(number(a[0], 1, FileBank::maxFiles));
             }},
             {"apply", {}, String, [&](Args) -> std::string {
-                if (action == "delete") return prepareOutcome({ConsoleAction::Delete, directory});
-                if (action == "shutdown") return prepareOutcome({ConsoleAction::Shutdown, directory, viewState});
+                if (action == "delete") return stageCommand({"console.delete", ""});
+                if (action == "shutdown") return stageCommand({"console.shutdown", ""});
                 if (action == "execute") return prepareOutcome({ConsoleAction::Run, directory, false, value});
                 if (action == "erase" && value == "sys") {
                     stageState(true);
                     return "applied";
                 }
-                if (action == "erase") return prepareOutcome({ConsoleAction::Erase, directoryFor(value)});
+                if (action == "erase") return stageCommand({"console.erase", value});
                 throw std::runtime_error("Unexpected Console effect");
             }},
             {"enqueue", {String, String, Integer}, Nil, [&](Args a) -> ScriptValue {

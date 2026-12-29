@@ -9,6 +9,7 @@
 namespace HackerElite {
 enum class ConsoleDirectory { Root, Public, User, Logs, Records, System };
 std::string_view consoleDirectoryName(ConsoleDirectory directory);
+bool consoleFileNameMatches(std::string_view title, std::string_view lowerName);
 const FileInstance *findConsoleFile(const FileBank &files, std::string_view lowerName);
 enum class ConsoleAction { Enter, Delete, Erase, Shutdown, Run };
 enum class ConsoleOutcome {

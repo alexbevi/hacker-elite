@@ -32,7 +32,7 @@ local function handle(directory, action, value)
     assert(host.apply() == "applied")
   end
   if action == "shutdown" then
-    assert(directory == "sys" and host.apply() == "kernel-missing")
+    assert(directory == "sys" and host.command("console.shutdown", "") == "kernel-missing")
     error("rejected shutdown")
   end
   if action == "submit" then host.navigate("exit") end

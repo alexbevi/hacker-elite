@@ -3280,8 +3280,10 @@ one view instance, such as [Voice Phone timing](authentication.md#voice-phone-ca
 - `handle(state, action, running)` returns the next state. Return an empty
   string to ignore input, or the current state to consume it without redrawing.
   Only this phase can stage `host.command(name, argument)`. The controller
-  validates one request after a successful return. A command keeps the current
-  state. The simulation checks the request independently.
+  accepts one request and publishes it only after a successful return. A view
+  such as [Console](security.md#console-view) can receive a checked staging
+  outcome during the call. A command keeps the current state. The simulation
+  checks the request independently.
 - `compose(state, address)` describes the current remote page and returns a
   role for the embedding controller. All controls, layout and resources must
   prepare together. The previous page stays active on failure.
