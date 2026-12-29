@@ -11,7 +11,6 @@
 
 namespace HackerElite {
 namespace {
-constexpr auto &patterns = mapRoutePatterns;
 void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
@@ -55,6 +54,7 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
     SDL_Rect bounds{};
     Presentation initial{};
     MapRouteView routeView;
+    MapRouteAnimation routeAnimation;
     Image image;
     RemoteText disconnect;
     Rgb border{}, highlight{};
@@ -63,8 +63,7 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
     std::optional<std::string> error;
     std::optional<Pending> pending;
     std::optional<PlaySound> transition;
-    std::uint32_t now = 0, lastUpdate = 0;
-    unsigned phase = 0;
+    std::uint32_t now = 0;
     bool started = false, failed = false, cancelled = false;
 
     State(const IcuData &data, const ContentSet &packs, const FontSet &faces, std::string language,
@@ -73,7 +72,7 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
         : form(packs, route, GameEntry::Form::Direct::Desktop, snapshot), fonts(&faces), locale(std::move(language)),
           agent(model.profile.registration.name), gateway(model.profile.gateway),
           controls(data, packs.catalogs(), faces, locale, force, {&manager, &dialogs}),
-          session(&owner), cancellation(std::move(token)) {}
+          session(&owner), cancellation(std::move(token)), routeAnimation(packs) {}
 
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
     const SessionState *live() const {
@@ -220,11 +219,12 @@ void CompactMap::update(std::uint32_t now) {
         return;
     state.now = now;
     state.sync(*model);
-    if (state.failed || !model->speed)
+    if (state.failed)
         return;
-    if (now - state.lastUpdate > state.interval) {
-        state.phase = (state.phase + 1) % patterns.size();
-        state.lastUpdate = now;
+    try {
+        state.routeAnimation.update(now, state.interval, model->speed != 0);
+    } catch (const std::exception &why) {
+        state.fail(why);
     }
 }
 std::optional<CompactMapAction> CompactMap::takeRequest() {
@@ -239,7 +239,7 @@ std::vector<std::shared_ptr<Button>> CompactMap::registrations() const {
     return _state->controls.registrations();
 }
 const std::optional<PlaySound> &CompactMap::transitionSound() const noexcept { return _state->transition; }
-MapAnimation CompactMap::animation() const noexcept { return {_state->phase, _state->lastUpdate}; }
+MapAnimation CompactMap::animation() const noexcept { return _state->routeAnimation.state; }
 std::string CompactMap::connectionCaption(bool connected) const {
     return connected ? _state->disconnect.text : std::string{};
 }
@@ -271,8 +271,7 @@ std::unique_ptr<CompactMapView> CompactMap::reload(SDL_Renderer &renderer, const
 }
 void CompactMap::clearDisconnectCaption() noexcept { _state->strip->caption.clear(); }
 void CompactMap::setAnimation(MapAnimation value) noexcept {
-    _state->phase = value.phase;
-    _state->lastUpdate = value.boundary;
+    _state->routeAnimation.state = value;
 }
 CompactMapView::CompactMapView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme, const CompactMap &map)
     : _renderer(&renderer), _fonts(&fonts), _image(renderer, map._state->image), _backgrounds(renderer, theme),
@@ -310,7 +309,7 @@ void CompactMapView::draw(const CompactMap &map) {
         _image.draw(state.bounds.x, state.bounds.y, ImageDrawMode::Opaque);
         check(SDL_SetRenderClipRect(_renderer, nullptr));
         if (const auto &style = state.routeView.style(); style && style->visible <= presentation.points.size())
-            drawMapRoute(*_renderer, presentation.points, patterns[state.phase], *style, state.radius);
+            drawMapRoute(*_renderer, presentation.points, state.routeAnimation.pattern(), *style, state.radius);
         const bool highlighted = buttons.state(state.surface) != ButtonState::Normal;
         const Rgb border = highlighted ? state.highlight : state.border;
         check(SDL_SetRenderDrawColor(_renderer, border.r, border.g, border.b, 255));

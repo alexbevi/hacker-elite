@@ -325,6 +325,7 @@
     "login": { "script": "src/ui/screens/login.lua" },
     "options": { "script": "src/ui/screens/options.lua" },
     "obituary": { "script": "src/ui/screens/obituary.lua", "imports": ["terminal", "agent_labels"] },
+    "map-route-animation": { "script": "src/ui/widgets/map_route_animation.lua" },
     "compact-map": { "script": "src/ui/widgets/compact_map.lua", "imports": ["map_controls"], "desktop_form": true, "desktop_snapshot": "compact-map" },
     "expanded-map": { "script": "src/ui/widgets/expanded_map.lua", "imports": ["map_controls", "map_locations"], "desktop_form": true, "desktop_snapshot": "expanded-map" },
     "connection-analysis-target": { "script": "src/ui/tasks/connection_analysis_target.lua" },

@@ -212,6 +212,32 @@ local function reload_compact()
   assert(host.control("panel") == panel and host.caption("toggle") == "Disconnect")
   assert(host.control("linksscreen_link 0") == remote and host.silent())
   route(false, a, b, c)
+
+  host.select_manifest("map-reload", "bad-animation")
+  host.key("Ctrl+F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "outside supported range"))
+  assert(host.control("panel") == panel)
+  host.dismiss()
+
+  host.tick(101)
+  host.tick(101)
+  host.select_manifest("map-reload", "animation")
+  host.key("Ctrl+F5", false)
+  assert(not host.modal() and host.control("panel") ~= panel)
+  host.tick(101)
+  assert(host.rgb(55, 61) == 0x14283c and host.rgb(56, 61) == 0xaa44ee)
+  click("toggle")
+  assert(host.exists("worldmap_largemap") and host.silent())
+  local expanded = host.control("worldmap_largemap")
+  host.key("F5", false)
+  assert(not host.modal() and host.control("worldmap_largemap") ~= expanded)
+  local stripe = {}
+  for x = 352, 359 do stripe[x] = host.rgb(x, 300) end
+  for _ = 1, 4 do host.tick(201) end
+  for x = 352, 359 do
+    local color = host.rgb(x, 300)
+    assert(color == stripe[x], string.format("Route animation changed pixel %d from %06x to %06x", x, stripe[x], color))
+  end
   return nil
 end
 

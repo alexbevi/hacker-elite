@@ -75,8 +75,19 @@ compose = function(state, part, ...)
   if part == "route" then error("Rejected compact route style") end
   return compose(state, part, ...)
 end"""))
+        animation = copy.deepcopy(compact)
+        animation["views"]["animation"] = {
+            "script": "src/ui/widgets/animation.lua", "replaces": "hacker-elite:map-route-animation"
+        }
+        (pack / animation["views"]["animation"]["script"]).write_text(
+            "return { advance = function(_, _, _, running) return running and 2 or -1 end }\n")
+        bad_animation = copy.deepcopy(animation)
+        bad_animation["views"]["animation"]["script"] = "src/ui/widgets/bad_animation.lua"
+        (pack / bad_animation["views"]["animation"]["script"]).write_text(
+            "return { advance = function() return 999 end }\n")
         manifests = (("manifest", original), ("original", original), ("replacement", replacement),
-                     ("invalid", invalid), ("compact", compact), ("bad-compact", bad_compact))
+                     ("invalid", invalid), ("compact", compact), ("bad-compact", bad_compact),
+                     ("animation", animation), ("bad-animation", bad_animation))
         for name, manifest in manifests:
             write_json(pack / (name + ".json"), manifest)
         font = tests / "fixtures/calendar-fallback.ttf"

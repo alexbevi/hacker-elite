@@ -163,10 +163,9 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     GameSession *session;
     std::string locale, agent;
     GatewaySelection gateway;
-    std::uint32_t seed, now = 0, lastPhase = 0;
+    std::uint32_t seed, now = 0;
     std::optional<std::uint32_t> lastAccess;
     std::uint64_t revision = 0;
-    unsigned phase = 0;
     bool force, started = false, failed = false, cancelled = false, connected = false;
     ScriptCancellation cancellation;
     std::optional<WorldMapViewport> camera;
@@ -179,6 +178,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     std::vector<Input> observed;
     std::vector<Node> nodes;
     MapRouteView routeView;
+    MapRouteAnimation routeAnimation;
     std::vector<WorldPoint> route;
     std::vector<std::string> routeAddresses;
     std::shared_ptr<Button> surface, statusField, slider, connection;
@@ -210,7 +210,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
           fonts(&faces), buttons(&manager), messages(&dialogs),
           session(&owner), locale(std::move(language)), agent(initial.profile.registration.name),
           gateway(initial.profile.gateway), seed(uiSeed), force(localized), cancellation(std::move(token)),
-          backgrounds(output, theme),
+          routeAnimation(packs), backgrounds(output, theme),
           legacy(output, faces.get(FontRole::Small)), shaped(output, faces.cascade(FontRole::Small)),
           foreground(theme.color("DefaultText").rgb()), background(theme.color("Background").rgb()), reveal(runtime) {}
     ~State() { retire(); }
@@ -764,7 +764,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             return;
 
         const int left = outline.x, top = outline.y, right = left + outline.w - 1, bottom = top + outline.h - 1;
-        const auto pattern = dashed ? mapRoutePatterns[phase] : 0xffffU;
+        const auto pattern = dashed ? routeAnimation.pattern() : 0xffffU;
         std::array<SDL_FPoint, 3 * 12> points;
         int count = 0;
         unsigned step = 0;
@@ -849,7 +849,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 std::vector<SDL_Point> points;
                 for (const auto p : route)
                     points.push_back(camera->project(p));
-                drawMapRoute(*renderer, points, mapRoutePatterns[phase], *routeView.style());
+                drawMapRoute(*renderer, points, routeAnimation.pattern(), *routeView.style());
             }
             for (const auto &node : nodes) {
                 const auto &control = node.button;
@@ -959,10 +959,9 @@ std::vector<std::shared_ptr<Button>> ExpandedMap::registrations() const {
     return _state->registrationOrder;
 }
 const std::optional<PlaySound> &ExpandedMap::transitionSound() const noexcept { return _state->transition; }
-MapAnimation ExpandedMap::animation() const noexcept { return {_state->phase, _state->lastPhase}; }
+MapAnimation ExpandedMap::animation() const noexcept { return _state->routeAnimation.state; }
 void ExpandedMap::setAnimation(MapAnimation value) noexcept {
-    _state->phase = value.phase;
-    _state->lastPhase = value.boundary;
+    _state->routeAnimation.state = value;
 }
 void ExpandedMap::prepareResume(const SessionState &model) {
     if (_state->stopped() || _state->failed)
@@ -992,8 +991,7 @@ void ExpandedMap::reload(const ContentSet &content, const Theme &theme, const Re
                             old.session->displayedTraceCursor().value_or(-1));
     next->refresh(*model);
     next->lastAccess = old.lastAccess;
-    next->phase = old.phase;
-    next->lastPhase = old.lastPhase;
+    next->routeAnimation.state = old.routeAnimation.state;
     if (old.statusSelection) {
         next->statusSelection = old.statusSelection;
         if (!old.statusText.text.empty())
@@ -1052,17 +1050,15 @@ void ExpandedMap::update(std::uint32_t now) {
             if (s.statusText.text != s.reveal.text())
                 s.showStatus(s.reveal.text());
         }
-        if (!model->speed)
-            return;
-        s.layout->update();
-        if (auto pointer = s.buttons->pointerPosition()) {
-            if (s.camera->pan(*pointer, now))
-                s.position();
+        if (model->speed) {
+            s.layout->update();
+            if (auto pointer = s.buttons->pointerPosition()) {
+                if (s.camera->pan(*pointer, now))
+                    s.position();
+            }
         }
-        if (now - s.lastPhase > s.interval && !s.stopped()) {
-            s.phase = (s.phase + 1) % mapRoutePatterns.size();
-            s.lastPhase = now;
-        }
+        if (!s.stopped())
+            s.routeAnimation.update(now, s.interval, model->speed != 0);
     } catch (const std::exception &why) {
         s.fail(why);
     }

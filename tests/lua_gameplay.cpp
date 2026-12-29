@@ -211,6 +211,9 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"frontend_redraw", {String, Boolean, Boolean, Boolean, Boolean, Boolean, Boolean, String}, Boolean, [&](Args args) {
             return content.activateView(test.target, {})->invoke("redraw", args);
         }},
+        {"map_route_animation", {Integer, Integer, Integer, Boolean, Integer}, Integer, [&](Args args) {
+            return content.activateView(test.target)->invoke("advance", args);
+        }},
         {"desktop_remote_first", {String}, Boolean, [&](Args args) {
             return content.activateView(test.target, {})->invoke("remote_first", args);
         }},

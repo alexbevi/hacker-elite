@@ -7,6 +7,35 @@
 #include <vector>
 
 namespace HackerElite {
+class MapRouteAnimation {
+public:
+    explicit MapRouteAnimation(const ContentSet &content)
+        : _policy(content.activateView("hacker-elite:map-route-animation")) {
+        const std::array<std::string, 1> exports{"advance"};
+        _policy->requireExports(exports);
+        nextPhase(0, 0, false);
+    }
+
+    void update(std::uint32_t now, std::uint32_t interval, bool running) {
+        const auto phase = nextPhase(now - state.boundary, interval, running);
+        if (phase >= 0) state = {static_cast<unsigned>(phase), now};
+    }
+
+    unsigned pattern() const noexcept { return mapRoutePatterns[state.phase]; }
+
+    MapAnimation state;
+
+private:
+    int nextPhase(std::uint32_t elapsed, std::uint32_t interval, bool running) {
+        const std::array<ScriptValue, 5> facts{
+            std::int64_t(state.phase), std::int64_t(elapsed), std::int64_t(interval), running,
+            std::int64_t(mapRoutePatterns.size())};
+        return ViewArguments::number(_policy->invoke("advance", facts), -1, int(mapRoutePatterns.size()) - 1);
+    }
+
+    std::unique_ptr<ScriptProgram> _policy;
+};
+
 class MapRouteView {
 public:
     void prepare(const GameEntry::Form &form, const std::vector<std::string> &upgrades,

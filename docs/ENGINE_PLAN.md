@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move map route animation decisions into Lua.** Share the policy across
-compact and expanded maps while the host supplies elapsed time and draws the
-selected phase. Verify the pause and exact timing boundary, phase continuity
-across expansion and collapse, and live replacement.
+**Move terminal clock policy into Lua.** Let the scheduled world update
+select the resulting speed from the newly published outcome. Keep checked
+clock changes and session publication native. Verify that ordinary events
+preserve the selected speed and a terminal event pauses the committed world.
 
 ## Desktop and core simulation priorities
 

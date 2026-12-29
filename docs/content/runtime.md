@@ -647,6 +647,20 @@ proposed route's style before publishing the edit. See the
 [trace rule](../evidence/map-handoff.md#map-show-trace) and a
 [replacement](../../tests/fixtures/view-packs/alternate-map/src/ui/widgets/route.lua).
 
+### Map route animation
+
+Both maps select [hacker-elite:map-route-animation](../../packs/hacker-elite/src/ui/widgets/map_route_animation.lua).
+Each view retains its own policy instance and supplies the current zero-based
+phase, elapsed milliseconds since its last phase change, the form's interval,
+the running flag and the number of available stipple patterns.
+
+`advance(phase, elapsed, interval, running, count)` returns `-1` to retain the
+phase and time boundary, or an integer phase in `[0, count)` to start a new
+boundary at the sampled time. Keep the function free of hidden state so the
+same phase and boundary work across maps and reloads. The bundled policy
+advances one phase only when running and elapsed time exceeds the interval.
+C++ validates the result and draws the selected pattern.
+
 ### Compact map
 
 The bundled pack selects the registered
@@ -662,9 +676,8 @@ up to 16 regions with unique IDs, including one map and one connection button.
 | `host.transition_sound(sample, percent)` | Optional WAV under `sounds/` with gain 0–100. Play once after a successful expansion. |
 | `host.connected_button(labelKey)` | Turn the preceding region into a labeled button that draws and accepts input only while connected. |
 
-The animated route line advances one phase when elapsed time exceeds the
-threshold while running. [Switching maps](../evidence/map-handoff.md#standalone-ownership)
-preserves the phase and time boundary. On release the selected form receives
+[Switching maps](../evidence/map-handoff.md#standalone-ownership) preserves the
+[animation](#map-route-animation) phase and time boundary. On release the selected form receives
 `handle(state, action, connected)`. Return the same state with one
 `host.command("expand", "")` or `host.command("disconnect", "")`, or omit
 the command to ignore input. Disconnect requires a live connection. Requests
