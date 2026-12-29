@@ -776,8 +776,25 @@ Default Lua still requires the captured description as a literal body substring.
 A partially revealed body or an edit that removes the description cannot bypass
 that predicate. A saved French reply can still match after an English/pseudo
 locale reopen, because delivery uses its captured text rather than a new catalog
-lookup. For manually composed submissions, [Send admission](#send-admission)
-captures missing claims from the current mission view.
+lookup. Manually composed submissions use [automatic claim capture](#automatic-claim-capture).
+
+### Automatic claim capture
+
+The stateless [world.mail-claim-capture](../../packs/hacker-elite/src/game/world/mail_claim_capture.lua)
+behavior exports `select(source: string, candidate_count: integer) -> nil`
+from runtime v1097. The source is `queue` at Send admission or `inbox`
+when an actor's saved Player message reaches ordinary settlement. The runtime
+offers native assignments without an existing snapshot in current mission
+order. Authored assignments use explicit claim metadata.
+
+A provider can inspect `host.mission_id(index) -> integer` and call
+`host.capture(index)` with any distinct subset of the one-based candidate
+indices. The bundled provider captures each index in order. C++ validates the
+indices and formats the selected descriptions after the rule returns. Queued
+mail uses the composing locale, and saved Player inbox mail uses English.
+Existing claims retain their text and order. Invalid indices, duplicate
+selections and script failures discard the pending transaction. The save
+format and later mission predicates use the same claim snapshots.
 
 ### Raw sender facts
 
@@ -898,13 +915,9 @@ entry stamped with the current date and raw sender PLAYER. Rejection,
 invalid output or provider failure leaves the draft and world intact.
 [Lua admission and rollback checks](../../tests/lua/scenarios/mail_admission.lua).
 
-Recipient admission captures any missing claim IDs from the current mission
-descriptions in the composing locale. This is text capture, not an acceptance
-predicate. Existing claim snapshots are never reformatted. The selected file rule
-still searches the actual body and evaluates actual Data at the later world gate.
-An older manually written draft without metadata has no recoverable prior locale;
-its missing claims use the locale supplied for this submission. Reply-created
-saved claims retain their original text across locale/catalog changes.
+Recipient admission snapshots assignment descriptions through
+[automatic claim capture](#automatic-claim-capture). The selected file rule
+searches the actual body and evaluates actual Data at the later world gate.
 
 Direct player mail keeps raw To/sender and stores From, Subject and Body through
 the mail.authored ICU template. Its sole argument holds literal user text,

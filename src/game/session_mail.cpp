@@ -335,11 +335,57 @@ bool processCampaignReport(const ContentSet &content, const std::function<PlotRe
         throw ScriptError(error.reason, "Campaign report flow evaluation failed");
     }
 }
+enum class ClaimCaptureSource { Queue, Inbox };
+
 void captureMissingClaims(const ContentSet &content, const SessionState &state, std::string_view locale,
-                          SessionDraft &draft) {
-    for (const auto &mission : state.missions)
-        if (!mission.definition && std::ranges::find(draft.claims, mission.id, &MissionClaim::mission) == draft.claims.end())
-            draft.claims.push_back({mission.id, formatSessionText(content, locale, mission.description)});
+                          SessionDraft &draft, ClaimCaptureSource source, const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    std::vector<const SessionMission *> candidates;
+    for (const auto &mission : state.missions) {
+        if (mission.definition || std::ranges::find(draft.claims, mission.id, &MissionClaim::mission) != draft.claims.end())
+            continue;
+        candidates.push_back(&mission);
+    }
+    if (candidates.empty()) return;
+
+    constexpr auto target = "hacker-elite:world.mail-claim-capture";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto entry = exports.find("select");
+    if (selected.declaration.stateSchema || exports.size() != 1 || entry == exports.end() ||
+        entry->second.arguments != std::vector{String, Integer} || entry->second.result != Nil)
+        throw std::runtime_error("Invalid mail claim capture contract");
+
+    const auto indexOf = [&](const ScriptValue &value) {
+        const auto index = std::get<std::int64_t>(value);
+        if (index < 1 || index > static_cast<std::int64_t>(candidates.size()))
+            throw std::runtime_error("Mail claim capture index is out of range");
+        return static_cast<std::size_t>(index - 1);
+    };
+    std::vector<bool> captured(candidates.size(), false);
+    std::vector<const SessionMission *> ordered;
+    try {
+        auto rule = content.activate(target, {
+            {"mission_id", {Integer}, Integer, [&](auto args) -> ScriptValue {
+                return std::int64_t(candidates[indexOf(args[0])]->id);
+            }},
+            {"capture", {Integer}, Nil, [&](auto args) -> ScriptValue {
+                const auto index = indexOf(args[0]);
+                if (captured[index]) throw std::runtime_error("Mail claim capture repeats an index");
+                captured[index] = true;
+                ordered.push_back(candidates[index]);
+                return {};
+            }},
+        }, cancellation);
+        const std::array<ScriptValue, 2> args{
+            std::string(source == ClaimCaptureSource::Inbox ? "inbox" : "queue"), std::int64_t(candidates.size())};
+        rule->invoke("select", args, cancellation);
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, "Mail claim capture failed");
+    }
+
+    for (const auto *mission : ordered)
+        draft.claims.push_back({mission->id, formatSessionText(content, locale, mission->description)});
 }
 } // namespace
 SessionState prepareMailState(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
@@ -547,7 +593,9 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
                 submission = {queued->sender, mailbox, queued->draft};
             }
             const auto settleOrdinary = [&] {
-                if (fromInbox) captureMissingClaims(*_content, after, "en", submission.draft);
+                if (fromInbox)
+                    captureMissingClaims(*_content, after, "en", submission.draft, ClaimCaptureSource::Inbox,
+                                         _cancellation);
                 auto input = mailInput(*_content, after, std::move(submission), MailEvent::Recipient, _cancellation);
                 AppliedMail applied;
                 if (dispatchPlot && orderedPlot) {
@@ -716,7 +764,7 @@ MailSendResult SessionMail::prepareSend(const SessionState &state, SessionDraft 
     } else {
         if (mail.pending.size() == 256 || mail.nextQueueId == UINT32_MAX)
             throw std::runtime_error("Recipient queue is full or its identities are exhausted");
-        captureMissingClaims(*_content, state, locale, draft);
+        captureMissingClaims(*_content, state, locale, draft, ClaimCaptureSource::Queue, _cancellation);
         draft.validate();
         mail.pending.push_back({mail.nextQueueId++, after.date, "PLAYER", recipient, std::move(draft),
                                 incomingCursor(state, recipient)});

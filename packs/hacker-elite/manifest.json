@@ -1572,6 +1572,14 @@
         "select": { "function": "select", "arguments": ["string"], "result": "string" }
       }
     },
+    "world.mail-claim-capture": {
+      "script": "src/game/world/mail_claim_capture.lua",
+      "state_schema": null,
+      "limits": { "heap_bytes": 8388608, "instructions": 100000, "host_calls": 512 },
+      "exports": {
+        "select": { "function": "select", "arguments": ["string", "integer"], "result": "nil" }
+      }
+    },
     "world.mail-recipient-route": {
       "script": "src/game/world/mail_recipient_route.lua",
       "state_schema": null,

@@ -1214,9 +1214,8 @@ void admission(const ContentSet &content, const fs::path &root, bool replacement
                 encodeSessionRecord(*model, content) == original && disk(f.home) == files,
             "Admission published early, evaluated a mission inline or advanced the world");
     draft.attachment->title = "Caller edit";
-    require(accepted.state().mail->pending[0].draft.attachment->title == "Uplink test data" &&
-                accepted.state().mail->pending[0].draft.claims.size() == 1,
-            "Admission borrowed Data or failed to capture a manual claim");
+    require(accepted.state().mail->pending[0].draft.attachment->title == "Uplink test data",
+            "Admission borrowed Data");
     rejects([&] { s.save(SessionStorage(f.home / "missing"), content); });
     require(encodeSessionRecord(*model, content) == original && disk(f.home) == files,
             "Failed save consumed a mail candidate or changed its draft");
@@ -1400,6 +1399,66 @@ void selectedAdmission(const IcuData &icu, const fs::path &base, const fs::path 
     }
 }
 
+void claimCapture(const IcuData &icu, const fs::path &base, const fs::path &root) {
+    const auto source = Detail::readFile(root / "mail_claim_capture.lua", maxScriptSourceBytes);
+    for (const std::string name : {"default", "narrow-claim-capture", "duplicate-claim-capture", "invalid-claim-capture"}) {
+        std::vector<fs::path> packs{base, root / "claim-translation"};
+        if (name != "default") packs.push_back(root / name);
+        const auto content = ContentSet::load(packs, &icu);
+        Fixture fixture(content, root / (name + "-claim-session"));
+        auto &session = fixture.session;
+        auto &world = *session.state();
+        const auto first = world.missions.front();
+        for (int added = 0; added < 2; ++added) {
+            auto mission = first;
+            mission.id = static_cast<std::uint32_t>(world.missionBoard->nextMissionId++);
+            world.missions.push_back(std::move(mission));
+        }
+        world.draft = {first.contact, "Subject", "Stored body", {}, {{first.id, "Previously captured résumé"}}};
+        const SessionStorage storage(fixture.home);
+        session.save(storage, content);
+        const auto before = encodeSessionRecord(world, content);
+        const auto files = disk(fixture.home);
+        std::optional<SessionMailSend> candidate;
+        GameSession reopened;
+        const auto claims = [&]() -> const std::vector<MissionClaim> & {
+            return (reopened.state() ? *reopened.state() : candidate.value().state()).mail->pending.at(0).draft.claims;
+        };
+        using enum ScriptKind;
+        ScriptProgram scenario(std::string(source.begin(), source.end()), "mail_claim_capture.lua", {
+            {"prepare", {}, String, [&](auto) -> ScriptValue {
+                try {
+                    candidate.emplace(session.prepareMailSend(world.draft, "fr"));
+                    return std::string(candidate->outcome() == MailAdmission::Queued ? "queued" : "other");
+                } catch (const std::exception &error) {
+                    return std::string(error.what());
+                }
+            }},
+            {"unchanged", {}, Boolean, [&](auto) {
+                return encodeSessionRecord(world, content) == before && disk(fixture.home) == files;
+            }},
+            {"claim_count", {}, Integer, [&](auto) { return std::int64_t(claims().size()); }},
+            {"claim_id", {Integer}, Integer, [&](auto args) {
+                return std::int64_t(claims().at(std::get<std::int64_t>(args[0]) - 1).mission);
+            }},
+            {"claim_text", {Integer}, String, [&](auto args) {
+                return claims().at(std::get<std::int64_t>(args[0]) - 1).description;
+            }},
+            {"mission_id", {Integer}, Integer, [&](auto args) {
+                return std::int64_t(world.missions.at(std::get<std::int64_t>(args[0]) - 1).id);
+            }},
+            {"publish_and_reload", {}, Nil, [&](auto) -> ScriptValue {
+                session.commitMailSend(candidate.value());
+                session.save(storage, content);
+                fixture.restore(reopened);
+                return {};
+            }},
+        });
+        const std::array<ScriptValue, 1> args{name};
+        scenario.invoke("run", args);
+    }
+}
+
 void admissionGuards(const ContentSet &content, const fs::path &base, const IcuData &icu, const fs::path &root) {
     Fixture f(content, root / "admission-guards");
     auto &s = f.session;
@@ -1422,12 +1481,6 @@ void admissionGuards(const ContentSet &content, const fs::path &base, const IcuD
         require(encodeSessionRecord(*s.state(), content) == before, "Stale admission changed the live world");
         *s.state() = initial;
     }
-    auto captured = draft;
-    captured.body = "Previously captured résumé";
-    captured.claims = {{1, captured.body}};
-    auto localized = s.prepareMailSend(captured, "fr");
-    require(localized.state().mail->pending[0].draft.claims == captured.claims,
-            "Admission reformatted a saved claim through the active locale");
     s.state()->mail->nextQueueId = UINT32_MAX;
     rejects([&] { s.prepareMailSend(draft, "en"); });
     *s.state() = initial;
@@ -1907,6 +1960,7 @@ int main(int argc, char *argv[]) {
         repeatedCompanyMailbox(content, root);
         immediateMail(content, root);
         selectedAdmission(icu, base, root);
+        claimCapture(icu, base, root);
         admissionGuards(content, base, icu, root);
         documentMail(content, base, icu, root);
         abandonment(content, base, icu, root);

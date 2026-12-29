@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select automatic mail claim capture in Lua.** Let the pack choose which
-missing claim descriptions to snapshot for a queued draft or saved Player
-inbox message. Keep the captured IDs, descriptions and composing locale under
-checked publication. Verify that a replacement can narrow capture while
-existing claim text survives admission and save/load.
+**Read deletion claim facts on demand.** Let the selected mail rule request
+current target-file presence when it evaluates a deletion claim. Remove the
+mission-type branch that precomputes this fact for every recipient dispatch.
+Preserve the existing target address resolution and missing-file semantics.
+Verify ordinary and retained claims through the Lua mail scenarios.
 
 ## Desktop and core simulation priorities
 
