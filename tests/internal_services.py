@@ -261,6 +261,15 @@ local function handle(site, admin, operation, ...)
 end
 return {{handle = handle}}
 """, encoding="utf-8")
+        for mode, handoff in (("keep", "keep"), ("invalid", "unknown")):
+            child_map = view_pack(root, model["version"], "menu-child-map-" + mode, "remote-child-map-handoff")
+            (child_map / "layout.lua").write_text(f"""
+local function handle(site, admin, child)
+    assert(site == "test" and not admin and child == "files.list")
+    return "{handoff}"
+end
+return {{handle = handle}}
+""", encoding="utf-8")
         child = view_pack(root, model["version"], "menu-child-hide-console", "remote-menu-child-eligibility")
         (child / "layout.lua").write_text("""
 local function handle(site, admin, operation, ...)

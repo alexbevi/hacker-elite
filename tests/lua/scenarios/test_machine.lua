@@ -47,6 +47,8 @@ local function cases(synthetic)
     add("menu-child-files", "menu-child-files")
     add("menu-child-hide-console", "menu-child-hide-console")
     add("menu-child-rejected", "menu-child-rejected")
+    add("menu-child-map-keep", "menu-child-map-keep")
+    add("menu-child-map-invalid", "menu-child-map-invalid")
     add("menu-route-mismatch", "menu-route-mismatch")
     host.scenario("menu-route-choice", "en", "menu-route-choice", "menu-route-entry", "", 12345, false)
     host.scenario("userid-files-denied", "en", "userid-files", "userid-files-denied", "", 12345, false)
@@ -454,7 +456,54 @@ local function run(name)
         assert(host.fact("access") == epoch and host.record() == before and host.disk() == disk)
         return nil
     end
-    if name == "menu-route-choice" then key("Space") else click(files) end
+    local map_mode = name == "default" or name == "menu-child-map-keep" or name == "menu-child-map-invalid"
+    if map_mode then
+        click("worldmap_smallmap")
+        local map, exit = host.control("worldmap_largemap"), host.control("worldmap_close")
+        local before = host.record()
+        local function open_files()
+            host.activate(files)
+            host.point_at("worldmap_close")
+            assert(host.fact("access") == epoch and host.principal() == "admin")
+            assert(host.record() == before and host.disk() == disk)
+        end
+        if name == "menu-child-map-invalid" then
+            open_files()
+            reject("Invalid remote menu child map handoff", files, row)
+            assert(host.control("worldmap_largemap") == map and host.control("worldmap_close") == exit)
+            assert(not host.exists(close))
+            click("worldmap_close")
+            click(files)
+        else
+            if name == "menu-child-map-keep" then
+                host.reserve(close)
+                local reserved = host.control(close)
+                open_files()
+                local diagnostic = host.diagnostic()
+                assert(diagnostic ~= "" and host.modal(), diagnostic)
+                assert(host.control(close) == reserved and host.control(files) == row)
+                assert(host.control("worldmap_largemap") == map and host.control("worldmap_close") == exit)
+                click("msgbox_close")
+                host.release(close)
+            end
+            open_files()
+            assert(host.exists(close) and not host.exists(files), host.diagnostic())
+            local file = host.control("fileserverscreen_file 0")
+            host.activate_retired(row)
+            if name == "menu-child-map-keep" then
+                assert(host.control("worldmap_largemap") == map and host.control("worldmap_close") == exit)
+                click("worldmap_close")
+            else
+                host.activate_retired(exit)
+            end
+            assert(host.control("fileserverscreen_file 0") == file)
+        end
+        assert(not host.exists("worldmap_largemap") and host.exists("worldmap_smallmap"))
+    elseif name == "menu-route-choice" then
+        key("Space")
+    else
+        click(files)
+    end
     assert(not host.modal() and host.exists("fileserverscreen_file 0") and not host.exists(files))
     if name == "default" then host.capture("uplink-test-files") end
     click(close)

@@ -1364,15 +1364,27 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
 
     struct Adapter {
         RemoteOperation operation;
-        void (*open)(Desktop &, const RetainedLanMenuChoice *);
+        void (*open)(Desktop &, const RetainedLanMenuChoice *, ExpandedMapHandoff);
     };
     static constexpr std::array adapters{
-        Adapter{ListFiles, [](Desktop &desktop, const RetainedLanMenuChoice *lan) { desktop.installFiles({}, lan); }},
-        Adapter{OpenConsole, [](Desktop &desktop, const RetainedLanMenuChoice *lan) { desktop.installConsole(desktop._now, lan); }},
-        Adapter{ReadLogs, [](Desktop &desktop, const RetainedLanMenuChoice *lan) { desktop.installLogs(nullptr, lan); }},
-        Adapter{ReadRecords, [](Desktop &desktop, const RetainedLanMenuChoice *) { desktop.installRecords(); }},
-        Adapter{ListLinks, [](Desktop &desktop, const RetainedLanMenuChoice *) { desktop.installRemoteLinks(); }},
-        Adapter{BrowseStocks, [](Desktop &desktop, const RetainedLanMenuChoice *) { desktop.installStockQuotes(); }},
+        Adapter{ListFiles, [](Desktop &desktop, const RetainedLanMenuChoice *lan, ExpandedMapHandoff map) {
+            desktop.installFiles({}, lan, map);
+        }},
+        Adapter{OpenConsole, [](Desktop &desktop, const RetainedLanMenuChoice *lan, ExpandedMapHandoff map) {
+            desktop.installConsole(desktop._now, lan, map);
+        }},
+        Adapter{ReadLogs, [](Desktop &desktop, const RetainedLanMenuChoice *lan, ExpandedMapHandoff map) {
+            desktop.installLogs(nullptr, lan, {}, map);
+        }},
+        Adapter{ReadRecords, [](Desktop &desktop, const RetainedLanMenuChoice *, ExpandedMapHandoff map) {
+            desktop.installRecords({}, map);
+        }},
+        Adapter{ListLinks, [](Desktop &desktop, const RetainedLanMenuChoice *, ExpandedMapHandoff) {
+            desktop.installRemoteLinks();
+        }},
+        Adapter{BrowseStocks, [](Desktop &desktop, const RetainedLanMenuChoice *, ExpandedMapHandoff map) {
+            desktop.installStockQuotes(map);
+        }},
     };
     const auto adapterFor = [&](RemoteOperation child) {
         return std::ranges::find(adapters, child, &Adapter::operation);
@@ -1439,20 +1451,30 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
     if (!authorized(target, retained))
         throw std::logic_error("Remote menu child requires current access");
 
+    auto map = ExpandedMapHandoff::Collapse;
+    if (_expandedActive && (target != ListLinks || internalMain)) {
+        const std::array<ScriptValue, 3> inputs{remoteSiteName(*kind), admin, selected};
+        const auto mapPolicy = content.activateView("hacker-elite:remote-child-map-handoff");
+        const auto handoff = std::get<std::string>(mapPolicy->invoke("handle", inputs));
+        if (handoff != "keep" && handoff != "collapse")
+            throw std::runtime_error("Invalid remote menu child map handoff");
+        if (handoff == "keep") map = ExpandedMapHandoff::Keep;
+    }
+
     if (selected == "administration-cypher") {
-        installHighSecurity(_now, HighSecurityPage::Kind::AdministrationCypher);
+        installHighSecurity(_now, HighSecurityPage::Kind::AdministrationCypher, CurrentRemotePage{}, {}, map);
     } else if (selected == "administration-menu") {
-        installComputerMenu(RemoteMenu::Administration);
+        installComputerMenu(RemoteMenu::Administration, {}, map);
     } else if (selected == "security") {
-        installRemoteView({.destination = target, .branch = RemoteBranch::devices(*_session)});
+        installRemoteView({.destination = target, .branch = RemoteBranch::devices(*_session), .map = map});
     } else if (internalMain) {
-        if (!installRemoteView({.destination = target}))
+        if (!installRemoteView({.destination = target, .map = map}))
             report(NavigationNotice::RemoteUnavailable, target);
     } else {
         const auto adapter = adapterFor(target);
         if (adapter == adapters.end())
             throw std::logic_error("Unknown remote menu child");
-        adapter->open(*this, retained ? &*retained : nullptr);
+        adapter->open(*this, retained ? &*retained : nullptr, map);
     }
 }
 void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
@@ -2732,7 +2754,7 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Screen scre
     commitRemotePage(replacement, connection ? "connection" : "navigation");
 }
 void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, HighSecuritySource source,
-                                  HighSecurityPage::FormRoute formRoute) {
+                                  HighSecurityPage::FormRoute formRoute, ExpandedMapHandoff map) {
     prepareNavigationPublication();
     const auto *prepared = std::get_if<PreparedConnection>(&source);
     auto *connection = prepared ? &prepared->connection : nullptr;
@@ -2744,13 +2766,8 @@ void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind
         kind == HighSecurityPage::Kind::AdministrationCypher;
     if (!live() || (!connection && !fromAuthentication && !computer() && !publicService() && !fromMenu))
         throw std::logic_error("High-security publication requires its source page");
-    auto removed = connection ? _remotePage.registrations() : std::vector<std::shared_ptr<Button>>{};
-    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
-    if (_expandedActive) {
-        const auto map = _expanded->registrations(); removed.insert(removed.end(),map.begin(),map.end());
-    }
-    ButtonManager::Replacement replacement(_buttons,removed);
-    if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
+    using SourceControls = RemotePageReplacement::SourceControls;
+    RemotePageReplacement replacement(*this, connection ? SourceControls::Replace : SourceControls::Keep, map);
     const auto *snapshot = _session->state();
     if (connection)
         snapshot = &connection->candidate;
@@ -2762,6 +2779,7 @@ void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind
                                                    CypherGrid::Clock{}, [this](std::string_view route) { return selectedView(route); },
                                                    formRoute);
     next->draw();
+    replacement.layerPage(*next);
     if (connection) {
         _session->commitConnection(connection->change);
         _header->publishLocation(std::move(connection->location));
@@ -2769,16 +2787,12 @@ void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind
     } else if (pending) {
         _session->commitHighSecurity(pending->change);
     }
-    if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
-    _expandedActive = false;
     if (auto *service = publicService(); service && service->kind() == PublicServiceKind::LanRouter &&
         (_session->lanMainServerPage() || _session->lanAuthenticationPage())) {
         service->parkLan();
         _lanNavigation = _remotePage.take<PublicServicePage>();
     }
-    clearRemote();
-    _remotePage.install(std::move(next)).start();
-    commitRemotePage(replacement, connection ? "connection" : "navigation");
+    replacement.publish(std::move(next), connection ? "connection" : "navigation");
 }
 void Desktop::installVoiceAnalysis(std::uint32_t now, std::string_view operation) {
     prepareNavigationPublication();
@@ -2849,27 +2863,28 @@ void Desktop::prepareNavigationPublication() {
         throw std::runtime_error("Desktop start must supply a remote page");
     _sounds.preparePublication();
 }
-void Desktop::installFiles(RemoteLogin login, const RetainedLanMenuChoice *choice) {
-    if (!installRemoteView({.destination = RemoteOperation::ListFiles, .login = login, .retainedChoice = choice}))
+void Desktop::installFiles(RemoteLogin login, const RetainedLanMenuChoice *choice, ExpandedMapHandoff map) {
+    if (!installRemoteView({.destination = RemoteOperation::ListFiles, .login = login, .retainedChoice = choice, .map = map}))
         throw std::runtime_error("No File Server view registered");
 }
 void Desktop::installLogs(SessionAuthentication *authentication, const RetainedLanMenuChoice *choice,
-                          std::string_view operation) {
+                          std::string_view operation, ExpandedMapHandoff map) {
     if (!installRemoteView({.destination = RemoteOperation::ReadLogs, .login = {authentication},
-                            .branch = {std::string(operation), {}}, .retainedChoice = choice}))
+                            .branch = {std::string(operation), {}}, .retainedChoice = choice, .map = map}))
         throw std::runtime_error("No Logs view registered");
 }
-void Desktop::installConsole(std::uint32_t now, const RetainedLanMenuChoice *choice) {
+void Desktop::installConsole(std::uint32_t now, const RetainedLanMenuChoice *choice, ExpandedMapHandoff map) {
     prepareNavigationPublication();
     auto change = _session->prepareConsoleEntry(choice);
-    RemotePageReplacement replacement(*this);
+    RemotePageReplacement replacement(*this, RemotePageReplacement::SourceControls::Replace, map);
     auto next = std::make_unique<ConsolePage>(*_renderer, *_shared, _buttons, _messages, *_session, now, choice,
                                               selectedView(ConsolePage::operation()));
     next->draw();
+    replacement.layerPage(*next);
     _session->commitConsole(change);
     replacement.publish(std::move(next));
 }
-void Desktop::installRecords(std::string_view operation) {
+void Desktop::installRecords(std::string_view operation, ExpandedMapHandoff map) {
     RemoteBranch branch{std::string(operation), {}};
     switch (destination()) {
     case Destination::Criminal:
@@ -2886,18 +2901,19 @@ void Desktop::installRecords(std::string_view operation) {
     default:
         break;
     }
-    if (!installRemoteView({.destination = RemoteOperation::ReadRecords, .branch = std::move(branch)}))
+    if (!installRemoteView({.destination = RemoteOperation::ReadRecords, .branch = std::move(branch), .map = map}))
         throw std::runtime_error("No record browser registered");
 }
-void Desktop::installStockQuotes() {
+void Desktop::installStockQuotes(ExpandedMapHandoff map) {
     prepareNavigationPublication();
-    RemotePageReplacement replacement(*this);
+    RemotePageReplacement replacement(*this, RemotePageReplacement::SourceControls::Replace, map);
     auto next = std::make_unique<StockMarketPage>(*_renderer, *_shared, _buttons, _messages, *_session,
         [this](SessionStockTrade &trade) {
             auto notifications = prepareWorldPresentation(trade.state());
             _session->commitStockTrade(trade, *_shared->content);
             if (notifications) _notifications->publishChange(*notifications);
         }, _now, selectedView(StockMarketPage::operation));
+    replacement.layerPage(*next);
     replacement.publish(std::move(next));
 }
 void Desktop::installAccountRegistration(PublicServiceKind kind, std::string_view operation,

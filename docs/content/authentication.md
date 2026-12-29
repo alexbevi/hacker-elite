@@ -2657,6 +2657,15 @@ retained LAN menu must supply a choice for the target operation. Logs and
 Records use the same checked opening paths as service entry.
 A failed selection leaves the menu and game state in place.
 
+With the expanded map active, the
+[child map policy](../../packs/hacker-elite/src/app/desktop/remote_child_map_handoff.lua)
+receives `handle(site, admin, child)` after the destination passes the access
+check. It returns `collapse` to restore the compact map with its animation
+phase, or `keep` to open the child beneath the expanded map. The default
+collapses. The Links adapter uses its [own open and close policy](#links-browser).
+An invalid choice or failed page preparation leaves the menu controls, map
+and grant intact. The player can dismiss the error and retry.
+
 [Development reload](runtime.md#development-reload) applies to the shared
 menu provider. It restarts row motion and keeps the current login. During
 login the menu and sound must prepare before the grant is published.

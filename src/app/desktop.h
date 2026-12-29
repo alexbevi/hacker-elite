@@ -332,17 +332,20 @@ private:
     void installComputer(std::uint32_t now, RemoteComputerPage::Screen screen, Connection *connection);
     using HighSecuritySource = std::variant<CurrentRemotePage, PreparedConnection, PendingHighSecurityChange>;
     void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind,
-                             HighSecuritySource source = CurrentRemotePage{}, HighSecurityPage::FormRoute formRoute = {});
+                             HighSecuritySource source = CurrentRemotePage{}, HighSecurityPage::FormRoute formRoute = {},
+                             ExpandedMapHandoff map = ExpandedMapHandoff::Collapse);
     void resumeLanAfterAuthentication();
     void installVoiceAnalysis(std::uint32_t now, std::string_view operation);
     void publishSoftwarePurchase(SessionSoftwarePurchase &purchase);
     void prepareNavigationPublication();
-    void installFiles(RemoteLogin login = {}, const RetainedLanMenuChoice *choice = nullptr);
+    void installFiles(RemoteLogin login = {}, const RetainedLanMenuChoice *choice = nullptr,
+                      ExpandedMapHandoff map = ExpandedMapHandoff::Collapse);
     void installLogs(SessionAuthentication *authentication = nullptr,
-                     const RetainedLanMenuChoice *choice = nullptr, std::string_view operation = {});
-    void installConsole(std::uint32_t now, const RetainedLanMenuChoice *choice);
-    void installRecords(std::string_view operation = {});
-    void installStockQuotes();
+                     const RetainedLanMenuChoice *choice = nullptr, std::string_view operation = {},
+                     ExpandedMapHandoff map = ExpandedMapHandoff::Collapse);
+    void installConsole(std::uint32_t now, const RetainedLanMenuChoice *choice, ExpandedMapHandoff map);
+    void installRecords(std::string_view operation = {}, ExpandedMapHandoff map = ExpandedMapHandoff::Collapse);
+    void installStockQuotes(ExpandedMapHandoff map = ExpandedMapHandoff::Collapse);
     void installAccountRegistration(PublicServiceKind kind, std::string_view operation,
                                     SessionAccountRegistration *change = nullptr);
     const ContentSet *selectedView(std::string_view target) const;
