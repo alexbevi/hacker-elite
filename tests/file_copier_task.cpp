@@ -277,6 +277,21 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     f->world() == before,
                 "Failed reselection published work or retired a different task");
     }
+    {
+        auto f = fixture(root / "ineligible-reselection");
+        auto &session = f->session;
+        const auto task = f->launch();
+        auto view = std::make_shared<View>();
+        session.attachFileCopier(task, view);
+        f->bind(task);
+        const auto other = f->launch();
+        const auto publications = view->publications;
+        const auto before = f->world();
+        rejects([&] { f->step(); });
+        require(!session.fileCopier(task) && session.tasks()->selected() == other &&
+                    view->publications == publications && f->world() == before,
+                "An invalid pickup request displaced selection or published work");
+    }
     const auto script = Detail::readFile(root / "file_copier_lifecycle.lua", maxScriptSourceBytes);
     const std::string lifecycle(script.begin(), script.end());
     runLifecycle(*fixture(), lifecycle, "bundled");

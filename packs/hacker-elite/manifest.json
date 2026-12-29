@@ -59,6 +59,7 @@
     "password-breaker-v2",
     "world-security-v11",
     "file-copier-v1",
+    "file-copier-reselect-v2",
     "file-target-task-v1",
     "file-deleter-v1",
     "file-mission-v1",
@@ -1685,7 +1686,13 @@
     "tasks.file-copier-reselect": {
       "script": "src/game/software/file_copier_reselect.lua",
       "exports": {
-        "pickup": {"function": "pickup", "arguments": ["integer", "string"], "result": "boolean"}
+        "pickup": {"function": "pickup", "arguments": ["integer", "string"], "result": "boolean"},
+        "select_pickup": {
+          "function": "select_pickup",
+          "arguments": ["integer", "string", "boolean", "boolean"],
+          "result": "boolean",
+          "optional": true
+        }
       },
       "state_schema": null,
       "limits": {"heap_bytes": 1048576, "instructions": 20000, "host_calls": 16}

@@ -769,12 +769,15 @@ captions and progress colors remain native presentation. No filename, UI
 control, clock, RNG, arbitrary file or navigation host is exposed.
 
 The selected [`hacker-elite:tasks.file-copier-reselect`](../../packs/hacker-elite/src/game/software/file_copier_reselect.lua)
-uses the same feature and exports `pickup(phase: integer, action: string) -> boolean`.
-It receives the candidate phase and action only after a visible tick that keeps
-the task alive and passes the registry's last-target check. The default requests
-pickup in phases 0 and 2. The host checks eligibility again before committing
-task state and selection. A provider error discards the step before presentation
-or selection changes. Existing work replacements retain their original exports.
+supports `file-copier-reselect-v2`. Its optional
+`select_pickup(phase: integer, action: string, visible: boolean, eligible: boolean) -> boolean`
+receives the candidate outcome and current last-target eligibility after each
+work step. The default requests pickup in phases 0 and 2 when the view is
+visible, the task is eligible, and the outcome keeps the task alive. The session
+rejects an invalid request and rechecks eligibility and liveness before
+publishing. A provider failure discards the candidate. A legacy replacement
+implementing only `pickup(phase: integer, action: string) -> boolean` still
+receives only visible, eligible steps that keep the task alive.
 
 [The fast-copy test fixture](../../tests/fixtures/rule-packs/org.example.file-copier/manifest.json) halves
 required work and uses a minimum of one. That is a deliberate custom difference;

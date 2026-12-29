@@ -89,7 +89,7 @@ class GameSession::FileCopierTask final : public Task {
         const bool eligible = registry->isLastTarget(_handle);
         const auto result = _rule->advance(_state, sourceFacts(), {units, visible, _session._state->connected});
         const bool retire = result.action == FileCopierAction::Retire;
-        const bool pickup = visible && !retire && eligible && _rule->requestsPickup(result);
+        const bool pickup = _rule->requestsPickup(result, visible, eligible);
         std::unique_ptr<FileToolPresentationCommit> presentation;
         if (visible) {
             presentation =

@@ -42,7 +42,7 @@ class FileCopierRule {
     FileCopierEvaluation target(const FileCopierState &current, FileCopierSource source, FileCopierTarget target,
                                 FileCopierBandwidth bandwidth);
     FileCopierEvaluation advance(const FileCopierState &current, FileCopierSource source, FileCopierWork work);
-    bool requestsPickup(const FileCopierEvaluation &result);
+    bool requestsPickup(const FileCopierEvaluation &result, bool visible, bool eligible);
     bool checkActive();
 
   private:
@@ -58,6 +58,7 @@ class FileCopierRule {
     FileCopierBandwidth _bandwidth{1, 1};
     FileCopierWork _work{0, false, false};
     Event _event = Event::Idle;
+    bool _selectsPickup = false;
     bool _failed = false;
 };
 } // namespace HackerElite

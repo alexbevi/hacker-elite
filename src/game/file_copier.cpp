@@ -41,9 +41,18 @@ FileCopierRule::FileCopierRule(const ContentSet &content, ScriptCancellation can
     const auto &reselectionExports = reselection.declaration.exports;
     const auto pickup = reselectionExports.find("pickup");
     require(reselection.requirements.contains("file-copier-v1") && !reselection.declaration.stateSchema &&
-            reselectionExports.size() == 1 && pickup != reselectionExports.end() &&
+            pickup != reselectionExports.end() &&
             pickup->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::String} &&
             pickup->second.result == ScriptKind::Boolean);
+    const auto select = reselectionExports.find("select_pickup");
+    _selectsPickup = select != reselectionExports.end();
+    require(reselectionExports.size() == (_selectsPickup ? 2u : 1u));
+    if (_selectsPickup) {
+        require(reselection.requirements.contains("file-copier-reselect-v2") &&
+                select->second.arguments ==
+                    std::vector{ScriptKind::Integer, ScriptKind::String, ScriptKind::Boolean, ScriptKind::Boolean} &&
+                select->second.result == ScriptKind::Boolean);
+    }
     auto hosts = _math.bindings();
     hosts.push_back(_math.binary32StoreBinding());
     const auto read = [&](std::string name, ScriptKind kind, Event event, auto getter) {
@@ -164,15 +173,21 @@ FileCopierEvaluation FileCopierRule::advance(const FileCopierState &current, Fil
     _event = Event::Tick;
     return invoke(current);
 }
-bool FileCopierRule::requestsPickup(const FileCopierEvaluation &result) {
+bool FileCopierRule::requestsPickup(const FileCopierEvaluation &result, bool visible, bool eligible) {
+    const bool canPublish = visible && eligible && result.action != FileCopierAction::Retire;
+    if (!_selectsPickup && !canPublish) return false;
     if (!checkActive()) throw std::runtime_error("File Copier rule is inactive");
     const auto phase = static_cast<unsigned>(result.state.phase);
     const auto action = static_cast<unsigned>(result.action);
     require(_event == Event::Idle && phase <= 3 && action < actions.size());
     try {
-        const std::array<ScriptValue, 2> args{std::int64_t(phase), std::string(fileCopierActionName(result.action))};
-        const auto pickup = std::get<bool>(_reselection->invoke("pickup", args, _cancellation));
-        require(checkActive());
+        const std::array<ScriptValue, 4> args{
+            std::int64_t(phase), std::string(fileCopierActionName(result.action)), visible, eligible};
+        const auto legacyArgs = std::span(args).first<2>();
+        const auto value = _selectsPickup ? _reselection->invoke("select_pickup", args, _cancellation)
+                                          : _reselection->invoke("pickup", legacyArgs, _cancellation);
+        const auto pickup = std::get<bool>(value);
+        require(checkActive() && (!pickup || canPublish));
         return pickup;
     } catch (...) {
         fail();

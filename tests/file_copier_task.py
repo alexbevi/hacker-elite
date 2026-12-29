@@ -499,14 +499,34 @@ if __name__ == "__main__":
         model = json.loads((base / "manifest.json").read_text())
         target = "tasks.file-copier-reselect"
         for name, source in [
-            ("no-reselection", "return {pickup = function() return false end}"),
+            ("no-reselection", """
+                return {
+                    pickup = function() error("legacy export was called") end,
+                    select_pickup = function(phase, action, visible, eligible)
+                        assert(type(phase) == "number" and type(action) == "string")
+                        assert(visible and eligible)
+                        return false
+                    end
+                }
+            """),
             ("bad-reselection", 'return {pickup = function() error("copier-private-key") end}'),
+            ("ineligible-reselection", """
+                return {
+                    pickup = function() return false end,
+                    select_pickup = function(_, _, visible, eligible) return visible and not eligible end
+                }
+            """),
         ]:
             folder = root / name
             manifest = gameplay_pack(folder)
             manifest["dependencies"] = {"hacker-elite": model["version"]}
             manifest["requires"].append("file-copier-v1")
             declaration = copy.deepcopy(model["behaviors"][target])
+            if name == "bad-reselection":
+                del declaration["exports"]["select_pickup"]
+            else:
+                manifest["requires"].append("file-copier-reselect-v2")
+                del declaration["exports"]["select_pickup"]["optional"]
             declaration["script"] = "scripts/pickup.lua"
             manifest["behaviors"] = {"reselection": declaration}
             manifest["replacements"] = {f"hacker-elite:{target}": "reselection"}

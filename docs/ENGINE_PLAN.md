@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move File Copier pickup policy into the pack.** Give the selected
-reselection rule the completed work outcome and current pickup facts.
-Keep the session responsible for validating the target and publishing
-the selection. Verify visibility, retirement, and replacement policy.
+**Move File Deleter pickup policy into the pack.** Give the selected rule
+the registry's last-target eligibility when deciding whether to request
+pickup. Preserve checked bank publication and reject an attempt to select
+a stale or ineligible task. Verify default and replacement decisions.
 
 ## Desktop and core simulation priorities
 
