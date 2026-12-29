@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move remote welcome sign-in routing into the pack.** Give the selected
-view policy the current site and offered entry forms. Let it choose whether
-to show UserID or the site's challenge list. Preserve required challenge
-checks and verify default and replacement navigation.
+**Move remote menu child visibility into the pack.** Supply the selected
+policy with current page facts and the authorized operations. Let the pack
+select which child routes to offer by site and menu. Keep authorization and
+adapter validation in the session, and verify default and replacement routes.
 
 ## Desktop and core simulation priorities
 

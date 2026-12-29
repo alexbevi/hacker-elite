@@ -3,6 +3,7 @@ local function cases()
   local target = "hacker-elite:remote-welcome"
   host.test("advance", target, "")
   host.test("replacement", target, "greeting")
+  host.test("entry_routes", "hacker-elite:remote-welcome-sign-in", "")
   return nil
 end
 
@@ -12,8 +13,7 @@ local function advance()
     for _, running in ipairs({true, false}) do
       for _, site in ipairs({"test", "academic", "social-security", "criminal"}) do
         assert(host.route(state, action, running, site, false) == state)
-        local operation = site == "criminal" and "challenges" or site .. ".userid"
-        assert(host.command() == "continue" and host.argument() == operation)
+        assert(host.command() == "continue" and host.argument() == "")
       end
     end
   end
@@ -30,4 +30,18 @@ local function replacement()
   return nil
 end
 
-return { cases = cases, advance = advance, replacement = replacement }
+local function entry_routes()
+  local select_entry = host.step_text_with_options
+  for _, site in ipairs({"test", "academic", "social-security"}) do
+    local userid = site .. ".userid"
+    assert(select_entry("handle", site, "", userid, "", "") == userid)
+    assert(select_entry("handle", site, userid, userid, "", "") == userid)
+  end
+  assert(select_entry("handle", "criminal", "", "challenges", "criminal.challenges", "") == "challenges")
+  assert(select_entry("handle", "criminal", "criminal.challenges",
+                     "challenges", "criminal.challenges", "") == "criminal.challenges")
+  assert(select_entry("handle", "criminal", "criminal.userid", "challenges", "criminal.challenges", "") == "")
+  return nil
+end
+
+return { cases = cases, advance = advance, replacement = replacement, entry_routes = entry_routes }

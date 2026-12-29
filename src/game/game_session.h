@@ -825,6 +825,7 @@ public:
     bool atLanMainServer() const noexcept;
     bool atLanLogServer() const noexcept;
     bool atLanAuthentication() const noexcept;
+    bool highSecurityRequired() const;
     const std::vector<SessionSecurityChallenge> *highSecurityRequirements(const SessionState &snapshot) const;
     std::optional<std::int32_t> cypherDifficulty() const;
     const LanPursuit &lanPursuit() const noexcept { return _lanPursuit; }
@@ -1025,7 +1026,6 @@ private:
         ScriptCancellation cancellation, std::unique_ptr<SessionSecurityChange> seed = {});
     void prepareHighSecurityCapture(SessionHighSecurityChange &change, std::optional<SecurityChallengeKind> returnedChild,
         std::int32_t security, ScriptCancellation cancellation);
-    bool highSecurityRequired() const;
     const LanTopology *connectedLan() const noexcept;
     const LanNode *lanPageNode() const noexcept;
     const LanNode *lanPasswordPage() const noexcept;

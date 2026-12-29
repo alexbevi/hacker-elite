@@ -361,6 +361,7 @@
     "remote-menu-child": {"script": "src/app/remote_menu_child.lua"},
     "remote-menu-child-eligibility": {"script": "src/app/remote_menu_child_eligibility.lua"},
     "bank-navigation": {"script": "src/app/bank_navigation.lua"},
+    "remote-welcome-sign-in": {"script": "src/app/remote_welcome_sign_in.lua"},
     "remote-menu-route": {"script": "src/app/remote_menu_route.lua", "imports": ["remote_menus"]},
     "remote-landing": {"script": "src/app/remote_landing.lua", "imports": ["remote_landings"]},
     "remote-landing-audio": {"script": "src/app/remote_landing_audio.lua"},

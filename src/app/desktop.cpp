@@ -1221,22 +1221,50 @@ void Desktop::requireRemoteComputer(FailureRoute &failure) {
 }
 void Desktop::handleAction(OpenUserId action, FailureRoute &failure) {
     requireRemoteComputer(failure);
-    if (!computer()->isWelcome())
-        throw std::runtime_error("Invalid remote page request");
-    if (destination() == Destination::Criminal) {
-        HighSecurityPage::FormRoute route = HighSecurityPage::ChallengeEntry::Review;
-        if (action.operation == "criminal.challenges")
-            route = std::string_view(action.operation);
-        else if (!action.operation.empty() && action.operation != "challenges")
-            throw std::runtime_error("Invalid remote challenge operation");
-        auto change = _session->prepareHighSecurityReview(computer()->presentation());
-        installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change}, route);
-        return;
+    auto *welcome = computer();
+    if (!welcome->isWelcome())
+        throw std::logic_error("Invalid remote page request");
+    const auto source = welcome->presentation();
+    const auto kind = connectedRemoteComputerKind(*_session, *_session->state());
+    if (!kind || !source->active())
+        throw std::logic_error("Remote sign-in requires its current welcome");
+    const auto site = remoteSiteName(*kind);
+    const bool challengesRequired = _session->highSecurityRequired();
+    std::vector<ScriptValue> facts{site, action.operation};
+    if (challengesRequired) {
+        if (!_session->highSecurityRequirements(*_session->state()))
+            throw std::logic_error("High-security requirements are unknown");
+        facts.emplace_back(std::string("challenges"));
+        facts.emplace_back(site + ".challenges");
+    } else {
+        facts.emplace_back(site + ".userid");
     }
-    auto screen = RemoteComputerPage::Screen::login(*_session, *_session->state());
-    if (!action.operation.empty() && action.operation != screen.operation)
+    const auto offered = std::span(facts).subspan(2);
+    const auto available = [&](const std::string &operation) {
+        return std::ranges::find(offered, ScriptValue{operation}) != offered.end();
+    };
+    if (!action.operation.empty() && !available(action.operation))
         throw std::runtime_error("Invalid remote sign-in operation");
-    installComputer(_now, std::move(screen), nullptr);
+
+    const auto *views = selectedView(welcome->routeName());
+    const auto &content = views ? *views : *_shared->content;
+    const auto operation = content.invokeView("hacker-elite:remote-welcome-sign-in", "handle", facts, {});
+    if (operation.empty())
+        return;
+    if (!available(operation))
+        throw std::runtime_error("Unavailable remote sign-in operation");
+    if (!live() || computer() != welcome || !source->active() || _session->highSecurityRequired() != challengesRequired)
+        throw std::logic_error("Remote sign-in source became stale");
+
+    if (challengesRequired) {
+        HighSecurityPage::FormRoute route = HighSecurityPage::ChallengeEntry::Review;
+        if (operation != "challenges") route = std::string_view(operation);
+        auto change = _session->prepareHighSecurityReview(source);
+        installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change}, route);
+    } else {
+        auto screen = RemoteComputerPage::Screen::connect(*_session, *_session->state(), operation);
+        installComputer(_now, std::move(screen), nullptr);
+    }
 }
 void Desktop::handleAction(const AgentRegistration &credentials, FailureRoute &failure) {
     requireRemoteComputer(failure);

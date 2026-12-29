@@ -2537,13 +2537,16 @@ string. The view chooses catalog keys, starts the two-second body reveal
 and centers Start the test or Log in below it.
 
 `handle(state, action, running, site)` accepts `start` or `return` immediately,
-including while paused. It requests `host.command("continue", operation)`
-with `<site>.userid`, or `challenges` to use the Criminal Database's
-[challenge list selector](software.md#high-security-challenge-view).
-A Criminal welcome can also select `criminal.challenges` directly. An empty
-argument still opens the original form for older views. The host checks that
-the selected operation belongs to the live connection. A welcome has no menu permissions. It cannot select
-a service or issue a grant. Failed entry leaves the prior page in place.
+including while paused. It sends `host.command("continue", "")`. The
+[sign-in policy](../../packs/hacker-elite/src/app/remote_welcome_sign_in.lua)
+receives `handle(site, requested, ...)`. The remaining arguments are the
+entry operations allowed by the current site. Return an offered operation
+or an empty string to keep the welcome open. A site with required challenges
+offers `challenges` for the [challenge list selector](software.md#high-security-challenge-view)
+and `<site>.challenges` for direct form selection. Other sites offer
+`<site>.userid`. Existing welcome forms may still request a specific offered
+operation. The host checks the result and the live connection before opening
+a child. Choosing an entry issues no grant. Failed entry leaves the welcome open.
 [Reload](runtime.md#development-reload) resolves the site's route again
 and restarts the welcome without reconnecting. A missing view, a request
 for data or a parent menu, or an invalid tutorial tag leaves the previous

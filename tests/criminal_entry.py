@@ -43,6 +43,17 @@ def packs(root, base):
             end
             return {{open = empty, compose = empty, handle = handle}}
         """, encoding="utf-8")
+    for name, entry in [("hold-sign-in", ""), ("unavailable-sign-in", "criminal.userid")]:
+        pack = view_pack(root, model["version"], name, "remote-welcome-sign-in")
+        (pack / "layout.lua").write_text(f"""
+            local function empty() return "" end
+            local function handle(site, requested, review, direct, extra)
+                assert(site == "criminal" and requested == "")
+                assert(review == "challenges" and direct == "criminal.challenges" and extra == nil)
+                return "{entry}"
+            end
+            return {{open = empty, compose = empty, handle = handle}}
+        """, encoding="utf-8")
     high = behavior_script(base, 'world.high-security').read_text()
     for name in ['custom', 'bad-status', 'bad-menu', 'empty', 'voice', 'adjust', 'bad-adjust']:
         folder = root / name

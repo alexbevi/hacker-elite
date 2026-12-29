@@ -23,6 +23,8 @@ local function cases(synthetic)
             add(name, name)
         end
         add("blocked-landing", "signin")
+        add("hold-sign-in", "hold-sign-in")
+        add("unavailable-sign-in", "unavailable-sign-in")
         add("incompatible-child", "incompatible-child")
         add("redirect-child", "redirect-child")
         add("unavailable-child", "unavailable-child")
@@ -84,6 +86,21 @@ local function dial(name, title, restoring)
         host.capture(name .. "-welcome")
     end
     local before, progress = host.record(), host.security_progress()
+    if name == "hold-sign-in" or name == "unavailable-sign-in" then
+        local proceed = "messagescreen_click 1 " .. address
+        local welcome, epoch = host.control(proceed), host.fact("access")
+        click(proceed)
+        if name == "unavailable-sign-in" then
+            local diagnostic = host.diagnostic()
+            assert(host.modal() and host.contains(diagnostic, "Unavailable remote sign-in operation"), diagnostic)
+        else
+            assert(not host.modal())
+        end
+        assert(host.control(proceed) == welcome and not host.exists(control) and not host.exists(finish))
+        assert(host.record() == before and host.security_progress() == progress and host.fact("access") == epoch)
+        assert(not host.has_identity() and host.principal() == "")
+        return false
+    end
     if name == "incompatible-review" then
         local proceed = "messagescreen_click 1 " .. address
         local control_id, epoch, disk = host.control(proceed), host.fact("access"), host.disk()
