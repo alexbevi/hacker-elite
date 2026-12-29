@@ -179,6 +179,9 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
         'cadence-large': expiry_script('return nil', 'initial and date or 4294967296'),
         'feature': default_expiry, 'signature': default_expiry, 'schema': default_expiry,
         'joint': default_expiry,
+        'joint-legacy': default_expiry,
+        'joint-incomplete': default_expiry,
+        'joint-contact-error': default_expiry,
         'joint-generation-error': default_expiry,
         'joint-error': expiry_script(native + 'error("late expiry failure")'),
         'joint-cadence-error': expiry_script(native + 'return nil', 'date'),
@@ -220,19 +223,50 @@ return {
             (folder / generate['script']).write_text(live)
             behaviors['generate'] = generate
             requires.append('mission-generation-v15')
-            if name in {'joint', 'joint-generation-error'}:
+            if name in {'joint-error', 'joint-cadence-error'}:
+                replacements['hacker-elite:missions.generate'] = 'generate'
+            else:
                 event = 'events.mission-generation'
-                requires.extend(['pack-mission-offer-effects-v1', 'pack-event-cadence-v1'])
+                requires.append('pack-event-cadence-v1')
                 behaviors['generation-event'] = dict(model['behaviors'][event], script='scripts/generation-event.lua')
                 replacements['hacker-elite:' + event] = 'generation-event'
-                finish = ('error("Rejected named generation after staging")' if name.endswith('error') else
-                          'host.reschedule(host.event_deadline("org.example.expiry:generate")); return nil')
+                generation = '"org.example.expiry:generate"'
+                reschedule = f'host.reschedule(host.event_deadline({generation})); return nil'
+                if name in {'joint-legacy', 'joint-generation-error'}:
+                    requires.append('pack-mission-offer-effects-v1')
+                    begin = f'host.apply_mission_offer_generation({generation}); '
+                    finish = 'error("Rejected named generation after staging")' if name.endswith('error') else reschedule
+                else:
+                    requires.extend(['world-event-handlers-v1', 'pack-mission-offer-effects-v2',
+                                     'mission-contact-facts-v2', 'optional-exports-v1'])
+                    begin = f'host.prepare_mission_offers({generation}); '
+                    if name != 'joint-incomplete':
+                        begin += 'host.capture_offer_contacts("org.example.expiry:offer-contacts"); '
+                    behaviors['offer-contacts'] = dict(model['behaviors']['missions.contact-facts'],
+                                                      script='scripts/contacts.lua')
+                    outcome = 'error("Rejected Contact terms")' if name.endswith('error') else 'return true'
+                    (folder / 'scripts/contacts.lua').write_text("""
+return {
+    prepare = function(count)
+        for index = 1, count do
+            if host.candidate_source(index) == "offer" and host.candidate_text(index, "file") == "New live file" then
+                host.prepare_mission(index)
+            end
+        end
+        return nil
+    end,
+    convictions = function() error("Unexpected history request") end,
+    mission = function()
+        assert(host.mission_integer("payment") == 779)
+        host.terms(987, "org.example.expiry:contact-answer", "", "")
+        """ + outcome + """
+    end,
+}
+""", encoding='utf-8')
+                    finish = reschedule
                 (folder / 'scripts/generation-event.lua').write_text(
                     'return {accepts=function(payload) return payload=="" end, '
-                    'dispatch=function() host.apply_mission_offer_generation("org.example.expiry:generate"); '
-                    + finish + ' end}', encoding='utf-8')
-            else:
-                replacements['hacker-elite:missions.generate'] = 'generate'
+                    'dispatch=function() ' + begin + finish + ' end}', encoding='utf-8')
         if name == 'feature':
             requires.remove('mission-expiry-v1')
         if name == 'signature':
@@ -249,7 +283,8 @@ return {
         (folder / 'manifest.json').write_text(json.dumps(manifest))
         (folder / 'scripts/expiry.lua').write_text(source)
         (folder / 'locales/en.json').write_text(json.dumps({'format_version': 1, 'locale': 'en', 'messages': {
-            'public': 'Live terms', 'details': {'format': 'icu-mf1', 'text': 'Send {target_file} to {contact}.',
+            'public': 'Live terms', 'contact-answer': 'The replacement Contact approved these terms.',
+            'details': {'format': 'icu-mf1', 'text': 'Send {target_file} to {contact}.',
             'arguments': {'target_file': 'string', 'contact': 'string'}}}}))
 
 
@@ -259,7 +294,7 @@ if __name__ == '__main__':
         root = Path(temporary)
         fixtures(root, base)
         scenarios = Path(__file__).parent / "lua/scenarios"
-        for name in ["assignment_deadline.lua", "board_housekeeping.lua"]:
+        for name in ["assignment_deadline.lua", "board_housekeeping.lua", "scheduled_offer.lua"]:
             (root / name).write_bytes((scenarios / name).read_bytes())
         modes = [['--prepare']] + [['--resume', name, str(stage)] for stage in [1, 2] for name in ['default', 'custom']]
         for mode in modes:

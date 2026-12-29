@@ -357,8 +357,28 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
                 upgraded.randomSeed == older.randomSeed &&
                 upgraded.missionBoard == older.missionBoard, "Missing expiry reseeded known events or changed world facts");
 }
+void verifyScheduledOffer(const fs::path &root, const ContentSet &content, const SessionState &state, bool custom) {
+    const auto source = Detail::readFile(root / "scheduled_offer.lua", 65536);
+    const auto &offer = state.missionBoard->offers.at(0).mission;
+    const auto &contact = offer.contactTerms.value();
+    using enum ScriptKind;
+    using Args = std::span<const ScriptValue>;
+    ScriptProgram suite(std::string(source.begin(), source.end()), "scheduled_offer.lua", {
+        {"payment", {}, Integer, [&](Args) -> std::int64_t { return offer.payment; }},
+        {"maximum_payment", {}, Integer, [&](Args) -> std::int64_t { return contact.maximumPayment; }},
+        {"answer", {}, String, [&](Args) {
+            return contact.moneyReason ? formatSessionText(content, "en", *contact.moneyReason) : std::string{};
+        }},
+        {"answer_producer", {}, String, [&](Args) {
+            return contact.moneyReason ? contact.moneyReason->behavior : std::string{};
+        }},
+    });
+    const std::array<ScriptValue, 1> args{custom};
+    std::get<std::monostate>(suite.invoke("verify", args));
+}
 void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
-    for (const auto name : {"joint", "joint-error", "joint-cadence-error", "joint-generation-error"}) {
+    for (const std::string_view name : {"joint", "joint-legacy", "joint-error", "joint-cadence-error",
+                                       "joint-generation-error", "joint-incomplete", "joint-contact-error"}) {
         const auto content = ContentSet::load({base, root / name}, &data);
         const auto home = root / (std::string(name) + "-profiles");
         const auto profile = checkpoint(content, home);
@@ -384,7 +404,7 @@ void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
         state.mail->pending.push_back({state.mail->nextQueueId++, first, "PLAYER", mission.contact,
             {mission.contact, "Reply", claim, FileData{"Uplink test data",1,6}, {{mission.id,claim}}}});
         const auto before = encodeSessionRecord(state, content);
-        if (std::string_view(name) != "joint") {
+        if (name != "joint" && name != "joint-legacy") {
             rejects([&] { (void)session.prepareWorldUpdate(); });
             rejects([&] { (void)session.prepareWorldUpdate(); });
             require(encodeSessionRecord(state, content) == before, "A failed tied event published earlier mail or generation effects");
@@ -392,8 +412,8 @@ void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
         }
         auto pending = session.prepareWorldUpdate();
         verifyHousekeeping(root, pending.state(), false, true);
+        verifyScheduledOffer(root, content, pending.state(), name == "joint");
         require(ids(pending.state()) == std::vector<std::uint32_t>{7} && pending.state().missions.empty() &&
-                    pending.state().missionBoard->offers.front().mission.payment == 779 &&
                     pending.state().missionBoard->nextMissionId == 8 && pending.state().account.loan == 3050 &&
                     pending.state().worldSchedule->events == std::vector<WorldEvent>{
                         {.kind = WorldEventKind::Pack, .date = first + week, .sequence = 4,
@@ -408,6 +428,13 @@ void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
         verifyHousekeeping(root, state, false, true);
         require(owner == &*logComputer(state).logs, "Housekeeping moved a live computer log bank");
         rejects([&] { session.commitSecurity(stale); });
+        session.save(storage, content);
+        const auto restored = prepareSession(storage, content, profile, {});
+        const auto &restoredEvents = restored.state()->worldSchedule->events;
+        for (const auto &event : state.worldSchedule->events)
+            require(std::ranges::find(restoredEvents, event) != restoredEvents.end(),
+                    "Offer restore changed a saved deadline or sequence");
+        verifyScheduledOffer(root, content, *restored.state(), name == "joint");
     }
 }
 void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::path &root) {

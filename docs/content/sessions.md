@@ -2918,14 +2918,19 @@ in log, news and offer order.
 
 #### Event mission offer generation
 
-A stateless handler declaring `pack-mission-offer-effects-v1` can call
-`host.apply_mission_offer_generation(behavior)` once. The name uses the
-same pack scope as recurring cadence. The selected
-[generation behavior](mission-scheduling.md#dispatch)
-receives the current candidate and its live generation capabilities. The
-host stamps new offer text with that behavior's identity, captures Contact
-facts and stages any new people or files. Offers, side effects, RNG and
-the successor publish together with the world update.
+A stateless handler declaring `pack-mission-offer-effects-v2` calls
+`host.prepare_mission_offers(generation)` followed by
+`host.capture_offer_contacts(contacts)` to generate offers and fill missing
+[Contact facts](mission-contact.md#contact-fact-preparation). Each name uses
+the same pack scope as recurring cadence. The two operations run once per
+attempt against the private candidate. Duplicate or incomplete work rejects
+the update. The host stamps each text reference with its producing behavior
+target. Offers, Contact terms, people, files, RNG and any successor publish
+together.
+
+Handlers declaring `pack-mission-offer-effects-v1` can still call
+`host.apply_mission_offer_generation(generation)` to prepare the offers and
+capture facts with the selected `hacker-elite:missions.contact-facts` rule.
 
 #### Event inbox notices
 

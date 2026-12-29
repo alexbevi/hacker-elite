@@ -123,6 +123,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "pack-board-housekeeping-v2",
     "mission-generation-effects-v1",
     "pack-mission-offer-effects-v1",
+    "pack-mission-offer-effects-v2",
     "world-link-policy-v1",
     "world-population-v2",
     "world-population-v3",
@@ -464,6 +465,9 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         fail(context, "campaign-state-text-v1 requires behaviors-v1 and campaign-state-v1");
     if (features.contains("mission-generation-effects-v1") && (!gameplay || !missionGenerationVersion(features)))
         fail(context, "mission-generation-effects-v1 requires behaviors-v1 and a mission-generation feature");
+    if (features.contains("pack-mission-offer-effects-v2") &&
+        (!gameplay || !features.contains("world-event-handlers-v1")))
+        fail(context, "pack-mission-offer-effects-v2 requires behaviors-v1 and world-event-handlers-v1");
     if (features.contains("npc-attempt-effects-v1") && !features.contains("npc-mission-attempt-v1"))
         fail(context, "npc-attempt-effects-v1 requires npc-mission-attempt-v1");
     if (features.contains("pack-npc-attempt-effects-v1") && !features.contains("npc-mission-attempt-v1"))
@@ -889,7 +893,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"starter-missions-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1007";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1008";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

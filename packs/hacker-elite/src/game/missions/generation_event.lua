@@ -5,8 +5,10 @@ local function accepts(payload)
 end
 
 local function dispatch()
-  host.apply_mission_offer_generation("missions.generate")
-  host.reschedule(host.event_deadline("missions.generate"))
+  local generation = "missions.generate"
+  host.prepare_mission_offers(generation)
+  host.capture_offer_contacts("missions.contact-facts")
+  host.reschedule(host.event_deadline(generation))
   return nil
 end
 

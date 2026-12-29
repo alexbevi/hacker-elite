@@ -343,8 +343,9 @@ separate default behavior, custom outcomes and rendering limits.
 
 ## Contact fact preparation
 
-`hacker-elite:missions.contact-facts` uses `behaviors-v1` and a null state
-schema. The bundled provider declares `mission-contact-facts-v2` and exports:
+Contact rules use `behaviors-v1` and a null state schema. The bundled
+`hacker-elite:missions.contact-facts` provider declares
+`mission-contact-facts-v2` and exports:
 
 ```text
 prepare(count: integer, history_available: boolean) -> nil
@@ -357,7 +358,9 @@ a private candidate. It exposes missions and board offers with unknown
 Contact terms in stored order, assigned missions first. Indices are 1-based.
 The legacy conviction summary is writable only when it is unknown and the
 world has no canonical criminal role. If there is nothing writable, the host
-skips provider activation.
+skips provider activation. [Scheduled offer handlers](sessions.md#event-mission-offer-generation)
+can name a different rule. The saved text recipes retain the chosen behavior
+target and can be formatted after reopening the offer.
 
 During `prepare`, Lua can inspect candidates and request work:
 

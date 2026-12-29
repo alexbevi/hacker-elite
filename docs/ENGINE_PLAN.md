@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move scheduled offer preparation and Contact selection into Lua.** Let the
-[generation handler](content/sessions.md#event-mission-offer-generation)
-choose the generation and Contact facts rules before requesting a successor.
-Keep candidate validation and atomic publication in the host. Check that
-default and replacement Contact terms survive reopening a saved offer.
+**Move Desktop error notice catalog selection into Lua.** Pass semantic
+failure types and diagnostic references to the pack. Keep notice queueing
+and modal publication in the host. Check that a replacement can select
+different text for a save or clock failure while retaining the diagnostic.
 
 ## Desktop and core simulation priorities
 

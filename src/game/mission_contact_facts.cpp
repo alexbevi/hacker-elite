@@ -32,7 +32,7 @@ const std::string &missionText(const SessionMission &mission, std::string_view f
 }
 }
 SessionState prepareMissionContactFacts(const ContentSet &content, SessionState result,
-                                       ScriptCancellation cancellation) {
+                                       ScriptCancellation cancellation, std::string_view target) {
     const auto stopped = [&] {
         require(!cancellation || !cancellation->load(), "Contact fact preparation cancelled");
     };
@@ -53,7 +53,7 @@ SessionState prepareMissionContactFacts(const ContentSet &content, SessionState 
     if (!historyAvailable && candidates.empty()) return result;
 
     using enum ScriptKind;
-    const auto selected = content.behavior(missionContactFactsTarget);
+    const auto selected = content.behavior(target);
     const bool selectsFacts = selected.requirements.contains("mission-contact-facts-v2");
     const auto &exports = selected.declaration.exports;
     const auto matches = [&](const char *name, ScriptKind kind, std::initializer_list<ScriptKind> args = {}) {
@@ -91,7 +91,7 @@ SessionState prepareMissionContactFacts(const ContentSet &content, SessionState 
                 "Invalid or duplicate Contact answer argument");
         return value;
     };
-    const auto text = [&](const std::string &key) { return SessionText{std::string(missionContactFactsTarget), key, {}}; };
+    const auto text = [&](const std::string &key) { return SessionText{std::string(target), key, {}}; };
     auto hosts = math.bindings();
     std::vector<ScriptHostFunction> domain{
         {"mission_integer", {String}, Integer, [&](auto args) -> ScriptValue {
@@ -160,7 +160,7 @@ SessionState prepareMissionContactFacts(const ContentSet &content, SessionState 
             }},
         });
     }
-    auto instance = content.activate(missionContactFactsTarget, std::move(hosts), cancellation);
+    auto instance = content.activate(target, std::move(hosts), cancellation);
     if (selectsFacts) {
         const std::array<ScriptValue, 2> args{std::int64_t(candidates.size()), historyAvailable};
         selecting = true;

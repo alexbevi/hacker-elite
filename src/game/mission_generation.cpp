@@ -1272,7 +1272,7 @@ bool MissionGeneration::checkActive() {
 SessionState MissionGeneration::generate(const SessionState &state, bool initial, const CompanyWorldSource *source) {
     auto candidate = state;
     prepareOffers(candidate, initial, source, {});
-    captureOfferContacts(candidate);
+    captureOfferContacts(candidate, missionContactFactsTarget);
     return candidate;
 }
 SessionState MissionGeneration::observeInitialOffers(const SessionState &state, const CompanyWorldSource *source,
@@ -1281,7 +1281,7 @@ SessionState MissionGeneration::observeInitialOffers(const SessionState &state, 
     std::vector<MissionGenerationObservation> staged;
     auto candidate = state;
     prepareOffers(candidate, true, source, {}, &staged);
-    captureOfferContacts(candidate);
+    captureOfferContacts(candidate, missionContactFactsTarget);
     observations = std::move(staged);
     return candidate;
 }
@@ -1311,10 +1311,10 @@ void MissionGeneration::prepareOffers(SessionState &candidate, bool initial, con
     }
 }
 
-void MissionGeneration::captureOfferContacts(SessionState &candidate) {
+void MissionGeneration::captureOfferContacts(SessionState &candidate, std::string_view target) {
     require(checkActive(), "Mission generation is inactive");
     try {
-        candidate = prepareMissionContactFacts(*_content, std::move(candidate), _cancellation);
+        candidate = prepareMissionContactFacts(*_content, std::move(candidate), _cancellation, target);
     } catch (const ScriptError &error) {
         cancel();
         throw ScriptError(error.reason, "Mission generation failed: " + _provider);
@@ -1457,17 +1457,28 @@ void MissionGeneration::bindOfferEvent(std::vector<ScriptHostFunction> &actions,
         prepareOffers(world.candidate, false, &world.source, world.connectedSystems, nullptr, target);
         peopleBefore = people;
     };
-    const auto complete = [this, &peopleBefore, world] {
+    const auto complete = [this, &peopleBefore, world](std::string_view target) -> ScriptValue {
         require(peopleBefore.has_value(), "Mission generation requires a prepared attempt");
-        captureOfferContacts(world.candidate);
+        captureOfferContacts(world.candidate, target);
         world.generated = true;
         world.npcBorn |= world.candidate.population && world.candidate.population->people.size() > *peopleBefore;
         peopleBefore.reset();
+        return {};
     };
+    if (handler.requirements.contains("pack-mission-offer-effects-v2")) {
+        actions.push_back(packRuleOperation("prepare_mission_offers", Nil, event.pack->owner, handler,
+            "Unavailable offer generation provider", [prepare](std::string_view target) -> ScriptValue {
+                prepare(target);
+                return {};
+            }));
+        actions.push_back(packRuleOperation("capture_offer_contacts", Nil, event.pack->owner, handler,
+                                           "Unavailable offer Contact provider", complete));
+        return;
+    }
+
     const auto apply = [prepare, complete](std::string_view target) -> ScriptValue {
         prepare(target);
-        complete();
-        return {};
+        return complete(missionContactFactsTarget);
     };
     if (handler.requirements.contains("pack-mission-offer-effects-v1")) {
         actions.push_back(packRuleOperation("apply_mission_offer_generation", Nil, event.pack->owner, handler,
@@ -1489,8 +1500,7 @@ void MissionGeneration::bindOfferEvent(std::vector<ScriptHostFunction> &actions,
             return {};
         }});
         actions.push_back({"complete_mission_generation", {}, Nil, [complete](auto) -> ScriptValue {
-            complete();
-            return {};
+            return complete(missionContactFactsTarget);
         }});
     }
 }

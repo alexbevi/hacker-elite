@@ -8,5 +8,6 @@ inline constexpr std::string_view missionContactFactsTarget = "hacker-elite:miss
 // Fill missing durable facts through selected policy. Known values, RNG and all
 // other world data are preserved; failure discards the complete candidate.
 SessionState prepareMissionContactFacts(const ContentSet &content, SessionState result,
-                                       ScriptCancellation cancellation = {});
+                                       ScriptCancellation cancellation = {},
+                                       std::string_view target = missionContactFactsTarget);
 } // namespace HackerElite

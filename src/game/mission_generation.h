@@ -65,7 +65,7 @@ class MissionGeneration {
                        std::span<const SecuritySystemState> connectedSystems,
                        std::vector<MissionGenerationObservation> *observations = nullptr,
                        std::string_view target = missionGenerationTarget);
-    void captureOfferContacts(SessionState &candidate);
+    void captureOfferContacts(SessionState &candidate, std::string_view target);
     // Only the session's private world preparation uses this mutation path.
     // Its outer checked transaction discards all edits if any later rule fails.
     TraceAdmissionResult prepareComputerHack(SessionState &candidate, std::string_view address,
