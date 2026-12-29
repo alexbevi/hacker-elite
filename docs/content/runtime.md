@@ -897,8 +897,9 @@ overlay preparation or disconnect preserves the live gateway and overlays.
 
 The [stacking view](../../packs/hacker-elite/src/app/desktop/overlay_stacking.lua)
 supplies `order(phase)` when Desktop opens. Return a space-separated list of
-`gateway-layout`, `launcher`, `dialler` and `task-windows`. Each name can
-appear once per phase. Omitted groups keep their current relative order.
+`gateway-layout`, `launcher`, `dialler`, `task-windows`, `local-pane` and
+`map`. Each name can appear once per phase. Omitted groups keep their current
+relative order.
 The named groups rise from first to last.
 
 | Phase | Default order |
@@ -908,7 +909,16 @@ The named groups rise from first to last.
 | `gateway` | Gateway layout, launcher |
 | `tasks` | Task windows |
 
-Desktop validates all four orders before accepting them. A rejected startup
+The [map stacking view](../../packs/hacker-elite/src/app/desktop/map_stacking.lua)
+supplies `order(mode)` for `expanded` and `compact`. It uses the same group
+names. Desktop applies that order after a map mode change, including when the
+launcher raises its controls during request delivery. The default expanded
+order raises the retained local pane, launcher and dialler over the map.
+The compact order raises the dialler. The existing
+[map handoff](../evidence/map-handoff.md#standalone-ownership) preserves the
+animation cursor and restores the registered controls.
+
+Desktop validates both views' orders before accepting them. A rejected startup
 policy reports one diagnostic and uses the recovery order. Each raise resolves
 the current owner and its live registrations. Modal controls retain priority.
 The [layer reload shortcut](#development-reload) updates stacking together

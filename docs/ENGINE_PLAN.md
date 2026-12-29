@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move map handoff control stacking into Lua.** Use the Desktop stacking
-policy when switching between compact and expanded maps. Let the pack place
-the retained local pane and dialler relative to the map. Preserve the
-animation cursor, active controls and pointer capture. Verify default and
-replacement overlap behavior after switching map modes.
+**Move timed infection shutdown sequencing into Lua.** Let the computer
+activity rule order the propagation, shutdown and recovery steps through
+checked operations on the private candidate. Preserve the bundled RNG order,
+bank changes and Player disconnect timing. Verify a selected sequence and
+rollback after a late failure.
 
 ## Desktop and core simulation priorities
 

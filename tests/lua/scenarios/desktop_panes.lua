@@ -17,6 +17,8 @@ local function cases()
     host.scenario("request_order", "en", "", "", "", 12345, false)
     host.scenario("request_order_replaced", "en", "requests-local-first", "", "", 12345, false)
     host.scenario("request_order_invalid", "en", "requests-invalid-order", "", "", 12345, false)
+    host.scenario("map_stack_default", "en", "map-stacking-panes", "", "", 12345, false)
+    host.scenario("map_stack_replaced", "en", "map-stacking-panes", "map-stacking-front", "", 12345, false)
     host.scenario("pane_phase_reordered", "en", "pane-phase", "", "", 12345, false)
     host.scenario("pane_phase_invalid", "en", "pane-phase", "", "", 12345, false)
     host.scenario("pack_form", "en", "", "", "local-form", 12345, false)
@@ -177,6 +179,46 @@ local function edit(button)
     host.text_input("draft")
     assert(host.caption(body) == "draft")
     return host.control(body)
+end
+
+local function map_stacking(map_first)
+    local title, dialler = "status_title", "dialler.number"
+    click("linksscreen_link " .. host.link("128.185.0.4"))
+    local number = host.control(dialler)
+    click("hud_hardware")
+    local pane, compact = host.control(title), host.control(small)
+    local before = host.record()
+    click(small)
+    local expanded = host.control(large)
+    assert(host.control(title) == pane and host.control(dialler) == number and host.record() == before)
+    assert(host.hit_target(dialler) == (map_first and large or dialler), "Dialler hit priority followed the wrong stack")
+    click(title)
+    assert(host.exists(title) == map_first, "The wrong control received the click at the pane's title")
+
+    if map_first then
+        click("hud_software")
+        assert(host.exists("hud_swmenu 1"), "Could not open the launcher: " .. host.diagnostic())
+    end
+    click("worldmap_close")
+    assert(host.control(small) == compact and host.control(dialler) == number and host.record() == before)
+    if map_first then
+        click(small)
+        assert(host.control(large) == expanded and host.control(title) == pane and host.control(dialler) == number)
+        assert(host.hit_target(title) == large and host.hit_target(dialler) == large)
+        click("worldmap_close")
+        assert(host.control(small) == compact and host.control(dialler) == number)
+        click(title)
+        assert(not host.exists(title))
+    end
+    assert(host.record() == before and not host.modal())
+end
+
+function check.map_stack_default()
+    map_stacking(false)
+end
+
+function check.map_stack_replaced()
+    map_stacking(true)
 end
 
 function check.overlays()

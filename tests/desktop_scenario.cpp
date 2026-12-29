@@ -137,6 +137,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         reopen();
         auto host = input.bindings(shared->assets->theme, root, test.development);
         host.insert(host.end(), {
+            {"hit_target", {String}, String, [&](Args args) -> ScriptValue {
+                const auto bounds = input.button(text(args[0]))->bounds;
+                const auto target = desktop->buttons().findAt({bounds.x + 1, bounds.y + 1});
+                return target ? target->id() : std::string{};
+            }},
             {"write_lua_source", {String, String}, Nil, [&](Args args) -> ScriptValue {
                 require(!test.development.empty(), "No development pack");
                 const auto path = root / leaf(test.development) / (leaf(text(args[0])) + ".lua");

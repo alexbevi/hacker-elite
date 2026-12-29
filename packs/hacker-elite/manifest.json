@@ -384,6 +384,7 @@
     "desktop-local-form-input": {"script": "src/app/desktop/local_form_input.lua"},
     "desktop-fallback-input": {"script": "src/app/desktop/fallback_input.lua"},
     "desktop-input-followup": {"script": "src/app/desktop/input_followup.lua"},
+    "desktop-map-stacking": {"script": "src/app/desktop/map_stacking.lua"},
     "desktop-overlay-stacking": {"script": "src/app/desktop/overlay_stacking.lua"},
     "desktop-requests": {"script": "src/app/desktop/requests.lua"},
     "desktop-remote-presentation": {"script": "src/app/desktop/remote_presentation.lua"},

@@ -403,6 +403,16 @@ return {open = empty, compose = empty, handle = handle}
         pack = view_pack(root, "0.1.0", name, "desktop-requests")
         (pack / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
 
+    panes = view_pack(root, "0.1.0", "map-stacking-panes", "desktop-panes")
+    alternate = Path(__file__).parent / "fixtures/view-packs/alternate-panes/src/app/desktop_panes.lua"
+    (panes / "layout.lua").write_bytes(alternate.read_bytes())
+
+    map_stacking = view_pack(root, "0.1.0", "map-stacking-front", "desktop-map-stacking")
+    (map_stacking / "layout.lua").write_text("""
+local order = {expanded = "local-pane dialler map", compact = "dialler"}
+return {order = function(mode) return assert(order[mode]) end}
+""", encoding="utf-8")
+
 
 def layer_fixtures(root, base):
     from view_fixture import view_pack

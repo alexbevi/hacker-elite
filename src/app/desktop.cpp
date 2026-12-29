@@ -415,8 +415,11 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
     try {
         if (_candidate && !std::holds_alternative<Entry>(navigation))
             throw std::runtime_error("Desktop start must supply a remote page");
+        const bool expanded = _expandedActive;
         std::visit([&](const auto &action) { handleAction(action, failure); }, navigation);
         raiseOverlays(OverlayStackPhase::Navigation);
+        if (expanded != _expandedActive && !_layout)
+            raiseOverlays(mapStackPhase());
         _sounds.publish();
     } catch (const std::exception &why) {
         if (_candidate)
@@ -1794,10 +1797,10 @@ void Desktop::installMap(bool expanded, PaneHandoff handoff) {
     if (expanded == _expandedActive)
         return;
     auto removed = _expandedActive ? _expanded->registrations() : _map->registrations();
-    std::vector<std::shared_ptr<Button>> local;
-    if (expanded) local = _localPane.registrations();
-    if (handoff == PaneHandoff::Retire)
+    if (expanded && handoff == PaneHandoff::Retire) {
+        const auto local = _localPane.registrations();
         removed.insert(removed.end(), local.begin(), local.end());
+    }
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     ButtonManager::Replacement replacement(_buttons, removed);
     if (expanded) {
@@ -1822,8 +1825,6 @@ void Desktop::installMap(bool expanded, PaneHandoff handoff) {
         }
         if (handoff == PaneHandoff::Retire)
             installLocal(HudToolbar::ClosePane{});
-        else if (!local.empty())
-            _buttons.raiseGroup(local);
         replacement.commit();
         _expanded->clearStatus();
         _expanded->start();
@@ -1834,8 +1835,6 @@ void Desktop::installMap(bool expanded, PaneHandoff handoff) {
         replacement.commit();
     }
     _expandedActive = expanded;
-    if (_dialler)
-        _dialler->raise();
 }
 bool Desktop::matchesAccount(const AccountIdentity &identity) const {
     const auto *model = _session->state();
@@ -3951,8 +3950,11 @@ void Desktop::consumeLocalPane(LocalPane::Phase phase, std::uint32_t now) {
     }, *command);
 }
 void Desktop::consume(std::uint32_t now) {
+    const bool expanded = _expandedActive;
     for (const auto deliver : _requestOrder)
         deliver(*this, now);
+    if (_software && expanded != _expandedActive && !_layout)
+        raiseOverlays(mapStackPhase());
 }
 
 Desktop::OverlayStacking Desktop::selectOverlayStacking(const ContentSet *content) {
@@ -3961,9 +3963,15 @@ Desktop::OverlayStacking Desktop::selectOverlayStacking(const ContentSet *conten
         {"launcher", [](Desktop &d) { if (d._software) d._software->raise(); }},
         {"dialler", [](Desktop &d) { if (d._dialler) d._dialler->raise(); }},
         {"task-windows", [](Desktop &d) { d._taskWindows.raise(); }},
+        {"local-pane", [](Desktop &d) { d._buttons.raiseGroup(d._localPane.registrations()); }},
+        {"map", [](Desktop &d) {
+            if (d._layout) return;
+            const auto controls = d._expandedActive ? d._expanded->registrations() : d._map->registrations();
+            d._buttons.raiseGroup(controls);
+        }},
     };
     static constexpr std::array phases{
-        "navigation", "launcher-requests", "gateway", "tasks",
+        "navigation", "launcher-requests", "gateway", "tasks", "expanded", "compact",
     };
     static_assert(phases.size() == static_cast<std::size_t>(OverlayStackPhase::Count));
     if (!content) {
@@ -3972,14 +3980,18 @@ Desktop::OverlayStacking Desktop::selectOverlayStacking(const ContentSet *conten
             desktopSelection("launcher dialler", groups),
             desktopSelection("gateway-layout launcher", groups),
             desktopSelection("task-windows", groups),
+            desktopSelection("local-pane launcher dialler", groups),
+            desktopSelection("dialler", groups),
         }};
     }
 
-    const auto policy = content->activateView("hacker-elite:desktop-overlay-stacking");
+    const auto overlay = content->activateView("hacker-elite:desktop-overlay-stacking");
+    const auto map = content->activateView("hacker-elite:desktop-map-stacking");
     OverlayStacking candidate;
     for (std::size_t i = 0; i < phases.size(); ++i) {
+        auto &policy = i < static_cast<std::size_t>(OverlayStackPhase::MapExpanded) ? *overlay : *map;
         const std::array<ScriptValue, 1> args{std::string(phases[i])};
-        candidate[i] = desktopSelection(std::get<std::string>(policy->invoke("order", args)), groups);
+        candidate[i] = desktopSelection(std::get<std::string>(policy.invoke("order", args)), groups);
     }
     return candidate;
 }
@@ -4001,6 +4013,10 @@ void Desktop::raiseOverlays(std::span<const OverlayRaise> order) {
 
 void Desktop::raiseOverlays(OverlayStackPhase phase) {
     raiseOverlays(_overlayStacking[static_cast<std::size_t>(phase)]);
+}
+
+Desktop::OverlayStackPhase Desktop::mapStackPhase() const {
+    return _expandedActive ? OverlayStackPhase::MapExpanded : OverlayStackPhase::MapCompact;
 }
 
 void Desktop::prepareRequestOrder(const ContentSet &content) {
@@ -5616,6 +5632,8 @@ void Desktop::reloadDesktopLayers(const ContentSet &content) {
     raise(OverlayStackPhase::Navigation);
     if (_software)
         raise(OverlayStackPhase::LauncherRequests);
+    if (!_layout)
+        raise(mapStackPhase());
     raise(OverlayStackPhase::Tasks);
     prepareDrawLayers(content, drawLayerFacts());
     _overlayStacking = std::move(stacking);

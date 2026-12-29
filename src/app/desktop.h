@@ -170,13 +170,14 @@ private:
     void prepareInputFollowup(const ContentSet &content);
     void prepareShellRequests(const ContentSet &content);
     void prepareRequestOrder(const ContentSet &content);
-    enum class OverlayStackPhase { Navigation, LauncherRequests, Gateway, Tasks, Count };
+    enum class OverlayStackPhase { Navigation, LauncherRequests, Gateway, Tasks, MapExpanded, MapCompact, Count };
     using OverlayRaise = void (*)(Desktop &);
     using OverlayStacking = std::array<std::vector<OverlayRaise>, static_cast<std::size_t>(OverlayStackPhase::Count)>;
     static OverlayStacking selectOverlayStacking(const ContentSet *content);
     void prepareOverlayStacking(const ContentSet &content);
     void raiseOverlays(std::span<const OverlayRaise> order);
     void raiseOverlays(OverlayStackPhase phase);
+    OverlayStackPhase mapStackPhase() const;
     void consumePublicService(PublicServicePage &page, std::uint32_t now);
     void prepareRemoteRequestOrder(const ContentSet &content);
     void prepareFormInput(const ContentSet &content);
