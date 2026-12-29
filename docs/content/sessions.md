@@ -117,8 +117,11 @@ must call `host.computer_activity()` and `host.dispatch_due_events()` once
 each. It can check `host.has_recipient_mail()` and call
 `host.deliver_recipient_mail()` once when mail is present. The default runs
 the [computer sweep](world.md#computer-activity), checks and delivers
-recipient mail, then dispatches events. The sweep and starter constructors
-share one candidate and session RNG stream.
+recipient mail, then dispatches events. The shared sweep can check
+`host.dispatch_needs_candidate()` and `host.has_due_events()`. Opening
+always reports that it needs the candidate. Live ticks use the
+[dispatch facts](mission-scheduling.md#dispatch) to select the same operation.
+The sweep and starter constructors share one candidate and session RNG stream.
 Gameplay callbacks for the warm-up use the opening's world source for
 placement and data files, including births from due events. The mounted
 placement mask scales in bottom-up order before conversion to top-left map

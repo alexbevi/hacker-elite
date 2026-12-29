@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move scheduled dispatch selection into the Lua world sweep.** Expose
-whether the candidate requires scheduled-event preparation and whether queue
-or mail work is due. Let the sweep choose when to request dispatch. Preserve
-the progress-only path for idle ticks and reject a sweep that drops required
-world work.
+**Move connected world preparation admission into Lua.** Let the pack
+choose when a connected tick needs pre-Player preparation from the available
+activity, LAN monitor and recipient facts. Keep strict timer expiry and
+preserve recipient order and disconnect behavior before Player security runs.
 
 ## Desktop and core simulation priorities
 

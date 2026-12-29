@@ -171,6 +171,8 @@ struct WorldSweepPhases {
     std::function<bool()> hasMail;
     std::function<void()> deliverMail;
     std::function<void()> dispatch;
+    std::function<bool()> needsDispatchCandidate;
+    bool dueEvents = false;
     std::function<bool()> connected;
 };
 
@@ -181,7 +183,8 @@ void runWorldSweep(const ContentSet &content, std::string_view target, const Scr
     bool running = false;
     bool activityApplied = false;
     bool mailApplied = false;
-    bool scheduleApplied = false;
+    bool scheduleRequested = false;
+    bool schedulePrepared = false;
     std::exception_ptr childFailure;
     const auto active = [&] {
         if (!running) throw std::runtime_error("World sweep is inactive");
@@ -208,8 +211,27 @@ void runWorldSweep(const ContentSet &content, std::string_view target, const Scr
     };
     if (phases.activity)
         operations.push_back({"computer_activity", {}, Nil, once(activityApplied, phases.activity)});
-    if (phases.dispatch)
-        operations.push_back({"dispatch_due_events", {}, Nil, once(scheduleApplied, phases.dispatch)});
+    const auto needsCandidate = [&] {
+        return !phases.needsDispatchCandidate || phases.needsDispatchCandidate();
+    };
+    const auto dispatchRequired = [&] {
+        return needsCandidate() || phases.dueEvents || phases.hasMail();
+    };
+    if (phases.dispatch) {
+        operations.push_back({"dispatch_needs_candidate", {}, Boolean, [&](auto) -> ScriptValue {
+            active();
+            return needsCandidate();
+        }});
+        operations.push_back({"has_due_events", {}, Boolean, [&](auto) -> ScriptValue {
+            active();
+            return phases.dueEvents;
+        }});
+        operations.push_back({"dispatch_due_events", {}, Nil, once(scheduleRequested, [&] {
+            if (!dispatchRequired()) return;
+            phases.dispatch();
+            schedulePrepared = true;
+        })});
+    }
     if (phases.connected)
         operations.push_back({"connected", {}, Boolean, [&](auto) -> ScriptValue {
             active();
@@ -227,7 +249,7 @@ void runWorldSweep(const ContentSet &content, std::string_view target, const Scr
         throw;
     }
     if (childFailure) std::rethrow_exception(childFailure);
-    if ((phases.activity && !activityApplied) || (phases.dispatch && !scheduleApplied))
+    if ((phases.activity && !activityApplied) || (phases.dispatch && !schedulePrepared && dispatchRequired()))
         throw std::runtime_error("World sweep omitted a required operation");
 }
 const char *securityEventName(SecurityEvent event) noexcept {
@@ -2017,10 +2039,6 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     const auto fullPreparation = [&] {
         return preparation != SecurityPreparation::WorldUpdate || data->after || !source.worldSchedule;
     };
-    const auto canSkipDispatch = [&] {
-        // RNG-only activity can share the progress path when no callbacks are due.
-        return !fullPreparation() && !dueEvents && !needsRecipientSweep();
-    };
     const auto prepareWorldCandidate = [&] {
         snapshot();
         data->world = true;
@@ -2029,7 +2047,6 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->beforeValidated = true;
     };
     const auto stageWorldDispatch = [&] {
-        if (canSkipDispatch()) return;
         prepareWorldCandidate();
         scheduled = owner->prepareEvents(*data->after,data->breaches,disconnectPlayer);
         data->generated = data->generated || scheduled.generated;
@@ -2066,6 +2083,8 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
                 }
             },
             .dispatch = stageWorldDispatch,
+            .needsDispatchCandidate = fullPreparation,
+            .dueEvents = dueEvents,
         });
         if (!data->after) data->dispatchAllowed = false;
     };
@@ -2111,6 +2130,8 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
                         stageRecipients(std::nullopt);
                     },
                     .dispatch = stageWorldDispatch,
+                    .needsDispatchCandidate = fullPreparation,
+                    .dueEvents = dueEvents,
                 });
             }
             if (!data->after) data->dispatchAllowed = false;

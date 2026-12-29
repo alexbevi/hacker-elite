@@ -7,6 +7,8 @@
 #include "game/session_creation.h"
 #include "game/session_security.h"
 #include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
+#include "scripts/program.h"
 #include "loan_interest_fixture.h"
 #include "player_financial_fixture.h"
 #include <algorithm>
@@ -723,37 +725,43 @@ void disconnectedSweep(const IcuData &data, const ContentSet &content, const fs:
         run(ContentSet::load({base, root / (std::string("disconnected-") + name)}, &data), name, false, true);
 }
 void disconnectedAdmission(const IcuData &data, const fs::path &base, const fs::path &root) {
-    for (const std::string_view name : {"admit-idle-sweep", "skip-idle-sweep"}) {
+    const auto script = Detail::readFile(root / "live_world_sweep.lua", maxScriptSourceBytes);
+    for (const std::string name : {"admit-idle-sweep", "skip-idle-sweep", "omit-idle-dispatch"}) {
         const auto content = ContentSet::load({base, root / name}, &data);
-        Fixture fixture(content, root / (std::string(name) + "-profile"));
+        Fixture fixture(content, root / (name + "-profile"));
         auto &state = *fixture.session.state();
         state.worldNextUpdate = state.date - 1;
         Test::setInterestDeadline(state, state.date + 100);
         require(state.date <= state.worldSchedule->events.front().date && state.mail->pending.empty(),
                 "Admission fixture requires an empty due prefix and no mail");
-        const auto before = fixture.encoded();
-        if (name == "admit-idle-sweep") {
-            rejects([&] { fixture.session.prepareLiveWorldUpdate(); });
-            require(fixture.encoded() == before, "Selected idle sweep failure published a tick");
-            continue;
-        }
-
-        const auto cursor = state.worldNextUpdate;
-        auto tick = fixture.session.prepareLiveWorldUpdate();
-        require(!tick.preview() && !tick.dispatchesWorld() && fixture.encoded() == before,
-                "Skipping an idle sweep prepared or published world effects");
-        fixture.session.commitSecurity(tick);
-        require(state.worldNextUpdate > cursor, "Skipping an idle sweep lost clock progress");
-
-        fixture.due();
-        const auto due = fixture.encoded();
-        bool rejected = false;
-        try {
-            (void)fixture.session.prepareLiveWorldUpdate();
-        } catch (const std::runtime_error &error) {
-            rejected = std::string_view(error.what()) == "Disconnected tick admission declined required world work";
-        }
-        require(rejected && fixture.encoded() == due, "Admission dropped required queue work");
+        auto before = fixture.encoded();
+        std::optional<SessionSecurityChange> candidate;
+        using enum ScriptKind;
+        ScriptProgram scenario(std::string(script.begin(), script.end()), "live_world_sweep.lua", {
+            {"prepare", {}, String, [&](auto) -> std::string {
+                try {
+                    candidate.emplace(fixture.session.prepareLiveWorldUpdate());
+                    return {};
+                } catch (const std::exception &error) {
+                    return error.what();
+                }
+            }},
+            {"has_world", {}, Boolean, [&](auto) { return candidate->preview() || candidate->dispatchesWorld(); }},
+            {"publish", {}, Nil, [&](auto) -> ScriptValue {
+                fixture.session.commitSecurity(candidate.value());
+                candidate.reset();
+                return {};
+            }},
+            {"unchanged", {}, Boolean, [&](auto) { return fixture.encoded() == before; }},
+            {"cursor", {}, Integer, [&](auto) { return std::int64_t(state.worldNextUpdate); }},
+            {"make_due", {}, Nil, [&](auto) -> ScriptValue {
+                fixture.due();
+                before = fixture.encoded();
+                return {};
+            }},
+        });
+        const std::array<ScriptValue, 1> args{name};
+        scenario.invoke("run", args);
     }
 }
 

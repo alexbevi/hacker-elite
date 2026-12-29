@@ -220,10 +220,19 @@ any fact is true. The host rejects a policy that declines required work.
 An admitted tick invokes
 [`hacker-elite:world.disconnected-sweep`](../../packs/hacker-elite/src/game/world/sweep.lua)
 through the [opening sweep's phase API](sessions.md#session-starting-date-and-world-warm-up).
-The default runs supported computer activity, recipient mail when needed, and
-due events in that order. An idle tick that skips the sweep can publish the
-clock cursor without copying the world. RNG-only ticks retain the same
-lightweight publication path. Inline and worker ticks use the same providers.
+The default runs supported computer activity and delivers recipient mail
+when needed. The sweep then requests `host.dispatch_due_events()` if
+`host.dispatch_needs_candidate()`, `host.has_due_events()`, or
+`host.has_recipient_mail()` reports work. These facts describe the candidate
+requirement, the captured due prefix, and remaining recipient work.
+The host rejects an omitted required dispatch and checks duplicate requests.
+An unconditional dispatch request from an existing provider leaves the
+progress-only path intact when there is no work.
+
+An idle tick can publish the clock cursor without copying the world whether
+admission skips the sweep or the sweep skips dispatch. RNG-only ticks retain
+the same lightweight publication path. Inline and worker ticks use the
+same providers.
 
 The owner thread checks that a due, disconnected session has computer
 activity, a due event or pending mail and can use isolated instances of the

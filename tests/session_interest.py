@@ -3,6 +3,7 @@
 
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -161,7 +162,7 @@ def fixtures(root, base):
             (directory / "scripts/flow.lua").write_text(
                 f"return {{sweep=function() {body}; return nil end}}", encoding="utf-8")
 
-    for name, admitted in (("admit-idle-sweep", True), ("skip-idle-sweep", False)):
+    for name, admitted in (("admit-idle-sweep", True), ("skip-idle-sweep", False), ("omit-idle-dispatch", True)):
         directory = root / name
         pack = gameplay_pack(directory)
         pack["dependencies"] = {"hacker-elite": manifest["version"]}
@@ -176,9 +177,12 @@ def fixtures(root, base):
         write_json(directory / "manifest.json", pack)
         (directory / "scripts/admission.lua").write_text(
             f"return {{admit=function() return {str(admitted).lower()} end}}", encoding="utf-8")
+        sweep = activity if name == "omit-idle-dispatch" else 'error("unexpected sweep")'
         (directory / "scripts/flow.lua").write_text(
-            'return {sweep=function() error("unexpected sweep") end}', encoding="utf-8")
+            f"return {{sweep=function() {sweep}; return nil end}}", encoding="utf-8")
 
+    scenario = Path(__file__).parent / "lua/scenarios/live_world_sweep.lua"
+    shutil.copyfile(scenario, root / scenario.name)
     security = behavior_script(base, "world.security").read_text()
     for name, logic in {
         "idle-gate": "if calls % 2 == 0 then return now + calls end; return next_update",

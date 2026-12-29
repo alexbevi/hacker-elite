@@ -10,7 +10,9 @@ end
 local function sweep()
   host.computer_activity()
   deliver_mail()
-  host.dispatch_due_events()
+  if host.dispatch_needs_candidate() or host.has_due_events() or host.has_recipient_mail() then
+    host.dispatch_due_events()
+  end
   return nil
 end
 
