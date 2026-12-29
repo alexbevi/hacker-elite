@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select background access-log source traversal in Lua.** Let computer
-activity choose the location order used to sample a log source, including
-locations without computers and any added during the sweep. Preserve the
-bundled address-tree order and verify an alternate order with the same RNG
-cursor.
+**Reload Desktop input routing from the pack.** Prepare the early input,
+form routing, fallback order and input follow-up policies together during
+development reload. Verify new routing on the next event and preserve the
+accepted policies when a candidate fails. Exercise modal priority and
+a held pointer release.
 
 ## Desktop and core simulation priorities
 

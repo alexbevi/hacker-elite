@@ -418,8 +418,7 @@ can choose positions in any order. Duplicate, missing, out-of-range or
 wrong-computer operations reject the sweep, including its staged effects
 and RNG. The bundled rule visits every name-preorder position in sequence.
 Existing providers without the feature still receive preorder indices
-directly. The log source uses location-address preorder in both contracts.
-The bundled rule scales 31-bit portable draws for the file and log gates,
+directly. The bundled rule scales 31-bit portable draws for the file and log gates,
 file suffix and size, and source location. A file gate runs only when the
 computer has a live file. The log gate still runs if the file attempt fails.
 [Native activity draws](../evidence/session-start-date.md#scaled-computer-activity-draws).
@@ -454,6 +453,16 @@ visible and original entries. The other data fields stay null. An absent or
 full bank returns false. Invalid fields or an unauthorized catalog key
 reject the sweep and discard earlier staged writes and draws. The bundled provider supplies the same fields as the legacy
 operation.
+
+With `computer-activity-log-order-v1`, append a traversal string to either
+`add_log` signature. `address-preorder` uses the address tree and `storage` uses
+the host list in insertion order. Both include locations without computers.
+Call `location_count()` for the size of that list when drawing a source
+position. The host resolves the one-based position against the candidate's
+current locations, including hosts added earlier in the sweep. The bundled
+rule uses `address-preorder`, which is also the implicit order for older
+providers. An invalid traversal or source rejects the sweep. Runtime v1073
+adds the choice of source traversal.
 
 `computer-activity-v2` adds three hosts. `infection_version(computer)`
 returns the captured version or zero if it is unknown. `infection_age(computer)`

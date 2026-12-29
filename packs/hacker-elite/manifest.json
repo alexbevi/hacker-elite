@@ -144,6 +144,7 @@
     "computer-shutdown-order-v2",
     "computer-activity-order-v1",
     "computer-activity-log-fields-v1",
+    "computer-activity-log-order-v1",
     "computer-activity-file-fields-v1",
     "plot-transmission-v3",
     "plot-program-v4",

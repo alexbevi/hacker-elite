@@ -125,6 +125,7 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
     using enum ScriptKind;
     const bool composesFile = selected.requirements.contains("computer-activity-file-fields-v1");
     const bool composesLog = selected.requirements.contains("computer-activity-log-fields-v1");
+    const bool selectsLogOrder = selected.requirements.contains("computer-activity-log-order-v1");
     const bool selectsOrder = selected.requirements.contains("computer-activity-order-v1");
     const bool selectsDisconnect = selected.requirements.contains("computer-shutdown-order-v2");
     const bool ordersShutdown = selectsDisconnect || selected.requirements.contains("computer-shutdown-order-v1");
@@ -142,7 +143,7 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
     result._locationCount = state.hosts.size();
     std::map<std::string_view, std::size_t, std::less<>> hosts;
     for (std::size_t i = 0; i < state.hosts.size(); ++i) hosts.emplace(state.hosts[i].address, i);
-    auto locations = namePreorder(state.hosts.size(), [&](auto i) -> std::string_view { return state.hosts[i].address; });
+    std::vector<std::size_t> addressOrder;
     const auto &computers = state.companyWorld->computers;
     result._observations.reserve(computers.size());
     for (const auto &computer : computers) {
@@ -230,18 +231,26 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
             update.files.emplace(std::move(bank));
             return true;
         }});
-        const auto logArguments = composesLog
+        auto logArguments = composesLog
             ? std::vector{Integer, Integer, String, String, Integer, Integer}
             : std::vector{Integer, Integer, String};
-        hosts.push_back({"add_log", logArguments, Boolean, [&](auto a) -> ScriptValue {
+        if (selectsLogOrder) logArguments.push_back(String);
+        hosts.push_back({"add_log", std::move(logArguments), Boolean, [&](auto a) -> ScriptValue {
             auto &update = entry(a[0]);
             require(computers[update.computer].running && !std::exchange(update.logRequested, true),
                     "Invalid background log request");
             result._requested = true;
             const auto &hosts = current().hosts;
-            if (locations.size() != hosts.size())
-                locations = namePreorder(hosts.size(), [&](auto i) -> std::string_view { return hosts[i].address; });
-            const auto &source = hosts[locations[index(a[1], locations.size())]].address;
+            auto location = index(a[1], hosts.size());
+            const auto traversal = selectsLogOrder ? std::string_view(std::get<std::string>(a.back())) : "address-preorder";
+            if (traversal == "address-preorder") {
+                if (addressOrder.size() != hosts.size())
+                    addressOrder = namePreorder(hosts.size(), [&](auto i) -> std::string_view { return hosts[i].address; });
+                location = addressOrder[location];
+            } else {
+                require(traversal == "storage", "Unknown activity log source traversal");
+            }
+            const auto &source = hosts[location].address;
             auto caption = content.lookupOwnerDefaultText(target, std::get<std::string>(a[2]));
             AccessLog log{state.date, source, " ", 1, 0, {std::move(caption), {}, {}}};
             if (composesLog) {
@@ -367,13 +376,13 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
                 }});
             }
         }
-        if (transmissions) {
+        if (transmissions || selectsLogOrder) {
             hosts.push_back({"location_count", {}, Integer, [&](auto) -> ScriptValue {
                 active(); return std::int64_t(current().hosts.size());
             }});
         }
         auto rule = content.activate(target, std::move(hosts), cancellation);
-        const std::array<ScriptValue, 2> arguments{std::int64_t(updates.size()), std::int64_t(locations.size())};
+        const std::array<ScriptValue, 2> arguments{std::int64_t(updates.size()), std::int64_t(state.hosts.size())};
         invoking = true;
         (void)rule->invoke("update", arguments, cancellation);
         active();

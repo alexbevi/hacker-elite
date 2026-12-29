@@ -13,6 +13,9 @@ local function cases()
     host.test("shutdown_routes", target, "")
     host.test("shutdown_sequence", target, "org.example.activity-shutdown-order")
     host.test("default_draw_order", target, "")
+    host.test("log_source_address_preorder", target, "")
+    host.test("log_source_storage_order", target, "org.example.activity-log-order")
+    host.test("invalid_log_source_rolls_back", target, "org.example.activity-log-order")
     host.test("legacy_provider", target, "org.example.activity-custom")
     host.test("reverse_storage_order", target, "org.example.computer-order")
     host.test("invalid_visits_roll_back", target, "org.example.computer-order-rejected")
@@ -75,6 +78,41 @@ local function default_draw_order()
         row("90.0.0.2", true, 6, 1, {}, {}),
         row("10.0.0.2", true, 20, 3, {fixture_file, plain_file("com-data-82853", 3, 1)}, {paired_log}),
     }, result)
+    return nil
+end
+
+local log_source_inputs = {
+    '["20.0.0.2","Alpha",true,6,null]',
+    '["30.0.0.2",null]',
+    '["10.0.0.2",null]',
+}
+
+local function assert_log_source(address)
+    local log = string.format('[100,"%s"," ",1,0,"Accessed File",true]', address)
+    expect(true, false, 3289488034, {
+        row("20.0.0.2", true, 6, 1, {}, {log}),
+    }, sweep(log_source_inputs))
+end
+
+local function log_source_address_preorder()
+    assert_log_source("30.0.0.2")
+    return nil
+end
+
+local function log_source_storage_order()
+    assert_log_source("10.0.0.2")
+    return nil
+end
+
+local function invalid_log_source_rolls_back()
+    local inputs = {table.unpack(log_source_inputs)}
+    local expected = {row("20.0.0.2", true, 6, 1, {}, {})}
+    for count = 2, 3 do
+        local address = "40.0.0." .. count
+        inputs[#inputs + 1] = string.format('["%s","Computer%d",true,6,null]', address, count)
+        expected[count] = row(address, true, 6, 1, {}, {})
+        expect(false, true, seed, expected, sweep(inputs))
+    end
     return nil
 end
 
@@ -225,6 +263,9 @@ return {
     shutdown_routes = shutdown_routes,
     shutdown_sequence = shutdown_sequence,
     default_draw_order = default_draw_order,
+    log_source_address_preorder = log_source_address_preorder,
+    log_source_storage_order = log_source_storage_order,
+    invalid_log_source_rolls_back = invalid_log_source_rolls_back,
     legacy_provider = legacy_provider,
     reverse_storage_order = reverse_storage_order,
     invalid_visits_roll_back = invalid_visits_roll_back,
