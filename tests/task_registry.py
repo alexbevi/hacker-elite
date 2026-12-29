@@ -71,6 +71,47 @@ end}
         )
 
 
+def work_policy_fixture(root, base):
+    folder = root / "selected-work"
+    shutil.copytree(root / "reverse", folder)
+    manifest = json.loads((folder / "manifest.json").read_text())
+    manifest["requires"].remove("task-registry-policy-v1")
+    manifest["requires"].append("task-registry-policy-v2")
+    model = json.loads((base / "manifest.json").read_text())
+    manifest["behaviors"]["cpu"] = dict(model["behaviors"]["tasks.cpu-policy"], script="scripts/cpu.lua")
+    (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    (folder / "scripts/registry.lua").write_text("""
+return {select = function()
+  host.bind("org.example.flow:cycle", "org.example.flow:traversal",
+            "org.example.flow:selection", "org.example.flow:cpu")
+  return nil
+end}
+""", encoding="utf-8")
+    (folder / "scripts/cpu.lua").write_text("""
+local function allocate(event, count)
+  if event == "increase" then
+    host.publish_priority(1, 0.75)
+    error("reject staged allocation")
+  end
+  for index = 1, count do host.publish_priority(index, 0.25) end
+  return nil
+end
+
+local function cycle(_, elapsed, speed)
+  local due = elapsed >= 25 and speed > 0
+  host.publish_cycle(due, due and 7 or 0)
+  return nil
+end
+
+local function work(budget, priority)
+  host.publish_work(0.0, budget + math.floor(priority * 4), 0.0)
+  return nil
+end
+
+return {allocate = allocate, cycle = cycle, work = work}
+""", encoding="utf-8")
+
+
 def cycle_flow_fixtures(root, base):
     target = "tasks.cpu-cycle-flow"
     model = json.loads((base / "manifest.json").read_text())
@@ -123,6 +164,7 @@ if __name__ == "__main__":
         faulty_work.write_text(faulty_work.read_text().replace("host.publish_cycle(false,0)", "host.publish_cycle(true,2)"))
         tutorial_fixtures(root / "tutorial", base)
         traversal_fixtures(root / "traversal", base)
+        work_policy_fixture(root / "traversal", base)
         shutil.copyfile(Path(__file__).parent / "lua/scenarios/task_registry_policy.lua", root / "task_registry_policy.lua")
         selection_fixture(root / "selection", base)
         cycle_flow_fixtures(root, base)

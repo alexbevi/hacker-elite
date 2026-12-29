@@ -10,6 +10,7 @@
 
 namespace {
 using namespace HackerElite;
+constexpr std::string_view cpuPolicyTarget = "hacker-elite:tasks.cpu-policy";
 using Json = nlohmann::json;
 namespace fs = std::filesystem;
 void require(bool value, const char *reason) { if (!value) throw std::runtime_error(reason); }
@@ -36,7 +37,7 @@ std::vector<TaskCpuState> evaluate(TaskCpuPolicy &rule, const std::vector<TaskCp
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, const fs::path &example) {
     const IcuData data(dataPath);
     const auto content = ContentSet::load({base}, &data);
-    TaskCpuPolicy rule(content);
+    TaskCpuPolicy rule(content, cpuPolicyTarget);
     std::ifstream stream(root / "reference.json");
     const auto reference = Json::parse(stream);
     for (const auto &record : reference.at("allocations")) {
@@ -66,7 +67,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     require(rule.remove(std::vector<TaskCpuState>{{1.0, 0.25}}, 0).empty(), "Removing last task divided by zero");
     const auto maximum = rule.work(0, {0.0, double(INT32_MAX)});
     require(maximum.units == INT32_MAX && maximum.remainder == 0.0, "Signed-32 work boundary changed");
-    TaskCpuPolicy overflow(content);
+    TaskCpuPolicy overflow(content, cpuPolicyTarget);
     rejects([&] { overflow.work(INT32_MAX, {1.0, 1.0}); }, "hacker-elite:tasks.cpu-policy");
     require(!overflow.checkActive() && rule.checkActive(), "Invalid count wrapped or poisoned another owner");
     for (unsigned speed = 0; speed <= 4; ++speed) {
@@ -100,11 +101,11 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     const auto translated = ContentSet::load({base, root / "translation"}, &data);
     require(translated.sha256() == content.sha256() &&
             translated.catalogs().lookup("en", "hacker-elite:hud.cpu.title").message.text == "Localized CPU", "Translation fixture changed gameplay identity");
-    TaskCpuPolicy localized(translated);
+    TaskCpuPolicy localized(translated, cpuPolicyTarget);
     require(localized.change(pair, 0, TaskPriorityChange::Increase) == increased, "Translation changed allocation");
 
     const auto custom = ContentSet::load({base, example}, &data);
-    TaskCpuPolicy replacement(custom);
+    TaskCpuPolicy replacement(custom, cpuPolicyTarget);
     const auto first = replacement.add({});
     const auto second = replacement.add(first);
     require(replacement.provider() == "org.example.cpu-policy:cpu" && second[0].priority == 0.0 && second[1].priority == 1.0,
@@ -115,13 +116,13 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     const auto customCycle = replacement.cycle(95, 5, 1);
     require(customCycle.due && customCycle.budget == 19 && !replacement.cycle(95, 4, 1).due, "Custom cadence/rate was bypassed");
     std::unique_ptr<TaskCpuPolicy> retained;
-    { const auto temporary = ContentSet::load({base, example}, &data); retained = std::make_unique<TaskCpuPolicy>(temporary); }
+    { const auto temporary = ContentSet::load({base, example}, &data); retained = std::make_unique<TaskCpuPolicy>(temporary, cpuPolicyTarget); }
     require(retained->work(3, {0.5, 0.25}).units == 6, "Numeric callbacks borrowed a destroyed selection");
 
     for (const auto variant : {"partial", "missing", "duplicate", "index", "negative", "large", "integer", "nan", "wrong-result", "no-return",
                               "wrong-phase", "invalid-handle", "wrong-handle-type", "integer-range", "arithmetic", "arena", "host-budget", "instructions"}) {
         const auto selected = ContentSet::load({base, root / variant}, &data);
-        TaskCpuPolicy broken(selected);
+        TaskCpuPolicy broken(selected, cpuPolicyTarget);
         const auto before = pair;
         rejects([&] { broken.change(pair, 0, TaskPriorityChange::Increase); }, "org.example.flow:cpu");
         require(!broken.checkActive() && pair == before, "Failed allocation published partial output or stayed active");
@@ -130,24 +131,24 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     for (const auto variant : {"work-partial", "work-missing", "work-duplicate", "work-negative", "work-large", "work-fraction",
                               "work-phase", "work-remainder", "stale"}) {
         const auto selected = ContentSet::load({base, root / variant}, &data);
-        TaskCpuPolicy broken(selected);
+        TaskCpuPolicy broken(selected, cpuPolicyTarget);
         require(broken.change(pair, 0, TaskPriorityChange::Increase) == pair, "Work-error fixture failed allocation");
         rejects([&] { broken.work(3, {0.5, 0.25}); }, "org.example.flow:cpu");
         require(!broken.checkActive(), "Failed work context retried or fell back");
         rejects([&] { broken.add({}); }, "inactive");
     }
     for (const auto variant : {"module", "module-host", "feature", "signature", "schema", "requires"}) {
-        rejects([&] { const auto selected = ContentSet::load({base, root / variant}, &data); TaskCpuPolicy invalid(selected); });
+        rejects([&] { const auto selected = ContentSet::load({base, root / variant}, &data); TaskCpuPolicy invalid(selected, cpuPolicyTarget); });
     }
     for (const auto variant : {"cycle-missing", "cycle-budget", "cycle-range", "cycle-large", "cycle-duplicate", "cycle-phase", "cycle-result"}) {
         const auto selected = ContentSet::load({base, root / variant}, &data);
-        TaskCpuPolicy broken(selected);
+        TaskCpuPolicy broken(selected, cpuPolicyTarget);
         rejects([&] { broken.cycle(95, 100, 1); }, "org.example.flow:cpu");
         require(!broken.checkActive(), "Failed cycle candidate stayed active");
         rejects([&] { broken.add({}); }, "inactive");
     }
     auto token = std::make_shared<std::atomic_bool>(false);
-    TaskCpuPolicy cancelled(content, token);
+    TaskCpuPolicy cancelled(content, cpuPolicyTarget, token);
     const auto accepted = cancelled.add({});
     token->store(true);
     rejects([&] { cancelled.work(1, accepted.front()); }, "inactive");
@@ -155,7 +156,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     require(!cancelled.checkActive(), "Cleared cancellation revived numeric/CPU context");
     rejects([&] { cancelled.add({}); }, "inactive");
     token->store(true);
-    rejects([&] { TaskCpuPolicy invalid(content, token); });
+    rejects([&] { TaskCpuPolicy invalid(content, cpuPolicyTarget, token); });
     std::cout << "Selected Lua CPU cadence/allocation/work, rational rounding, custom policy, numeric lifetime, failure and cancellation contracts passed\n";
 }
 }

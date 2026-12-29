@@ -22,7 +22,7 @@ struct TaskCpuCycle {
 class TaskCpuPolicy {
 public:
     static constexpr std::size_t maxTasks = 256;
-    explicit TaskCpuPolicy(const ContentSet &content, ScriptCancellation cancellation = {});
+    TaskCpuPolicy(const ContentSet &content, std::string_view target, ScriptCancellation cancellation = {});
     TaskCpuPolicy(const TaskCpuPolicy &) = delete;
     TaskCpuPolicy &operator=(const TaskCpuPolicy &) = delete;
     std::vector<TaskCpuState> add(std::span<const TaskCpuState> current);

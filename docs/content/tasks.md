@@ -772,8 +772,9 @@ The task and pursuit are transient. [Native mapping and focused checks](../evide
 
 ## Task CPU policy
 
-Target `hacker-elite:tasks.cpu-policy` requires behaviors-v1 and
-`task-cpu-policy-v1`, null state_schema, and exactly these exports:
+The [registry-selected provider](#task-registry-policy-selection) requires
+behaviors-v1, `task-cpu-policy-v1`, a null state schema, and exactly these
+exports. The default target is `hacker-elite:tasks.cpu-policy`.
 
 ```text
 allocate(event: string, count: integer, index: integer, removed_priority: number) -> nil
@@ -782,8 +783,8 @@ cycle(cpu_speed: integer, elapsed_ms: integer, game_speed: integer) -> nil
 ```
 
 Return explicit `nil`; returning no values is a contract error. The game-owned
-[TaskCpuPolicy](../../src/game/task_cpu_policy.h) selects/activates through
-ContentSet::activate. It owns a VM and numeric scratch arena, independent of
+[TaskCpuPolicy](../../src/game/task_cpu_policy.h) activates the chosen target
+through ContentSet::activate. It owns a VM and numeric scratch arena, independent of
 views and of the selection/files after activation. The policy prepares checked
 candidates. The registry publishes them in the order selected by the traversal
 behavior.
@@ -860,13 +861,15 @@ there is no C++ permission or fallback calculation hiding behind this host.
 ### Task registry policy selection
 
 The [pack selector](../../packs/hacker-elite/src/game/software/registry_policy.lua)
-`hacker-elite:tasks.registry-policy` requires `task-registry-policy-v1` and
-exports stateless `select() -> nil`. Call
-`host.bind(cycleFlow, traversal, selection)` once. Bare rule IDs refer to the
-selector target’s pack. Qualified IDs can refer to that pack or the selected
-provider’s pack. The registry resolves and validates all three rule contracts
-before publishing a session. The default names the rules below, so existing
-replacements of those rules still apply.
+`hacker-elite:tasks.registry-policy` exports stateless `select() -> nil`.
+Providers declaring `task-registry-policy-v2` call
+`host.bind(cycleFlow, traversal, selection, cpuPolicy)` once. Bare rule IDs
+refer to the selector target’s pack. Qualified IDs can refer to that pack or
+the selected provider’s pack. The registry resolves and validates the four
+contracts before publishing a session. The default names the bundled rules,
+so existing replacements of those rules still apply. Providers declaring
+only `task-registry-policy-v1` pass the first three arguments and continue
+to use the selected replacement of `hacker-elite:tasks.cpu-policy`.
 
 ### Automatic task selection
 

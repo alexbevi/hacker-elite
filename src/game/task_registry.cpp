@@ -16,6 +16,21 @@ FileTargetBinding Task::fileTargetBinding() const noexcept { return {}; }
 LogTargetBinding Task::logTargetBinding() const noexcept { return {}; }
 
 namespace {
+std::array<std::string, 4> registryPolicies(const ContentSet &content, const ScriptCancellation &cancellation) {
+    constexpr std::string_view selector = "hacker-elite:tasks.registry-policy";
+    constexpr std::string_view current = "task-registry-policy-v2";
+    const auto selected = content.behavior(selector);
+    std::array<std::string, 4> targets;
+    if (selected.requirements.contains(std::string(current))) {
+        selectPackPolicyTargets(content, selector, current, targets, cancellation);
+    } else {
+        selectPackPolicyTargets(content, selector, "task-registry-policy-v1",
+                                std::span(targets).first<3>(), cancellation);
+        targets.back() = "hacker-elite:tasks.cpu-policy";
+    }
+    return targets;
+}
+
 void validateRule(const ContentSet &content, std::string_view target, std::string_view operation,
                   std::vector<ScriptKind> arguments, ScriptKind result) {
     const auto selected = content.behavior(target);
@@ -51,10 +66,13 @@ const char *retirementReason(TaskRetirement reason) {
 }
 }
 TaskRegistry::TaskRegistry(const ContentSet &content, ScriptCancellation cancellation)
-    : _policy(content, cancellation), _cancellation(std::move(cancellation)), _owner(nextOwner()) {
+    : TaskRegistry(content, registryPolicies(content, cancellation), cancellation) {}
+
+TaskRegistry::TaskRegistry(const ContentSet &content, const std::array<std::string, 4> &targets,
+                           ScriptCancellation cancellation)
+    : _policy(content, targets.back(), cancellation), _cancellation(std::move(cancellation)), _owner(nextOwner()) {
     using enum ScriptKind;
-    const auto [cycleFlowTarget, traversalTarget, selectionTarget] =
-        selectPackPolicyTargets(content, "hacker-elite:tasks.registry-policy", "task-registry-policy-v1", _cancellation);
+    const auto &[cycleFlowTarget, traversalTarget, selectionTarget, cpuTarget] = targets;
     validateRule(content, cycleFlowTarget, "run", {Integer}, Nil);
     validateRule(content, traversalTarget, "next_task", {Integer, Integer}, Integer);
     validateRule(content, selectionTarget, "choose", {String, String, Number}, Boolean);

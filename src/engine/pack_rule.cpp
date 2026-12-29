@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/pack_rule.h"
 #include "content/content_set.h"
+#include <algorithm>
 #include <stdexcept>
 #include <utility>
 
@@ -24,8 +25,8 @@ std::string requirePackBehavior(std::string_view id, std::string_view owner, std
     return target->qualified();
 }
 
-std::array<std::string, 3> selectPackPolicyTargets(const ContentSet &content, std::string_view selector,
-                                                   std::string_view feature, ScriptCancellation cancellation) {
+void selectPackPolicyTargets(const ContentSet &content, std::string_view selector, std::string_view feature,
+                             std::span<std::string> targets, ScriptCancellation cancellation) {
     using enum ScriptKind;
     const auto selected = content.behavior(selector);
     const auto &exports = selected.declaration.exports;
@@ -36,19 +37,20 @@ std::array<std::string, 3> selectPackPolicyTargets(const ContentSet &content, st
         throw std::runtime_error("Invalid pack policy selector");
 
     const auto owner = selector.substr(0, selector.find(':'));
-    std::optional<std::array<std::string, 3>> targets;
-    auto rule = content.activate(selector, {{"bind", {String, String, String}, Nil, [&](auto args) -> ScriptValue {
-        if (targets) throw std::runtime_error("Pack policies already selected");
-        const auto resolve = [&](const ScriptValue &arg) {
-            return requirePackBehavior(std::get<std::string>(arg), owner, selected.provider,
-                                       "Pack policy must belong to the owner or selected provider");
-        };
-        targets = std::array{resolve(args[0]), resolve(args[1]), resolve(args[2])};
+    std::vector<std::string> selection;
+    auto rule = content.activate(selector, {{"bind", std::vector(targets.size(), String), Nil, [&](auto args) -> ScriptValue {
+        if (!selection.empty()) throw std::runtime_error("Pack policies already selected");
+        std::vector<std::string> candidate;
+        candidate.reserve(args.size());
+        for (const auto &arg : args)
+            candidate.push_back(requirePackBehavior(std::get<std::string>(arg), owner, selected.provider,
+                                                    "Pack policy must belong to the owner or selected provider"));
+        selection = std::move(candidate);
         return {};
     }}}, cancellation);
     rule->invoke("select", {}, std::move(cancellation));
-    if (!targets) throw std::runtime_error("Pack policies are missing");
-    return std::move(*targets);
+    if (selection.size() != targets.size()) throw std::runtime_error("Pack policies are missing");
+    std::ranges::move(selection, targets.begin());
 }
 
 ScriptHostFunction packRuleOperation(std::string name, ScriptKind result, std::string_view owner,

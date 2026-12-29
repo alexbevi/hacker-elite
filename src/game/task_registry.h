@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/task_cpu_policy.h"
+#include <array>
 #include <exception>
 #include <functional>
 
@@ -71,6 +72,8 @@ public:
 
 private:
     friend class GameSession;
+    TaskRegistry(const ContentSet &content, const std::array<std::string, 4> &targets,
+                 ScriptCancellation cancellation);
     struct Entry {
         TaskRecord record;
         std::unique_ptr<Task> task;

@@ -9,6 +9,7 @@
 #include "content/content_pack.h"
 #include "content/content_set.h"
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <set>
 #include <stdexcept>
@@ -361,8 +362,9 @@ void WorldSchedule::selectInsertion(const ContentSet &content, std::string_view 
     if (_insertion && _insertion->selection == selection && _insertion->selector == selector) return;
     require(std::ranges::all_of(events, [](const WorldEvent &event) { return event.pack.has_value(); }));
 
-    const auto [reservationTarget, activeTarget, retainedTarget] =
-        selectPackPolicyTargets(content, selector, "world-queue-policy-v1");
+    std::array<std::string, 3> targets;
+    selectPackPolicyTargets(content, selector, "world-queue-policy-v1", targets);
+    const auto &[reservationTarget, activeTarget, retainedTarget] = targets;
     auto reservations = loadQueueReservations(content, reservationTarget, queueCapacity.reserved, retainedPlot);
     const auto total = events.size() + pendingPlots.size();
     require(allowsQueueSize(*this, total, reservations));

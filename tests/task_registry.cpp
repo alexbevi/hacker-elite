@@ -363,20 +363,28 @@ struct Fixture {
         session.state()->speed = 1;
     }
 };
-void selectedRegistryPolicies(const fs::path &base, const fs::path &root, const IcuData &data) {
-    const auto content = ContentSet::load({base, root / "traversal/reverse"}, &data);
-    Fixture f(content, root / "registry-policy-session");
+void selectedRegistryPolicies(const fs::path &base, const fs::path &root, const IcuData &data, bool customWork) {
+    const auto name = customWork ? "selected-work" : "reverse";
+    const auto content = ContentSet::load({base, root / "traversal" / name}, &data);
+    Fixture f(content, root / (std::string(name) + "-session"));
     f.session.state()->gateway.cpus = {120};
     auto &registry = *f.session.tasks();
-    std::string order;
-    const auto first = registry.add("A", 1, task(std::make_shared<Calls>(), [&] { order += 'A'; }));
+    std::string order, work;
+    const auto add = [&](std::string name, std::shared_ptr<Calls> calls, std::function<void()> callback = {}) {
+        return registry.add(name, 1, task(calls, [&, name, calls, callback = std::move(callback)] {
+            order += name;
+            if (!work.empty()) work += ' ';
+            work += std::to_string(calls->units.back());
+            if (callback) callback();
+        }));
+    };
+    const auto first = add("A", std::make_shared<Calls>());
     const auto retired = std::make_shared<Calls>();
-    const auto removed = registry.add("B", 1, task(retired, [&] { order += 'B'; }));
-    registry.add("C", 1, task(std::make_shared<Calls>(), [&] {
-        order += 'C';
+    const auto removed = add("B", retired);
+    add("C", std::make_shared<Calls>(), [&] {
         if (registry.remove(removed))
-            registry.add("D", 1, task(std::make_shared<Calls>(), [&] { order += 'D'; }));
-    }));
+            add("D", std::make_shared<Calls>());
+    });
 
     using enum ScriptKind;
     using Args = std::span<const ScriptValue>;
@@ -387,15 +395,30 @@ void selectedRegistryPolicies(const fs::path &base, const fs::path &root, const 
         {"dispatch", {Integer}, String, [&](Args args) {
             const auto tick = static_cast<std::uint32_t>(std::get<std::int64_t>(args[0]));
             order.clear();
+            work.clear();
             f.session.updateTasks([=] { return tick; });
             return order;
         }},
+        {"work", {}, String, [&](Args) {
+            return work;
+        }},
+        {"change_priority", {}, Boolean, [&](Args) {
+            try {
+                registry.changePriority(first, TaskPriorityChange::Increase);
+                return true;
+            } catch (const std::runtime_error &) {
+                return false;
+            }
+        }},
+        {"priority", {}, Number, [&](Args) { return registry.record(first)->cpu.priority; }},
+        {"active", {}, Boolean, [&](Args) { return registry.active(); }},
         {"retired", {}, Boolean, [&](Args) {
             return !registry.record(removed) && retired->cancelled == 1 && retired->destroyed &&
                    !retired->destroyedDuringTick;
         }},
     });
-    scenario.invoke("run");
+    const std::array<ScriptValue, 1> args{customWork};
+    scenario.invoke("run", args);
 }
 
 bool at(const GameSession &session, TaskHandle handle, std::string_view id) {
@@ -521,7 +544,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root,
     const auto custom = ContentSet::load({base, cpuExample, tutorialExample}, &data);
     registryContracts(content, custom, base, root, data);
     cycleFlowContracts(base, root, data);
-    selectedRegistryPolicies(base, root, data);
+    selectedRegistryPolicies(base, root, data, false);
+    selectedRegistryPolicies(base, root, data, true);
     sessionContracts(content, custom, root, base, data);
     std::cout << "Shared task ownership/dispatch, live mutations, clocks, selected tutorial/CPU, session save/restore and cancellation passed\n";
 }

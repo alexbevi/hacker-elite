@@ -8,7 +8,6 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "hacker-elite:tasks.cpu-policy";
 bool priority(double value) { return std::isfinite(value) && value >= 0 && value <= 1; }
 bool accumulator(double value) { return std::isfinite(value) && value >= 0 && value <= INT32_MAX; }
 void validate(std::span<const TaskCpuState> current) {
@@ -22,7 +21,8 @@ std::size_t indexOf(std::span<const ScriptValue> arguments, std::size_t count) {
     return static_cast<std::size_t>(value - 1);
 }
 }
-TaskCpuPolicy::TaskCpuPolicy(const ContentSet &content, ScriptCancellation cancellation) : _cancellation(std::move(cancellation)) {
+TaskCpuPolicy::TaskCpuPolicy(const ContentSet &content, std::string_view target, ScriptCancellation cancellation)
+    : _cancellation(std::move(cancellation)) {
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto allocation = exports.find("allocate"), work = exports.find("work"), cycle = exports.find("cycle");

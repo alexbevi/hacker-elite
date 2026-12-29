@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let the pack select task CPU work rules.** Extend registry configuration
-to select the allocation, work and cadence provider. Keep numeric and state
-validation in the host. Verify that a replacement can change the work budget
-through normal task dispatch while preserving cancellation and failure handling.
+**Let the pack select the world dispatch rules.** Move the due-batch flow,
+event order and follow-up policy targets into a pack selector. Keep the host
+checks for a complete due prefix, one dispatch per event and transactional
+publication. Verify a replacement on a saved queue with tied due events.
 
 ## Desktop and core simulation priorities
 
