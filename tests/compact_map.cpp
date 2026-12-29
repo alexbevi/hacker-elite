@@ -146,7 +146,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         Resources retail;
         retail.load(dataset->second, dataset->first);
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         CompactMap map(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
                        *session.state(), retail, 1024, compactForm);
         CompactMapView view(*renderer, shared->assets->fonts, shared->assets->theme, map);
@@ -234,7 +234,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
                               selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         CompactMap map(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session, initial,
                        *shared->resources, 1024, compactForm);
         HudHeader header(*renderer, *shared, buttons, messages, [](unsigned) {}, sessionHudHeader(initial));
@@ -301,7 +301,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
                               selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         const auto invalid = ContentSet::load({base, root / "map-invalid"}, &shared->data);
         {
             CompactMap map(shared->data, invalid, "en", shared->assets->fonts, buttons, messages, session,
@@ -332,7 +332,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, locale,
                               selectTooltipLayout(*shared->content, "desktop", 1024, 768), false);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), locale,
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, locale,
                             1024, 768);
         const auto token = std::make_shared<std::atomic_bool>(false);
         CompactMap map(shared->data, *shared->content, locale, shared->assets->fonts, buttons, messages, session,
@@ -377,7 +377,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
                               selectTooltipLayout(*shared->content, "desktop", 1024, 768), false);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         const auto retained = buttons.add("retained", {0, 0, 1, 1});
         rejects([&] {
             CompactMap map(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
@@ -391,7 +391,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         GameSession session;
         prepare(*shared, session);
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         rejects([&] {
             CompactMap map(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
                            *session.state(), *shared->resources, 1024, "hacker-elite:gateway-layout");

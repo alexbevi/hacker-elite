@@ -186,10 +186,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move message box layout into Lua.** Let the pack compose panel, text and
-action bounds for notice, confirmation and choice dialogs. Keep modal capture,
-text metrics and checked callback delivery native. Verify ordinary and error
-messages, translated text and a rejected replacement layout.
+**Move message box reveal pacing into Lua.** Let the selected layout set
+the per-grapheme delay. Keep the host's grapheme boundaries, clock range checks
+and cancellation. Verify the default first and final reveal frames and a
+replacement cadence without touching the session clock.
 
 ## Desktop and core simulation priorities
 

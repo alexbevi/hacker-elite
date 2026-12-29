@@ -183,7 +183,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
                               selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         HudHeader header(*renderer, *shared, buttons, messages, [](unsigned) {}, sessionHudHeader(model));
         HudNotifications hud(*shared->content, "en", buttons, messages, sessionHudNotifications(model), *shared->resources, 1024, 768,
                              100);
@@ -293,7 +293,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, locale,
                               selectTooltipLayout(*shared->content, "desktop", 1024, 768), false);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), locale,
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, locale,
                             1024, 768);
         const auto token = std::make_shared<std::atomic_bool>(false);
         HudNotifications hud(*shared->content, locale, buttons, messages, sessionHudNotifications(*session.state()),
@@ -335,7 +335,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         GameSession session;
         prepare(*shared, session);
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         auto rows = sessionHudNotifications(*session.state());
         const auto invalid = ContentSet::load({base, root / "notifications-invalid"}, &shared->data);
         rejects([&] {
@@ -362,7 +362,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
                               selectTooltipLayout(*shared->content, "desktop", 1024, 768), false);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         const auto retained = buttons.add("retained", {0, 0, 1, 1});
         rejects([&] {
             HudNotifications h(*shared->content, "en", buttons, messages, sessionHudNotifications(*session.state()),
@@ -376,7 +376,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         GameSession session;
         prepare(*shared, session);
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         auto duplicate = buttons.add("hud_mission 0", {0, 0, 1, 1});
         rejects([&] {
             HudNotifications h(*shared->content, "en", buttons, messages, sessionHudNotifications(*session.state()), *shared->resources,

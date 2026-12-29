@@ -101,7 +101,7 @@ void native(ButtonManager &buttons, const FontSet &fonts, SDL_Renderer &renderer
 void localized(const IcuData &data, const ContentSet &content, const LoginAssets &assets, SDL_Renderer &renderer) {
     const auto &catalogs = content.catalogs();
     const CatalogLogin scene(data, content, "fr", assets.fonts);
-    LoginControls controls(data, assets.fonts, catalogs, "fr", scene); auto &buttons = controls.buttons;
+    LoginControls controls(data, assets.fonts, content, "fr", scene); auto &buttons = controls.buttons;
     TooltipView tooltip(renderer, assets.fonts, assets.theme); CatalogLoginPreview view(renderer, assets, scene);
     const auto selected = catalogs.lookup("fr", "hacker-elite:login.new-user.tooltip").message.text;
     SDL_Event motion{}; motion.type = SDL_EVENT_MOUSE_MOTION; motion.motion.which = 0x4854;
@@ -147,7 +147,7 @@ void localized(const IcuData &data, const ContentSet &content, const LoginAssets
 
 void replacement(const IcuData &data, const ContentSet &content, const LoginAssets &assets) {
     const CatalogLogin scene(data, content, "fr", assets.fonts);
-    LoginControls controls(data, assets.fonts, content.catalogs(), "fr", scene);
+    LoginControls controls(data, assets.fonts, content, "fr", scene);
     auto &buttons = controls.buttons;
     buttons.requestTooltip("A\u0301V", 0);
     const auto bar = buttons.get("tooltip");

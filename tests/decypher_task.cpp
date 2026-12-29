@@ -545,7 +545,7 @@ void reloadWorkingGrid(Tour &tour, Fixture &f, TaskHandle task, const fs::path &
 
 void gridDrawing(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &session) {
     ButtonManager buttons;
-    MessageBox messages(shared.data, buttons, shared.assets->fonts, shared.content->catalogs(), "en", 1024,
+    MessageBox messages(shared.data, buttons, shared.assets->fonts, *shared.content, "en", 1024,
                         768);
     double time = 0;
     auto page =

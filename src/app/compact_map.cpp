@@ -71,7 +71,7 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
           bool force, ScriptCancellation token, std::string_view route)
         : form(packs, route, GameEntry::Form::Direct::Desktop, snapshot), fonts(&faces), locale(std::move(language)),
           agent(model.profile.registration.name), gateway(model.profile.gateway),
-          controls(data, packs.catalogs(), faces, locale, force, {&manager, &dialogs}),
+          controls(data, packs, faces, locale, force, {&manager, &dialogs}),
           session(&owner), cancellation(std::move(token)), routeAnimation(packs) {}
 
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }

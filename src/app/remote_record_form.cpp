@@ -84,7 +84,7 @@ RemoteRecordForm::RemoteRecordForm(SDL_Renderer &renderer, ViewSource source, Bu
                                    MessageBox &messages, GameSession &session, std::string_view collection,
                                    std::uint32_t *scanClock, const RemoteRecordForm *previous)
     : _renderer(renderer), _source(std::move(source)), _buttons(buttons), _messages(messages),
-      _session(session), _feedback(_source.data, _source.content.catalogs(), _source.assets.fonts,
+      _session(session), _feedback(_source.data, _source.content, _source.assets.fonts,
                                    _source.locale, _source.localized, {&buttons, &messages}),
       _kind(kind(collection)), _scanClock(scanClock), _address(session.state()->route.back()),
       _scanTick(scanClock ? *scanClock : 0), _display(std::make_shared<Display>()) {

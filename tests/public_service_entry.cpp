@@ -1836,7 +1836,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         if(native && retail.empty())continue;
         Fixture f(root,data,base,font,std::string("pixels-")+target+(native?"-retail":""),native?retail:fs::path{});
         const auto address=std::string_view(target)=="bank"?f.session.state()->account.bank:f.internic;
-        f.connect(address);ButtonManager buttons;MessageBox messages(f.shared->data,buttons,f.shared->assets->fonts,f.shared->content->catalogs(),"en",1024,768,false);
+        f.connect(address);ButtonManager buttons;MessageBox messages(f.shared->data,buttons,f.shared->assets->fonts,*f.shared->content,"en",1024,768,false);
         if(std::string_view(target)!="bank") {
             PublicServicePage welcome(*renderer,*f.shared,buttons,messages,f.session,*f.session.state(),0);welcome.start();welcome.update(2000);
             capture(*renderer,welcome,root/(native?"internic-welcome-retail.bmp":"internic-welcome.bmp"),false);

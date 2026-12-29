@@ -114,7 +114,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
                               selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         HudToolbar toolbar(*renderer, *shared, buttons, messages, 768, 100);
         const HudHeaderState initial{1, 1, "127.0.0.1"};
         HudHeader header(*renderer, *shared, buttons, messages, [](unsigned) {}, initial);
@@ -227,7 +227,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     {
         auto shared = sharedData("compact");
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         HudToolbar toolbar(*renderer, *shared, buttons, messages, 480, 100);
         const auto shortcut = buttons.get("shortcut");
         require(shortcut && !buttons.get("hud_hardware") && !buttons.get("inspect") &&
@@ -301,7 +301,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, locale,
                               selectTooltipLayout(*shared->content, "desktop", 1024, 768), false);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), locale,
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, locale,
                             1024, 768);
         HudToolbar toolbar(*renderer, *shared, buttons, messages, 768, 100);
         require(buttons.get("hud_hardware")->caption == (french ? "Matériel" : "Hardware") &&
@@ -324,7 +324,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
                               selectTooltipLayout(*shared->content, "desktop", 1024, 768), false);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         auto retained = buttons.add("retained", {0, 0, 1, 1});
         rejects([&] { HudToolbar t(*renderer, *shared, buttons, messages, 768, 100); });
         require(buttons.drawing().size() == 1 && buttons.contains(retained) && !messages.visible(),
@@ -335,7 +335,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     {
         auto shared = sharedData();
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         auto existing = buttons.add("hud_memory", {0, 0, 1, 1});
         rejects([&] { HudToolbar t(*renderer, *shared, buttons, messages, 768, 0); });
         require(buttons.contains(existing) && buttons.drawing().size() == 1,
@@ -362,7 +362,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     {
         auto shared = sharedData();
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         HudToolbar t(*renderer, *shared, buttons, messages, 768, 1000);
         t.rebaseClock(5000);
         t.update(4999, false);

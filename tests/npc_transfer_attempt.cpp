@@ -368,7 +368,7 @@ void showBalance(SDL_Renderer &renderer,const IcuData &icu,const fs::path &root,
     const std::vector<std::vector<std::uint8_t>> fallback{Detail::readFile(font,16*1024*1024)};LoginAssets assets(resources,fallback);
     auto connected=game.prepareConnection({"127.0.0.1",Test::companyInternal},true,content);game.commitConnection(connected);
     auto login=game.prepareAuthentication("50","private-bank-password-50");require(bool(login),"Cannot authenticate saved transfer source");game.commitAuthentication(*login);
-    ButtonManager buttons;MessageBox messages(icu,buttons,assets.fonts,content.catalogs(),"en",1024,768);
+    ButtonManager buttons;MessageBox messages(icu,buttons,assets.fonts,content,"en",1024,768);
     ViewSource source(icu, content, {assets.fonts, assets.theme}, resources, "en");
     auto page = prepareBankOverview(renderer, source, buttons, messages, game, 1000, FinancialAccountReference{Test::companyInternal, 50});
     page->advance(9000);require(!page->takeError(9000),"Saved NPC balance page failed");

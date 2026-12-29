@@ -155,7 +155,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
                               selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         auto unrelated = buttons.add("unrelated", {900, 700, 10, 10});
         HudHeader header(*renderer, *shared, buttons, messages, setSpeed(session), sessionHudHeader(*session.state()));
         const auto files = snapshot(root / "active");
@@ -206,7 +206,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         GameSession session;
         prepare(*shared, session);
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         HudHeader header(*renderer, *shared, buttons, messages, setSpeed(session), sessionHudHeader(*session.state()));
         scenario("replacement", header, buttons, messages, session);
     }
@@ -218,7 +218,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(shared->content->sha256()==defaults.sha256(),"Header catalogs changed gameplay identity");
         if (french) fs::remove_all(root/"hud-french");
         GameSession session;prepare(*shared,session);
-        ButtonManager buttons;MessageBox messages(shared->data,buttons,shared->assets->fonts,shared->content->catalogs(),locale,1024,768);
+        ButtonManager buttons;MessageBox messages(shared->data,buttons,shared->assets->fonts,*shared->content,locale,1024,768);
         HudHeader header(*renderer, *shared, buttons, messages, setSpeed(session), sessionHudHeader(*session.state()));
         const auto files=snapshot(root/"active");
         click(header,buttons,"hud_speed 3",100);require(session.state()->speed==3,"Fixed header selection changed with catalogs");
@@ -246,7 +246,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         GameSession session;
         prepare(*shared, session);
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         auto existing = buttons.add("hud_date", {0, 0, 1, 1});
         rejects([&] {
             HudHeader h(*renderer, *shared, buttons, messages, setSpeed(session), sessionHudHeader(*session.state()));

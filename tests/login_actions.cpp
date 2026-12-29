@@ -34,7 +34,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     LoginAssets assets(resources, {Detail::readFile(fallback, Detail::maxResourceBytes)});
     const auto defaults = ContentSet::load({base}, &data);
     const CatalogLogin scene(data, defaults, "en", assets.fonts);
-    LoginControls controls(data, assets.fonts, defaults.catalogs(), "en", scene); auto &buttons = controls.buttons;
+    LoginControls controls(data, assets.fonts, defaults, "en", scene); auto &buttons = controls.buttons;
     auto name = buttons.get("userid_name"), code = buttons.get("userid_code");
     {
         LoginActions actions(data, defaults, "en", scene, controls);
@@ -67,7 +67,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     buttons.activate("exitgame");
     require(!current.takeRequest(), "Cancelled callbacks retained a close request");
     {
-        LoginControls incomplete(data, assets.fonts, defaults.catalogs(), "en", scene);
+        LoginControls incomplete(data, assets.fonts, defaults, "en", scene);
         incomplete.buttons.remove(incomplete.buttons.get("exitgame_text"));
         bool called = false;
         incomplete.buttons.get("exitgame")->on(PointerAction::Up, [&](Button &) { called = true; });

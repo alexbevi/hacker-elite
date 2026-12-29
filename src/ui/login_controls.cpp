@@ -5,9 +5,9 @@
 
 namespace HackerElite {
 
-LoginControls::LoginControls(const IcuData &data, const FontSet &fonts, const CatalogSet &catalogs,
+LoginControls::LoginControls(const IcuData &data, const FontSet &fonts, const ContentSet &content,
                              std::string_view locale, const CatalogLogin &scene)
-    : messages(data, buttons, fonts, catalogs, locale, 1024, 768, !scene.referenceEnglish()) {
+    : messages(data, buttons, fonts, content, locale, 1024, 768, !scene.referenceEnglish()) {
     buttons.enableTooltips(data, fonts, std::string(locale), scene.tooltipLayout(), scene.referenceEnglish());
     for (const auto &area : scene.areas()) {
         if (area.mode == CatalogLogin::Area::Mode::Paint) continue;

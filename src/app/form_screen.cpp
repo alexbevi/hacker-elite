@@ -16,7 +16,7 @@ ButtonManager &prepareButtons(PublicServerControls &controls, const CatalogLogin
 FormScreen::FormScreen(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                        ViewForm::Model model, Rgb background, PublicServerPageHost host)
     : _renderer(renderer), _background(background), _shared(shared),
-      _controls(shared.data, shared.content->catalogs(), shared.assets->fonts, shared.locale,
+      _controls(shared.data, content, shared.assets->fonts, shared.locale,
                 shared.localized, host),
       buttons(prepareButtons(_controls, shared, content)), messages(_controls.messages()),
       form(renderer, shared, content, buttons, messages, std::move(model),

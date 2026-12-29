@@ -90,7 +90,7 @@ void verify(const SessionState &state) {
 }
 void timing(SDL_Renderer &renderer,const CatalogLoginData &shared,GameSession &session) {
     ButtonManager buttons;
-    MessageBox messages(shared.data,buttons,shared.assets->fonts,shared.content->catalogs(),"en",1024,768);
+    MessageBox messages(shared.data,buttons,shared.assets->fonts,*shared.content,"en",1024,768);
     std::uint32_t tick=0;
     constexpr auto operation = RemoteOperation::ReadRecords;
     RemoteBranch branch{"social-security.records", {}, &tick};

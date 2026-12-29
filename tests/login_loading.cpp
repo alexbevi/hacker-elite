@@ -29,7 +29,7 @@ void run(const fs::path &root, const IcuData &data, const fs::path &base, const 
     LoginAssets assets(resources, {Detail::readFile(fallback, Detail::maxResourceBytes)});
     const auto defaults = ContentSet::load({base}, &data);
     const CatalogLogin scene(data, defaults, "en", assets.fonts);
-    LoginControls controls(data, assets.fonts, defaults.catalogs(), "en", scene);
+    LoginControls controls(data, assets.fonts, defaults, "en", scene);
     auto &buttons = controls.buttons; auto &messages = controls.messages;
     const auto name = buttons.get("userid_name"), code = buttons.get("userid_code");
     const auto active = root / "active"; fs::create_directory(active);
@@ -131,7 +131,7 @@ void run(const fs::path &root, const IcuData &data, const fs::path &base, const 
         require(!loading.takeResult() && !loading.takeError() && !messages.visible(), "Cancelled load read files or showed feedback");
     }
     const CatalogLogin fallbackScene(data, defaults, "fr", assets.fonts);
-    LoginControls localized(data, assets.fonts, defaults.catalogs(), "fr", fallbackScene);
+    LoginControls localized(data, assets.fonts, defaults, "fr", fallbackScene);
     LoginLoading fallbackLoad(defaults, "fr", localized.buttons, localized.messages, &profiles);
     fallbackLoad.load("Agent", 0); localized.messages.update(static_cast<std::uint32_t>(SDL_GetTicks()) + 100000);
     CatalogLoginPreview fallbackView(*renderer, assets, fallbackScene); fallbackView.draw(&localized.buttons); dialogView.draw(localized.messages); check(SDL_RenderPresent(renderer.get()));

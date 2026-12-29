@@ -216,7 +216,7 @@ void failures(Fixture &f) {
 void ui(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool custom) {
     stage=custom?"catalog UI":"live UI";
     f.connect(); auto &shared=*f.shared; ButtonManager buttons;
-    MessageBox messages(shared.data,buttons,shared.assets->fonts,shared.content->catalogs(),"en",1024,768);
+    MessageBox messages(shared.data,buttons,shared.assets->fonts,*shared.content,"en",1024,768);
     double now=.75; auto phone=std::make_unique<VoicePhonePage>(renderer,shared,buttons,messages,f.game,*f.game.state(),1,[&]{return now;});
     phone->start(); const auto h=f.launch(); std::vector<SoundCommand> audio;
     auto window=std::make_unique<VoiceAnalyserWindow>(renderer,shared,buttons,messages,f.game,h,audio,0,TaskWindowActionHandler{},[&]{return phone?phone->observation():std::nullopt;},[&]{return now;});
@@ -340,7 +340,7 @@ void timing(Fixture &f, SDL_Renderer &renderer, const fs::path &base, const fs::
     const auto replacement = std::make_shared<const ContentSet>(
         ContentSet::load({base, root / "voice-reload", root / "voice-captions-custom"}, &shared.data));
     ButtonManager buttons;
-    MessageBox messages(shared.data, buttons, shared.assets->fonts, shared.content->catalogs(), "en", 1024, 768);
+    MessageBox messages(shared.data, buttons, shared.assets->fonts, *shared.content, "en", 1024, 768);
     std::vector<SoundCommand> audio;
     std::uint32_t now = 1000;
     const auto task = f.launch();
@@ -476,7 +476,7 @@ void waveformProvider(Fixture &f, SDL_Renderer &renderer, bool incomplete) {
 
     auto &shared = *f.shared;
     ButtonManager buttons;
-    MessageBox messages(shared.data, buttons, shared.assets->fonts, shared.content->catalogs(), "en", 1024, 768);
+    MessageBox messages(shared.data, buttons, shared.assets->fonts, *shared.content, "en", 1024, 768);
     double now = 125;
     VoiceAnalysisPage page(renderer, shared, buttons, messages, f.game, *f.game.state(), 0, 8, [&] { return now; });
     page.start();
@@ -509,7 +509,7 @@ void child(Fixture &f, SDL_Renderer &renderer, const fs::path &root, const fs::p
            bool custom, bool broken = false) {
     stage=broken?"failed voice child":custom?"custom voice child":"default voice child";f.connect(Test::companyInternal);
     auto &shared=*f.shared;ButtonManager buttons;
-    MessageBox messages(shared.data,buttons,shared.assets->fonts,shared.content->catalogs(),"en",1024,768);
+    MessageBox messages(shared.data,buttons,shared.assets->fonts,*shared.content,"en",1024,768);
     double now=.75;std::uint32_t tick=0;
     const auto worldBeforePage=f.record();
     auto page=std::make_unique<VoiceAnalysisPage>(renderer,shared,buttons,messages,f.game,*f.game.state(),tick,8,[&]{return now;});
@@ -685,7 +685,7 @@ void indicatorPolicy(Fixture &f, SDL_Renderer &renderer, const fs::path &root, c
     const auto custom = ContentSet::load({base, root / "voice-indicator-custom"}, &shared.data);
     const auto rejected = ContentSet::load({base, root / "voice-indicator-rejected"}, &shared.data);
     ButtonManager buttons;
-    MessageBox messages(shared.data, buttons, shared.assets->fonts, shared.content->catalogs(), "en", 1024, 768);
+    MessageBox messages(shared.data, buttons, shared.assets->fonts, *shared.content, "en", 1024, 768);
     VoiceAnalysisPage page(renderer, shared, buttons, messages, f.game, *f.game.state(), 0, 8);
     page.start();
     const auto world = f.record();
@@ -858,7 +858,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     {Fixture f(root,data,base,font,"child-error",2,"voice-error");child(f,*renderer,root,base,false,true);}
     {Fixture f(root,data,base,font,"child-indicator");indicatorPolicy(f,*renderer,root,base);}
     {Fixture f(root,data,base,font,"child-bad-text",2,"voice-bad-text");f.connect(Test::companyInternal);
-        ButtonManager b;MessageBox m(f.shared->data,b,f.shared->assets->fonts,f.shared->content->catalogs(),"en",1024,768);
+        ButtonManager b;MessageBox m(f.shared->data,b,f.shared->assets->fonts,*f.shared->content,"en",1024,768);
         const auto before=f.record();rejects([&]{VoiceAnalysisPage page(*renderer,*f.shared,b,m,f.game,*f.game.state(),0,0);});
         require(b.drawing().empty() && f.record()==before,"Bad voice catalog published controls or world");}
     {Fixture f(root,data,base,font,"ui");ui(f,*renderer,root,false);}
@@ -866,7 +866,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     {Fixture f(root,data,base,font,"v1",1);const auto slot=f.addSample();const auto h=f.launch(1);auto view=std::make_shared<View>();f.game.attachVoiceAnalyser(h,view);
         auto target=f.gatewayTarget(h,slot);f.game.commitFileTarget(target);require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Awaiting,"Version 1 accepted file input");ready(f,h,view);}
     {Fixture f(root,data,base,font,"bad-text",2,"bad-text");const auto h=f.launch();ButtonManager b;std::vector<SoundCommand>a;
-        MessageBox m(f.shared->data,b,f.shared->assets->fonts,f.shared->content->catalogs(),"en",1024,768);
+        MessageBox m(f.shared->data,b,f.shared->assets->fonts,*f.shared->content,"en",1024,768);
         const auto before=f.record();rejects([&]{VoiceAnalyserWindow v(*renderer,*f.shared,b,m,f.game,h,a,0,{},{});});
         require(f.record()==before && b.drawing().empty(),"Bad catalog published controls or world");}
     {Fixture f(root,data,base,font,"error",2,"error");const auto slot=f.addSample();const auto h=f.launch();auto view=std::make_shared<View>();f.game.attachVoiceAnalyser(h,view);

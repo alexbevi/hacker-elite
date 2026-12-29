@@ -373,7 +373,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto *definition = definitions.find(session.state()->gateway.definition);
         require(bool(definition), "Missing authored definition");
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
         const LocalFormPane::Hardware source{session.state()->gateway, *definition};
         auto token = std::make_shared<std::atomic_bool>(false);

@@ -41,7 +41,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     LoginAssets assets(resources, {Detail::readFile(fallback, Detail::maxResourceBytes)});
     const auto content = ContentSet::load({base}, &data);
     const CatalogLogin scene(data, content, "en", assets.fonts);
-    LoginControls controls(data, assets.fonts, content.catalogs(), "en", scene); auto &buttons = controls.buttons;
+    LoginControls controls(data, assets.fonts, content, "en", scene); auto &buttons = controls.buttons;
     const SdlLifetime sdl; check(SDL_Init(SDL_INIT_VIDEO));
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Hacker Elite retirement", 1024, 768, 0), SDL_DestroyWindow); check(bool(window));
     std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer); check(bool(renderer));
@@ -134,7 +134,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
         const auto localizedContent = ContentSet::load(language == std::string_view("fr")
             ? std::vector<std::filesystem::path>{base, root / "translation"} : std::vector<std::filesystem::path>{base}, &data);
         const CatalogLogin localScene(data, localizedContent, language, assets.fonts);
-        LoginControls localControls(data, assets.fonts, localizedContent.catalogs(), language, localScene);
+        LoginControls localControls(data, assets.fonts, localizedContent, language, localScene);
         LoginInput localInput(*window, *renderer, data, assets.fonts, localControls.buttons, localControls.messages,
             localizedContent.catalogs(), assets.theme, language, false);
         LoginRoster localRows(data, assets.fonts, localizedContent.catalogs(), language, localControls.buttons, localControls.messages,

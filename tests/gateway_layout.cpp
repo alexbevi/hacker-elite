@@ -311,7 +311,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         definitions.load(*shared->resources);
         const auto *definition = definitions.find(session.state()->gateway.definition);
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
         {
@@ -405,7 +405,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         GatewayDefinitions definitions;
         definitions.load(*shared->resources);
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         const auto &gateway = session.state()->gateway;
         LocalFormPane layout(*renderer, *shared, *shared->content, buttons, messages,
             LocalFormPane::Hardware{gateway, *definitions.find(gateway.definition), LocalFormPane::Display::Layout},

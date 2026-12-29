@@ -399,7 +399,7 @@ struct PublicServicePage::State {
           const SessionState &snapshot,std::uint32_t time,Entry entry,std::optional<AdministrationAccess> a,
           std::optional<TopicAccess> details, std::string_view operation, std::optional<ContactVisit> retainedContact)
         : shared(s),session(game),renderer(r),buttons(b),
-          controls(s.data,s.content->catalogs(),s.assets->fonts,s.locale,s.localized,{&b,&m}),
+          controls(s.data,*s.content,s.assets->fonts,s.locale,s.localized,{&b,&m}),
           painter(r,s.assets->fonts,s.assets->theme),backgrounds(r,s.assets->theme),route(snapshot.route),
           roles(snapshot.initializedWorld),revision(game.revision()),now(time),startedAt(time),
           landing(entry), landingOperation(operation), contact(std::move(retainedContact)) {

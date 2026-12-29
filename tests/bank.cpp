@@ -133,7 +133,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
                               selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en",
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en",
                             1024, 768);
         constexpr std::uint32_t start = 0xffffff00U;
         const auto &bank = *model.findHost(model.account.bank);

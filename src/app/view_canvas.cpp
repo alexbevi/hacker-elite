@@ -80,7 +80,7 @@ RemoteText positioned(RemoteText text, SDL_Rect bounds) {
 ViewCanvas::ViewCanvas(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons,
                        MessageBox &messages, std::string target, std::uint32_t now, Bind bind)
     : _renderer(renderer), _shared(shared),
-      _controls(shared.data, shared.content.catalogs(), shared.assets.fonts, shared.locale, shared.localized,
+      _controls(shared.data, shared.content, shared.assets.fonts, shared.locale, shared.localized,
                 {&buttons, &messages}),
       _painter(renderer, shared.assets.fonts, shared.assets.theme), _backgrounds(renderer, shared.assets.theme),
       _target(std::move(target)), _started(now), _bind(std::move(bind)),

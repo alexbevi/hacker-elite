@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/message_box.h"
+#include "app/view_arguments.h"
+#include "content/content_set.h"
 #include "ui/restore_clip.h"
 #include "debug/log.h"
 #include "ui/legacy_text.h"
@@ -39,9 +41,113 @@ TextBox localized(const IcuData &data, const FontSet &fonts, const CatalogSelect
 
 } // namespace
 
+struct MessageBox::Layouts {
+    struct Layout {
+        SDL_Rect panel{}, title{}, body{}, text{}, reference{};
+        std::array<SDL_Rect, 4> actions{};
+    };
+
+    Layouts(const ContentSet &content, int width, int height) {
+        using enum ScriptKind;
+        using ViewArguments::number;
+        if (width <= 0 || height <= 0)
+            throw std::invalid_argument("Message-box canvas must have positive dimensions");
+
+        Layout *pending = nullptr;
+        int count = 0;
+        const auto rect = [width, height](std::span<const ScriptValue> args) {
+            const int x = number(args[0], 0, width - 1);
+            const int y = number(args[1], 0, height - 1);
+            return SDL_Rect{x, y, number(args[2], 1, width - x), number(args[3], 1, height - y)};
+        };
+        const auto declare = [&](SDL_Rect &target, std::span<const ScriptValue> args) {
+            if (target.w != 0)
+                throw std::runtime_error("Duplicate message-box region");
+            target = rect(args);
+        };
+        auto view = content.activateView("hacker-elite:message-box", {
+            {"region", {String, Integer, Integer, Integer, Integer}, Nil,
+                [&](std::span<const ScriptValue> args) -> ScriptValue {
+                    if (!pending) throw std::runtime_error("Message-box region outside compose");
+                    const auto &name = ViewArguments::string(args[0]);
+                    if (name == "panel") declare(pending->panel, args.subspan(1));
+                    else if (name == "title") declare(pending->title, args.subspan(1));
+                    else if (name == "body") declare(pending->body, args.subspan(1));
+                    else if (name == "text") declare(pending->text, args.subspan(1));
+                    else if (name == "reference") declare(pending->reference, args.subspan(1));
+                    else throw std::runtime_error("Unknown message-box region: " + name);
+                    return {};
+                }},
+            {"action", {Integer, Integer, Integer, Integer, Integer}, Nil,
+                [&](std::span<const ScriptValue> args) -> ScriptValue {
+                    if (!pending) throw std::runtime_error("Message-box action outside compose");
+                    const int index = number(args[0], 1, count) - 1;
+                    declare(pending->actions[index], args.subspan(1));
+                    return {};
+                }},
+        });
+
+        const auto compose = [&](Kind kind, std::string_view name, int actions) {
+            auto &layout = layouts[index(kind, actions)];
+            const std::array<ScriptValue, 4> facts{
+                std::string(name), std::int64_t(width), std::int64_t(height), std::int64_t(actions)};
+            count = actions;
+            pending = &layout;
+            const auto result = view->invoke("compose", facts);
+            pending = nullptr;
+            if (std::get<std::string>(result) != "form")
+                throw std::runtime_error("Message-box compose must return form");
+            validate(layout, kind, count);
+        };
+        compose(Kind::Information, "notice", 1);
+        compose(Kind::Error, "error", 1);
+        compose(Kind::Question, "confirmation", 2);
+        for (int actions = 1; actions <= 4; ++actions)
+            compose(Kind::Choice, "choice", actions);
+    }
+
+    const Layout &get(Kind kind, int choices) const {
+        return layouts[index(kind, choices)];
+    }
+
+private:
+    static std::size_t index(Kind kind, int choices) {
+        return static_cast<std::size_t>(kind) + (kind == Kind::Choice ? choices - 1 : 0);
+    }
+
+    static void validate(const Layout &layout, Kind kind, int count) {
+        const auto contains = [](SDL_Rect outer, SDL_Rect inner) {
+            return inner.w > 0 && inner.x >= outer.x && inner.y >= outer.y
+                && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h;
+        };
+        if (!contains(layout.panel, layout.title) || !contains(layout.panel, layout.body)
+            || !contains(layout.body, layout.text)
+            || (kind == Kind::Error ? !contains(layout.panel, layout.reference) : layout.reference.w != 0))
+            throw std::runtime_error("Missing or misplaced message-box region");
+
+        // The input dispatcher includes right and bottom edges.
+        const auto overlaps = [](SDL_Rect a, SDL_Rect b) {
+            return a.x <= b.x + b.w && b.x <= a.x + a.w
+                && a.y <= b.y + b.h && b.y <= a.y + a.h;
+        };
+        if (overlaps(layout.title, layout.body))
+            throw std::runtime_error("Overlapping message-box title and body");
+        for (int i = 0; i < count; ++i) {
+            const auto action = layout.actions[i];
+            if (!contains(layout.panel, action) || overlaps(layout.title, action) || overlaps(layout.body, action))
+                throw std::runtime_error("Missing or misplaced message-box action");
+            for (int j = 0; j < i; ++j)
+                if (overlaps(action, layout.actions[j]))
+                    throw std::runtime_error("Overlapping message-box actions");
+        }
+    }
+
+    std::array<Layout, 7> layouts;
+};
+
 struct MessageBox::State {
     State(const IcuData &data, ButtonManager &dispatcher) : manager(&dispatcher), caption(data) {
-        registrations.reserve(7); buttons.reserve(3);
+        registrations.reserve(8); buttons.reserve(5);
     }
     ~State() { for (const auto &button : registrations) manager->remove(button); }
     State(const State &) = delete;
@@ -58,11 +164,11 @@ struct MessageBox::State {
     bool legacy = false;
 };
 
-MessageBox::MessageBox(const IcuData &data, ButtonManager &buttons, const FontSet &fonts, const CatalogSet &catalogs,
+MessageBox::MessageBox(const IcuData &data, ButtonManager &buttons, const FontSet &fonts, const ContentSet &content,
                        std::string_view locale, int width, int height, bool forceLocalized)
-    : _buttons(&buttons), _data(data), _fonts(&fonts), _width(width), _height(height), _forceLocalized(forceLocalized || locale != "en") {
-    if (width < 300 || height < 210)
-        throw std::invalid_argument("Message-box screen must fit a 300x140 panel at height/3");
+    : _buttons(&buttons), _data(data), _fonts(&fonts), _width(width), _height(height),
+      _forceLocalized(forceLocalized || locale != "en"), _layouts(std::make_unique<Layouts>(content, width, height)) {
+    const auto &catalogs = content.catalogs();
     constexpr std::string_view ids[]{"ui.messagebox.close", "ui.messagebox.close-tooltip", "ui.messagebox.yes", "ui.messagebox.no"};
     for (std::size_t i = 0; i < _labels.size(); ++i)
         _labels[i] = catalogs.lookup(locale, std::string("hacker-elite:") + std::string(ids[i]));
@@ -105,13 +211,12 @@ bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &bod
         && std::all_of(_labels.begin(), _labels.end(), reference)
         && std::ranges::all_of(choices, [](const auto &choice) { return reference(choice.label); });
     const bool yesNo = kind == Kind::Question;
-    const int width = !choices.empty() ? std::min(_width, 360) : yesNo ? 300 : 200;
-    const int center = _width / 2, top = _height / 3, left = center - width / 2;
-    state->panel = {left, top, width, 140};
-    state->bodyBounds = {left + 2, top + 20, width - 5, 80};
-    state->textBounds = {left + 12, top + 22, width - 25, 76};
+    const auto &layout = _layouts->get(kind, static_cast<int>(choices.size()));
+    state->panel = layout.panel;
+    state->bodyBounds = layout.body;
+    state->textBounds = layout.text;
     if (!errorReference.empty()) {
-        DialogButton footer{{}, {left + 2, top + 125, width - 5, 14}, std::string(errorReference), {}};
+        DialogButton footer{{}, layout.reference, std::string(errorReference), {}};
         if (state->legacy) _fonts->get(FontRole::Small).layoutLegacy(footer.caption);
         else {
             auto selected = title;
@@ -139,22 +244,19 @@ bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &bod
     };
     passive("msgbox_background", {0, 0, _width, _height});
     passive("msgbox_box", state->panel);
-    add("msgbox_title", {left + 2, top + 2, width - 5, 15}, title, _labels[1].message.text, {});
+    add("msgbox_title", layout.title, title, _labels[1].message.text, {});
     passive("msgbox_text", state->bodyBounds);
     if (yesNo) {
-        add("msgbox_yes", {center - 116, top + 110, 100, 15}, _labels[2], _labels[2].message.text, std::move(first));
-        add("msgbox_no", {center + 16, top + 110, 100, 15}, _labels[3], _labels[3].message.text, std::move(second));
+        add("msgbox_yes", layout.actions[0], _labels[2], _labels[2].message.text, std::move(first));
+        add("msgbox_no", layout.actions[1], _labels[3], _labels[3].message.text, std::move(second));
     } else if (!choices.empty()) {
-        const int size = (width - 16) / static_cast<int>(choices.size());
-        const int buttonWidth = std::min(100, size - 4);
-        const int start = center - (size * static_cast<int>(choices.size() - 1) + buttonWidth) / 2;
         for (std::size_t i = 0; i < choices.size(); ++i) {
             const auto id = "msgbox_choice " + std::to_string(i);
             if (_buttons->get(id)) throw std::runtime_error("Message-box control is already registered: " + id);
-            add(id, {start + size * static_cast<int>(i), top + 110, buttonWidth, 15},
+            add(id, layout.actions[i],
                 choices[i].label, choices[i].label.message.text, std::move(choices[i].action));
         }
-    } else add("msgbox_close", {center - 50, top + 110, 100, 15}, _labels[0], _labels[1].message.text, std::move(first));
+    } else add("msgbox_close", layout.actions[0], _labels[0], _labels[1].message.text, std::move(first));
     if (state->legacy) {
         for (const auto &line : wrapLegacyText(body.message.text, state->bodyBounds.w, _fonts->get(FontRole::Small)))
             _fonts->get(FontRole::Small).shapeRun(line, {TextDirection::LeftToRight, "Latn", "en"});
@@ -170,7 +272,8 @@ bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &bod
     _state = std::move(state);
     HE_DEBUG(kind == Kind::Error ? 1 : 2, Debug::Component::Ui,
              "Message box opened kind=%s bounds=%d,%d,%d,%d title=%s body=%s%s%s",
-             kind == Kind::Error ? "error" : yesNo || choices.size() > 1 ? "question" : "information", left, top, width, 140,
+             kind == Kind::Error ? "error" : yesNo || choices.size() > 1 ? "question" : "information",
+             layout.panel.x, layout.panel.y, layout.panel.w, layout.panel.h,
              title.message.text.c_str(), body.message.text.c_str(), errorReference.empty() ? "" : " ref=",
              _state->errorReference ? _state->errorReference->caption.c_str() : "");
     return true;
@@ -271,9 +374,9 @@ void MessageBoxView::draw(const MessageBox &box) {
     clip(state.bodyBounds);
     if (state.shapedBody) shaped(*state.shapedBody);
     else {
-        int baseline = state.bodyBounds.y + 10;
+        int baseline = state.textBounds.y + 8;
         for (const auto &line : wrapLegacyText(state.caption.text(), state.bodyBounds.w, _fonts->get(FontRole::Small))) {
-            _text.drawLegacy(line, state.bodyBounds.x + 10, baseline, _textColor);
+            _text.drawLegacy(line, state.textBounds.x, baseline, _textColor);
             baseline += 15;
         }
     }

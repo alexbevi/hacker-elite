@@ -1616,6 +1616,33 @@ text can expand upward from its bottom edge. The host measures the full target
 before revealing its prefix and retains clipping, text metrics and control
 lifetime across requests. A bad declaration rejects the prepared screen.
 
+### Message-box layout
+
+The selected [message-box view](../../packs/hacker-elite/src/ui/widgets/message_box.lua)
+exports `compose(kind, width, height, action_count)`. The dialog owner prepares
+layouts for `notice` and `error` with one action, `confirmation` with two, and
+`choice` with one through four. The view receives logical canvas dimensions and
+the action count. Titles, labels, body text, diagnostic references and callbacks
+stay with the dialog owner. Return `"form"` after declaring the layout:
+
+```text
+host.region(role, x, y, width, height)
+host.action(index, x, y, width, height)
+```
+
+Declare one `panel`, `title`, `body` and `text`, and a `reference` for the
+error layout. Declare exactly one rectangle for each one-based action index.
+All rectangles must fit the canvas. The panel contains the controls and the
+body contains the text rectangle. Titles, bodies and actions must have
+separate hit regions, including their right and bottom input edges.
+Confirmation indices route to Yes and No in that order. Choice indices follow
+the caller's order.
+
+The host validates every layout before publishing the owner. An invalid
+replacement rejects preparation. The owner retains the checked rectangles for
+opening dialogs, shaping and drawing text, and dispatching responses without
+running Lua on the modal input path. Recreate the dialog owner to apply edits.
+
 ### Desktop frame activity
 
 The [Desktop activity view](../../packs/hacker-elite/src/app/desktop_frame_activity.lua)

@@ -89,7 +89,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     }
     {
         ButtonManager controls;
-        MessageBox messages(startup->data,controls,startup->assets->fonts,defaults.catalogs(),"en",1024,768);
+        MessageBox messages(startup->data,controls,startup->assets->fonts,defaults,"en",1024,768);
         controls.enableTooltips(startup->data, startup->assets->fonts, "en",
                               selectTooltipLayout(*startup->content, "form", 1024, 768), true);
         auto sibling=controls.add("onboarding_return",{900,10,100,20});sibling->caption="Foreign";

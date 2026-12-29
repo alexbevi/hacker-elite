@@ -54,7 +54,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
         Detail::readFile(fallback.parent_path() / "fallback.ttf", Detail::maxResourceBytes)});
     const auto content = ContentSet::load({base}, &data);
     const CatalogLogin scene(data, content, "en", assets.fonts);
-    LoginControls controls(data, assets.fonts, content.catalogs(), "en", scene); auto &buttons = controls.buttons;
+    LoginControls controls(data, assets.fonts, content, "en", scene); auto &buttons = controls.buttons;
     const SdlLifetime sdl; check(SDL_Init(SDL_INIT_VIDEO));
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Hacker Elite roster", 1024, 768, 0), SDL_DestroyWindow); check(bool(window));
     std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer); check(bool(renderer));
@@ -151,7 +151,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     require(buttons.get("userid_name")->caption == beforeDestroy && !buttons.get("username 0"), "Destruction left field animation active");
 
     const CatalogLogin fallbackScene(data, content, "fr", assets.fonts);
-    LoginControls localized(data, assets.fonts, content.catalogs(), "fr", fallbackScene);
+    LoginControls localized(data, assets.fonts, content, "fr", fallbackScene);
     LoginInput localInput(*window, *renderer, data, assets.fonts, localized.buttons, localized.messages, content.catalogs(), assets.theme, "fr", false);
     CatalogLoginPreview localView(*renderer, assets, fallbackScene); localView.draw(&localized.buttons); auto before = frame(*renderer);
     LoginRoster localRoster(data, assets.fonts, content.catalogs(), "fr", localized.buttons, localized.messages, localInput, listing({"A\u0301V", "\u0628\u0628\u0628"}), fallbackScene);

@@ -189,7 +189,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             ButtonManager buttons;
             buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
                                   selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
-            MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024,
+            MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024,
                                 768);
             auto map = make(*shared, session, buttons, messages);
             map->start();
@@ -282,7 +282,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             const auto record = encodeSessionRecord(model, *shared->content);
             const auto files = snapshot(root / "active");
             ButtonManager buttons;
-            MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+            MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
             auto map = make(*shared, session, buttons, messages);
             map->start();
             const auto known = buttons.get("worldmap " + model.hosts[1].address);
@@ -310,7 +310,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             auto &model = *session.state();
             model.speed = 0;
             ButtonManager buttons;
-            MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+            MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
             auto map = make(*shared, session, buttons, messages);
             map->start();
             const auto id = "worldmap " + model.hosts[1].address;
@@ -333,7 +333,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             model.savedRoute = {"127.0.0.1", model.hosts[3].address};
             model.hosts[3].display = 0;
             ButtonManager buttons;
-            MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024,
+            MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024,
                                 768);
             auto map = make(*shared, session, buttons, messages);
             map->start();
@@ -372,8 +372,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             auto &state = *session.state();
             const auto &fonts = shared->assets->fonts;
             ButtonManager largeButtons, smallButtons;
-            MessageBox largeMessages(shared->data, largeButtons, fonts, shared->content->catalogs(), "en", 1024, 768);
-            MessageBox smallMessages(shared->data, smallButtons, fonts, shared->content->catalogs(), "en", 1024, 768);
+            MessageBox largeMessages(shared->data, largeButtons, fonts, *shared->content, "en", 1024, 768);
+            MessageBox smallMessages(shared->data, smallButtons, fonts, *shared->content, "en", 1024, 768);
             auto large = make(*shared, session, largeButtons, largeMessages);
             large->start();
             CompactMap small(shared->data, *shared->content, "en", fonts, smallButtons, smallMessages,
@@ -476,7 +476,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         model.rememberCode({temporary, passwordAccessCode("outline.same")});
 
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         auto map = make(*shared, session, buttons, messages);
         const auto a = buttons.get("worldmap " + saved)->bounds;
         const auto b = buttons.get("worldmaptempcon 0")->bounds;
@@ -532,7 +532,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto &last = model.hosts.back();
         last.display = 1;
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         auto map = make(*shared, session, buttons, messages);
         map->start();
         const auto id = "worldmap " + last.address;
@@ -548,7 +548,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
                               selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         auto sibling = buttons.add("sibling", {1, 700, 5, 5});
         const std::string expired = "123.45.67.89";
         session.state()->links.push_back(expired);
@@ -750,7 +750,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             prepare(*shared, session);
             buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
                                   selectTooltipLayout(*shared->content, "desktop", 1024, 768), false);
-            MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+            MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
             auto map = make(*shared, session, buttons, messages);
         });
         require(buttons.drawing().size() == 1 && buttons.contains(sibling), "Bad map text leaked controls");
@@ -771,7 +771,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, locale,
                               selectTooltipLayout(*shared->content, "desktop", 1024, 768), false);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), locale, 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, locale, 1024, 768);
         auto map = make(*shared, session, buttons, messages);
         map->start();
         require(buttons.get("worldmap_saveconnection")->caption == (french ? "Garder" : "Save"),
@@ -808,7 +808,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto seed = model.randomSeed;
         const auto files = snapshot(root / "active");
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         auto map = make(*shared, session, buttons, messages);
         buttons.activate("worldmap_saveconnection");
         require(model.savedRoute == saved, "Prepared Save acted before publication");
@@ -832,7 +832,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         GameSession session;
         prepare(*shared, session);
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         auto token = std::make_shared<std::atomic_bool>(false);
         auto map = make(*shared, session, buttons, messages, token);
         map->start();

@@ -619,7 +619,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
                               selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         const auto makePane = [&](ScriptCancellation cancellation = {}) {
             return LocalFormPane(*renderer, *shared, *shared->content, buttons, messages,
                 LocalFormPane::Accounts{session}, [&session, cancellation] {

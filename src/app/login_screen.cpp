@@ -12,7 +12,7 @@ LoginScreen::LoginScreen(SDL_Window &window, SDL_Renderer &renderer, const Catal
 LoginScreen::LoginScreen(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared,
                          const LoginAssets &assets, const ContentSet &content, std::uint32_t now)
     : help(shared.data, content, shared.locale, assets.fonts, now, shared.localized),
-      controls(shared.data, assets.fonts, content.catalogs(), shared.locale, help.scene()),
+      controls(shared.data, assets.fonts, content, shared.locale, help.scene()),
       input(window, renderer, shared.data, assets.fonts, controls.buttons, controls.messages,
             content.catalogs(), assets.theme, shared.locale, help.scene().referenceEnglish()),
       loading(content, shared.locale, controls.buttons, controls.messages, shared.onboarding ? &*shared.onboarding : nullptr),

@@ -146,7 +146,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
                               selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         auto foreign = buttons.add(conflict ? "accountscreen_subtitle" : "unrelated", {1, 700, 2, 2});
         auto token = std::make_shared<std::atomic_bool>(cancel);
         std::unique_ptr<SnapshotForm> account;

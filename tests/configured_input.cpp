@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "content/content_set.h"
 #include "ui/catalog_login.h"
 #include "ui/login_input.h"
 #include "resources/detail.h"
@@ -14,7 +15,8 @@ void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
 void require(bool value,const char *why) { if (!value) throw std::runtime_error(why); }
 struct SdlLifetime { ~SdlLifetime() { SDL_Quit(); } };
 using Surface=std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)>;
-void run(const std::filesystem::path &root,const IcuData &data,const CatalogSet &catalogs,const std::filesystem::path &fallback) {
+void run(const std::filesystem::path &root,const IcuData &data,const ContentSet &content,const std::filesystem::path &fallback) {
+    const auto &catalogs = content.catalogs();
     Resources resources;resources.load(root,ResourceVariant::MacOS);
     LoginAssets assets(resources,{Detail::readFile(fallback,Detail::maxResourceBytes)});
     assets.theme.load("NAME: Input\nAUTHOR: Original test\nCOMMENT: Distinct field colors\nBackground 0 0 0\nPasswordBoxBackground 0.5 0 0.75\nDefaultText 0 1 0\nTextBorder 1 0 0\n");
@@ -23,7 +25,7 @@ void run(const std::filesystem::path &root,const IcuData &data,const CatalogSet 
     std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
     ButtonManager buttons;
-    MessageBox messages(data,buttons,assets.fonts,catalogs,"en",1024,768,false);
+    MessageBox messages(data,buttons,assets.fonts,content,"en",1024,768,false);
     auto name=buttons.add("draft_name",{270,140,170,20});
     auto password=buttons.add("draft_password",{270,170,170,20});
     auto confirm=buttons.add("draft_confirm",{270,200,170,20});
@@ -170,6 +172,6 @@ void run(const std::filesystem::path &root,const IcuData &data,const CatalogSet 
 }
 int main(int argc,char *argv[]) {
     try{if(argc!=5)return 2;const auto path=[](const char *v){const std::string_view s(v);return std::filesystem::path(std::u8string(s.begin(),s.end()));};
-        const IcuData data(path(argv[2]));const auto catalogs=CatalogSet::load({path(argv[3])},&data);run(path(argv[1]),data,catalogs,path(argv[4]));return 0;
+        const IcuData data(path(argv[2]));const auto content=ContentSet::load({path(argv[3])},&data);run(path(argv[1]),data,content,path(argv[4]));return 0;
     }catch(const std::exception &error){std::cerr<<"Configured input: "<<error.what()<<'\n';return 1;}
 }

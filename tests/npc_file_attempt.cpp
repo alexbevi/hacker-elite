@@ -535,7 +535,7 @@ void showFiles(SDL_Renderer &renderer,const IcuData &icu,const fs::path &root,co
     auto connected=game.prepareConnection({"127.0.0.1",Test::npcTraceTarget},true,*shared->content);game.commitConnection(connected);
     const auto *record=game.state()->findComputer(Test::npcTraceTarget)->records.first("Name","admin");require(record,"Target administrator missing");
     auto login=game.prepareAuthentication("admin",*record->field("Password"));require(bool(login),"Cannot authenticate saved NPC target");game.commitAuthentication(*login);
-    ButtonManager buttons;MessageBox messages(shared->data,buttons,shared->assets->fonts,shared->content->catalogs(),"en",1024,768);
+    ButtonManager buttons;MessageBox messages(shared->data,buttons,shared->assets->fonts,*shared->content,"en",1024,768);
     const auto operation = RemoteOperation::ListFiles;
     RemoteView page(renderer, ViewSource(*shared, *shared->content), buttons, messages, game, 1000,
                     operation, RemoteView::lookup(*shared->content, operation));

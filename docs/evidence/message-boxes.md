@@ -65,8 +65,8 @@ reference ASCII keeps that timing; localized text uses 50 ms per grapheme.
 Failed preparation publishes nothing. Close or destruction releases the state
 and pending reveal without completion. Responses retain the same callable across
 dispatch, allowing mutable callbacks, box replacement and owner destruction.
-Dispatch never touches the owner after calling out. M6a now connects this path
-to the screen's shared [ButtonManager](../../src/ui/button_manager.h); construction
+Dispatch never touches the owner after calling out. The box uses the screen's
+shared [ButtonManager](../../src/ui/button_manager.h); construction
 borrows that manager. [Pointer evidence](login-pointer.md) records registration
 rollback, global selection and identity-checked teardown. There is one dispatcher
 for the box and underlying controls.
@@ -84,16 +84,15 @@ The full body is checked before opening; prefixes retain its baseline and line
 height and are checked again before replacing visible layout. Overflow or absent
 coverage is an error. Localized body text gets ten-pixel horizontal insets and
 two-pixel vertical insets inside the native body clip. Labels remain centered.
-These measured fitting rules are localization extensions; no scrolling or font
-shrinking is invented. The logical screen must fit the native panel at height/3,
-requiring at least 300x210.
+The [message-box layout view](../content/runtime.md#message-box-layout)
+supplies those regions and the action bounds. The default layout requires a
+canvas of at least 300×210 to fit its confirmation panel at height/3.
 
-Labels/tooltips resolve the existing base `ui.messagebox.*` IDs through CatalogSet.
-Title/body arrive as owned CatalogSelection values, including formatted results.
-A future rule must resolve them through its selected provider's scoped ContentSet
-lookup/formatting. No control is identified by translated text. There is no new
-behavior ID, Lua entry point, host operation or persistent schema here, so the
-pack/runtime versions and gameplay fingerprint contract stay unchanged.
+Labels and tooltips resolve the base `ui.messagebox.*` IDs through CatalogSet.
+Title and body arrive as owned CatalogSelection values, including formatted
+results. A future rule must resolve them through its selected provider's
+scoped ContentSet lookup or formatting. Control identities are independent
+of translated text.
 
 ## Acceptance boundary
 
@@ -103,8 +102,10 @@ passive pixels and input, native first/full caption frames, state palettes,
 inclusive release routing, hard-break byte loss and space wrapping,
 default/supplied responses, callback retention,
 replacement/destruction, cancellation, clip restoration, translated labels,
-grapheme reveal and rejected overflow. [The runner](../../tests/message_box.py)
-constructs a French translation contribution and runs outside the checkout.
+grapheme reveal and rejected overflow. It also checks replacement choice
+geometry, response routing and invalid layout rejection.
+[The runner](../../tests/message_box.py) builds synthetic contributions and
+runs outside the checkout.
 `--native` selects the host video/renderer instead of CTest's dummy/software pair.
 
 These checks do not establish retirement/profile behavior, keyboard integration,

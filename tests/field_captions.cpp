@@ -46,7 +46,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     LoginAssets assets(resources, {Detail::readFile(fallback, Detail::maxResourceBytes)});
     const auto content = ContentSet::load({base}, &data);
     const CatalogLogin scene(data, content, "en", assets.fonts);
-    LoginControls controls(data, assets.fonts, content.catalogs(), "en", scene); auto &buttons = controls.buttons;
+    LoginControls controls(data, assets.fonts, content, "en", scene); auto &buttons = controls.buttons;
     const SdlLifetime sdl;
     check(SDL_SetHintWithPriority(SDL_HINT_IME_IMPLEMENTED_UI, "composition", SDL_HINT_OVERRIDE));
     check(SDL_Init(SDL_INIT_VIDEO));

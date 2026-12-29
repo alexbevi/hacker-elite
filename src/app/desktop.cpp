@@ -275,7 +275,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                  WorldUpdateExecution worldExecution)
     : _renderer(&renderer), _shared(&shared), _session(&session), _worldUpdates(session, worldExecution), _now(now),
       _taskClock(std::move(taskClock)),
-      _messages(shared.data, _buttons, shared.assets->fonts, shared.content->catalogs(), shared.locale, 1024, 768,
+      _messages(shared.data, _buttons, shared.assets->fonts, *shared.content, shared.locale, 1024, 768,
                 shared.localized),
       _quicksaves(renderer, shared, _buttons, _messages, QuicksaveBar::Placement::Desktop),
       _paneRoute(*shared.content, "desktop.panes", "", "Desktop panes"),

@@ -170,7 +170,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const ContentSe
     LoginAssets assets(resources, {Detail::readFile(fallback, Detail::maxResourceBytes),
         Detail::readFile(fallback.parent_path() / "shaping.ttf", Detail::maxResourceBytes)});
     const CatalogLogin scene(data, content, "en", assets.fonts);
-    LoginControls controls(data, assets.fonts, catalogs, "en", scene); auto &buttons = controls.buttons;
+    LoginControls controls(data, assets.fonts, content, "en", scene); auto &buttons = controls.buttons;
     const SdlLifetime sdl;
     check(SDL_SetHintWithPriority(SDL_HINT_IME_IMPLEMENTED_UI, "composition", SDL_HINT_OVERRIDE));
     check(SDL_Init(SDL_INIT_VIDEO));
@@ -339,7 +339,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const ContentSe
     SDL_Event up{}; up.type = SDL_EVENT_MOUSE_BUTTON_UP; up.button.windowID = id; up.button.button = SDL_BUTTON_LEFT; up.button.x = 550; up.button.y = 553;
     replacement->event(up); require(!replacement, "Pointer callback failed to destroy input session");
     const CatalogLogin fallbackScene(data, content, "fr", assets.fonts);
-    LoginControls localized(data, assets.fonts, catalogs, "fr", fallbackScene);
+    LoginControls localized(data, assets.fonts, content, "fr", fallbackScene);
     CatalogLoginPreview localizedView(*renderer, assets, fallbackScene);
     LoginInput localizedInput(*window, *renderer, data, assets.fonts, localized.buttons, localized.messages, catalogs, assets.theme, "fr", false);
     require(localizedInput.replace("userid_name", "A\u0301V"), "Localized unwrapped Name preparation failed");

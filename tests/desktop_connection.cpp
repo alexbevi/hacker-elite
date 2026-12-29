@@ -670,7 +670,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     {
         auto shared = sharedData();
         ButtonManager controls;
-        MessageBox messages(shared->data, controls, shared->assets->fonts, shared->content->catalogs(), "en", 1024,
+        MessageBox messages(shared->data, controls, shared->assets->fonts, *shared->content, "en", 1024,
                             768);
         controls.enableTooltips(shared->data, shared->assets->fonts, "en",
                               selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
@@ -699,7 +699,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Membership teardown changed foreign state or retained controls");
         messages.close();
         {
-            PublicServerControls page(shared->data, shared->content->catalogs(), shared->assets->fonts, "en", false,
+            PublicServerControls page(shared->data, *shared->content, shared->assets->fonts, "en", false,
                                       {&controls, &messages});
             page.show(title, body, 1);
             require(messages.visible(), "Page-owned feedback did not use shared overlays");

@@ -77,7 +77,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     }
     {
         ButtonManager controls;
-        MessageBox messages(startup->data,controls,startup->assets->fonts,defaults.catalogs(),"en",1024,768);
+        MessageBox messages(startup->data,controls,startup->assets->fonts,defaults,"en",1024,768);
         controls.enableTooltips(startup->data, startup->assets->fonts, "en",
                               selectTooltipLayout(*startup->content, "form", 1024, 768), true);
         auto sibling=controls.add("onboarding_return",{900,10,100,20});sibling->caption="Foreign";
@@ -85,7 +85,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         const auto text=defaults.catalogs().lookup("en","hacker-elite:ui.action.failed.body");
         messages.show(title,text,0);const auto modal=controls.get("msgbox_title");
         {
-            PublicServerControls pageControls(startup->data,defaults.catalogs(),startup->assets->fonts,"en",false,{&controls,&messages});
+            PublicServerControls pageControls(startup->data,defaults,startup->assets->fonts,"en",false,{&controls,&messages});
             pageControls.show(title,text,1);
         }
         require(controls.get("msgbox_title")==modal,"Rejected page dialog claimed another owner's box");

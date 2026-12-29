@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include "content/catalog_set.h"
 #include "ui/message_box.h"
 #include <algorithm>
 #include <memory>
@@ -15,13 +14,13 @@ struct PublicServerPageHost {
 // Only controls/dialogs created by this page retire with it.
 class PublicServerControls {
 public:
-    PublicServerControls(const IcuData &data, const CatalogSet &catalogs, const FontSet &fonts,
+    PublicServerControls(const IcuData &data, const ContentSet &content, const FontSet &fonts,
                          const std::string &locale, bool localized, PublicServerPageHost host)
         : _ownedButtons(host.buttons ? nullptr : std::make_unique<ButtonManager>()),
           _ownedMessages(host.messages
                              ? nullptr
                              : std::make_unique<MessageBox>(data, host.buttons ? *host.buttons : *_ownedButtons, fonts,
-                                                            catalogs, locale, 1024, 768, localized)),
+                                                            content, locale, 1024, 768, localized)),
           _buttons(host.buttons ? *host.buttons : *_ownedButtons),
           _messages(host.messages ? *host.messages : *_ownedMessages), _embedded(bool(host.buttons)) {
         if (bool(host.buttons) != bool(host.messages))

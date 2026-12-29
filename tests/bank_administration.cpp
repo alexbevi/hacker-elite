@@ -421,7 +421,7 @@ void guards(Fixture &f, SDL_Renderer &renderer) {
     rejects([&] { f.session.preparePasswordAuthentication("bank-private-secret"); });
     auto &shared = *f.shared;
     ButtonManager buttons;
-    MessageBox messages(shared.data, buttons, shared.assets->fonts, shared.content->catalogs(), "en", 1024, 768);
+    MessageBox messages(shared.data, buttons, shared.assets->fonts, *shared.content, "en", 1024, 768);
     auto page =
         std::make_unique<PasswordScreenPage>(renderer, shared, buttons, messages, f.session, *f.session.state(), 0);
     page->start();

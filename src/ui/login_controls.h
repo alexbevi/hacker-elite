@@ -9,7 +9,7 @@ namespace HackerElite {
 
 class LoginControls {
 public:
-    LoginControls(const IcuData &data, const FontSet &fonts, const CatalogSet &catalogs,
+    LoginControls(const IcuData &data, const FontSet &fonts, const ContentSet &content,
                   std::string_view locale, const CatalogLogin &scene);
     ButtonManager buttons;
     MessageBox messages;

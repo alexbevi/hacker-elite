@@ -178,7 +178,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto opening = prepareSession(*shared->sessions, *shared->content, model.profile, {});
         restored.publish(opening, *shared->content);
         ButtonManager reopened;
-        MessageBox messages(shared->data, reopened, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, reopened, shared->assets->fonts, *shared->content, "en", 1024, 768);
         auto pane = statusPane(*renderer, *shared, reopened, messages, restored);
         require(restored.state()->progress == model.progress && reopened.get("status_completed 5") &&
                     reopened.get("status_completed 5")->caption == "MaidenFlight" && !reopened.get("status_completed 16"),
@@ -215,7 +215,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         prepare(*shared, session);
         session.state()->uplinkRating = 17;
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         auto pane = statusPane(*renderer, *shared, buttons, messages, session);
         const auto accepted = pane.registrations();
         try {
@@ -332,7 +332,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         GameSession session;
         prepare(*shared, session);
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
         {

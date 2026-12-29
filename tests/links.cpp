@@ -207,7 +207,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
                               selectTooltipLayout(*shared->content, "desktop", 1024, 480), true);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         auto linksList = browser(*shared, buttons, messages, restored, *restored.state(), 480);
         auto &links = *linksList;
         links.start();
@@ -368,7 +368,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             ButtonManager buttons;
             buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
                                   selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
-            MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024,
+            MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024,
                                 768);
             auto linksList = browser(*shared, buttons, messages, session, model);
             auto &links = *linksList;
@@ -499,7 +499,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             prepare(*shared, session);
             fill(*session.state());
             ButtonManager buttons;
-            MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), language,
+            MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, language,
                                 1024, 768);
             auto linksList = browser(*shared, buttons, messages, session, *session.state());
             auto &links = *linksList;
@@ -562,7 +562,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
                               selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         auto linksList = browser(*shared, buttons, messages, session, candidate);
         auto &links = *linksList;
         HudHeader header(*renderer, *shared, buttons, messages, [](unsigned) {}, sessionHudHeader(candidate));
@@ -699,7 +699,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "fr",
                               selectTooltipLayout(*shared->content, "desktop", 1024, 768), false);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "fr", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "fr", 1024, 768);
         auto token = std::make_shared<std::atomic_bool>(false);
         auto linksList = browser(*shared, buttons, messages, session, *session.state(), 768, token);
         auto &links = *linksList;
@@ -740,7 +740,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         GameSession session;
         prepare(*shared, session);
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         auto collision = buttons.add("linksscreen_showlink 32", {0, 0, 1, 1});
         rejects([&] {
             browser(*shared, buttons, messages, session, *session.state());
@@ -829,7 +829,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         GameSession session;
         prepare(*shared, session);
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         auto &model = *session.state();
         const auto oldAddress = model.links.front();
         const std::string unicodeAddress = "\xc3\xa9";

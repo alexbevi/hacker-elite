@@ -156,7 +156,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const ContentSe
     Resources resources; resources.load(root, ResourceVariant::MacOS);
     LoginAssets assets(resources, {Detail::readFile(fallback, Detail::maxResourceBytes)});
     const CatalogLogin scene(data, content, "en", assets.fonts);
-    LoginControls controls(data, assets.fonts, catalogs, "en", scene); auto &buttons = controls.buttons;
+    LoginControls controls(data, assets.fonts, content, "en", scene); auto &buttons = controls.buttons;
     require(buttons.drawing().size() == 17, "Base control inventory differs");
     const SdlLifetime sdl; check(SDL_Init(SDL_INIT_VIDEO));
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Hacker Elite pointer contract", 1024, 768, SDL_WINDOW_RESIZABLE), SDL_DestroyWindow); check(bool(window));
@@ -183,7 +183,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const ContentSe
     pointer(*renderer, buttons, PointerAction::Up, 420, 260); require(!controls.messages.visible(), "Shared title dismissal failed");
     controls.messages.show(title, title, 0); buttons.clear();
     require(!controls.messages.visible() && !controls.messages.animating(), "Clear left a live reveal");
-    MessageBox replacement(data, buttons, assets.fonts, catalogs, "en", 1024, 768);
+    MessageBox replacement(data, buttons, assets.fonts, content, "en", 1024, 768);
     replacement.show(title, title, 0); controls.messages.close(); require(replacement.visible(), "Stale box removed replacement controls");
     buttons.remove("msgbox_text"); replacement.update(51); require(!replacement.animating() && replacement.visible(), "Removed body kept animating"); replacement.close();
     auto hit = buttons.add("logical", {400, 300, 20, 20}); int count = 0;
@@ -199,7 +199,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const ContentSe
     pointer(*renderer, buttons, PointerAction::Move, .5f, 100); pointer(*renderer, buttons, PointerAction::Move, -.25f, 100);
     require(buttons.state(edge) == ButtonState::Normal, "Negative letterbox fraction hit zero");
     const CatalogLogin fallbackScene(data, content, "fr", assets.fonts);
-    LoginControls localized(data, assets.fonts, catalogs, "fr", fallbackScene); CatalogLoginPreview localizedView(*renderer, assets, fallbackScene);
+    LoginControls localized(data, assets.fonts, content, "fr", fallbackScene); CatalogLoginPreview localizedView(*renderer, assets, fallbackScene);
     pointer(*renderer, localized.buttons, PointerAction::Move, 975, 450); localizedView.draw(&localized.buttons); frame(*renderer);
     require(localized.buttons.get("newgame_text")->caption == "New User" && localized.buttons.get("newgame_text")->bounds.x == fallbackScene.boxes()[0].bounds.x, "Localized hit region ignored measured layout");
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';

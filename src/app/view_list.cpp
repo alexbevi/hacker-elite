@@ -915,7 +915,7 @@ struct ViewList::Batch {
         auto &buttons = canvas._controls.buttons();
         ButtonManager::Replacement replacement(buttons, list._slots);
         const auto &shared = canvas._shared;
-        auto controls = std::make_shared<PublicServerControls>(shared.data, shared.content.catalogs(), shared.assets.fonts,
+        auto controls = std::make_shared<PublicServerControls>(shared.data, shared.content, shared.assets.fonts,
             shared.locale, shared.localized, PublicServerPageHost{&buttons, &canvas._controls.messages()});
         for (std::size_t i = 0; i < rows.size(); ++i) {
             const auto &id = rows[i].id;

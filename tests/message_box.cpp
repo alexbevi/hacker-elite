@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/message_box.h"
+#include "content/content_set.h"
 #include "resources/detail.h"
 #include "debug/log.h"
 
@@ -47,9 +48,9 @@ void background(SDL_Renderer &renderer) {
     check(SDL_SetRenderDrawColor(&renderer, 13, 17, 19, 255)); check(SDL_RenderClear(&renderer));
 }
 
-void diagnostics(const IcuData &data, const FontSet &fonts, const CatalogSet &catalogs) {
+void diagnostics(const IcuData &data, const FontSet &fonts, const ContentSet &content) {
     ButtonManager buttons;
-    MessageBox box(data, buttons, fonts, catalogs, "en", 1024, 768);
+    MessageBox box(data, buttons, fonts, content, "en", 1024, 768);
     require(box.show(synthetic("Information"), synthetic("Ready\n100%"), 0), "Information box was rejected");
     require(!box.showError(synthetic("Rejected"), synthetic("Never visible"), 0), "Modal conflict was accepted");
     for (unsigned tick = 0; tick < 10; ++tick) box.update(tick * 100);
@@ -58,10 +59,10 @@ void diagnostics(const IcuData &data, const FontSet &fonts, const CatalogSet &ca
     for (unsigned tick = 0; tick < 10; ++tick) box.update(1000 + tick * 100);
 }
 
-void responses(const IcuData &data, const FontSet &fonts, const CatalogSet &catalogs) {
+void responses(const IcuData &data, const FontSet &fonts, const ContentSet &content) {
     ButtonManager buttons;
-    MessageBox box(data, buttons, fonts, catalogs, "en", 1024, 768);
-    const auto title = catalogs.lookup("en", "hacker-elite:ui.messagebox.close");
+    MessageBox box(data, buttons, fonts, content, "en", 1024, 768);
+    const auto title = content.catalogs().lookup("en", "hacker-elite:ui.messagebox.close");
     const auto body = synthetic("abcd");
     int yes = 0, no = 0;
     require(box.showYesNo(title, body, 0, [&] { ++yes; }, [&] { ++no; }), "First box was rejected");
@@ -97,7 +98,7 @@ void responses(const IcuData &data, const FontSet &fonts, const CatalogSet &cata
     box.show(title, body, 0, [&] { box.close(); box.show(title, synthetic("next"), 100); });
     box.pointer(PointerAction::Up, 500, 371); box.update(151);
     require(box.visible() && box.text() == "n", "Response-time replacement was dismissed/cancelled"); box.close();
-    auto owner = std::make_unique<MessageBox>(data, buttons, fonts, catalogs, "en", 1024, 768);
+    auto owner = std::make_unique<MessageBox>(data, buttons, fonts, content, "en", 1024, 768);
     auto lifetime = std::make_shared<int>(42); std::weak_ptr<int> weak = lifetime; bool called = false;
     owner->show(title, body, 0, [&, retained = lifetime] { owner.reset(); require(*retained == 42, "Destroyed active callback"); called = true; });
     lifetime.reset(); owner->pointer(PointerAction::Up, 500, 371);
@@ -112,7 +113,7 @@ void responses(const IcuData &data, const FontSet &fonts, const CatalogSet &cata
     require(box.visible() && !box.animating() && box.text().empty(), "Empty body did not complete silently");
 }
 
-void rendering(const IcuData &data, const FontSet &fonts, const CatalogSet &catalogs, SDL_Renderer &renderer) {
+void rendering(const IcuData &data, const FontSet &fonts, const ContentSet &content, SDL_Renderer &renderer) {
     Theme theme;
     theme.load("NAME: Message test\nAUTHOR: Hacker Elite\nCOMMENT: Original fixture\n"
                "PanelBackgroundA 1 1 1\nPanelBackgroundB 0 0 0\nPanelBorder 1 0 0\n"
@@ -121,7 +122,7 @@ void rendering(const IcuData &data, const FontSet &fonts, const CatalogSet &cata
                "ButtonClickedA 1 1 0\nButtonClickedB 1 1 0\nDefaultText 1 1 1\n");
     MessageBoxView view(renderer, fonts, theme);
     ButtonManager buttons;
-    MessageBox box(data, buttons, fonts, catalogs, "en", 1024, 768);
+    MessageBox box(data, buttons, fonts, content, "en", 1024, 768);
     const auto title = synthetic("Title"), body = synthetic("abcd");
     auto draw = [&] { background(renderer); view.draw(box); return frame(renderer); };
     auto empty = draw(); box.show(title, body, 0); auto blank = draw();
@@ -167,7 +168,7 @@ void rendering(const IcuData &data, const FontSet &fonts, const CatalogSet &cata
     buttons.remove("msgbox_box"); auto noPanel = draw();
     pixel(*noPanel, 432, 356, {13, 17, 19});
     ButtonManager translatedButtons;
-    MessageBox translated(data, translatedButtons, fonts, catalogs, "fr", 1024, 768);
+    MessageBox translated(data, translatedButtons, fonts, content, "fr", 1024, 768);
     auto custom = synthetic("A\u0301V", false); custom.message.locale = "fr";
     translated.showYesNo(synthetic("A", false), custom, 0);
     background(renderer); view.draw(translated); auto blankUnicode = frame(renderer);
@@ -184,28 +185,54 @@ void rendering(const IcuData &data, const FontSet &fonts, const CatalogSet &cata
     require(!translated.animating() && translated.text() == custom.message.text, "Disabled animation did not snap");
     background(renderer); view.draw(translated); frame(renderer);
 }
+void replacement(const IcuData &data, const FontSet &fonts, const ContentSet &custom, const ContentSet &invalid) {
+    ButtonManager buttons;
+    auto unrelated = buttons.add("underlying", {10, 10, 10, 10});
+    rejects([&] { MessageBox rejected(data, buttons, fonts, invalid, "en", 1024, 768); });
+    require(buttons.drawing().size() == 1 && buttons.contains(unrelated),
+            "Rejected layout disturbed the screen's controls");
+
+    MessageBox box(data, buttons, fonts, custom, "en", 1024, 768);
+    const auto title = synthetic("Title"), body = synthetic("Choose");
+    int picked = 0;
+    require(box.showChoices(title, body, 0, {
+        {synthetic("One"), [&] { picked = 1; }},
+        {synthetic("Two"), [&] { picked = 2; box.close(); }},
+    }), "Custom layout did not open");
+    const SDL_Rect expectedPanel{40, 50, 360, 160};
+    require(SDL_RectsEqual(&buttons.get("msgbox_box")->bounds, &expectedPanel),
+            "Selected layout did not place the panel");
+    box.pointer(PointerAction::Up, 512, 371);
+    require(picked == 0 && box.visible(), "Default placement still accepted hits");
+    box.pointer(PointerAction::Up, 180, 170);
+    require(picked == 2 && !box.visible() && buttons.drawing().size() == 1,
+            "Replacement bounds lost response routing or cleanup");
+}
+
 }
 
 int main(int argc, char *argv[]) {
     try {
-        if (argc != 5 && argc != 7) return 2;
+        if (argc != 7) return 2;
         const auto path = [](const char *arg) { const std::string_view text(arg); return std::filesystem::path(std::u8string(text.begin(), text.end())); };
         const IcuData data(path(argv[1]));
-        const auto catalogs = CatalogSet::load({path(argv[2]), path(argv[3])}, &data);
+        const auto content = ContentSet::load({path(argv[2]), path(argv[3])}, &data);
         const auto fixtures = path(argv[4]);
         const FontSet fonts(Detail::readFile(fixtures / "pseudo-primary.ttf", Detail::maxResourceBytes),
                             {Detail::readFile(fixtures / "pseudo-fallback.ttf", Detail::maxResourceBytes)});
-        if (argc == 7) {
-            require(std::string_view(argv[5]) == "--diagnostics", "Unknown message-box test mode");
+        if (std::string_view(argv[5]) == "--diagnostics") {
             Debug::configure({static_cast<unsigned>(std::stoul(argv[6])), Debug::allComponents});
-            diagnostics(data, fonts, catalogs);
+            diagnostics(data, fonts, content);
             return 0;
         }
-        responses(data, fonts, catalogs);
+        responses(data, fonts, content);
+        const auto custom = ContentSet::load({path(argv[2]), path(argv[3]), path(argv[5])}, &data);
+        const auto invalid = ContentSet::load({path(argv[2]), path(argv[3]), path(argv[6])}, &data);
+        replacement(data, fonts, custom, invalid);
         const SdlLifetime sdl; check(SDL_Init(SDL_INIT_VIDEO));
         std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Hacker Elite message-box contract", 1024, 768, 0), SDL_DestroyWindow); check(bool(window));
         std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer); check(bool(renderer));
-        rendering(data, fonts, catalogs, *renderer);
+        rendering(data, fonts, content, *renderer);
         SDL_Event quit{}; quit.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED; quit.window.windowID = SDL_GetWindowID(window.get()); check(SDL_PushEvent(&quit));
         bool closed = false; SDL_Event event{};
         while (SDL_PollEvent(&event)) if (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED && event.window.windowID == SDL_GetWindowID(window.get())) closed = true;

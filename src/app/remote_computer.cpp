@@ -158,7 +158,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
           const SessionState &snapshot, std::uint32_t time, Screen selected,
           const ContentSet *views)
         : shared(&s), session(&game), renderer(&r), buttons(&b),
-          controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
+          controls(s.data, *s.content, s.assets->fonts, s.locale, s.localized, {&b, &m}),
           route(snapshot.route), revision(game.revision()), now(time),
           screen(std::move(selected)) {
         const auto &content = views ? *views : *s.content;

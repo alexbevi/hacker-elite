@@ -360,7 +360,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         model.gateway.files.insert({"Tail",2,5536,0,0,1000.f,1},60000);
         model.validate(*shared->content);
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
         {
@@ -433,7 +433,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         GameSession session;
         prepare(*shared, session);
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         LocalFormPane pane(*renderer, *shared, *shared->content, buttons, messages,
             LocalFormPane::Files{session, {}}, [&] { return session.state() != nullptr; }, 0,
             "hacker-elite:memory-pane");

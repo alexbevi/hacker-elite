@@ -119,7 +119,7 @@ void login(GameSession &game) {
 void controller(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &game,
                 const fs::path &root) {
     ButtonManager buttons;
-    MessageBox messages(shared.data, buttons, shared.assets->fonts, shared.content->catalogs(), "en", 1024,
+    MessageBox messages(shared.data, buttons, shared.assets->fonts, *shared.content, "en", 1024,
                         768);
     const auto bank = [&]() -> RecordBank & { return game.state()->companyWorld->computers[1].records; };
     const auto history = [&](RecordId id) { return bank().find(id)->field("Convictions"); };

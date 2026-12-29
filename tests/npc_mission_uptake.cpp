@@ -801,7 +801,7 @@ void showAccount(const IcuData &icu,const ContentSet &content,GameSession &game,
     const auto *record=game.state()->findComputer(Test::companyInternal)->records.first("Name","50");require(record,"Account credential missing");
     auto login=game.prepareAuthentication("50",*record->field("Password"));require(bool(login),"Cannot authenticate the captured current account");
     game.commitAuthentication(*login);
-    ButtonManager buttons;MessageBox messages(icu,buttons,fonts,content.catalogs(),"en",1024,768);
+    ButtonManager buttons;MessageBox messages(icu,buttons,fonts,content,"en",1024,768);
     Theme theme;
     ViewSource source(icu, content, {fonts, theme}, resources, "en");
     auto page = prepareBankOverview(renderer, source, buttons, messages, game, 1000, FinancialAccountReference{Test::companyInternal, 50});

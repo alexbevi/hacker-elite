@@ -95,7 +95,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             try{(void)session.permitsRemote(*auth,RemoteOperation::ListFiles);}catch(const std::exception&){stalePreview=true;}
             try{session.commitAuthentication(*auth);}catch(const std::exception&){staleCommit=true;}
             require(stalePreview&&staleCommit,"Changed layout retained a pending permission or grant");
-            ButtonManager buttons;MessageBox messages(shared->data,buttons,shared->assets->fonts,shared->content->catalogs(),"en",1024,768);
+            ButtonManager buttons;MessageBox messages(shared->data,buttons,shared->assets->fonts,*shared->content,"en",1024,768);
             const auto operation = RemoteOperation::ListFiles;
             bool rejected = false;
             try {

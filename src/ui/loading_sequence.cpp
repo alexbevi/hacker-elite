@@ -298,7 +298,7 @@ struct LoadingSequence::State {
 };
 LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
                            bool force, std::uint32_t now, ScriptCancellation cancellation, const Resources *resources, ResourceVariant variant, LoadingSequenceKind kind)
-    : messages(data, buttons, fonts, content.catalogs(), locale, 1024, 768, force) {
+    : messages(data, buttons, fonts, content, locale, 1024, 768, force) {
     const char *operation;
     switch (kind) {
     case LoadingSequenceKind::Initial:

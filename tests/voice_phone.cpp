@@ -132,7 +132,7 @@ void checkDrawing(SDL_Renderer &renderer, VoicePhonePage &page) {
 void calls(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &session,
            const fs::path &root, const fs::path &base, const std::string &script, std::string name) {
     ButtonManager buttons;
-    MessageBox messages(shared.data, buttons, shared.assets->fonts, shared.content->catalogs(), "en", 1024, 768);
+    MessageBox messages(shared.data, buttons, shared.assets->fonts, *shared.content, "en", 1024, 768);
     double now = 0;
     std::unique_ptr<ContentSet> selected;
     std::unique_ptr<VoicePhonePage> page;
