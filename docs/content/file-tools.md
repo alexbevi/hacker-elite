@@ -295,8 +295,11 @@ uses the same feature and exports
 work once with `host.advance() -> boolean`. This runs the selected progress
 provider against the current count and allocation and returns its erase
 decision. The count remains a candidate until the state step publishes.
-A rule may call `host.pickup()` once to request reselection. The task checks
-last-target eligibility when publishing it.
+A provider declaring `file-deleter-pickup-v2` can read
+`host.pickup_eligible() -> boolean` before calling `host.pickup()` once to request
+reselection. Lua chooses when to request pickup. The host rejects an ineligible
+request and rechecks the captured eligibility before publishing. For legacy
+providers, an ineligible request is ignored.
 
 Return `hold` to retain the phase, `start` to start a bound target, `erase`
 after an affirmative advance to finish and remove the source, `reset` to
@@ -335,8 +338,9 @@ rejects. Native remote
 work requires a connection, without requiring that the current route still
 ends at the original host. Target authorization remains distinct from these
 later source-lifetime checks. A later visible Finished tick resets the source
-and counters. The native task skips rule calls without a live view and checks
-last-target eligibility before reselection. Close removes the task without
+and counters. The native task skips rule calls without a live view. The
+default rule requests pickup when eligible while waiting for a target, on work
+completion, and on reset. Close removes the task without
 deleting anything.
 
 An erase outcome prepares a validated bank clone and candidate world. The window

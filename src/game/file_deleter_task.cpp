@@ -64,10 +64,12 @@ class GameSession::FileDeleterTask final : public Task {
         _busy = true; struct Leave { bool &busy; ~Leave() { busy = false; } } leave{_busy};
         const auto serial = _serial, access = _session._accessEpoch;
         auto registry = _registry.lock();
-        const auto selected = registry->selected(); const bool eligible = registry->isLastTarget(_handle);
+        const auto selected = registry->selected();
+        const bool eligible = registry->isLastTarget(_handle);
         const bool connected = _session._state->connected;
         const auto *file = sourceFile(); const auto before = file ? std::optional(*file) : std::nullopt;
-        const auto step = _rule->tick(_state, {bool(_source), bool(file), _source && bool(_source->host), connected}, units);
+        const FileDeleterSource source{bool(_source), bool(file), _source && bool(_source->host), connected};
+        const auto step = _rule->tick(_state, source, units, eligible);
         std::optional<SessionState> original, after;
         if (step.erase) {
             original = *_session._state;
@@ -76,8 +78,7 @@ class GameSession::FileDeleterTask final : public Task {
             require(destination && destination->erase(_source->file), "File Deleter source disappeared");
             after->validate(_content);
         }
-        const bool pickup = eligible && step.pickup;
-        auto presentation = view->prepare({_state, step.state, {}, pickup, step.retire});
+        auto presentation = view->prepare({_state, step.state, {}, step.pickup, step.retire});
         require(bool(presentation), "Missing File Deleter presentation preparation");
         bool committed = false;
         const auto publish = [&] {
@@ -91,7 +92,7 @@ class GameSession::FileDeleterTask final : public Task {
             if (step.retire)
                 require(registry->remove(_handle, file ? TaskRetirement::Disconnected : TaskRetirement::SourceLost),
                         "File Deleter disappeared during retirement");
-            else if (pickup) registry->select(_handle);
+            else if (step.pickup) registry->select(_handle);
             if (after) {
                 static_assert(std::is_nothrow_swappable_v<FileBank>);
                 using std::swap;

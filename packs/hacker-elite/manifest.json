@@ -62,6 +62,7 @@
     "file-copier-reselect-v2",
     "file-target-task-v1",
     "file-deleter-v1",
+    "file-deleter-pickup-v2",
     "file-mission-v1",
     "all-file-theft-v1",
     "world-mail-v20",

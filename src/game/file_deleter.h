@@ -34,13 +34,15 @@ class FileDeleterRule {
     bool acceptsTarget(FileDeleterPhase phase, std::int32_t size, bool remote);
     std::int32_t required(std::int32_t size);
     FileDeletionProgress advance(std::int32_t required, std::int32_t completed, std::int32_t units);
-    FileDeletionStep tick(const FileDeleterState &state, const FileDeleterSource &source, std::int32_t units);
+    FileDeletionStep tick(const FileDeleterState &state, const FileDeleterSource &source,
+                          std::int32_t units, bool eligible);
     bool checkActive();
 
   private:
     const ContentSet *_content;
     std::string _provider, _stateProvider, _targetProvider;
     ScriptCancellation _cancellation;
+    bool _checksPickup = false;
     bool _failed = false;
 };
 } // namespace HackerElite

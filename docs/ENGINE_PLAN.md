@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move File Deleter pickup policy into the pack.** Give the selected rule
-the registry's last-target eligibility when deciding whether to request
-pickup. Preserve checked bank publication and reject an attempt to select
-a stale or ineligible task. Verify default and replacement decisions.
+**Move log-tool pickup policy into the pack.** Give the selected Log Deleter
+and Log Undeleter reselection rule the completed work facts, retirement, and
+last-target eligibility. Preserve checked task selection and bank publication.
+Verify pickup, retirement, and replacement behavior.
 
 ## Desktop and core simulation priorities
 

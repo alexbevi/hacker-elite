@@ -44,6 +44,7 @@ FileDeleterRule::FileDeleterRule(const ContentSet &content, ScriptCancellation c
     using enum ScriptKind;
     const auto stateRule = content.behavior(stateTarget);
     _stateProvider = stateRule.provider;
+    _checksPickup = stateRule.requirements.contains("file-deleter-pickup-v2");
     const auto &stateExports = stateRule.declaration.exports;
     const auto tick = stateExports.find("tick");
     require(stateRule.requirements.contains("file-deleter-v1") && !stateRule.declaration.stateSchema &&
@@ -118,7 +119,8 @@ FileDeletionProgress FileDeleterRule::advance(std::int32_t required, std::int32_
         throw std::runtime_error("File Deleter progress evaluation failed: " + _provider);
     }
 }
-FileDeletionStep FileDeleterRule::tick(const FileDeleterState &state, const FileDeleterSource &source, std::int32_t units) {
+FileDeletionStep FileDeleterRule::tick(const FileDeleterState &state, const FileDeleterSource &source,
+                                       std::int32_t units, bool eligible) {
     require(units >= 0);
     if (!checkActive()) throw std::runtime_error("File Deleter rule is inactive");
     try {
@@ -128,18 +130,26 @@ FileDeletionStep FileDeleterRule::tick(const FileDeleterState &state, const File
         std::optional<FileDeletionProgress> progress;
         FileDeletionStep result{state};
         bool running = false;
-        auto instance = _content->activate(stateTarget, {
+        bool requestedPickup = false;
+        std::vector<ScriptHostFunction> hosts{
             {"advance", {}, Boolean, [&](std::span<const ScriptValue>) -> ScriptValue {
                 require(running && deleting && available && !progress);
                 progress = advance(state.required, state.completed, units);
                 return progress->erase;
             }},
             {"pickup", {}, Nil, [&](std::span<const ScriptValue>) -> ScriptValue {
-                require(running && !result.pickup);
-                result.pickup = true;
+                require(running && !requestedPickup && (!_checksPickup || eligible));
+                requestedPickup = true;
                 return {};
             }},
-        }, _cancellation);
+        };
+        if (_checksPickup) {
+            hosts.push_back({"pickup_eligible", {}, Boolean, [&](std::span<const ScriptValue>) -> ScriptValue {
+                require(running);
+                return eligible;
+            }});
+        }
+        auto instance = _content->activate(stateTarget, std::move(hosts), _cancellation);
         const std::array<ScriptValue, 5> args{phaseName(state.phase), source.bound, source.available, source.remote,
                                               source.connected};
         running = true;
@@ -158,11 +168,12 @@ FileDeletionStep FileDeleterRule::tick(const FileDeleterState &state, const File
             result.state.phase = FileDeleterPhase::Finished;
             result.erase = true;
         } else if (action == "retire") {
-            require(deleting && !available && !result.pickup);
+            require(deleting && !available && !requestedPickup);
             result.retire = true;
         } else {
             require(action == "hold");
         }
+        result.pickup = requestedPickup && eligible;
         return result;
     } catch (...) {
         const bool progressFailed = _failed;

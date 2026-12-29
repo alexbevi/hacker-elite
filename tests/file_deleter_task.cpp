@@ -59,6 +59,7 @@ struct Fixture {
             "--profiles",path(home),"--fallback",path(font)};
         if (name=="custom" || name=="provider-error" || name=="bad-caption" || name=="defrag-custom" ||
             name=="hold-finished" || name=="unguarded-erase" || name=="reject-remote" || name=="bind-empty" ||
+            name=="decline-pickup" || name=="ineligible-pickup" ||
             name=="defrag-early" || name=="defrag-overdue" || name=="defrag-defer-full" ||
             name=="defrag-oversize" || name=="defrag-last-fit-close" || name=="defrag-bad-final" || name=="defrag-bad-view")
             args.insert(args.end(),{"--pack",path(root/name)});
@@ -150,7 +151,10 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
         require(!session.fileDeleter(task) && f.record() == before,
                 "Invalid binding retained the task or changed the captured bank");
     }
-    for (const auto &name : {"default","custom","replacement","disconnect","stale-target","dropped-target","reset-target","other-selected","other-route","saved-preflight","world-error","changed-world","provider-error","hold-finished","unguarded-erase","target-error","encryption-change","encryption-preflight"}) {
+    for (const auto &name : {"default", "custom", "replacement", "disconnect", "stale-target", "dropped-target",
+                             "reset-target", "other-selected", "other-route", "saved-preflight", "world-error",
+                             "changed-world", "provider-error", "hold-finished", "unguarded-erase", "decline-pickup",
+                             "ineligible-pickup", "target-error", "encryption-change", "encryption-preflight"}) {
         Fixture f(root,icu,base,font,resources,layout,name);f.connect();f.source();
         auto &s=f.session;const auto h=f.launch();auto view=std::make_shared<View>();s.attachFileDeleter(h,view);
         if (std::string_view(name)=="encryption-change" || std::string_view(name)=="encryption-preflight")
@@ -170,7 +174,11 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
             require(s.fileDeleter(h) && *s.fileDeleter(h)==FileDeleterState{},"Stale target bound a source");continue;
         }
         s.commitFileTarget(command);
-        const auto expectedSelection=std::string_view(name)=="other-selected" ? f.launch() : h;
+        auto expectedSelection = h;
+        if (std::string_view(name) == "other-selected" || std::string_view(name) == "ineligible-pickup")
+            expectedSelection = f.launch();
+        if (std::string_view(name) == "decline-pickup")
+            expectedSelection = {};
         require(view->last.target && view->last.target->x==15 && view->last.target->y==155 &&
             s.fileDeleter(h)->required==(std::string_view(name)=="custom" ? 13 : 54) && f.record()==before,"Binding cost/position changed world");
         view->visible=false;f.step();require(s.fileDeleter(h)->phase==FileDeleterPhase::Target,"Hidden task advanced phase");
@@ -196,9 +204,13 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
         if (std::string_view(name)=="changed-world") view->world=[&]{s.state()->age+=1;};
         if (std::string_view(name)=="world-error" || std::string_view(name)=="changed-world" ||
             std::string_view(name)=="provider-error" || std::string_view(name)=="encryption-preflight" ||
-            std::string_view(name)=="unguarded-erase") {
+            std::string_view(name)=="unguarded-erase" || std::string_view(name) == "ineligible-pickup") {
             rejects([&]{for(unsigned i=0;i<100 && s.fileDeleter(h);++i)f.step();});
             require(!s.fileDeleter(h) && f.remote().atMemory(0) && f.remote().atMemory(8),"Failed publication deleted data or retained its task");
+            if (std::string_view(name) == "ineligible-pickup") {
+                require(s.tasks()->selected() == expectedSelection && view->last.after.phase == FileDeleterPhase::Deleting,
+                        "An invalid pickup displaced selection or published a finished view");
+            }
             if (std::string_view(name)=="encryption-preflight") require(f.remote().atMemory(0)->data.encrypted==0,"Stale deletion overwrote a source metadata change");
             if (std::string_view(name)!="changed-world" && std::string_view(name)!="encryption-preflight") require(f.record()==before,"Failed publication changed the world");continue;
         }
@@ -217,6 +229,8 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
         } else {
             f.step();
             require(*s.fileDeleter(h) == FileDeleterState{}, "Finished task did not reset on its next tick");
+            if (std::string_view(name) == "decline-pickup")
+                require(!s.tasks()->selected() && !view->last.pickup, "Replacement requested pickup during reset");
         }
     }
     for (const auto &name : {"default","custom","bad-caption","close","late-target"}) {

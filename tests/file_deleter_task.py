@@ -167,14 +167,20 @@ return {open = empty, handle = handle, compose = empty}
             (folder/'scripts/flow.lua').write_text(source)
         target = 'tasks.file-deleter-state'
         source = behavior_script(base, target).read_text()
-        for name, rule in [
-            ('hold-finished', source.replace('return "reset"', 'return "hold"')),
-            ('unguarded-erase', source.replace('if host.advance() then', 'if available then')),
+        pickup = 'if host.pickup_eligible() then host.pickup() end'
+        legacy = source.replace(pickup, 'host.pickup()')
+        for name, rule, modern in [
+            ('hold-finished', legacy.replace('return "reset"', 'return "hold"'), False),
+            ('unguarded-erase', legacy.replace('if host.advance() then', 'if available then'), False),
+            ('decline-pickup', source.replace(pickup, 'return'), True),
+            ('ineligible-pickup', legacy, True),
         ]:
             folder = root / name
             manifest = gameplay_pack(folder)
             manifest['dependencies'] = {'hacker-elite': model['version']}
             manifest['requires'].append('file-deleter-v1')
+            if modern:
+                manifest['requires'].append('file-deleter-pickup-v2')
             declaration = copy.deepcopy(model['behaviors'][target])
             declaration['script'] = 'scripts/flow.lua'
             manifest['behaviors'] = {'state': declaration}
