@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Extract invocation of opening seeders and pack actions into the engine.**
-Validate the selected Lua export and offer a checked scheduling callback.
-Let the game admit event identities and payloads and own queue publication.
-Verify replacement opening events, saved actions and rollback.
+**Extract stateful pack handler invocation into the engine.**
+Move schema validation, record bindings and Lua event calls into the pack
+runtime. Let the game supply the private record and event queue operations.
+Verify migration, rejected payloads, and dispatch after restore.
 
 ## Desktop and core simulation priorities
 

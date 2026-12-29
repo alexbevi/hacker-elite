@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/pack_simulation.h"
+#include "engine/event_scheduling.h"
 #include "engine/queue_order.h"
 #include "engine/record_bindings.h"
 #include "engine/state_key.h"
@@ -121,36 +122,19 @@ private:
     bool _writing = false;
     std::unique_ptr<BehaviorInstance> _rule;
 };
-struct SchedulingBehavior {
-    std::string_view target, owner, feature, entry;
-};
 
 void runSchedulingBehavior(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
-                           SchedulingBehavior behavior, ScriptCancellation cancellation = {}) {
-    using enum ScriptKind;
-    const auto selected = content.behavior(behavior.target);
-    const auto &exports = selected.declaration.exports;
-    const auto entry = exports.find(std::string(behavior.entry));
-    if (selected.provider != behavior.target || !selected.requirements.contains(std::string(behavior.feature)) ||
-        selected.declaration.stateSchema || exports.size() != 1 || entry == exports.end() ||
-        entry->second.arguments != std::vector{Integer} || entry->second.result != Nil)
-        throw std::runtime_error("Invalid pack scheduling behavior");
-
-    bool running = false;
-    auto rule = content.activate(behavior.target, {{"schedule", {String, String, Integer}, Nil, [&](auto args) -> ScriptValue {
-        const auto date = std::get<std::int64_t>(args[2]);
-        require(running && date >= now && date <= UINT32_MAX);
+                           std::string_view owner, PackSchedulingBehavior behavior,
+                           ScriptCancellation cancellation = {}) {
+    invokePackScheduling(content, behavior, now, [&](const PackScheduleRequest &request) {
         const WorldEvent event{.kind = WorldEventKind::Pack, .pack = PackEvent{
-            std::string(behavior.owner), std::get<std::string>(args[0]), std::get<std::string>(args[1]), true}};
+            std::string(owner), std::string(request.name), std::string(request.payload), true}};
         require(!isPersonLegalEvent(event) && !isGatewayExchangeEvent(event) && !isHardwareOrderEvent(event) &&
                 !isBankRobberyEvent(event) && !isPlotSceneEvent(event) && !isGatewaySeizureEvent(event));
-        schedule.insertPack(static_cast<std::uint32_t>(date), *event.pack);
+        schedule.insertPack(request.date, *event.pack);
         validateStatelessEventPayload(content, statelessEventTarget(event.pack->owner, event.pack->name),
                                       event.pack->payload, cancellation);
-        return {};
-    }}}, cancellation);
-    running = true;
-    rule->invoke(behavior.entry, std::array<ScriptValue, 1>{std::int64_t(now)}, cancellation);
+    }, cancellation);
 }
 
 }
@@ -161,7 +145,7 @@ void seedPackOpeningEvents(const ContentSet &content, WorldSchedule &schedule, s
     for (const auto &[target, provider] : content.providers()) {
         if (!target.ends_with(suffix)) continue;
         const auto owner = target.substr(0, target.size() - suffix.size());
-        runSchedulingBehavior(content, schedule, now, {target, owner, "pack-opening-events-v1", "seed"}, cancellation);
+        runSchedulingBehavior(content, schedule, now, owner, {target, "pack-opening-events-v1", "seed"}, cancellation);
     }
 }
 
@@ -169,7 +153,7 @@ void runPackAction(const ContentSet &content, WorldSchedule &schedule, std::uint
                    std::string_view owner, std::string_view name) {
     require(validContentPackId(owner) && validStateKey(name));
     const auto target = std::string(owner) + ":actions." + std::string(name);
-    runSchedulingBehavior(content, schedule, now, {target, owner, "pack-session-actions-v1", "run"});
+    runSchedulingBehavior(content, schedule, now, owner, {target, "pack-session-actions-v1", "run"});
 }
 
 void preparePackSimulations(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,

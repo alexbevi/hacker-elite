@@ -511,6 +511,13 @@ def opening_events(root):
         broken = opening_pack(root / name, name, 'host.schedule("pulse", "once", now + 60); ' + statement)
         run(broken_home, "new", broken, reject=True)
 
+    eager = opening_pack(root / "eager-seeder", "eager-seeder", "")
+    script = eager / "seed.lua"
+    script.write_text('host.schedule("pulse", "once", 4294967295)\n' + script.read_text())
+    eager_home = root / "eager-seeder-profile"
+    eager_home.mkdir()
+    run(eager_home, "new", eager, reject=True)
+
 
 def qualified_schedule_events(root):
     owner = "qualified-schedule"

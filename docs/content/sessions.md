@@ -2927,8 +2927,10 @@ A pack declaring `pack-opening-events-v1` may export `seed(now) -> nil`
 from its stateless `opening-events` behavior. New worlds invoke these
 behaviors in qualified ID order after the built-in opening schedules.
 Use `host.schedule(name, payload, date)` to queue the pack's own
-`events.<name>` handler at or after `now`. The host derives the owner
-from the behavior target, enforces queue and payload limits, and checks
+`events.<name>` handler at or after `now`. The
+[engine](../../src/engine/event_scheduling.cpp) offers scheduling only during
+the selected export and validates the requested date. The game derives the
+owner from the behavior target, enforces queue and payload limits, and checks
 the selected handler's `accepts` export before accepting the world.
 Seeders cannot replace another owner's opening behavior or create built-in
 event rows.
