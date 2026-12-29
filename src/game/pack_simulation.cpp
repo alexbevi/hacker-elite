@@ -167,11 +167,11 @@ void dispatchDueBatch(const ContentSet &content, std::span<const WorldEvent> due
 }
 } // namespace
 
-void dispatchPackBatches(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
+bool dispatchPackBatches(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
                          std::string_view selector, const ScriptCancellation &cancellation,
                          const std::function<void(const WorldEvent &)> &dispatchEvent) {
     const auto firstBatch = schedule.detachDue(now);
-    if (firstBatch.empty()) return;
+    if (firstBatch.empty()) return false;
 
     invokeQueueFlow(content, selector, cancellation, [&] { return schedule.events.size(); },
                     [&](unsigned batch, std::string_view rule) {
@@ -180,5 +180,6 @@ void dispatchPackBatches(const ContentSet &content, WorldSchedule &schedule, std
                         else
                             dispatchDueBatch(content, schedule.detachDue(now), rule, cancellation, dispatchEvent);
                     });
+    return true;
 }
 }

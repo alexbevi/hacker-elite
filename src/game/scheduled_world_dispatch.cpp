@@ -41,8 +41,8 @@ namespace {
 constexpr std::string_view legacyMissionDeadlineTarget = "hacker-elite:missions.deadline";
 constexpr std::string_view recentHackTarget = "hacker-elite:world.recent-hacks";
 
-unsigned postDispatchSpeed(const ContentSet &content, unsigned speed, bool terminal, ScriptCancellation cancellation) {
-    constexpr auto target = "hacker-elite:world.post-dispatch-speed";
+unsigned postDispatchSpeed(const ContentSet &content, std::string_view target, unsigned speed, bool terminal,
+                           const ScriptCancellation &cancellation) {
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto operation = exports.find("select_speed");
@@ -645,18 +645,55 @@ void SessionSecurity::ScheduledDispatch::dispatchEvent(const WorldEvent &event) 
 }
 
 SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run() {
-    bool dispatched = false;
-    dispatchPackBatches(*_security._content, _schedule, _after.date, "hacker-elite:world.dispatch-policy",
-                        _security._cancellation,
-                        [&](const WorldEvent &event) {
-                            dispatchEvent(event);
-                            dispatched = true;
-                        });
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:world.dispatch-update";
+    const auto &content = *_security._content;
+    const auto &cancellation = _security._cancellation;
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto run = exports.find("run");
+    if (!selected.requirements.contains("world-dispatch-update-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || run == exports.end() || !run->second.arguments.empty() || run->second.result != Nil)
+        throw std::runtime_error("Invalid world dispatch update contract");
+
+    bool evaluated = false;
+    bool appliedSpeed = false;
+    std::exception_ptr failure;
+    const auto checked = [&](auto action) {
+        return [&, action](std::string_view rule) -> ScriptValue {
+            try {
+                return action(rule);
+            } catch (...) {
+                failure = std::current_exception();
+                throw;
+            }
+        };
+    };
+    auto flow = content.activate(target, {
+        packRuleOperation("dispatch_due", Boolean, "hacker-elite", selected,
+                          "World dispatch selected an unavailable batch policy", checked([&](std::string_view rule) {
+            if (std::exchange(evaluated, true)) throw std::runtime_error("World dispatch evaluated the queue twice");
+            return dispatchPackBatches(content, _schedule, _after.date, rule, cancellation,
+                                      [&](const WorldEvent &event) { dispatchEvent(event); });
+        })),
+        {"is_terminal", {}, Boolean, [&](auto) { return _after.obituary.has_value(); }},
+        packRuleOperation("apply_speed", Nil, "hacker-elite", selected,
+                          "World dispatch selected an unavailable speed rule", checked([&](std::string_view rule) -> ScriptValue {
+            if (!evaluated || std::exchange(appliedSpeed, true))
+                throw std::runtime_error("World dispatch applied speed out of sequence");
+            _after.speed = postDispatchSpeed(content, rule, _after.speed, _after.obituary.has_value(), cancellation);
+            return {};
+        })),
+    }, cancellation);
+    try {
+        flow->invoke("run", {}, cancellation);
+    } catch (const ScriptError &error) {
+        if (failure) std::rethrow_exception(failure);
+        throw ScriptError(error.reason, "World dispatch update evaluation failed");
+    }
+    if (!evaluated) throw std::runtime_error("World dispatch omitted queue evaluation");
     _after.loanInterestNext = _schedule.firstLoanInterestDeadline();
     _after.worldSchedule = std::move(_schedule);
-    if (dispatched || _after.obituary)
-        _after.speed = postDispatchSpeed(*_security._content, _after.speed, _after.obituary.has_value(),
-                                         _security._cancellation);
     _after.validate(*_security._content);
     return std::move(_effects);
 }

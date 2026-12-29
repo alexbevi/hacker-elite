@@ -78,14 +78,29 @@ end}
             manifest['replacements']={'hacker-elite:world.gateway-seizure':'seizure'}
             write_json(folder/'manifest.json',manifest)
             (folder/'scripts/flow.lua').write_text(source)
-        for name, outcome in {"clock-custom": "terminal and 0 or 2", "clock-invalid": "terminal and 5 or speed"}.items():
+        speed_target = "world.post-dispatch-speed"
+        update_target = "world.dispatch-update"
+        for name in ("clock-custom", "clock-invalid"):
             folder = root / name
             manifest = gameplay_pack(folder)
             manifest["dependencies"] = {"hacker-elite": model["version"]}
-            target = "world.post-dispatch-speed"
             manifest["id"] = "org.example." + name
-            manifest["behaviors"] = {"clock": dict(model["behaviors"][target], script="scripts/clock.lua")}
-            manifest["replacements"] = {f"hacker-elite:{target}": "clock"}
+            manifest["behaviors"] = {"clock": dict(model["behaviors"][speed_target], script="scripts/clock.lua")}
+            if name == "clock-custom":
+                manifest["requires"].append("world-dispatch-update-v1")
+                manifest["behaviors"]["update"] = dict(model["behaviors"][update_target], script="scripts/update.lua")
+                manifest["replacements"] = {f"hacker-elite:{update_target}": "update"}
+                (folder / "scripts/update.lua").write_text("""return {run = function()
+  if host.dispatch_due("world.dispatch-policy") or host.is_terminal() then
+    host.apply_speed("org.example.clock-custom:clock")
+  end
+  return nil
+end}
+""")
+                outcome = "terminal and 0 or 2"
+            else:
+                manifest["replacements"] = {f"hacker-elite:{speed_target}": "clock"}
+                outcome = "terminal and 5 or speed"
             write_json(folder / "manifest.json", manifest)
             (folder / "scripts/clock.lua").write_text(
                 "return {select_speed = function(speed, terminal) return " + outcome + " end}\n")

@@ -19,7 +19,7 @@ namespace HackerElite {
 namespace {
 
 using Json = nlohmann::json;
-constexpr std::size_t maxBehaviorDeclarations = 512;
+constexpr std::size_t maxBehaviorEntries = 512;
 constexpr std::size_t maxManifestBytes = 1024 * 1024;
 constexpr std::size_t maxCatalogBytes = 8 * 1024 * 1024;
 constexpr std::size_t maxPackBytes = 64 * 1024 * 1024;
@@ -194,8 +194,8 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
                           std::set<std::string> &paths, std::size_t &total) {
     const auto context = "Pack '" + identity.id + "' gameplay";
     const auto &behaviors = manifest.at("behaviors");
-    if (!behaviors.is_object() || behaviors.empty() || behaviors.size() > maxBehaviorDeclarations)
-        fail(context, "expected 1.." + std::to_string(maxBehaviorDeclarations) + " behavior declarations");
+    if (!behaviors.is_object() || behaviors.empty() || behaviors.size() > maxBehaviorEntries)
+        fail(context, "expected 1.." + std::to_string(maxBehaviorEntries) + " behavior declarations");
     GameplayPack result;
     result.requirements = features;
     result.requirements.erase("views-v1");
@@ -278,7 +278,8 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
         result.behaviors.emplace(id, std::move(declaration));
     }
     const auto &replacements = manifest.at("replacements");
-    if (!replacements.is_object() || replacements.size() > 256) fail(context, "expected at most 256 behavior replacements");
+    if (!replacements.is_object() || replacements.size() > maxBehaviorEntries)
+        fail(context, "expected at most " + std::to_string(maxBehaviorEntries) + " behavior replacements");
     for (const auto &[target, provider] : replacements.items()) {
         const auto colon = target.find(':');
         if (colon == target.npos || !identifier(target.substr(0, colon), true) || !identifier(target.substr(colon + 1), false)

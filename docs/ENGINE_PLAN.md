@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move post-dispatch speed decisions into the dispatch flow.** Let Lua decide
-when to consult the speed policy and select its provider. Keep speed range
-checks and publish the result with the candidate queue. Verify terminal
-updates, idle ticks and rollback on an invalid speed.
+**Let the loan-interest event select its settlement rule.** Move the choice
+of calculation provider into the Lua event handler. Keep account identity,
+amount validation and atomic settlement in the host. Verify bundled and
+replacement charges across a restored deadline, including a rejected result.
 
 ## Desktop and core simulation priorities
 

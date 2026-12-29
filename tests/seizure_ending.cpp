@@ -42,8 +42,15 @@ void checkpoint(const fs::path &home,OnboardingProfile &profile) {
 void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
     const auto content=ContentSet::load({base},&icu);
     const auto selected=[&](std::string_view key){return ContentSet::load({base,root/key},&icu);};
+    const auto script = Detail::readFile(root / "ending.lua", maxScriptSourceBytes);
+    ScriptProgram clock(std::string(script.begin(), script.end()), "ending.lua", {});
+    const auto checkSpeed = [&](const fs::path &home, const SessionState &state) {
+        const std::array<ScriptValue, 3> args{home.filename().string(), std::int64_t(state.speed),
+                                              state.obituary.has_value()};
+        clock.invoke("check_speed", args);
+    };
     enum class Scenario { Default, Declined, Failure, Forced };
-    const auto exercise=[&](const ContentSet &rules,const fs::path &home,Scenario scenario, unsigned expectedSpeed = 1) {
+    const auto exercise=[&](const ContentSet &rules,const fs::path &home,Scenario scenario) {
         const bool declined=scenario==Scenario::Declined, failed=scenario==Scenario::Failure;
         stage=home.filename().string();
         OnboardingProfile profile{{"Agent","ending-private-key"},{3,true},
@@ -150,9 +157,10 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
                         (void)replay.prepareWorldUpdate();
                     } catch (const std::runtime_error &error) {
                         rejected = true;
-                        if (handler == "clock-invalid")
-                            require(std::string_view(error.what()) == "Invalid post-dispatch speed",
-                                    "Invalid speed did not reach terminal candidate validation");
+                        if (handler == "clock-invalid") {
+                            const std::array<ScriptValue, 1> args{std::string(error.what())};
+                            clock.invoke("reject_speed", args);
+                        }
                         if (handler == "seizure-handler-incomplete")
                             require(dynamic_cast<const ScriptError *>(&error) == nullptr,
                                     "The incomplete seizure handler must return before its missing effect is rejected");
@@ -168,15 +176,15 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
         require(change.state().gateway.proximity==expected,"Warning lookup, ID guard, order or wrapping differs");
         require(seizureEvents(*change.state().worldSchedule) == keptEvents,
                 "Dispatch consumed exact-date or future seizure events");
+        checkSpeed(home, change.state());
         if (declined) {
-            require(!change.state().obituary && change.state().speed == expectedSpeed,
-                    "Nonterminal event did not prepare the selected speed");
             game.commitSecurity(change);
-            require(state.gateway.proximity == expected && !state.obituary && state.speed == expectedSpeed &&
-                        files(home) == disk, "Nonterminal event and speed did not publish together");
+            checkSpeed(home, state);
+            require(state.gateway.proximity == expected && files(home) == disk,
+                    "Nonterminal update lost its effects or wrote the profile");
             return;
         }
-        require(change.state().obituary && change.state().speed==0 && change.state().obituary->highSecurityHacks==0,
+        require(change.state().obituary->highSecurityHacks==0,
                 "Due same-ID seizure omitted canonical ending or stopped before later due warning");
         const auto captured=*change.state().obituary;
         require(captured.reason.key=="hacker-elite:seizure.disavowed.reason" && captured.date==state.date &&
@@ -193,7 +201,8 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
         require(encodeSessionRecord(state,rules)==before && files(home)==disk,"Failed terminal save changed live world or saved ending");
         const auto revision=game.revision();
         game.completeTerminal(change,storage,rules);
-        require(game.revision()!=revision && state.obituary==captured && state.speed==0 && state.gateway.proximity==expected &&
+        checkSpeed(home, state);
+        require(game.revision()!=revision && state.obituary==captured && state.gateway.proximity==expected &&
                     encodeSessionRecord(state,rules)==storage.load(profile,rules)->record,"Terminal save and accepted candidate differ");
         const auto frozen=encodeSessionRecord(state,rules);
         game.updateClock(900000); game.updateTasks([]{return 900000u;},{});
@@ -206,7 +215,7 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
     exercise(content,root/"kernel-default",Scenario::Default);
     const auto declined=selected("declined"); exercise(declined,root/"kernel-custom",Scenario::Declined);
     const auto customClock = ContentSet::load({base, root / "declined", root / "clock-custom"}, &icu);
-    exercise(customClock, root / "kernel-custom-clock", Scenario::Declined, 2);
+    exercise(customClock, root / "kernel-custom-clock", Scenario::Declined);
     const auto failed=selected("failure"); exercise(failed,root/"kernel-failure",Scenario::Failure);
     const auto forced=selected("forced"); exercise(forced,root/"kernel-forced",Scenario::Forced);
     struct EscapeScenario { bool terminal=false, custom=false, failure=false; };

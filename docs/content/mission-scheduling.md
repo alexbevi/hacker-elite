@@ -255,6 +255,15 @@ and skips the Player security step if activity disconnected the route.
 The later sweep uses the same checked due-event queue operation as a
 disconnected tick.
 
+The [dispatch update](../../packs/hacker-elite/src/game/world/dispatch_update.lua)
+`hacker-elite:world.dispatch-update` requires `world-dispatch-update-v1`
+and exports stateless `run() -> nil`. It calls `host.dispatch_due(selector)`
+exactly once. That operation returns whether a due prefix ran.
+`host.is_terminal()` reads whether the current candidate has a terminal
+report. After dispatch, the update can call `host.apply_speed(rule)` once.
+Bare behavior names resolve in the update target's pack. Qualified names can
+also refer to the selected update provider's pack.
+
 The [pack scheduler](../../src/game/pack_simulation.cpp) uses the
 [engine queue operation](../../src/engine/event_queue.h) to detach each
 complete strictly due prefix before invoking its callbacks. It sequences the
@@ -305,15 +314,14 @@ defer freshly due events or dispatch the second batch directly. An empty
 initial prefix skips the selector and flow. Invalid operations and failed
 callbacks discard the entire update, including completed batches.
 
-After callbacks, the selected
-[`hacker-elite:world.post-dispatch-speed`](../../packs/hacker-elite/src/game/world/post_dispatch_speed.lua)
-policy reads the candidate's speed and whether it has a terminal report.
-Its sole export, `select_speed(speed: integer, terminal: boolean) -> integer`,
-has no host operations or state schema. The bundled policy returns zero for
-a terminal result and otherwise preserves the speed set by the callbacks.
-C++ accepts speeds 0 through 4 and publishes the result with the queue and
-its effects. An invalid result or script failure rejects the entire candidate.
-An empty batch with no terminal result skips the policy.
+The bundled update selects `world.dispatch-policy` for batches. When a
+batch ran or the candidate is terminal, it applies
+[`world.post-dispatch-speed`](../../packs/hacker-elite/src/game/world/post_dispatch_speed.lua).
+The speed rule exports stateless `select_speed(speed, terminal) -> integer`
+and has no host operations. The bundled rule returns zero for a terminal
+result and otherwise preserves the candidate speed. C++ accepts speeds 0
+through 4 and publishes the result with the queue and its effects. An invalid
+result or script failure rejects the entire candidate.
 
 Newly generated jobs observe ranks changed by earlier mail. The default live rule consumes backdating draws and
 publishes the current world date.

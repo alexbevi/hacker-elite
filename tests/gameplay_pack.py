@@ -253,6 +253,9 @@ class GameplayPack(unittest.TestCase):
             (lambda m: m.update(behaviors={
                 f"sample.rule{index}": m["behaviors"]["sample.flow"] for index in range(513)
             }), "1..512"),
+            (lambda m: m.update(replacements={
+                f"example.base:sample.rule{index}": "sample.flow" for index in range(513)
+            }), "at most 512 behavior replacements"),
             (
                 lambda m: m["behaviors"]["sample.flow"]["exports"]["start"].update(
                     result="table"

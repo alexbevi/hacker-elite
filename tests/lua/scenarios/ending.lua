@@ -81,4 +81,20 @@ local function run(variant)
   return nil
 end
 
-return {run = run}
+local function check_speed(scenario, speed, terminal)
+  if scenario == "kernel-custom-clock" then
+    assert(not terminal and speed == 2, "The dispatch flow did not use its chosen speed rule")
+  elseif scenario == "kernel-custom" then
+    assert(not terminal and speed == 1, "A nonterminal update changed the existing speed")
+  else
+    assert(terminal and speed == 0, "The terminal update did not stop the clock")
+  end
+  return nil
+end
+
+local function reject_speed(error_message)
+  assert(error_message == "Invalid post-dispatch speed", "Invalid speed did not reach terminal candidate validation")
+  return nil
+end
+
+return { run = run, check_speed = check_speed, reject_speed = reject_speed }

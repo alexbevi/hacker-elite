@@ -3418,10 +3418,10 @@ each must be nonempty UTF-8 text without NUL/binary prefix, at most 1 MiB. The
 ContentPack retains those exact bytes and hashes. It does not compile/execute
 Lua or select a live provider. No lazy filesystem reads or module search paths.
 
-`replacements` maps qualified targets to owned local behavior IDs. For example,
-`"org.example.original:demo.echo": "custom.echo"` requires a direct dependency on
-`org.example.original` and a local `custom.echo` declaration. There are at most
-256 mappings. Selection validates targets and compatibility. Discovery alone
+`replacements` maps up to 512 qualified targets to owned local behavior IDs.
+The mapping `"org.example.original:demo.echo": "custom.echo"` requires a
+direct dependency on `org.example.original` and a local `custom.echo`
+declaration. Selection validates targets and compatibility. Discovery alone
 cannot authorize replacement or mutate a session.
 
 [Candidate evidence](../evidence/gameplay-pack-candidates.md) defines the canonical
