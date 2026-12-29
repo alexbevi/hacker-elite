@@ -33,6 +33,17 @@ if __name__ == '__main__':
         (root / 'ui').mkdir()
         fixtures(root / 'ui', base)
         reload_fixture(root, 'terminal', routing=True)
+        terminal = root / 'terminal'
+        original = json.loads((terminal / 'original.json').read_text())
+        for name, result in (("hold-update", "wait"), ("invalid-update", "unknown")):
+            replacement = copy.deepcopy(original)
+            script = name + ".lua"
+            replacement["views"]["update"] = {"script": script, "replaces": "hacker-elite:console-update"}
+            (terminal / script).write_text(f"""
+local function empty() return "" end
+return {{open = empty, compose = empty, handle = function() return "{result}" end}}
+""", encoding="utf-8")
+            write_json(terminal / (name + ".json"), replacement)
         shutil.copyfile(Path(__file__).parent / 'lua/scenarios/console.lua', root / 'console.lua')
         for name in ('worldmaplarge_mask_new', 'worldmaplarge_mask_defcon'):
             (root / f'ui/graphics/{name}.tif').write_bytes(tiff(8, 8, 3, bytes([255, 255, 255]) * 64))

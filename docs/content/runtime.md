@@ -187,7 +187,7 @@ the [runtime contract](../../src/game/pack_features.cpp) used in gameplay finger
 
 ## Presentation views
 
-Add `views-v1` to `requires` and declare 1 to 256 local views. A view-only
+Add `views-v1` to `requires` and declare 1 to 512 named local views. A view-only
 pack uses the same `catalogs-v1`, `dependencies`, `script_api: 1` and `lua: "5.5"`
 fields as a rule pack. It can use empty catalogs and a null default locale.
 

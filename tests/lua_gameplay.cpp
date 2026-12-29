@@ -281,6 +281,9 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"disconnect_notice", {String, Boolean}, String, [&](Args args) {
             return content.invokeView(test.target, "handle", args, {});
         }},
+        {"console_update", {Integer, Boolean, Integer, Integer}, String, [&](Args args) {
+            return callRetainedView("handle", args);
+        }},
         {"reload_target", {Boolean, Boolean, Boolean, String}, String, [&](Args args) {
             std::vector<ScriptValue> offered(args.begin(), args.begin() + 3);
             std::istringstream candidates(std::get<std::string>(args[3]));

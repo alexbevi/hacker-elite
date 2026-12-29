@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Console update sequencing into the pack.** Let the selected Console
-controller schedule its caption reveal, delay and queued command operations.
-Keep the native monotonic clock, checked command publication and input
-lifetime. Verify strict deadline equality, reload during a pending command
-and cancellation on authority changes.
+**Move Console queue placement into the pack.** Let the selected policy
+place submitted commands and callback output while keeping the queue and
+checked effects in C++. Verify the order of output and commands when new
+input arrives during a pending batch, and preserve cancellation on authority
+changes.
 
 ## Desktop and core simulation priorities
 

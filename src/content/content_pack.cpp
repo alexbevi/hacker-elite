@@ -601,8 +601,8 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const Pack
             view.moduleOrder = entriesInOrder(view.file);
             pack._views.emplace("entry", std::move(view));
         }
-        if (!entries.is_object() || entries.empty() || entries.size() > 256)
-            fail(context, "expected 1..256 view declarations");
+        if (!entries.is_object() || entries.empty() || entries.size() > 512)
+            fail(context, "expected 1..512 view declarations");
         for (const auto &[id, entry] : entries.items()) {
             const auto label = context + " view '" + id + "'";
             if (!identifier(id, false)) fail(label, "invalid local view id");

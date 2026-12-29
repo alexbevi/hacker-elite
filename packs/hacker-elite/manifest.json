@@ -575,6 +575,7 @@
     "criminal-records": { "script": "src/ui/screens/criminal_records.lua", "imports": ["record_browser"] },
     "academic-records": { "script": "src/ui/screens/academic_records.lua", "imports": ["person_records"] },
     "social-security-records": { "script": "src/ui/screens/social_security_records.lua", "imports": ["person_records"] },
+    "console-update": { "script": "src/ui/console_update.lua" },
     "remote-console": { "script": "src/ui/screens/remote_console.lua", "imports": ["console_commands"] },
     "stock-market": { "script": "src/ui/screens/stock_market.lua" },
     "account-registration-navigation": { "script": "src/app/account_registration_navigation.lua" },

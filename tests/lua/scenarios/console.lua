@@ -16,6 +16,7 @@ local function cases()
     host.scenario("console-route-missing", true, "console-route-missing", "")
     host.scenario("console-route-invalid", true, "console-route-invalid", "")
     host.scenario("desktop-test", true, "", "test")
+    host.scenario("desktop-update", true, "", "test")
     host.scenario("desktop-launch", true, "", "programs")
     host.scenario("desktop-launch-bad", true, "bad-disconnect", "programs")
     host.scenario("desktop-faith-reset", true, "", "programs")
@@ -283,7 +284,7 @@ local function post(value, count)
 end
 
 local function open_console(name)
-    local test = name == "desktop-test"
+    local test = name == "desktop-test" or name == "desktop-update"
     local address = host.address()
     click("okbutton 0 0 127.0.0.1")
     frames(10)
@@ -383,6 +384,39 @@ local function preview(menu)
     assert(not host.connected() and not host.exists(field))
 end
 
+local function update_preview(menu)
+    post("cd sys", 10)
+    post("dir", 1)
+    frame(90)
+    click(field)
+    host.text_input("pending")
+    local partial = host.caption("console_text 20")
+    assert(partial ~= "" and partial ~= "sys:>dir")
+    local before = host.record()
+
+    reload("hold-update")
+    frames(16)
+    assert(host.caption("console_text 20") == partial and host.caption(field) == "sys:>pending")
+    local held = host.control(field)
+    host.manifest("invalid-update")
+    host.key("F5", false)
+    local error = host.diagnostic()
+    assert(host.modal() and host.contains(error, "Invalid Console update operation"), error)
+    assert(host.control(field) == held and host.record() == before)
+    click("msgbox_close")
+    frames(8)
+    assert(host.caption("console_text 20") == partial)
+
+    reload("original")
+    frames(24)
+    assert(host.caption("console_text 19") == "   boot.sys" and host.caption(field) == "sys:>pending")
+    assert(host.record() == before)
+    click("console_post")
+    frames(10)
+    post("exit", 10)
+    assert(host.exists(menu) and not host.exists(field))
+end
+
 local function shutdown(menu, custom)
     post("cd usr", 10)
     post("delete", 30)
@@ -473,6 +507,7 @@ local function run(name)
     else
         local menu = open_console(name)
         if name == "desktop-test" then preview(menu)
+        elseif name == "desktop-update" then update_preview(menu)
         elseif name == "desktop" or name == "desktop-custom" then shutdown(menu, name == "desktop-custom")
         elseif menu then launch(name) end
     end

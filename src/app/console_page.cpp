@@ -20,6 +20,9 @@ struct Command {
     std::uint32_t delay = 0;
 };
 
+constexpr std::string_view updateTarget = "hacker-elite:console-update";
+enum class ConsoleStep { Wait, Reveal, StartDelay, Dispatch };
+
 ConsoleDirectory directoryFor(const std::string &name) {
     for (auto directory : {ConsoleDirectory::Root, ConsoleDirectory::Public, ConsoleDirectory::User,
                            ConsoleDirectory::Logs, ConsoleDirectory::Records, ConsoleDirectory::System})
@@ -50,6 +53,7 @@ struct Display {
     std::string target;
     TutorialRemotePage observation;
     std::unique_ptr<ViewCanvas> canvas;
+    std::unique_ptr<ScriptProgram> update;
     std::unique_ptr<LoginInput> input;
     std::vector<Control> rows;
     Control field, post;
@@ -373,10 +377,26 @@ struct ConsolePage::State {
         });
     }
 
+    ConsoleStep nextStep(ScriptProgram &policy) const {
+        const bool revealing = reveal.active();
+        const auto delay = queue.empty() ? -1 : std::int64_t(queue.front().delay);
+        const std::array<ScriptValue, 4> facts{
+            std::int64_t(now), revealing, deadline ? std::int64_t(*deadline) : -1, delay,
+        };
+        const auto step = std::get<std::string>(policy.invoke("handle", facts));
+        if (step == "wait") return ConsoleStep::Wait;
+        if (step == "reveal" && revealing) return ConsoleStep::Reveal;
+        if (step == "delay" && !revealing && delay > 0) return ConsoleStep::StartDelay;
+        if (step == "dispatch" && !revealing && delay == 0) return ConsoleStep::Dispatch;
+        throw std::runtime_error("Invalid Console update operation");
+    }
+
     void present(const ContentSet &content, ViewRoute route) {
         std::span<const Control> previous;
         const bool focused = display && buttons->highlighted() == display->field;
         auto page = std::make_shared<Display>(content, std::move(route));
+        nextStep(*content.activateView(updateTarget));
+        page->update = content.activateView(updateTarget);
         if (display) previous = display->canvas->registrations();
         else directory = directoryFor(content.invokeView(page->target, "open", {}, {}));
 
@@ -443,24 +463,25 @@ void ConsolePage::update(std::uint32_t now) {
     }
     try {
         s.display->canvas->update(now);
-        if (s.reveal.active()) {
+        if (!s.reveal.active() && s.queue.empty()) return;
+        switch (s.nextStep(*s.display->update)) {
+        case ConsoleStep::Wait:
+            break;
+        case ConsoleStep::Reveal:
             s.reveal.update(now);
             s.display->rows.back()->caption = s.reveal.text();
-            return;
-        }
-        if (s.deadline) {
-            const auto elapsed=now-*s.deadline;
-            if (!elapsed || elapsed>=0x80000000U) return;
-            s.deadline.reset();
-        }
-        if (s.queue.empty()) return;
-        if (s.queue.front().delay) {
+            break;
+        case ConsoleStep::StartDelay:
             s.deadline = now + std::exchange(s.queue.front().delay, 0);
-            return;
+            break;
+        case ConsoleStep::Dispatch: {
+            s.deadline.reset();
+            auto command = std::move(s.queue.front());
+            s.queue.pop_front();
+            s.execute(command);
+            break;
         }
-        const auto command = std::move(s.queue.front());
-        s.queue.pop_front();
-        s.execute(command);
+        }
     } catch (const std::exception &why) { s.failure(why); }
 }
 void ConsolePage::draw() {

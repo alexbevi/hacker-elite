@@ -2001,13 +2001,22 @@ The adapter owns input, authority checks and cancellation.
   A changed row count, active IME composition or invalid layout rejects reload.
   Entry and its access log run only when opening the page.
 
-The C++ queue executes at most one command per update. Positive delays reinsert
-the same command at the front with zero delay and resume strictly after the UI
-millisecond deadline. A text command shifts 21 rows and pauses processing for a
-200 ms UTF-8-safe caption reveal. These presentation waits continue independently
-of game speed. Leaving the page, changing the captured route
-or registration, or retiring the session cancels the queue. Ordinary pages
-also retire their queue when the captured grant ends.
+The selected `hacker-elite:console-update` view's `handle` receives the
+32-bit UI millisecond clock, a reveal-active flag, the pending deadline and
+the delay on the head command. The deadline and head delay are `-1` when
+absent. The view picks one operation per update with work pending.
+`wait` leaves the queue alone, `reveal` advances an active caption,
+`delay` starts the head command's positive delay and `dispatch` executes
+a head command with zero delay. C++ checks the requested operation and
+owns the clock, queue and checked effects. Opening and F5 validate the
+policy with live facts in a separate VM before publishing a fresh instance.
+
+The bundled policy gives the 200 ms UTF-8-safe caption reveal priority and
+resumes queued work strictly after its UI deadline, including across clock
+wrap. Each text command shifts 21 rows. These waits continue independently
+of game speed. Leaving the page, changing the captured route or registration,
+or retiring the session cancels the queue. Ordinary pages also retire their
+queue when the captured grant ends.
 Entering a saved [LAN node without an entry page](authentication.md#saved-lan-file-server-without-an-entry-page)
 on the same physical connection keeps the registered main-server Console,
 its input, current directory, caption reveal and queued commands. The
