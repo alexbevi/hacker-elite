@@ -72,7 +72,9 @@ local function reader()
   click("hud_hardware")
   assert(host.count() == 1 and host.exists("hw_title"), "A retired reader deleted its message")
   click(notification)
+  host.silent()
   click(delete)
+  host.expect_close(25)
   assert(host.count() == 0 and not host.exists(title) and not host.exists(notification))
   assert(host.restored_count() == 0)
   return nil
@@ -121,6 +123,41 @@ local function failed_delete()
   assert(not host.modal() and host.control(title) == reader and host.unchanged())
   click(notification)
   assert(not host.exists(title), "Failed deletion lost the active notification selection")
+  return nil
+end
+
+local function delete_handoff()
+  open()
+  local reader, retired = host.control(title), host.control(delete)
+  local survivor = host.identity(2)
+  host.silent()
+  click(delete)
+  assert(not host.modal() and host.exists(title) and host.control(title) ~= reader, host.diagnostic())
+  host.expect_close(25)
+  assert(host.count() == 1 and host.identity(1) == survivor and host.restored_count() == 1)
+  assert(not host.exists("hud_message 1") and host.draft_unchanged())
+  host.activate_retired(retired)
+  host.advance(4000)
+  assert(host.count() == 1 and host.contains(host.caption("email_subject"), "Remaining message"))
+  assert(host.contains(host.caption(body), "The second message stays in the inbox."))
+  click(notification)
+  assert(not host.exists(title) and host.identity(1) == survivor and not host.modal())
+  return nil
+end
+
+local function failed_delete_handoff()
+  open()
+  local reader, action, icon = host.control(title), host.control(delete), host.control(notification)
+  local first, second = host.identity(1), host.identity(2)
+  host.silent()
+  click(delete)
+  assert(host.modal() and host.diagnostic() ~= "", host.diagnostic())
+  assert(host.unchanged() and host.count() == 2 and host.identity(1) == first and host.identity(2) == second)
+  assert(host.control(title) == reader and host.control(delete) == action and host.control(notification) == icon)
+  assert(host.silent())
+  host.dismiss()
+  click(notification)
+  assert(not host.exists(title) and not host.modal() and host.unchanged())
   return nil
 end
 
@@ -412,6 +449,7 @@ end
 
 return {
   reader = reader, stale = stale, failed_delete = failed_delete, scroll = scroll, many_codes = many_codes,
+  delete_handoff = delete_handoff, failed_delete_handoff = failed_delete_handoff,
   modal = modal, unavailable = unavailable,
   failure = failure, translation = translation, failed_reply = failed_reply,
   stale_reply = stale_reply, replacement = replacement, reload = reload,

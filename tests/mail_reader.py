@@ -135,6 +135,16 @@ local function handle(notifications)
 end
 return {open = empty, compose = empty, handle = handle}
 """, encoding="utf-8")
+    handoff = view_pack(root, "0.1.0", "mail-delete-handoff", "mail-deletion-handoff")
+    (handoff / "layout.lua").write_text("""
+local function empty() return "" end
+local function handle(messages)
+    assert(messages == 1)
+    host.open_notification("message", 1)
+    return "notification"
+end
+return {open = empty, compose = empty, handle = handle}
+""", encoding="utf-8")
     event_notice_pack(root, base, "event-notice", "notice-fixture:notice.body")
     event_notice_pack(root, base, "event-notice-error", "notice-fixture:notice.body",
                       'host.reschedule(deadline + 180); error("discard notice and successor")')

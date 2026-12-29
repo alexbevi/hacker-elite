@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select the mail deletion pane handoff from Lua.** Reuse the checked mail
-pane handoff for the proposed inbox. Preserve the default close and cue.
-Verify that a pack can select a surviving message after its slot shifts
-and that failed presentation preserves the inbox and reader.
+**Move recipient mail dispatch routing into Lua.** Let the pack choose
+whether to retain, consume, or evaluate the selected mailbox head. Keep
+head ordering and checked queue publication. Verify both Player and NPC
+senders, including rollback when the selected handler rejects.
 
 ## Desktop and core simulation priorities
 

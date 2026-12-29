@@ -5282,19 +5282,20 @@ void Desktop::deleteMail(LocalPane::DeleteMessage deletion, std::uint32_t now) {
     if (!live() || _navigationFailed || _messages.visible() ||
         !pane || pane->isMission() || pane->entry() != deletion.entry || deletion.revision != _session->revision())
         return;
-    if (pane->current()) {
-        try {
-            auto change = prepareSessionCommand(*_session,
-                DeleteInboxMessage{deletion.revision, deletion.entry.index, deletion.entry.id});
-            publishMail(change);
-            _worldUpdates.discard();
-        } catch (const std::exception &error) {
-            record("desktop.mail.delete", error.what());
-            _mailFailure = true;
-            return;
-        }
+    if (!pane->current()) {
+        request(LocalNavigation{LocalAction::Close}, now);
+        return;
     }
-    request(LocalNavigation{LocalAction::Close}, now);
+    try {
+        auto change = prepareSessionCommand(*_session,
+            DeleteInboxMessage{deletion.revision, deletion.entry.index, deletion.entry.id});
+        publishMailHandoff(change, "hacker-elite:mail-deletion-handoff", "message", pane->closeSound());
+        _worldUpdates.discard();
+    } catch (const std::exception &error) {
+        _sounds.discardStaged();
+        record("desktop.mail.delete", error.what());
+        _mailFailure = true;
+    }
 }
 void Desktop::sendMail(SessionDraft draft) {
     if (!composer() || !live() || _messages.visible()) return;

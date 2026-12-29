@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "inspection_scenario.h"
+#include "game/incoming_mail.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -321,6 +322,18 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         for (int i = 0; i < 256; ++i)
             codes.push_back({"127.0.0.1", "sample-" + std::to_string(i)});
         inspect("many_codes", *shared, session);
+    }
+    for (bool invalid : {false, true}) {
+        auto shared = load("delete-handoff");
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        auto second = model.messages.front();
+        second.id = model.mail->nextMessageId++;
+        second.subject = authoredMailText("Remaining message");
+        second.body = authoredMailText(invalid ? "\xf4\x8f\xbf\xbf" : "The second message stays in the inbox.");
+        model.messages.push_back(std::move(second));
+        inspect(invalid ? "failed_delete_handoff" : "delete_handoff", *shared, session);
     }
     for (const auto &[variant, name] : std::array{
             std::pair{"long-body", "scroll"}, std::pair{"", "modal"}, std::pair{"", "stale_reply"},

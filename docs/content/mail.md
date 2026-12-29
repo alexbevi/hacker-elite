@@ -1618,8 +1618,8 @@ plot recipients and other mission families remain explicitly unsupported.
 
 #### Mail pane handoff
 
-`hacker-elite:composer-send-handoff` and
-`hacker-elite:mission-abandonment-handoff` receive `handle(messages, missions)`
+`hacker-elite:composer-send-handoff`, `hacker-elite:mission-abandonment-handoff`,
+and `hacker-elite:mail-deletion-handoff` receive `handle(messages, missions)`
 with notification counts from the proposed session. Return `close` to
 retire the current pane. To open a notification, call
 `host.open_notification(kind, index)` once and return `notification`.
@@ -1627,4 +1627,5 @@ Kind is `message` or `mission`, and the index is one-based in the proposed
 list. Desktop checks the entry ID and prepares the reader, notification
 selection, and any changed HUD rows as part of the same publication.
 Queued Send can select an existing notification. Immediate delivery can
-select its new inbox entry.
+select its new inbox entry. Deletion uses the slots after removing the
+captured message.
