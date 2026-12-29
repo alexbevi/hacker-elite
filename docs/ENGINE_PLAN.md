@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move recipient mail dispatch routing into Lua.** Let the pack choose
-whether to retain, consume, or evaluate the selected mailbox head. Keep
-head ordering and checked queue publication. Verify both Player and NPC
-senders, including rollback when the selected handler rejects.
+**Move Send admission disposition into Lua.** Let the pack choose immediate
+delivery, queued submission or a bounce from validated recipient facts.
+Keep inbox limits, identity allocation, captured claims and draft clearing
+within the checked admission transaction. Exercise default outcomes and
+rollback after a rejected disposition.
 
 ## Desktop and core simulation priorities
 

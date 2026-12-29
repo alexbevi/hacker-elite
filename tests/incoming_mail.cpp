@@ -1802,6 +1802,46 @@ void recipientTraceOrder(const ContentSet &content, const SessionState &seed, co
     scenario.invoke("run", args);
 }
 
+void recipientRouting(const IcuData &icu, const fs::path &base, const fs::path &root, const ContentSet &content,
+                      const SessionState &seed, const SessionActorReference &mailbox,
+                      const SessionActorReference &agent) {
+    const auto saved = encodeSessionRecord(seed, content);
+    auto current = decodeSessionRecord(saved, seed.profile, content);
+    auto source = Detail::readFile(root / "recipient_mail_route.lua", maxScriptSourceBytes);
+    using enum ScriptKind;
+    ScriptProgram scenario(std::string(source.begin(), source.end()), "recipient_mail_route.lua", {
+        {"reset", {}, Nil, [&](auto) -> ScriptValue {
+            current = decodeSessionRecord(saved, seed.profile, content);
+            return {};
+        }},
+        {"dispatch", {String}, Boolean, [&](auto args) -> ScriptValue {
+            const auto &name = std::get<std::string>(args[0]);
+            std::vector<fs::path> packs{base, root / name};
+            if (name == "ordinary-recipient-head") packs.push_back(root / "route-failure");
+            const auto selected = ContentSet::load(packs, &icu);
+            const auto before = encodeSessionRecord(current, selected);
+            std::optional<MailDispatch> result;
+            try {
+                result.emplace(SessionMail(selected).prepare(current));
+            } catch (const std::exception &) {
+                require(encodeSessionRecord(current, selected) == before, "Failed dispatch changed its source world");
+                return false;
+            }
+            require(encodeSessionRecord(current, selected) == before, "Mail preparation changed its source world");
+            current = std::move(result->state);
+            return true;
+        }},
+        {"head_id", {Boolean}, Integer, [&](auto args) -> ScriptValue {
+            const auto &actor = std::get<bool>(args[0]) ? mailbox : agent;
+            const auto &messages = (*current.findIncomingMail(actor))->messages;
+            return messages.empty() ? std::int64_t{0} : std::int64_t(messages.front().id);
+        }},
+        {"pending", {}, Integer, [&](auto) -> ScriptValue { return std::int64_t(current.mail->pending.size()); }},
+        {"unchanged", {}, Boolean, [&](auto) -> ScriptValue { return encodeSessionRecord(current, content) == saved; }},
+    });
+    scenario.invoke("run");
+}
+
 void run(const fs::path &data, const fs::path &base, const fs::path &root, bool surveyOnly) {
     const IcuData icu(data); const auto content = ContentSet::load({base}, &icu);
     const auto selected = [&](std::string_view key) { return ContentSet::load({base, root / key}, &icu); };
@@ -1907,6 +1947,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     for (int update = 0; update < 3; ++update) resumed = mail.prepare(resumed).state;
     require(resumed.mail->pending.empty() && (*resumed.findIncomingMail(mailbox))->messages.empty(),
             "Changed-rule saved continuation lost combined head order");
+    recipientRouting(icu, base, root, content, mail.prepareNotice(mixed, agent, notice()), mailbox, agent);
     const auto mixedRecord = encodeSessionRecord(mixed, content);
     const auto queuedFirstRules = selected("prefer-queued-head");
     SessionMail queuedFirst(queuedFirstRules);

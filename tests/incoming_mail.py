@@ -354,6 +354,31 @@ def other_fixtures(root, base, model):
             end}}
         """)
 
+    target = 'world.mail-recipient-route'
+    for name, body in (
+        ('retain-recipient-head', 'assert(inbox and not player); return "retain"'),
+        ('consume-recipient-head', 'assert(inbox and not player); return "consume"'),
+        ('ordinary-recipient-head', 'if inbox then return "retain" end; assert(player); return "ordinary"'),
+        ('invalid-recipient-route', 'assert(inbox and not player); return "report"'),
+        ('failed-recipient-route', 'if seen then error("incoming-private-marker") end; seen = true; return "consume"'),
+    ):
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack['id'] = f'org.example.{name}'
+        pack['dependencies'] = {'hacker-elite': model['version']}
+        declaration = dict(model['behaviors'][target], script='scripts/route.lua')
+        pack['behaviors'] = {'route': declaration}
+        pack['replacements'] = {'hacker-elite:' + target: 'route'}
+        write_json(folder / 'manifest.json', pack)
+        (folder / declaration['script']).write_text(f"""
+local seen = false
+return {{route = function(mailbox, inbox, player)
+    {body}
+end}}
+""", encoding='utf-8')
+    scenario = Path(__file__).parent / 'lua/scenarios/recipient_mail_route.lua'
+    shutil.copyfile(scenario, root / scenario.name)
+
     target = 'world.mail-recipient-order'
     for name, body in [
         ('reverse-recipients', 'for index = count, 1, -1 do host.append_recipient(index) end'),

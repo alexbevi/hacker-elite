@@ -223,6 +223,36 @@ std::unique_ptr<BehaviorInstance> activateMailHeadChoice(const ContentSet &conte
         throw std::runtime_error("Invalid mail head choice contract");
     return content.activate(target, {}, cancellation);
 }
+enum class RecipientRoute { Retain, Consume, Notice, Ordinary, Report };
+
+RecipientRoute selectRecipientRoute(const ContentSet &content, const ScriptCancellation &cancellation,
+                                    std::unique_ptr<BehaviorInstance> &rule, std::string_view mailbox,
+                                    bool fromInbox, bool fromPlayer) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:world.mail-recipient-route";
+    try {
+        if (!rule) {
+            const auto selected = content.behavior(target);
+            const auto &exports = selected.declaration.exports;
+            const auto entry = exports.find("route");
+            if (selected.declaration.stateSchema || exports.size() != 1 || entry == exports.end() ||
+                entry->second.arguments != std::vector{String, Boolean, Boolean} || entry->second.result != String)
+                throw std::runtime_error("Invalid recipient mail route contract");
+            rule = content.activate(target, {}, cancellation);
+        }
+        const std::array<ScriptValue, 3> args{std::string(mailbox), fromInbox, fromPlayer};
+        const auto route = std::get<std::string>(rule->invoke("route", args, cancellation));
+        if (route == "retain") return RecipientRoute::Retain;
+        if (route == "consume") return RecipientRoute::Consume;
+        if (route == "notice" && fromInbox && !fromPlayer) return RecipientRoute::Notice;
+        if (route == "ordinary" && (!fromInbox || fromPlayer)) return RecipientRoute::Ordinary;
+        if (route == "report" && fromPlayer) return RecipientRoute::Report;
+        throw std::runtime_error("Invalid recipient mail route");
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, "Recipient mail routing failed");
+    }
+}
+
 bool processCampaignReport(const ContentSet &content, const std::function<PlotReply()> &contact,
                            const std::function<void()> &settle, const ScriptCancellation &cancellation) {
     using enum ScriptKind;
@@ -425,7 +455,7 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
         const auto mailboxes = companyMailboxes(after);
         const auto order = recipients ? MailRecipientOrder{} : captureMailRecipientOrder(*_content, after, _cancellation);
         std::optional<IncomingMailRule> incomingRule;
-        std::unique_ptr<BehaviorInstance> headChoice;
+        std::unique_ptr<BehaviorInstance> headChoice, recipientRouter;
         const bool plotReply = hasPlotReply(*_content);
         PlotMailRouting plotRouting(*_content, _cancellation);
         const bool orderedPlot = _rule.supportsCampaignAssignments() && hasOrderedPlotReplies(*_content);
@@ -448,20 +478,38 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
                     throw ScriptError(error.reason, "Mail head choice evaluation failed");
                 }
             }
-            if (incoming && incoming->sender != "PLAYER") {
-                if (!incomingRule) incomingRule.emplace(*_content, _cancellation);
-                if (incomingRule->consume(incomingMailKind(after, *actor))) inbox->messages.erase(inbox->messages.begin());
+            if (!incoming && queued == mail.pending.end()) continue;
+            const bool fromInbox = incoming != nullptr;
+            const auto &sender = fromInbox ? incoming->sender : queued->sender;
+            const auto messageId = fromInbox ? incoming->id : queued->id;
+            const auto consumeHead = [&] {
+                if (fromInbox) {
+                    // A child may replace the private world during evaluation.
+                    auto *current = after.findIncomingMail(*actor);
+                    if (!current || !*current || (*current)->messages.empty() || (*current)->messages.front().id != messageId)
+                        throw std::runtime_error("Mail completion lost its incoming request");
+                    (*current)->messages.erase((*current)->messages.begin());
+                } else if (std::erase_if(after.mail->pending, [messageId](const auto &request) { return request.id == messageId; }) != 1) {
+                    throw std::runtime_error("Mail completion lost its queued request");
+                }
+            };
+            const auto recipientRoute = selectRecipientRoute(*_content, _cancellation, recipientRouter, mailbox,
+                                                             fromInbox, sender == "PLAYER");
+            if (recipientRoute == RecipientRoute::Retain) continue;
+            if (recipientRoute == RecipientRoute::Consume) {
+                consumeHead();
                 continue;
             }
-            if (!incoming && queued == mail.pending.end()) continue;
-            const bool fromPlayer = incoming || queued->sender == "PLAYER";
-            const auto route = fromPlayer ? plotRouting.choose(mailbox, plotReply && after.worldSchedule.has_value())
-                                          : PlotMailRoute::Ordinary;
-            if (route == PlotMailRoute::Retain) continue;
-            const bool dispatchPlot = route == PlotMailRoute::Campaign;
+            if (recipientRoute == RecipientRoute::Notice) {
+                if (!incomingRule) incomingRule.emplace(*_content, _cancellation);
+                if (incomingRule->consume(incomingMailKind(after, *actor))) consumeHead();
+                continue;
+            }
+            const auto plotRoute = recipientRoute == RecipientRoute::Report
+                ? plotRouting.choose(mailbox, plotReply && after.worldSchedule.has_value()) : PlotMailRoute::Ordinary;
+            if (plotRoute == PlotMailRoute::Retain) continue;
+            const bool dispatchPlot = plotRoute == PlotMailRoute::Campaign;
 
-            const bool fromInbox = incoming != nullptr;
-            const auto messageId = fromInbox ? incoming->id : queued->id;
             MailSubmission submission;
             if (incoming) {
                 auto draft = capturedPlayerSubmission(*incoming);
@@ -549,15 +597,7 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
             } else {
                 settleOrdinary();
             }
-            if (fromInbox) {
-                // Child effects may replace the private state. Resolve the inbox again.
-                auto *current = after.findIncomingMail(*actor);
-                if (!current || !*current || (*current)->messages.empty() || (*current)->messages.front().id != messageId)
-                    throw std::runtime_error("Mail completion lost its incoming request");
-                (*current)->messages.erase((*current)->messages.begin());
-            } else if (std::erase_if(after.mail->pending, [messageId](const auto &request) { return request.id == messageId; }) != 1) {
-                throw std::runtime_error("Mail completion lost its queued request");
-            }
+            consumeHead();
         }
         after.validate(*_content);
         if (!_rule.checkActive()) throw std::runtime_error("Mail dispatch is inactive");

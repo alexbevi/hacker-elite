@@ -927,6 +927,29 @@ computer-before-person gate; no timer is added. Default/custom admitted Data and
 manual claims reach that same path after save/reload. See
 [Composer Send](#composer-send) for the UI handoff.
 
+### Recipient head dispatch
+
+[`world.mail-recipient-route`](../../packs/hacker-elite/src/game/world/mail_recipient_route.lua)
+exports stateless `route(mailbox: string, from_inbox: boolean, from_player: boolean) -> string`
+since runtime v1095. It receives the raw mailbox key and source facts for
+the already selected head. It cannot change mailbox order or pick another
+head. Return one of the following operations.
+
+| Result | Checked operation |
+| --- | --- |
+| `retain` | Leave the selected head for a later update. |
+| `consume` | Remove the selected head without evaluation. |
+| `notice` | Ask the incoming-mail rule to consume or retain a non-Player inbox head. |
+| `ordinary` | Evaluate a queued submission or saved Player inbox head through ordinary mail settlement. |
+| `report` | Pass a Player head through the campaign routing policy. |
+
+The bundled rule sends Player mail through report routing, NPC inbox heads
+through the incoming-mail rule, and other queued submissions to ordinary
+settlement. C++ checks the operation against the captured sender and source.
+A failure discards the complete sweep, including effects staged for earlier
+recipients. The queue and save format stay the same.
+[Lua dispatch and rollback check](../../tests/lua/scenarios/recipient_mail_route.lua).
+
 ### Saved Player replies
 
 A canonical NPC inbox may contain a saved message from raw sender PLAYER. For
@@ -973,8 +996,7 @@ When a selected `hacker-elite:world.plot-reply` provider declares
 `plot-reply-v1` through `plot-reply-v22`, recipient evaluation can call its
 stateless `handle(date, recipient, body) -> boolean` before ordinary settlement.
 Both queued submissions and saved Player inbox heads pass their raw recipient
-and literal body. Non-Player inbox heads use the incoming-mail rule and
-leave the next Player report for a later update. `true` handles the head.
+and literal body when selected for campaign routing. `true` handles the head.
 `false` falls through to ordinary settlement, except when the campaign
 defers the head. The [scene hosts](sessions.md#opening-campaign-state)
 let the callback publish notices, grants, news, Agent computer changes
