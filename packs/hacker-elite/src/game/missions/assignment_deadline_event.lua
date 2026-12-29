@@ -6,6 +6,7 @@ local function accepts(payload)
 end
 
 local function dispatch()
+  if not host.assignment_present() then return nil end
   if host.select_assignment_expiry("missions.deadline") then host.expire_assignment() end
   return nil
 end

@@ -1,6 +1,15 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local function run()
+    assert(host.paid_count() == 1 and host.unpaid_deadlines_preserved(),
+        "Completion must cancel only its own assignment deadline")
+    assert(host.deadline_order_preserved(), "A tick at the exact deadline changed the assignments or their order")
+
+    assert(host.reject_replay("deadline-error") == "instruction-limit")
+    assert(host.live_unchanged() and host.save_unchanged(), "A late failure changed live or saved state")
+    assert(host.reject_replay("deadline-unchecked") ~= "")
+    assert(host.live_unchanged() and host.save_unchanged(), "Unchecked expiry changed live or saved state")
+
     host.replay("deadline-keep")
     assert(host.pending_deadlines() == 0 and host.assignment_count() == 2)
     assert(host.late_assignment_active(), "The handler's own rule should retain the late assignment")

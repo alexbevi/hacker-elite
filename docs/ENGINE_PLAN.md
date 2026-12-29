@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move scheduled assignment expiry admission into Lua.** Give the pack
-handler the presence of the captured assignment before it selects the expiry
-rule. Keep checked removal in C++. Verify due and already-removed assignments,
-replacement rules, and rollback on a rejected event.
+**Move membership fee effect sequencing into Lua.** Let the pack handler
+choose the account rule and apply the resulting effects in order. Keep
+captured account validation and checked publication in C++. Verify fee
+debits, notices, recurrence, and rollback of a partially applied batch.
 
 ## Desktop and core simulation priorities
 

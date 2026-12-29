@@ -82,6 +82,7 @@ def fixtures(root, base):
             manifest["requires"].extend(["world-event-handlers-v1", "pack-mission-deadline-rule-v1"])
             rule = manifest["id"] + ":deadline"
             write_deadline_event(folder, manifest,
+                                 'assert(host.assignment_present()); '
                                  f'if host.select_assignment_expiry("{rule}") then host.expire_assignment() end')
         else:
             manifest["replacements"]["hacker-elite:missions.deadline"] = "deadline"

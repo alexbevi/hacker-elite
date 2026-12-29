@@ -157,8 +157,7 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
         FileData{"timed.dat", 1, 2}, {{paidId, "Timed assignment"}}}, "en");
     auto paid = mail.prepare(send.state);
     ids.pop_back();
-    require(paid.completed == 1 && deadlines(paid.state) == ids,
-            "Completion left an outstanding deadline for a paid job");
+    const auto afterPayment = deadlines(paid.state);
     world = std::move(paid.state);
     const auto tick = [](GameSession &session, std::uint32_t now) {
         auto &state = *session.state();
@@ -168,7 +167,7 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
         session.commitSecurity(pending);
     };
     tick(live, due);
-    require(deadlines(*live.state()) == ids, "An assignment expired on its exact deadline");
+    const auto atDeadline = deadlines(*live.state());
     const auto expectedQueue = *live.state()->worldSchedule;
     live.save(storage, content);
     const auto packed = storage.load(profile, content);
@@ -184,66 +183,59 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
         }
     }
     storage.save(legacy, content);
-    const auto failing = ContentSet::load({base, root / "timed", root / "deadline-error"}, &data);
-    const auto saved = storage.load(profile, failing);
-    require(saved && saved->state.generation == legacy.generation &&
-                saved->state.worldSchedule == legacy.worldSchedule,
-            "The read-only load did not select the legacy deadline fixture");
-    {
-        auto retryable = prepareSession(storage, failing, profile, {});
-        require(retryable.state()->worldSchedule == expectedQueue,
-                "Restore changed deadline dates or insertion sequences");
-        GameSession rejected;
-        rejected.publish(retryable, failing);
-        auto &state = *rejected.state();
-        state.date = due + 1;
-        state.worldNextUpdate = due;
-        const auto before = encodeSessionRecord(state, failing);
-        bool budgetExceeded = false;
-        try {
-            (void)rejected.prepareWorldUpdate();
-        } catch (const ScriptError &error) {
-            budgetExceeded = error.reason == ScriptFailure::Instructions;
-        }
-        const auto unchanged = storage.load(profile, failing);
-        require(budgetExceeded && encodeSessionRecord(state, failing) == before &&
-                    unchanged && unchanged->record == saved->record,
-                "Late deadline policy failure changed the live assignments or the saved queue");
-    }
-    const auto unchecked = ContentSet::load({base, root / "timed", root / "deadline-unchecked"}, &data);
-    {
-        auto candidate = prepareSession(storage, unchecked, profile, {});
-        GameSession rejected;
-        rejected.publish(candidate, unchecked);
-        auto &state = *rejected.state();
-        state.date = due + 1;
-        state.worldNextUpdate = due;
-        const auto before = encodeSessionRecord(state, unchecked);
-        rejects([&] { (void)rejected.prepareWorldUpdate(); });
-        const auto unchanged = storage.load(profile, unchecked);
-        require(encodeSessionRecord(state, unchecked) == before && unchanged && unchanged->record == saved->record,
-                "Unchecked expiry changed live assignments or the legacy save");
-    }
     tick(live, due + 1);
     const auto source = Detail::readFile(root / "assignment_deadline.lua", 65536);
     std::unique_ptr<ContentSet> selection;
     std::unique_ptr<GameSession> replay;
     using enum ScriptKind;
     using Args = std::span<const ScriptValue>;
+    const auto restoreReplay = [&](const std::string &provider) {
+        std::vector<fs::path> packs{base, root / "timed"};
+        if (!provider.empty()) packs.push_back(root / provider);
+        replay.reset();
+        selection = std::make_unique<ContentSet>(ContentSet::load(packs, &data));
+        auto restored = prepareSession(storage, *selection, profile, {});
+        require(restored.state()->worldSchedule == expectedQueue, "Restore changed deadline dates or insertion sequences");
+        replay = std::make_unique<GameSession>();
+        replay->publish(restored, *selection);
+    };
+    bool rejectedLiveUnchanged = false;
+    bool rejectedSaveUnchanged = false;
     ScriptProgram suite(std::string(source.begin(), source.end()), "assignment_deadline.lua", {
+        {"paid_count", {}, Integer, [&](Args) { return std::int64_t(paid.completed); }},
+        {"unpaid_deadlines_preserved", {}, Boolean, [&](Args) { return afterPayment == ids; }},
+        {"deadline_order_preserved", {}, Boolean, [&](Args) { return atDeadline == ids; }},
         {"replay", {String}, Nil, [&](Args args) -> ScriptValue {
-            std::vector<fs::path> packs{base, root / "timed"};
-            const auto &provider = std::get<std::string>(args[0]);
-            if (!provider.empty()) packs.push_back(root / provider);
-            replay.reset();
-            selection = std::make_unique<ContentSet>(ContentSet::load(packs, &data));
-            auto restored = prepareSession(storage, *selection, profile, {});
-            replay = std::make_unique<GameSession>();
-            replay->publish(restored, *selection);
-            require(deadlines(*replay->state()) == ids, "Restoring reordered or lost equal-time deadlines");
+            restoreReplay(std::get<std::string>(args[0]));
             tick(*replay, due + 1);
             return {};
         }},
+        {"reject_replay", {String}, String, [&](Args args) -> ScriptValue {
+            restoreReplay(std::get<std::string>(args[0]));
+            auto &state = *replay->state();
+            state.date = due + 1;
+            state.worldNextUpdate = due;
+            const auto before = encodeSessionRecord(state, *selection);
+            const auto saved = storage.load(profile, *selection);
+            require(saved && saved->state.generation == legacy.generation &&
+                        saved->state.worldSchedule == legacy.worldSchedule,
+                    "The read-only load did not select the legacy deadline fixture");
+
+            std::string failure;
+            try {
+                (void)replay->prepareWorldUpdate();
+            } catch (const ScriptError &error) {
+                failure = error.reason == ScriptFailure::Instructions ? "instruction-limit" : "script-error";
+            } catch (const std::exception &) {
+                failure = "host-error";
+            }
+            const auto unchanged = storage.load(profile, *selection);
+            rejectedLiveUnchanged = encodeSessionRecord(state, *selection) == before;
+            rejectedSaveUnchanged = unchanged && unchanged->record == saved->record;
+            return failure;
+        }},
+        {"live_unchanged", {}, Boolean, [&](Args) { return rejectedLiveUnchanged; }},
+        {"save_unchanged", {}, Boolean, [&](Args) { return rejectedSaveUnchanged; }},
         {"pending_deadlines", {}, Integer, [&](Args) -> std::int64_t { return deadlines(*replay->state()).size(); }},
         {"assignment_count", {}, Integer, [&](Args) -> std::int64_t { return replay->state()->missions.size(); }},
         {"late_assignment_active", {}, Boolean, [&](Args) {

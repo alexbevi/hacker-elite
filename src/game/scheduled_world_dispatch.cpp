@@ -1128,10 +1128,13 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         if (const auto assignment = missionDeadlineAssignment(event)) {
             using enum ScriptKind;
             const auto mission = std::ranges::find(_after.missions, *assignment, &SessionMission::id);
-            const auto check = [this, &expiryAllowed, mission, deadline = event.date](std::string_view rule) -> ScriptValue {
+            const bool present = mission != _after.missions.end();
+            actions.push_back({"assignment_present", {}, Boolean, [present](auto) -> ScriptValue { return present; }});
+
+            const auto check = [this, &expiryAllowed, mission, present, deadline = event.date](std::string_view rule) -> ScriptValue {
                 if (expiryAllowed) throw std::runtime_error("Duplicate assignment expiry evaluation");
                 expiryAllowed = false;
-                if (mission != _after.missions.end()) expiryAllowed = missionExpiryAllowed(rule, *mission, deadline);
+                if (present) expiryAllowed = missionExpiryAllowed(rule, *mission, deadline);
                 return *expiryAllowed;
             };
             const auto remove = [this, &expiryAllowed, mission](std::span<const ScriptValue>) -> ScriptValue {
