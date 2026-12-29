@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Console output history into the pack.** Let a Console view instance
-own its displayed lines and their rollover. Keep text preparation, drawing
-and caption reveal available as engine primitives. Verify current and
-partially revealed output through F5, and preserve queue cancellation on
-authority changes.
+**Move Console output styling into the pack.** Let the selected screen choose
+the text layout and style for output through shared rendering primitives.
+Verify clipping, wrapping, long UTF-8 lines and reload during reveal. Retire
+the Console-specific drawing path once the shared primitive covers it.
 
 ## Desktop and core simulation priorities
 

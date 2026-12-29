@@ -51,6 +51,31 @@ local function empty() return "" end
 return {{open = empty, compose = empty, handle = function({parameters}) {body} end}}
 """, encoding="utf-8")
             write_json(terminal / (name + ".json"), replacement)
+        history_script = """
+local rows
+local function open(count)
+    rows = {}
+    for i = 1, count do rows[i] = "" end
+    return nil
+end
+local function compose(row)
+    return rows[row]
+end
+local function handle(action, row, caption)
+    if action == "roll" then
+        for i = 1, row - 1 do rows[i] = "" end
+    end
+    rows[row] = CAPTION
+    return nil
+end
+return {open = open, compose = compose, handle = handle}
+"""
+        for name, caption in (("clear-history", "caption"), ("invalid-history", '""')):
+            replacement = copy.deepcopy(original)
+            script = name + ".lua"
+            replacement["views"]["history"] = {"script": script, "replaces": "hacker-elite:console-history"}
+            (terminal / script).write_text(history_script.replace("CAPTION", caption), encoding="utf-8")
+            write_json(terminal / (name + ".json"), replacement)
         shutil.copyfile(Path(__file__).parent / 'lua/scenarios/console.lua', root / 'console.lua')
         for name in ('worldmaplarge_mask_new', 'worldmaplarge_mask_defcon'):
             (root / f'ui/graphics/{name}.tif').write_bytes(tiff(8, 8, 3, bytes([255, 255, 255]) * 64))

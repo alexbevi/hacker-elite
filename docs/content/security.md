@@ -2016,12 +2016,21 @@ a head command with zero delay. C++ checks the requested operation and
 owns the clock, queue and checked effects. Opening and F5 validate the
 policy with live facts in a separate VM before publishing a fresh instance.
 
-The bundled policy gives the 200 ms UTF-8-safe caption reveal priority and
+The selected `hacker-elite:console-history` view owns visible history in a
+private instance. It initializes with `open(rowCount)` and supplies row
+text with `compose(row)`. Rows are one-based in display order.
+`handle("roll", row, caption)` makes room for the next line at the final row
+and keeps that row's visible text until the native reveal advances it.
+`handle("set", row, caption)` records a visible fragment or restores a row
+during F5. The bundled policy rolls 21 rows. F5 initializes a new instance
+and verifies that it preserves every visible caption before replacing
+controls. The reveal clock and pending target stay with the live session.
+
+The bundled timing policy gives the 200 ms UTF-8-safe reveal priority and
 resumes queued work strictly after its UI deadline, including across clock
-wrap. Each text command shifts 21 rows. These waits continue independently
-of game speed. Leaving the page, changing the captured route or registration,
-or retiring the session cancels the queue. Ordinary pages also retire their
-queue when the captured grant ends.
+wrap. These waits continue independently of game speed. Leaving the page,
+changing the captured route or registration, or retiring the session cancels
+the queue. Ordinary pages also retire their queue when the captured grant ends.
 Entering a saved [LAN node without an entry page](authentication.md#saved-lan-file-server-without-an-entry-page)
 on the same physical connection keeps the registered main-server Console,
 its input, current directory, caption reveal and queued commands. The

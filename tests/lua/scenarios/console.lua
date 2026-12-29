@@ -20,6 +20,7 @@ local function cases()
     host.scenario("console-route-invalid", true, "console-route-invalid", "")
     host.scenario("desktop-test", true, "", "test")
     host.scenario("desktop-update", true, "", "test")
+    host.scenario("desktop-history", true, "", "test")
     host.scenario("desktop-launch", true, "", "programs")
     host.scenario("desktop-launch-bad", true, "bad-disconnect", "programs")
     host.scenario("desktop-faith-reset", true, "", "programs")
@@ -323,7 +324,7 @@ local function post(value, count)
 end
 
 local function open_console(name)
-    local test = name == "desktop-test" or name == "desktop-update"
+    local test = name == "desktop-test" or name == "desktop-update" or name == "desktop-history"
     local address = host.address()
     click("okbutton 0 0 127.0.0.1")
     frames(10)
@@ -456,6 +457,32 @@ local function update_preview(menu)
     assert(host.exists(menu) and not host.exists(field))
 end
 
+local function history_preview(menu)
+    post("cd sys", 10)
+    post("dir", 1)
+    frame(90)
+    local latest, previous = "console_text 20", "console_text 19"
+    local partial, older = host.caption(latest), host.caption(previous)
+    assert(partial ~= "" and partial ~= "sys:>dir" and older ~= "")
+    local control = host.control(field)
+    host.manifest("invalid-history")
+    host.key("F5", false)
+    local error = host.diagnostic()
+    assert(host.modal() and host.contains(error, "did not preserve its visible captions"), error)
+    assert(host.control(field) == control and host.caption(latest) == partial and host.caption(previous) == older)
+    click("msgbox_close")
+
+    reload("clear-history")
+    assert(host.caption(latest) == partial and host.caption(previous) == older)
+    frame(110)
+    assert(host.caption(latest) == "sys:>dir" and host.caption(previous) == older)
+    frames(16)
+    assert(host.caption(previous) == "")
+    reload("original")
+    post("exit", 10)
+    assert(host.exists(menu) and not host.exists(field))
+end
+
 local function shutdown(menu, custom)
     post("cd usr", 10)
     post("delete", 30)
@@ -548,6 +575,7 @@ local function run(name)
         local menu = open_console(name)
         if name == "desktop-test" then preview(menu)
         elseif name == "desktop-update" then update_preview(menu)
+        elseif name == "desktop-history" then history_preview(menu)
         elseif name == "desktop" or name == "desktop-custom" then shutdown(menu, name == "desktop-custom")
         elseif menu then launch(name) end
     end

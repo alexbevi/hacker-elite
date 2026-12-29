@@ -3,6 +3,7 @@
 #include "app/game_entry.h"
 #include "app/view_arguments.h"
 #include "app/view_canvas.h"
+#include "i18n/utf8.h"
 #include "ui/access_log_rows.h"
 #include "ui/login_input.h"
 #include <algorithm>
@@ -60,12 +61,14 @@ std::string outcomeName(ConsoleOutcome result) {
     throw std::runtime_error("Unexpected Console outcome");
 }
 
+constexpr std::string_view historyTarget = "hacker-elite:console-history";
+
 struct Display {
     const ContentSet &content;
     std::string target;
     TutorialRemotePage observation;
     std::unique_ptr<ViewCanvas> canvas;
-    std::unique_ptr<ScriptProgram> update, placement;
+    std::unique_ptr<ScriptProgram> update, placement, history;
     std::unique_ptr<LoginInput> input;
     std::vector<Control> rows;
     Control field, post;
@@ -75,6 +78,29 @@ struct Display {
         : content(views), target(GameEntry::formTarget(std::move(route), "", "Console")),
           observation(GameEntry::observe(views, ConsolePage::operation(), "form")) {}
 };
+
+void changeHistory(Display &page, std::string_view action, std::size_t row, const std::string &caption) {
+    const std::array<ScriptValue, 3> args{std::string(action), std::int64_t(row), caption};
+    if (!std::holds_alternative<std::monostate>(page.history->invoke("handle", args)))
+        throw std::runtime_error("Invalid Console history operation");
+}
+
+std::vector<std::string> readHistory(Display &page) {
+    std::vector<std::string> captions;
+    captions.reserve(page.rows.size());
+    for (std::size_t row = 1; row <= page.rows.size(); ++row) {
+        const std::array<ScriptValue, 1> args{std::int64_t(row)};
+        auto caption = std::get<std::string>(page.history->invoke("compose", args));
+        if (!validUtf8(caption)) throw std::runtime_error("Invalid Console history caption");
+        captions.push_back(std::move(caption));
+    }
+    return captions;
+}
+
+void publishHistory(Display &page, std::vector<std::string> captions) {
+    for (std::size_t i = 0; i < captions.size(); ++i)
+        page.rows[i]->caption = std::move(captions[i]);
+}
 } // namespace
 
 struct ConsolePage::State {
@@ -294,7 +320,7 @@ struct ConsolePage::State {
             {"reveal", {String, Integer}, Nil, [&](Args a) -> ScriptValue {
                 if (caption || (action != "text" && action != "echo")) throw std::runtime_error("Unexpected reveal");
                 output = string(a[0]);
-                caption.emplace(shared->data, reveal.text());
+                caption.emplace(shared->data, display->rows.back()->caption);
                 caption->start(string(a[0]), now, number(a[1], 1, 60000));
                 return {};
             }},
@@ -324,9 +350,25 @@ struct ConsolePage::State {
         auto insertion = queue.end();
         if (!pending.empty() && placementFor(*display->placement, action) == QueuePlacement::Front)
             insertion = deadline ? std::next(queue.begin()) : queue.begin();
+        std::vector<std::string> captions;
+        if (caption) {
+            changeHistory(*display, "roll", display->rows.size(), caption->text());
+            captions = readHistory(*display);
+            if (captions.back() != caption->text())
+                throw std::runtime_error("Invalid current Console history caption");
+        }
         if (caption || (!pending.empty() && action != "submit")) {
             display->canvas->draw(true, [&] {
-                if (caption) painter.draw(line(*display, output, display->rows.back()->bounds));
+                if (caption) {
+                    for (std::size_t i = 0; i + 1 < captions.size(); ++i) {
+                        const auto &text = captions[i];
+                        const bool seen = std::ranges::any_of(display->rows, [&](const auto &row) {
+                            return row->caption == text;
+                        });
+                        if (!seen) painter.draw(line(*display, text, display->rows[i]->bounds));
+                    }
+                    painter.draw(line(*display, output, display->rows.back()->bounds));
+                }
                 preflight(*display, pending);
             });
         }
@@ -338,8 +380,7 @@ struct ConsolePage::State {
         if (prompt) prompt->publish();
         if (caption) {
             reveal = std::move(*caption);
-            const auto &rows = display->rows;
-            for (std::size_t i = 1; i < rows.size(); ++i) rows[i-1]->caption = rows[i]->caption;
+            publishHistory(*display, std::move(captions));
         }
         directory = next;
         if (nextViewState) viewState = *nextViewState;
@@ -435,9 +476,21 @@ struct ConsolePage::State {
         if (page->rows.empty() || !page->field || !page->post || page->blank.provider.empty() ||
             (display && page->rows.size() != display->rows.size()))
             throw std::runtime_error("Invalid Console controls or changed history size");
+        page->history = content.activateView(historyTarget);
+        const std::array<ScriptValue, 1> rowCount{std::int64_t(page->rows.size())};
+        if (!std::holds_alternative<std::monostate>(page->history->invoke("open", rowCount)))
+            throw std::runtime_error("Invalid Console history initialization");
         if (display) {
-            for (std::size_t i = 0; i < page->rows.size(); ++i) page->rows[i]->caption = display->rows[i]->caption;
+            for (std::size_t i = 0; i < page->rows.size(); ++i)
+                changeHistory(*page, "set", i + 1, display->rows[i]->caption);
         }
+        auto captions = readHistory(*page);
+        if (display) {
+            for (std::size_t i = 0; i < captions.size(); ++i)
+                if (captions[i] != display->rows[i]->caption)
+                    throw std::runtime_error("Console history did not preserve its visible captions");
+        }
+        publishHistory(*page, std::move(captions));
         page->field->caption = display ? display->field->caption : prompt;
         buttons->makeEditable(page->field->id());
         page->input = std::make_unique<LoginInput>(*SDL_GetRenderWindow(renderer), *renderer, shared->data,
@@ -488,7 +541,10 @@ void ConsolePage::update(std::uint32_t now) {
             break;
         case ConsoleStep::Reveal:
             s.reveal.update(now);
-            s.display->rows.back()->caption = s.reveal.text();
+            if (s.display->rows.back()->caption != s.reveal.text()) {
+                changeHistory(*s.display, "set", s.display->rows.size(), s.reveal.text());
+                s.display->rows.back()->caption = s.reveal.text();
+            }
             break;
         case ConsoleStep::StartDelay:
             s.deadline = now + std::exchange(s.queue.front().delay, 0);
