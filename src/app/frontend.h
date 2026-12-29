@@ -218,12 +218,14 @@ private:
     std::future<AutosaveResult> _autosave;
     std::optional<PreferenceUpdate> _pendingPreference;
     bool _preferenceNotice = false, _startupNotice = false, _retryPreference = false, _retryStartup = false;
-    struct SaveNotice {
-        std::string_view key;
+    enum class AutosaveNoticeKind { Failed, Stopped };
+    struct AutosaveNotice {
+        AutosaveNoticeKind kind;
         Debug::ErrorReference reference;
     };
-    std::optional<SaveNotice> _autosaveNotice;
+    std::optional<AutosaveNotice> _autosaveNotice;
     std::optional<Debug::ErrorReference> _exitSaveFailed;
+    bool _saveFeedbackFailed = false;
     std::optional<SessionOpening> _opening;
     std::optional<SessionCompletion> _completion;
     std::unique_ptr<Desktop> _pendingDesktop, _desktop;

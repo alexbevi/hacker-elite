@@ -186,10 +186,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move session save feedback selection into Lua.** Let the pack choose the
-pending exit or autosave notice and its catalog entries. Keep the native
-failure reference, modal ownership and acknowledgement after publication.
-Verify deferred feedback, precedence and cleanup after a successful retry.
+**Share the native SDL event pump.** Use one wait-and-drain primitive for
+Hacker Elite and the standalone pack engine. Keep event meaning and wake
+decisions with the application. Verify idle waits, ordered input, timeout
+redraw and immediate stop after an accepted close.
 
 ## Desktop and core simulation priorities
 

@@ -2698,8 +2698,9 @@ mission callers can publish those requests.
 ## Background autosave
 
 The background write returns failure information with its operation reference.
-The frontend logs the storage stage and safe cause, then defers the matching
-notice until the current modal closes. See [error references](../DEBUG_LOGGING.md#error-references-and-operation-traces).
+The frontend logs the storage stage and safe cause, then defers the
+[pack-selected notice](runtime.md#session-save-feedback) until the current
+modal closes. See [error references](../DEBUG_LOGGING.md#error-references-and-operation-traces).
 
 Autosave starts after session publication, including during pause and unfinished
 boot. The timer waits until the elapsed whole seconds are greater than 60 and

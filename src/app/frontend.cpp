@@ -1328,7 +1328,7 @@ void Frontend::enterDesktop(std::uint32_t now) {
         _pendingDesktop->draw();
         finishAutosave();
         const auto result = _session.complete(*_completion, *_shared->sessions, *_shared->content);
-        if (_autosaveNotice && _autosaveNotice->key == "hacker-elite:session.autosave.failed")
+        if (_autosaveNotice && _autosaveNotice->kind == AutosaveNoticeKind::Failed)
             _autosaveNotice.reset();
         const auto entered = now + static_cast<std::uint32_t>(SDL_GetTicks() - started);
         _pendingDesktop->start(entered);
@@ -1657,7 +1657,7 @@ void Frontend::serviceAutosave(std::uint32_t now) {
     } catch (const std::exception &) {
         _failed = true;
         const auto reference = reportSessionFailure("Autosave", "schedule next write", std::current_exception());
-        _autosaveNotice = SaveNotice{"hacker-elite:session.autosave.stopped", reference};
+        _autosaveNotice = AutosaveNotice{AutosaveNoticeKind::Stopped, reference};
     }
     if (due) {
         const auto reference = Debug::nextErrorReference();
@@ -1708,22 +1708,62 @@ void Frontend::finishAutosave() {
 void Frontend::reportAutosaveFailure(std::uint32_t completed, Debug::ErrorReference reference) {
     _session.autosaveAttempted(completed);
     _failed = true;
-    _autosaveNotice = SaveNotice{"hacker-elite:session.autosave.failed", reference};
+    _autosaveNotice = AutosaveNotice{AutosaveNoticeKind::Failed, reference};
 }
 void Frontend::serviceSaveNotices(std::uint32_t now) {
-    if (_close || (!_desktop && !_boot) || activeMessages().visible())
+    if (_close || _saveFeedbackFailed || (!_exitSaveFailed && !_autosaveNotice) || (!_desktop && !_boot))
         return;
-    const auto notice = _exitSaveFailed ? std::optional{SaveNotice{"hacker-elite:session.exit.failed", *_exitSaveFailed}}
-                                       : _autosaveNotice;
-    if (!notice)
+    auto &messages = activeMessages();
+    if (messages.visible())
         return;
-    activeMessages().showDiagnostic(
-        _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
-        _shared->content->catalogs().lookup(_shared->locale, notice->key), Debug::errorReferenceText(notice->reference), now);
-    if (_exitSaveFailed)
-        _exitSaveFailed.reset();
-    else
-        _autosaveNotice.reset();
+
+    using enum ScriptKind;
+    constexpr std::string_view target = "hacker-elite:session-save-feedback";
+    struct Notice {
+        bool exit;
+        Debug::ErrorReference reference;
+        CatalogSelection title;
+        CatalogSelection body;
+    };
+    const auto &content = *_shared->content;
+    std::optional<Notice> selected;
+    try {
+        const auto view = content.activateView(target, {
+            {"notice", {String, String, String}, Nil, [&](std::span<const ScriptValue> args) -> ScriptValue {
+                if (selected)
+                    throw std::runtime_error("Save feedback already selected a notice");
+                const auto &source = ViewArguments::string(args[0]);
+                Debug::ErrorReference reference;
+                if (source == "exit" && _exitSaveFailed)
+                    reference = *_exitSaveFailed;
+                else if (source == "autosave" && _autosaveNotice)
+                    reference = _autosaveNotice->reference;
+                else
+                    throw std::runtime_error("Save feedback must select a pending notice");
+                selected.emplace(Notice{
+                    source == "exit", reference,
+                    content.viewText(target, _shared->locale, ViewArguments::string(args[1])),
+                    content.viewText(target, _shared->locale, ViewArguments::string(args[2])),
+                });
+                return {};
+            }},
+        });
+        std::string autosave;
+        if (_autosaveNotice)
+            autosave = _autosaveNotice->kind == AutosaveNoticeKind::Stopped ? "stopped" : "failed";
+        const std::array<ScriptValue, 2> facts{bool(_exitSaveFailed), std::move(autosave)};
+        if (!std::holds_alternative<std::monostate>(view->invoke("handle", facts)) || !selected)
+            throw std::runtime_error("Save feedback must declare a notice and return nil");
+        if (!messages.showDiagnostic(selected->title, selected->body, Debug::errorReferenceText(selected->reference), now))
+            return;
+        if (selected->exit)
+            _exitSaveFailed.reset();
+        else
+            _autosaveNotice.reset();
+    } catch (const std::exception &) {
+        _saveFeedbackFailed = true;
+        reportSessionFailure("Save feedback", "prepare diagnostic", std::current_exception());
+    }
 }
 void Frontend::requestClose(std::uint32_t now) {
     if (_close)

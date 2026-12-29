@@ -6,7 +6,7 @@ import tempfile
 from login_fixture import assert_returning_agent_preferences, returning_agent_command
 from pathlib import Path
 
-from catalog_fixture import write_json
+from catalog_fixture import message, write_json
 from gameplay_pack_fixture import gameplay_pack
 from login_restore import fixtures as restore_fixtures
 from view_fixture import view_pack
@@ -26,6 +26,31 @@ def fixtures(root, base):
         end
         return "startup clock screen music autosave preferences"
     end }
+""", encoding="utf-8")
+    overrides = {
+        "title": message("Save report"),
+        "autosave": message("Autosave is pending another attempt."),
+        "exit": message("Exit is pending another attempt."),
+    }
+    pack = view_pack(root, "0.1.0", "autosave-feedback-first", "session-save-feedback", overrides)
+    (pack / "layout.lua").write_text("""
+return { handle = function(exit_failed, autosave)
+    local title = "autosave-feedback-first:title"
+    if autosave == "failed" then
+        host.notice("autosave", title, "autosave-feedback-first:autosave")
+    elseif exit_failed then
+        host.notice("exit", title, "autosave-feedback-first:exit")
+    end
+    return nil
+end }
+""", encoding="utf-8")
+    pack = view_pack(root, "0.1.0", "invalid-save-feedback", "session-save-feedback")
+    (pack / "layout.lua").write_text("""
+return { handle = function(exit_failed)
+    assert(exit_failed)
+    host.notice("exit", "hacker-elite:ui.action.failed.title", "hacker-elite:session.exit.failed")
+    error("Discard staged feedback")
+end }
 """, encoding="utf-8")
     for name in ["feature", "target"]:
         target = root / ("autosave-retired-" + name)

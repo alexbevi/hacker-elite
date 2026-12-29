@@ -79,7 +79,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     unsigned serial = 0;
-    const auto sharedData = [&](bool autosaveFirst = false) {
+    const auto sharedData = [&](std::string_view overlay = {}) {
         const auto profiles = root / ("autosave-active-" + std::to_string(++serial));
         fs::create_directory(profiles);
         std::vector<std::string> args{"test",     "--login",    "macos",        utf8(root),   utf8(data),
@@ -88,8 +88,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         for (auto &s : args)
             argv.push_back(s.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
-        if (autosaveFirst)
-            shared->content = std::make_unique<const ContentSet>(ContentSet::load({base, root / "autosave-first"}, &shared->data));
+        if (!overlay.empty())
+            shared->content = std::make_unique<const ContentSet>(ContentSet::load({base, root / overlay}, &shared->data));
         return std::pair{std::move(shared), profiles};
     };
     const auto put = [&](const CatalogLoginData &shared, bool booted = true, unsigned speed = 0) {
@@ -159,7 +159,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(!canceled.running() && !canceled.due(300000), "Stopped scheduler restarted after cancellation");
     }
     for (const bool autosaveFirst : {false, true}) {
-        auto [shared, profiles] = sharedData(autosaveFirst);
+        auto [shared, profiles] = sharedData(autosaveFirst ? "autosave-first" : "");
         const auto profile = put(*shared, true, 1);
         Frontend frontend(*window, *renderer, *shared, 0);
         frontend.update(1);
@@ -309,6 +309,58 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         messages.close();
         frontend.update(entered + 126001);
         require(!messages.visible(), "Successful retry later displayed an obsolete queued save error");
+    }
+    for (const std::string_view overlay : {"", "autosave-feedback-first", "invalid-save-feedback"}) {
+        auto [shared, profiles] = sharedData(overlay);
+        put(*shared);
+        Frontend frontend(*window, *renderer, *shared, 0);
+        const auto entered = open(frontend);
+        auto &messages = frontend.desktop()->messages();
+        const auto &catalogs = shared->content->catalogs();
+        messages.show(catalogs.lookup("en", "hacker-elite:login.retire.title"),
+                      catalogs.lookup("en", "hacker-elite:ui.retirement.unavailable.body"), entered);
+        const auto modal = frontend.desktop()->buttons().get("msgbox_title");
+        const auto before = snapshot(profiles);
+        fs::create_directory(profiles / "Agent.state1");
+        const auto due = entered + 62000;
+        frontend.update(due);
+        collect(frontend, due);
+        frontend.requestClose(due + 1);
+        require(!frontend.closeRequested() && snapshot(profiles) == before
+                    && frontend.desktop()->buttons().get("msgbox_title") == modal,
+                "A pending save error changed the current modal or saved state");
+        fs::remove(profiles / "Agent.state1");
+
+        messages.close();
+        frontend.update(due + 2);
+        if (overlay == "invalid-save-feedback") {
+            require(!messages.visible() && frontend.session()->generation == 1,
+                    "Rejected save feedback published a modal or changed the session");
+            frontend.requestClose(due + 3);
+            require(frontend.closeRequested() && frontend.session()->generation == 2,
+                    "Rejected save feedback prevented a successful retry");
+            continue;
+        }
+
+        const bool replacement = !overlay.empty();
+        messages.update(due + 2, false);
+        require(messages.visible() && messages.text().starts_with(replacement ? "Autosave is pending" : "The quit request"),
+                "Selected save feedback did not control notice precedence");
+        if (replacement)
+            require(frontend.desktop()->buttons().get("msgbox_title")->caption == "Save report",
+                    "Selected save feedback title did not use the pack catalog");
+        const std::string firstReference(messages.errorReference());
+        messages.close();
+        frontend.update(due + 3);
+        messages.update(due + 3, false);
+        require(messages.visible() && messages.text().starts_with(replacement ? "Exit is pending" : "Automatic save failed"),
+                "Publishing one save notice discarded the other");
+        require(firstReference.starts_with("HE-") && messages.errorReference().starts_with("HE-")
+                    && messages.errorReference() != firstReference,
+                "Save notices lost their distinct diagnostic references");
+        messages.close();
+        frontend.update(due + 4);
+        require(!messages.visible(), "Published save notices were displayed again");
     }
 #ifndef _WIN32
     {

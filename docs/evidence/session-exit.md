@@ -41,11 +41,11 @@ semantic revision and unfinished-boot status. Once close is accepted, the fronte
 stops dispatch and updates. Owners remain valid until normal application teardown.
 The bare asset-free shell still closes directly.
 
-Failure retains the world, screen and selected files. Engine-owned catalog key
-`hacker-elite:session.exit.failed` explains that quit was canceled. It waits
-behind an unrelated modal and takes priority over pending autosave feedback. Closing
-feedback does not retry or close; only a fresh explicit quit request does. Cleanup
-warnings after successful publication do not undo an accepted save.
+Failure retains the world, screen and selected files. The default
+[save feedback view](../content/runtime.md#session-save-feedback) uses
+`hacker-elite:session.exit.failed` to explain that quit was canceled. Closing
+the dialog leaves the session active until a new explicit quit request.
+Cleanup warnings after successful publication leave the save accepted.
 
 The [login view](login-exit.md) can request close through its selected action.
 F12 and OS close remain independent of pack input routing.

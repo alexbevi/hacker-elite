@@ -374,6 +374,7 @@
     "onboarding-destination": {"script": "src/app/onboarding_destination.lua"},
     "session-destination": {"script": "src/app/session_destination.lua"},
     "session-exit": {"script": "src/app/session_exit.lua"},
+    "session-save-feedback": {"script": "src/app/session_save_feedback.lua"},
     "terminal-session-destination": {"script": "src/app/terminal_session_destination.lua"},
     "live-ending-destination": {"script": "src/app/live_ending_destination.lua"},
     "desktop-error-notices": {"script": "src/app/desktop_error_notices.lua"},

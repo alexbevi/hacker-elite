@@ -1542,6 +1542,23 @@ leaves the current screen active and queues the existing exit diagnostic.
 With no published session, close needs no plan and performs no session write.
 See the [checked exit behavior](../evidence/session-exit.md#standalone-contract).
 
+### Session save feedback
+
+The selected [save feedback view](../../packs/hacker-elite/src/app/session_save_feedback.lua)
+receives `handle(exit_failed, autosave)` when a notice is pending, Desktop or
+boot is present, and the foreground screen has no active modal. The second argument is
+`"failed"` for a recoverable autosave failure, `"stopped"` when scheduling
+has stopped, or `""` when no autosave notice is pending. The bundled view
+chooses the exit notice first when both are pending.
+
+Call `host.notice(source, title_key, body_key)` once and return `nil`.
+The source must be an available `"exit"` or `"autosave"` notice. The keys
+resolve through the selected view and its declared catalog dependencies.
+The frontend displays the selected failure's original diagnostic reference
+and removes only the notice it successfully publishes. A failing view is
+reported once and retires save feedback for that frontend. Save and retry
+remain available.
+
 ### Frontend update order
 
 The retained [`hacker-elite:frontend-update`](../../packs/hacker-elite/src/app/frontend_update.lua)
