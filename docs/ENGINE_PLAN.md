@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move connected world preparation admission into Lua.** Let the pack
-choose when a connected tick needs pre-Player preparation from the available
-activity, LAN monitor and recipient facts. Keep strict timer expiry and
-preserve recipient order and disconnect behavior before Player security runs.
+**Move connected monitor and trace sequencing into Lua.** Let the pack
+sequence the prepared monitor, LAN pursuit and Player trace operations.
+Preserve the shared random stream and stop before the Player trace when
+an earlier phase disconnects the route.
 
 ## Desktop and core simulation priorities
 

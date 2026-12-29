@@ -714,6 +714,7 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
 
 void SessionSecurity::cancel() noexcept {
     _rule.cancel();
+    _connectedAdmission.reset();
     _console.cancel();
     _mail.cancel();
     _interest.cancel();
@@ -750,6 +751,13 @@ MailDispatch SessionSecurity::prepareRecipients(const SessionState &state, const
         return candidate;
     }, recipients);
 }
+bool SessionSecurity::admitConnectedPreparation(bool activity, bool monitor, bool mailOnly) {
+    if (!_connectedAdmission)
+        _connectedAdmission = _content->activate("hacker-elite:world.connected-admission", {}, _cancellation);
+    const std::array<ScriptValue, 3> facts{activity, monitor, mailOnly};
+    return std::get<bool>(_connectedAdmission->invoke("admit", facts, _cancellation));
+}
+
 void SessionSecurity::sweepOpening(SessionState &state, std::uint32_t next, const CompanyWorldSource &source,
                                    LoanInterestAccounts interestAccounts) {
     state.worldNextUpdate = next;
@@ -2144,9 +2152,14 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     std::optional<std::uint32_t> worldDeadline;
     if (world && event == SecurityEvent::Update && owner->_rule.orderedWorldUpdate()) {
         const bool sweep = supportsLiveComputerActivity(source);
-        if (sweep || updateLanMonitor || (source.actorWorld && hasRecipientMail(source)))
+        const bool mailOnly = !sweep && !updateLanMonitor && source.actorWorld && hasRecipientMail(source);
+        const bool admitted = owner->admitConnectedPreparation(sweep, updateLanMonitor, mailOnly);
+        const bool required = sweep || updateLanMonitor || mailOnly;
+        if (admitted || required)
             worldDeadline = owner->_rule.idle(source.date, source.worldNextUpdate);
         if (worldDeadline && *worldDeadline != source.worldNextUpdate) {
+            if (!admitted)
+                throw std::runtime_error("Connected tick admission declined required preparation");
             const auto candidate = [&]() -> const SessionState & { return data->after ? *data->after : source; };
             const auto connected = [&] { return candidate().connected; };
             bool activityDisconnected = false;

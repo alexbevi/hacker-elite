@@ -3,6 +3,7 @@ import argparse
 import copy
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 from catalog_fixture import write_json
@@ -229,21 +230,44 @@ def other_fixtures(root, base, model):
             end
         }}""")
 
-    folder = root / 'omit-connected-recipients'
-    manifest = gameplay_pack(folder)
-    manifest['id'] = 'org.example.omit-connected-recipients'
-    manifest['dependencies'] = {'hacker-elite': model['version']}
+    target = 'world.connected-admission'
+    for name, expected_mail, decision in (
+        ('admit-connected-mail', 'true', 'mail'),
+        ('decline-connected-mail', 'true', 'false'),
+        ('admit-connected-empty', 'false', 'true'),
+    ):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest['id'] = f'org.example.{name}'
+        manifest['dependencies'] = {'hacker-elite': model['version']}
+        declaration = dict(model['behaviors'][target], script='scripts/admission.lua')
+        manifest['behaviors'] = {'admission': declaration}
+        manifest['replacements'] = {'hacker-elite:' + target: 'admission'}
+        write_json(folder / 'manifest.json', manifest)
+        (folder / declaration['script']).write_text(
+            f'return {{admit = function(activity, monitor, mail) '
+            f'assert(not activity and not monitor and mail == {expected_mail}); return {decision} end}}',
+            encoding='utf-8',
+        )
+    scenario = Path(__file__).parent / 'lua/scenarios/connected_recipient_order.lua'
+    shutil.copyfile(scenario, root / scenario.name)
+
     target = 'world.connected-preparation'
-    declaration = dict(model['behaviors'][target], script='scripts/prepare.lua')
-    manifest['behaviors'] = {'prepare': declaration}
-    manifest['replacements'] = {'hacker-elite:' + target: 'prepare'}
-    write_json(folder / 'manifest.json', manifest)
-    (folder / declaration['script']).write_text("""
-return {prepare = function(activity_due)
-    if activity_due then host.computer_activity() end
-    return nil
-end}
-""", encoding='utf-8')
+    for name, body in (
+        ('omit-connected-recipients', 'if activity_due then host.computer_activity() end; return nil'),
+        ('reject-empty-preparation', 'assert(not activity_due); error("unexpected empty preparation")'),
+    ):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest['id'] = f'org.example.{name}'
+        manifest['dependencies'] = {'hacker-elite': model['version']}
+        declaration = dict(model['behaviors'][target], script='scripts/prepare.lua')
+        manifest['behaviors'] = {'prepare': declaration}
+        manifest['replacements'] = {'hacker-elite:' + target: 'prepare'}
+        write_json(folder / 'manifest.json', manifest)
+        (folder / declaration['script']).write_text(
+            f'return {{prepare = function(activity_due) {body} end}}', encoding='utf-8'
+        )
 
     for name, target, feature, source in [
         ('route-ordinary', 'world.plot-mail-routing', None,

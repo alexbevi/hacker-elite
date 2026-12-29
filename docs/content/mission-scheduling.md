@@ -251,7 +251,17 @@ connection or retired session releases the clock hold and prevents a stale
 worker result from publishing. Snapshot isolation and publication checks apply
 to every placement decision.
 
-A due ordered connected tick invokes
+An ordered connected tick asks the retained
+[`hacker-elite:world.connected-admission`](../../packs/hacker-elite/src/game/world/connected_admission.lua)
+behavior for `admit(activity, monitor, mail_only) -> boolean`. These facts
+report available computer activity, active LAN monitoring, and whether queued
+recipient mail in a known actor world is the sole reason to prepare. The host
+checks mail for admission only when activity and monitoring are absent.
+The bundled policy selects preparation when any fact is true. A replacement can request preparation with all facts false.
+The selected security timer still decides whether the tick is due. The host
+rejects declined preparation when a due tick has required work.
+
+An admitted, due tick invokes
 [`hacker-elite:world.connected-preparation`](../../packs/hacker-elite/src/game/world/connected_preparation.lua)
 through `prepare(activity_due: boolean) -> nil`. It runs
 `host.computer_activity()` once when the host supplies that operation. The

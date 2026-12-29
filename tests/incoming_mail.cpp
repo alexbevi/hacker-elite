@@ -11,6 +11,8 @@
 #include "game/game_session.h"
 #include "profiles/onboarding_identity.h"
 #include "profiles/onboarding_profile.h"
+#include "resources/detail.h"
+#include "scripts/program.h"
 #include "software_market_world_fixture.h"
 #include "actor_world_fixture.h"
 #include <algorithm>
@@ -1705,17 +1707,18 @@ void recipientPreorder(const ContentSet &content, SessionState state) {
     require(mail.prepare(restored).state.sameWorld(ordered.state), "Saved reports changed recipient order on reopening");
 }
 
-enum class TraceMailCase { Ordered, Reversed, HeldPrefix, Rejected };
-void recipientTraceOrder(const ContentSet &content, const SessionState &seed, const fs::path &home, TraceMailCase scenario) {
+void recipientTraceOrder(const ContentSet &content, const SessionState &seed, const fs::path &home, std::string_view mode) {
     auto input = seed;
     input.generation = 0;
     const SessionActorReference mailbox = MailboxActor{"Fixture Company"};
     const SessionActorReference person = PersonActor{7};
     input.actorWorld->order = {mailbox, PlayerActor{}, person, PersonActor{9}};
-    for (const auto &[actor, body] : std::array{std::pair{mailbox, "early"}, std::pair{person, "late"}}) {
-        auto &inbox = **input.findIncomingMail(actor);
-        inbox.messages.push_back({inbox.nextMessageId++, input.date, std::string(input.actorFacts(actor)->name),
-            authoredMailText("Agent"), authoredMailText("Report"), authoredMailText(body), {}, {}, "PLAYER"});
+    if (!mode.starts_with("optional-")) {
+        for (const auto &[actor, body] : std::array{std::pair{mailbox, "early"}, std::pair{person, "late"}}) {
+            auto &inbox = **input.findIncomingMail(actor);
+            inbox.messages.push_back({inbox.nextMessageId++, input.date, std::string(input.actorFacts(actor)->name),
+                authoredMailText("Agent"), authoredMailText("Report"), authoredMailText(body), {}, {}, "PLAYER"});
+        }
     }
     input.news.emplace();
     fs::create_directory(home);
@@ -1735,40 +1738,60 @@ void recipientTraceOrder(const ContentSet &content, const SessionState &seed, co
     game.commitConnection(connection);
     auto start = game.prepareSecurity(SecurityEvent::TraceRequest);
     game.commitSecurity(start);
-    require(game.security() && game.security()->progress.tracing && game.security()->progress.cursor == 0,
-            "Connected recipient fixture did not start a trace");
-    world.date = std::max(world.date, game.security()->progress.deadline) + 1;
-    world.worldNextUpdate = world.date;
-    const auto closed = world;
-    auto gated = game.prepareLiveWorldUpdate();
-    game.commitSecurity(gated);
-    require(world.sameWorld(closed) && game.security()->progress.cursor == 0,
-            "Closed world gate admitted mail or a trace hop");
-    ++world.date;
-    const auto before = world;
-    if (scenario == TraceMailCase::Rejected) {
-        rejects([&] { (void)game.prepareLiveWorldUpdate(); });
-        require(world.sameWorld(before) && game.security() && game.security()->progress.cursor == 0,
-                "Late recipient failure published the earlier mail or trace");
-        return;
-    }
-    SessionRandom random(before.randomSeed);
-    const bool held = scenario == TraceMailCase::HeldPrefix;
-    const bool reversed = scenario == TraceMailCase::Reversed;
-    const auto firstRange = reversed ? 200000 : 100000;
-    const auto secondRange = reversed ? 100000 : 200000;
-    const auto first = held ? 0 : random.draw(firstRange, firstRange + 99999);
-    for (int i = 0; i < 12; ++i) random.draw(0, INT32_MAX);
-    const auto second = random.draw(secondRange, secondRange + 99999);
-    auto update = game.prepareLiveWorldUpdate();
-    require(world.sameWorld(before), "Connected recipient work published before commit");
-    game.commitSecurity(update);
-    require(game.security()->progress.cursor == 1 && world.randomSeed == random.state() &&
-                world.news->size() == (held ? 1 : 2) && world.news->front().type == second &&
-                (held || world.news->back().type == first) &&
-                (*world.findIncomingMail(mailbox))->messages.size() == (held ? 1 : 0) &&
-                (*world.findIncomingMail(person))->messages.empty(),
-            "Selected recipient callbacks did not preserve the captured batches around the Player trace hop");
+    const auto script = Detail::readFile(home.parent_path() / "connected_recipient_order.lua", maxScriptSourceBytes);
+    auto before = world;
+    SessionRandom random(world.randomSeed);
+    std::optional<SessionSecurityChange> candidate;
+    using enum ScriptKind;
+    ScriptProgram scenario(std::string(script.begin(), script.end()), "connected_recipient_order.lua", {
+        {"close_gate", {}, Nil, [&](auto) -> ScriptValue {
+            world.date = std::max(world.date, game.security()->progress.deadline) + 1;
+            world.worldNextUpdate = world.date;
+            before = world;
+            return {};
+        }},
+        {"open_gate", {}, Nil, [&](auto) -> ScriptValue {
+            ++world.date;
+            before = world;
+            random = SessionRandom(world.randomSeed);
+            return {};
+        }},
+        {"prepare", {}, String, [&](auto) -> std::string {
+            try {
+                candidate.emplace(game.prepareLiveWorldUpdate());
+                return {};
+            } catch (const std::exception &error) {
+                return error.what();
+            }
+        }},
+        {"publish", {}, Nil, [&](auto) -> ScriptValue {
+            game.commitSecurity(candidate.value());
+            candidate.reset();
+            return {};
+        }},
+        {"contains", {String, String}, Boolean, [](auto args) {
+            return std::get<std::string>(args[0]).find(std::get<std::string>(args[1])) != std::string::npos;
+        }},
+        {"unchanged", {}, Boolean, [&](auto) { return world.sameWorld(before); }},
+        {"cursor", {}, Integer, [&](auto) {
+            return game.security() && game.security()->progress.tracing
+                ? std::int64_t(game.security()->progress.cursor) : std::int64_t{-1};
+        }},
+        {"draw", {Integer, Integer}, Integer, [&](auto args) {
+            return std::int64_t(random.draw(std::get<std::int64_t>(args[0]), std::get<std::int64_t>(args[1])));
+        }},
+        {"matches_random", {}, Boolean, [&](auto) { return world.randomSeed == random.state(); }},
+        {"news_count", {}, Integer, [&](auto) { return std::int64_t(world.news->size()); }},
+        {"news_type", {Integer}, Integer, [&](auto args) {
+            return std::int64_t(world.news->at(std::get<std::int64_t>(args[0]) - 1).type);
+        }},
+        {"pending", {Boolean}, Integer, [&](auto args) {
+            const auto &actor = std::get<bool>(args[0]) ? mailbox : person;
+            return std::int64_t((*world.findIncomingMail(actor))->messages.size());
+        }},
+    });
+    const std::array<ScriptValue, 1> args{std::string(mode)};
+    scenario.invoke("run", args);
 }
 
 void run(const fs::path &data, const fs::path &base, const fs::path &root, bool surveyOnly) {
@@ -1795,19 +1818,26 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     contributedReportProgress(selected("two-reports"), known, false);
     contributedReportProgress(ContentSet::load({base, root / "two-reports", root / "zzz-failure"}, &icu), known, true);
     recipientPreorder(content, known);
-    recipientTraceOrder(selected("trace-mail-order"), known, root / "trace-mail-session", TraceMailCase::Ordered);
-    recipientTraceOrder(selected("trace-mail-error"), known, root / "trace-mail-failure", TraceMailCase::Rejected);
+    recipientTraceOrder(selected("trace-mail-order"), known, root / "trace-mail-session", "ordered");
+    recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "admit-connected-mail"}, &icu),
+        known, root / "trace-admission-selected", "ordered");
+    recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "decline-connected-mail"}, &icu),
+        known, root / "trace-admission-refused", "admission-refused");
+    recipientTraceOrder(selected("reject-empty-preparation"), known, root / "trace-optional-skipped", "optional-skipped");
+    recipientTraceOrder(ContentSet::load({base, root / "admit-connected-empty", root / "reject-empty-preparation"}, &icu),
+        known, root / "trace-optional-admitted", "optional-admitted");
+    recipientTraceOrder(selected("trace-mail-error"), known, root / "trace-mail-failure", "rejected");
     recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "hold-early-mail"}, &icu),
-        known, root / "trace-mail-held", TraceMailCase::HeldPrefix);
+        known, root / "trace-mail-held", "held");
     recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "failed-connected-sweep"}, &icu),
-        known, root / "trace-sweep-failure", TraceMailCase::Rejected);
+        known, root / "trace-sweep-failure", "rejected");
     recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "omit-connected-recipients"}, &icu),
-        known, root / "trace-preparation-omission", TraceMailCase::Rejected);
+        known, root / "trace-preparation-omission", "rejected");
     recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "reverse-recipients"}, &icu),
-        known, root / "trace-mail-reverse", TraceMailCase::Reversed);
+        known, root / "trace-mail-reverse", "reversed");
     for (const auto *name : {"repeat-recipient", "missing-recipient", "foreign-recipient"})
         recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / name}, &icu),
-            known, root / (std::string(name) + "-profile"), TraceMailCase::Rejected);
+            known, root / (std::string(name) + "-profile"), "rejected");
     const auto broken = selected("module");
     require(prepareIncomingMail(broken, known).sameWorld(known), "Known empty queues activated a changed provider");
     auto projection = known;

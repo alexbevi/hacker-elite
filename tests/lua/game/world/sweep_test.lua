@@ -12,6 +12,7 @@ local function cases()
   host.test("empty_before_player", "hacker-elite:world.connected-sweep", "")
   host.test("after_player", "hacker-elite:world.connected-sweep", "")
   local prepare = "hacker-elite:world.connected-preparation"
+  host.test("connected_admission", "hacker-elite:world.connected-admission", "")
   host.test("connected_activity_then_mail", prepare, "")
   host.test("activity_disconnects_player", prepare, "")
   host.test("connected_mail_only", prepare, "")
@@ -87,6 +88,14 @@ local function connected_mail_only()
   return nil
 end
 
+local function connected_admission()
+  assert(not host.admit(false, false, false))
+  assert(host.admit(true, false, false))
+  assert(host.admit(false, true, false))
+  assert(host.admit(false, false, true))
+  return nil
+end
+
 local function disconnected_admission()
   assert(not host.admit(false, false, false, false))
   assert(host.admit(true, false, false, false))
@@ -107,6 +116,7 @@ return {
   before_player = before_player,
   empty_before_player = empty_before_player,
   after_player = mail_then_events,
+  connected_admission = connected_admission,
   connected_activity_then_mail = connected_activity_then_mail,
   activity_disconnects_player = activity_disconnects_player,
   connected_mail_only = connected_mail_only,

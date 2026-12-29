@@ -1426,6 +1426,13 @@
         "prepare": { "function": "prepare", "arguments": [], "result": "nil" }
       }
     },
+    "world.connected-admission": {
+      "script": "src/game/world/connected_admission.lua",
+      "state_schema": null,
+      "exports": {
+        "admit": { "function": "admit", "arguments": ["boolean", "boolean", "boolean"], "result": "boolean" }
+      }
+    },
     "world.connected-preparation": {
       "script": "src/game/world/connected_preparation.lua",
       "state_schema": null,
