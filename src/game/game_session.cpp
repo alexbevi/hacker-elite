@@ -132,6 +132,49 @@ SessionState completeOpeningRegistration(const ContentSet &content, SessionState
     return state;
 }
 
+class SessionActorSteps {
+public:
+    SessionActorSteps(const ContentSet &content, SessionState &state, ActorWorldContext context,
+                      bool seedAgentBankCodes, const ScriptCancellation &cancellation)
+        : _content(content), _state(state), _context(context), _seedAgentBankCodes(seedAgentBankCodes),
+          _cancellation(cancellation), _needsNpcFacts(!state.npcWorld && state.population.has_value()) {}
+
+    bool needsNpcFacts() const { return _needsNpcFacts; }
+
+    unsigned required() const {
+        return npcStep() | index | ratings | connections | incoming;
+    }
+
+    std::vector<ScriptHostFunction> bind(OpeningSteps &steps) {
+        return {
+            steps.bind("prepare_npc_facts", npc, 0, [this] {
+                _state = prepareNpcWorld(_content, _state, _cancellation, _seedAgentBankCodes);
+            }),
+            steps.bind("index_actors", index, npcStep(), [this] {
+                _state = prepareActorWorld(_content, _state, _cancellation, _context);
+                _history.emplace(_content, std::move(_state), _cancellation);
+            }),
+            steps.bind("prepare_ratings", ratings, index, [this] { _history->prepareRatings(); }),
+            steps.bind("prepare_connections", connections, index, [this] { _history->prepareConnections(); }),
+            steps.bind("prepare_incoming_mail", incoming, index, [this] { _history->prepareIncomingMail(); }),
+        };
+    }
+
+    void finish() { _state = _history->takeState(); }
+
+private:
+    static constexpr unsigned npc = 1u << 0, index = 1u << 1, ratings = 1u << 2, connections = 1u << 3, incoming = 1u << 4;
+    unsigned npcStep() const { return _needsNpcFacts ? npc : 0; }
+
+    const ContentSet &_content;
+    SessionState &_state;
+    ActorWorldContext _context;
+    bool _seedAgentBankCodes;
+    const ScriptCancellation &_cancellation;
+    bool _needsNpcFacts;
+    std::optional<ActorHistoryPreparation> _history;
+};
+
 void prepareOpeningActors(const ContentSet &content, SessionState &state, ActorWorldContext context,
                           bool seedAgentBankCodes, const ScriptCancellation &cancellation) {
     using enum ScriptKind;
@@ -144,26 +187,12 @@ void prepareOpeningActors(const ContentSet &content, SessionState &state, ActorW
         !std::ranges::equal(prepare->second.arguments, std::array{Boolean}))
         throw std::runtime_error("Invalid opening actors contract");
 
-    constexpr unsigned npc = 1u << 0, index = 1u << 1, ratings = 1u << 2, connections = 1u << 3, incoming = 1u << 4;
-    const bool needsNpcFacts = !state.npcWorld && state.population.has_value();
-    const unsigned npcStep = needsNpcFacts ? npc : 0;
-    std::optional<ActorHistoryPreparation> history;
-    OpeningSteps steps("Opening actors", npcStep | index | ratings | connections | incoming, cancellation);
-    auto rule = content.activate(target, {
-        steps.bind("prepare_npc_facts", npc, 0, [&] {
-            state = prepareNpcWorld(content, state, cancellation, seedAgentBankCodes);
-        }),
-        steps.bind("index_actors", index, npcStep, [&] {
-            state = prepareActorWorld(content, state, cancellation, context);
-            history.emplace(content, std::move(state), cancellation);
-        }),
-        steps.bind("prepare_ratings", ratings, index, [&] { history->prepareRatings(); }),
-        steps.bind("prepare_connections", connections, index, [&] { history->prepareConnections(); }),
-        steps.bind("prepare_incoming_mail", incoming, index, [&] { history->prepareIncomingMail(); }),
-    }, cancellation);
-    const std::array<ScriptValue, 1> args{needsNpcFacts};
+    SessionActorSteps actors(content, state, context, seedAgentBankCodes, cancellation);
+    OpeningSteps steps("Opening actors", actors.required(), cancellation);
+    auto rule = content.activate(target, actors.bind(steps), cancellation);
+    const std::array<ScriptValue, 1> args{actors.needsNpcFacts()};
     steps.invoke(*rule, "prepare", args);
-    state = history->takeState();
+    actors.finish();
 }
 
 void prepareOpeningMissions(const ContentSet &content, SessionState &state, const CompanyWorldSource *source,
@@ -341,6 +370,61 @@ void prepareSessionContacts(const ContentSet &content, SessionState &state, bool
 void finishSessionSchedule(SessionState &state) {
     state.loanInterestNext = state.worldSchedule->firstLoanInterestDeadline();
     disconnect(state);
+}
+
+struct RestoredSessionPreparation {
+    GatewayRestore gateway;
+    std::chrono::steady_clock::duration actorElapsed;
+};
+
+RestoredSessionPreparation prepareRestoredSessionWorld(const ContentSet &content, SessionState &state,
+        const CompanyWorldSource *source, ActorWorldContext actorContext, const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:session.restore-world";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto prepare = exports.find("prepare");
+    if (!selected.requirements.contains("restore-session-world-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || prepare == exports.end() || prepare->second.result != Nil ||
+        !std::ranges::equal(prepare->second.arguments, std::array{Boolean}))
+        throw std::runtime_error("Invalid restored session world contract");
+
+    constexpr unsigned services = 1u << 5, gateway = 1u << 6, board = 1u << 7,
+        officials = 1u << 8, contacts = 1u << 9, schedule = 1u << 10;
+    RestoredSessionPreparation result{GatewayRestore::Keep, {}};
+    SessionActorSteps actors(content, state, actorContext, false, cancellation);
+    OpeningSteps steps("Restored session world", actors.required() | services | gateway | board | officials |
+                       contacts | schedule, cancellation);
+    auto hosts = actors.bind(steps);
+    std::chrono::steady_clock::time_point actorStarted;
+    hosts.push_back(steps.bind("prepare_security_and_mail", services, actors.required(), [&] {
+        actors.finish();
+        result.actorElapsed = std::chrono::steady_clock::now() - actorStarted;
+        prepareSessionSecurityAndMail(content, state, cancellation);
+    }));
+    hosts.push_back(steps.bind("restore_gateway", gateway, services, [&] {
+        result.gateway = restoreGateway(content, state, SessionOrigin::Restored, cancellation);
+    }));
+    hosts.push_back(steps.bind("prepare_board", board, services, [&] {
+        state = prepareMissionBoard(content, state, cancellation);
+    }));
+    hosts.push_back(steps.bind("restore_company_officials", officials, board, [&] {
+        state = prepareCompanyAdministrators(content, state, source ? *source : CompanyWorldSource{}, cancellation);
+        state = prepareCompanyAdministratorRepair(content, state, source ? *source : CompanyWorldSource{}, cancellation);
+    }));
+    hosts.push_back(steps.bind("prepare_contacts", contacts, officials, [&] {
+        prepareSessionContacts(content, state, false, cancellation);
+    }));
+    hosts.push_back(steps.bind("restore_schedule", schedule, contacts | gateway, [&] {
+        state = prepareLoanInterestSchedule(content, state, cancellation);
+        state = prepareWorldSchedule(content, state, false, cancellation);
+        finishSessionSchedule(state);
+    }));
+    auto rule = content.activate(target, std::move(hosts), cancellation);
+    const std::array<ScriptValue, 1> args{actors.needsNpcFacts()};
+    actorStarted = std::chrono::steady_clock::now();
+    steps.invoke(*rule, "prepare", args);
+    return result;
 }
 
 struct NewSessionContext {
@@ -864,25 +948,10 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
              .newMailboxes = newMailboxes, .registeredRank = registeredRank, .selectedGateway = selectedGateway,
              .publicRouteOpened = publicRouteOpened}, cancellation);
     } else {
-        const auto actorStarted = std::chrono::steady_clock::now();
-        if (!state->npcWorld && state->population)
-            *state = prepareNpcWorld(content, *state, cancellation);
-        *state = prepareActorWorld(content, *state, cancellation, {.newMailboxes = newMailboxes});
-        ActorHistoryPreparation history(content, std::move(*state), cancellation);
-        history.prepareRatings();
-        history.prepareConnections();
-        history.prepareIncomingMail();
-        *state = history.takeState();
-        actorElapsed = std::chrono::steady_clock::now() - actorStarted;
-        prepareSessionSecurityAndMail(content, *state, cancellation);
-        gatewayRestore = restoreGateway(content, *state, origin, cancellation);
-        *state = prepareMissionBoard(content, *state, cancellation);
-        *state = prepareCompanyAdministrators(content, *state, worldSource ? *worldSource : CompanyWorldSource{}, cancellation);
-        *state = prepareCompanyAdministratorRepair(content, *state, worldSource ? *worldSource : CompanyWorldSource{}, cancellation);
-        prepareSessionContacts(content, *state, false, cancellation);
-        *state = prepareLoanInterestSchedule(content, *state, cancellation);
-        *state = prepareWorldSchedule(content, *state, false, cancellation);
-        finishSessionSchedule(*state);
+        const auto restored = prepareRestoredSessionWorld(content, *state, worldSource,
+                                                          {.newMailboxes = newMailboxes}, cancellation);
+        actorElapsed = restored.actorElapsed;
+        gatewayRestore = restored.gateway;
     }
     state->validate(content);
     reserveWorldOwners(*state);

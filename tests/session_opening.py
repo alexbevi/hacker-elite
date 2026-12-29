@@ -101,6 +101,43 @@ def interest_opening_fixtures(root, profiles):
     )
 
 
+def restore_flow_fixtures(root):
+    base = json.loads((BASE / "manifest.json").read_text())
+    target = "session.restore-world"
+    steps = """
+      host.index_actors()
+      host.prepare_connections()
+      host.prepare_ratings()
+      host.prepare_incoming_mail()
+      host.prepare_security_and_mail()
+      host.prepare_board()
+      host.restore_gateway()
+      host.restore_company_officials()
+      host.prepare_contacts()
+    """
+    for name, body in {
+        "reordered-restore": steps + "host.restore_schedule()",
+        "failed-restore": steps + 'host.restore_schedule(); error("restore failed after schedule")',
+        "omitted-restore": steps,
+        "premature-restore": "host.restore_schedule()",
+    }.items():
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack["id"] = name
+        pack["dependencies"] = {"hacker-elite": base["version"]}
+        pack["requires"].append("restore-session-world-v1")
+        pack["behaviors"] = {"restore": dict(base["behaviors"][target], script="scripts/flow.lua")}
+        pack["replacements"] = {f"hacker-elite:{target}": "restore"}
+        write_json(folder / "manifest.json", pack)
+        (folder / "scripts/flow.lua").write_text(
+            "return {prepare = function(needs_npc_facts)\n"
+            "  if needs_npc_facts then host.prepare_npc_facts() end\n"
+            + body + "\n  return nil\nend}\n", encoding="utf-8")
+    (root / "session_restore.lua").write_bytes(
+        (Path(__file__).parent / "lua/scenarios/session_restore.lua").read_bytes()
+    )
+
+
 class SessionOpening(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="hacker élite opening ")
@@ -449,6 +486,7 @@ if __name__ == "__main__":
                 fixture.checkpoint(path, [BASE])
             opening_mode_packs(root)
             interest_opening_fixtures(root, live)
+            restore_flow_fixtures(root)
             before = {
                 p: p.read_bytes()
                 for directory in [live, new]

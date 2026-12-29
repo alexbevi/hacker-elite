@@ -48,8 +48,8 @@ candidate. It prepares actors, security and mail, initial missions, and company
 officials. It then adds late world births when mounted resources are available,
 prepares mission contacts and the schedule, runs warm-up and finalization when
 selected, and adds pack mission contributions when present. Each available
-phase runs once after its prerequisites. Restore repairs missing saved facts
-through its separate path. Session publication occurs after preparation.
+phase runs once after its prerequisites. [Restored worlds](#restored-world-preparation)
+use their own flow. Session publication occurs after preparation.
 
 The default date rule declares `session-world-warm-up-v1` and two optional exports.
 `opening() -> integer` gives the date and stages the Player's initial rank for
@@ -2062,15 +2062,34 @@ advances generation through storage only. Failure preserves pending and old live
 state; success consumes the preparation once. No allocation or validation follows
 a successful first save. Reset releases memory and preserves files.
 
-C++ owns opening and publication. The active selection supplies the rules.
-Restore does not rerun initialization or fall back to the default provider.
-
 Cancellation applies before commit; a completed save is not reported cancelled.
 Storage remains quiescent. Main-thread callers prepare their destination before
 publish and install it through a nonthrowing handoff afterward. The installed --open
 probe exercises the owner, with lazy mask/seed arguments and redacted output. See
 [startup and boot evidence](../evidence/session-startup.md) for the frontend
 handoff and [opening evidence](../evidence/session-opening.md) for verification.
+
+### Restored world preparation
+
+After decoding and initial compatibility repair, the
+[Lua restore flow](../../packs/hacker-elite/src/game/session/restore_world.lua)
+`hacker-elite:session.restore-world` runs on the private candidate. It
+requires `restore-session-world-v1` and exports stateless
+`prepare(needs_npc_facts: boolean) -> nil`.
+
+The actor steps share the [opening actor contract](npc.md#opening-actor-history-ownership).
+`host.prepare_security_and_mail()` completes that candidate after all available
+actor steps. Gateway recovery and board preparation both require those services.
+Company official assignment and repair require the board, and contact
+preparation follows the officials. `host.restore_schedule()` requires
+contacts and gateway recovery. It prepares missing schedule facts, retains
+known deadlines, and resets the live connection while keeping the saved route.
+
+Each available step runs once. A missing, repeated, or premature step or
+any provider failure discards the candidate. C++ validates the result,
+rechecks the saved snapshot and transfers live ownership on successful
+publication. The flow works from the supplied saved state, with storage
+access and new-world generation owned by the session host.
 
 ## Gateway instance identity
 

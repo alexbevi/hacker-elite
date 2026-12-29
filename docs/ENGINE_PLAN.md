@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua sequence restored session preparation.** Give the pack a restore
-flow that orders preparation of actors, services, contacts and the saved
-schedule through checked host steps. Verify restore does not regenerate a
-world or rewrite the saved snapshot and that a failed step leaves the active
-session intact.
+**Move legacy world repair decisions into the restore flow.** Let Lua inspect
+which saved facts and mounted resources are available and select the repair
+steps before actor preparation. Preserve existing facts and keep quiescent
+storage inspection free of script execution. Verify repair on legacy and
+current records, including an unavailable repair dependency.
 
 ## Desktop and core simulation priorities
 

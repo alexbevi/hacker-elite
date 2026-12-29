@@ -424,10 +424,10 @@ there is a population without NPC facts, then `index_actors()`. It requests
 in that order. History steps require the actor index and run once each. All
 steps share the private world and its RNG. Failure discards the candidate.
 
-Restoring an existing save bypasses the new-world flow. Opening fills only
-the missing facts permitted by the selected rules. Both paths own one
-private history candidate and validate it before and after the group.
-Standalone domain preparation copies its caller's world.
+The [restore flow](sessions.md#restored-world-preparation) uses the same
+checked operations and fills missing facts as permitted by the selected
+rules. Both flows validate their private history candidates before and
+after the group. Standalone domain preparation copies its caller's world.
 
 The three providers may declare the optional `preserve_history() -> boolean`
 export under `actor-history-preservation-v1`. The base declarations mark it

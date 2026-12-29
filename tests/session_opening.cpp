@@ -158,9 +158,52 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
     const NewSessionFactory forbidden = [&](ScriptCancellation)->SessionState { ++calls; throw std::runtime_error("Restore called the factory"); };
     auto loaded = storage.load(profile, content);
     auto restoring = prepareLoadedSession(storage, content, profile, std::move(loaded), forbidden, {}, nullptr, reader);
-    require(session.state() == active && active->connected && !restoring.state()->connected
-        && restoring.state()->route == std::vector<std::string>{"127.0.0.1"} && restoring.state()->savedRoute == active->savedRoute,
-        "Preparation reset the live connection or discarded the saved route");
+    {
+        const auto script = Detail::readFile(root / "session_restore.lua", maxScriptSourceBytes);
+        ScriptProgram scenario(std::string(script.begin(), script.end()), "session_restore.lua", {});
+        const auto checkRoute = [&](const SessionState &candidate) {
+            const std::array<ScriptValue, 5> args{active->connected, candidate.connected,
+                std::int64_t(candidate.route.size()), candidate.route.empty() ? std::string{} : candidate.route.front(),
+                candidate.savedRoute == active->savedRoute};
+            scenario.invoke("check_route", args);
+        };
+        checkRoute(*restoring.state());
+
+        const auto original = *active;
+        const auto revision = session.revision();
+        const auto firstModified = fs::last_write_time(liveRoot / "Agent.state0");
+        const auto secondModified = fs::last_write_time(liveRoot / "Agent.state1");
+        const auto verifyReadOnly = [&] {
+            require(session.state() == active && session.revision() == revision &&
+                        active->generation == original.generation && active->sameWorld(original) && calls == 2 &&
+                        bytes(liveRoot / "Agent.state0") == first && bytes(liveRoot / "Agent.state1") == second &&
+                        fs::last_write_time(liveRoot / "Agent.state0") == firstModified &&
+                        fs::last_write_time(liveRoot / "Agent.state1") == secondModified,
+                    "Restore preparation changed the active world, called the factory or wrote a save");
+        };
+
+        const auto reordered = ContentSet::load({base, root / "reordered-restore"}, &data);
+        auto alternate = prepareSession(storage, reordered, profile, forbidden, {}, nullptr, reader);
+        checkRoute(*alternate.state());
+        require(alternate.state()->sameWorld(*restoring.state()), "Reordered restore changed the saved world");
+        verifyReadOnly();
+
+        for (const auto &[folder, expected] : std::array{
+                 std::pair{"failed-restore", "restore failed after schedule"},
+                 std::pair{"omitted-restore", "flow omitted required steps"},
+                 std::pair{"premature-restore", "step is unavailable"},
+             }) {
+            const auto rejected = ContentSet::load({base, root / folder}, &data);
+            bool correctFailure = false;
+            try {
+                (void)prepareSession(storage, rejected, profile, forbidden, {}, nullptr, reader);
+            } catch (const std::exception &error) {
+                correctFailure = std::string_view(error.what()).find(expected) != std::string_view::npos;
+            }
+            require(correctFailure, "Invalid restored flow reached publication or failed at an unexpected step");
+            verifyReadOnly();
+        }
+    }
     auto changed = storage.load(profile, content)->state; changed.account.balance = 999; storage.save(changed, content);
     storageRejects([&] { session.publish(restoring, content); }, SessionStorageCode::Stale);
     require(session.state() == active && active->generation == 2 && restoring.state() && calls == 2, "Stale restoration consumed pending or live state");
