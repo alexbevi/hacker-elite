@@ -54,9 +54,11 @@ struct Fixture {
         if (custom) packs.push_back(example);
         if (name == "bad-status" || name == "bad-finance" || name == "send-glyph" || name == "send-french" ||
             name == "send-provider" || name == "interest-glyph" || name == "reward-glyph" || name == "presentation-update" ||
-            name == "duplicate-service" || name == "omitted-world-update" || name.starts_with("world-refresh-"))
+            name == "duplicate-service" || name == "omitted-world-update" || name == "quiet-frames" ||
+            name.starts_with("world-refresh-"))
             packs.push_back(root / name);
         if (name == "reward-swap" || name == "reward-glyph") packs.push_back(root / "reward-silent");
+        if (name == "worker") packs.push_back(root / "quiet-frames");
         if (name == "npc-program-disconnect" || name == "npc-program-refresh")
             packs.push_back(root / "program-disconnect");
         if (name == "npc-bad-notice" || name == "remote-refresh-rejected" || name == "remote-replacement-rejected" ||
@@ -1009,6 +1011,20 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         require(!updates.reply(*stale, WorldUpdateDecision::Accept) && !f.session.state(),
                 "A reply to a retired session published a world update");
     }
+    for (const std::string_view name : {"default-frames", "quiet-frames"}) {
+        Fixture f(root, data, base, font, example, name);
+        auto &state = *f.session.state();
+        Desktop desktop(renderer, *f.shared, f.session, state, 0, Desktop::Entry::Restored);
+        open(desktop, renderer);
+        state.speed = 0;
+        desktop.update(2000);
+        require(!desktop.animating(), "Paused idle Desktop requested a frame");
+        desktop.buttons().requestTooltip("Frame activity", 2001);
+        require(desktop.buttons().tooltipAnimating() && desktop.animating() == (name == "default-frames"),
+                "Desktop did not use the selected tooltip activity policy");
+        desktop.update(4000);
+        require(!desktop.buttons().tooltipAnimating() && !desktop.animating(), "Finished tooltip retained animation");
+    }
     {
         Fixture f(root, data, base, font, example, "worker");
         auto &state = *f.session.state();
@@ -1044,6 +1060,9 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
 
         desktop.update(1003);
         require(desktop.worldClockHeld() && f.encoded() == accepted, "Worker submission changed the accepted world");
+        state.speed = 0;
+        require(!desktop.worldClockHeld() && desktop.animating(), "A pending worker lost its update after pause");
+        state.speed = 3;
         click(desktop, renderer, "hud_finance", 1004);
         require(desktop.buttons().get("finance_balance") && f.encoded() == accepted,
                 "Desktop could not process navigation while the world proposal was pending");

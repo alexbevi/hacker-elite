@@ -78,6 +78,8 @@ end }
     ):
         view = view_pack(root, manifest["version"], "error-notices-" + mode, "desktop-error-notices")
         (view / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
+    quiet_frames = view_pack(root, manifest["version"], "quiet-frames", "desktop-frame-activity")
+    (quiet_frames / "layout.lua").write_text('return { sources = function() return "" end }\n')
     refresh_target = "desktop-world-refresh"
     refresh = (base / manifest["views"][refresh_target]["script"]).read_text()
     status_preflight = "  if uplink or neuromancer then host.prepare_status() end"

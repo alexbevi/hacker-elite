@@ -156,6 +156,7 @@ private:
     void updateLocalForm(std::string_view expectedKind = {});
     void prepareServiceUpdate(const ContentSet &content);
     void prepareFrameUpdate(const ContentSet &content);
+    void prepareFrameActivity(const ContentSet &content);
     void prepareDrawLayers(const ContentSet &content);
     void prepareEarlyInput(const ContentSet &content);
     template<class Window, class Deliver>
@@ -698,6 +699,8 @@ private:
     std::optional<std::pair<std::array<std::string, 3>, TutorialPane>> _tutorialPaneResult;
     std::unique_ptr<ScriptProgram> _serviceUpdate;
     std::unique_ptr<ScriptProgram> _frameUpdate;
+    using AnimationSource = bool (*)(const Desktop &);
+    std::vector<AnimationSource> _animationSources;
     std::uint32_t _frameOperationsUsed = 0;
     std::uint32_t _frameServicesUsed = 0;
     bool _localFormScheduledByView = false;

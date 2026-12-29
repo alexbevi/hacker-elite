@@ -101,10 +101,8 @@ struct DesktopOperation {
 };
 
 template<class Action, std::size_t Count>
-std::vector<Action> desktopOrder(const ContentSet &content, std::string_view target,
-                                 const DesktopOperation<Action> (&operations)[Count], std::span<const Action> legacyPrefix = {}) {
-    const auto view = content.activateView(target);
-    std::istringstream order(std::get<std::string>(view->invoke("order", {})));
+std::vector<Action> desktopSelection(std::string names, const DesktopOperation<Action> (&operations)[Count]) {
+    std::istringstream order(std::move(names));
     std::vector<Action> candidate;
     candidate.reserve(Count);
     for (std::string name; order >> name;) {
@@ -113,6 +111,14 @@ std::vector<Action> desktopOrder(const ContentSet &content, std::string_view tar
             throw std::runtime_error("Unknown or repeated Desktop operation");
         candidate.push_back(operation->action);
     }
+    return candidate;
+}
+
+template<class Action, std::size_t Count>
+std::vector<Action> desktopOrder(const ContentSet &content, std::string_view target,
+                                 const DesktopOperation<Action> (&operations)[Count], std::span<const Action> legacyPrefix = {}) {
+    const auto view = content.activateView(target);
+    auto candidate = desktopSelection(std::get<std::string>(view->invoke("order", {})), operations);
     auto prefix = candidate.begin();
     for (const auto action : legacyPrefix) {
         if (prefix != candidate.end() && *prefix == action)
@@ -316,6 +322,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     preparePresentationUpdate(content);
     prepareServiceUpdate(content);
     prepareFrameUpdate(content);
+    prepareFrameActivity(content);
     prepareDrawLayers(content);
     prepareEarlyInput(content);
     prepareFormInput(content);
@@ -5222,16 +5229,30 @@ bool Desktop::takeRedrawRequest() {
     auto *phone = _remotePage.get<VoicePhonePage>();
     return _frameUpdate && live() && phone && phone->takeRedrawRequest();
 }
+void Desktop::prepareFrameActivity(const ContentSet &content) {
+    static constexpr DesktopOperation<AnimationSource> sources[]{
+        {"cpu", [](const Desktop &d) { return d._cpu->animating(); }},
+        {"task-windows", [](const Desktop &d) { return d._taskWindows.animating(); }},
+        {"expanded-map", [](const Desktop &d) { return d._expandedActive && d._expanded->animating(); }},
+        {"local-pane", [](const Desktop &d) { return d._localPane.animating(); }},
+        {"gateway", [](const Desktop &d) { return d._layout && d._layout->animating(); }},
+        {"launcher", [](const Desktop &d) { return d._software && d._software->animating(); }},
+        {"toolbar", [](const Desktop &d) { return d._toolbar->animating(); }},
+        {"notifications", [](const Desktop &d) { return d._notifications->animating(); }},
+        {"remote-page", [](const Desktop &d) { return d._remotePage.animating(); }},
+        {"lan", [](const Desktop &d) { return d._lanNavigation && d._lanNavigation->animating(); }},
+        {"messages", [](const Desktop &d) { return d._messages.animating(); }},
+        {"tooltip", [](const Desktop &d) { return d._buttons.tooltipAnimating(); }},
+    };
+    const auto view = content.activateView("hacker-elite:desktop-frame-activity");
+    _animationSources = desktopSelection(std::get<std::string>(view->invoke("sources", {})), sources);
+}
+
 bool Desktop::animating() const {
     if (!live()) return false;
     if (!_frameUpdate) return _messages.animating();
-    return _session->state()->speed || _worldUpdates.backgroundPending() || _cpu->animating() ||
-           _taskWindows.animating() ||
-           (_expandedActive && _expanded->animating()) || _localPane.animating() || (_layout && _layout->animating()) ||
-           (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() ||
-           _remotePage.animating() ||
-           (_lanNavigation && _lanNavigation->animating()) ||
-           _messages.animating() || _buttons.tooltipAnimating();
+    return _session->state()->speed || _worldUpdates.backgroundPending() ||
+           std::ranges::any_of(_animationSources, [this](auto active) { return active(*this); });
 }
 void Desktop::prepareDrawLayers(const ContentSet &content) {
     static constexpr DesktopOperation<DrawLayer> layers[]{

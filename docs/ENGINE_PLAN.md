@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Desktop's frame activity decisions into Lua.** Expose the live
-screen and active component facts to the existing frontend frame policy.
-Keep frame requests from native timers and workers available. Verify idle
-sleep, paused caption or tooltip animation, and a pending world worker.
+**Move world worker eligibility policy into Lua.** Give the pack the
+speed, connection and due-work facts needed to request detached evaluation.
+Keep snapshot admission, cancellation, provider isolation and publication in
+C++. Verify inline parity and cancellation after pause or a connection change.
 
 ## Desktop and core simulation priorities
 

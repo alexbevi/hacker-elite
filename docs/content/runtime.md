@@ -1592,6 +1592,20 @@ decides separately whether a timeout needs a frame. On wake policy failure,
 the frontend retires the policy and uses native timing. SDL owns the wait
 and handles input in order.
 
+### Desktop frame activity
+
+The [Desktop activity view](../../packs/hacker-elite/src/app/desktop_frame_activity.lua)
+exports `sources()`, a whitespace-separated list of IDs for presentation
+components that can request timed frames. The bundled list names all supported
+sources. A replacement can omit sources or return an empty list. Desktop
+rejects unknown or repeated IDs before publishing the view. It resolves the
+list once during preparation and samples the selected components in that order
+for both frontend wake and redraw. Reopen Desktop to apply edits.
+
+A running session clock and pending world worker also request service. Native
+phone deadlines and event-driven invalidation still reach the frontend. If
+Desktop's frame update fails, the recovery dialog keeps its own animation.
+
 ### Frontend redraw policy
 
 On an SDL timeout, the retained
