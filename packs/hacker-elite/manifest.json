@@ -142,6 +142,7 @@
     "recent-hacks-v1",
     "pack-recent-hack-effects-v1",
     "computer-activity-v4",
+    "computer-activity-order-v1",
     "plot-transmission-v3",
     "plot-program-v4",
     "plot-tracer-install-v1",
@@ -2809,7 +2810,7 @@
       "state_schema": null
     },
     "world.computer-activity": {
-      "script": "src/computer_activity.lua",
+      "script": "src/game/world/computer_activity.lua",
       "exports": {
         "update": {"function": "update", "arguments": ["integer", "integer"], "result": "nil"}
       },

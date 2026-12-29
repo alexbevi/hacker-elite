@@ -235,8 +235,9 @@ end}""")
     end
     return nil
 end, visits=function(company) return company == "Uplink" end}''')
-    for name, version in (("activity-custom", 1), ("activity-error", 1),
-                          ("activity-infection-error", 2), ("activity-infection-effects", 4)):
+    shutil.copytree(Path(__file__).with_name("fixtures") / "rule-packs/org.example.activity-custom",
+                    root / "boot-fixtures/activity-custom")
+    for name, version in (("activity-infection-error", 2), ("activity-infection-effects", 4)):
         pack = root / "boot-fixtures" / name
         manifest = gameplay_pack(pack)
         manifest["id"] = "org.example." + name
@@ -266,19 +267,6 @@ end}''')
         end
     end
     return nil
-end}''')
-            continue
-        completion = 'error("late activity error")' if name == "activity-error" else "return nil"
-        (pack / activity["script"]).write_text('''return {update=function(computers, locations)
-    for index = 1, computers do
-        if host.running(index) and host.has_files(index) then
-            host.random(0, 999)
-            if host.add_file(index, "custom-ambient", 3) then
-                host.add_log(index, math.min(3, locations), "hacker-elite:access-log.file-access")
-                ''' + completion + '''
-            end
-        end
-    end
 end}''')
     for name in ('ordered-shutdown', 'ordered-shutdown-error'):
         pack = root / 'boot-fixtures' / name

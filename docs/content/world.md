@@ -408,6 +408,18 @@ requires `computer-activity-v1` through `computer-activity-v4`, API 1 and
 `update(computers: integer, locations: integer) -> nil`. Computer names and
 location addresses reconstruct their respective tree orders. Both sets use
 one-based indices. Locations include saved hosts without computers.
+
+`computer-activity-order-v1` gives the activity rule control over computer
+visits. Call `host.visit_computer(position, traversal)` once per computer.
+`name-preorder` maps a position in the native name-tree preorder to a
+computer index. `storage` uses its position in the captured computer list.
+The returned index identifies the current visit and is the only computer
+index accepted by read and write operations until the next visit. The pack
+can choose positions in any order. Duplicate, missing, out-of-range or
+wrong-computer operations reject the sweep, including its staged effects
+and RNG. The bundled rule visits every name-preorder position in sequence.
+Existing providers without the feature still receive preorder indices
+directly. The log source uses location-address preorder in both contracts.
 The bundled rule scales 31-bit portable draws for the file and log gates,
 file suffix and size, and source location. A file gate runs only when the
 computer has a live file. The log gate still runs if the file attempt fails.

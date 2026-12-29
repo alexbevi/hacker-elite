@@ -95,8 +95,7 @@ Files snapshot(const fs::path &root) {
 }
 
 constexpr auto authoredAddress = "111.402.77.9";
-void verifyComputerActivity(const ContentSet &content, const ContentSet &custom, const ContentSet &failing,
-                            const ContentSet &failedInfection, const ContentSet &shutdownOnly,
+void verifyComputerActivity(const ContentSet &content, const ContentSet &custom, const ContentSet &failedInfection, const ContentSet &shutdownOnly,
                             const ContentSet &declinedTransmission,
                             const ContentSet &failedTransmission, const ContentSet &outbreak,
                             const ContentSet &failedOutbreak) {
@@ -122,39 +121,7 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
         state.hosts.push_back({relay, {}, {}, {}, 0, false, {}});
         return state;
     };
-    const auto paired = [&](const SessionState &state) {
-        const auto &logs = state.findComputer(active)->logs->entries();
-        const AccessLog observed{100, relay, " ", 1, 0, {"Accessed File", {}, {}}};
-        return logs == std::vector<AccessLogPair>{{observed, observed}};
-    };
-    for (const auto capacity : {1u, 20u}) {
-        auto state = fixture(capacity);
-        const auto silent = *state.findComputer(offline);
-        applyComputerActivity(content, state);
-        const auto &bank = *state.findHost(active)->files;
-        require(state.randomSeed == 2960327196u && paired(state) && *state.findComputer(offline) == silent &&
-                    state.findHost(empty)->files->entries().empty() && state.findComputer(empty)->logs->entries().empty(),
-                "Default computer activity changed the running/empty draw order or chose the wrong log source");
-        require(bank.memory().size() == capacity && bank.entries().size() == (capacity == 1 ? 1u : 2u) &&
-                    bank.nextId() == (capacity == 1 ? 2u : 3u), "Ambient file tried to grow or consumed an unused file ID");
-        if (capacity > 1)
-            require(bank.at(1) && bank.at(1)->data == FileData{"com-data-82853", 1, 3} && bank.memoryIndex(1) == 1,
-                    "Ambient file did not use its chosen metadata and first free placement");
-    }
     auto state = fixture(20);
-    const auto before = state;
-    bool rejected = false;
-    try { applyComputerActivity(failing, state); }
-    catch (const ScriptError &) { rejected = true; }
-    require(rejected && state.sameWorld(before), "A late activity failure published a file, log or RNG draw");
-    applyComputerActivity(custom, state);
-    SessionRandom customRandom(before.randomSeed);
-    (void)customRandom.draw(0, 999);
-    const auto *file = state.findHost(active)->files->at(1);
-    require(file && file->data == FileData{"custom-ambient", 1, 3} && paired(state) &&
-                state.randomSeed == customRandom.state(), "Selected activity lost its custom file, log or RNG draw");
-
-    state = fixture(20);
     auto &infected = state.companyWorld->computers.front();
     infected.revelationVersion = 1.25f;
     state.plotInfections = std::vector<std::string>{active};
@@ -191,7 +158,7 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
                 earlySpread.findHost(active)->files == beforeInfection.findHost(active)->files &&
                 earlySpread.plotInfectionAttempts == 1,
             "The engine overrode the selected below-1.0 transmission rule");
-    rejected = false;
+    bool rejected = false;
     try { applyComputerActivity(failedInfection, state); }
     catch (const ScriptError &) { rejected = true; }
     require(rejected && state.sameWorld(beforeInfection), "Failed activity published staged shutdown or bank changes");
@@ -10126,14 +10093,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         }
         if (scope == StartupScope::Full || scope == StartupScope::AuthoredLan) {
             const auto activity = ContentSet::load({base, root / "boot-fixtures/activity-custom"}, &shared->data);
-            const auto failedActivity = ContentSet::load({base, root / "boot-fixtures/activity-error"}, &shared->data);
             const auto failedInfection = ContentSet::load({base, root / "boot-fixtures/activity-infection-error"}, &shared->data);
             const auto shutdownOnly = ContentSet::load({base, root / "boot-fixtures/activity-infection-effects"}, &shared->data);
             const auto declinedTransmission = ContentSet::load({base, root / "boot-fixtures/transmission-declined"}, &shared->data);
             const auto failedTransmission = ContentSet::load({base, root / "boot-fixtures/transmission-error"}, &shared->data);
             const auto outbreak = ContentSet::load({base, root / "boot-fixtures/outbreak-observer"}, &shared->data);
             const auto failedOutbreak = ContentSet::load({base, root / "boot-fixtures/outbreak-error"}, &shared->data);
-            verifyComputerActivity(*shared->content, activity, failedActivity, failedInfection, shutdownOnly,
+            verifyComputerActivity(*shared->content, activity, failedInfection, shutdownOnly,
                                    declinedTransmission, failedTransmission, outbreak, failedOutbreak);
         }
         if (scope == StartupScope::Campaign) {

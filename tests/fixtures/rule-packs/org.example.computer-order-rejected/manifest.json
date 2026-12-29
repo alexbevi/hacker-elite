@@ -1,0 +1,43 @@
+{
+  "format_version": 1,
+  "id": "org.example.computer-order-rejected",
+  "version": "1.0.0",
+  "title": "computer-order-rejected",
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original test fixture; contains no retail assets."
+  },
+  "requires": [
+    "catalogs-v1",
+    "behaviors-v1",
+    "computer-activity-v1",
+    "computer-activity-order-v1"
+  ],
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {
+    "hacker-elite": "0.1.0"
+  },
+  "script_api": 1,
+  "lua": "5.5",
+  "behaviors": {
+    "activity": {
+      "script": "activity.lua",
+      "state_schema": null,
+      "exports": {
+        "update": {
+          "function": "update",
+          "arguments": [
+            "integer",
+            "integer"
+          ],
+          "result": "nil"
+        }
+      }
+    }
+  },
+  "replacements": {
+    "hacker-elite:world.computer-activity": "activity"
+  }
+}

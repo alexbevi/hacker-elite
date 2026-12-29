@@ -2,6 +2,7 @@
 #include "content/view_action.h"
 #include "content/view_route.h"
 #include "log_deleter_fixture.h"
+#include "computer_activity_fixture.h"
 #include "i18n/icu_data.h"
 #include "resources/detail.h"
 #include "scripts/extended_math.h"
@@ -499,6 +500,11 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
         {"stub_integer", {String, String, Integer}, Nil, stub},
         {"stub_string", {String, String, String}, Nil, stub},
     };
+    if (test.target == "hacker-elite:world.computer-activity") {
+        operations.push_back({"computer_sweep", {String}, String, [&](Args args) -> ScriptValue {
+            return ComputerActivityFixture::sweep(content, std::get<std::string>(args[0]));
+        }});
+    }
     if (test.target == "hacker-elite:tasks.log-deleter") {
         operations.push_back({"log_deletion", {String, String}, String, [&](Args args) {
             using namespace LogDeleterFixture;

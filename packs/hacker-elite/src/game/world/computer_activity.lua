@@ -6,8 +6,9 @@ local function scaled_draw(bound)
     return (host.random(0, 0x7fffffff) * bound) >> 31
 end
 
-local function update(computers, locations)
-    for index = 1, computers do
+local function update(computers)
+    for position = 1, computers do
+        local index = host.visit_computer(position, "name-preorder")
         if host.running(index) then
             if host.infection_version(index) > 1 and host.infection_age(index) > 180 then
                 host.shutdown_infected_effects(index, stop | format_files | clear_logs | untrack | spread | recover)

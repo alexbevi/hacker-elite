@@ -33,7 +33,7 @@ struct Update {
     std::size_t computer, host;
     std::optional<FileBank> files{};
     std::optional<AccessLogBank> logs{};
-    bool fileRequested = false, logRequested = false, stopped = false;
+    bool fileRequested = false, logRequested = false, stopped = false, visited = false;
 };
 }
 
@@ -92,6 +92,7 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
+    const bool selectsOrder = selected.requirements.contains("computer-activity-order-v1");
     const bool scriptedShutdown = selected.requirements.contains("computer-activity-v4");
     const bool transmissions = scriptedShutdown || selected.requirements.contains("computer-activity-v3");
     const bool infections = transmissions || selected.requirements.contains("computer-activity-v2");
@@ -116,8 +117,13 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
     }
     const auto order = namePreorder(computers.size(), [&](auto i) -> std::string_view { return computers[i].name; });
     std::vector<Update> updates;
-    updates.reserve(order.size());
-    for (const auto i : order) updates.push_back({i, result._observations[i].host});
+    updates.reserve(computers.size());
+    for (std::size_t i = 0; i < computers.size(); ++i)
+        updates.push_back({i, result._observations[i].host});
+    std::optional<std::size_t> visiting;
+    std::vector<std::size_t> visits;
+    if (selectsOrder) visits.reserve(updates.size());
+    const auto &effectOrder = selectsOrder ? visits : order;
 
     SessionRandom random(seed);
     bool invoking = false;
@@ -131,10 +137,16 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
         require(i > 0 && std::uint64_t(i) <= count, "Unknown computer activity index");
         return static_cast<std::size_t>(i - 1);
     };
-    const auto entry = [&](const ScriptValue &value) -> Update & { return updates[index(value, updates.size())]; };
+    const auto entry = [&](const ScriptValue &value) -> Update & {
+        const auto i = index(value, updates.size());
+        if (!selectsOrder) return updates[order[i]];
+        require(visiting == i, "Computer activity operation requires the current visit");
+        return updates[i];
+    };
     const auto current = [&]() -> const SessionState & { return result._shutdownWorld ? *result._shutdownWorld : state; };
     const auto flushBanks = [&](SessionState &candidate) {
-        for (auto &update : updates) {
+        for (const auto i : effectOrder) {
+            auto &update = updates[i];
             if (update.files) {
                 *candidate.hosts[update.host].files = std::move(*update.files);
                 update.files.reset();
@@ -186,6 +198,18 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
                 update.logs->append({state.date, source, " ", 1, 0, {caption, {}, {}}});
                 return true;
             }}};
+        if (selectsOrder) {
+            hosts.push_back({"visit_computer", {Integer, String}, Integer, [&](auto a) -> ScriptValue {
+                auto i = index(a[0], updates.size());
+                const auto &traversal = std::get<std::string>(a[1]);
+                if (traversal == "name-preorder") i = order[i];
+                else require(traversal == "storage", "Unknown computer activity traversal");
+                require(!std::exchange(updates[i].visited, true), "Duplicate computer activity visit");
+                visiting = i;
+                visits.push_back(i);
+                return std::int64_t(i + 1);
+            }});
+        }
         if (infections) {
             hosts.push_back({"infection_version", {Integer}, Number, [&](auto a) -> ScriptValue {
                 return double(current().companyWorld->computers[entry(a[0]).computer].revelationVersion.value_or(0.0f));
@@ -261,6 +285,8 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
         invoking = true;
         (void)rule->invoke("update", arguments, cancellation);
         active();
+        if (selectsOrder && visits.size() != updates.size())
+            throw ScriptError(ScriptFailure::Runtime, "Computer activity omitted a computer visit");
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Computer activity failed: " + selected.provider);
     }
@@ -269,7 +295,8 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
         flushBanks(*result._shutdownWorld);
         result._shutdownWorld->randomSeed = result._randomSeed;
     } else {
-        for (auto &update : updates) {
+        for (const auto i : effectOrder) {
+            auto &update = updates[i];
             if (update.files || update.logs)
                 result._changes.push_back({update.computer, update.host, std::move(update.files), std::move(update.logs)});
         }

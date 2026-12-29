@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move computer sweep order selection into Lua.** Keep stable computer
-identities, bounded traversal primitives and checked file and log writes in
-C++. Let the pack choose the order of the background computer sweep.
-Preserve the default traversal, RNG draws and effect order. Verify a selected
-order and rollback through the same sweep used by live and opening ticks.
+**Move Desktop overlay control stacking into Lua.** Use the pack to choose
+the order of live overlay control groups at publication. Keep registration,
+hit testing and ownership checks native. Verify that the default gives modal
+controls priority and that a custom order changes which eligible overlay
+receives pointer input without reviving retired controls.
 
 ## Desktop and core simulation priorities
 

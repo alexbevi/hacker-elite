@@ -1,0 +1,105 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+local target = "hacker-elite:world.computer-activity"
+local seed = 5914482
+local fixture_file = '["fixture-data",1,1,0]'
+local paired_log = '[100,"15.0.0.2"," ",1,0,"Accessed File",true]'
+
+local function cases()
+    host.test("default_draw_order", target, "")
+    host.test("legacy_provider", target, "org.example.activity-custom")
+    host.test("reverse_storage_order", target, "org.example.computer-order")
+    host.test("invalid_visits_roll_back", target, "org.example.computer-order-rejected")
+    return nil
+end
+
+local function sweep(rows)
+    return host.computer_sweep('{"date":100,"seed":' .. seed .. ',"hosts":[' .. table.concat(rows, ",") .. "]}")
+end
+
+local function row(address, running, capacity, next_id, files, logs)
+    return string.format('["%s",%s,%d,%d,[%s],[%s]]', address, tostring(running), capacity, next_id,
+        table.concat(files, ","), table.concat(logs, ","))
+end
+
+local function expect(accepted, unchanged, cursor, rows, actual)
+    local expected = string.format("[%s,%s,%d,[%s]]", tostring(accepted), tostring(unchanged), cursor,
+        table.concat(rows, ","))
+    assert(actual == expected, "Unexpected computer sweep: " .. actual)
+end
+
+local function ambient(capacity)
+    return sweep({
+        string.format('["20.0.0.2","Middle",true,%d,"fixture-data"]', capacity),
+        '["90.0.0.2","Zulu",false,6,null]',
+        '["10.0.0.2","Alpha",true,6,null]',
+        '["15.0.0.2",null]',
+    })
+end
+
+local function assert_ambient(capacity, cursor, generated)
+    local files = {fixture_file}
+    if generated then files[2] = generated end
+    expect(true, false, cursor, {
+        row("20.0.0.2", true, capacity, #files + 1, files, {paired_log}),
+        row("90.0.0.2", false, 6, 1, {}, {}),
+        row("10.0.0.2", true, 6, 1, {}, {}),
+    }, ambient(capacity))
+end
+
+local function default_draw_order()
+    assert_ambient(20, 2960327196, '["com-data-82853",1,3,1]')
+    assert_ambient(1, 2960327196)
+    local result = sweep({
+        '["20.0.0.2","Middle",false,6,null]',
+        '["90.0.0.2","Zulu",true,6,null]',
+        '["10.0.0.2","Alpha",true,20,"fixture-data"]',
+        '["15.0.0.2",null]',
+    })
+    expect(true, false, 2960327196, {
+        row("20.0.0.2", false, 6, 1, {}, {}),
+        row("90.0.0.2", true, 6, 1, {}, {}),
+        row("10.0.0.2", true, 20, 3, {fixture_file, '["com-data-82853",1,3,1]'}, {paired_log}),
+    }, result)
+    return nil
+end
+
+local function legacy_provider()
+    assert_ambient(20, 3022830308, '["custom-ambient",1,3,1]')
+    return nil
+end
+
+local function reverse_storage_order()
+    local result = sweep({
+        '["10.0.0.1","Middle",true,6,null]',
+        '["10.0.0.2","Zulu",true,6,null]',
+        '["10.0.0.3","Alpha",true,6,null]',
+    })
+    expect(true, false, 2177335513, {
+        row("10.0.0.1", true, 6, 2, {'["visit-907",1,1,0]'}, {}),
+        row("10.0.0.2", true, 6, 2, {'["visit-382",1,1,0]'}, {}),
+        row("10.0.0.3", true, 6, 2, {'["visit-636",1,1,0]'}, {}),
+    }, result)
+    return nil
+end
+
+local function invalid_visits_roll_back()
+    for count = 1, 4 do
+        local inputs, expected = {}, {}
+        for i = 1, count do
+            local address = "10.0.0." .. i
+            inputs[i] = string.format('["%s","Computer%d",true,6,null]', address, i)
+            expected[i] = row(address, true, 6, 1, {}, {})
+        end
+        expect(false, true, seed, expected, sweep(inputs))
+    end
+    return nil
+end
+
+return {
+    cases = cases,
+    default_draw_order = default_draw_order,
+    legacy_provider = legacy_provider,
+    reverse_storage_order = reverse_storage_order,
+    invalid_visits_roll_back = invalid_visits_roll_back,
+}
