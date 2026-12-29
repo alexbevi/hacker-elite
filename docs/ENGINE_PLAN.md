@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Desktop refresh selection after world dispatch into Lua.** Let the
-presentation policy select which open panes refresh from the prepared update.
-Verify that the same world update publishes with either refresh choice and
-that a failed refresh leaves the prior world and controls active.
+**Move scheduled dispatch selection into the Lua world sweep.** Expose
+whether the candidate requires scheduled-event preparation and whether queue
+or mail work is due. Let the sweep choose when to request dispatch. Preserve
+the progress-only path for idle ticks and reject a sweep that drops required
+world work.
 
 ## Desktop and core simulation priorities
 

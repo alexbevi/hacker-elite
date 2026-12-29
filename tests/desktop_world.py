@@ -199,6 +199,17 @@ return {open = empty, compose = empty, handle = function() return "unavailable" 
     ):
         view = view_pack(root, manifest["version"], "world-presentation-" + mode, presentation_target)
         (view / "layout.lua").write_text(source, encoding="utf-8")
+    deferred = view_pack(root, manifest["version"], "world-presentation-memory-deferred", presentation_target)
+    (deferred / "layout.lua").write_text(
+        presentation.replace('return "memory-and-remote"', 'return "remote"'), encoding="utf-8"
+    )
+    memory = view_pack(root, manifest["version"], "memory-preflight-only", "desktop-update")
+    desktop_update = (base / manifest["views"]["desktop-update"]["script"]).read_text(encoding="utf-8")
+    (memory / "layout.lua").write_text(
+        desktop_update.replace(' or (running and form == "memory")', ""), encoding="utf-8"
+    )
+    scenario = Path(__file__).parent / "lua/scenarios/program_delivery.lua"
+    shutil.copyfile(scenario, root / scenario.name)
     directory = root / "send-provider"
     pack = gameplay_pack(directory)
     pack["id"] = "org.example.send-error"

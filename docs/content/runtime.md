@@ -1835,14 +1835,23 @@ A parked pane cannot publish while inactive.
 
 For a nonterminal world proposal with a refresh, cue, or forced disconnect,
 the [presentation policy](../../packs/hacker-elite/src/app/world_update_presentation.lua)
-receives `handle(refresh, cues, memory, disconnect)`. Call
-`host.prepare_refresh()` and `host.prepare_cues()` once for each respective
-offer. The policy can choose their order. Return `disconnect` for a forced
-disconnect, `memory-and-remote` when an open Memory pane must refresh with
-the remote view, or `remote` otherwise. The disconnect path prepares its own
-affected panes. The host validates the requests before publishing the world
-and installing the prepared views. Rejection keeps the live panes and
-discards staged audio.
+receives
+`handle(refresh, cues, memory, disconnect, memory_open, files_changed)`.
+Call `host.prepare_refresh()` and `host.prepare_cues()` once for each respective
+offer. The policy can choose their order.
+
+Return `disconnect` for a forced disconnect. That route prepares its own
+affected panes. For other updates, `remote` publishes without a Memory
+preflight. During a dispatch with Memory open, `memory-and-remote` also
+prepares Memory against the candidate. The bundled policy selects it when
+gateway files changed. The third argument still supplies the combined
+bundled condition to older views. A deferred Memory pane picks up the
+committed files when it next updates, receives a file-target action, or
+reopens.
+
+The host validates the selected route and publishes only after the requested
+preflights succeed. Rejection keeps the live world and panes and discards
+staged audio.
 
 ### Desktop world refresh
 

@@ -5169,16 +5169,20 @@ void Desktop::serviceSecurity() {
 
         stage = "world-presentation";
         const bool disconnect = change.outcome() == SecurityCaughtOutcome::Disconnect;
-        bool refreshPending = change.dispatchesWorld();
-        auto *memory = !disconnect && refreshPending && _session->state()->gateway.files != after->gateway.files
-            ? memoryPane() : nullptr;
+        const bool dispatched = change.dispatchesWorld();
+        bool refreshPending = dispatched;
+        auto *memory = memoryPane();
         const auto completed = change.completedMissions();
         const bool alarm = change.lanAlarm();
         bool cuesPending = completed || alarm;
         std::optional<HudNotifications::Change> notifications;
         std::string route = "remote";
         if (refreshPending || cuesPending || disconnect) {
-            const std::array<ScriptValue, 4> args{refreshPending, cuesPending, bool(memory), disconnect};
+            const bool filesChanged = _session->state()->gateway.files != after->gateway.files;
+            const bool legacyMemoryRefresh = !disconnect && dispatched && memory && filesChanged;
+            const std::array<ScriptValue, 6> args{
+                refreshPending, cuesPending, legacyMemoryRefresh, disconnect, bool(memory), filesChanged,
+            };
             route = _shared->content->invokeView("hacker-elite:world-update-presentation", "handle", args, {
                 {"prepare_refresh", {}, ScriptKind::Nil, [&](auto) -> ScriptValue {
                     if (!std::exchange(refreshPending, false))
@@ -5200,7 +5204,9 @@ void Desktop::serviceSecurity() {
             });
             if (refreshPending || cuesPending)
                 throw std::runtime_error("Incomplete world-update presentation");
-            if (route != (disconnect ? "disconnect" : memory ? "memory-and-remote" : "remote"))
+            const bool validRoute = disconnect ? route == "disconnect"
+                : route == "remote" || (route == "memory-and-remote" && dispatched && memory);
+            if (!validRoute)
                 throw std::runtime_error("Invalid world-update presentation route");
         }
         _sounds.preparePublication();
@@ -5212,7 +5218,7 @@ void Desktop::serviceSecurity() {
             installDisconnection(disconnect, [&] { acceptWorldUpdate(id); });
         } else {
             stage = "world-publication";
-            publishWorldViews(id, change, *after, memory);
+            publishWorldViews(id, change, *after, route == "memory-and-remote" ? memory : nullptr);
         }
 
         if (notifications)

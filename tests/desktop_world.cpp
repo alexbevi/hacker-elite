@@ -59,8 +59,11 @@ struct Fixture {
             packs.push_back(root / name);
         if (name == "reward-swap" || name == "reward-glyph") packs.push_back(root / "reward-silent");
         if (name == "worker") packs.push_back(root / "quiet-frames");
-        if (name == "npc-program-disconnect" || name == "npc-program-refresh")
+        if (name.starts_with("npc-program-")) {
             packs.push_back(root / "program-disconnect");
+            if (name != "npc-program-disconnect") packs.push_back(root / "memory-preflight-only");
+            if (name == "npc-program-deferred") packs.push_back(root / "world-presentation-memory-deferred");
+        }
         if (name == "npc-bad-notice" || name == "remote-refresh-rejected" || name == "remote-replacement-rejected" ||
             name.starts_with("world-cues-") ||
             name.starts_with("world-presentation-") ||
@@ -614,60 +617,65 @@ void interestFlows(SDL_Renderer &renderer, const fs::path &root, const fs::path 
     }
 }
 void programDelivery(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, const fs::path &base,
-                     const fs::path &font, const fs::path &example, bool disconnect) {
-    Fixture f(root, data, base, font, example, disconnect ? "npc-program-disconnect" : "npc-program-refresh");
-    Desktop desktop(renderer, *f.shared, f.session, *f.session.state(), 0, Desktop::Entry::Restored);
-    open(desktop, renderer);
-    click(desktop, renderer, "hud_memory", 1001);
-    const auto pane = desktop.buttons().get("memory_title");
-    require(pane && !desktop.takeError(), "Could not open Memory for a pending program");
-
-    if (disconnect) {
-        auto connection = f.session.prepareConnection({"127.0.0.1", Test::npcTraceTarget}, true, *f.shared->content);
-        f.session.commitConnection(connection);
+                     const fs::path &font, const fs::path &example) {
+    const Test::InspectionScenario scenario(renderer, *SDL_GetRenderWindow(&renderer), root, "program_delivery.lua");
+    for (const std::string mode : {"disconnect", "refresh", "deferred"}) {
+        Fixture f(root, data, base, font, example, "npc-program-" + mode);
+        auto &state = *f.session.state();
+        Desktop desktop(renderer, *f.shared, f.session, state, 0, Desktop::Entry::Restored);
+        open(desktop, renderer);
+        const FileData program{"Survey tool", 2, 2, 0, 0, 1.25f, 24};
+        const auto position = state.gateway.files.findPlacement(program);
+        require(position && *position < 48, "The program must fit in the visible memory rows");
+        const auto files = disk(root / "active");
+        std::vector<std::uint8_t> before, expected;
+        using enum ScriptKind;
+        using Test::Scenario::Args;
+        scenario(mode, desktop, *f.shared, 1000, {
+            {"queue_delivery", {Integer}, Nil, [&](Args args) -> ScriptValue {
+                const auto plotScene = static_cast<std::uint32_t>(Test::Scenario::number(args[0]));
+                if (mode == "disconnect") {
+                    auto connection = f.session.prepareConnection({"127.0.0.1", Test::npcTraceTarget}, true, *f.shared->content);
+                    f.session.commitConnection(connection);
+                }
+                state.setCampaignProgramVersion("faith", 0.0f);
+                state.worldNextUpdate = 0;
+                state.worldSchedule->insertPlotScene(state.date - 1, {7, plotScene});
+                if (mode == "disconnect")
+                    state.worldSchedule->insertPack(state.date - 1,
+                        Test::basePackEvent("npc-attempt", state.population->people[1].name));
+                before = f.encoded();
+                desktop.takeSoundCommands();
+                return {};
+            }},
+            {"repair_delivery", {}, Nil, [&](Args) -> ScriptValue {
+                const auto scene = std::ranges::find_if(state.worldSchedule->events, isPlotSceneEvent);
+                require(scene != state.worldSchedule->events.end(), "The queued delivery is missing");
+                scene->pack = plotScenePackEvent({scene->plotScene()->act, 1});
+                return {};
+            }},
+            {"preview_delivery", {}, Nil, [&](Args) -> ScriptValue {
+                const auto candidate = f.session.prepareWorldUpdate();
+                expected = encodeSessionRecord(candidate.state(), *f.shared->content);
+                return {};
+            }},
+            {"same_world", {}, Boolean, [&](Args) { return f.encoded() == before; }},
+            {"published_preview", {}, Boolean, [&](Args) { return f.encoded() == expected; }},
+            {"same_save", {}, Boolean, [&](Args) { return disk(root / "active") == files; }},
+            {"connected", {}, Boolean, [&](Args) { return state.connected; }},
+            {"slot", {}, Integer, [&](Args) { return std::int64_t(*position); }},
+            {"installed", {}, Boolean, [&](Args) {
+                const auto *stored = state.gateway.files.atMemory(*position);
+                return stored && stored->data == program;
+            }},
+            {"delivery_badge", {}, String, [&](Args) -> std::string {
+                const auto notice = std::ranges::find_if(state.messages, [&](const SessionMessage &message) {
+                    return message.attachment == program;
+                });
+                return notice == state.messages.end() ? "" : "hud_message " + std::to_string(notice - state.messages.begin());
+            }},
+        });
     }
-    auto &state = *f.session.state();
-    state.setCampaignProgramVersion("faith", 0.0f);
-    state.worldNextUpdate = 0;
-    state.worldSchedule->insertPlotScene(state.date - 1, {7, 2});
-    if (disconnect)
-        state.worldSchedule->insertPack(state.date - 1, Test::basePackEvent("npc-attempt", state.population->people[1].name));
-    const FileData program{"Survey tool", 2, 2, 0, 0, 1.25f, 24};
-    const auto position = state.gateway.files.findPlacement(program);
-    require(position && *position < 48, "The program must fit in the visible memory rows");
-    const auto before = f.encoded();
-    const auto files = disk(root / "active");
-    auto candidate = f.session.prepareWorldUpdate();
-    const auto hasProgram = [](const SessionMessage &notice) {
-        return notice.attachment && notice.attachment->title.starts_with("Survey ");
-    };
-    require(!candidate.state().connected, "The world update left the Player connected");
-    require(std::ranges::count_if(candidate.state().messages, hasProgram) == 1,
-            "The fixture did not prepare a program notice");
-    desktop.takeSoundCommands();
-    desktop.update(1002);
-    require(f.encoded() == before && disk(root / "active") == files && state.connected == disconnect &&
-                desktop.buttons().contains(pane) && !desktop.buttons().get("disconnectedscreen_loginslost") &&
-                desktop.takeSoundCommands().empty() && desktop.takeError().has_value(),
-            "Memory rejected the incoming program after the disconnect or notice was published");
-    desktop.messages().close();
-    const auto scene = std::ranges::find_if(state.worldSchedule->events, isPlotSceneEvent);
-    require(scene != state.worldSchedule->events.end(), "The rejected Memory update consumed its notice");
-    scene->pack = plotScenePackEvent({scene->plotScene()->act, 1});
-    desktop.update(1003);
-    const auto *stored = state.gateway.files.atMemory(*position);
-    const auto notice = std::ranges::find_if(state.messages, hasProgram);
-    require(notice != state.messages.end() && notice->attachment == program && stored && stored->data == program,
-            "Retry did not deliver and install the program");
-    require(!state.connected &&
-                bool(desktop.buttons().get("disconnectedscreen_click 0 127.0.0.1")) == disconnect,
-            "Retry published the wrong remote pane");
-    require(desktop.buttons().contains(pane) &&
-                desktop.buttons().get("hud_message " + std::to_string(notice - state.messages.begin())) &&
-                !desktop.takeError(),
-            "Retry did not preserve Memory and publish the inbox badge");
-    desktop.draw();
-    check(SDL_RenderPresent(&renderer));
 }
 void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,
               const fs::path &font,const fs::path &example) {
@@ -729,8 +737,7 @@ void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,c
                              std::string_view(name) == "npc-connected" ? "remote-preview" : "remote");
         desktop.draw();check(SDL_RenderPresent(&renderer));
     }
-    programDelivery(renderer, root, data, base, font, example, true);
-    programDelivery(renderer, root, data, base, font, example, false);
+    programDelivery(renderer, root, data, base, font, example);
 }
 void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f, const fs::path &root, std::string_view scenario) {
     const bool rejectsRefresh = scenario == "remote-refresh-rejected";
