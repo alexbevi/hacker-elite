@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move world sweep dispatch readiness into Lua.** Pass raw candidate and
-scheduled-event facts to the sweep. Preserve clock-only ticks and keep the
-checked due-prefix operation in C++. Verify idle, due-event and mail-only
-ticks, and rejection when a sweep omits required dispatch.
+**Move disconnected tick snapshot admission into Lua.** Let the selected
+admission rule interpret the caller's snapshot request and captured schedule
+availability. Keep clock-only publication and required-work validation in
+C++. Verify idle admission, due work and retained worker publication.
 
 ## Desktop and core simulation priorities
 

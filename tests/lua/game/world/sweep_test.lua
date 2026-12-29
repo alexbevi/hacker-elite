@@ -8,6 +8,7 @@ local function cases()
   host.test("disconnected_no_mail", "hacker-elite:world.disconnected-sweep", "")
   host.test("idle_dispatch", "hacker-elite:world.disconnected-sweep", "")
   host.test("due_dispatch", "hacker-elite:world.disconnected-sweep", "")
+  host.test("legacy_schedule_dispatch", "hacker-elite:world.disconnected-sweep", "")
   host.test("before_player", "hacker-elite:world.connected-sweep", "")
   host.test("empty_before_player", "hacker-elite:world.connected-sweep", "")
   host.test("after_player", "hacker-elite:world.connected-sweep", "")
@@ -27,35 +28,73 @@ local function cases()
   return nil
 end
 
-local function expect_sweep(has_mail, candidate, due_events)
-  host.stub_boolean("has_recipient_mail", has_mail)
-  host.stub_boolean("dispatch_needs_candidate", candidate)
-  host.stub_boolean("has_due_events", due_events)
+local function expect_activity_and_mail(has_mail)
   host.expect_call("computer_activity")
-  if has_mail then
-    host.expect_call("deliver_recipient_mail")
-  end
-  if has_mail or candidate or due_events then
-    host.expect_call("dispatch_due_events")
-  end
+  host.expect_boolean_result("has_recipient_mail", has_mail)
+  if has_mail then host.expect_call("deliver_recipient_mail") end
+end
+
+local function expect_candidate_dispatch(has_mail)
+  expect_activity_and_mail(has_mail)
+  host.expect_boolean_result("full_snapshot_requested", false)
+  host.expect_boolean_result("world_candidate_present", true)
+  host.expect_call("dispatch_due_events")
   host.sweep()
   return nil
 end
 
 local function mail_then_events()
-  return expect_sweep(true, false, false)
+  return expect_candidate_dispatch(true)
 end
 
 local function no_mail()
-  return expect_sweep(false, true, false)
+  return expect_candidate_dispatch(false)
+end
+
+local function snapshot_dispatch()
+  expect_activity_and_mail(false)
+  host.expect_boolean_result("full_snapshot_requested", true)
+  host.expect_call("dispatch_due_events")
+  host.sweep()
+  return nil
+end
+
+local function expect_without_candidate(schedule_available)
+  expect_activity_and_mail(false)
+  host.expect_boolean_result("full_snapshot_requested", false)
+  host.expect_boolean_result("world_candidate_present", false)
+  host.expect_boolean_result("world_schedule_available", schedule_available)
 end
 
 local function idle_dispatch()
-  return expect_sweep(false, false, false)
+  expect_without_candidate(true)
+  host.expect_boolean_result("has_due_events", false)
+  host.expect_boolean_result("has_recipient_mail", false)
+  host.sweep()
+  return nil
 end
 
 local function due_dispatch()
-  return expect_sweep(false, false, true)
+  expect_without_candidate(true)
+  host.expect_boolean_result("has_due_events", true)
+  host.expect_call("dispatch_due_events")
+  host.sweep()
+  return nil
+end
+
+local function legacy_schedule_dispatch()
+  expect_without_candidate(false)
+  host.expect_call("dispatch_due_events")
+  host.sweep()
+  return nil
+end
+
+local function after_player()
+  expect_activity_and_mail(true)
+  host.expect_boolean_result("dispatch_needs_candidate", true)
+  host.expect_call("dispatch_due_events")
+  host.sweep()
+  return nil
 end
 
 local function before_player()
@@ -72,11 +111,12 @@ local function empty_before_player()
 end
 
 local function expect_connected_delivery(order_captured, delivery)
-  host.stub_boolean("has_recipient_mail", true)
-  host.stub_boolean("dispatch_needs_candidate", true)
   host.expect_call("computer_activity")
+  host.expect_boolean_result("has_recipient_mail", true)
   host.expect_boolean_result("recipient_order_captured", order_captured)
   host.expect_call(delivery)
+  host.expect_boolean_result("full_snapshot_requested", false)
+  host.expect_boolean_result("world_candidate_present", true)
   host.expect_call("dispatch_due_events")
   host.sweep()
   return nil
@@ -167,12 +207,13 @@ return {
   mail_then_events = mail_then_events,
   no_mail = no_mail,
   disconnected_mail_then_events = mail_then_events,
-  disconnected_no_mail = no_mail,
+  disconnected_no_mail = snapshot_dispatch,
   idle_dispatch = idle_dispatch,
   due_dispatch = due_dispatch,
+  legacy_schedule_dispatch = legacy_schedule_dispatch,
   before_player = before_player,
   empty_before_player = empty_before_player,
-  after_player = mail_then_events,
+  after_player = after_player,
   after_player_remaining = after_player_remaining,
   after_player_fresh = after_player_fresh,
   connected_admission = connected_admission,

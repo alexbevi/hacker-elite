@@ -12,10 +12,15 @@ local function deliver_mail()
   return nil
 end
 
+local function dispatch_needs_candidate()
+  if not host.full_snapshot_requested then return host.dispatch_needs_candidate() end
+  return host.full_snapshot_requested() or host.world_candidate_present() or not host.world_schedule_available()
+end
+
 local function sweep()
   host.computer_activity()
   deliver_mail()
-  if host.dispatch_needs_candidate() or host.has_due_events() or host.has_recipient_mail() then
+  if dispatch_needs_candidate() or host.has_due_events() or host.has_recipient_mail() then
     host.dispatch_due_events()
   end
   return nil

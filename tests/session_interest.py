@@ -162,24 +162,34 @@ def fixtures(root, base):
             (directory / "scripts/flow.lua").write_text(
                 f"return {{sweep=function() {body}; return nil end}}", encoding="utf-8")
 
-    for name, admitted in (("admit-idle-sweep", True), ("skip-idle-sweep", False), ("omit-idle-dispatch", True)):
+    for name, admitted in (
+        ("admit-idle-sweep", True), ("skip-idle-sweep", False),
+        ("omit-idle-dispatch", True), ("admit-idle-default", True),
+    ):
         directory = root / name
         pack = gameplay_pack(directory)
         pack["dependencies"] = {"hacker-elite": manifest["version"]}
         pack["behaviors"] = {
             "admission": dict(manifest["behaviors"]["world.disconnected-admission"], script="scripts/admission.lua"),
-            "sweep": dict(manifest["behaviors"]["world.disconnected-sweep"], script="scripts/flow.lua"),
         }
-        pack["replacements"] = {
-            "hacker-elite:world.disconnected-admission": "admission",
-            "hacker-elite:world.disconnected-sweep": "sweep",
-        }
+        pack["replacements"] = {"hacker-elite:world.disconnected-admission": "admission"}
+        if name != "admit-idle-default":
+            pack["behaviors"]["sweep"] = dict(manifest["behaviors"]["world.disconnected-sweep"], script="scripts/flow.lua")
+            pack["replacements"]["hacker-elite:world.disconnected-sweep"] = "sweep"
+            if name == "omit-idle-dispatch":
+                sweep = f"""
+                    {activity}
+                    assert(not host.full_snapshot_requested() and not host.world_candidate_present())
+                    assert(host.world_schedule_available())
+                    if not host.has_due_events() then {events} end
+                """
+            else:
+                sweep = 'error("unexpected sweep")'
+            (directory / "scripts/flow.lua").write_text(
+                f"return {{sweep=function() {sweep}; return nil end}}", encoding="utf-8")
         write_json(directory / "manifest.json", pack)
         (directory / "scripts/admission.lua").write_text(
             f"return {{admit=function() return {str(admitted).lower()} end}}", encoding="utf-8")
-        sweep = activity if name == "omit-idle-dispatch" else 'error("unexpected sweep")'
-        (directory / "scripts/flow.lua").write_text(
-            f"return {{sweep=function() {sweep}; return nil end}}", encoding="utf-8")
 
     scenario = Path(__file__).parent / "lua/scenarios/live_world_sweep.lua"
     shutil.copyfile(scenario, root / scenario.name)

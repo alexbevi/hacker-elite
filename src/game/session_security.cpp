@@ -202,13 +202,23 @@ struct ConnectedRecipientDelivery {
     }
 };
 
+struct WorldSweepDispatchFacts {
+    std::function<bool()> candidatePresent;
+    bool snapshotRequested = false;
+    bool scheduleAvailable = false;
+    bool dueEvents = false;
+
+    bool needsCandidate() const {
+        return snapshotRequested || candidatePresent() || !scheduleAvailable;
+    }
+};
+
 struct WorldSweepPhases {
     std::function<void()> activity;
     std::function<bool()> hasMail;
     std::function<void()> deliverMail;
     std::function<void()> dispatch;
-    std::function<bool()> needsDispatchCandidate;
-    bool dueEvents = false;
+    WorldSweepDispatchFacts dispatchFacts;
     std::function<bool()> connected;
     std::function<bool()> actorWorldAvailable;
     std::function<bool()> recipientQueueNonempty;
@@ -267,20 +277,30 @@ void runWorldSweep(const ContentSet &content, std::string_view target, const Scr
     }
     if (phases.activity)
         operations.push_back({"computer_activity", {}, Nil, once(activityApplied, phases.activity)});
-    const auto needsCandidate = [&] {
-        return !phases.needsDispatchCandidate || phases.needsDispatchCandidate();
-    };
+    const auto &dispatchFacts = phases.dispatchFacts;
     const auto dispatchRequired = [&] {
-        return needsCandidate() || phases.dueEvents || phases.hasMail();
+        return dispatchFacts.needsCandidate() || dispatchFacts.dueEvents || phases.hasMail();
     };
     if (phases.dispatch) {
+        operations.push_back({"full_snapshot_requested", {}, Boolean, [&](auto) -> ScriptValue {
+            active();
+            return dispatchFacts.snapshotRequested;
+        }});
+        operations.push_back({"world_candidate_present", {}, Boolean, [&](auto) -> ScriptValue {
+            active();
+            return dispatchFacts.candidatePresent();
+        }});
+        operations.push_back({"world_schedule_available", {}, Boolean, [&](auto) -> ScriptValue {
+            active();
+            return dispatchFacts.scheduleAvailable;
+        }});
         operations.push_back({"dispatch_needs_candidate", {}, Boolean, [&](auto) -> ScriptValue {
             active();
-            return needsCandidate();
+            return dispatchFacts.needsCandidate();
         }});
         operations.push_back({"has_due_events", {}, Boolean, [&](auto) -> ScriptValue {
             active();
-            return phases.dueEvents;
+            return dispatchFacts.dueEvents;
         }});
         operations.push_back({"dispatch_due_events", {}, Nil, once(scheduleRequested, [&] {
             if (!dispatchRequired()) return;
@@ -898,6 +918,10 @@ void SessionSecurity::sweepOpening(SessionState &state, std::uint32_t next, cons
         .dispatch = [&] {
             std::vector<SecurityBreachObservation> breaches;
             (void)prepareEvents(state, breaches, {}, &source, interestAccounts);
+        },
+        .dispatchFacts = {
+            .candidatePresent = [] { return true; },
+            .scheduleAvailable = state.worldSchedule.has_value(),
         },
     });
 }
@@ -2167,9 +2191,11 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         return !input.mail || hasRecipientMail(input) || !owner->_generation.checkActive() ||
             !owner->_interest.checkActive() || !owner->_expiry.checkActive() || !owner->_mail.active();
     };
-    const bool dueEvents = hasDueEvents(source);
-    const auto fullPreparation = [&] {
-        return preparation != SecurityPreparation::WorldUpdate || data->after || !source.worldSchedule;
+    const WorldSweepDispatchFacts dispatchFacts{
+        .candidatePresent = [&] { return bool(data->after); },
+        .snapshotRequested = preparation != SecurityPreparation::WorldUpdate,
+        .scheduleAvailable = source.worldSchedule.has_value(),
+        .dueEvents = hasDueEvents(source),
     };
     const auto prepareWorldCandidate = [&] {
         snapshot();
@@ -2218,8 +2244,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
             .activity = stageWorldActivity,
             .hasMail = needsRecipientSweep,
             .dispatch = stageWorldDispatch,
-            .needsDispatchCandidate = fullPreparation,
-            .dueEvents = dueEvents,
+            .dispatchFacts = dispatchFacts,
             .connectedRecipients = ConnectedRecipientDelivery{recipientOrder.has_value(), deliverBatch},
         });
         if (!data->after) data->dispatchAllowed = false;
@@ -2249,7 +2274,8 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         if (world && next != source.worldNextUpdate) {
             const bool activity = supportsLiveComputerActivity(source);
             const bool mail = needsRecipientSweep();
-            const bool full = fullPreparation();
+            const bool full = dispatchFacts.needsCandidate();
+            const bool dueEvents = dispatchFacts.dueEvents;
             const std::array<ScriptValue, 4> facts{activity, mail, dueEvents, full};
             const auto policy = owner->_content->activate("hacker-elite:world.disconnected-admission", {}, owner->_cancellation);
             const bool sweep = std::get<bool>(policy->invoke("admit", facts, owner->_cancellation));
@@ -2266,8 +2292,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
                         stageRecipients(std::nullopt);
                     },
                     .dispatch = stageWorldDispatch,
-                    .needsDispatchCandidate = fullPreparation,
-                    .dueEvents = dueEvents,
+                    .dispatchFacts = dispatchFacts,
                 });
             }
             if (!data->after) data->dispatchAllowed = false;

@@ -726,7 +726,7 @@ void disconnectedSweep(const IcuData &data, const ContentSet &content, const fs:
 }
 void disconnectedAdmission(const IcuData &data, const fs::path &base, const fs::path &root) {
     const auto script = Detail::readFile(root / "live_world_sweep.lua", maxScriptSourceBytes);
-    for (const std::string name : {"admit-idle-sweep", "skip-idle-sweep", "omit-idle-dispatch"}) {
+    for (const std::string name : {"admit-idle-sweep", "skip-idle-sweep", "omit-idle-dispatch", "admit-idle-default"}) {
         const auto content = ContentSet::load({base, root / name}, &data);
         Fixture fixture(content, root / (name + "-profile"));
         auto &state = *fixture.session.state();
@@ -754,6 +754,14 @@ void disconnectedAdmission(const IcuData &data, const fs::path &base, const fs::
             }},
             {"unchanged", {}, Boolean, [&](auto) { return fixture.encoded() == before; }},
             {"cursor", {}, Integer, [&](auto) { return std::int64_t(state.worldNextUpdate); }},
+            {"queue_mail", {}, Nil, [&](auto) -> ScriptValue {
+                state.worldNextUpdate = state.date - 1;
+                queueMission(state, content);
+                before = fixture.encoded();
+                return {};
+            }},
+            {"pending_mail", {}, Integer, [&](auto) { return std::int64_t(state.mail->pending.size()); }},
+            {"loan", {}, Integer, [&](auto) { return std::int64_t(state.account.loan); }},
             {"make_due", {}, Nil, [&](auto) -> ScriptValue {
                 fixture.due();
                 before = fixture.encoded();

@@ -221,11 +221,15 @@ An admitted tick invokes
 [`hacker-elite:world.disconnected-sweep`](../../packs/hacker-elite/src/game/world/sweep.lua)
 through the [opening sweep's phase API](sessions.md#session-starting-date-and-world-warm-up).
 The default runs supported computer activity and delivers recipient mail
-when needed. The sweep then requests `host.dispatch_due_events()` if
-`host.dispatch_needs_candidate()`, `host.has_due_events()`, or
-`host.has_recipient_mail()` reports work. These facts describe the candidate
-requirement, the captured due prefix, and remaining recipient work.
-The host rejects an omitted required dispatch and checks duplicate requests.
+when needed. Runtime v1083 exposes `host.full_snapshot_requested()`,
+`host.world_candidate_present()` and `host.world_schedule_available()`
+separately. The sweep requests `host.dispatch_due_events()` for a requested
+snapshot, an existing private candidate, an unknown captured schedule, a
+strictly due event in the captured prefix, or remaining recipient work. Use
+`host.has_due_events()` and `host.has_recipient_mail()` for those last two
+facts. Earlier providers can still use `host.dispatch_needs_candidate()`
+for the combined snapshot, candidate and schedule check. The host rejects
+an omitted required dispatch and checks duplicate requests.
 An unconditional dispatch request from an existing provider leaves the
 progress-only path intact when there is no work.
 

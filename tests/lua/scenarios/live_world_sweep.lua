@@ -13,6 +13,15 @@ local function run(mode)
   host.publish()
   assert(host.cursor() > cursor, "The idle sweep lost clock progress")
 
+  if mode == "admit-idle-default" then
+    local loan = host.loan()
+    host.queue_mail()
+    assert(host.prepare() == "" and host.has_world() and host.unchanged())
+    host.publish()
+    assert(host.pending_mail() == 0 and host.loan() == loan, "Mail-only sweep lost delivery or ran interest early")
+    return nil
+  end
+
   host.make_due()
   local expected = mode == "omit-idle-dispatch" and "World sweep omitted a required operation"
     or "Disconnected tick admission declined required world work"
