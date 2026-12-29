@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Mail Settings delivery presentation into Lua.** Pass the effect of
-a staged delivery on the current visit to the pack. Let Lua select whether
-to retain the reader or rebuild the list. Keep message retirement, expired
-reader checks and atomic world publication in the host. Verify delivery
-of a different row and of the open row, including presentation failure.
+**Move service contact actions into Lua.** Let the pack choose a phone
+contact action or return route from the current contact form. Keep person
+identity, phone-link validation and publication in the host. Verify that a
+replacement can select an available contact and that failure preserves the
+current form and saved links.
 
 ## Desktop and core simulation priorities
 

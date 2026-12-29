@@ -905,6 +905,18 @@ local function handle(reading, action, argument)
 end
 return {handle = handle}
 """, encoding="utf-8")
+        mail_delivery = json.loads((reception / "original.json").read_text())
+        mail_delivery["views"]["mail-delivery"] = {
+            "script": "src/app/mail_delivery.lua", "replaces": "hacker-elite:personal-mail-delivery",
+        }
+        write_json(reception / "mail-delivery.json", mail_delivery)
+        (reception / "src/app/mail_delivery.lua").write_text("""
+local function handle(removed, reading, reader_pending)
+    assert(removed == 1 and reading)
+    return reader_pending and "list" or "keep-reader"
+end
+return {handle = handle}
+""", encoding="utf-8")
         for scenario in ("service_topics.lua", "signal_exercise.lua", "personal_mail.lua", "lan_router.lua"):
             shutil.copyfile(Path(__file__).parent / "lua/scenarios" / scenario, root / scenario)
         alternate_topic_forms(root, base)

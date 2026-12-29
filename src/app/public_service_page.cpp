@@ -2069,12 +2069,22 @@ void PublicServicePage::publishPersonalMail(const SessionState &snapshot, std::s
         publish();
         return;
     }
-    if (access.personalMessage) {
+    const std::array<ScriptValue, 3> args{
+        std::int64_t(rowCount - rows.size()),
+        s.topicAccess->personalMessage.has_value(),
+        access.personalMessage.has_value(),
+    };
+    const auto policy = s.form->content.activateView("hacker-elite:personal-mail-delivery");
+    const auto destination = std::get<std::string>(policy->invoke("handle", args));
+    if (destination == "keep-reader" && access.personalMessage) {
         publish();
         s.topicAccess->personalMailRows->swap(rows);
         return;
     }
+    if (destination != "list")
+        throw std::runtime_error("Invalid personal mail delivery destination");
 
+    access.personalMessage.reset();
     ButtonManager::Replacement replacement(s.buttons, registrations());
     PublicServicePage next(s.renderer, s.shared, s.buttons, s.controls.messages(), s.session, snapshot, s.now,
                            Entry::Menu, {}, std::move(access),

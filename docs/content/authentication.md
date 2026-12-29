@@ -1000,10 +1000,17 @@ policy returns successfully with one operation. Cancellation still uses the
 checked session publication path.
 
 F5 keeps the visit's IDs and clamps the first line to the new layout.
-Delivery of a different row leaves the reader in place. Delivery of the open
-message returns to the list. New rows and remaining copies appear on the
-next visit. Closing the list keeps the authenticated menu. Disconnect
-retires the grant.
+When a staged delivery removes rows from the visit, the
+[delivery policy](../../packs/hacker-elite/src/app/personal_mail_delivery.lua)
+receives `handle(removed, reading, reader_pending)` from the accepted view
+pack. It may return `list` to rebuild the list or `keep-reader` while the
+open message survives. The default keeps a surviving reader and rebuilds
+the list after delivery of the open message. A failed choice or layout keeps
+both the previous view and the staged delivery uncommitted. The host owns
+the visit's row IDs and publishes the view with the prepared world update.
+
+New rows and remaining copies appear on the next visit. Closing the list
+keeps the authenticated menu. Disconnect retires the grant.
 
 Body 96 saves the layout on the existing computer. It requires a type-16
 computer, a standalone challenge, and a file bank. A
