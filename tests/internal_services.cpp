@@ -3,6 +3,7 @@
 #include "inspection_scenario.h"
 #include "app/desktop.h"
 #include "game/session_creation.h"
+#include "game/task_panel_presentation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include "company_world_fixture.h"
@@ -545,7 +546,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             if (caseName == "tracker-reload") {
                 const auto before = *session.traceTracker(task);
                 const TaskClock probe = [sample = now + 100] { return sample; };
-                const float phase = before.highlight(probe, true);
+                constexpr TaskPanelSignalStyle probeStyle{100, .8f, .7f};
+                const float phase = before.highlight(probe, true, probeStyle);
                 Test::Scenario::DesktopInput input{renderer.get(), window.get(), &desktop, now, {}};
                 const auto source = Detail::readFile(root / "trace_tracker_reload.lua", maxScriptSourceBytes);
                 auto bindings = input.bindings(shared->assets->theme, root, "trace-reload");
@@ -559,7 +561,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 suite.invoke("reload", std::array<ScriptValue, 1>{suffix});
                 const auto *after = session.traceTracker(task);
                 require(after && !after->audio && after->caption == before.caption && after->value == before.value &&
-                            after->estimate == before.estimate && after->highlight(probe, true) == phase,
+                            after->estimate == before.estimate && after->highlight(probe, true, probeStyle) == phase,
                         "Tracker reload changed the observer's sampled state or beep phase");
             }
             const auto progress = session.security()->progress;

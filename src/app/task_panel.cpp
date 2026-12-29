@@ -32,6 +32,7 @@ struct Panel {
     std::map<std::string, Phase, std::less<>> phases;
     std::optional<std::size_t> caption;
     std::optional<PlaySound> cue;
+    std::optional<TaskPanelSignalStyle> signalStyle;
 };
 
 } // namespace
@@ -116,6 +117,16 @@ struct TaskPanel::State final : TaskPanelPresentation {
             }
             if (!next.phases.emplace(string(args[0]), std::move(phase)).second)
                 throw std::runtime_error("Duplicate task caption phase");
+            return {};
+        }});
+        hosts.push_back({"signal_style", {Integer, Number, Number}, Nil, [&](auto args) -> ScriptValue {
+            if (next.signalStyle) throw std::runtime_error("Duplicate task panel signal style");
+            const auto channel = [](const ScriptValue &arg) {
+                const auto value = std::get<double>(arg);
+                if (!(value >= 0 && value <= 1)) throw std::runtime_error("Task panel signal level is out of range");
+                return static_cast<float>(value);
+            };
+            next.signalStyle = TaskPanelSignalStyle{number(args[0], 1, INT32_MAX), channel(args[1]), channel(args[2])};
             return {};
         }});
         hosts.push_back(ViewAudio::cue("cue", next.cue));
@@ -231,7 +242,7 @@ void TaskPanel::update(std::uint32_t now, bool blocked) {
 
 void TaskPanel::draw() {
     if (!active()) return;
-    const auto [level, enabled] = _state->driver.signals();
+    const auto [level, enabled] = _state->driver.signals(_state->panel.signalStyle);
     _state->panel.canvas->signals(level, enabled);
     _state->panel.canvas->draw();
 }

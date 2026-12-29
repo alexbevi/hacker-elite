@@ -6,6 +6,7 @@
 namespace HackerElite {
 class BehaviorInstance;
 class ContentSet;
+struct TaskPanelSignalStyle;
 struct TaskPanelStatus;
 class TaskPanelPresentation;
 inline constexpr std::array<std::string_view, 9> traceTrackerPhases{
@@ -28,7 +29,7 @@ class TraceTrackerState {
         value = estimate = 0;
     }
     TaskPanelStatus panelStatus() const;
-    float highlight(const TaskClock &clock, bool active) const;
+    float highlight(const TaskClock &clock, bool active, const TaskPanelSignalStyle &style) const;
 
   private:
     std::int64_t read(const TaskClock &clock);

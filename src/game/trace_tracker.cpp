@@ -116,14 +116,14 @@ TaskPanelStatus TraceTrackerState::panelStatus() const {
     return {traceTrackerPhases.at(static_cast<std::size_t>(caption)), std::move(args)};
 }
 
-float TraceTrackerState::highlight(const TaskClock &clock, bool active) const {
+float TraceTrackerState::highlight(const TaskClock &clock, bool active, const TaskPanelSignalStyle &style) const {
     if (!active) return 0;
-    if (_interval <= 99) return .8f;
+    if (_interval < style.steadyBelowMs) return style.steadyLevel;
     require(bool(clock), "Trace Tracker requires a render clock");
     const auto delta = clock() - _sample;
     require(_sampled && delta <= INT32_MAX, "Invalid Trace Tracker render clock");
     const auto elapsed = _time + delta - (_nextBeep - _interval);
-    return static_cast<float>(elapsed) / static_cast<float>(_interval) * .7f;
+    return static_cast<float>(elapsed) / static_cast<float>(_interval) * style.pulseScale;
 }
 class GameSession::TraceTrackerTask final : public Task {
   public:

@@ -8,6 +8,8 @@
 namespace HackerElite {
 namespace {
 
+constexpr TaskPanelSignalStyle legacyHighlight{100, .8f, .7f};
+
 const TraceTrackerState &requireTracker(const GameSession &session, TaskHandle task) {
     const auto *tracker = session.traceTracker(task);
     if (!tracker) throw std::runtime_error("Trace Tracker task is not current");
@@ -30,9 +32,9 @@ TaskPanel::Driver traceTrackerPanelDriver(GameSession &session, TaskHandle task,
         },
         [&session, task](auto view) { session.attachTraceTracker(task, std::move(view)); },
         tracing,
-        [&session, task, tracing, clock = std::move(clock)] {
+        [&session, task, tracing, clock = std::move(clock)](const auto &style) {
             const auto &state = requireTracker(session, task);
-            return std::pair{state.highlight(clock, tracing()), state.audio};
+            return std::pair{state.highlight(clock, tracing(), style ? *style : legacyHighlight), state.audio};
         },
         [&session, task] { return requireTracker(session, task).audio; },
         [&session, task](std::string_view name, std::string_view argument) {

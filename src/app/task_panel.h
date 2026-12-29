@@ -17,7 +17,7 @@ public:
         std::function<TaskPanelStatus(bool opening)> status;
         std::function<void(std::shared_ptr<TaskPanelPresentation>)> attach;
         std::function<bool()> animating;
-        std::function<std::pair<float, bool>()> signals;
+        std::function<std::pair<float, bool>(const std::optional<TaskPanelSignalStyle> &)> signals;
         std::function<bool()> audioEnabled;
         std::function<void(std::string_view, std::string_view)> command;
     };

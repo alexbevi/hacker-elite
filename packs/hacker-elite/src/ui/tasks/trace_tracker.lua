@@ -13,6 +13,7 @@ local function compose(_, instance)
   local x, y, duration = 909, 753, 500
   host.region("tracetracker_display " .. instance, x, y, 100, 13, "", text .. "title")
   host.signal_gradient(-1.0, -1.0, 0.4, -1.0, -1.0, 0.7, 0.5)
+  host.signal_style(100, 0.8, 0.7)
   host.live_caption(217)
   host.slide(25, 300, duration)
 

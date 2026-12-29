@@ -311,10 +311,15 @@ return {{handle = handle}}
         moved = (active.replace("909, 753, 500", "869, 740, 600")
                  .replace('13, 13, 85, "close"', '13, 13, 85, "dismiss"')
                  .replace('local actions = {close = "close"', 'local actions = {dismiss = "close"')
+                 .replace("0.7, 0.5)", "0.7, 1.0)")
+                 .replace("signal_style(100, 0.8, 0.7)", "signal_style(2147483647, 0.6, 0.2)")
                  .replace("tracebleep.wav", "trace-reload.wav"))
         rejected = moved.replace('"close.tif"', '"missing-tracker-reload.tif"')
+        invalid_signal = moved.replace("2147483647, 0.6", "2147483647, 1.2")
         legacy = active.replace('audio = "set-audio"', 'audio = "toggle-audio"')
-        for name, script in (("original", legacy), ("moved", moved), ("rejected", rejected)):
+        legacy = legacy.replace("  host.signal_style(100, 0.8, 0.7)\n", "")
+        for name, script in (("original", legacy), ("moved", moved), ("rejected", rejected),
+                             ("invalid-signal", invalid_signal)):
             trace_manifest["views"]["window"]["script"] = f"{name}.lua"
             write_json(pack / f"{name}.json", trace_manifest)
             (pack / f"{name}.lua").write_text(script)

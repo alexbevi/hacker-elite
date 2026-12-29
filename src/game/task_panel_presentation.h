@@ -2,9 +2,16 @@
 #pragma once
 
 #include "content/catalog_set.h"
+#include <cstdint>
 #include <memory>
 
 namespace HackerElite {
+
+struct TaskPanelSignalStyle {
+    std::int32_t steadyBelowMs;
+    float steadyLevel;
+    float pulseScale;
+};
 
 struct TaskPanelStatus {
     std::string_view phase;

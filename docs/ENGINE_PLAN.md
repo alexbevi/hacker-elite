@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Trace Tracker signal settings into the pack.**
-Let the Trace Tracker layout configure the display's pulse and steady
-highlight. Keep elapsed-time sampling and per-frame interpolation in C++.
-Verify default rendering and changed settings after a layout reload.
+**Extract recurring event cadence invocation into the engine.**
+Run the Lua deadline rule with the calendar inputs supplied by the game.
+Keep recurrence and phase choices in the pack, including older saved events.
+Verify replacement cadence, restore and rejection of invalid dates.
 
 ## Desktop and core simulation priorities
 

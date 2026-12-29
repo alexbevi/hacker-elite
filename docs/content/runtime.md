@@ -2865,6 +2865,7 @@ current audio state for each action. The live task owns the signals and timing.
 | Operation | Result |
 | --- | --- |
 | `signal_gradient(r1, g1, b1, r2, g2, b2, alpha)` | Fill the preceding region with two triangles, using the first color at its top left and bottom right. Channels and alpha use floating-point values from 0.0 to 1.0. Set a color channel to -1.0 to use the task's current level. |
+| `signal_style(steady_below_ms, steady_level, pulse_scale)` | Set the steady level below the positive interval threshold and scale the pulse at longer intervals. Both levels range from 0.0 to 1.0. Declare at most one style per layout. |
 | `image_switch()` | Use the preceding image's normal variant when the task signal is on and its pressed variant when off. |
 | `live_caption(normal_opacity)` | Draw a clipped, centered line in the preceding region. The idle opacity is 0–255. Hover and press use full opacity. |
 | `caption_phase(phase, key, argument1, argument2)` | Map a supplied status phase to a catalog key. Declare up to two named integer arguments, using an empty string for each unused slot. |

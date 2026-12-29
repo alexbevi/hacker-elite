@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/trace_tracker.h"
+#include "game/task_panel_presentation.h"
 #include "content/content_set.h"
 #include "math/extended_float.h"
 #include <cmath>
@@ -24,7 +25,15 @@ void run(const ContentSet &content) {
     const TaskClock clock = [&] { return now; };
     const TraceTrackerObservation input{true, 0, 4, 60};
     auto state = rule.observe({}, input, 2, clock).state;
-    require(std::abs(state.highlight([&] { return 2500u; }, true) - .35f) < .00001f, "Beep-phase highlight differs");
+    constexpr TaskPanelSignalStyle style{100, .8f, .7f};
+    require(std::abs(state.highlight([] { return 2500u; }, true, style) - .35f) < .00001f,
+            "Beep-phase highlight differs");
+    constexpr TaskPanelSignalStyle customPulse{100, .2f, .4f};
+    require(std::abs(state.highlight([] { return 2500u; }, true, customPulse) - .2f) < .00001f,
+            "Highlight ignored the supplied pulse scale");
+    constexpr TaskPanelSignalStyle customSteady{INT32_MAX, .25f, .4f};
+    require(state.highlight({}, true, customSteady) == .25f && state.highlight({}, false, customSteady) == 0.f,
+            "Steady highlight ignored its settings or active state");
 
     now = UINT32_MAX - 1000;
     auto beforeWrap = rule.observe({}, {true, 0, 4, 2}, 2, clock).state;

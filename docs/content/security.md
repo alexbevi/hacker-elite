@@ -1827,7 +1827,9 @@ The view uses the [task panel](runtime.md#task-panels) bindings. Its
 audio state to the shared panel. The view draws a passive caption over a
 two-color gradient, with separate Close and Audio controls. The observation
 supplies the gradient's dynamic channels and the mute state selects the
-artwork. The view can send `close` through the
+artwork. The bundled layout uses a steady level of 0.8 below a 100 ms beep
+interval and scales the pulse by 0.7 at longer intervals. Older layouts
+without a signal style use those same settings. The view can send `close` through the
 [desktop task router](runtime.md#desktop-task-window-routing). The Audio
 control reads the current state and issues `host.command("set-audio", state)`
 with `on` or `off`. The host also accepts the older `toggle-audio` command
@@ -1835,8 +1837,9 @@ with an empty argument. The view maps `title` and the eight status phases
 above to catalog keys.
 
 With the pointer over the Tracker, [development reload](runtime.md#development-reload)
-applies the new layout, captions, and actions to the live task. The current
-caption phase and values, mute, and beep deadline carry over. An entrance in
+applies the new layout, signal style, captions, and actions to the live
+task. The current caption phase and values, mute, and beep deadline carry
+over. An entrance in
 progress uses the time already elapsed. A settled window moves to the new
 destination immediately. A changed cue is queued for caching only when the
 replacement is accepted.
