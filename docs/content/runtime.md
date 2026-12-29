@@ -1527,6 +1527,22 @@ An invalid route retires the view. Native recovery handles platform close
 and delivers other events to the current screen. All accepted close requests
 use the [session exit operation](#session-exit).
 
+### Frontend press feedback
+
+The selected [press feedback view](../../packs/hacker-elite/src/app/frontend_press_feedback.lua)
+exports `configure()`. Call `host.cue(sample, gain_percent)` once to select
+a WAV relative to `sounds/` and an integer gain from 0 to 100. Return `nil`.
+Omit the cue for intentional silence. The default selects `mouseclick.wav`
+at 25 percent gain.
+
+The frontend configures and preloads the cue once at construction. A rejected
+configuration is reported and leaves press feedback silent. A missing or
+unreadable WAV is also silent for that frontend. The shared audio mixer
+combines the selected gain with the effects master. The native button manager
+requests the cue after accepting a control press, including repeated presses.
+It checks the control's registration identity before setting its pressed state.
+See [click evidence and checks](../evidence/click-sound.md).
+
 ### Session exit
 
 When an agent session is published, the selected

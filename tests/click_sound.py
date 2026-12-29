@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Fixed shared-control clicks with synthetic PCM and live frontend inputs."""
+"""Selected shared-control clicks with synthetic PCM and live frontend inputs."""
 
 import os
 import struct
@@ -17,6 +17,7 @@ from gameplay_pack_fixture import gameplay_pack
 from initial_loading import dialler_images, scene_images
 from login_fixture import login_dataset, returning_agent_command
 from login_text_fixture import quiet_help
+from view_fixture import view_pack
 
 
 def fixtures(root):
@@ -46,6 +47,15 @@ def fixtures(root):
             manifest["replacements"] = {"hacker-elite:ui.click": "sample.flow"}
         write_json(pack / "manifest.json", manifest)
     quiet_help(root / "quiet-help")
+    for name, configure in (
+        ("custom-press-feedback", 'host.cue("custom.wav", 80); return nil'),
+        ("silent-press-feedback", "return nil"),
+        ("invalid-press-feedback", 'host.cue("custom.wav", 80); error("Reject staged cue")'),
+    ):
+        pack = view_pack(root, "0.1.0", name, "frontend-press-feedback")
+        (pack / "layout.lua").write_text(
+            f"return {{ configure = function() {configure} end }}\n", encoding="utf-8"
+        )
 
 
 if __name__ == "__main__":
@@ -106,4 +116,4 @@ if __name__ == "__main__":
             assert result.returncode == 0, result.stderr
             assert result.stderr.count("Click sound unavailable") == 1, result.stderr
             sample.write_bytes(original)
-        print("Live fixed clicks, real unavailable samples and retired API rejection without writes passed")
+        print("Live selected clicks, unavailable samples and retired API rejection passed")

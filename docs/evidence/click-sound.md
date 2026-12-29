@@ -1,9 +1,7 @@
-# M10d3 selected shared-control clicks
+# Shared-control clicks
 
-Default valid control presses now play sounds/mouseclick.wav once at exact
-native quarter gain. The selected ui.click configuration chooses sound and gain;
-C++ preloads once and uses the existing fifteen effect voices. Music remains
-independent. No onboarding sound sequence or saved audio settings are added.
+The [press feedback view](../content/runtime.md#frontend-press-feedback) selects
+the cue. The default produces one quarter-gain click for each accepted press.
 
 ## Native and source evidence
 
@@ -31,52 +29,21 @@ Hover, release, Tab, Return/activate and editing do not synthesize that request.
 Dialler highlighting is separate. Failed cached loads are not reopened per press;
 native failed loads may retry on later clicks. Native gain 32/128 is exactly 0.25.
 
-## Selected configuration and execution
+## Standalone execution
 
-org.hackerelite.base:ui.click requires ui-click-v1 and behaviors-v1. Its only
-export is configure() -> nil, with null state_schema. One selected VM activates
-through ContentSet::activate, stages zero or one click_sound(string, number)
-command and is released after configuration. Zero commands mean intentional
-silence. Lua chooses the resource and sample gain; C++ owns press routing, sample
-loading, voice bounds and SDL execution. There is no per-press Lua hook or
-persistent provider-state contract.
+Resource decoding and SDL playback use the shared effects pool. Each SDL
+effect stream retains its sample gain. The mixer multiplies it by the effects
+master, including when the master changes with active voices. Pool exhaustion
+returns no handle. See [SDL stream gain](https://wiki.libsdl.org/SDL3/SDL_SetAudioStreamGain).
 
-The host accepts a canonical relative resource key up to 1,024 bytes and finite
-Lua float gain 0..1. Audio key validation is shared with menu music. Module-time
-calls, duplicate commands, invalid key/gain/kind, wrong results, budget failures
-and cancellation reject before resource lookup. The successful export must
-explicitly return nil. Errors are sanitized and never select a default fallback.
+The frontend configures its active button manager before dispatch. Screen
+replacement receives the same preloaded cue on its next event. Clearing
+controls retains the manager's feedback configuration. Accepted close stops
+effects after saving and blocks later press feedback.
 
-ClickSound preloads the completed selection through Resources/AudioOutput. It
-reports Silent, Ready or Unavailable. A missing/corrupt sample stays unavailable,
-returns no voice and produces one frontend diagnostic; a new owner is required
-to retry. This applies equally to default and custom content. Script/contract
-failure rejects initialization, rather than treating an invalid provider as silent.
-
-AudioOutput::playEffect now accepts an independent sample gain, defaulting to one
-for existing C++ callers. Each SDL effect stream retains that value. The effective
-gain is sample gain multiplied by the effects master, including when the master
-changes with several active voices. A click does not change another voice's gain
-or the music gain. Pool exhaustion returns no handle; it creates no second pool.
-The [SDL stream-gain contract](https://wiki.libsdl.org/SDL3/SDL_SetAudioStreamGain)
-applies gain when SDL consumes the stream, including queued input.
-
-ButtonManager's borrowed press feedback runs after identity-checked pressed state.
-Repeated press requests feedback; highlight, activate and passive/cleared down
-callbacks do not. clear() preserves the feedback configuration. Frontend binds
-its active manager before dispatch, including Desktop and modal controls. Screen
-replacement therefore receives the same owner on its next event without putting
-audio into every screen constructor. Frontend outlives all borrowed callbacks.
-Accepted close stops effects after saving and blocks later click feedback.
-
-Base 0.33.0/runtime org.hackerelite.lua-5.5.1.v33 add this host contract. API 1 and
-wire formats stay fixed; preceding gameplay identities reject read-only.
-Resolved base gameplay SHA-256 is
-`d3c421e0134a18d09b23db49f3c0b691391145ccabf9681a24df4d98a625dd22`.
-Translation-only changes remain independent. There are no new display strings,
-retail-resource contribution fields or save-state schemas. Resource precedence
-is separate from pack selection. Base provenance
-records the rule/host/native mapping.
+The current [presentation view](../content/runtime.md#frontend-press-feedback)
+is independent of the retired `ui.click` gameplay behavior and `ui-click-v1`
+feature. The frontend tests cover rejection of the retired interface.
 
 ## Checks and limits
 
@@ -90,8 +57,6 @@ Control checks cover repeated presses, callback order, stale identity, clear,
 passive controls, New User/Return routing and accepted-close cancellation. The
 real app checks selected startup, one unavailable diagnostic and sanitized errors.
 
-[historical slice log](../STATUS.md#historical-checks) records current build/install results and prior-save
-rejection. CI configuration is distinct from executed platform checks. No retail
-assets, personal data, physical playback/listening or native executable runs are
-used. Native sample/mix/latency parity, other platforms, onboarding effects and
-persisted effect/music settings remain separate acceptance work.
+The checks use synthetic audio and SDL dummy output. They measure mixer output,
+cue routing and caching. Native sample, mix and latency parity require separate
+measurements.

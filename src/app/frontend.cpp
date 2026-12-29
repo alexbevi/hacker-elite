@@ -3,6 +3,7 @@
 #include "app/frontend.h"
 #include "app/game_entry.h"
 #include "app/view_arguments.h"
+#include "app/view_audio.h"
 #include "debug/error_report.h"
 #include "debug/log.h"
 #include "profiles/onboarding_identity.h"
@@ -25,6 +26,14 @@ namespace HackerElite {
 namespace {
 constexpr std::string_view connectionFlowView = "hacker-elite:gateway-connection-flow";
 constexpr std::string_view bootFlowView = "hacker-elite:gateway-boot-flow";
+
+std::optional<PlaySound> selectPressCue(const ContentSet &content) {
+    std::optional<PlaySound> cue;
+    const auto view = content.activateView("hacker-elite:frontend-press-feedback", {ViewAudio::cue("cue", cue)});
+    if (!std::holds_alternative<std::monostate>(view->invoke("configure", {})))
+        throw std::runtime_error("Press feedback configuration must return nil");
+    return cue;
+}
 
 std::string sequenceDecision(const ContentSet &content, std::unique_ptr<ScriptProgram> &program,
                              std::string_view target, std::string_view entry, std::span<const ScriptValue> args) {
@@ -154,7 +163,6 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData 
                    AutosaveWriter autosaveWriter, OpeningRandom openingRandom)
     : _window(&window), _renderer(&renderer), _shared(&shared),
       _music(*shared.content, frontendResources(shared), _audio),
-      _click(frontendResources(shared), _audio),
       _sounds(frontendResources(shared), _audio),
       _writeAutosave(std::move(autosaveWriter)),
       _openingRandom(std::move(openingRandom)),
@@ -196,7 +204,14 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData 
     } catch (const std::exception &) {
         reportMusicRequestFailure();
     }
-    if (_click.availability() == ClickAvailability::Unavailable)
+    try {
+        if (auto cue = selectPressCue(*shared.content))
+            _click.emplace(frontendResources(shared), _audio, std::move(*cue));
+    } catch (const std::exception &) {
+        _failed = true;
+        std::fputs("Hacker Elite: Press feedback policy failed; feedback disabled\n", stderr);
+    }
+    if (_click && _click->availability() == ClickAvailability::Unavailable)
         std::fputs("Hacker Elite: Click sound unavailable; feedback disabled\n", stderr);
     if (_loading) serviceSounds(_loading->takeSoundCommands());
     serviceMusic();
@@ -2008,7 +2023,7 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
 
 void Frontend::deliverInput(Screen screen, const SDL_Event &event, std::uint32_t now) {
     activeButtons().setPressFeedback([this] {
-        if (!_close && _audioPreferencesReady) _click.play();
+        if (!_close && _audioPreferencesReady && _click) _click->play();
     });
     switch (screen) {
     case Screen::Menu:

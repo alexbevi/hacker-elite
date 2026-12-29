@@ -3,9 +3,9 @@
 #include <stdexcept>
 
 namespace HackerElite {
-ClickSound::ClickSound(const Resources &resources, AudioOutput &output,
+ClickSound::ClickSound(const Resources &resources, AudioOutput &output, PlaySound selection,
                        std::shared_ptr<const std::atomic_bool> cancellation)
-    : _output(output) {
+    : _output(output), _selection(std::move(selection)) {
     if (cancellation && cancellation->load())
         throw std::runtime_error("Click sound preparation cancelled");
     try {

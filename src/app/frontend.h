@@ -45,7 +45,6 @@ public:
     // audio/provider failure after publication remains a checked runtime error.
     PreferenceWrite setAudioPreferences(const AudioPreferences &settings);
     const MenuMusic &menuMusic() const { return _music; }
-    const ClickSound &clickSound() const { return _click; }
     LoginScreen *login() const { return _login.get(); }
     FormScreen *menu() const { return _menu.get(); }
     FormScreen *options() const { return _menu && _menu->form.operation() == settingsOperation ? menu() : nullptr; }
@@ -197,7 +196,7 @@ private:
     CatalogLoginData *_shared;
     AudioOutput _audio;
     MenuMusic _music;
-    ClickSound _click;
+    std::optional<ClickSound> _click;
     EffectPlayback _sounds;
     AudioPreferences _audioPreferences;
     OptionsPreferences _optionsPreferences;

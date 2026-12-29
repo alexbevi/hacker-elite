@@ -368,6 +368,7 @@
     "frontend-wake": {"script": "src/app/frontend_wake.lua"},
     "frontend-redraw": {"script": "src/app/frontend_redraw.lua"},
     "frontend-input": {"script": "src/app/frontend_input.lua"},
+    "frontend-press-feedback": {"script": "src/app/frontend_press_feedback.lua"},
     "gateway-boot-flow": {"script": "src/app/gateway_boot_flow.lua"},
     "gateway-connection-flow": {"script": "src/app/gateway_connection_flow.lua"},
     "public-onboarding": {"script": "src/app/public_onboarding.lua"},

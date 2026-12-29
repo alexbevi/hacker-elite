@@ -187,10 +187,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move frontend press feedback selection into Lua.** Let the pack select
-the cue for a control press. Keep resource decoding, mixing and stale-control
-checks native. Verify the default click, a replacement cue and silence for
-controls that do not accept the press.
+**Group frontend Lua policies together.** Move foreground, input, press
+feedback, update, wake, redraw and music requests into a frontend directory
+under the pack's `src/app`. Keep the public view IDs and verify source-pack
+loading and replacement after the move.
 
 ## Desktop and core simulation priorities
 

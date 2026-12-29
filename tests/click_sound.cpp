@@ -64,10 +64,9 @@ void run(const fs::path &root) {
     Tap tap;
     {
         AudioOutput output;
-        ClickSound click(resources, output);
-        require(click.availability() == ClickAvailability::Ready &&
-                    click.selection().resource == "sounds/mouseclick.wav" && click.selection().gain == 0.25f,
-                "Native click selection changed");
+        const PlaySound selection{"sounds/mouseclick.wav", 0.25f};
+        ClickSound click(resources, output, selection);
+        require(click.availability() == ClickAvailability::Ready, "Selected click did not preload");
         check(SDL_SetAudioPostmixCallback(output.deviceId(), Tap::observe, &tap));
         const auto file = root / "sounds/mouseclick.wav", backup = root / "sounds/click.backup";
         fs::rename(file, backup);
@@ -103,7 +102,7 @@ void run(const fs::path &root) {
         for (const bool missing : {false, true}) {
             if (missing) fs::rename(file, backup);
             else std::ofstream(file, std::ios::binary) << "invalid WAV";
-            ClickSound unavailable(resources, output);
+            ClickSound unavailable(resources, output, selection);
             require(unavailable.availability() == ClickAvailability::Unavailable && !unavailable.play(),
                     "Failed sample preparation reported ready or used an old cached sample");
             if (missing) fs::rename(backup, file);
@@ -117,11 +116,11 @@ void run(const fs::path &root) {
         auto flag = std::make_shared<std::atomic_bool>(true);
         const auto activeClick = click.play();
         require(bool(activeClick), "Missing retained click for cancelled preparation");
-        rejects([&] { ClickSound cancelled(resources, output, flag); });
+        rejects([&] { ClickSound cancelled(resources, output, selection, flag); });
         require(output.effectActive(*activeClick) && output.effectActive(*retained) && !output.musicFinished(),
                 "Cancelled preparation changed active playback");
         {
-            ClickSound retry(resources, output);
+            ClickSound retry(resources, output, selection);
             require(retry.availability() == ClickAvailability::Ready && retry.play().has_value(),
                     "Fresh owner did not retry a repaired sample");
         }
@@ -154,7 +153,7 @@ void run(const fs::path &root) {
     std::cout
         << "C++ click preload, exact gain product, shared budget, resource failures, preparation and press routing passed\n";
 }
-void frontend(const fs::path &root, const fs::path &data, const fs::path &base) {
+void frontend(const fs::path &root, const fs::path &data, const fs::path &base, std::string_view overlay) {
     const Sdl sdl;
     check(SDL_Init(SDL_INIT_VIDEO));
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Clicks", 1024, 768, 0),
@@ -170,7 +169,11 @@ void frontend(const fs::path &root, const fs::path &data, const fs::path &base) 
     for (auto &s : args)
         argv.push_back(s.data());
     auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
-    shared->content = std::make_unique<const ContentSet>(ContentSet::load({base, root / "quiet-help"}, &shared->data));
+    std::vector<fs::path> packs{base, root / "quiet-help"};
+    if (!overlay.empty())
+        packs.push_back(root / overlay);
+    shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
+    Tap tap;
     Frontend f(*window, *renderer, *shared, 0);
     f.audioOutput().pause();
     f.audioOutput().setMusicGain(0);
@@ -185,6 +188,21 @@ void frontend(const fs::path &root, const fs::path &data, const fs::path &base) 
                                             &e.button.y));
         f.event(e, 100);
     };
+    if (!overlay.empty()) {
+        const bool invalid = overlay == "invalid-press-feedback";
+        require(f.failed() == invalid && f.login(), "Press cue selection affected frontend availability");
+        require(!f.audioOutput().playEffect("sounds/mouseclick.wav"), "Replacement preloaded the default click");
+        event(SDL_EVENT_MOUSE_BUTTON_DOWN, f.login()->controls.buttons, "newgame");
+        if (overlay == "custom-press-feedback") {
+            check(SDL_SetAudioPostmixCallback(f.audioOutput().deviceId(), Tap::observe, &tap));
+            f.audioOutput().setEffectGain(1);
+            f.audioOutput().start();
+            tap.expect(f.audioOutput(), 0.4f);
+        } else {
+            require(!f.audioOutput().playEffect("sounds/custom.wav"), "A silent or rejected cue was preloaded");
+        }
+        return;
+    }
     const auto voices = [&](unsigned expected) {
         unsigned spare = 0;
         while (f.audioOutput().playEffect("sounds/mouseclick.wav"))
@@ -223,7 +241,8 @@ int main(int argc, char **argv) {
             return fs::path(std::u8string(s.begin(), s.end()));
         };
         run(path(argv[1]));
-        frontend(path(argv[1]), path(argv[2]), path(argv[3]));
+        for (const std::string_view pack : {"", "custom-press-feedback", "silent-press-feedback", "invalid-press-feedback"})
+            frontend(path(argv[1]), path(argv[2]), path(argv[3]), pack);
         return 0;
     } catch (const std::exception &e) {
         std::cerr << e.what() << '\n';
