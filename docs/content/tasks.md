@@ -434,24 +434,32 @@ chooses Faith's cue and catalog notice. Both tasks are transient.
 
 The selected
 [`hacker-elite:tasks.campaign-routing`](../../packs/hacker-elite/src/game/software/campaign_task_routing.lua)
-behavior requires `campaign-task-routing-v1` and has no persistent schema.
-`allow(kind, world_pending, terminal, after_tick) -> boolean` receives
-the checked task kind (`faith` or `revelation`), the background world
-gate, the terminal flag and whether the call follows a CPU tick. The
+behavior requires `campaign-task-routing-v2` and has no persistent schema.
+`select(kind, world_pending, terminal, after_tick) -> string` receives the
+checked task kind (`faith` or `revelation`), the background world gate, the
+terminal flag and whether the call follows a CPU tick. The
 [deferred pass](#deferred-campaign-task-order) offers pending observations
 before CPU dispatch.
 
-Return false to retain the observation. The bundled rule defers while
-world work is pending or the session is terminal. A true result asks the
-host to run the task's checked operation. The host enforces both gates
-and owns pending observations, task lifetime and publication. An invalid
-decision reports a task failure and retires the task when the gates permit.
-The rule has no host operations.
+Return an empty string to retain the observation, `apply-faith` to resolve
+Faith's pending work, or `replace-gateway` to prepare Revelation's pending
+gateway replacement. The bundled rule defers while world work is pending
+or the session is terminal. GameSession validates the selected effect
+against the live task kind and both gates before consuming its observation.
+An invalid decision reports a task failure and retires the task when the
+gates permit. The rule has no host operations.
 
-The behavior and its selected replacement contribute to the gameplay
-fingerprint. A pack that replaced the former `hacker-elite:campaign-task-routing`
-view must declare a gameplay replacement for this behavior and return an
-admission boolean from `allow`. Campaign feedback is a separate view.
+GameSession returns the Faith outcome for the separate campaign feedback
+view. Gateway replacement uses the checked publication callback so the
+presentation can preflight before the session commits. The old task is
+removed after publication if its registry and session are still active.
+
+The selected behavior contributes to the gameplay fingerprint. Existing
+`campaign-task-routing-v1` gameplay replacements can keep
+`allow(kind, world_pending, terminal, after_tick) -> boolean`. A true result
+selects the effect for that task kind. The public contract keeps `allow`
+required and declares `select` optional so v1 replacements still load.
+GameSession calls `select` for v2 providers.
 
 ### Deferred campaign task order
 

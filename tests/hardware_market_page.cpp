@@ -976,15 +976,20 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         require(routeOnly.sha256() != content.sha256() && feedbackOnly.sha256() == content.sha256(),
                 "Campaign routing and feedback have incorrect gameplay identity");
         auto original = std::move(shared->content);
-        for (const std::string_view name : {"faith-first", "duplicate-deferred"}) {
-            shared->content = std::make_unique<const ContentSet>(
-                ContentSet::load({base, root / "defer-both", root / name}, &shared->data));
+        for (const auto &[name, scenario] : {
+                 std::pair{"faith-first", "faith_first"},
+                 std::pair{"duplicate-deferred", "duplicate_deferred"},
+                 std::pair{"wrong-campaign-effect", "wrong_campaign_effect"}}) {
+            const bool wrongEffect = std::string_view(name) == "wrong-campaign-effect";
+            std::vector<std::filesystem::path> packs{base, root / name};
+            if (!wrongEffect)
+                packs.insert(packs.begin() + 1, root / "defer-both");
+            shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
             const auto &selected = *shared->content;
             auto opening = prepareSession(*shared->sessions, selected, profile, {}, {}, nullptr, shared->resources->reader());
             GameSession deferred;
             deferred.publish(opening, selected);
-            installedProgramsJourney(window, renderer, *shared, deferred, root, false,
-                                     name == "faith-first" ? "faith_first" : "duplicate_deferred");
+            installedProgramsJourney(window, renderer, *shared, deferred, root, false, scenario);
         }
         shared->content = std::move(original);
     }

@@ -429,10 +429,28 @@ local function duplicate_deferred()
   return deferred_campaign_order(true)
 end
 
+local function wrong_campaign_effect()
+  if host.exists("okbutton 0 0 127.0.0.1") then
+    click("okbutton 0 0 127.0.0.1")
+    host.tick(1000)
+  end
+  host.set_speed(1)
+  assert(host.install_program("Revelation", 2.5, 3, 10) ~= 0)
+  local gateway = host.gateway_snapshot()
+  local release = launch_campaign("Revelation")
+  host.tick(deadline(11) - host.millis())
+  assert(not host.task_live(release), "Rejected effect left a due task running")
+  assert(host.gateway_snapshot() == gateway and not host.gateway_replaced(), "Rejected effect replaced the gateway")
+  local diagnostic = host.diagnostic()
+  assert(host.contains(diagnostic, "desktop.campaign-task-routing: Invalid campaign task route"), diagnostic)
+  return nil
+end
+
 return {
   play = play,
   campaign_programs = campaign_programs,
   reload_devices = reload_devices,
   faith_first = faith_first,
   duplicate_deferred = duplicate_deferred,
+  wrong_campaign_effect = wrong_campaign_effect,
 }

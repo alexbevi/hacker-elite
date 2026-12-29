@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move campaign task effect dispatch out of Desktop.** Let the pack select
-a checked session operation for a pending campaign task. Publish semantic
-outcomes for the view to present. Verify when the effect is deferred and how
-it retires a task or session.
+**Move deferred campaign task servicing into GameSession.** Let the session
+own the Lua-selected order of pending work and skip retired task handles.
+The Desktop receives publication requests and feedback as the pass runs.
+Verify that a failed order consumes no work and that a terminal publication
+stops the pass.
 
 ## Desktop and core simulation priorities
 

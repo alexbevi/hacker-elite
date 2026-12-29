@@ -137,7 +137,7 @@ struct Page {
     ButtonManager buttons;
     MessageBox messages;
     std::unique_ptr<ConsolePage> view;
-    Page(Fixture &fixture,SDL_Renderer &r):f(fixture),renderer(r),messages(f.shared->data,buttons,f.shared->assets->fonts,f.shared->content->catalogs(),"en",1024,768) {
+    Page(Fixture &fixture,SDL_Renderer &r):f(fixture),renderer(r),messages(f.shared->data,buttons,f.shared->assets->fonts,*f.shared->content,"en",1024,768) {
         f.connect();view=std::make_unique<ConsolePage>(r,*f.shared,buttons,messages,f.game,f.now);view->start();drain();
     }
     void update(unsigned delta=201) {

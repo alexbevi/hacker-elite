@@ -4871,49 +4871,22 @@ void Desktop::serviceDeferredCampaignTasks() {
 }
 void Desktop::serviceCampaignTask(TaskHandle task, bool afterTick) {
     if (!live()) return;
-    const auto kind = _session->pendingCampaignTaskKind(task);
-    if (kind == CampaignTaskKind::None) return;
-    auto *tasks = _session->tasks();
-    if (!tasks->active()) return;
-    const bool worldPending = _worldUpdates.backgroundPending();
-    const bool terminal = bool(_session->state()->obituary);
-    const bool isFaith = kind == CampaignTaskKind::Faith;
-    const std::array<ScriptValue, 4> args{
-        std::string(isFaith ? "faith" : "revelation"), worldPending, terminal, afterTick,
-    };
-    std::string_view diagnostic = "desktop.campaign-task-routing";
-    std::optional<FaithOutcome> faith;
-    try {
-        const auto &content = *_shared->content;
-        constexpr auto target = "hacker-elite:tasks.campaign-routing";
-        const auto selected = content.behavior(target);
-        if (!selected.requirements.contains("campaign-task-routing-v1") ||
-            selected.declaration.stateSchema || !_session->usesGameplay(content))
-            throw std::runtime_error("Invalid campaign task routing contract");
-        const auto router = content.activate(target);
-        if (!std::get<bool>(router->invoke("allow", args))) return;
-        if (worldPending || terminal)
-            throw std::runtime_error("Invalid campaign task route");
-
-        if (!isFaith) {
-            diagnostic = "desktop.revelation-release";
-            if (auto change = _session->prepareRevelationDestruction(task, content)) {
-                publishGatewayDestruction(*change);
-                if (live()) tasks->remove(task, TaskRetirement::Finished);
-            }
-        } else {
-            diagnostic = "desktop.faith";
-            faith = _session->applyFaithTick(task);
+    const auto result = _session->dispatchCampaignTask(task, *_shared->content, _worldUpdates.backgroundPending(),
+        afterTick, [this](SessionSecurityChange &change) { publishGatewayDestruction(change); });
+    if (const auto *failure = std::get_if<CampaignTaskFailure>(&result)) {
+        using enum CampaignTaskStage;
+        switch (failure->stage) {
+        case Routing: record("desktop.campaign-task-routing", failure->error); break;
+        case Faith: record("desktop.faith", failure->error); break;
+        case GatewayLoss: record("desktop.revelation-release", failure->error); break;
         }
-    } catch (const std::exception &error) {
-        record(diagnostic, error.what());
+        if (failure->cleanupError)
+            record("tasks", *failure->cleanupError);
         _taskFailure = true;
-        if (!worldPending && !terminal && tasks->active()) {
-            try { tasks->remove(task, TaskRetirement::Failed); }
-            catch (const std::exception &cleanup) { record("tasks", cleanup.what()); }
-        }
+        return;
     }
 
+    const auto *faith = std::get_if<FaithOutcome>(&result);
     if (!faith) return;
     try {
         auto feedback = campaignFeedback(*_shared, faithFeedbackEvent(*faith));

@@ -84,7 +84,7 @@
     "revelation-launch-v1",
     "revelation-clock-v1",
     "campaign-deferred-v1",
-    "campaign-task-routing-v1",
+    "campaign-task-routing-v2",
     "faith-local-v1",
     "faith-target-v1",
     "security-bypass-v1",
@@ -1045,7 +1045,8 @@
       "state_schema": null,
       "limits": { "heap_bytes": 1048576, "instructions": 20000, "host_calls": 8 },
       "exports": {
-        "allow": { "function": "allow", "arguments": ["string", "boolean", "boolean", "boolean"], "result": "boolean" }
+        "allow": { "function": "allow", "arguments": ["string", "boolean", "boolean", "boolean"], "result": "boolean" },
+        "select": { "function": "select", "arguments": ["string", "boolean", "boolean", "boolean"], "result": "string", "optional": true }
       }
     },
     "tasks.campaign-deferred": {

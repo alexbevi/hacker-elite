@@ -1867,6 +1867,67 @@ std::vector<TaskHandle> GameSession::pendingCampaignTasks() const {
                 pending.push_back(entry->record.handle);
     return pending;
 }
+CampaignTaskResult GameSession::dispatchCampaignTask(TaskHandle handle, const ContentSet &content, bool worldPending,
+    bool afterTick, const std::function<void(SessionSecurityChange &)> &publishGatewayLoss) {
+    const auto tasks = _tasks;
+    const auto kind = pendingCampaignTaskKind(handle);
+    if (kind == CampaignTaskKind::None || !tasks->active() || !_state)
+        return {};
+
+    const bool terminal = bool(_state->obituary);
+    const auto revision = _revision;
+    const bool faith = kind == CampaignTaskKind::Faith;
+    const std::array<ScriptValue, 4> args{
+        std::string(faith ? "faith" : "revelation"), worldPending, terminal, afterTick,
+    };
+
+    auto stage = CampaignTaskStage::Routing;
+    try {
+        constexpr auto target = "hacker-elite:tasks.campaign-routing";
+        const auto selected = content.behavior(target);
+        const bool modern = selected.requirements.contains("campaign-task-routing-v2");
+        if ((!modern && !selected.requirements.contains("campaign-task-routing-v1")) ||
+            selected.declaration.stateSchema || !usesGameplay(content))
+            throw std::runtime_error("Invalid campaign task routing contract");
+
+        const auto router = content.activate(target);
+        const std::string_view expected = faith ? "apply-faith" : "replace-gateway";
+        std::string effect;
+        if (modern) {
+            effect = std::get<std::string>(router->invoke("select", args));
+        } else if (std::get<bool>(router->invoke("allow", args))) {
+            effect = expected;
+        }
+        if (effect.empty())
+            return {};
+        if (effect != expected || worldPending || terminal)
+            throw std::runtime_error("Invalid campaign task route");
+
+        if (effect == "apply-faith") {
+            stage = CampaignTaskStage::Faith;
+            if (const auto outcome = applyFaithTick(handle))
+                return *outcome;
+        } else {
+            stage = CampaignTaskStage::GatewayLoss;
+            if (auto change = prepareRevelationDestruction(handle, content)) {
+                publishGatewayLoss(*change);
+                if (_revision == revision && tasks->active())
+                    tasks->remove(handle, TaskRetirement::Finished);
+            }
+        }
+        return {};
+    } catch (const std::exception &error) {
+        CampaignTaskFailure failure{stage, error.what(), {}};
+        if (!worldPending && !terminal && _revision == revision && tasks->active()) {
+            try {
+                tasks->remove(handle, TaskRetirement::Failed);
+            } catch (const std::exception &cleanup) {
+                failure.cleanupError = cleanup.what();
+            }
+        }
+        return failure;
+    }
+}
 std::optional<SessionSecurityChange> GameSession::prepareRevelationDestruction(TaskHandle handle, const ContentSet &content) {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;
     auto *task = entry ? dynamic_cast<RevelationReleaseTask *>(entry->task.get()) : nullptr;

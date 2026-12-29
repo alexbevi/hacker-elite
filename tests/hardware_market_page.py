@@ -65,24 +65,43 @@ end}
     })
     shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/campaign_feedback.lua", feedback / "layout.lua")
     routing = "tasks.campaign-routing"
-    for name, condition in (
-        ("campaign-router", '(after_tick and kind == "revelation")'),
-        ("defer-both", "after_tick"),
+    for name, version, source in (
+        ("campaign-router", 2, """
+local function allow(kind, world_pending, terminal, after_tick)
+    return not (world_pending or terminal or (after_tick and kind == "revelation"))
+end
+
+local function select_effect(kind, world_pending, terminal, after_tick)
+    if not allow(kind, world_pending, terminal, after_tick) then return "" end
+    return kind == "faith" and "apply-faith" or "replace-gateway"
+end
+
+return {allow = allow, select = select_effect}
+"""),
+        ("defer-both", 1, """
+return {allow = function(_, world_pending, terminal, after_tick)
+    return not (world_pending or terminal or after_tick)
+end}
+"""),
+        ("wrong-campaign-effect", 2, """
+return {allow = function() return true end, select = function() return "apply-faith" end}
+"""),
     ):
         folder = root / name
         pack = gameplay_pack(folder)
         pack["id"] = "org.example." + name
-        pack["requires"].append("campaign-task-routing-v1")
+        pack["requires"].append(f"campaign-task-routing-v{version}")
         pack["dependencies"] = {"hacker-elite": model["version"]}
         declaration = dict(model["behaviors"][routing], script="scripts/flow.lua")
+        exports = {"allow": declaration["exports"]["allow"]}
+        if version == 2:
+            exports["select"] = {key: value for key, value in declaration["exports"]["select"].items()
+                                 if key != "optional"}
+        declaration["exports"] = exports
         pack["behaviors"] = {"routing": declaration}
         pack["replacements"] = {"hacker-elite:" + routing: "routing"}
         write_json(folder / "manifest.json", pack)
-        (folder / declaration["script"]).write_text(f"""
-return {{allow = function(kind, world_pending, terminal, after_tick)
-    return not (world_pending or terminal or {condition})
-end}}
-""", encoding="utf-8")
+        (folder / declaration["script"]).write_text(source, encoding="utf-8")
     order_target = "tasks.campaign-deferred"
     for name, last_slot in (("faith-first", 1), ("duplicate-deferred", 2)):
         folder = root / name

@@ -8,8 +8,8 @@ end
 
 local function service()
   for _, after_tick in ipairs({false, true}) do
-    assert(host.allow("faith", false, false, after_tick))
-    assert(host.allow("revelation", false, false, after_tick))
+    assert(host.select("faith", false, false, after_tick) == "apply-faith")
+    assert(host.select("revelation", false, false, after_tick) == "replace-gateway")
   end
   return nil
 end
@@ -17,8 +17,8 @@ end
 local function defer()
   for _, kind in ipairs({"faith", "revelation"}) do
     for _, after_tick in ipairs({false, true}) do
-      assert(not host.allow(kind, true, false, after_tick))
-      assert(not host.allow(kind, false, true, after_tick))
+      assert(host.select(kind, true, false, after_tick) == "")
+      assert(host.select(kind, false, true, after_tick) == "")
     end
   end
   return nil

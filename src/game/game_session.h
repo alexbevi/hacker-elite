@@ -528,6 +528,13 @@ private:
 };
 enum class CampaignTaskKind { None, Revelation, Faith };
 enum class FaithOutcome { Waiting, NoRevelation, Purged };
+enum class CampaignTaskStage { Routing, Faith, GatewayLoss };
+struct CampaignTaskFailure {
+    CampaignTaskStage stage;
+    std::string error;
+    std::optional<std::string> cleanupError;
+};
+using CampaignTaskResult = std::variant<std::monostate, FaithOutcome, CampaignTaskFailure>;
 
 class GameSession {
 public:
@@ -624,8 +631,8 @@ public:
     std::optional<SessionSecurityChange> prepareGatewayDestruction(TaskHandle handle, const ContentSet &content);
     std::vector<TaskHandle> pendingCampaignTasks() const;
     CampaignTaskKind pendingCampaignTaskKind(TaskHandle handle) const;
-    std::optional<SessionSecurityChange> prepareRevelationDestruction(TaskHandle handle, const ContentSet &content);
-    std::optional<FaithOutcome> applyFaithTick(TaskHandle handle);
+    CampaignTaskResult dispatchCampaignTask(TaskHandle handle, const ContentSet &content, bool worldPending,
+        bool afterTick, const std::function<void(SessionSecurityChange &)> &publishGatewayLoss);
     const TraceTrackerState *traceTracker(TaskHandle handle) const;
     void attachTraceTracker(TaskHandle handle, std::shared_ptr<TaskPanelPresentation> view);
     void setTraceTrackerAudio(TaskHandle handle, bool enabled);
@@ -919,6 +926,8 @@ private:
     std::unique_ptr<FileTaskTargetCommit> prepareVoiceAnalyserTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
     static CampaignTaskKind pendingCampaignTaskKind(const Task &task);
+    std::optional<SessionSecurityChange> prepareRevelationDestruction(TaskHandle handle, const ContentSet &content);
+    std::optional<FaithOutcome> applyFaithTick(TaskHandle handle);
     class GatewayDeviceTask;
     TaskHandle addGatewayDeviceTask(GatewaySecurityDevice kind, const ContentSet &content, const FileData &program);
     class TraceTrackerTask;
