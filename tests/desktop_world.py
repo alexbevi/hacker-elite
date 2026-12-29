@@ -162,6 +162,15 @@ end}
         view = view_pack(root, manifest["version"], "world-refresh-" + mode, refresh_target)
         (view / "layout.lua").write_text(source)
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/status_world.lua", root / "status_world.lua")
+    for name, choice in (("npc-map-keep", "keep"), ("npc-map-invalid", "unknown")):
+        view = view_pack(root, manifest["version"], name, "disconnect-map-handoff")
+        (view / "layout.lua").write_text(f"""
+local function empty() return "" end
+return {{open = empty, compose = empty, handle = function(source)
+    assert(source == "remote", "Expected world-driven disconnection")
+    return "{choice}"
+end}}
+""", encoding="utf-8")
     remote_target = "remote-world-refresh"
     rejected = view_pack(root, manifest["version"], "remote-refresh-rejected", remote_target)
     (rejected / "layout.lua").write_text(

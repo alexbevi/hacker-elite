@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move disconnect map handoff into Lua.** Let the pack choose whether
-to keep the expanded map open or restore the compact map when a connection
-ends. Preserve the default manual and world-driven disconnect behavior.
-Verify map controls and animation transfer alongside the checked disconnect.
+**Move gateway notice acknowledgement map handoff into Lua.** Let the
+pack choose whether opening Links from a gateway notice retains the expanded
+map or restores the compact map. Preserve the silent default collapse and
+the accepted notice and map if acknowledgement preparation fails.
 
 ## Desktop and core simulation priorities
 

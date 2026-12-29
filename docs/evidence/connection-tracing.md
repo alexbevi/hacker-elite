@@ -496,9 +496,9 @@ page 2 says Connection terminated by remote host. Both have blank headings,
 2000-ms reveal and next page 0. The page-2 literal at 0x081cb3fc matches a unique
 NUL-terminated ELF string and its PT_LOAD virtual address. RemoteInterface's
 screen change collapses expanded mode; manual map disconnection explicitly
-restores that mode, while CaughtHacking does not. The C++ owner now distinguishes
-those causes and keeps the shared acknowledgement controls. English/pseudo text
-uses desktop.gateway.disconnected.remote.body; no Lua UI contract is added.
+restores that mode, while CaughtHacking does not. The
+[Lua map policy](../content/security.md#disconnection-notice) distinguishes
+those causes. English/pseudo text uses desktop.gateway.disconnected.remote.body.
 [Catalog provenance](content-origins.json)
 records the literal hash and qualified anchors. Automated checks cover reveal,
 expanded-mode collapse/failed-preflight retention and acknowledgement without

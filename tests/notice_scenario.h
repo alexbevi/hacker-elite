@@ -14,6 +14,7 @@ inline void noticeScenario(SDL_Renderer &renderer, Desktop &desktop, const Catal
     host.push_back({"record", {}, Integer, [&](Args) {
         return records.capture(encodeSessionRecord(*session.state(), *shared.content));
     }});
+    host.push_back({"connected", {}, Boolean, [&](Args) { return session.state()->connected; }});
     host.push_back({"running", {}, Boolean, [&](Args) { return session.state()->speed != 0; }});
     host.push_back({"animating", {}, Boolean, [&](Args) { return desktop.animating(); }});
     const auto bytes = Detail::readFile(root / "disconnected.lua", maxScriptSourceBytes);

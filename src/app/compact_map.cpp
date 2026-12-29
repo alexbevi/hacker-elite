@@ -269,6 +269,15 @@ std::unique_ptr<CompactMapView> CompactMap::reload(SDL_Renderer &renderer, const
     replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
     return output;
 }
+void CompactMap::publishDisconnect(const SessionState &candidate, const std::function<void()> &publish) {
+    auto &state = *_state;
+    auto route = state.routeView;
+    const auto presentation = project(candidate, state.bounds);
+    route.prepare(state.form, candidate.gateway.upgrades, presentation.connected, presentation.points.size());
+    publish();
+    state.routeView = std::move(route);
+}
+
 void CompactMap::clearDisconnectCaption() noexcept { _state->strip->caption.clear(); }
 void CompactMap::setAnimation(MapAnimation value) noexcept {
     _state->routeAnimation.state = value;

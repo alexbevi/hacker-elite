@@ -64,7 +64,8 @@ struct Fixture {
             if (name != "npc-program-disconnect") packs.push_back(root / "memory-preflight-only");
             if (name == "npc-program-deferred") packs.push_back(root / "world-presentation-memory-deferred");
         }
-        if (name == "npc-bad-notice" || name == "remote-refresh-rejected" || name == "remote-replacement-rejected" ||
+        if (name == "npc-bad-notice" || name == "npc-map-keep" || name == "npc-map-invalid" ||
+            name == "remote-refresh-rejected" || name == "remote-replacement-rejected" ||
             name.starts_with("world-cues-") ||
             name.starts_with("world-presentation-") ||
             (name.starts_with("error-notices-") && name != "error-notices-default"))
@@ -680,7 +681,7 @@ void programDelivery(SDL_Renderer &renderer, const fs::path &root, const fs::pat
 void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,
               const fs::path &font,const fs::path &example) {
     for(const auto name:{"npc-connected","npc-draft","npc-collision","npc-active","npc-active-full","npc-active-collision",
-                         "npc-bad-notice"}) {
+                         "npc-bad-notice","npc-map-default","npc-map-keep","npc-map-invalid"}) {
         Fixture f(root,data,base,font,example,name);
         if (std::string_view(name) == "npc-connected") f.shared->developmentPacks = {base, root / "notice"};
         f.session.state()->rememberCode({Test::npcTraceTarget,userIdAccessCode("admin","ordinary-private-key")});
@@ -700,6 +701,11 @@ void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,c
         } else state.worldSchedule->insertPack(state.date-1, Test::basePackEvent("npc-attempt", state.population->people[1].name));
         state.worldNextUpdate=0;state.validate(*f.shared->content);
         const auto original=f.encoded();const auto files=disk(root/"active");
+        if (std::string_view(name).starts_with("npc-map-")) {
+            Test::noticeScenario(renderer, desktop, *f.shared, f.session, root, 1000, name);
+            require(disk(root / "active") == files, "Map handoff wrote the save");
+            continue;
+        }
         std::shared_ptr<Button> collision;
         if(std::string_view(name).ends_with("collision"))collision=desktop.buttons().add(
             std::string_view(name)=="npc-collision" ? "disconnectedscreen_loginslost" : "disconnectedscreen_click 0 127.0.0.1",{20,30,10,10});

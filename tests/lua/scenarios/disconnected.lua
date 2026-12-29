@@ -87,8 +87,51 @@ local function revoked(scenario, world)
     assert(host.control("linksscreen_link 0") == links and host.record() == world)
 end
 
+local function map_handoff(scenario)
+    local manual_source = scenario:sub(1, #"manual-") == "manual-"
+    local rejected = scenario:sub(-#"invalid") == "invalid"
+    local keep = scenario == "npc-map-keep"
+    assert(host.connected())
+    click("worldmap_smallmap")
+    local map = host.control("worldmap_largemap")
+    local toggle = host.control("worldmap_connect")
+    local remote = host.control("linksscreen_link 0")
+    local world = host.record()
+    if manual_source then click("worldmap_connect")
+    else host.tick(1) end
+
+    local diagnostic = host.diagnostic()
+    if rejected then
+        assert(host.contains(diagnostic, "Invalid disconnect map handoff") and host.modal(), diagnostic)
+        assert(host.connected() and host.record() == world and not host.exists(ok),
+               "Rejected map handoff published a disconnect")
+        assert(host.control("worldmap_largemap") == map and host.control("worldmap_connect") == toggle
+               and host.control("linksscreen_link 0") == remote and host.caption("worldmap_connect") == "Disconnect",
+               "Rejected map handoff changed source controls")
+        return nil
+    end
+
+    assert(diagnostic == "" and not host.connected() and host.exists(ok), diagnostic)
+    if keep then
+        assert(host.control("worldmap_largemap") == map and host.control("worldmap_connect") == toggle,
+               "Disconnect replaced the retained map controls")
+        assert(host.caption("worldmap_connect") == "Connect" and not host.exists("worldmap_smallmap"))
+        click("worldmap_close")
+    else
+        assert(not host.exists("worldmap_largemap") and host.exists("worldmap_smallmap"))
+        host.activate_retired(map)
+        host.activate_retired(toggle)
+        assert(not host.connected() and host.exists(ok))
+    end
+    click(ok)
+    assert(host.exists("linksscreen_link 0") and host.exists("worldmap_smallmap") and not host.modal())
+    return nil
+end
+
 local function run(scenario)
-    if scenario == "routed" then
+    if host.contains(scenario, "-map-") then
+        return map_handoff(scenario)
+    elseif scenario == "routed" then
         local world = host.record()
         assert(host.caption("dialogscreen_subtitle") == "Log on complete", host.diagnostic())
         click("okbutton 0 0 127.0.0.1")

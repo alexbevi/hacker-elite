@@ -24,6 +24,15 @@ def fixtures(root, base):
     end
     return {open = empty, compose = empty, handle = handle}
     ''', encoding="utf-8")
+    for mode, choice in (("collapse", "collapse"), ("invalid", "unknown")):
+        view = view_pack(root, "0.1.0", "map-handoff-disconnect-map-" + mode, "disconnect-map-handoff")
+        (view / "layout.lua").write_text(f"""
+local function empty() return "" end
+return {{open = empty, compose = empty, handle = function(source)
+    assert(source == "manual", "Expected manual disconnection")
+    return "{choice}"
+end}}
+""", encoding="utf-8")
     (root / "data").mkdir(exist_ok=True)
     (root / "data/wordlist.txt").write_text("amber birch cedar dawn ember")
     from navigation_fixture import translations

@@ -7,6 +7,7 @@
 #include "ui/map_route.h"
 #include "ui/message_box.h"
 #include "ui/remote_text.h"
+#include <functional>
 
 namespace HackerElite {
 class CompactMapView;
@@ -43,6 +44,7 @@ private:
     void setAnimation(MapAnimation value) noexcept;
     std::unique_ptr<CompactMapView> reload(SDL_Renderer &renderer, const ViewSource &view, int screenWidth,
                                            std::uint32_t now);
+    void publishDisconnect(const SessionState &candidate, const std::function<void()> &publish);
     void clearDisconnectCaption() noexcept;
     std::string connectionCaption(bool connected) const;
     void publishConnectionCaption(std::string caption) noexcept;

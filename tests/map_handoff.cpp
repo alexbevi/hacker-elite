@@ -221,6 +221,15 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     "Acknowledgement replayed a caption or changed session identity/RNG/storage");
             frame(desktop);
         }
+        for (const auto mode : {"collapse", "invalid"}) {
+            auto shared = sharedData("disconnect-map-" + std::string(mode));
+            GameSession session;
+            prepare(*shared, session);
+            Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+            enter(desktop);
+            Test::noticeScenario(*renderer, desktop, *shared, session, root, 1000,
+                                 std::string("manual-map-") + mode);
+        }
         for (const auto name : {"custom", "routed", "bad-body", "bad-tip", "conflict", "ack-conflict"}) {
             const bool plain = name == std::string_view("conflict") || name == std::string_view("ack-conflict");
             auto shared = sharedData(plain ? std::string{} : "disconnect-" + std::string(name));

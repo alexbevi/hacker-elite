@@ -502,7 +502,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         const auto &preview = edit.state();
         nextView.prepare(form, preview.gateway.upgrades, preview.connected, preview.route.size());
         sounds.preparePublication();
-        refresh(preview, &edit);
+        refresh(preview, [&] { edit.commit(*session); });
         routeView = std::move(nextView);
         sounds.publish();
     }
@@ -656,11 +656,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         }
         return next;
     }
-    void refresh(const SessionState &model, SessionRouteEdit *edit = nullptr, bool resume = false) {
-        const auto publishRoute = [&] {
-            if (edit)
-                edit->commit(*session);
-        };
+    void refresh(const SessionState &model, const std::function<void()> &publish = {}, bool resume = false) {
         auto values = inputs(model);
         auto nextAddresses = model.route;
         std::vector<WorldPoint> nextRoute;
@@ -674,9 +670,9 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             levels.reserve(values.size());
             for (const auto &input : values)
                 levels.push_back(input.local ? -1 : accountSecurity(model, input.address));
-            if (lastAccess) lastAccess = now;
         }
-        if (changed || (!levels.empty() && levels != observedAccess)) {
+        const bool sampledAccess = !levels.empty();
+        if (changed || (sampledAccess && levels != observedAccess)) {
             auto next = prepareLocations(values, levels);
             const auto matching = [](const Node &a, const Node &b) {
                 return a.input.address == b.input.address && a.input.point == b.input.point &&
@@ -734,7 +730,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                     addLocation(node.button, node.controlId, node.input.address, node.input.point);
             if (stopped())
                 throw std::runtime_error("Map preparation cancelled");
-            publishRoute();
+            if (publish) publish();
             for (auto &node : next) {
                 node.button->caption = std::move(node.caption);
                 node.button->tooltip = std::move(node.tooltip);
@@ -745,9 +741,10 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             position();
             observed = std::move(values);
             observedAccess = std::move(levels);
-        } else {
-            publishRoute();
+        } else if (publish) {
+            publish();
         }
+        if (sampledAccess && lastAccess) lastAccess = now;
         connected = model.connected;
         route = std::move(nextRoute);
         routeAddresses = std::move(nextAddresses);
@@ -963,11 +960,17 @@ MapAnimation ExpandedMap::animation() const noexcept { return _state->routeAnima
 void ExpandedMap::setAnimation(MapAnimation value) noexcept {
     _state->routeAnimation.state = value;
 }
-void ExpandedMap::prepareResume(const SessionState &model) {
-    if (_state->stopped() || _state->failed)
+void ExpandedMap::prepareResume(const SessionState &model, const std::function<void()> &publish) {
+    auto &state = *_state;
+    if (state.stopped() || state.failed)
         throw std::runtime_error("Expanded map is retired or failed");
-    _state->refresh(model, nullptr, true);
-    _state->localhost->bounds = _state->markerBounds(model.findHost("127.0.0.1")->location);
+    const auto bounds = state.markerBounds(model.findHost("127.0.0.1")->location);
+    auto routeView = state.routeView;
+    if (publish)
+        routeView.prepare(state.form, model.gateway.upgrades, model.connected, model.route.size());
+    state.refresh(model, publish, true);
+    state.localhost->bounds = bounds;
+    if (publish) state.routeView = std::move(routeView);
 }
 void ExpandedMap::reload(const ContentSet &content, const Theme &theme, const Resources &resources, std::uint32_t now) {
     auto &old = *_state;

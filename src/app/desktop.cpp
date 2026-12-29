@@ -3651,37 +3651,45 @@ void Desktop::installDisconnection(Disconnection &disconnect, const std::functio
     if (!live() || (!_session->state()->connected && !publishRemote) ||
         _session->state()->route != disconnect.before)
         throw std::runtime_error("Disconnect source changed before publication");
+    bool keepExpanded = false;
+    if (_expandedActive) {
+        const std::array<ScriptValue, 1> facts{std::string(publishRemote ? "remote" : "manual")};
+        const auto choice = _shared->content->invokeView("hacker-elite:disconnect-map-handoff", "handle", facts, {});
+        if (choice != "keep" && choice != "collapse")
+            throw std::runtime_error("Invalid disconnect map handoff");
+        keepExpanded = choice == "keep";
+    }
     auto removed = _remotePage.registrations();
     const auto map = _expandedActive ? _expanded->registrations() : std::vector<std::shared_ptr<Button>>{};
     removed.insert(removed.end(), map.begin(), map.end());
     ButtonManager::Replacement replacement(_buttons, removed);
     auto notice = prepareHostedForm(std::move(disconnect.notice));
-    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
-    if (_expandedActive) {
-        if (publishRemote) {
-            replacement.attach(_map->registrations());
-            _mapView->draw(*_map);
-        } else {
-            replacement.attach(map);
-            _expanded->prepareResume(disconnect.candidate);
-        }
-    }
-    // Destination controls and all fallible preparation precede model/header publication.
-    const auto publish = [&] {
-        if (publishRemote) publishRemote();
-        else _session->commitConnection(*disconnect.change);
-    };
     const auto &candidate = disconnect.candidate;
-    if (memoryPane() && _session->state()->gateway.files != candidate.gateway.files)
-        memoryPane()->publishWorld(candidate, publish);
-    else
-        publish();
+    const auto publish = [&] {
+        const auto publishWorld = [&] {
+            if (publishRemote) publishRemote();
+            else _session->commitConnection(*disconnect.change);
+        };
+        if (memoryPane() && _session->state()->gateway.files != candidate.gateway.files)
+            memoryPane()->publishWorld(candidate, publishWorld);
+        else
+            publishWorld();
+    };
+
+    if (keepExpanded) {
+        replacement.attach(map);
+        _expanded->prepareResume(candidate, publish);
+    } else {
+        if (_expandedActive) replacement.attach(_map->registrations());
+        if (_layout) publish();
+        else _map->publishDisconnect(candidate, publish);
+    }
     _header->publishLocation(std::move(disconnect.location));
     _map->clearDisconnectCaption();
     if (_expandedActive) {
         _expanded->clearStatus();
-        if (publishRemote) {
-            _map->setAnimation(animation);
+        if (!keepExpanded) {
+            _map->setAnimation(_expanded->animation());
             _expandedActive = false;
         }
     }

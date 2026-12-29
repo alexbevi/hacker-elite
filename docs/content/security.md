@@ -1654,6 +1654,15 @@ does not cancel the connection's trace.
 
 ### Disconnection notice
 
+When the expanded map is open, the
+[map handoff policy](../../packs/hacker-elite/src/app/desktop/disconnect_map_handoff.lua)
+receives `handle(source)` before disconnect publication. Source is `manual`
+or `remote`. Return `keep` to retain the expanded map and camera, or
+`collapse` to transfer its route animation to the compact map. The default
+keeps the expanded map for manual disconnection and collapses it for remote
+termination. A rejected choice or map preparation preserves the live
+connection, map and remote page.
+
 The [disconnect policy](../../packs/hacker-elite/src/app/disconnect_notice.lua)
 receives `handle(source, lost)`. The source is `manual` or `remote`, and
 `lost` indicates captured login revocation. The policy selects a registered

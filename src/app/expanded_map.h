@@ -8,6 +8,7 @@
 #include "ui/map_route.h"
 #include "ui/message_box.h"
 #include "ui/theme.h"
+#include <functional>
 
 namespace HackerElite {
 enum class ExpandedMapAction { Close, Connect, Disconnect };
@@ -45,7 +46,7 @@ private:
     std::vector<std::shared_ptr<Button>> registrations() const;
     MapAnimation animation() const noexcept;
     void setAnimation(MapAnimation value) noexcept;
-    void prepareResume(const SessionState &model);
+    void prepareResume(const SessionState &model, const std::function<void()> &publish = {});
     void reload(const ContentSet &content, const Theme &theme, const Resources &resources, std::uint32_t now);
     void clearStatus() noexcept;
     struct State;
