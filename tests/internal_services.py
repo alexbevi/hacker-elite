@@ -21,7 +21,7 @@ from tiff_probe import tiff
 from view_fixture import entry_fixture, reload_fixture, view_pack
 
 
-def remote_request_fixtures(root, version):
+def remote_request_fixtures(root, base, version):
     help_view = """local function handle(state, action)
     if action == "close" then host.command("close", "") end
     if action == "fail" then error("Fixture remote view action failed") end
@@ -44,6 +44,7 @@ return {open = function() return "document" end, handle = handle, compose = comp
         ("remote-requests-default", None),
         ("remote-requests-return-first", return_first),
         ("remote-requests-invalid", "view-return view-return"),
+        ("remote-requests-reload", "bundled"),
     ):
         pack = view_pack(root, version, name, "help")
         (pack / "layout.lua").write_text(help_view, encoding="utf-8")
@@ -56,7 +57,10 @@ return {open = function() return "document" end, handle = handle, compose = comp
             "replaces": "hacker-elite:desktop-remote-requests",
         }
         write_json(manifest_path, manifest)
-        (pack / "order.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
+        if order == "bundled":
+            shutil.copyfile(base / "src/app/desktop/remote_requests.lua", pack / "order.lua")
+        else:
+            (pack / "order.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
 
 
 def task_attachment_fixtures(root, base, model):
@@ -126,7 +130,7 @@ return {{open = empty, compose = empty, handle = function(code, reference)
 end}}
 """, encoding="utf-8")
     if not test_machine:
-        remote_request_fixtures(root, model["version"])
+        remote_request_fixtures(root, base, model["version"])
         task_attachment_fixtures(root, base, model)
     for tool in ("log-deleter", "log-undeleter"):
         target = tool + "-window"

@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload Desktop request routing from the pack.** Validate and publish the
-Desktop, shell and remote request orders together during development reload.
-Use competing requests to check that the next frame uses the new order and
-that rejecting one policy preserves the previous routing.
+**Select background access-log source traversal in Lua.** Let computer
+activity choose the location order used to sample a log source, including
+locations without computers and any added during the sweep. Preserve the
+bundled address-tree order and verify an alternate order with the same RNG
+cursor.
 
 ## Desktop and core simulation priorities
 

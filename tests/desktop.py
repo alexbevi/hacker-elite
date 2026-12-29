@@ -368,7 +368,7 @@ return {update = update}
     write_json(pack / "manifest.json", manifest)
 
 
-def request_order_fixtures(root):
+def request_order_fixtures(root, base):
     from view_fixture import view_pack
 
     for name, order in (
@@ -402,6 +402,17 @@ return {open = empty, compose = empty, handle = handle}
     ):
         pack = view_pack(root, "0.1.0", name, "desktop-requests")
         (pack / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
+
+    pack = view_pack(root, "0.1.0", "requests-development", "desktop-requests")
+    scripts = base / "src/app/desktop"
+    (pack / "layout.lua").write_bytes((scripts / "requests.lua").read_bytes())
+    manifest_path = pack / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    for name in ("shell", "remote"):
+        script = f"{name}_requests.lua"
+        (pack / script).write_bytes((scripts / script).read_bytes())
+        manifest["views"][name] = {"script": script, "replaces": f"hacker-elite:desktop-{name}-requests"}
+    write_json(manifest_path, manifest)
 
     panes = view_pack(root, "0.1.0", "map-stacking-panes", "desktop-panes")
     alternate = Path(__file__).parent / "fixtures/view-packs/alternate-panes/src/app/desktop_panes.lua"
@@ -739,7 +750,7 @@ if __name__ == "__main__":
             tests = Path(__file__).parent.resolve()
             args = [runner, temp, data, base, tests / "fixtures/pseudo-fallback.ttf"]
             if "--gateway" not in sys.argv:
-                request_order_fixtures(Path(temp))
+                request_order_fixtures(Path(temp), Path(base))
                 local_form_fixture(Path(temp))
                 local_action_fixture(Path(temp))
                 local_toolbar_fixtures(Path(temp))

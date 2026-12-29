@@ -17,6 +17,7 @@ local function cases()
     host.scenario("request_order", "en", "", "", "", 12345, false)
     host.scenario("request_order_replaced", "en", "requests-local-first", "", "", 12345, false)
     host.scenario("request_order_invalid", "en", "requests-invalid-order", "", "", 12345, false)
+    host.scenario("request_orders_reload", "en", "", "", "requests-development", 12345, false)
     host.scenario("map_stack_default", "en", "map-stacking-panes", "", "", 12345, false)
     host.scenario("map_stack_replaced", "en", "map-stacking-panes", "map-stacking-front", "", 12345, false)
     host.scenario("pane_phase_reordered", "en", "pane-phase", "", "", 12345, false)
@@ -167,6 +168,37 @@ function check.request_order_invalid()
     local diagnostic = host.diagnostic()
     assert(host.contains(diagnostic, "Invalid Desktop request order"), diagnostic)
     competing_requests(false, on_tick)
+end
+
+function check.request_orders_reload()
+    local function write_order(file, names)
+        host.write_lua_source(file, 'return {order = function() return "' .. names .. '" end}')
+    end
+    local function reload_orders()
+        host.key("Shift+Alt+F5", false)
+        return host.diagnostic()
+    end
+    local tail = " links public-form raise-overlays"
+
+    shell_order(false)
+    click("email_close")
+    write_order("layout", "remote view-errors local-after-layout shell bank-menu bank-account "
+        .. "local-before-layout gateway-layout" .. tail)
+    write_order("shell_requests", "logoff notifications lan-view connection-analysis toolbar compact-map expanded-map")
+    local accepted = reload_orders()
+    assert(accepted == "" and not host.modal(), accepted)
+    shell_order(true)
+    click("hud_sendmail")
+
+    write_order("shell_requests", "logoff toolbar lan-view connection-analysis notifications compact-map expanded-map")
+    write_order("layout", "shell shell")
+    local rejected = reload_orders()
+    assert(host.modal() and host.contains(rejected, "hacker-elite:desktop-requests"), rejected)
+    host.dismiss()
+
+    shell_order(true)
+    click("hud_sendmail")
+    competing_requests(true, on_tick)
 end
 
 function check.pane_phase_reordered()

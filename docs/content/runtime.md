@@ -931,8 +931,11 @@ controls their presentation.
 The [request order view](../../packs/hacker-elite/src/app/desktop/requests.lua)
 supplies `order()` when Desktop opens. Return a space-separated string with
 each operation in the module exactly once. Desktop uses the selected sequence
-after input and when frame services drain queued actions. An invalid order is
-reported once and uses the recovery sequence.
+after input and when frame services drain queued actions. An invalid startup
+order reports an error and uses the recovery sequence. During [layer
+reload](#desktop-layer-order), Desktop validates the Desktop, shell and remote
+request orders from the candidate pack together. An accepted reload uses the
+new orders on the next delivery. A rejection preserves all three active orders.
 
 The default first delivers remote requests, collects view errors and runs
 shell requests. It visits the bank menu and account, local forms on either
@@ -954,7 +957,7 @@ In the default order, remote view selection runs before checked command
 publication, error delivery, menu return and page transition. Returning to
 the menu first retires the child and discards its undelivered requests.
 Diagnostics and typed request validation stay with their native owners.
-An invalid order is reported once and uses the recovery order.
+An invalid startup order reports an error and uses the recovery order.
 
 ### Desktop shell requests
 
@@ -966,8 +969,8 @@ expanded-map`. Desktop visits those owners at the `shell` step of the
 its current pending request.
 
 C++ checks modal state, the current LAN owner and notification slot and ID
-before publishing the affected navigation. An invalid order is reported once
-and uses the default order for recovery.
+before publishing the affected navigation. An invalid startup order reports
+an error and uses the default order for recovery.
 
 ### Connection Analysis pane
 
@@ -1867,11 +1870,12 @@ Return a whitespace-separated list of unique registered layer IDs, in
 back-to-front order. Omit a layer to hide it. Desktop calls the view on the
 first draw and when the inputs change, then reuses the validated list.
 The default [Shift+Alt+F5](#development-reload) shortcut reloads draw
-order, [overlay control stacking](#desktop-overlay-control-stacking) and
-shortcut policy together. Desktop checks the candidate draw policy against
-the current layer facts and validates all stacking phases. A successful reload
-reorders existing controls immediately. A rejected candidate preserves the
-accepted shortcuts, draw and pointer order, control identities and session.
+order, [overlay control stacking](#desktop-overlay-control-stacking),
+shortcut policy and [request routing](#desktop-request-order) together.
+Desktop checks the candidate draw policy against the current layer facts
+and validates all stacking phases. A successful reload reorders existing
+controls immediately. A rejected candidate preserves the accepted policies,
+control identities and session.
 
 Existing views can return a string from `order()` containing every registered
 layer exactly once. Desktop retains that order with the legacy visibility rules.
@@ -3140,7 +3144,7 @@ Press **Shift+F5** on the desktop to replace the HUD header independently.
 It uses the current date, location and selected speed. A successful reload
 discards a held release from the retired header. Reload is available after
 a modal closes and leaves an unrelated held gesture alone.
-By default, **Shift+Alt+F5** reloads [Desktop drawing, overlay stacking and shortcut policy](#desktop-layer-order)
+By default, **Shift+Alt+F5** reloads [Desktop drawing, stacking, shortcuts and request routing](#desktop-layer-order)
 when no pointer press is held.
 Press **Alt+F5** to reload the [HUD notification strips](#hud-notifications)
 or **Ctrl+F5** to reload the visible [compact map](#compact-map).

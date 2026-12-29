@@ -168,8 +168,6 @@ private:
     void reportLocalInputFailure();
     void prepareFallbackInput(const ContentSet &content);
     void prepareInputFollowup(const ContentSet &content);
-    void prepareShellRequests(const ContentSet &content);
-    void prepareRequestOrder(const ContentSet &content);
     enum class OverlayStackPhase { Navigation, LauncherRequests, Gateway, Tasks, MapExpanded, MapCompact, Count };
     using OverlayRaise = void (*)(Desktop &);
     using OverlayStacking = std::array<std::vector<OverlayRaise>, static_cast<std::size_t>(OverlayStackPhase::Count)>;
@@ -179,7 +177,6 @@ private:
     void raiseOverlays(OverlayStackPhase phase);
     OverlayStackPhase mapStackPhase() const;
     void consumePublicService(PublicServicePage &page, std::uint32_t now);
-    void prepareRemoteRequestOrder(const ContentSet &content);
     void prepareFormInput(const ContentSet &content);
     enum class FormInput { Links, Computer, Quotes, BankAccount, Registration, PublicEditor };
     enum class FormDelivery { Controls, Form, Ignore };
@@ -730,9 +727,14 @@ private:
     using InputFollowup = void (*)(Desktop &, const SDL_Event &);
     std::vector<InputFollowup> _inputFollowups;
     using RequestDelivery = void (*)(Desktop &, std::uint32_t);
-    std::vector<RequestDelivery> _remoteRequests;
-    std::vector<RequestDelivery> _shellRequests;
-    std::vector<RequestDelivery> _requestOrder;
+    struct RequestOrders {
+        std::vector<RequestDelivery> remote, shell, desktop;
+    };
+    std::vector<RequestDelivery> selectRemoteRequests(const ContentSet &content, bool recover);
+    std::vector<RequestDelivery> selectShellRequests(const ContentSet &content, bool recover);
+    std::vector<RequestDelivery> selectDesktopRequests(const ContentSet &content, bool recover);
+    RequestOrders selectRequestOrders(const ContentSet &content, bool recover = false);
+    RequestOrders _requests;
     OverlayStacking _overlayStacking;
     std::vector<RequestDelivery> _taskViewServices;
     enum class CpuPanelStep { Request, Synchronize, Attach, SynchronizeAfterPresentation };

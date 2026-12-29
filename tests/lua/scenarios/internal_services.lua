@@ -24,6 +24,7 @@ local function cases(synthetic)
         for _, name in ipairs({"remote-requests-default", "remote-requests-return-first", "remote-requests-invalid"}) do
             add(name, name)
         end
+        add("remote-requests-reload", "", "remote-requests-reload")
     end
     add("stale")
     add("custom", "org.example.authentication")
@@ -240,7 +241,7 @@ local function replace_menu()
     reload("original")
 end
 
-local function competing_remote_requests(name)
+local function competing_remote_requests(return_first)
     local menu = "menuscreentext 6 20 " .. address
     host.advance(1000)
     click(menu)
@@ -254,7 +255,7 @@ local function competing_remote_requests(name)
     host.tick(1)
 
     local diagnostic = host.diagnostic()
-    if name == "remote-requests-return-first" then
+    if return_first then
         assert(diagnostic == "" and not host.modal(), diagnostic)
     else
         assert(host.contains(diagnostic, "Fixture remote view action failed") and host.modal(), diagnostic)
@@ -358,8 +359,21 @@ local function run(name)
     assert(host.principal() == "Agent" and host.fact("security") == (name == "custom" and 8 or 5))
     assert(host.exists("menuscreen_subtitle") and not host.exists(account) and not host.tracing())
     assert(host.sounds(login_cue, 25) == 1)
+    if name == "remote-requests-reload" then
+        competing_remote_requests(false)
+        host.write_lua_source("order", [[return {order = function()
+            return "gateway-form voice-analysis company-contacts password public-service retained-lan "
+                .. "view-selection view-command view-return view-errors view-transition stock-market account-registration "
+                .. "bank-transfer console challenge-errors computer-errors computer-continue computer-login challenge-choice"
+        end}]])
+        key("Shift+Alt+F5")
+        local diagnostic = host.diagnostic()
+        assert(diagnostic == "" and not host.modal(), diagnostic)
+        competing_remote_requests(true)
+        return nil
+    end
     if host.contains(name, "remote-requests-") then
-        competing_remote_requests(name)
+        competing_remote_requests(name == "remote-requests-return-first")
         return nil
     end
     if name == "default" then

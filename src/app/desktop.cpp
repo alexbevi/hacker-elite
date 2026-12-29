@@ -133,6 +133,23 @@ std::vector<Action> desktopOrder(const ContentSet &content, std::string_view tar
         throw std::runtime_error("Desktop order omitted operations");
     return candidate;
 }
+
+template<class Action, std::size_t Count, class ReportRecovery>
+std::vector<Action> desktopRequestOrder(const ContentSet &content, std::string_view target,
+                                        const DesktopOperation<Action> (&operations)[Count],
+                                        bool recover, ReportRecovery reportRecovery) {
+    try {
+        return desktopOrder(content, target, operations);
+    } catch (const std::exception &error) {
+        if (!recover) throw std::runtime_error(std::string(target) + ": " + error.what());
+        reportRecovery();
+        std::vector<Action> order;
+        order.reserve(Count);
+        for (const auto &operation : operations)
+            order.push_back(operation.action);
+        return order;
+    }
+}
 } // namespace
 struct Desktop::HostedForm final : PanePresentation {
     struct Registration {
@@ -335,9 +352,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     prepareFormInput(content);
     prepareFallbackInput(content);
     prepareInputFollowup(content);
-    prepareRemoteRequestOrder(content);
-    prepareShellRequests(content);
-    prepareRequestOrder(content);
+    _requests = selectRequestOrders(content, true);
     prepareTaskViewServices(content);
     prepareCpuPanelService(content);
     prepareTaskViewAttachment(content);
@@ -3079,7 +3094,9 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         return publish(reloadPolicy, [&](const auto &candidate) {
             for (unsigned combination = 0; combination < 8; ++combination)
                 select(*candidate, (combination & 1) != 0, (combination & 2) != 0, (combination & 4) != 0);
+            auto requests = selectRequestOrders(*candidate);
             reloadDesktopLayers(*candidate);
+            _requests = std::move(requests);
         });
     }});
     offer(_quicksaves.composed(), {"quicksaves", [&] { return ownsPress(_quicksaves); },
@@ -3766,7 +3783,7 @@ void Desktop::consumePublicService(PublicServicePage &page, std::uint32_t now) {
     if (auto action = page.takeRequest())
         request(std::move(*action), now);
 }
-void Desktop::prepareRemoteRequestOrder(const ContentSet &content) {
+std::vector<Desktop::RequestDelivery> Desktop::selectRemoteRequests(const ContentSet &content, bool recover) {
     static constexpr DesktopOperation<RequestDelivery> operations[]{
         {"gateway-form", [](Desktop &d, std::uint32_t now) {
             auto *gateway = d._remotePage.get<HostedForm>();
@@ -3903,13 +3920,9 @@ void Desktop::prepareRemoteRequestOrder(const ContentSet &content) {
         }},
     };
     constexpr auto target = "hacker-elite:desktop-remote-requests";
-    try {
-        _remoteRequests = desktopOrder(content, target, operations);
-    } catch (const std::exception &) {
+    return desktopRequestOrder(content, target, operations, recover, [&] {
         record(target, "Invalid Desktop remote request order; using recovery order");
-        for (const auto &operation : operations)
-            _remoteRequests.push_back(operation.action);
-    }
+    });
 }
 
 void Desktop::runViewPackAction(std::string_view provider, std::string name) {
@@ -3959,7 +3972,7 @@ void Desktop::consumeLocalPane(LocalPane::Phase phase, std::uint32_t now) {
 }
 void Desktop::consume(std::uint32_t now) {
     const bool expanded = _expandedActive;
-    for (const auto deliver : _requestOrder)
+    for (const auto deliver : _requests.desktop)
         deliver(*this, now);
     if (_software && expanded != _expandedActive && !_layout)
         raiseOverlays(mapStackPhase());
@@ -4027,10 +4040,10 @@ Desktop::OverlayStackPhase Desktop::mapStackPhase() const {
     return _expandedActive ? OverlayStackPhase::MapExpanded : OverlayStackPhase::MapCompact;
 }
 
-void Desktop::prepareRequestOrder(const ContentSet &content) {
+std::vector<Desktop::RequestDelivery> Desktop::selectDesktopRequests(const ContentSet &content, bool recover) {
     static constexpr DesktopOperation<RequestDelivery> operations[]{
         {"remote", [](Desktop &d, std::uint32_t now) {
-            for (const auto deliver : d._remoteRequests)
+            for (const auto deliver : d._requests.remote)
                 deliver(d, now);
         }},
         {"view-errors", [](Desktop &d, std::uint32_t) {
@@ -4046,7 +4059,7 @@ void Desktop::prepareRequestOrder(const ContentSet &content) {
                 if (auto error = links->takeError()) d.record("desktop.links", *error);
         }},
         {"shell", [](Desktop &d, std::uint32_t now) {
-            for (const auto deliver : d._shellRequests)
+            for (const auto deliver : d._requests.shell)
                 deliver(d, now);
         }},
         {"bank-menu", [](Desktop &d, std::uint32_t now) {
@@ -4108,13 +4121,9 @@ void Desktop::prepareRequestOrder(const ContentSet &content) {
         }},
     };
     constexpr auto target = "hacker-elite:desktop-requests";
-    try {
-        _requestOrder = desktopOrder(content, target, operations);
-    } catch (const std::exception &) {
+    return desktopRequestOrder(content, target, operations, recover, [&] {
         record(target, "Invalid Desktop request order; using recovery order");
-        for (const auto &operation : operations)
-            _requestOrder.push_back(operation.action);
-    }
+    });
 }
 
 bool Desktop::deliverCapturedPointer(Desktop &desktop, const SDL_Event &event, std::uint32_t, bool) {
@@ -4501,7 +4510,7 @@ void Desktop::prepareInputFollowup(const ContentSet &content) {
     }
 }
 
-void Desktop::prepareShellRequests(const ContentSet &content) {
+std::vector<Desktop::RequestDelivery> Desktop::selectShellRequests(const ContentSet &content, bool recover) {
     static constexpr DesktopOperation<RequestDelivery> operations[]{
         {"logoff", [](Desktop &d, std::uint32_t) {
             if (d._header->takeLogoffRequest())
@@ -4549,13 +4558,9 @@ void Desktop::prepareShellRequests(const ContentSet &content) {
         }},
     };
     constexpr auto target = "hacker-elite:desktop-shell-requests";
-    try {
-        _shellRequests = desktopOrder(content, target, operations);
-    } catch (const std::exception &) {
+    return desktopRequestOrder(content, target, operations, recover, [&] {
         record(target, "Invalid Desktop shell request order; using recovery order");
-        for (const auto &operation : operations)
-            _shellRequests.push_back(operation.action);
-    }
+    });
 }
 
 namespace {
@@ -5629,6 +5634,11 @@ void Desktop::prepareDrawLayers(const ContentSet &content, std::optional<DrawLay
     _drawLayerPolicy = std::move(policy);
     _drawLayerFacts = facts;
     _drawLayers = std::move(layers);
+}
+
+Desktop::RequestOrders Desktop::selectRequestOrders(const ContentSet &content, bool recover) {
+    return {selectRemoteRequests(content, recover), selectShellRequests(content, recover),
+            selectDesktopRequests(content, recover)};
 }
 
 void Desktop::reloadDesktopLayers(const ContentSet &content) {
