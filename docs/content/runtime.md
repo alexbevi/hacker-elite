@@ -1493,7 +1493,7 @@ default order for recovery.
 ### Frontend screen identity
 
 Frontend shares one visible screen owner for input, updates, drawing and
-frame policies. The [foreground view](../../packs/hacker-elite/src/app/frontend_foreground.lua)
+frame policies. The [foreground view](../../packs/hacker-elite/src/app/frontend/foreground.lua)
 exports `order()`, a whitespace-separated permutation of `menu`, `terminal`,
 `desktop`, `boot`, `connection`, `login`, `loading` and `public`. The host
 validates the order at startup and takes the first live owner on each use.
@@ -1508,7 +1508,7 @@ registered top-level route.
 
 ### Frontend input routing
 
-The retained [`hacker-elite:frontend-input`](../../packs/hacker-elite/src/app/frontend_input.lua)
+The retained [`hacker-elite:frontend-input`](../../packs/hacker-elite/src/app/frontend/input.lua)
 view receives `handle(event, screen, operation, key, repeated)` with the
 [active screen identity](#frontend-screen-identity). The event is
 `close-request` for platform quit or this window's close request,
@@ -1529,7 +1529,7 @@ use the [session exit operation](#session-exit).
 
 ### Frontend press feedback
 
-The selected [press feedback view](../../packs/hacker-elite/src/app/frontend_press_feedback.lua)
+The selected [press feedback view](../../packs/hacker-elite/src/app/frontend/press_feedback.lua)
 exports `configure()`. Call `host.cue(sample, gain_percent)` once to select
 a WAV relative to `sounds/` and an integer gain from 0 to 100. Return `nil`.
 Omit the cue for intentional silence. The default selects `mouseclick.wav`
@@ -1579,7 +1579,7 @@ remain available.
 
 ### Frontend update order
 
-The retained [`hacker-elite:frontend-update`](../../packs/hacker-elite/src/app/frontend_update.lua)
+The retained [`hacker-elite:frontend-update`](../../packs/hacker-elite/src/app/frontend/update.lua)
 view supplies `update(screen, operation)` with the
 [active screen identity](#frontend-screen-identity). Screen categories are
 `terminal`, `desktop`, `boot`, `menu`, `login`, `connection`, `public`
@@ -1598,7 +1598,7 @@ once and uses the native recovery order while keeping the current screen usable.
 
 ### Menu music
 
-The [frontend music request policy](../../packs/hacker-elite/src/app/frontend_music_request.lua)
+The [frontend music request policy](../../packs/hacker-elite/src/app/frontend/music_request.lua)
 receives `request(previous, current, previous_operation, operation)` when the
 music phase first observes a different published category or operation.
 The arguments identify the [previous and current screens](#frontend-screen-identity).
@@ -1629,7 +1629,7 @@ ICU data file and enabled pack directories in its usage order.
 
 ### Frontend wake policy
 
-The retained [frontend wake view](../../packs/hacker-elite/src/app/frontend_wake.lua)
+The retained [frontend wake view](../../packs/hacker-elite/src/app/frontend/wake.lua)
 receives
 `wake(now, animation, opening_clock, music, saving, autosave, world_held, audio_delay, screen, operation)`.
 The inputs include the SDL millisecond tick, activity flags, a native audio
@@ -1718,7 +1718,7 @@ Desktop's frame update fails, the recovery dialog keeps its own animation.
 ### Frontend redraw policy
 
 On an SDL timeout, the retained
-[`hacker-elite:frontend-redraw`](../../packs/hacker-elite/src/app/frontend_redraw.lua)
+[`hacker-elite:frontend-redraw`](../../packs/hacker-elite/src/app/frontend/redraw.lua)
 view receives
 `redraw(screen, animation, live, connected, phone, inspection, task_windows, operation)`
 and returns a boolean. The category and operation identify the

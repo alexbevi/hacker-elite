@@ -40,6 +40,7 @@ packs/hacker-elite/
   locales/en.json
   src/
     app/main.lua
+    app/frontend/input.lua
     game/bank/loan_terms.lua
     game/bank/loan_interest.lua
     game/session/clock.lua
@@ -187,10 +188,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Group frontend Lua policies together.** Move foreground, input, press
-feedback, update, wake, redraw and music requests into a frontend directory
-under the pack's `src/app`. Keep the public view IDs and verify source-pack
-loading and replacement after the move.
+**Move frontend clock selection into Lua.** Let the frontend update view
+choose which opening or live session clock to service. Keep tick arithmetic
+and the pending world worker guard native. Verify that opening menus advance
+on schedule and that a held Desktop worker pauses the live clock.
 
 ## Desktop and core simulation priorities
 
