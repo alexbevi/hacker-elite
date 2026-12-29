@@ -2,6 +2,7 @@
 
 local function cases()
   host.test("live_outcome_selects_interstitial", "hacker-elite:live-ending-destination", "")
+  host.test("recovery_controls_follow_eligibility", "hacker-elite:live-ending-recovery", "")
   return nil
 end
 
@@ -12,4 +13,14 @@ local function live_outcome_selects_interstitial()
   return nil
 end
 
-return { cases = cases, live_outcome_selects_interstitial = live_outcome_selects_interstitial }
+local function recovery_controls_follow_eligibility()
+  assert(host.step_text("handle", "ending", "eligible") == "show")
+  assert(host.step_text("handle", "gateway.loss", "unavailable") == "hide")
+  return nil
+end
+
+return {
+  cases = cases,
+  live_outcome_selects_interstitial = live_outcome_selects_interstitial,
+  recovery_controls_follow_eligibility = recovery_controls_follow_eligibility,
+}

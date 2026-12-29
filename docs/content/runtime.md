@@ -554,8 +554,17 @@ The selected [live ending destination](../../packs/hacker-elite/src/app/live_end
 receives `handle(kind, reason_key)` before the save. The kind is `fatal`
 or `gateway-loss`. The reason is the frozen catalog key for a fatal
 ending and empty for gateway loss. Return a registered form operation.
-The prepared outcome owns the save path, the form's inputs and recovery
-eligibility. A missing route or failed first frame rejects publication.
+The prepared outcome supplies the save path, the form's inputs and recovery
+eligibility. After selecting the destination, Frontend calls the
+[live ending recovery view](../../packs/hacker-elite/src/app/live_ending_recovery.lua)
+with `handle(operation, eligibility)`. The operation is the selected form.
+Eligibility is `eligible` for an ordinary fatal ending and `unavailable` for
+gateway loss. Return `show` to mount the recovery controls for an eligible
+ending or `hide` to omit them. The default shows controls for eligible endings.
+The decision is made before the save and retained while the page is open.
+A missing route, invalid recovery decision or failed first frame rejects
+publication. Recovery still checks the selected slot and the current saved
+ending before restoring an agent.
 
 The default destination selects `ending` or `gateway.loss`, and the entry routes both to
 [hacker-elite:ending](../../packs/hacker-elite/src/ui/screens/ending.lua).
@@ -566,8 +575,9 @@ Return issues `host.command("open", "login")`.
   qualified key and the Revelation release flag after the six standard form
   arguments. Use `host.cell(0, "reason")` for the producer-authorized text.
   The pack chooses the [campaign presentation](sessions.md#selected-campaign-endings)
-  independently of the saved report. The [quicksave widget](#quicksave-widget)
-  sits above the page, including delayed controls.
+  independently of the saved report. When mounted, the
+  [quicksave widget](#quicksave-widget) sits above the page, including delayed
+  controls.
 - For gateway loss, `compose` receives just the six standard arguments.
   The [saved replacement](services.md#gateway-device-drivers) remains playable.
 

@@ -400,6 +400,7 @@
     "session-save-feedback": {"script": "src/app/session_save_feedback.lua"},
     "terminal-session-destination": {"script": "src/app/terminal_session_destination.lua"},
     "live-ending-destination": {"script": "src/app/live_ending_destination.lua"},
+    "live-ending-recovery": {"script": "src/app/live_ending_recovery.lua"},
     "desktop-error-notices": {"script": "src/app/desktop/error_notices.lua"},
     "desktop-error-notice-selection": {"script": "src/app/desktop/error_notice_selection.lua"},
     "desktop-error-notice-text": {"script": "src/app/desktop/error_notice_text.lua"},

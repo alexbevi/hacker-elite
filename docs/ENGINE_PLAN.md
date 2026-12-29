@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move live ending recovery controls into Lua.** Let the selected ending
-presentation decide whether to mount the recovery controls for an eligible
-saved ending. Verify that a pack can hide those controls without changing
-the saved outcome and that eligible recovery still validates the save.
+**Reload live ending recovery policy with the layout.** Allow F5 to show
+or hide recovery controls on an eligible ending using the new pack selection.
+Preserve the accepted form and controls when either preparation fails.
+Verify that a retired control cannot act and enabling controls uses the
+same checked save and slot identities.
 
 ## Desktop and core simulation priorities
 

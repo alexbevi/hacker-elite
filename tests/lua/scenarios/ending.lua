@@ -97,4 +97,18 @@ local function reject_speed(error_message)
   return nil
 end
 
-return { run = run, check_speed = check_speed, reject_speed = reject_speed }
+local function hidden_recovery()
+  assert(host.ended(), "Hiding recovery controls interrupted the live ending")
+  for slot = 0, 4 do
+    assert(not host.exists("recovery_quicksave " .. slot), "The hidden recovery widget registered a control")
+  end
+  assert(host.same_outcome(), "Hiding recovery controls changed the saved ending")
+  assert(host.same_slots(), "Hiding recovery controls changed the available quicksaves")
+  host.update(100000)
+  host.update(104000)
+  host.update(105000)
+  assert(host.exists("disavowed_mainmenu"), "Hiding recovery controls removed Return")
+  return nil
+end
+
+return { run = run, check_speed = check_speed, reject_speed = reject_speed, hidden_recovery = hidden_recovery }

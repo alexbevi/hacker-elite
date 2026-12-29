@@ -726,12 +726,15 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 pendingSeizure->generation = resumed->state.generation;
                 storage.save(*pendingSeizure, content);
             }
+            std::optional<StoredSession> defaultEnding;
             {
                 Frontend front(*window, *renderer, *shared, 0);
                 login(front);
                 front.update(100);
                 require(front.disavowed() && !front.session(), "Live terminal fixture did not retire the agent");
-                const auto terminal = storage.load(profile, content)->state.generation;
+                defaultEnding = storage.load(profile, content);
+                require(defaultEnding.has_value(), "Missing reference live ending");
+                const auto terminal = defaultEnding->state.generation;
                 reload(front, "brief-ending");
                 front.update(175);
                 front.update(300);
@@ -739,6 +742,37 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                         "Live ending reload missed its new deadline");
                 click(front, front.disavowed()->buttons, "recovery_quicksave 0");
                 checkRecovered(front, terminal);
+            }
+            pendingSeizure->generation = defaultEnding->state.generation;
+            storage.save(*pendingSeizure, content);
+            const auto generation = pendingSeizure->generation;
+            const auto slots = storage.quicksaves(profile);
+            select({base, root / "hidden-ending-recovery"});
+            {
+                Frontend front(*window, *renderer, *shared, 0);
+                login(front);
+                front.update(100);
+                const auto saved = storage.load(profile, *shared->content);
+                using enum ScriptKind;
+                using Args = std::span<const ScriptValue>;
+                ScriptProgram suite(std::string(script.begin(), script.end()), "ending.lua", {
+                    {"ended", {}, Boolean, [&](Args) {
+                        return front.disavowed() && !front.desktop() && !front.session();
+                    }},
+                    {"exists", {String}, Boolean, [&](Args a) {
+                        return front.disavowed() && bool(front.disavowed()->buttons.get(std::get<std::string>(a[0])));
+                    }},
+                    {"same_outcome", {}, Boolean, [&](Args) {
+                        return saved && saved->state.generation == generation + 1 &&
+                               saved->state.sameWorld(defaultEnding->state);
+                    }},
+                    {"same_slots", {}, Boolean, [&](Args) { return storage.quicksaves(profile) == slots; }},
+                    {"update", {Integer}, Nil, [&](Args a) -> ScriptValue {
+                        front.update(std::uint32_t(std::get<std::int64_t>(a[0])));
+                        return {};
+                    }},
+                });
+                suite.invoke("hidden_recovery", {});
             }
         }
     }

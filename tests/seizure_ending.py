@@ -34,6 +34,9 @@ if __name__ == '__main__':
   return "missing.ending"
 end}
 """, encoding="utf-8")
+        recovery = view_pack(root, model['version'], 'hidden-ending-recovery', 'live-ending-recovery')
+        shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/hidden_ending_recovery.lua",
+                        recovery / "layout.lua")
         for name, handlers in {
             'seizure-handler-legacy': {
                 'events.gateway-seizure-warning': 'assert(host.reschedule == nil); host.apply()',
