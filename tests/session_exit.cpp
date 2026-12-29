@@ -112,11 +112,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         frontend.event(e, 1000);
     };
     const auto key = [&](Frontend &frontend, SDL_EventType type = SDL_EVENT_KEY_DOWN, bool repeat = false,
-                         SDL_WindowID target = 0) {
+                         SDL_WindowID target = 0, SDL_Keycode code = SDLK_F12) {
         SDL_Event e{};
         e.type = type;
         e.key.windowID = target ? target : id;
-        e.key.key = SDLK_F12;
+        e.key.key = code;
         e.key.repeat = repeat;
         frontend.event(e, 2000);
     };
@@ -179,6 +179,35 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(snapshot(directory) == once, "Accepted close allowed another save or update");
         }
         require(control.expired(), "Closed frontend retained live control ownership");
+    }
+    {
+        auto [shared, directory] = sharedData("exit-key-f8");
+        const auto profile = put(*shared);
+        Frontend frontend(*window, *renderer, *shared, 0);
+        open(frontend);
+        require(frontend.desktop() != nullptr, "Replacement shortcut fixture did not reach Desktop");
+        const auto before = snapshot(directory);
+        key(frontend);
+        key(frontend, SDL_EVENT_KEY_UP, false, id, SDLK_F8);
+        key(frontend, SDL_EVENT_KEY_DOWN, true, id, SDLK_F8);
+        key(frontend, SDL_EVENT_KEY_DOWN, false, id + 1, SDLK_F8);
+        require(!frontend.closeRequested() && !frontend.failed() && snapshot(directory) == before,
+                "Replacement shortcut accepted F12, a release, a repeat or input from another window");
+        key(frontend, SDL_EVENT_KEY_DOWN, false, id, SDLK_F8);
+        const auto saved = shared->sessions->load(profile, *shared->content);
+        require(frontend.closeRequested() && !frontend.failed() && saved && saved->state.generation == 2,
+                "Replacement F8 did not save the session before closing");
+    }
+    {
+        auto [shared, directory] = sharedData("exit-held-invalid");
+        Frontend frontend(*window, *renderer, *shared, 0);
+        const auto before = snapshot(directory);
+        key(frontend, SDL_EVENT_KEY_DOWN, true, id, SDLK_F8);
+        require(!frontend.closeRequested() && frontend.failed() && snapshot(directory) == before,
+                "A script accepted close from a held key");
+        quit(frontend);
+        require(frontend.closeRequested() && snapshot(directory) == before,
+                "Rejected held-key policy broke platform close");
     }
     for (const std::string_view overlay : {"", "save-retained-draft", "reject-unsafe-exit"}) {
         auto [shared, directory] = sharedData(overlay);

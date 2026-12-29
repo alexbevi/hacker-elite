@@ -80,7 +80,7 @@ private:
             return category == screen && operation == route;
         }
     };
-    enum class InputKind { Event, CloseRequest, CloseShortcut, RepeatedShortcut };
+    enum class InputKind { Event, CloseRequest, FunctionKey };
     enum class InputRoute { Close, Deliver, Ignore };
     enum class UpdatePhase { Startup, Clock, Screen, Music, Autosave, Preferences };
     using UpdateOrder = std::array<UpdatePhase, 6>;
@@ -92,7 +92,7 @@ private:
     void prepareForegroundOrder();
     Screen activeScreen() const;
     std::string_view screenOperation(Screen screen) const;
-    InputRoute selectInputRoute(InputKind kind, Screen screen);
+    InputRoute selectInputRoute(InputKind kind, Screen screen, std::string_view key, bool repeated);
     void reportInputFailure();
     void deliverInput(Screen screen, const SDL_Event &event, std::uint32_t now);
     void deliverLoginInput(const SDL_Event &event, std::uint32_t now);

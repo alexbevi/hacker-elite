@@ -29,10 +29,9 @@ F12's unchecked save.
 ## Standalone contract
 
 [Frontend](../../src/app/frontend.cpp) handles SDL_QUIT, its own window-close event
-and its own non-repeated F12 key-down before UI dispatch. Key releases, repeats and
-foreign-window events do not save or close. Selected login Exit calls the same
-requestClose consumer. With no published session it performs no storage operation;
-an unpublished prepared candidate is not a live session.
+and the close binding selected by the [input view](../content/runtime.md#frontend-input-routing).
+The default binding is the first F12 key-down. Selected login Exit calls the
+same close operation. Only a published session requires a save.
 
 The [selected exit view](../content/runtime.md#session-exit) chooses whether
 to capture the Desktop editor draft before saving through GameSession::save.
@@ -48,7 +47,7 @@ the dialog leaves the session active until a new explicit quit request.
 Cleanup warnings after successful publication leave the save accepted.
 
 The [login view](login-exit.md) can request close through its selected action.
-F12 and OS close remain independent of pack input routing.
+The host handles platform close even when the input view fails.
 
 ## Verification and limits
 
@@ -56,9 +55,10 @@ The synthetic session-exit contract covers all three triggers with/without a
 session, modal independence, ignored releases/repeats/foreign windows, save-before-
 close, retained control ownership, no post-close writes, blocked/partial-write
 failure, deferred feedback, explicit retry, unfinished boot, unpublished restore
-candidates and preserved connection/route. A replacement can save the session
-draft without capturing the open editor. An invalid replacement leaves the
-editor and saved files intact. POSIX partial-write injection uses a
+candidates and preserved connection/route. It also checks a replacement function
+key and recovery after a replacement attempts to close on a repeat. It checks
+that a replacement can save the session draft without capturing the open editor
+and that a rejected exit plan leaves the editor and saved files intact. POSIX partial-write injection uses a
 bounded file-size limit; Windows configures the portable blocked-path checks.
 
 Debug, Release and AddressSanitizer each run the focused lifecycle/storage/UI suite.

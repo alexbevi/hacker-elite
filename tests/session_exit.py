@@ -20,6 +20,19 @@ if __name__ == "__main__":
                 'return { handle = function(desktop) assert(desktop); return "' + choice + '" end }\n',
                 encoding="utf-8",
             )
+        for name, repeated_check in (("exit-key-f8", "and not repeated"), ("exit-held-invalid", "")):
+            pack = view_pack(root, "0.1.0", name, "frontend-input")
+            (pack / "layout.lua").write_text(
+                f"""return {{ handle = function(event, screen, _, key, repeated)
+                    if event == "close-request" then return "close" end
+                    if event == "function-key" and key == "F8" {repeated_check} then
+                        return "close"
+                    end
+                    return screen
+                end }}
+""",
+                encoding="utf-8",
+            )
         result = subprocess.run(
             [
                 contract,

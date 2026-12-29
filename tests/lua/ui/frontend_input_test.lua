@@ -12,11 +12,12 @@ local function routes()
     boot = "gateway.startup", desktop = "", terminal = "report",
   }
   for _, screen in ipairs({"loading", "login", "menu", "public", "connection", "boot", "desktop", "terminal"}) do
-    assert(host.frontend_route("event", screen, operations[screen]) == screen)
+    assert(host.frontend_route("event", screen, operations[screen], "", false) == screen)
   end
-  assert(host.frontend_route("close-request", "loading", operations.loading) == "close")
-  assert(host.frontend_route("close-shortcut", "desktop", operations.desktop) == "close")
-  assert(host.frontend_route("repeated-close-shortcut", "terminal", operations.terminal) == "ignore")
+  assert(host.frontend_route("close-request", "loading", operations.loading, "", false) == "close")
+  assert(host.frontend_route("function-key", "desktop", operations.desktop, "F12", false) == "close")
+  assert(host.frontend_route("function-key", "terminal", operations.terminal, "F12", true) == "ignore")
+  assert(host.frontend_route("function-key", "desktop", operations.desktop, "F8", false) == "desktop")
   return nil
 end
 

@@ -1,11 +1,11 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
-local function handle(event, screen)
-  if event == "close-request" or event == "close-shortcut" then
+local function handle(event, screen, _, key, repeated)
+  if event == "close-request" then
     return "close"
   end
-  if event == "repeated-close-shortcut" then
-    return "ignore"
+  if event == "function-key" and key == "F12" then
+    return repeated and "ignore" or "close"
   end
   return screen
 end

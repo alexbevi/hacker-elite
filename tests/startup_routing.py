@@ -64,20 +64,18 @@ def fixtures(root, base):
 """, encoding="utf-8")
 
     for name, source in [
-        ("startup-input-shortcut", """return { handle = function(event, screen)
-            if event == "close-request" or event == "close-shortcut" or event == "repeated-close-shortcut" then
+        ("startup-input-shortcut", """return { handle = function(event, screen, _, key)
+            if event == "close-request" or (event == "function-key" and key == "F12") then
                 return "ignore"
             end
             return screen
         end }"""),
         ("startup-bad-input", 'return { handle = function() return "desktop" end }'),
-        ("startup-form-input", """return { handle = function(event, screen, operation)
+        ("startup-form-input", """return { handle = function(event, screen, operation, key, repeated)
             assert(screen == "menu" and (operation == "welcome" or operation == "notice"))
-            if event == "close-request" or event == "repeated-close-shortcut" then
-                return "ignore"
-            end
-            if event == "close-shortcut" then
-                return operation == "notice" and "close" or "ignore"
+            if event == "close-request" then return "ignore" end
+            if event == "function-key" and key == "F12" then
+                return operation == "notice" and not repeated and "close" or "ignore"
             end
             return operation == "notice" and "ignore" or screen
         end }"""),

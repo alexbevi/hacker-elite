@@ -1509,20 +1509,22 @@ registered top-level route.
 ### Frontend input routing
 
 The retained [`hacker-elite:frontend-input`](../../packs/hacker-elite/src/app/frontend_input.lua)
-view receives `handle(event, screen, operation)` with the
+view receives `handle(event, screen, operation, key, repeated)` with the
 [active screen identity](#frontend-screen-identity). The event is
 `close-request` for platform quit or this window's close request,
-`close-shortcut` for the first F12 press on this window,
-`repeated-close-shortcut` for held F12, or `event` for other input.
-The default closes on either close request, ignores held F12, and returns
-the current screen category for ordinary input.
+`function-key` for an F1 through F24 key-down on this window, or `event`
+for other input. Only function-key events carry a key name and repeat
+state. For other events, the key is empty and repeat is false.
 
-A view may return the current screen, `"ignore"`, or `"close"` when the
-request allows closing. The frontend enforces platform close and accepts
-only the current owner as a delivery target. It passes the original SDL
-event to that owner's existing focus, capture and command handlers. Lua sees
-no raw input or credentials. An invalid result retires the input view and
-routes that event once through native recovery. All accepted close requests
+The default returns `"close"` on a platform request or the first F12 press.
+It ignores held F12 and returns the current screen for other input. A view
+may return `"close"` for a platform request or any non-repeated function-key
+press. Other input may be ignored or delivered to the current owner. The
+frontend delivers the original SDL event to that owner's focus, capture and
+command handlers. The Lua view receives no text input or credentials.
+
+An invalid route retires the view. Native recovery handles platform close
+and delivers other events to the current screen. All accepted close requests
 use the [session exit operation](#session-exit).
 
 ### Session exit

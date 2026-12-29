@@ -1952,21 +1952,19 @@ void Frontend::reportInputFailure() {
     std::fputs("Hacker Elite: Frontend input policy failed; using native recovery routing\n", stderr);
 }
 
-Frontend::InputRoute Frontend::selectInputRoute(InputKind kind, Screen screen) {
+Frontend::InputRoute Frontend::selectInputRoute(InputKind kind, Screen screen, std::string_view key, bool repeated) {
     using enum InputKind;
     using enum InputRoute;
     if (_inputView) {
-        static constexpr std::array<std::string_view, 4> kinds{
-            "event", "close-request", "close-shortcut", "repeated-close-shortcut",
-        };
+        static constexpr std::array<std::string_view, 3> kinds{"event", "close-request", "function-key"};
         try {
             const auto owner = screenName(screen);
-            const std::array<ScriptValue, 3> args{
+            const std::array<ScriptValue, 5> args{
                 std::string(kinds[static_cast<std::size_t>(kind)]), std::string(owner),
-                std::string(screenOperation(screen)),
+                std::string(screenOperation(screen)), std::string(key), repeated,
             };
             const auto route = std::get<std::string>(_inputView->invoke("handle", args));
-            if (route == "close" && (kind == CloseRequest || kind == CloseShortcut)) return Close;
+            if (route == "close" && (kind == CloseRequest || (kind == FunctionKey && !repeated))) return Close;
             if (kind != CloseRequest && route == "ignore") return Ignore;
             if (kind != CloseRequest && route == owner) return Deliver;
             throw std::runtime_error("Invalid frontend input destination");
@@ -1974,28 +1972,29 @@ Frontend::InputRoute Frontend::selectInputRoute(InputKind kind, Screen screen) {
             reportInputFailure();
         }
     }
-    switch (kind) {
-    case CloseRequest:
-    case CloseShortcut: return Close;
-    case RepeatedShortcut: return Ignore;
-    case Event: return Deliver;
-    }
-    throw std::logic_error("Unknown frontend input kind");
+    return kind == CloseRequest ? Close : Deliver;
 }
 
 void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     if (_close) return;
     const auto window = SDL_GetWindowID(_window);
     auto kind = InputKind::Event;
+    std::string_view key;
+    bool repeated = false;
     if (event.type == SDL_EVENT_QUIT ||
         (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED && event.window.windowID == window)) {
         kind = InputKind::CloseRequest;
-    } else if (event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == window && event.key.key == SDLK_F12) {
-        kind = event.key.repeat ? InputKind::RepeatedShortcut : InputKind::CloseShortcut;
+    } else if (event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == window) {
+        const auto code = event.key.key;
+        if ((code >= SDLK_F1 && code <= SDLK_F12) || (code >= SDLK_F13 && code <= SDLK_F24)) {
+            kind = InputKind::FunctionKey;
+            key = SDL_GetKeyName(code);
+            repeated = event.key.repeat;
+        }
     }
 
     const auto screen = activeScreen();
-    switch (selectInputRoute(kind, screen)) {
+    switch (selectInputRoute(kind, screen, key, repeated)) {
     case InputRoute::Close:
         requestClose(now);
         break;

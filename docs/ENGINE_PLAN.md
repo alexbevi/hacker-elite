@@ -187,10 +187,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move close-shortcut selection into Lua.** Let the frontend view choose how
-to handle a normalized key press. Keep window identity, repeat detection and
-platform close delivery in the host. Verify the default F12 shortcut, a
-replacement binding, held-key handling and save-before-close.
+**Move frontend press feedback selection into Lua.** Let the pack select
+the cue for a control press. Keep resource decoding, mixing and stale-control
+checks native. Verify the default click, a replacement cue and silence for
+controls that do not accept the press.
 
 ## Desktop and core simulation priorities
 
