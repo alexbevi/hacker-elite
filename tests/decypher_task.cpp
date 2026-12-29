@@ -351,6 +351,43 @@ void kernel(const fs::path &root, const fs::path &data, const fs::path &base, co
                 "Failed preflight accepted task world/cells");
     }
     {
+        Fixture f(root, data, base, font, "kernel-wait-for-grid", "wait-for-grid");
+        f.buy();
+        f.connect();
+        const auto task = f.launch();
+        auto view = std::make_shared<View>();
+        const auto grid = std::move(view->target);
+        f.session.attachDecypher(task, view);
+        f.session.tasks()->select(task);
+        const auto before = f.record();
+        f.session.targetDecypher(task);
+        require(f.session.decypher(task) && f.session.decypher(task)->phase == DecypherPhase::Idle &&
+                    f.session.tasks()->selected() == task && view->published == 0 && f.record() == before,
+                "Replacement did not defer attachment");
+        view->target = grid;
+        f.session.targetDecypher(task);
+        require(f.session.decypher(task) && f.session.decypher(task)->phase == DecypherPhase::Work && view->published == 1,
+                "Replacement did not attach when the grid returned");
+        const auto attached = f.record();
+        view->target.reset();
+        f.step();
+        require(f.session.decypher(task) && f.session.decypher(task)->phase == DecypherPhase::Work && view->published == 1 &&
+                    f.record() == attached,
+                "Replacement did not keep the window idle while its grid was absent");
+    }
+    {
+        Fixture f(root, data, base, font, "kernel-idle-update", "idle-update");
+        f.buy();
+        f.connect();
+        const auto task = f.launch();
+        auto view = std::make_shared<View>();
+        f.session.attachDecypher(task, view);
+        const auto before = f.record();
+        rejects([&] { f.step(); });
+        require(!f.session.decypher(task) && view->published == 0 && f.record() == before,
+                "Invalid window update published before attachment");
+    }
+    {
         Fixture f(root, data, base, font, "kernel-memory");
         f.buy();
         const auto h = f.launch();

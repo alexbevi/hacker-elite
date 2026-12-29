@@ -71,6 +71,28 @@ def rule_packs(root,base):
             manifest['translations']=[{'namespace':'hacker-elite','locale':'en','path':'locales/overrides.json','replaces':[key]}]
             write_json(folder/'locales/overrides.json',{'format_version':1,'locale':'en','messages':{key:message('Décodage')}})
         write_json(folder/'manifest.json',manifest)
+    window_flow = "tasks.decypher-window-flow"
+    for name, script in {
+        "wait-for-grid": """
+            return {choose = function(phase, targeting, grid_active)
+                if not grid_active then return "hold" end
+                if targeting then return "attach" end
+                if phase == "work" then return "update" end
+                return "hold"
+            end}
+        """,
+        "idle-update": 'return {choose = function() return "update" end}',
+    }.items():
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack["requires"].append("decypher-window-flow-v1")
+        pack["dependencies"] = {"hacker-elite": model["version"]}
+        rule = copy.deepcopy(model["behaviors"][window_flow])
+        rule["script"] = "scripts/window.lua"
+        pack["behaviors"] = {"window": rule}
+        pack["replacements"] = {f"hacker-elite:{window_flow}": "window"}
+        write_json(folder / "manifest.json", pack)
+        (folder / "scripts/window.lua").write_text(script)
     folder=root/'bad-caption';key='decypher.ui.status.working'
     manifest,_=translation_fixture(folder,namespace='hacker-elite',locale='en',messages={key:message('\U0010ffff')},replaces=[key])
     manifest['dependencies']={'hacker-elite':model['version']}

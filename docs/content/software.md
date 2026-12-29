@@ -434,10 +434,9 @@ publication, phase violations, provider errors, budget exhaustion and observed
 cancellation retire the rule without fallback or accepted effects. The base
 limits each VM to 256 KiB heap, 50,000 instructions and 4,096 host calls.
 
-These are rule candidates. C++ owns visibility/admission, task phases,
-current-page resolution, cell coordinates/UI randomness, movement, progress
-geometry, text/audio and checked live publication. No task, launcher, UI host,
-saved provider state, grant or forced save is introduced by the rule API.
+These are rule candidates. C++ checks visibility, current-page identity,
+and publication. No task, launcher, UI host, saved provider state, grant or
+forced save is introduced by the work rule API.
 The task/controller integration below consumes these candidates.
 [Normal opening](records.md#criminal-session-opening) prepares their canonical targets.
 [Native arithmetic and checks](../evidence/criminal-authentication.md#selected-decypher-candidates).
@@ -446,12 +445,15 @@ The task/controller integration below consumes these candidates.
 
 The [installed software rule](#installed-software-launch-rule) selects the
 Decypher task. GameSession verifies the installed title and exact binary32
-version. C++ owns Idle/Work/Finished phases, the
-weakly attached DecypherPresentation and shared CPU dispatch. Targeting requires
-the selected task, a visible window and a live configured cypher page. A running
-task ignores another target without resetting its work, then drops selection,
-matching the native target manager. File targets are ignored and also drop
-selection. Neither operation grants access.
+version. The selected [Decypher window flow](../../packs/hacker-elite/src/game/software/decypher_window_flow.lua)
+requires `decypher-window-flow-v1` and exports
+`choose(phase, targeting, grid_active) -> string`. The phase is `idle`, `work`,
+or `finished`. The rule chooses `hold`, `attach`, `confirm`, `update`, or `close`.
+`hold` leaves task, window and selection intact. `attach` starts an idle selected
+task on a live page. `confirm` consumes a repeated target click without restarting
+work. `update` advances an active task, and `close` retires it on a visible tick.
+The session checks task selection, phase and current page before applying actions.
+File targets are ignored and drop selection.
 
 The target operation captures canonical difficulty and Monitor state. Selected
 Decypher RNG/required-work/trace candidates run first; requested tracing then
@@ -459,12 +461,11 @@ uses selected world.security with that candidate RNG. Window/caption preparation
 and source/world/lifetime checks precede combined publication. Target failure
 accepts no work, RNG, trace or movement. Targeting does not reset existing cells.
 
-Each visible admitted work tick resolves the current DecypherGrid anew. The
-task retains its required/completed work, not its original endpoint or page.
-Another live cypher can therefore receive the old work, while a non-cypher page
-retires a working task. Hidden ticks defer both work and retirement. Finished
-tasks retire on the next visible admitted tick. C++ performs no movement wait;
-the one-second window movement and caption reveal use presentation time.
+Each visible tick resolves the current DecypherGrid anew. The task retains its
+required/completed work across page changes. The default flow updates a working
+task on the current grid and closes it on a non-cypher page. It also closes a
+finished task on its next visible tick. Hidden ticks defer updates and closure.
+The one-second window movement and caption reveal use presentation time.
 
 CPU-row Show recreates missing Decypher controls with the native initial
 Select target caption and width 120, retaining task phase/work and the current

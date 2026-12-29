@@ -159,6 +159,7 @@
     "criminal-world-v1",
     "high-security-v3",
     "decypher-v1",
+    "decypher-window-flow-v1",
     "criminal-edit-v1",
     "criminal-arrest-v1",
     "agent-rankings-v1",
@@ -3007,6 +3008,14 @@
         "instructions": 10000,
         "host_calls": 256
       }
+    },
+    "tasks.decypher-window-flow": {
+      "script": "src/game/software/decypher_window_flow.lua",
+      "exports": {
+        "choose": {"function": "choose", "arguments": ["string", "boolean", "boolean"], "result": "string"}
+      },
+      "state_schema": null,
+      "limits": {"heap_bytes": 1048576, "instructions": 20000, "host_calls": 16}
     },
     "tasks.decypher": {
       "script": "src/game/software/decypher.lua",

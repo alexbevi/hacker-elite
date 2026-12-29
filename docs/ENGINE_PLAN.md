@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Decypher window lifecycle decisions into the pack.** Expose the
-window phase and whether its target is still present. Let the selected rule
-choose when to attach, idle, or close the window. Preserve checked target
-identity and compare the resulting window lifetime in the task contract.
+**Move high-security child screen selection into the pack.** Give the
+desktop view policy the requested screen and available presentation adapters.
+Let it choose the child screen and operation. Preserve checked current-page
+identity and verify the resulting navigation for default and replacement views.
 
 ## Desktop and core simulation priorities
 
