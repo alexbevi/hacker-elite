@@ -229,6 +229,22 @@ def other_fixtures(root, base, model):
             end
         }}""")
 
+    folder = root / 'omit-connected-recipients'
+    manifest = gameplay_pack(folder)
+    manifest['id'] = 'org.example.omit-connected-recipients'
+    manifest['dependencies'] = {'hacker-elite': model['version']}
+    target = 'world.connected-preparation'
+    declaration = dict(model['behaviors'][target], script='scripts/prepare.lua')
+    manifest['behaviors'] = {'prepare': declaration}
+    manifest['replacements'] = {'hacker-elite:' + target: 'prepare'}
+    write_json(folder / 'manifest.json', manifest)
+    (folder / declaration['script']).write_text("""
+return {prepare = function(activity_due)
+    if activity_due then host.computer_activity() end
+    return nil
+end}
+""", encoding='utf-8')
+
     for name, target, feature, source in [
         ('route-ordinary', 'world.plot-mail-routing', None,
          'return {route=function(recipient, available) assert(available); return "ordinary" end}'),

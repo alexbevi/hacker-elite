@@ -1371,6 +1371,13 @@
         "prepare": { "function": "prepare", "arguments": [], "result": "nil" }
       }
     },
+    "world.connected-preparation": {
+      "script": "src/game/world/connected_preparation.lua",
+      "state_schema": null,
+      "exports": {
+        "prepare": { "function": "prepare", "arguments": ["boolean"], "result": "nil" }
+      }
+    },
     "world.connected-sweep": {
       "script": "src/game/world/sweep.lua",
       "state_schema": null,

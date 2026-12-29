@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move connected world-tick preparation into Lua.** Extend the connected
-sweep so the pack sequences activity and pre-Player mail from the due
-deadline and current facts. Keep queue ordering and checked publication in
-the host. Verify that an activity-driven disconnect retires the connected
-path and that ordered recipient delivery survives save and restore.
+**Move disconnected world-tick admission into Lua.** Use the available
+computer activity, recipient mail and queued-event facts to choose whether a
+due disconnected tick enters the sweep. Preserve clock-only updates,
+candidate validation and worker publication. Check the selected policy
+against inline and background ticks with the same saved queue.
 
 ## Desktop and core simulation priorities
 

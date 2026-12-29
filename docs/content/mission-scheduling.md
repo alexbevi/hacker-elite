@@ -226,11 +226,18 @@ connection or retired session releases the clock hold and prevents a stale
 worker result from publishing. Snapshot isolation and publication checks apply
 to every placement decision.
 
-On an ordered connected tick, C++ captures the recipient tree and runs the
-Player's security update at the Player node. The selected
-[connected sweep provider](mail.md#canonical-employer-routing) requests its two
-recipient batches and dispatches due events through the same checked queue
-operation used by the disconnected sweep.
+A due ordered connected tick invokes
+[`hacker-elite:world.connected-preparation`](../../packs/hacker-elite/src/game/world/connected_preparation.lua)
+through `prepare(activity_due: boolean) -> nil`. It runs
+`host.computer_activity()` once when the host supplies that operation. The
+provider checks `host.connected()` before querying
+`host.has_recipient_mail()` and requesting `host.deliver_recipient_mail()`.
+That operation captures recipient order on the private candidate and runs
+the [pre-Player sweep](mail.md#canonical-employer-routing). The host checks
+the activity and recipient prerequisites, rejects omitted required phases,
+and skips the Player security step if activity disconnected the route.
+The later sweep uses the same checked due-event queue operation as a
+disconnected tick.
 
 The [pack scheduler](../../src/game/pack_simulation.cpp) uses the
 [engine queue operation](../../src/engine/event_queue.h) to detach each

@@ -9,6 +9,10 @@ local function cases()
   host.test("before_player", "hacker-elite:world.connected-sweep", "")
   host.test("empty_before_player", "hacker-elite:world.connected-sweep", "")
   host.test("after_player", "hacker-elite:world.connected-sweep", "")
+  local prepare = "hacker-elite:world.connected-preparation"
+  host.test("connected_activity_then_mail", prepare, "")
+  host.test("activity_disconnects_player", prepare, "")
+  host.test("connected_mail_only", prepare, "")
   return nil
 end
 
@@ -44,6 +48,30 @@ local function empty_before_player()
   return nil
 end
 
+local function connected_activity_then_mail()
+  host.stub_boolean("connected", true)
+  host.stub_boolean("has_recipient_mail", true)
+  host.expect_call("computer_activity")
+  host.expect_call("deliver_recipient_mail")
+  host.prepare(true)
+  return nil
+end
+
+local function activity_disconnects_player()
+  host.stub_boolean("connected", false)
+  host.expect_call("computer_activity")
+  host.prepare(true)
+  return nil
+end
+
+local function connected_mail_only()
+  host.stub_boolean("connected", true)
+  host.stub_boolean("has_recipient_mail", true)
+  host.expect_call("deliver_recipient_mail")
+  host.prepare(false)
+  return nil
+end
+
 return {
   cases = cases,
   mail_then_events = mail_then_events,
@@ -53,4 +81,7 @@ return {
   before_player = before_player,
   empty_before_player = empty_before_player,
   after_player = mail_then_events,
+  connected_activity_then_mail = connected_activity_then_mail,
+  activity_disconnects_player = activity_disconnects_player,
+  connected_mail_only = connected_mail_only,
 }

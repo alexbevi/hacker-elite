@@ -1801,6 +1801,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         known, root / "trace-mail-held", TraceMailCase::HeldPrefix);
     recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "failed-connected-sweep"}, &icu),
         known, root / "trace-sweep-failure", TraceMailCase::Rejected);
+    recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "omit-connected-recipients"}, &icu),
+        known, root / "trace-preparation-omission", TraceMailCase::Rejected);
     recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "reverse-recipients"}, &icu),
         known, root / "trace-mail-reverse", TraceMailCase::Reversed);
     for (const auto *name : {"repeat-recipient", "missing-recipient", "foreign-recipient"})

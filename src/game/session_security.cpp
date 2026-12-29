@@ -166,10 +166,12 @@ struct WorldSweepPhases {
     std::function<bool()> hasMail;
     std::function<void()> deliverMail;
     std::function<void()> dispatch;
+    std::function<bool()> connected;
 };
 
 void runWorldSweep(const ContentSet &content, std::string_view target, const ScriptCancellation &cancellation,
-                   const WorldSweepPhases &phases, std::string_view entry = "sweep") {
+                   const WorldSweepPhases &phases, std::string_view entry = "sweep",
+                   std::span<const ScriptValue> inputs = {}) {
     using enum ScriptKind;
     bool running = false;
     bool activityApplied = false;
@@ -203,10 +205,15 @@ void runWorldSweep(const ContentSet &content, std::string_view target, const Scr
         operations.push_back({"computer_activity", {}, Nil, once(activityApplied, phases.activity)});
     if (phases.dispatch)
         operations.push_back({"dispatch_due_events", {}, Nil, once(scheduleApplied, phases.dispatch)});
+    if (phases.connected)
+        operations.push_back({"connected", {}, Boolean, [&](auto) -> ScriptValue {
+            active();
+            return phases.connected();
+        }});
     try {
         auto rule = content.activate(target, std::move(operations), cancellation);
         running = true;
-        rule->invoke(entry, {}, cancellation);
+        rule->invoke(entry, inputs, cancellation);
     } catch (const ScriptError &error) {
         if (childFailure) std::rethrow_exception(childFailure);
         throw ScriptError(error.reason, "World sweep evaluation failed");
@@ -2106,26 +2113,57 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         const bool sweep = supportsLiveComputerActivity(source);
         if (sweep || updateLanMonitor || (source.actorWorld && hasRecipientMail(source)))
             worldDeadline = owner->_rule.idle(source.date, source.worldNextUpdate);
-        if (sweep && *worldDeadline != source.worldNextUpdate) {
-            stageActivity(source, source.randomSeed, *worldDeadline);
-            if (data->after && !data->after->connected) {
+        if (worldDeadline && *worldDeadline != source.worldNextUpdate) {
+            const auto candidate = [&]() -> const SessionState & { return data->after ? *data->after : source; };
+            const auto connected = [&] { return candidate().connected; };
+            bool activityDisconnected = false;
+            std::optional<bool> mailAvailable;
+            const auto mailReady = [&] {
+                if (sweep && !activityPrepared)
+                    throw std::runtime_error("Pre-Player mail requires prepared activity");
+                if (!mailAvailable) {
+                    const auto &input = candidate();
+                    mailAvailable = input.connected && input.actorWorld && hasRecipientMail(input);
+                }
+                return *mailAvailable;
+            };
+            WorldSweepPhases preparationPhases{
+                .hasMail = mailReady,
+                .deliverMail = [&] {
+                    if (!mailReady())
+                        throw std::runtime_error("World sweep has no connected recipient queue");
+                    recipientOrder = captureMailRecipientOrder(*owner->_content, candidate(), owner->_cancellation);
+                    runWorldSweep(*owner->_content, connectedSweep, owner->_cancellation, {
+                        .hasMail = [&] { return recipientOrder->beforePlayer != 0; },
+                        .deliverMail = [&] {
+                            if (!recipientOrder->beforePlayer)
+                                throw std::runtime_error("World sweep has no pre-Player recipients");
+                            const auto prefix = std::span<const MailRecipient>(recipientOrder->recipients)
+                                .first(recipientOrder->beforePlayer);
+                            stageRecipients(prefix);
+                            deliveredBeforePlayer = true;
+                        },
+                    }, "before_player");
+                },
+                .connected = connected,
+            };
+            if (sweep) {
+                preparationPhases.activity = [&] {
+                    stageActivity(source, source.randomSeed, *worldDeadline);
+                    activityDisconnected = !connected();
+                };
+            }
+
+            const std::array<ScriptValue, 1> args{sweep};
+            runWorldSweep(*owner->_content, "hacker-elite:world.connected-preparation", owner->_cancellation,
+                          preparationPhases, "prepare", args);
+            if (activityDisconnected) {
                 data->after->worldNextUpdate = *worldDeadline;
                 finishConnectedSweep();
                 return finish();
             }
-        }
-        const auto &recipientSource = data->after ? *data->after : source;
-        if (worldDeadline && *worldDeadline != source.worldNextUpdate && recipientSource.actorWorld &&
-            hasRecipientMail(recipientSource)) {
-            recipientOrder = captureMailRecipientOrder(*owner->_content, recipientSource, owner->_cancellation);
-            runWorldSweep(*owner->_content, connectedSweep, owner->_cancellation, {
-                .hasMail = [&] { return recipientOrder->beforePlayer != 0; },
-                .deliverMail = [&] {
-                    if (!recipientOrder->beforePlayer) throw std::runtime_error("World sweep has no pre-Player recipients");
-                    stageRecipients(std::span<const MailRecipient>(recipientOrder->recipients).first(recipientOrder->beforePlayer));
-                    deliveredBeforePlayer = true;
-                },
-            }, "before_player");
+            if (mailReady() && !recipientOrder)
+                throw std::runtime_error("Connected world preparation omitted the recipient order");
         }
     }
     const auto address = before.computerAddressAt(before.route.back());
