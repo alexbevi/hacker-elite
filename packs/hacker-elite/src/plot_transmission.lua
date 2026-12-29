@@ -35,18 +35,26 @@ local function target_for(mask)
     return targets[draw_slot(#targets)]
 end
 
-local function attempt(target, trace)
+local function attempt(target, tracing, reached)
     if not host.clean(target) then return end
     local total, running = host.system_count(target), host.running_systems(target)
-    host.attempt(target, trace == 0 or (trace == 1 and running < total))
+    host.attempt(target, not tracing or (not reached and running < total))
 end
 
-local function spread(trace)
+local function spread_targets(tracing, reached)
     local internal = target_for(2)
     local ordinary = target_for(6)
-    attempt(internal, trace)
-    attempt(ordinary, trace)
+    attempt(internal, tracing, reached)
+    attempt(ordinary, tracing, reached)
     return nil
 end
 
-return {spread=spread, choose=target_for}
+local function spread(trace)
+    return spread_targets(trace ~= 0, trace == 2)
+end
+
+local function spread_facts(tracing, cursor, last_hop)
+    return spread_targets(tracing, tracing and cursor == last_hop)
+end
+
+return {spread=spread, spread_facts=spread_facts, choose=target_for}

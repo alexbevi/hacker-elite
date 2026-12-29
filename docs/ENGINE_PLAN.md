@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move timed transmission trace interpretation into Lua.** Pass the captured
-connection facts to the transmission rule so the pack chooses how a trace
-changes propagation. Keep the native connection data and checked effects in
-the host. Verify the bundled idle, tracing and reached behavior and RNG order.
+**Group campaign transmission and recovery sources.** Move the campaign
+providers for timed transmission, infection observation and recovery into
+`src/game/campaign/`. Keep their manifest targets and saved references
+stable. Verify the installed source paths and the selected rule contracts.
 
 ## Desktop and core simulation priorities
 

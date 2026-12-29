@@ -43,7 +43,7 @@ constexpr std::string_view outbreakTarget = "hacker-elite:world.plot-outbreak";
 constexpr std::string_view programTarget = "hacker-elite:world.plot-program";
 struct PlotPropagation {
     float version;
-    PlotSecurityContext context;
+    PlotTransmissionContext context;
     std::string connectedComputer;
 };
 std::string runPlotTransmissionRule(const ContentSet &content, SessionState &candidate,
@@ -2856,16 +2856,23 @@ std::string runPlotTransmissionRule(const ContentSet &content, SessionState &can
     const auto selected = content.behavior(transmissionTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool choosesTarget = selected.requirements.contains("plot-transmission-v3");
+    const bool readsTraceFacts = selected.requirements.contains("plot-transmission-v4");
+    const bool choosesTarget = readsTraceFacts || selected.requirements.contains("plot-transmission-v3");
     const bool reportsResistance = choosesTarget || selected.requirements.contains("plot-transmission-v2");
+    const auto hasSignature = [&](const char *name, const std::vector<ScriptKind> &arguments, ScriptKind result) {
+        const auto found = exports.find(name);
+        return found != exports.end() && found->second.arguments == arguments && found->second.result == result;
+    };
+    const bool hasLegacySpread = exports.contains("spread");
+    const auto spreadExportCount = readsTraceFacts && hasLegacySpread ? 2u : 1u;
     require((reportsResistance || selected.requirements.contains("plot-transmission-v1")) &&
-            !selected.declaration.stateSchema && exports.size() == (choosesTarget ? 2u : 1u) &&
-            exports.contains("spread") && exports.at("spread").arguments == std::vector{Integer} &&
-            exports.at("spread").result == Nil, "Plot transmission requires stateless spread(trace) -> nil");
+            !selected.declaration.stateSchema && exports.size() == spreadExportCount + (choosesTarget ? 1u : 0u) &&
+            (!hasLegacySpread || hasSignature("spread", {Integer}, Nil)) &&
+            (readsTraceFacts ? hasSignature("spread_facts", {Boolean, Integer, Integer}, Nil) : hasLegacySpread),
+            "Plot transmission requires a stateless spread export matching its feature version");
     if (choosesTarget)
-        require(exports.contains("choose") && exports.at("choose").arguments == std::vector{Integer} &&
-                exports.at("choose").result == Integer, "Plot transmission requires stateless choose(mask) -> integer");
-    require(spread || choosesTarget, "Scene target selection requires plot-transmission-v3");
+        require(hasSignature("choose", {Integer}, Integer), "Plot transmission requires stateless choose(mask) -> integer");
+    require(spread || choosesTarget, "Scene target selection requires plot-transmission-v3 or later");
     bool invoking = false;
     const auto active = [&] {
         if (cancellation && cancellation->load())
@@ -2969,18 +2976,35 @@ std::string runPlotTransmissionRule(const ContentSet &content, SessionState &can
         }
         auto rule = content.activate(transmissionTarget, std::move(hosts), cancellation);
         invoking = true;
-        const auto value = spread ? std::int64_t(spread->context.trace) : std::int64_t(std::get<std::int32_t>(action));
-        const std::array<ScriptValue, 1> args{value};
-        const auto result = rule->invoke(spread ? "spread" : "choose", args, cancellation);
+        if (spread) {
+            const auto &context = spread->context;
+            if (readsTraceFacts) {
+                const std::array<ScriptValue, 3> args{
+                    context.tracing, std::int64_t(context.cursor), std::int64_t(context.lastHop),
+                };
+                (void)rule->invoke("spread_facts", args, cancellation);
+            } else {
+                auto trace = PlotTrace::Idle;
+                if (context.tracing)
+                    trace = std::size_t(context.cursor) == context.lastHop ? PlotTrace::Traced : PlotTrace::Tracing;
+                const std::array<ScriptValue, 1> args{std::int64_t(trace)};
+                (void)rule->invoke("spread", args, cancellation);
+            }
+            active();
+            candidate.randomSeed = random.state();
+            return {};
+        }
+        const std::array<ScriptValue, 1> args{std::int64_t(std::get<std::int32_t>(action))};
+        const auto result = rule->invoke("choose", args, cancellation);
         active();
         candidate.randomSeed = random.state();
-        return spread ? std::string{} : computer(result).address;
+        return computer(result).address;
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Plot transmission failed: " + selected.provider);
     }
 }
 }
-std::size_t runPlotTransmission(const ContentSet &content, SessionState &candidate, float version, PlotSecurityContext context,
+std::size_t runPlotTransmission(const ContentSet &content, SessionState &candidate, float version, PlotTransmissionContext context,
                          const CompanyWorldSource *source, ScriptCancellation cancellation) {
     SessionRandom random(candidate.randomSeed);
     const auto destination = context.liveComputer && candidate.connected

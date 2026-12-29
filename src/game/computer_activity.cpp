@@ -324,7 +324,7 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
                     switch (effect) {
                     case spread: {
                         require(!candidate.connected || bool(context.security), "Transmission requires captured Player security");
-                        const auto security = candidate.connected ? context.security() : PlotSecurityContext{};
+                        const auto security = candidate.connected ? context.security() : PlotTransmissionContext{};
                         result._revelationReleases +=
                             runPlotTransmission(content, candidate, version, security, context.world, cancellation);
                         break;

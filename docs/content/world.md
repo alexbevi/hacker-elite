@@ -520,6 +520,14 @@ before locally shutting down an infection above 1.0. Versions
 `plot-transmission-v1` through `plot-transmission-v3` export
 `spread(trace: integer) -> nil`. Trace is
 0 for idle, 1 for an active trace, and 2 for a trace that reached the Player.
+Runtime v1075 adds `plot-transmission-v4` with
+`spread_facts(tracing: boolean, cursor: integer, last_hop: integer) -> nil`.
+Version 4 providers may also expose the legacy `spread` signature.
+The cursor and final hop are zero-based positions in the captured route.
+Without an active connection the host passes false, zero and zero.
+The bundled Lua rule treats the trace as complete when it is active and the
+cursor equals the final hop. Earlier providers retain the numeric phase.
+
 The `computer_count` and `computer_index` hosts expose the current computer
 name index. By slot, the rule can query `computer_name`, `computer_company`,
 `computer_type`, `available` (running and targetable), `clean` (captured zero),
@@ -546,7 +554,7 @@ source version and current world date. The existing `infect(computer)` host
 records a successful attempt with the same requirements. Older saves keep an
 unknown total.
 
-Version 3 also exports `choose(mask: integer) -> integer` for
+Versions 3 and 4 also export `choose(mask: integer) -> integer` for
 [direct scene launches](sessions.md#campaign-scene-infection-launches).
 It returns a one-based computer slot in the current candidate. The chooser
 has the world queries, RNG and factory host. The clean-version and security

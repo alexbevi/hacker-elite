@@ -146,7 +146,7 @@
     "computer-activity-log-fields-v1",
     "computer-activity-log-order-v1",
     "computer-activity-file-fields-v1",
-    "plot-transmission-v3",
+    "plot-transmission-v4",
     "plot-program-v4",
     "plot-tracer-install-v1",
     "plot-recovery-v6",
@@ -4669,7 +4669,8 @@
     "world.plot-transmission": {
       "script": "src/plot_transmission.lua",
       "exports": {
-        "spread": {"function": "spread", "arguments": ["integer"], "result": "nil"},
+        "spread": {"function": "spread", "arguments": ["integer"], "result": "nil", "optional": true},
+        "spread_facts": {"function": "spread_facts", "arguments": ["boolean", "integer", "integer"], "result": "nil", "optional": true},
         "choose": {"function": "choose", "arguments": ["integer"], "result": "integer", "optional": true}
       },
       "state_schema": null,

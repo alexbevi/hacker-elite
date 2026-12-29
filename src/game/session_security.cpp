@@ -2029,15 +2029,12 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         };
         const auto security = [&] {
             const auto *connection = data->connection ? data->connection.get() : owner->_connection.get();
-            if (!connection) return PlotSecurityContext{};
-            auto trace = PlotTrace::Idle;
-            if (connection->snapshot.progress.tracing)
-                trace = std::size_t(connection->snapshot.progress.cursor) == connection->route.size() - 1
-                    ? PlotTrace::Traced : PlotTrace::Tracing;
+            if (!connection) return PlotTransmissionContext{};
+            const auto &progress = connection->snapshot.progress;
             const auto address = input.computerAddressAt(connection->route.back());
             const auto description = owner->_computers.find(address);
-            return PlotSecurityContext{trace, description != owner->_computers.end() && description->second
-                ? &*description->second : nullptr};
+            return PlotTransmissionContext{progress.tracing, progress.cursor, connection->route.size() - 1,
+                description != owner->_computers.end() && description->second ? &*description->second : nullptr};
         };
         std::optional<Image> mask;
         const CompanyWorldSource activitySource{[&] {

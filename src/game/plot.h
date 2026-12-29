@@ -80,7 +80,13 @@ struct PlotSecurityContext {
     // Borrowed for the command. The active connection can have transient bypasses.
     const SecurityComputer *liveComputer = nullptr;
 };
-std::size_t runPlotTransmission(const ContentSet &content, SessionState &candidate, float version, PlotSecurityContext context,
+struct PlotTransmissionContext {
+    bool tracing = false;
+    std::int32_t cursor = 0;
+    std::size_t lastHop = 0;
+    const SecurityComputer *liveComputer = nullptr;
+};
+std::size_t runPlotTransmission(const ContentSet &content, SessionState &candidate, float version, PlotTransmissionContext context,
                          const CompanyWorldSource *source, ScriptCancellation cancellation = {});
 struct PlotProgramResult {
     bool ran = false;

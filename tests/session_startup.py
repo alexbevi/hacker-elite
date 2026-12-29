@@ -308,7 +308,7 @@ end}''')
     host.news(kind, "{namespace}:recovery-headline", "{namespace}:recovery-body")
     return nil
 end}}''')
-    for name, outcome in [('transmission-declined', 'return nil'),
+    for name, outcome in [('transmission-declined', 'if trace == 2 then host.infect(3) end return nil'),
                           ('transmission-error', 'host.infect(3); error("late transmission failure")')]:
         pack = root / 'boot-fixtures' / name
         manifest = gameplay_pack(pack)
@@ -317,6 +317,8 @@ end}}''')
         manifest['requires'].append('plot-transmission-v1')
         declaration = copy.deepcopy(model['behaviors']['world.plot-transmission'])
         del declaration["exports"]["choose"]
+        del declaration["exports"]["spread_facts"]
+        del declaration["exports"]["spread"]["optional"]
         declaration['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'transmission': declaration}
         manifest['replacements'] = {'hacker-elite:world.plot-transmission': 'transmission'}

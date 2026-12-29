@@ -171,6 +171,12 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
     require(!declined.findComputer(active)->running && declined.findComputer(empty)->revelationVersion == 0.0f &&
                 declined.plotInfections->empty() && declined.plotInfectionAttempts == 0,
             "Selected transmission rule fell back to the built-in spread");
+    auto legacyTrace = beforeInfection;
+    runPlotTransmission(declinedTransmission, legacyTrace, 1.25f, {true, 1, 2}, nullptr);
+    require(legacyTrace.sameWorld(beforeInfection), "Legacy transmission accepted the reached phase early");
+    runPlotTransmission(declinedTransmission, legacyTrace, 1.25f, {true, 2, 2}, nullptr);
+    require(legacyTrace.findComputer(empty)->revelationVersion == 1.25f,
+            "Legacy transmission did not receive the reached phase");
     applyComputerActivity(content, state);
     SessionRandom draws(beforeInfection.randomSeed);
     draws.draw(1, 1);
@@ -187,12 +193,12 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
                 receiver.running && receiver.revelationVersion == 1.25f && receiver.revelationDate == state.date &&
                 state.randomSeed == draws.state() && state.plotInfectionAttempts == 1,
             "Transmission changed the singleton draw order or counted an already infected target");
-    for (const auto trace : {PlotTrace::Tracing, PlotTrace::Traced}) {
+    for (const bool reached : {false, true}) {
         for (const bool enabled : {true, false}) {
             auto traced = beforeInfection;
             traced.companyWorld->computers.back().security.systems.push_back({1, 1, enabled});
-            runPlotTransmission(content, traced, 1.25f, {trace}, nullptr);
-            const bool eligible = trace == PlotTrace::Tracing && !enabled;
+            runPlotTransmission(content, traced, 1.25f, {true, reached ? 2 : 1, 2}, nullptr);
+            const bool eligible = !reached && !enabled;
             require(traced.findComputer(empty)->revelationVersion == (eligible ? 1.25f : 0.0f),
                     "Transmission did not respect the selected trace-resistance policy");
             require(traced.plotInfectionAttempts == (eligible ? 1u : 2u),
@@ -10371,8 +10377,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "Gateway onboarding skipped interest on the registered Player's loan");
         }
         verifyTwoTimedShutdowns(*shared->content, shared->resources->reader(), state);
+        verifyTimedTransmissionWithBypass(*shared->content, shared->resources->reader(), state);
         if (scope == StartupScope::Campaign) {
-            verifyTimedTransmissionWithBypass(*shared->content, shared->resources->reader(), state);
             verifyTimedTransmissionRelease(*shared->content, shared->resources->reader(), state);
             verifySignedOutbreakHandoff(*shared->content, shared->resources->reader(), state);
             verifyCounterAttackLaunchRelease(*shared->content, shared->resources->reader(), state);

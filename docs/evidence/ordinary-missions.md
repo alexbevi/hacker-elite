@@ -6889,8 +6889,8 @@ trace resists a target with every system running. Successful high-version
 transfers set the version and current date
 in `InfectWithRevelation` `0x08109d00` and append the target address in
 `PlotGenerator::Infected` `0x081451b0`. The selected transmission rule covers
-that spread and fallback creation. The campaign startup check runs the
-timed sweep during an active trace. With the firewall bypass paused, the
+that spread and fallback creation. The startup contract runs the timed
+sweep during an active trace. With the firewall bypass paused, the
 selected target resists both attempts. With it active, the first attempt
 infects the target and the source shuts down with its files marked for
 deletion. Reopening the save preserves the infection and clears the bypass.
