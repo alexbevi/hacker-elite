@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Extract stateful pack handler invocation into the engine.**
-Move schema validation, record bindings and Lua event calls into the pack
-runtime. Let the game supply the private record and event queue operations.
-Verify migration, rejected payloads, and dispatch after restore.
+**Share due-prefix extraction between the engine and Hacker Elite.**
+Detach strictly due entries through one ordered queue primitive. Preserve
+tie order and the active head's clock-shift semantics. Verify deadline
+equality, restart and the conditional follow-up pass.
 
 ## Desktop and core simulation priorities
 

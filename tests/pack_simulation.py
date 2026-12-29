@@ -98,6 +98,15 @@ def restart(root):
     malformed(home)
     run(home, "inspect")
     run(home, "save", reject=True)
+    writes_during_validation = variant(root / "mutable-validation", """
+        return {
+          migrate = function() end,
+          validate = function() host.set_integer("received", 9); return true end,
+          accepts = function() return true end,
+          dispatch = function() end
+        }
+    """)
+    run(home, "open", writes_during_validation, reject=True)
     broken = variant(root / "broken", """
         return {
           migrate = function() error("unexpected migration") end,

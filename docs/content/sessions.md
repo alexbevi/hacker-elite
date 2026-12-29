@@ -2751,7 +2751,9 @@ and [delivery rule](../../tests/fixtures/rule-packs/dispatch-test/src/game/deliv
 | `accepts(name, payload) -> boolean` | Recognize an event and validate its payload, including any retained from an older schema. Reject an unknown handler. |
 | `dispatch(name, payload, deadline, now) -> nil` | Apply one strictly due event using its queued date and the current game date. |
 
-The host exposes only the calling pack's fields. Use `host.has(key)` before
+The [engine](../../src/engine/stateful_event.cpp) checks the declared schema
+and exports and invokes the handler against the game's private candidate
+record. The host exposes only the calling pack's fields. Use `host.has(key)` before
 `host.integer(key)` or `host.text(key)` for optional data. A missing or wrongly
 typed read fails. Only migration and dispatch may call `host.set_integer(key, value)`,
 `host.set_text(key, value)`, `host.remove(key)` or

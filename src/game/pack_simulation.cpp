@@ -2,8 +2,8 @@
 #include "game/pack_simulation.h"
 #include "engine/event_scheduling.h"
 #include "engine/queue_order.h"
-#include "engine/record_bindings.h"
 #include "engine/state_key.h"
+#include "engine/stateful_event.h"
 #include "engine/stateless_event.h"
 #include "profiles/onboarding_identity.h"
 
@@ -58,70 +58,23 @@ void require(bool value) {
     if (!value) throw std::runtime_error("Invalid pack simulation state, event or provider");
 }
 
-std::uint32_t schemaFor(const ContentSet &content, const std::string &target) {
-    const auto selected = content.behavior(target);
-    if (selected.provider != target) throw std::runtime_error("A simulation cannot replace another pack's state owner");
-    const auto &exports = selected.declaration.exports;
-    const auto matches = [&](const char *name, std::vector<ScriptKind> arguments, ScriptKind result) {
-        const auto op = exports.find(name);
-        return op != exports.end() && op->second.arguments == arguments && op->second.result == result;
-    };
-    using enum ScriptKind;
-    require(selected.declaration.stateSchema && exports.size() == 4 &&
-            matches("migrate", {Integer, Integer}, Nil) && matches("validate", {}, Boolean) &&
-            matches("accepts", {String, String}, Boolean) && matches("dispatch", {String, String, Integer, Integer}, Nil));
-    return *selected.declaration.stateSchema;
+StatefulPackHandler bindStatefulHandler(const ContentSet &content, WorldSchedule &schedule,
+                                        const std::string &owner, std::string_view target,
+                                        ScriptCancellation cancellation) {
+    return StatefulPackHandler(content, target, schedule.records.at(owner),
+        [&schedule, owner](std::string name, std::string payload, std::uint32_t date) {
+            schedule.insertPack(date, {owner, std::move(name), std::move(payload)});
+        }, std::move(cancellation));
 }
 
-class Simulation {
-public:
-    Simulation(const ContentSet &content, const std::string &owner, WorldSchedule &queue, ScriptCancellation cancellation)
-        : _owner(owner), _queue(queue), _record(queue.records.at(owner)), _cancellation(std::move(cancellation)) {
-        auto host = recordBindings(_record, _writing, [this](std::string name, std::string payload, std::int64_t date) {
-            require(date >= _earliest && date <= UINT32_MAX);
-            _queue.insertPack(static_cast<std::uint32_t>(date), {_owner, std::move(name), std::move(payload)});
-        });
-        _rule = content.activate(owner + std::string(simulationSuffix), std::move(host), _cancellation);
-    }
-    Simulation(const Simulation &) = delete;
-    Simulation &operator=(const Simulation &) = delete;
-
-    void migrate(std::uint32_t schema, std::uint32_t now) {
-        require(_record.schema < schema);
-        _earliest = now;
-        _writing = true;
-        _rule->invoke("migrate", std::array<ScriptValue, 2>{std::int64_t(_record.schema), std::int64_t(now)}, _cancellation);
-        _record.schema = schema;
-    }
-
-    void dispatch(const WorldEvent &event, std::uint32_t now) {
-        accept(*event.pack);
-        _earliest = std::int64_t(event.date) + 1;
-        _writing = true;
-        const std::array<ScriptValue, 4> args{event.pack->name, event.pack->payload, std::int64_t(event.date), std::int64_t(now)};
-        _rule->invoke("dispatch", args, _cancellation);
-    }
-
-    void validate() {
-        require(std::get<bool>(_rule->invoke("validate", {}, _cancellation)));
-        for (const auto &event : _queue.events)
-            if (event.pack && !event.pack->stateless && event.pack->owner == _owner) accept(*event.pack);
-    }
-
-private:
-    void accept(const PackEvent &event) {
-        const std::array<ScriptValue, 2> args{event.name, event.payload};
-        require(std::get<bool>(_rule->invoke("accepts", args, _cancellation)));
-    }
-
-    const std::string &_owner;
-    WorldSchedule &_queue;
-    PackRecord &_record;
-    ScriptCancellation _cancellation;
-    std::int64_t _earliest = 0;
-    bool _writing = false;
-    std::unique_ptr<BehaviorInstance> _rule;
-};
+void validatePackSimulation(const ContentSet &content, WorldSchedule &schedule,
+                            const std::string &owner, std::string_view target, ScriptCancellation cancellation) {
+    auto handler = bindStatefulHandler(content, schedule, owner, target, std::move(cancellation));
+    handler.validate();
+    for (const auto &event : schedule.events)
+        if (event.pack && !event.pack->stateless && event.pack->owner == owner)
+            handler.accept(event.pack->name, event.pack->payload);
+}
 
 void runSchedulingBehavior(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
                            std::string_view owner, PackSchedulingBehavior behavior,
@@ -168,13 +121,13 @@ void preparePackSimulations(const ContentSet &content, WorldSchedule &schedule, 
     }
     for (const auto &[target, provider] : content.providers()) {
         if (!target.ends_with(simulationSuffix)) continue;
-        const auto schema = schemaFor(content, target);
+        const auto schema = statefulPackSchema(content, target);
         const auto owner = target.substr(0, target.size() - simulationSuffix.size());
         auto &record = schedule.records[owner];
         require(schedule.records.size() <= PackRecord::maxOwners);
         if (record.schema != schema)
-            Simulation(content, owner, schedule, cancellation).migrate(schema, now);
-        Simulation(content, owner, schedule, cancellation).validate();
+            bindStatefulHandler(content, schedule, owner, target, cancellation).migrate(schema, now);
+        validatePackSimulation(content, schedule, owner, target, cancellation);
     }
 }
 
@@ -184,9 +137,10 @@ std::optional<std::uint32_t> dispatchPackEvent(
     const auto &owner = event.pack->owner;
     const auto simulation = owner + std::string(simulationSuffix);
     if (!event.pack->stateless) {
-        require(actions.empty() && schedule.records.at(owner).schema == schemaFor(content, simulation));
-        Simulation(content, owner, schedule, cancellation).dispatch(event, now);
-        Simulation(content, owner, schedule, cancellation).validate();
+        require(actions.empty() && schedule.records.at(owner).schema == statefulPackSchema(content, simulation));
+        bindStatefulHandler(content, schedule, owner, simulation, cancellation)
+            .dispatch({event.pack->name, event.pack->payload, event.date}, now);
+        validatePackSimulation(content, schedule, owner, simulation, cancellation);
         return std::nullopt;
     }
 
