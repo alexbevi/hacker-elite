@@ -562,9 +562,18 @@ publication, stale/error rollback and fresh-process continuation.
 
 ### LAN catch investigation
 
-On a caught LAN pursuit the world first selects an eligible investigator using
-the shared [NPC selection rule](npc.md#checked-npc-uptake). It can create an
-agent when the eligible cohort is empty. The selected
+On a caught LAN pursuit, the selected
+[`world.lan-catch`](../../packs/hacker-elite/src/game/world/lan_catch.lua)
+behavior runs `run() -> nil`. It calls `host.select_investigator(rule)`,
+`host.assign_investigation()`, `host.schedule_attempt()`, and
+`host.disconnect()` once each, in order. The host rejects an incomplete or
+out-of-order flow before publishing the candidate. A bare investigator rule
+name resolves in the base pack. A qualified name can identify the base pack
+or the selected flow provider's pack.
+
+The bundled flow selects the shared
+[NPC selection rule](npc.md#checked-npc-uptake). It can create an agent when
+the eligible cohort is empty. The selected
 `hacker-elite:missions.lan-investigation` behavior requires
 `lan-pursuit-v1` and exports
 `lan_caught(date: integer, target: integer, hacker: string) -> string`.

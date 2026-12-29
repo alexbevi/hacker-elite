@@ -2150,6 +2150,13 @@
       },
       "state_schema": null
     },
+    "world.lan-catch": {
+      "script": "src/game/world/lan_catch.lua",
+      "state_schema": null,
+      "exports": {
+        "run": { "function": "run", "arguments": [], "result": "nil" }
+      }
+    },
     "world.lan-pursuit": {
       "script": "src/game/missions/npc_mission_dispatch.lua",
       "state_schema": null,

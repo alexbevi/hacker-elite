@@ -189,10 +189,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN catch consequence sequencing into Lua.** Let the pack request
-investigator selection, assignment creation, the scheduled attempt and
-disconnection on the private candidate. Verify event ordering and rollback
-before publishing the world and retiring the route.
+**Move LAN alert and HUD highlight policy into Lua.** Let the pack
+classify node sensitivity and select when an alert cue or highlight is due.
+Preserve the wake tick, the first announced alert, and HUD upgrade behavior.
 
 ## Desktop and core simulation priorities
 

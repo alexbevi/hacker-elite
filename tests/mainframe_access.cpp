@@ -2168,7 +2168,8 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     const auto before = f.record();
     if (failure) {
         using enum ScriptKind;
-        const auto scenario = f.name.ends_with("-sequence-error") ? "rejected_sequence" : "rejected_catch";
+        const auto scenario = f.name.ends_with("-sequence-error") ? "rejected_sequence"
+            : f.name.ends_with("-consequence-error") ? "rejected_consequences" : "rejected_catch";
         lanScenario(t, "lan_pursuit.lua", scenario, {
             {"tick_catch", {}, Nil, [&](auto) -> ScriptValue {
                 t.frame(false, 1);
@@ -2179,26 +2180,45 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         });
         return;
     }
-    auto pending = game.prepareWorldUpdate(f.now + 1);
-    require(pending.outcome() == SecurityCaughtOutcome::Disconnect && !pending.caught() && f.record() == before,
-            "LAN catch preflight changed accepted state");
-    if (monitorCatch) {
-        const auto &logs = pending.state().findComputer(f.address)->logs->entries();
-        require(std::ranges::any_of(logs, [](const auto &pair) {
-            return pair.visible && pair.visible == pair.original && pair.visible->suspicious > 0 &&
-                pair.visible->owner == "PLAYER";
-        }), "LAN catch omitted the trace started by the monitor on the same tick");
-    }
-    const std::array<std::uint32_t, 2> shortened{3, 7};
-    require(game.stageLanPath(shortened), "Cannot revise the route under a pending catch");
-    rejects([&] { game.commitSecurity(pending); });
-    require(f.record() == before && game.state()->connected, "Stale LAN catch changed accepted state");
-    const std::array<std::uint32_t, 3> full{3, 7, 15};
-    require(game.stageLanPath(full), "Cannot restore the staged LAN path");
-    t.frame(true, 1);
-    require(!game.state()->connected && !game.remotePrincipal() && !game.currentLanNode() &&
-            !t.desktop.buttons().get("lan_overlay") && t.desktop.buttons().get("hud_lanview") &&
-            game.lanPursuit() == LanPursuit{}, "LAN catch did not retire the view and reset pursuit");
+    std::optional<SessionSecurityChange> pending;
+    using enum ScriptKind;
+    lanScenario(t, "lan_pursuit.lua", "published_catch", {
+        {"prepare_catch", {}, Nil, [&](auto) -> ScriptValue {
+            pending.emplace(game.prepareWorldUpdate(f.now + 1));
+            return {};
+        }},
+        {"preview_disconnect", {}, Boolean, [&](auto) {
+            return pending->outcome() == SecurityCaughtOutcome::Disconnect && !pending->caught();
+        }},
+        {"monitor_due", {}, Boolean, [&](auto) { return monitorCatch; }},
+        {"preview_suspicious_log", {}, Boolean, [&](auto) {
+            const auto &logs = pending->state().findComputer(f.address)->logs->entries();
+            return std::ranges::any_of(logs, [](const auto &pair) {
+                return pair.visible && pair.visible == pair.original && pair.visible->suspicious > 0 &&
+                    pair.visible->owner == "PLAYER";
+            });
+        }},
+        {"revise_route", {Boolean}, Boolean, [&](auto args) {
+            const std::array<std::uint32_t, 3> staged{3, 7, 15};
+            return game.stageLanPath(std::span(staged).first(std::get<bool>(args[0]) ? 3 : 2));
+        }},
+        {"try_publish_preview", {}, Boolean, [&](auto) {
+            try {
+                game.commitSecurity(pending.value());
+                return true;
+            } catch (const std::exception &) {
+                return false;
+            }
+        }},
+        {"tick_catch", {}, Nil, [&](auto) -> ScriptValue {
+            t.frame(true, 1);
+            return {};
+        }},
+        {"same_world", {}, Boolean, [&](auto) { return f.record() == before; }},
+        {"connected", {}, Boolean, [&](auto) { return game.state()->connected; }},
+        {"has_principal", {}, Boolean, [&](auto) { return game.remotePrincipal() != nullptr; }},
+        {"pursuit_cleared", {}, Boolean, [&](auto) { return game.lanPursuit() == LanPursuit{}; }},
+    });
     if (dueAttempt) {
         const auto &missions = investigator().missions;
         require(missions.size() == 1 && missions.front().id == formerId,
@@ -5505,7 +5525,8 @@ int main(int argc,char **argv) {
         if (mode.starts_with("lan-pursuit")) {
             const bool resuming = mode == "lan-pursuit-restore";
             for (const auto name : {"lan-pursuit-default", "lan-pursuit-custom", "lan-pursuit-monitor",
-                                    "lan-pursuit-queued", "lan-pursuit-error", "lan-pursuit-sequence-error"}) {
+                                    "lan-pursuit-queued", "lan-pursuit-error", "lan-pursuit-sequence-error",
+                                    "lan-pursuit-consequence-error"}) {
                 if (resuming && std::string_view(name).ends_with("-error")) continue;
                 Fixture f(argv[3], argv[1], argv[2], argv[4], name, resuming);
                 lanPursuitJourney(f, *renderer, resuming);

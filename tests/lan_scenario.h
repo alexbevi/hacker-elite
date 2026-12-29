@@ -27,7 +27,7 @@ inline void bindLan(std::vector<ScriptHostFunction> &host, GameSession &game) {
         }},
         {"lan_node", {}, Integer, [&](Args) -> std::int64_t {
             const auto *node = game.currentLanNode();
-            return node ? node->id : -1;
+            return node ? std::int64_t(node->id) : -1;
         }},
     });
 }

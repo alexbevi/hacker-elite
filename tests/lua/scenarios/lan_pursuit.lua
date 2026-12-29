@@ -101,8 +101,29 @@ local function rejected_catch(expected)
   return nil
 end
 
+local function published_catch()
+  host.prepare_catch()
+  assert(host.preview_disconnect() and host.same_world(), "Catch preflight changed the accepted world")
+  if host.monitor_due() then
+    assert(host.preview_suspicious_log(), "Catch omitted the trace started by the monitor on the same tick")
+  end
+
+  assert(host.revise_route(false))
+  assert(not host.try_publish_preview() and host.same_world() and host.connected(),
+         "Stale catch changed the accepted world")
+  assert(host.revise_route(true))
+  host.tick_catch()
+  assert(not host.connected() and not host.has_principal() and host.lan_node() == -1,
+         "Catch did not retire the connection, principal and active node")
+  assert(not host.exists("lan_overlay") and host.exists("hud_lanview") and host.pursuit_cleared(),
+         "Catch did not retire the LAN view and pursuit")
+  return nil
+end
+
 return {
   retract = retract,
+  published_catch = published_catch,
+  rejected_consequences = function() return rejected_catch("LAN catch omitted a required consequence") end,
   rejected_catch = function() return rejected_catch() end,
   rejected_sequence = function() return rejected_catch("Invalid connected pursuit phase") end,
 }

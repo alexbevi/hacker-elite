@@ -4,6 +4,7 @@
 #include "game/session_start_date.h"
 #include "game/player_financial.h"
 #include "game/plot.h"
+#include "engine/pack_rule.h"
 #include "scripts/program.h"
 #include "debug/log.h"
 #include "game/game_session.h"
@@ -164,6 +165,30 @@ bool hasRecipientMail(const SessionState &state) {
 bool hasDueEvents(const SessionState &state) {
     return state.worldSchedule && !state.worldSchedule->events.empty() &&
            state.date > state.worldSchedule->events.front().date;
+}
+
+void runCheckedWorldFlow(const ContentSet &content, std::string_view target, const ScriptCancellation &cancellation,
+                         std::vector<ScriptHostFunction> operations, std::span<const ScriptValue> args = {}) {
+    std::exception_ptr phaseFailure;
+    for (auto &operation : operations) {
+        operation.call = [call = std::move(operation.call), &phaseFailure](auto inputs) {
+            try {
+                return call(inputs);
+            } catch (...) {
+                phaseFailure = std::current_exception();
+                throw;
+            }
+        };
+    }
+
+    const auto flow = content.activate(target, std::move(operations), cancellation);
+    try {
+        flow->invoke("run", args, cancellation);
+    } catch (...) {
+        if (phaseFailure) std::rethrow_exception(phaseFailure);
+        throw;
+    }
+    if (phaseFailure) std::rethrow_exception(phaseFailure);
 }
 
 struct WorldSweepPhases {
@@ -2276,20 +2301,10 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         const auto expect = [&](Phase required) {
             if (phase != required) throw std::runtime_error("Invalid connected pursuit phase");
         };
-        std::exception_ptr phaseFailure;
-        const auto checked = [&](auto action) {
-            return [&, action](auto) -> ScriptValue {
-                try {
-                    return action();
-                } catch (...) {
-                    phaseFailure = std::current_exception();
-                    throw;
-                }
-            };
-        };
         using enum ScriptKind;
-        const auto flow = owner->_content->activate("hacker-elite:world.connected-pursuit", {
-            {"update_monitor", {}, Nil, checked([&]() -> ScriptValue {
+        const std::array<ScriptValue, 1> args{worldDeadline.has_value()};
+        runCheckedWorldFlow(*owner->_content, "hacker-elite:world.connected-pursuit", owner->_cancellation, {
+            {"update_monitor", {}, Nil, [&](auto) -> ScriptValue {
                 expect(Phase::Monitor);
                 const auto monitor = owner->_rule.evaluate(SecurityEvent::MonitorUpdate, context, previous, SessionRandom(random));
                 previous = monitor.state;
@@ -2297,8 +2312,8 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
                 afterMonitor = SessionSecuritySnapshot{monitor.state, monitor.remaining};
                 phase = Phase::Pursuit;
                 return {};
-            })},
-            {"advance_pursuit", {}, String, checked([&]() -> ScriptValue {
+            }},
+            {"advance_pursuit", {}, String, [&](auto) -> ScriptValue {
                 expect(Phase::Pursuit);
                 const auto step = advancePursuit();
                 if (step.caught) {
@@ -2311,8 +2326,8 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
                 }
                 phase = Phase::Player;
                 return std::string("continue");
-            })},
-            {"begin_trace", {}, Nil, checked([&]() -> ScriptValue {
+            }},
+            {"begin_trace", {}, Nil, [&](auto) -> ScriptValue {
                 expect(Phase::BeginTrace);
                 const auto started = owner->_rule.evaluate(SecurityEvent::TraceRequest, context, previous, SessionRandom(random));
                 if (started.caught) throw std::runtime_error("LAN pursuit cannot catch during trace start");
@@ -2321,23 +2336,15 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
                 random = started.random.state();
                 phase = Phase::Player;
                 return {};
-            })},
-            {"update_player", {}, Nil, checked([&]() -> ScriptValue {
+            }},
+            {"update_player", {}, Nil, [&](auto) -> ScriptValue {
                 expect(Phase::Player);
                 if (data->lan && data->lan->alarm) snapshot();
                 player.emplace(evaluatePlayer());
                 phase = Phase::Complete;
                 return {};
-            })},
-        }, owner->_cancellation);
-        const std::array<ScriptValue, 1> args{worldDeadline.has_value()};
-        try {
-            flow->invoke("run", args, owner->_cancellation);
-        } catch (...) {
-            if (phaseFailure) std::rethrow_exception(phaseFailure);
-            throw;
-        }
-        if (phaseFailure) std::rethrow_exception(phaseFailure);
+            }},
+        }, args);
         if (phase != Phase::Complete && phase != Phase::Caught)
             throw std::runtime_error("Connected pursuit omitted a required phase");
     } else {
@@ -2355,31 +2362,64 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         const CompanyWorldSource source{
             [&] { return loadSessionMask(owner->_resources, after.profile.gateway.defcon); },
             [read = owner->_resources](std::string_view key) { return read.read(key); }};
-        NpcDispatchObservation investigator;
-        prepareNpcInvestigator(content, after, source, investigator, owner->_cancellation);
-        data->npcBorn = data->npcBorn || investigator.created;
-        data->generated = data->generated || investigator.created;
-        auto investigation = owner->_generation.lanCaught(after, target->address);
-        lan.investigator = investigator.investigator;
-        lan.mission = investigation.result.mission;
-        after = std::move(investigation.state);
-        auto &offers = after.missionBoard->offers;
-        const auto offer = std::ranges::find(offers, lan.mission,
-            [](const auto &value) { return value.mission.id; });
-        const auto queue = std::ranges::find(after.npcWorld->people, lan.investigator, &SessionNpcPerson::person);
-        if (offer == offers.end() || queue == after.npcWorld->people.end() || queue->missions.size() >= 256)
-            throw std::runtime_error("LAN investigator queue is unavailable");
-        queue->missions.insert(queue->missions.begin(), std::move(offer->mission));
-        offers.erase(offer);
-        const auto attempt = lanInvestigationDate(content, after.date, after.randomSeed, owner->_cancellation);
-        lan.date = attempt.date;
-        after.randomSeed = attempt.random;
-        after.worldSchedule->insertPack(lan.date, {"hacker-elite", std::string(npcAttemptEventName),
-                                                  after.findPerson(lan.investigator)->name, true});
-        data->world = true;
-        data->terminalTrace = afterMonitor ? *afterMonitor : owner->_connection->snapshot;
-        lost = preparePlayerDisconnect(*data, after, previous);
-        after.worldNextUpdate = worldDeadline ? *worldDeadline : owner->_rule.idle(after.date, after.worldNextUpdate);
+        enum class Phase { Investigator, Assignment, Attempt, Disconnect, Complete };
+        auto phase = Phase::Investigator;
+        const auto expect = [&](Phase required) {
+            if (phase != required) throw std::runtime_error("Invalid LAN catch phase");
+        };
+        constexpr auto flow = "hacker-elite:world.lan-catch";
+        const auto selected = content.behavior(flow);
+        using enum ScriptKind;
+        runCheckedWorldFlow(content, flow, owner->_cancellation, {
+            packRuleOperation("select_investigator", Nil, "hacker-elite", selected,
+                              "LAN catch selected an unavailable investigator rule", [&](std::string_view rule) -> ScriptValue {
+                expect(Phase::Investigator);
+                NpcDispatchObservation investigator;
+                prepareNpcInvestigator(content, after, source, investigator, owner->_cancellation, rule);
+                data->npcBorn = data->npcBorn || investigator.created;
+                data->generated = data->generated || investigator.created;
+                lan.investigator = investigator.investigator;
+                phase = Phase::Assignment;
+                return {};
+            }),
+            {"assign_investigation", {}, Nil, [&](auto) -> ScriptValue {
+                expect(Phase::Assignment);
+                auto investigation = owner->_generation.lanCaught(after, target->address);
+                lan.mission = investigation.result.mission;
+                after = std::move(investigation.state);
+                auto &offers = after.missionBoard->offers;
+                const auto offer = std::ranges::find(offers, lan.mission,
+                    [](const auto &value) { return value.mission.id; });
+                const auto queue = std::ranges::find(after.npcWorld->people, lan.investigator, &SessionNpcPerson::person);
+                if (offer == offers.end() || queue == after.npcWorld->people.end() || queue->missions.size() >= 256)
+                    throw std::runtime_error("LAN investigator queue is unavailable");
+                queue->missions.insert(queue->missions.begin(), std::move(offer->mission));
+                offers.erase(offer);
+                phase = Phase::Attempt;
+                return {};
+            }},
+            {"schedule_attempt", {}, Nil, [&](auto) -> ScriptValue {
+                expect(Phase::Attempt);
+                const auto attempt = lanInvestigationDate(content, after.date, after.randomSeed, owner->_cancellation);
+                lan.date = attempt.date;
+                after.randomSeed = attempt.random;
+                after.worldSchedule->insertPack(lan.date, {"hacker-elite", std::string(npcAttemptEventName),
+                                                          after.findPerson(lan.investigator)->name, true});
+                phase = Phase::Disconnect;
+                return {};
+            }},
+            {"disconnect", {}, Nil, [&](auto) -> ScriptValue {
+                expect(Phase::Disconnect);
+                data->world = true;
+                data->terminalTrace = afterMonitor ? *afterMonitor : owner->_connection->snapshot;
+                lost = preparePlayerDisconnect(*data, after, previous);
+                after.worldNextUpdate = worldDeadline ? *worldDeadline : owner->_rule.idle(after.date, after.worldNextUpdate);
+                phase = Phase::Complete;
+                return {};
+            }},
+        });
+        if (phase != Phase::Complete)
+            throw std::runtime_error("LAN catch omitted a required consequence");
         finishConnectedSweep();
         return finish();
     }

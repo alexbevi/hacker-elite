@@ -616,6 +616,10 @@ end}}
                  sequence.replace('if outcome == "caught" then return nil end',
                                   'if outcome == "caught" then host.update_player() end')),
             ])
+            catch = behavior_script(base, 'world.lan-catch').read_text()
+            replacement(root, base, 'lan-pursuit-consequence-error', [
+                ('world.lan-catch', 'lan-pursuit-v1', catch.replace('  host.disconnect()\n', '')),
+            ])
             for mode in ('lan-pursuit', 'lan-pursuit-restore'):
                 result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
                                         text=True, capture_output=True, timeout=90)
