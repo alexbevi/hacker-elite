@@ -366,6 +366,7 @@
     "authentication-audio": {"script": "src/app/authentication_audio.lua"},
     "remote-return": {"script": "src/app/remote_return.lua"},
     "remote-return-eligibility": {"script": "src/app/remote_return_eligibility.lua"},
+    "remote-page-map-handoff": {"script": "src/app/desktop/remote_page_map_handoff.lua"},
     "remote-child-map-handoff": {"script": "src/app/desktop/remote_child_map_handoff.lua"},
     "remote-menu-child": {"script": "src/app/remote_menu_child.lua"},
     "remote-menu-child-eligibility": {"script": "src/app/remote_menu_child_eligibility.lua"},

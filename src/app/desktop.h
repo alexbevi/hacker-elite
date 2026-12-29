@@ -287,7 +287,7 @@ private:
     struct GatewayLinks { std::string_view operation; };
     void installPublic(std::variant<PublicNavigation, GatewayLinks> page, std::uint32_t now,
                        Connection *connection = nullptr);
-    enum class ExpandedMapHandoff { Collapse, Keep };
+    enum class ExpandedMapHandoff { Select, Collapse, Keep };
     struct PublicServiceLanding {
         PublicServicePage::Entry entry = PublicServicePage::Entry::Menu;
         std::string_view operation = {};
@@ -296,7 +296,7 @@ private:
         std::optional<PublicServicePage::ContactVisit> contact = {};
         std::variant<std::monostate, Connection *, SessionAuthentication *, SessionHighSecurityChange *,
                      SessionPersonalMailCancel *, SessionLinkDiscovery *> transition = {};
-        ExpandedMapHandoff map = ExpandedMapHandoff::Collapse;
+        ExpandedMapHandoff map = ExpandedMapHandoff::Select;
     };
     void installPublicService(std::uint32_t now);
     void installPublicService(std::uint32_t now, PublicServiceLanding landing);
@@ -328,25 +328,25 @@ private:
     };
     void publishHighSecurityLanding(SessionHighSecurityChange &change, const SessionAuthentication &authentication);
     void installComputerMenu(RemoteMenu menu = RemoteMenu::Main, RemoteLogin login = {},
-                             ExpandedMapHandoff map = ExpandedMapHandoff::Collapse);
+                             ExpandedMapHandoff map = ExpandedMapHandoff::Select);
     void installComputer(std::uint32_t now, std::string_view operation = {});
     void installComputer(std::uint32_t now, RemoteComputerPage::Screen screen, Connection *connection);
     using HighSecuritySource = std::variant<CurrentRemotePage, PreparedConnection, PendingHighSecurityChange>;
     void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind,
                              HighSecuritySource source = CurrentRemotePage{}, HighSecurityPage::FormRoute formRoute = {},
-                             ExpandedMapHandoff map = ExpandedMapHandoff::Collapse);
+                             ExpandedMapHandoff map = ExpandedMapHandoff::Select);
     void resumeLanAfterAuthentication();
     void installVoiceAnalysis(std::uint32_t now, std::string_view operation);
     void publishSoftwarePurchase(SessionSoftwarePurchase &purchase);
     void prepareNavigationPublication();
     void installFiles(RemoteLogin login = {}, const RetainedLanMenuChoice *choice = nullptr,
-                      ExpandedMapHandoff map = ExpandedMapHandoff::Collapse);
+                      ExpandedMapHandoff map = ExpandedMapHandoff::Select);
     void installLogs(SessionAuthentication *authentication = nullptr,
                      const RetainedLanMenuChoice *choice = nullptr, std::string_view operation = {},
-                     ExpandedMapHandoff map = ExpandedMapHandoff::Collapse);
+                     ExpandedMapHandoff map = ExpandedMapHandoff::Select);
     void installConsole(std::uint32_t now, const RetainedLanMenuChoice *choice, ExpandedMapHandoff map);
-    void installRecords(std::string_view operation = {}, ExpandedMapHandoff map = ExpandedMapHandoff::Collapse);
-    void installStockQuotes(ExpandedMapHandoff map = ExpandedMapHandoff::Collapse);
+    void installRecords(std::string_view operation = {}, ExpandedMapHandoff map = ExpandedMapHandoff::Select);
+    void installStockQuotes(ExpandedMapHandoff map = ExpandedMapHandoff::Select);
     void installAccountRegistration(PublicServiceKind kind, std::string_view operation,
                                     SessionAccountRegistration *change = nullptr);
     const ContentSet *selectedView(std::string_view target) const;
@@ -363,7 +363,7 @@ private:
         RemoteTransition *transition = nullptr;
         RemoteBranch branch{};
         const RetainedLanMenuChoice *retainedChoice = nullptr;
-        ExpandedMapHandoff map = ExpandedMapHandoff::Collapse;
+        ExpandedMapHandoff map = ExpandedMapHandoff::Select;
     };
     bool installRemoteView(RemoteEntry entry);
     bool reloadView(SDL_Keymod modifiers);

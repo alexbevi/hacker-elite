@@ -634,6 +634,21 @@ return {
 """)
 
     model = json.loads((base / "manifest.json").read_text())
+    for name, choice in (("password-map-keep", "keep"), ("password-map-invalid", "unknown")):
+        policy = view_pack(root, model["version"], name, "remote-page-map-handoff")
+        (policy / "layout.lua").write_text(f"""
+local function empty() return "" end
+local function handle(source, destination)
+    if source == "public-service" and destination == "internic.password" then
+        return "{choice}"
+    end
+    if source == "links" and "{choice}" == "keep" then
+        return "keep"
+    end
+    return "collapse"
+end
+return {{open = empty, compose = empty, handle = handle}}
+""", encoding="utf-8")
     menu = model["views"]["public-menu"]
     source = (base / menu["script"]).read_text(encoding="utf-8")
     modules = {name: base / model["view_modules"][name]["script"] for name in menu["imports"]}

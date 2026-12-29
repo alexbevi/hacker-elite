@@ -1447,14 +1447,14 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
     if (!authorized(target, retained))
         throw std::logic_error("Remote menu child requires current access");
 
-    auto map = ExpandedMapHandoff::Collapse;
+    auto map = ExpandedMapHandoff::Select;
     if (_expandedActive && (target != ListLinks || internalMain)) {
         const std::array<ScriptValue, 3> inputs{remoteSiteName(*kind), admin, selected};
         const auto mapPolicy = content.activateView("hacker-elite:remote-child-map-handoff");
         const auto handoff = std::get<std::string>(mapPolicy->invoke("handle", inputs));
         if (handoff != "keep" && handoff != "collapse")
             throw std::runtime_error("Invalid remote menu child map handoff");
-        if (handoff == "keep") map = ExpandedMapHandoff::Keep;
+        map = handoff == "keep" ? ExpandedMapHandoff::Keep : ExpandedMapHandoff::Collapse;
     }
 
     if (selected == "administration-cypher") {
@@ -1482,7 +1482,7 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
     const auto site = destination();
     std::string page;
     std::optional<RemoteMenu> parent;
-    auto map = ExpandedMapHandoff::Collapse;
+    auto map = ExpandedMapHandoff::Select;
     switch (action) {
     case LinkList: {
         failure = FailureRoute::Desktop;
@@ -1496,7 +1496,7 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
             if (choice == "stay") return;
             if (choice != "keep" && choice != "collapse")
                 throw std::runtime_error("Invalid remote Links return map handoff");
-            if (choice == "keep") map = ExpandedMapHandoff::Keep;
+            map = choice == "keep" ? ExpandedMapHandoff::Keep : ExpandedMapHandoff::Collapse;
         }
         page = operation == LinkSource::directory ? "directory" : "links";
         break;
@@ -1888,6 +1888,83 @@ std::unique_ptr<Desktop::HostedForm> Desktop::prepareBankMenu(const SessionHost 
     const auto *views = selectedView(bankCustomerMenu);
     return std::make_unique<HostedForm>(*this, views ? *views : *_shared->content, std::move(model), std::nullopt, access);
 }
+class Desktop::RemotePageReplacement {
+public:
+    enum class SourceControls { Replace, Keep };
+
+    RemotePageReplacement(Desktop &desktop, std::string_view destination,
+                          SourceControls source = SourceControls::Replace,
+                          ExpandedMapHandoff map = ExpandedMapHandoff::Select)
+        : _desktop(desktop),
+          _collapse(collapseMap(desktop, destination, map)),
+          _controls(desktop._buttons, controlsToRemove(desktop, source, _collapse)) {
+        if (_collapse) {
+            _controls.attach(_desktop._map->registrations());
+            _desktop._mapView->draw(*_desktop._map);
+        }
+    }
+
+    void layerPage(const PanePresentation &page) {
+        if (_desktop._expandedActive && !_collapse)
+            _desktop._buttons.sendGroupToBack(page.registrations());
+    }
+
+    void commitConnection(Connection &connection) {
+        const auto publish = [&] { _desktop._session->commitConnection(connection.change); };
+        if (_desktop._expandedActive && !_collapse)
+            _desktop._expanded->prepareResume(connection.candidate, publish);
+        else
+            publish();
+    }
+
+    template <typename Page>
+    void publish(std::unique_ptr<Page> page, std::string_view handoff = "navigation") {
+        _desktop.clearRemote();
+        auto &installed = _desktop._remotePage.install(std::move(page));
+        if constexpr (requires { installed.start(); }) {
+            static_assert(noexcept(installed.start()), "Publication requires a non-throwing page start");
+            installed.start();
+        }
+        commit(handoff);
+    }
+
+    void commit(std::string_view handoff = "navigation") {
+        if (_collapse) {
+            _desktop._map->setAnimation(_desktop._expanded->animation());
+            _desktop._expanded->clearStatus();
+            _desktop._expandedActive = false;
+        }
+        _desktop.commitRemotePage(_controls, handoff);
+    }
+
+private:
+    static bool collapseMap(const Desktop &desktop, std::string_view destination, ExpandedMapHandoff handoff) {
+        if (!desktop._expandedActive) return false;
+        if (handoff != ExpandedMapHandoff::Select) return handoff == ExpandedMapHandoff::Collapse;
+
+        const std::array<ScriptValue, 2> facts{std::string(desktop._remotePage.kind()), std::string(destination)};
+        const auto choice = desktop._shared->content->invokeView("hacker-elite:remote-page-map-handoff", "handle", facts, {});
+        if (choice == "keep") return false;
+        if (choice == "collapse") return true;
+        throw std::runtime_error("Invalid remote page map handoff");
+    }
+
+    static std::vector<std::shared_ptr<Button>> controlsToRemove(const Desktop &desktop, SourceControls source,
+                                                                 bool collapse) {
+        auto removed = source == SourceControls::Keep ? std::vector<std::shared_ptr<Button>>{}
+                                                      : desktop._remotePage.registrations();
+        if (collapse) {
+            const auto map = desktop._expanded->registrations();
+            removed.insert(removed.end(), map.begin(), map.end());
+        }
+        return removed;
+    }
+
+    Desktop &_desktop;
+    bool _collapse;
+    ButtonManager::Replacement _controls;
+};
+
 void Desktop::installCustomerBank(std::uint32_t now, SessionAuthentication *authentication) {
     prepareNavigationPublication();
     if (!live() || destination() != Destination::BankPublic)
@@ -1910,30 +1987,16 @@ void Desktop::installCustomerBank(std::uint32_t now, SessionAuthentication *auth
     auto scope = std::make_shared<BankCustomerAccess>(
         BankCustomerAccess{_session->state()->route.back(), *principal, _session->revision()});
     auto access = customerMenuAccess(authentication);
-    auto removed = _remotePage.registrations();
-    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
-    if (_expandedActive) {
-        const auto map = _expanded->registrations();
-        removed.insert(removed.end(), map.begin(), map.end());
-    }
-    ButtonManager::Replacement replacement(_buttons, removed);
-    if (_expandedActive) {
-        replacement.attach(_map->registrations());
-        _mapView->draw(*_map);
-    }
+    RemotePageReplacement replacement(*this, bankCustomerMenu);
     auto menu = prepareBankMenu(*_session->state()->findHost(scope->bank), now, std::move(access));
+    replacement.layerPage(*menu);
     if (authentication)
         _session->commitAuthentication(*authentication);
     scope->epoch = _session->remoteAccessEpoch();
-    if (_expandedActive) {
-        _map->setAnimation(animation);
-        _expanded->clearStatus();
-    }
-    _expandedActive = false;
     clearRemote();
     _bankCustomer = std::move(scope);
     _remotePage.install(std::move(menu)).start();
-    commitRemotePage(replacement, authentication ? "authentication" : "account-opening");
+    replacement.commit(authentication ? "authentication" : "account-opening");
 }
 bool Desktop::bankAvailable() const {
     const auto *view = _remotePage.get<RemoteView>();
@@ -1960,29 +2023,26 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now, std::string_
     auto access = _bankAccess;
     auto customer = _bankCustomer;
     const auto address = customer ? customer->bank : access->bank;
-    auto removed = _remotePage.registrations();
-    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
-    if (_expandedActive) {
-        const auto map = _expanded->registrations();
-        removed.insert(removed.end(), map.begin(), map.end());
+    const bool payment = action == BankAction::Transfer || action == BankAction::Repay || action == BankAction::Borrow;
+    auto destination = operation;
+    if (destination.empty()) {
+        destination = bankCustomerMenu;
+        if (payment) destination = bankPaymentOperation;
+        if (action == BankAction::Account) destination = bankOverviewOperation;
     }
-    ButtonManager::Replacement replacement(_buttons, removed);
-    if (_expandedActive) {
-        replacement.attach(_map->registrations());
-        _mapView->draw(*_map);
-    }
+    RemotePageReplacement replacement(*this, destination);
     std::unique_ptr<HostedForm> menu;
     std::unique_ptr<SnapshotForm> account;
     std::unique_ptr<DialogForm> transfer;
     const auto &shared = *_shared;
-    if (action == BankAction::Transfer || action == BankAction::Repay || action == BankAction::Borrow) {
+    if (payment) {
         if (!customer) throw std::logic_error("Transfers require a canonical customer login");
         std::optional<LoanOperation> loan;
         if (action != BankAction::Transfer)
             loan = action == BankAction::Borrow ? LoanOperation::Borrow : LoanOperation::Repay;
-        const auto route = operation.empty() ? bankPaymentOperation : operation;
         transfer = prepareBankPayment(*_renderer, shared, _buttons, _messages, *_session, now, loan,
-                                      selectedView(route), route);
+                                      selectedView(destination), destination);
+        replacement.layerPage(*transfer);
     } else if (action == BankAction::Account) {
         std::optional<FinancialAccountReference> remote;
         if (customer) {
@@ -1992,10 +2052,12 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now, std::string_
             remote = snapshot->reference;
         }
         account = prepareBankOverview(*_renderer, ViewSource(shared, *shared.content), _buttons,
-            _messages, *_session, now, remote, ScriptCancellation{}, selectedView(operation.empty() ? bankOverviewOperation : operation));
+            _messages, *_session, now, remote, ScriptCancellation{}, selectedView(destination));
+        replacement.layerPage(*account);
     } else {
         menu = prepareBankMenu(*_session->state()->findHost(address), now,
                                customer ? customerMenuAccess() : BankMenuAccess{});
+        replacement.layerPage(*menu);
     }
     clearRemote();
     _bankAccess = std::move(access);
@@ -2007,12 +2069,7 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now, std::string_
     } else {
         _remotePage.install(std::move(menu)).start();
     }
-    if (_expandedActive) {
-        _map->setAnimation(animation);
-        _expanded->clearStatus();
-    }
-    _expandedActive = false;
-    commitRemotePage(replacement);
+    replacement.commit();
     if (_dialler)
         _dialler->raise();
 }
@@ -2069,17 +2126,7 @@ void Desktop::installBank(Connection &connection, std::uint32_t now) {
     const auto *host = connection.candidate.findHost(access.bank);
     if (!host)
         throw std::runtime_error("Connected bank is missing");
-    auto removed = _remotePage.registrations();
-    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
-    if (_expandedActive) {
-        const auto map = _expanded->registrations();
-        removed.insert(removed.end(), map.begin(), map.end());
-    }
-    ButtonManager::Replacement replacement(_buttons, removed);
-    if (_expandedActive) {
-        replacement.attach(_map->registrations());
-        _mapView->draw(*_map);
-    }
+    RemotePageReplacement replacement(*this, bankCustomerMenu);
     std::shared_ptr<BankCustomerAccess> customer;
     BankMenuAccess permissions;
     if (const auto *identity = connection.change.bankIdentity()) {
@@ -2088,23 +2135,19 @@ void Desktop::installBank(Connection &connection, std::uint32_t now) {
         permissions = {identity->readAccount, identity->manageAccount, identity->readStatement, true};
     }
     auto menu = prepareBankMenu(*host, now, std::move(permissions));
-    _session->commitConnection(connection.change);
+    replacement.layerPage(*menu);
+    replacement.commitConnection(connection);
     if (customer)
         customer->epoch = _session->remoteAccessEpoch();
     _header->publishLocation(std::move(connection.location));
     _map->publishConnectionCaption(std::move(connection.mapCaption));
-    if (_expandedActive) {
-        _map->setAnimation(animation);
-        _expanded->clearStatus();
-    }
-    _expandedActive = false;
     clearRemote();
     if (customer)
         _bankCustomer = std::move(customer);
     else
         _bankAccess = std::move(access);
     _remotePage.install(std::move(menu)).start();
-    commitRemotePage(replacement, "connection");
+    replacement.commit("connection");
     if (_dialler)
         _dialler->raise();
 }
@@ -2469,13 +2512,9 @@ void Desktop::installPasswordScreen(std::uint32_t now, PasswordSource source, st
          (service->kind() == PublicServiceKind::Introversion && service->isWelcome()));
     if (!live() || (!connection && !protectedChild && !lanPassword && !standalone))
         throw std::logic_error("Password entry requires its current menu or authentication parent");
-    auto removed=lanPassword && service ? std::vector<std::shared_ptr<Button>>{} : _remotePage.registrations();
-    const auto animation=_expandedActive?_expanded->animation():_map->animation();
-    if (_expandedActive) {
-        const auto map=_expanded->registrations();removed.insert(removed.end(),map.begin(),map.end());
-    }
-    ButtonManager::Replacement replacement(_buttons,removed);
-    if (_expandedActive) {replacement.attach(_map->registrations());_mapView->draw(*_map);}
+    using SourceControls = RemotePageReplacement::SourceControls;
+    RemotePageReplacement replacement(*this, operation.empty() ? "remote-password" : operation,
+                                      lanPassword && service ? SourceControls::Keep : SourceControls::Replace);
     using Entry = PasswordScreenPage::Entry;
     const auto *snapshot = _session->state();
     auto entry = Entry::Current;
@@ -2491,8 +2530,9 @@ void Desktop::installPasswordScreen(std::uint32_t now, PasswordSource source, st
     auto next = std::make_unique<PasswordScreenPage>(*_renderer, *_shared, _buttons, _messages, *_session,
         *snapshot, now, entry, [this](std::string_view route) { return selectedView(route); }, operation);
     next->draw();
+    replacement.layerPage(*next);
     if (connection) {
-        _session->commitConnection(connection->change);
+        replacement.commitConnection(*connection);
         _header->publishLocation(std::move(connection->location));
         _map->publishConnectionCaption(std::move(connection->mapCaption));
     } else if (lanReset) {
@@ -2503,69 +2543,14 @@ void Desktop::installPasswordScreen(std::uint32_t now, PasswordSource source, st
     } else if (logServer && !_session->beginLanLogServerPassword()) {
         throw std::logic_error("LAN log-server challenge became stale");
     }
-    if (_expandedActive) {_map->setAnimation(animation);_expanded->clearStatus();}
-    _expandedActive=false;
     if (lanPassword) {
         if (service) _lanNavigation = _remotePage.take<PublicServicePage>();
         _lanNavigation->parkLan(true);
     }
     clearRemote();
     _remotePage.install(std::move(next)).start();
-    commitRemotePage(replacement, connection ? "connection" : "navigation");
+    replacement.commit(connection ? "connection" : "navigation");
 }
-class Desktop::RemotePageReplacement {
-public:
-    enum class SourceControls { Replace, Keep };
-
-    explicit RemotePageReplacement(Desktop &desktop, SourceControls source = SourceControls::Replace,
-                                   ExpandedMapHandoff map = ExpandedMapHandoff::Collapse)
-        : _desktop(desktop),
-          _collapse(desktop._expandedActive && map == ExpandedMapHandoff::Collapse),
-          _controls(desktop._buttons, controlsToRemove(desktop, source, _collapse)) {
-        if (_collapse) {
-            _controls.attach(_desktop._map->registrations());
-            _desktop._mapView->draw(*_desktop._map);
-        }
-    }
-
-    void layerPage(const PanePresentation &page) {
-        if (_desktop._expandedActive && !_collapse)
-            _desktop._buttons.sendGroupToBack(page.registrations());
-    }
-
-    template <typename Page>
-    void publish(std::unique_ptr<Page> page, std::string_view handoff = "navigation") {
-        if (_collapse) {
-            _desktop._map->setAnimation(_desktop._expanded->animation());
-            _desktop._expanded->clearStatus();
-            _desktop._expandedActive = false;
-        }
-        _desktop.clearRemote();
-        auto &installed = _desktop._remotePage.install(std::move(page));
-        if constexpr (requires { installed.start(); }) {
-            static_assert(noexcept(installed.start()), "Publication requires a non-throwing page start");
-            installed.start();
-        }
-        _desktop.commitRemotePage(_controls, handoff);
-    }
-
-private:
-    static std::vector<std::shared_ptr<Button>> controlsToRemove(const Desktop &desktop, SourceControls source,
-                                                                 bool collapse) {
-        auto removed = source == SourceControls::Keep ? std::vector<std::shared_ptr<Button>>{}
-                                                      : desktop._remotePage.registrations();
-        if (collapse) {
-            const auto map = desktop._expanded->registrations();
-            removed.insert(removed.end(), map.begin(), map.end());
-        }
-        return removed;
-    }
-
-    Desktop &_desktop;
-    bool _collapse;
-    ButtonManager::Replacement _controls;
-};
-
 void Desktop::installGatewayDialog(const std::string &operation) {
     const auto &state = *_session->state();
     if (state.connected)
@@ -2574,8 +2559,9 @@ void Desktop::installGatewayDialog(const std::string &operation) {
         throw std::runtime_error("Invalid gateway destination");
 
     prepareNavigationPublication();
-    RemotePageReplacement replacement(*this);
+    RemotePageReplacement replacement(*this, operation);
     auto next = prepareHostedForm({operation, state.route.front(), {}, {}, _now});
+    replacement.layerPage(*next);
     replacement.publish(std::move(next));
 }
 
@@ -2583,20 +2569,20 @@ void Desktop::installLinks(std::string_view source, bool launchTutorial) {
     if (linksPage())
         throw std::runtime_error("Links is already active");
 
-    auto map = ExpandedMapHandoff::Collapse;
+    auto map = ExpandedMapHandoff::Select;
     if (_expandedActive) {
         const auto target = launchTutorial ? "hacker-elite:gateway-tutorial-map-handoff"
                                            : "hacker-elite:gateway-notice-map-handoff";
         const std::array<ScriptValue, 1> facts{std::string(source)};
         const auto choice = _shared->content->invokeView(target, "handle", facts, {});
-        if (choice == "keep") map = ExpandedMapHandoff::Keep;
-        else if (choice != "collapse")
+        if (choice != "keep" && choice != "collapse")
             throw std::runtime_error(launchTutorial ? "Invalid Gateway Tutorial map handoff"
                                                    : "Invalid gateway notice map handoff");
+        map = choice == "keep" ? ExpandedMapHandoff::Keep : ExpandedMapHandoff::Collapse;
     }
 
     prepareNavigationPublication();
-    RemotePageReplacement replacement(*this, RemotePageReplacement::SourceControls::Replace, map);
+    RemotePageReplacement replacement(*this, LinkSource::saved, RemotePageReplacement::SourceControls::Replace, map);
     auto next = prepareLinks(*_session->state());
     replacement.layerPage(*next);
     if (launchTutorial) startTutorial(_now);
@@ -2647,7 +2633,8 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
     using SourceControls = RemotePageReplacement::SourceControls;
     const auto source = (passwordScreen && authentication) || (highSecurity && securityChange)
         ? SourceControls::Keep : SourceControls::Replace;
-    RemotePageReplacement replacement(*this, source, landing.map);
+    RemotePageReplacement replacement(*this, landing.operation.empty() ? "public-service" : landing.operation,
+                                      source, landing.map);
     const auto *snapshot = _session->state();
     if (connection)
         snapshot = &connection->candidate;
@@ -2666,7 +2653,7 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
     next->draw();
     replacement.layerPage(*next);
     if (connection) {
-        _session->commitConnection(connection->change);
+        replacement.commitConnection(*connection);
         _header->publishLocation(std::move(connection->location));
         _map->publishConnectionCaption(std::move(connection->mapCaption));
     }
@@ -2705,16 +2692,16 @@ void Desktop::installRemoteLinks(std::string_view operation) {
     if (operation.empty()) operation = expected;
     if (operation != expected) throw std::logic_error("Remote Links operation does not match its current menu");
 
-    auto map = ExpandedMapHandoff::Collapse;
+    auto map = ExpandedMapHandoff::Select;
     if (_expandedActive) {
         const std::array<ScriptValue, 2> facts{std::string(operation), std::string("open")};
         const auto choice = _shared->content->invokeView("hacker-elite:remote-links-map-handoff", "handle", facts, {});
         if (choice != "keep" && choice != "collapse")
             throw std::runtime_error("Invalid remote Links map handoff");
-        if (choice == "keep") map = ExpandedMapHandoff::Keep;
+        map = choice == "keep" ? ExpandedMapHandoff::Keep : ExpandedMapHandoff::Collapse;
     }
 
-    RemotePageReplacement replacement(*this, RemotePageReplacement::SourceControls::Replace, map);
+    RemotePageReplacement replacement(*this, operation, RemotePageReplacement::SourceControls::Replace, map);
     auto next = prepareLinks(*_session->state(), operation);
     replacement.layerPage(*next);
     replacement.publish(std::move(next));
@@ -2757,30 +2744,23 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Screen scre
         (service->kind() == PublicServiceKind::Bank || service->kind() == PublicServiceKind::StockMarket);
     if (!live() || (!connection && !highSecurity && !fromWelcome && !fromPublicLogin))
         throw std::logic_error("Remote login requires a connection, welcome page or challenge");
-    auto removed=_remotePage.registrations();
-    // High-security transactions still validate the original source registrations.
-    if (highSecurity) removed.clear();
-    const auto animation=_expandedActive?_expanded->animation():_map->animation();
-    if (_expandedActive) {
-        const auto map=_expanded->registrations(); removed.insert(removed.end(),map.begin(),map.end());
-    }
-    ButtonManager::Replacement replacement(_buttons,removed);
-    if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
+    using SourceControls = RemotePageReplacement::SourceControls;
+    RemotePageReplacement replacement(*this, screen.operation,
+                                      highSecurity ? SourceControls::Keep : SourceControls::Replace);
     const auto *snapshot = connection ? &connection->candidate : _session->state();
     const auto *views = selectedView(screen.operation);
     auto next = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session,
                                                      *snapshot, now, std::move(screen), views);
     next->draw();
+    replacement.layerPage(*next);
     if (connection) {
-        _session->commitConnection(connection->change);
+        replacement.commitConnection(*connection);
         _header->publishLocation(std::move(connection->location));
         _map->publishConnectionCaption(std::move(connection->mapCaption));
     }
-    if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
-    _expandedActive=false;
     clearRemote();
     _remotePage.install(std::move(next)).start();
-    commitRemotePage(replacement, connection ? "connection" : "navigation");
+    replacement.commit(connection ? "connection" : "navigation");
 }
 void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, HighSecuritySource source,
                                   HighSecurityPage::FormRoute formRoute, ExpandedMapHandoff map) {
@@ -2796,7 +2776,9 @@ void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind
     if (!live() || (!connection && !fromAuthentication && !computer() && !publicService() && !fromMenu))
         throw std::logic_error("High-security publication requires its source page");
     using SourceControls = RemotePageReplacement::SourceControls;
-    RemotePageReplacement replacement(*this, connection ? SourceControls::Replace : SourceControls::Keep, map);
+    const auto *operation = std::get_if<std::string_view>(&formRoute);
+    RemotePageReplacement replacement(*this, operation ? *operation : "remote-high-security",
+                                      connection ? SourceControls::Replace : SourceControls::Keep, map);
     const auto *snapshot = _session->state();
     if (connection)
         snapshot = &connection->candidate;
@@ -2810,7 +2792,7 @@ void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind
     next->draw();
     replacement.layerPage(*next);
     if (connection) {
-        _session->commitConnection(connection->change);
+        replacement.commitConnection(*connection);
         _header->publishLocation(std::move(connection->location));
         _map->publishConnectionCaption(std::move(connection->mapCaption));
     } else if (pending) {
@@ -2865,13 +2847,14 @@ void Desktop::installTimedRemoteForm(Connection &connection, std::string_view op
         throw std::runtime_error("Unsupported timed form snapshot");
     }
 
-    RemotePageReplacement replacement(*this);
+    RemotePageReplacement replacement(*this, operation);
     auto binding = TimedFormSession::bind(*_shared, operation, connection.candidate.route.back(), std::move(inputs));
     auto lifetime = TimedFormSession::lifetime(*_session, connection.candidate.route);
     auto next = std::make_unique<TimedRemoteForm>(*_renderer, ViewSource(*_shared, views), _buttons, _messages,
         std::move(binding), std::move(lifetime));
     next->draw();
-    _session->commitConnection(connection.change);
+    replacement.layerPage(*next);
+    replacement.commitConnection(connection);
     _header->publishLocation(std::move(connection.location));
     _map->publishConnectionCaption(std::move(connection.mapCaption));
     replacement.publish(std::move(next), "connection");
@@ -2905,7 +2888,7 @@ void Desktop::installLogs(SessionAuthentication *authentication, const RetainedL
 void Desktop::installConsole(std::uint32_t now, const RetainedLanMenuChoice *choice, ExpandedMapHandoff map) {
     prepareNavigationPublication();
     auto change = _session->prepareConsoleEntry(choice);
-    RemotePageReplacement replacement(*this, RemotePageReplacement::SourceControls::Replace, map);
+    RemotePageReplacement replacement(*this, ConsolePage::operation(), RemotePageReplacement::SourceControls::Replace, map);
     auto next = std::make_unique<ConsolePage>(*_renderer, *_shared, _buttons, _messages, *_session, now, choice,
                                               selectedView(ConsolePage::operation()));
     next->draw();
@@ -2935,7 +2918,7 @@ void Desktop::installRecords(std::string_view operation, ExpandedMapHandoff map)
 }
 void Desktop::installStockQuotes(ExpandedMapHandoff map) {
     prepareNavigationPublication();
-    RemotePageReplacement replacement(*this, RemotePageReplacement::SourceControls::Replace, map);
+    RemotePageReplacement replacement(*this, StockMarketPage::operation, RemotePageReplacement::SourceControls::Replace, map);
     auto next = std::make_unique<StockMarketPage>(*_renderer, *_shared, _buttons, _messages, *_session,
         [this](SessionStockTrade &trade) {
             auto notifications = prepareWorldPresentation(trade.state());
@@ -2963,13 +2946,14 @@ void Desktop::installAccountRegistration(PublicServiceKind kind, std::string_vie
                  : !service || service->kind() != kind || service->isContact() || service->isWelcome() ||
                        service->isAdministration()))
         throw std::logic_error("Account registration publication lost its source");
-    RemotePageReplacement replacement(*this);
+    RemotePageReplacement replacement(*this, operation);
     ViewForm::Model model{std::string(operation), _session->state()->route.back(),
                           {confirm, std::string(bank ? "bank" : "stock")}, {}, _now};
     if (!confirm) model.editors = {{"name"}, {"password", true}, {"confirm", true}};
     const auto *views = confirm ? &registration->form.content() : selectedView(operation);
     auto next = std::make_unique<HostedForm>(*this, views ? *views : *_shared->content, std::move(model),
                                              stage);
+    replacement.layerPage(*next);
     if (change) {
         if (bank) _session->commitBankAccountOpening(*change, *_shared->content);
         else _session->commitStockRegistration(*change, *_shared->content);
@@ -3033,7 +3017,7 @@ bool Desktop::installRemoteView(RemoteEntry entry) {
         throw std::logic_error("Statement requires its current bank grant");
     auto customer = statement ? _bankCustomer : nullptr;
     auto access = statement ? _bankAccess : std::nullopt;
-    RemotePageReplacement replacement(*this, controls, map);
+    RemotePageReplacement replacement(*this, RemoteView::routeName(target, branch.name), controls, map);
     const ViewSource view(*_shared, content);
     auto next = std::make_unique<RemoteView>(*_renderer, view, _buttons, _messages, *_session, _now,
                                              target, std::move(route), previous, remoteActions(), std::move(branch), grant,
@@ -3234,44 +3218,32 @@ void Desktop::installPublic(std::variant<PublicNavigation, GatewayLinks> page, s
     if (!live() || (connection && (_session->state()->connected != connection->connectedBefore ||
                                    _session->state()->route != connection->before)))
         throw std::runtime_error("Connection source changed before publication");
-    auto removed = _remotePage.registrations();
-    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
-    if (_expandedActive) {
-        const auto map = _expanded->registrations();
-        removed.insert(removed.end(), map.begin(), map.end());
-    }
-    ButtonManager::Replacement replacement(_buttons, removed);
-    if (_expandedActive) {
-        replacement.attach(_map->registrations());
-        _mapView->draw(*_map);
-    }
+    const auto operation = std::visit([](const auto &route) { return std::string_view(route.operation); }, page);
+    RemotePageReplacement replacement(*this, operation);
     std::unique_ptr<PublicServerForm> nextPublic;
     std::unique_ptr<FilteredList> nextLinks;
     if (const auto *links = std::get_if<GatewayLinks>(&page)) {
         if (!connection || connection->candidate.connected)
             throw std::runtime_error("Gateway connection requires a disconnected candidate");
         nextLinks = prepareLinks(connection->candidate, links->operation);
+        replacement.layerPage(*nextLinks);
     } else {
         nextPublic = preparePublic(std::get<PublicNavigation>(page), now);
+        replacement.layerPage(*nextPublic);
     }
     // The old page and model survive all candidate/provider/renderer preparation.
     if (connection) {
-        _session->commitConnection(connection->change);
+        replacement.commitConnection(*connection);
         _header->publishLocation(std::move(connection->location));
         _map->publishConnectionCaption(std::move(connection->mapCaption));
     }
-    if (_expandedActive) {
-        _map->setAnimation(animation);
-        _expanded->clearStatus();
-    }
-    _expandedActive = false;
     clearRemote();
     if (nextLinks) {
         _remotePage.install(std::move(nextLinks)).start();
     } else {
         _remotePage.install(std::move(nextPublic));
     }
-    commitRemotePage(replacement, connection ? "connection" : "navigation");
+    replacement.commit(connection ? "connection" : "navigation");
     if (_dialler)
         _dialler->raise();
 }
@@ -3710,10 +3682,11 @@ std::unique_ptr<Desktop::HostedForm> Desktop::prepareHostedForm(ViewForm::Model 
 }
 void Desktop::installPackDesktopForm(ViewForm::Model model, std::optional<ViewForm::Model> returnTo) {
     prepareNavigationPublication();
-    RemotePageReplacement replacement(*this);
+    RemotePageReplacement replacement(*this, model.operation);
     auto next = prepareHostedForm(std::move(model));
     next->returnTo = std::move(returnTo);
     next->draw();
+    replacement.layerPage(*next);
     replacement.publish(std::move(next));
 }
 void Desktop::installConnectionFailure(Connection &connection) {
@@ -3723,9 +3696,10 @@ void Desktop::installConnectionFailure(Connection &connection) {
     const std::string reason = outcome == ConnectionOutcome::Offline ? "offline" : "private";
     const std::array<ScriptValue, 1> args{reason};
     auto operation = _shared->content->invokeView("hacker-elite:rejected-dial", "handle", args, {});
-    RemotePageReplacement replacement(*this);
+    RemotePageReplacement replacement(*this, operation);
     auto notice = prepareHostedForm({std::move(operation), connection.candidate.route.front(), {reason}, {}, _now});
-    _session->commitConnection(connection.change);
+    replacement.layerPage(*notice);
+    replacement.commitConnection(connection);
     _header->publishLocation(std::move(connection.location));
     _map->publishConnectionCaption(std::move(connection.mapCaption));
     replacement.publish(std::move(notice), "failed-connection");

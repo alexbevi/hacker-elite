@@ -2868,6 +2868,21 @@ These operations replace the dedicated keypad calls. Existing custom views
 using those calls need to declare their own controls. The gateway declares
 its keys before handoff. Initial loading waits until the first visible step.
 
+### Remote page map handoff
+
+When the expanded map is open, [remote-page-map-handoff](../../packs/hacker-elite/src/app/desktop/remote_page_map_handoff.lua)
+receives `handle(source_kind, destination)` for remote page entries without a
+specialized handoff. The source is the current remote page kind. The destination
+is the registered operation when available, or the semantic entry such as
+`remote-password`. The default returns `collapse`. A replacement can return
+`keep` to publish the new page beneath the same expanded map. Existing menu-child,
+Links and gateway policies continue to own their explicit handoffs.
+
+Desktop prepares controls and any retained map connection update before
+publishing the navigation. An invalid policy result or failed page preparation
+keeps the previous map, page and session. The normal collapse transfers the
+current animation to the compact map and retires the expanded controls.
+
 ### Desktop dialler
 
 The entry maps `desktop.dial` to [a view](../../packs/hacker-elite/src/ui/screens/desktop_dialler.lua)

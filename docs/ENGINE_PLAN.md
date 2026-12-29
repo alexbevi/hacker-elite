@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select the map handoff for remote navigation in Lua.** Extend the current
-remote navigation policy to page entry points that still default to collapsing
-the expanded map in C++. Keep control replacement and map publication checked.
-Verify that navigation through the default and a replacement provider preserves
-the selected map mode and restores the previous page and map on failure.
+**Make the pack Console presenter the remote entry point.** Trace the
+remaining native Console path and consolidate its callers on the selected
+pack view and checked command operations. Verify default and replacement
+reload, return navigation, and retained LAN access before retiring duplicate
+presentation code.
 
 ## Desktop and core simulation priorities
 

@@ -17,6 +17,9 @@ local function cases(synthetic)
     add("password-panel", "password-panel")
     if synthetic then
         add("password-default")
+        add("password-map-keep", "password-map-keep")
+        add("password-map-invalid", "password-map-invalid")
+        host.scenario("password-map-failed-view", "en", "password-map-keep", "password-entry-failure", "", 12345, false)
         add("password-empty")
         add("password-tool", "", "passcode")
         add("password-denied", "", "password-denied")
@@ -71,11 +74,20 @@ local function connect(name)
     click("okbutton 0 0 127.0.0.1")
     wait()
     click("linksscreen_link " .. host.link(address))
+    local map
+    if name == "password-map-keep" then
+        click("worldmap_smallmap")
+        map = host.control("worldmap_largemap")
+    end
     for _ = 1, 30 do
         if not host.exists("dialler.number") then break end
         host.tick(110)
     end
     assert(host.destination() == address and host.principal() == "", host.diagnostic())
+    if map then
+        assert(host.control("worldmap_largemap") == map and host.caption("worldmap_connect") == "Disconnect")
+        click("worldmap_close")
+    end
     click("messagescreen_click 1 " .. address)
     wait()
     assert(host.sound_events(cue) == "")
@@ -85,13 +97,41 @@ local function replacement_navigation(name)
     return name == "internic-navigation" or name == "internic-navigation-denied"
 end
 
+local map_handoff = {
+    ["password-default"] = "collapse",
+    ["password-map-keep"] = "keep",
+    ["password-map-invalid"] = "invalid",
+    ["password-map-failed-view"] = "failed-view",
+}
+
 local function open_form(name, before)
     local menu, access = host.control(admin), host.fact("access")
-    if name == "password-default" then
+    local handoff = map_handoff[name]
+    if handoff then
         click("worldmap_smallmap")
         wait()
+        local expanded, close = host.control("worldmap_largemap"), host.control("worldmap_close")
         host.activate(admin)
         host.tick(1)
+        if handoff == "invalid" or handoff == "failed-view" then
+            local error = host.diagnostic()
+            assert(host.modal() and host.control(admin) == menu and not host.exists(field), error)
+            assert(host.control("worldmap_largemap") == expanded and host.control("worldmap_close") == close)
+            assert(host.record() == before and host.fact("access") == access)
+            if handoff == "invalid" then
+                assert(host.contains(error, "Invalid remote page map handoff"), error)
+            else
+                assert(error ~= "")
+            end
+            return false
+        end
+        if handoff == "keep" then
+            assert(host.exists(field) and host.control("worldmap_largemap") == expanded
+                and host.control("worldmap_close") == close and not host.exists("worldmap_smallmap"))
+            local candidate = host.control(field)
+            click("worldmap_close")
+            assert(host.control(field) == candidate, "Closing the map replaced the retained password form")
+        end
     elseif replacement_navigation(name) then
         click("menuscreentext 0 2 " .. address)
     else
