@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move unavailable software launch feedback into Lua.** Publish a checked
-launch outcome to the Software menu. Let the view choose the notice from that
-outcome while keeping task registration and cue publication atomic.
-Verify the default unsupported notice and a replacement.
+**Let Lua resolve rounded software rows before binding them.** Give the
+Software inventory a checked way to bind the displayed file and the exact
+launch candidate. Preserve the native one-decimal convention and stable
+file identity on release. Verify duplicate versions and stale rows.
 
 ## Desktop and core simulation priorities
 

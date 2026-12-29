@@ -158,11 +158,29 @@ void SoftwareLauncher::bindInventory(std::vector<ScriptHostFunction> &host, View
     }});
 }
 
-void SoftwareLauncher::launch(const ViewMenu::Row &row, const NoticeKeys &notice, std::vector<PlaySound> cues) {
+std::optional<SoftwareLauncher::NoticeKeys> SoftwareLauncher::unavailableNotice(const ViewMenu::Row &row) const {
+    using enum ScriptKind;
+    std::optional<NoticeKeys> notice;
+    auto feedback = _form->content.activateView(_form->target, {
+        {"notice", {String, String}, Nil, [&](Args args) -> ScriptValue {
+            if (notice) throw std::runtime_error("Repeated software launch notice");
+            notice = NoticeKeys{string(args[0]), string(args[1])};
+            return {};
+        }},
+    });
+    const std::array<ScriptValue, 3> args{std::string("unavailable"), row.tag, row.value};
+    (void)std::get<std::monostate>(feedback->invoke("launch_feedback", args));
+    return notice;
+}
+
+void SoftwareLauncher::launch(const ViewMenu::Row &row, std::optional<NoticeKeys> notice, std::vector<PlaySound> cues) {
     const Selection selection{boundProgram(row), std::move(cues)};
     if (_launch && _launch(selection)) return;
-    const auto title = _menu.text(notice.title);
-    const auto body = _menu.text(notice.body, {{"program", row.label.text}, {"version", row.value}});
+    if (!notice) notice = unavailableNotice(row);
+    if (!notice) return;
+
+    const auto title = _menu.text(notice->title);
+    const auto body = _menu.text(notice->body, {{"program", row.label.text}, {"version", row.value}});
     if (!_messages.showError(title, body, _now)) throw std::runtime_error("Software notice could not publish");
     _dialog = _buttons.get("msgbox_title");
 }
@@ -178,7 +196,8 @@ void SoftwareLauncher::invoke(const std::string &action, const ViewMenu::Row *ro
     ViewMenu::Batch batch(_menu, _now, restoring);
     auto host = batch.bindings();
     bindInventory(host, batch, bank);
-    std::optional<NoticeKeys> notice;
+    bool launchRequested = false;
+    std::optional<NoticeKeys> legacyNotice;
     std::vector<PlaySound> cues;
     host.push_back({"play", {String, Integer}, Nil, [&](Args a) -> ScriptValue {
         if (cues.size() >= maxSoundCommandsPerInvocation) throw std::runtime_error("Too many menu sounds");
@@ -188,10 +207,18 @@ void SoftwareLauncher::invoke(const std::string &action, const ViewMenu::Row *ro
     host.push_back({"row_installed", {}, Boolean, [this, row](Args) -> ScriptValue {
         return row && row->suffix && _session.hasInstalledSoftware(boundProgram(*row));
     }});
-    host.push_back({"launch", {String, String}, Nil, [&](Args a) -> ScriptValue {
-        if (notice || event != ViewMenu::Event::Release || !row || !row->suffix)
+    const auto requestLaunch = [&] {
+        if (launchRequested || restoring || event != ViewMenu::Event::Release || !row || !row->suffix)
             throw std::runtime_error("Launch requires a released program row");
-        notice = NoticeKeys{string(a[0]), string(a[1])};
+        launchRequested = true;
+    };
+    host.push_back({"request_launch", {}, Nil, [&](Args) -> ScriptValue {
+        requestLaunch();
+        return {};
+    }});
+    host.push_back({"launch", {String, String}, Nil, [&](Args a) -> ScriptValue {
+        requestLaunch();
+        legacyNotice = NoticeKeys{string(a[0]), string(a[1])};
         return {};
     }});
 
@@ -208,15 +235,15 @@ void SoftwareLauncher::invoke(const std::string &action, const ViewMenu::Row *ro
     const auto result = _form->content.invokeView(_form->target, initial ? "compose" : "handle", args,
                                                   std::move(host), limits);
     const bool closing = result == "close";
-    if ((result != "menu" && !closing) || (closing && (initial || restoring)) || (notice && !closing))
+    if ((result != "menu" && !closing) || (closing && (initial || restoring)) || (launchRequested && !closing))
         throw std::runtime_error("Invalid software menu result");
     if (!live()) throw std::runtime_error("Software menu cancelled");
-    if (!notice && !restoring) {
+    if (!launchRequested && !restoring) {
         for (auto &cue : cues) _sounds.stage(std::move(cue));
         _sounds.preparePublication();
     }
     batch.publish(initial, closing, row, event);
-    if (notice) launch(*row, *notice, std::move(cues));
+    if (launchRequested) launch(*row, std::move(legacyNotice), std::move(cues));
     if (closing) _menu.clear();
     _sounds.publish();
 }

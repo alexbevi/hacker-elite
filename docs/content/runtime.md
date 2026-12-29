@@ -2202,7 +2202,8 @@ the first menu and return `"menu"`. Each invocation sees the current
 | `host.retain(level, id, highlight, delay, action)` | Retain an existing row in an unchanged column. Brighten its text and optionally highlight its background. Empty ID clears focus. A nonempty action schedules one callback after the delay in UI milliseconds. Pause defers delivery. Replacing the focus or column cancels it. |
 | `host.play(sample, percent)` | Stage a WAV below `sounds/` at 0–100 percent gain. Menu sounds publish with the controls. Launch sounds publish with a successful task. |
 | `host.row_installed()` | Check that the current row's bound file ID, type, title and version are still present. Returns false without a program row. |
-| `host.launch(titleKey, bodyKey)` | Request the program bound to the released row and return `"close"`. An unsupported task uses these error keys with `program` and `version` in the body. |
+| `host.request_launch()` | Request the program bound to the released row and return `"close"`. The host attempts launch after the menu result validates. |
+| `host.launch(titleKey, bodyKey)` | Existing views can request launch and supply the unavailable notice keys in advance. |
 
 `handle(state, count, action, id, x, y, width, title, version, current)` receives
 the row's live bounds, canonical title and rounded selection version.
@@ -2217,6 +2218,12 @@ installed version, the row binds that exact copy from the current inventory.
 The bundled view checks the bound row before staging launch cues and closes
 silently if the file is gone. The session validates the file again before
 consulting the [software launch rule](software.md#installed-software-launch-rule).
+
+If a requested launch returns unavailable, the selected view receives
+`launch_feedback("unavailable", title, version) -> nil`. It can call
+`host.notice(titleKey, bodyKey)` once or return silently. The body receives
+`program` and `version` as named arguments. A checked launch failure uses
+the menu's error path. Launch cues publish only when the task starts.
 
 During [development reload](#development-reload), the candidate rebuilds
 the open path at its settled positions through the new view's hover and timer

@@ -316,6 +316,20 @@ end}
             write_json(folder / "manifest.json", route_pack)
             (folder / "tracker.lua").write_text(custom.replace("software-tracker-view:", name + ":"), encoding="utf-8")
     shutil.copytree(tests / "fixtures/view-packs/quick-launch", root / "software-quick")
+    menu = (base / manifest["views"]["software-launcher"]["script"]).read_text(encoding="utf-8")
+    modules = {"installed_software": base / manifest["view_modules"]["installed_software"]["script"]}
+    for name, notice in (
+        ("software-feedback", 'host.notice("software-feedback:title", key .. "unavailable.body")'),
+        ("software-feedback-silent", ""),
+    ):
+        folder = view_pack(root, manifest["version"], name, "software-launcher",
+                           {"title": message("Launch declined by pack")} if notice else None, modules=modules)
+        (folder / "layout.lua").write_text(
+            menu.replace("launch_feedback(outcome)", "launch_feedback(outcome, title, version)")
+                .replace('host.notice(key .. "unavailable.title", key .. "unavailable.body")',
+                         'assert(title == "Unknown_App" and version == 1)\n    ' + notice),
+            encoding="utf-8",
+        )
     routing = view_pack(root, manifest["version"], "software-reload-routing", "desktop-reload")
     (routing / "layout.lua").write_text('''local function empty() return "" end
     return {

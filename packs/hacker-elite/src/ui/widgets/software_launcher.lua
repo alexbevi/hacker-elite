@@ -68,7 +68,7 @@ local function handle(state, count, action, id, x, y, width, title, version, cur
     if host.row_installed() then
       if title == "Revelation" then host.play("revelation.wav", 25) end
       host.play("runsoftware.wav", 100)
-      host.launch(key .. "unavailable.title", key .. "unavailable.body")
+      host.request_launch()
     end
     return "close"
   end
@@ -84,4 +84,11 @@ local function handle(state, count, action, id, x, y, width, title, version, cur
   return state
 end
 
-return { open = open, compose = compose, handle = handle }
+local function launch_feedback(outcome)
+  if outcome == "unavailable" then
+    host.notice(key .. "unavailable.title", key .. "unavailable.body")
+  end
+  return nil
+end
+
+return { open = open, compose = compose, handle = handle, launch_feedback = launch_feedback }

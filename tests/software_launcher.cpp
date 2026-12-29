@@ -208,17 +208,20 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         cue(desktop);
     };
     for (const std::string_view variant : {"program", "version", "rounded", "removed", "missing-art",
-                                           "replacement", "declined", "reordered", "router-error"}) {
+                                           "replacement", "declined", "feedback", "feedback-silent",
+                                           "reordered", "router-error"}) {
         const bool customTitle = variant == "replacement" || variant == "reordered";
         std::string_view pack;
         if (variant == "replacement" || variant == "declined") pack = "task-launch";
         if (variant == "reordered" || variant == "router-error") pack = "launch-order";
+        if (variant.starts_with("feedback")) pack = variant;
         auto shared = sharedData(pack);
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
         std::string title = customTitle ? "Pack_Tutorial" : "Tutorial";
         if (variant == "router-error") title = "Router_Loop";
+        if (variant.starts_with("feedback")) title = "Unknown_App";
         float version = customTitle ? 2.5f : 1.0f;
         if (variant == "rounded") version = 2.04f;
         model.gateway.files = Test::placedFiles(model.gateway.memory, {{{title,2,4,0,0,version,10},17}});
@@ -280,9 +283,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 require(desktop.messages().visible() && desktop.takeError() &&
                             desktop.buttons().get(control) == selected,
                         "Failed task view did not retain the launcher and report failure");
-            else if (variant == "declined")
-                require(desktop.messages().visible() && !desktop.takeError(),
-                        "Tutorial provider refusal did not display the unsupported software notice");
+            else if (variant == "declined" || variant == "feedback")
+                require(desktop.messages().visible() && !desktop.takeError() &&
+                            caption(desktop, "msgbox_title") ==
+                                (variant == "feedback" ? "Launch declined by pack" : "Software unavailable"),
+                        "Software refusal did not display the selected unavailable notice");
+            else if (variant == "feedback-silent")
+                require(!desktop.messages().visible() && !desktop.takeError() && !desktop.buttons().get("hud_swmenu 10"),
+                        "Replacement could not suppress the unavailable notice");
             else if (variant == "router-error") {
                 const auto error = desktop.takeError();
                 require(desktop.messages().visible() && error &&

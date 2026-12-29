@@ -325,6 +325,11 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"stub_index_flag", {String, Integer, Boolean}, Nil, cues.stub()},
         {"stub_index_text", {String, Integer, String}, Nil, cues.stub()},
         {"stub_index_number", {String, Integer, Number}, Nil, cues.stub()},
+        {"software_launch_feedback", {String, String, Number}, Nil, [&](Args args) {
+            auto result = content.activateView(test.target, cues.bindings())->invoke("launch_feedback", args);
+            cues.verify();
+            return result;
+        }},
         {"menu_event", {String, String, Integer, String, String, Integer, Integer, Integer, String, Number, Boolean},
          String, callView},
         {"step_range", {String, String, Integer, Boolean, Integer, Integer}, String, callView},
