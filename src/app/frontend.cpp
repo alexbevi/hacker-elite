@@ -2111,7 +2111,7 @@ void Frontend::deliverLoginInput(const SDL_Event &event, std::uint32_t now) {
 }
 void Frontend::reportUpdateFailure(std::uint32_t now) {
     _updateView.reset();
-    _updateOrder = recoveryUpdateOrder;
+    _updateOrder.assign(recoveryUpdateOrder.begin(), recoveryUpdateOrder.end());
     _failed = true;
     std::fputs("Hacker Elite: Frontend update policy failed; using native recovery order\n", stderr);
     try {
@@ -2129,44 +2129,59 @@ void Frontend::selectUpdateOrder(Screen screen, std::uint32_t now) {
     if (!_updateView) return;
     const auto operation = screenOperation(screen);
     if (_plannedScreen && _plannedScreen->matches(screen, operation)) return;
+    using enum UpdatePhase;
     static constexpr std::array<std::string_view, recoveryUpdateOrder.size()> names{
-        "startup", "clock", "screen", "music", "autosave", "preferences",
+        "startup", "opening-clock", "session-clock", "screen", "music", "autosave", "preferences",
     };
+    static constexpr std::array required{Startup, Screen, Music, Autosave, Preferences};
     try {
         ScreenIdentity current{screen, std::string(operation)};
         const std::array<ScriptValue, 2> args{std::string(screenName(screen)), current.operation};
         const auto result = std::get<std::string>(_updateView->invoke("update", args));
         std::string_view remaining(result);
         std::array<bool, names.size()> used{};
-        UpdateOrder candidate{};
-        for (auto &phase : candidate) {
+        std::vector<UpdatePhase> candidate;
+        candidate.reserve(names.size());
+        const auto append = [&](UpdatePhase phase) {
+            if (std::exchange(used[static_cast<std::size_t>(phase)], true))
+                throw std::runtime_error("Duplicate frontend update phase");
+            candidate.push_back(phase);
+        };
+        while (!remaining.empty()) {
             const auto separator = remaining.find(' ');
             const auto name = remaining.substr(0, separator);
-            const auto match = std::ranges::find(names, name);
-            if (match == names.end()) throw std::runtime_error("Unknown frontend update phase");
-            const auto index = static_cast<std::size_t>(match - names.begin());
-            if (std::exchange(used[index], true)) throw std::runtime_error("Duplicate frontend update phase");
-            phase = recoveryUpdateOrder[index];
+            if (name == "clock") {
+                append(OpeningClock);
+                append(SessionClock);
+            } else {
+                const auto match = std::ranges::find(names, name);
+                if (match == names.end()) throw std::runtime_error("Unknown frontend update phase");
+                append(recoveryUpdateOrder[match - names.begin()]);
+            }
             remaining = separator == remaining.npos ? std::string_view{} : remaining.substr(separator + 1);
         }
-        if (!remaining.empty()) throw std::runtime_error("Excess frontend update phases");
-        _updateOrder = candidate;
+        if (!std::ranges::all_of(required, [&](UpdatePhase phase) { return used[static_cast<std::size_t>(phase)]; }))
+            throw std::runtime_error("Missing frontend update phase");
+        _updateOrder = std::move(candidate);
         _plannedScreen = std::move(current);
     } catch (const std::exception &) {
         reportUpdateFailure(now);
     }
 }
 
-void Frontend::updateClock(std::uint32_t now) {
+bool Frontend::updateClock(UpdatePhase phase, std::uint32_t now) {
     try {
-        if (_opening) _opening->updateOpeningMenus(now);
-        if (!_desktop || _desktop->canAdvanceSessionClock())
+        if (phase == UpdatePhase::OpeningClock) {
+            if (_opening) _opening->updateOpeningMenus(now);
+        } else if (!_desktop || _desktop->canAdvanceSessionClock()) {
             _session.updateClock(now);
-    }
-    catch (const std::exception &why) {
+        }
+        return true;
+    } catch (const std::exception &why) {
         _failed = true;
         std::fprintf(stderr, "Hacker Elite: Session clock failed; time is stopped: %s\n", why.what());
         if (_desktop) _desktop->reportClockFailure(now);
+        return false;
     }
 }
 
@@ -2213,14 +2228,16 @@ void Frontend::updateScreen(std::uint32_t now) {
 void Frontend::update(std::uint32_t now) {
     if (_close) return;
     selectUpdateOrder(activeScreen(), now);
+    bool clocksReady = true;
     for (const auto phase : _updateOrder) {
         if (_close) return;
         switch (phase) {
         case UpdatePhase::Startup:
             if (std::exchange(_retryStartup, false) && _login) chooseStartup(now);
             break;
-        case UpdatePhase::Clock:
-            updateClock(now);
+        case UpdatePhase::OpeningClock:
+        case UpdatePhase::SessionClock:
+            if (clocksReady) clocksReady = updateClock(phase, now);
             break;
         case UpdatePhase::Screen:
             updateScreen(now);

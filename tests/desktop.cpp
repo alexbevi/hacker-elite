@@ -104,7 +104,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     unsigned serial = 0;
-    const auto sharedData = [&](std::string_view variant = {}) {
+    const auto sharedData = [&](std::string_view variant = {}, std::string_view view = {}) {
         const auto profiles = root / ("desktop-active-" + std::to_string(++serial));
         fs::create_directory(profiles);
         std::vector<std::string> args{"test",     "--login",    "macos",        utf8(root),   utf8(data),
@@ -116,6 +116,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         std::vector<fs::path> packs{base};
         if (!variant.empty())
             packs.push_back(root / ("desktop-" + std::string(variant)));
+        if (!view.empty())
+            packs.push_back(root / ("desktop-" + std::string(view)));
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         return std::pair{std::move(shared), profiles};
     };
@@ -133,7 +135,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(bool(b), "Missing desktop control");
         click(frontend, b->bounds, now);
     };
-    const auto reachBoot = [&](Frontend &frontend) {
+    const auto reachBoot = [&](Frontend &frontend, std::uint32_t gatewayFrames = 0) {
         click(frontend, frontend.login()->controls.buttons.get("newgame")->bounds,Test::initialTime(Test::onboardingTime(Test::bootTime(100))));
         Test::finishInitialLoading(frontend,Test::initialTime(Test::onboardingTime(Test::bootTime(100))));
         click(frontend, frontend.about()->buttons.get("publicserver_ok")->bounds, Test::onboardingTime(Test::bootTime(102)));
@@ -146,17 +148,21 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     input->replace("registration_password2", "desktop-private-key"),
                 "Cannot register desktop fixture");
         click(frontend, frontend.registration()->buttons.get("registration_done")->bounds, Test::onboardingTime(Test::bootTime(1105)));
-        click(frontend, frontend.gateway()->buttons.get("nearestgateway_location 0")->bounds, Test::onboardingTime(Test::bootTime(1106)));
-        click(frontend, frontend.explanation()->buttons.get("gateway_done")->bounds, Test::onboardingTime(Test::bootTime(1107)));
-        Test::finishGatewayConnection(frontend,Test::onboardingTime(Test::bootTime(1107)));
+        const auto gatewayTime = Test::onboardingTime(Test::bootTime(1106));
+        for (std::uint32_t frame = 0; frame < gatewayFrames; ++frame)
+            frontend.update(gatewayTime + frame);
+        click(frontend, frontend.gateway()->buttons.get("nearestgateway_location 0")->bounds, gatewayTime + gatewayFrames);
+        const auto connectionTime = Test::onboardingTime(Test::bootTime(1107)) + gatewayFrames;
+        click(frontend, frontend.explanation()->buttons.get("gateway_done")->bounds, connectionTime);
+        Test::finishGatewayConnection(frontend, connectionTime);
         require(frontend.boot() && frontend.session() && !frontend.session()->bootComplete &&
                     frontend.session()->generation == 1,
                 "Boot did not retain its first saved session");
         require(frontend.animating(), "Immediate completion would stall the application event loop");
     };
-    const auto enter = [&](Frontend &frontend) {
-        reachBoot(frontend);
-        Test::finishGatewayBoot(frontend,Test::bootTime(1107));
+    const auto enter = [&](Frontend &frontend, std::uint32_t gatewayFrames = 0) {
+        reachBoot(frontend, gatewayFrames);
+        Test::finishGatewayBoot(frontend, Test::bootTime(1107) + gatewayFrames);
         require(frontend.desktop() && !frontend.boot() && frontend.session()->bootComplete &&
                     frontend.session()->generation == 2,
                 "Boot did not hand off after checked completion save");
@@ -499,14 +505,21 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             desktopClick(frontend,"msgbox_close",1122);
             require(frontend.session()->speed==1 && !frontend.desktop()->messages().visible(),"Desktop pause did not resume through its shared input owner");
         }
-        {
-            auto [shared, profiles] = sharedData("clock-count");
-            Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
-            enter(frontend);
+        constexpr std::uint32_t gatewayFrames = 3;
+        std::uint32_t defaultDate = 0;
+        for (const bool replacement : {false, true}) {
+            auto [shared, profiles] = sharedData("clock-count", replacement ? "clock-selection" : "");
+            Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))),
+                              &SessionStorage::save, [] { return SessionRandom(12345); });
+            enter(frontend, gatewayFrames);
             const auto date = frontend.session()->date;
+            if (replacement)
+                require(date + gatewayFrames == defaultDate, "Opening clock ran during the excluded gateway frames");
+            else
+                defaultDate = date;
             frontend.update(2000);
-            require(frontend.session()->date == date + 1,
-                    "Desktop update invoked the selected session clock more than once");
+            require(frontend.session()->date == date + (replacement ? 0 : 1) && !frontend.failed(),
+                    "Frontend update selected the wrong number of session clock advances");
         }
         {
             auto [shared, profiles] = sharedData("clock-failure");

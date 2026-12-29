@@ -16,7 +16,7 @@ from gateway_layout_fixture import layout_images
 from links import scroll_images
 from session_startup import fixtures as startup_fixtures
 from tiff_probe import tiff
-from view_fixture import reload_fixture
+from view_fixture import reload_fixture, view_pack
 
 
 def behavior_pack(root, target, feature, exports, source):
@@ -97,6 +97,17 @@ def fixtures(root, base):
     manifest["id"] = "org.example.clock"
     manifest["behaviors"]["flow"]["exports"]["advance"]["result"] = "nil"
     write_json(root / "desktop-clock-count/manifest.json", manifest)
+    pack = view_pack(root, "0.1.0", "desktop-clock-selection", "frontend-update")
+    (pack / "layout.lua").write_text("""
+return {update = function(screen, operation)
+    if operation == "gateway.select" then
+        return "startup session-clock screen music autosave preferences"
+    elseif screen == "desktop" then
+        return "startup opening-clock screen music autosave preferences"
+    end
+    return "startup opening-clock session-clock screen music autosave preferences"
+end}
+""", encoding="utf-8")
 
 
 def local_form_fixture(root):

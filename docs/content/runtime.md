@@ -1584,17 +1584,20 @@ view supplies `update(screen, operation)` with the
 [active screen identity](#frontend-screen-identity). Screen categories are
 `terminal`, `desktop`, `boot`, `menu`, `login`, `connection`, `public`
 and `loading`. The default returns
-`"startup clock screen music autosave preferences"`. A replacement can
-reorder those six phases and must include each once.
+`"startup opening-clock session-clock screen music autosave preferences"`.
+A replacement must include `startup`, `screen`, `music`, `autosave` and
+`preferences` exactly once. It can include either clock phase once to service
+the opening or live session clock. The older `clock` phase expands to both,
+opening first. A plan using that alias cannot also name either clock phase.
 
 Frontend validates the complete order before any phase runs. It reuses the
 plan while the frame starts with the same screen category and operation.
 If a phase publishes another screen, the remaining phases keep their order
-for that frame. The screen phase updates the owner active when reached,
-including after a startup transition. Native code owns the clock and Desktop
-worker hold, screen publication and retirement, audio output, and checked
-autosave and preference writes. An invalid view or sequence reports an error
-once and uses the native recovery order while keeping the current screen usable.
+for that frame. Screen and clock phases use the owners active when reached.
+A missing owner makes that clock phase idle. Native code protects the live
+clock during a pending Desktop worker and handles screen publication,
+audio output, and checked autosave and preference writes. An invalid view
+or sequence reports an error once and uses the native recovery order.
 
 ### Menu music
 

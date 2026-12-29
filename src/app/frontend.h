@@ -17,6 +17,7 @@
 #include <map>
 #include <string_view>
 #include <variant>
+#include <vector>
 
 namespace HackerElite {
 class Frontend {
@@ -81,11 +82,10 @@ private:
     };
     enum class InputKind { Event, CloseRequest, FunctionKey };
     enum class InputRoute { Close, Deliver, Ignore };
-    enum class UpdatePhase { Startup, Clock, Screen, Music, Autosave, Preferences };
-    using UpdateOrder = std::array<UpdatePhase, 6>;
-    static constexpr UpdateOrder recoveryUpdateOrder{
-        UpdatePhase::Startup, UpdatePhase::Clock, UpdatePhase::Screen,
-        UpdatePhase::Music, UpdatePhase::Autosave, UpdatePhase::Preferences,
+    enum class UpdatePhase { Startup, OpeningClock, SessionClock, Screen, Music, Autosave, Preferences };
+    static constexpr std::array recoveryUpdateOrder{
+        UpdatePhase::Startup, UpdatePhase::OpeningClock, UpdatePhase::SessionClock,
+        UpdatePhase::Screen, UpdatePhase::Music, UpdatePhase::Autosave, UpdatePhase::Preferences,
     };
     static std::string_view screenName(Screen screen);
     void prepareForegroundOrder();
@@ -99,7 +99,7 @@ private:
     void reportUpdateFailure(std::uint32_t now);
     void reportWakeFailure();
     void reportRedrawFailure();
-    void updateClock(std::uint32_t now);
+    bool updateClock(UpdatePhase phase, std::uint32_t now);
     void updateScreen(std::uint32_t now);
     std::optional<Screen> pendingMusicScreen() const;
     void serviceMusic();
@@ -265,7 +265,7 @@ private:
     std::unique_ptr<ScriptProgram> _wakeView;
     std::unique_ptr<ScriptProgram> _redrawView;
     std::optional<ScreenIdentity> _plannedScreen;
-    UpdateOrder _updateOrder = recoveryUpdateOrder;
+    std::vector<UpdatePhase> _updateOrder{recoveryUpdateOrder.begin(), recoveryUpdateOrder.end()};
     ScreenOrder _foregroundOrder = recoveryScreenOrder;
     bool _close = false, _failed = false;
 };

@@ -6,7 +6,7 @@ local function cases()
 end
 
 local function order()
-  local expected = "startup clock screen music autosave preferences"
+  local expected = "startup opening-clock session-clock screen music autosave preferences"
   assert(host.frontend_plan("login", "login") == expected)
   assert(host.frontend_plan("desktop", "") == expected)
   assert(host.frontend_plan("menu", "welcome") == expected)

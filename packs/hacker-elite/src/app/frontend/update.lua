@@ -2,7 +2,8 @@
 
 local order = table.concat({
   "startup",
-  "clock",
+  "opening-clock",
+  "session-clock",
   "screen",
   "music",
   "autosave",

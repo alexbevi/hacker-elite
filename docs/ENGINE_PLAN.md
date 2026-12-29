@@ -188,10 +188,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move frontend clock selection into Lua.** Let the frontend update view
-choose which opening or live session clock to service. Keep tick arithmetic
-and the pending world worker guard native. Verify that opening menus advance
-on schedule and that a held Desktop worker pauses the live clock.
+**Group Desktop application policies together.** Move the Desktop frame,
+input, pane routing and task presentation policies into a Desktop directory
+under the pack's `src/app`. Keep the public view IDs and verify source-pack
+loading and replacement with the new paths.
 
 ## Desktop and core simulation priorities
 

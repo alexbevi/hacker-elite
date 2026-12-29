@@ -121,8 +121,10 @@ SessionOpening prepares the clock before publication. GameSession adopts state
 and clock only after freshness checks or successful save; old ownership survives
 failure. Reset destroys both. Restore keeps saved date/speed but starts a new clock
 boundary/VM. The clock never consumes RNG, delivers content, changes generation or
-writes records. Frontend calls it before screens, gates through bootComplete and
-reports failures through the Desktop owner.
+writes records. The default [frontend update plan](../content/runtime.md#frontend-update-order)
+calls the opening and session clock owners before the screen phase. Native
+checks gate the live clock on completed boot and a ready Desktop world owner.
+Desktop presents clock failures.
 [HUD controls](hud-header.md) own player speed/pause selection.
 
 ## Checks and limits
