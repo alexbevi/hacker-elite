@@ -3,6 +3,7 @@
 
 import copy
 import json
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -82,7 +83,8 @@ if __name__ == "__main__":
 return {
   accepts = function(payload) return payload == "" end,
   dispatch = function()
-    host.collect_actor_account_effects("org.example.flow:fee")
+    local count = host.prepare_actor_account_effects("org.example.flow:fee")
+    for _ = 1, count do host.apply_actor_account_effect() end
     host.reschedule(host.event_deadline("world.membership-fee"))
     return nil
   end,
@@ -101,21 +103,34 @@ return {
         replacement(root / "membership-split-error", model, fee_rule(duplicate, cadence=0), notice=True)
         replacement(root / "membership-error", model,
                     fee_rule(legacy_charge(125), 'error("private membership fixture failure")'))
-        partial = root / "membership-partial-event"
-        manifest = gameplay_pack(partial)
-        manifest["requires"].extend(["membership-fee-v1", "membership-fee-effects-v1"])
-        manifest["dependencies"] = {"hacker-elite": model["version"]}
-        handler = copy.deepcopy(model["behaviors"]["events.membership-fee"])
-        handler["script"] = "scripts/flow.lua"
-        manifest["behaviors"] = {"event": handler}
-        manifest["replacements"] = {"hacker-elite:events.membership-fee": "event"}
-        write_json(partial / "manifest.json", manifest)
-        (partial / handler["script"]).write_text(
-            'return {accepts=function(payload) return payload == "" end, '
-            'dispatch=function(_, date) assert(host.prepare_membership_fee() > 1); '
-            'host.apply_membership_fee_effect(); host.reschedule(host.membership_fee_deadline(date)) end}',
-            encoding="utf-8",
-        )
+        combined = 'host.collect_actor_account_effects("world.membership-fee"); '
+        successor = 'host.reschedule(host.event_deadline("world.membership-fee"))'
+        staged = 'assert(host.prepare_actor_account_effects("world.membership-fee") > 1); '
+        for name, features, dispatch in (
+            ("membership-combined-event", ["pack-actor-account-effects-v1", "pack-event-cadence-v1"],
+             combined + successor),
+            ("membership-partial-event", ["membership-fee-v1", "membership-fee-effects-v1"],
+             'assert(host.prepare_membership_fee() > 1); host.apply_membership_fee_effect(); '
+             'host.reschedule(host.membership_fee_deadline(date))'),
+            ("membership-partial-account-effects", ["pack-actor-account-effects-v1", "pack-event-cadence-v1"],
+             staged + 'host.apply_actor_account_effect(); ' + successor),
+            ("membership-mixed-account-effects", ["pack-actor-account-effects-v1", "pack-event-cadence-v1"],
+             staged + 'host.apply_actor_account_effect(); ' + combined + successor),
+        ):
+            folder = root / name
+            manifest = gameplay_pack(folder)
+            manifest["id"] = "org.example." + name
+            manifest["requires"].extend(features)
+            manifest["dependencies"] = {"hacker-elite": model["version"]}
+            handler = dict(model["behaviors"]["events.membership-fee"], script="scripts/event.lua")
+            manifest["behaviors"] = {"event": handler}
+            manifest["replacements"] = {"hacker-elite:events.membership-fee": "event"}
+            write_json(folder / "manifest.json", manifest)
+            (folder / handler["script"]).write_text(
+                'return {accepts=function(payload) return payload == "" end, '
+                f'dispatch=function(_, date) {dispatch}; return nil end}}', encoding="utf-8")
+        scenario = Path(__file__).parent / "lua/scenarios/membership_fee_settlement.lua"
+        shutil.copyfile(scenario, root / scenario.name)
         translations = {
             "membership-fee.subject": "Localized monthly membership fee",
             "membership-fee.receipt": "Localized membership receipt",

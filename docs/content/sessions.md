@@ -2915,15 +2915,19 @@ the candidate.
 #### Event actor account effects
 
 A stateless handler declaring `pack-actor-account-effects-v1` can call
-`host.collect_actor_account_effects(behavior)` once. The name uses the same
-pack scope as recurring cadence. The selected stateless behavior
-exports `collect(actor_count) -> nil`. It sees the signed rank and current
-account availability for actors in reconstructed name order. During
-collection it can request one debit and one catalog notice per actor.
-The host checks the recipient, charge, and text authority, then applies
-the effects in request order to the private world candidate. The handler
-can request a successor after the effects apply. The effects and successor
-publish together with the world update.
+`host.prepare_actor_account_effects(behavior) -> integer` once as of
+runtime v1089. Names use the same pack scope as recurring cadence. The
+selected stateless behavior exports `collect(actor_count) -> nil`. It sees
+the signed rank and current account availability for actors in reconstructed
+name order and can request one debit and one catalog notice per actor.
+
+Preparation validates recipients, charges and text authority, then returns
+the number of staged effects. `host.apply_actor_account_effect()` applies
+the next effect in request order to the private world candidate. The handler
+can request a successor after applying all effects. Earlier handlers can
+still call `host.collect_actor_account_effects(behavior)` once to prepare and
+apply the full batch. A duplicate, mixed or incomplete settlement rejects
+the candidate. Effects and successors publish together.
 
 #### Event company stock effects
 

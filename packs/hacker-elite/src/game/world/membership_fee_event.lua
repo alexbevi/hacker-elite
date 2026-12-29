@@ -5,8 +5,12 @@ local function accepts(payload)
 end
 
 local function dispatch()
-  host.collect_actor_account_effects("world.membership-fee")
-  host.reschedule(host.event_deadline("world.membership-fee"))
+  local rule = "world.membership-fee"
+  local count = host.prepare_actor_account_effects(rule)
+  for _ = 1, count do
+    host.apply_actor_account_effect()
+  end
+  host.reschedule(host.event_deadline(rule))
   return nil
 end
 

@@ -579,10 +579,9 @@ account-name check and Agent bank codes.
 
 The [stateless pack event](sessions.md#stateless-pack-events) `membership-fee`
 dispatches through [its Lua handler](../../packs/hacker-elite/src/game/world/membership_fee_event.lua).
-The default handler calls
-`host.collect_actor_account_effects("world.membership-fee")` through the
-[shared actor account operation](sessions.md#event-actor-account-effects).
-It then reads its successor through the
+The default handler selects `world.membership-fee` through the
+[shared actor account operations](sessions.md#event-actor-account-effects),
+applies each prepared effect in order, and reads its successor through the
 [shared cadence operation](sessions.md#recurring-cadence).
 Earlier handlers declaring `membership-fee-effects-v1` can prepare the fee
 with `host.prepare_membership_fee()` and consume every effect with

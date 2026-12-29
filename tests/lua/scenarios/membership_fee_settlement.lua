@@ -1,0 +1,16 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+local function run()
+  for _, provider in ipairs({
+    "membership-split-error",
+    "membership-partial-event",
+    "membership-partial-account-effects",
+    "membership-mixed-account-effects",
+  }) do
+    assert(not host.prepare(provider), provider .. " accepted invalid settlement")
+    assert(host.unchanged(), provider .. " changed live state or the saved queue")
+  end
+  return nil
+end
+
+return {run = run}

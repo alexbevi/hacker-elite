@@ -203,9 +203,10 @@ void bindActorAccountEvent(std::vector<ScriptHostFunction> &actions, std::option
                            const ContentSet &content, SessionState &candidate, const WorldEvent &event,
                            const ResolvedBehavior &handler, ScriptCancellation cancellation) {
     using enum ScriptKind;
-    const auto prepare = [&plan, &content, &candidate, cancellation](std::string_view target) {
+    const auto prepare = [&plan, &content, &candidate, cancellation](std::string_view target) -> ScriptValue {
         require(!plan);
         plan.emplace(content, candidate, target, cancellation);
+        return std::int64_t(plan->size());
     };
     const auto applyNext = [&plan, &content, &candidate, cancellation] {
         require(plan.has_value());
@@ -217,8 +218,15 @@ void bindActorAccountEvent(std::vector<ScriptHostFunction> &actions, std::option
         return {};
     };
     if (handler.requirements.contains("pack-actor-account-effects-v1")) {
+        constexpr auto failure = "Invalid actor account effect or recipient";
+        actions.push_back(packRuleOperation("prepare_actor_account_effects", Integer, event.pack->owner, handler,
+                                           failure, prepare));
+        actions.push_back({"apply_actor_account_effect", {}, Nil, [applyNext](auto) -> ScriptValue {
+            applyNext();
+            return {};
+        }});
         actions.push_back(packRuleOperation("collect_actor_account_effects", Nil, event.pack->owner, handler,
-                                           "Invalid actor account effect or recipient", collect));
+                                           failure, collect));
         return;
     }
 
@@ -231,9 +239,8 @@ void bindActorAccountEvent(std::vector<ScriptHostFunction> &actions, std::option
          [&content, cancellation](auto date) { return membershipFeeDeadline(content, date, false, cancellation); }},
         legacy ? std::optional{event.date} : std::nullopt);
     if (handler.requirements.contains("membership-fee-effects-v1")) {
-        actions.push_back({"prepare_membership_fee", {}, Integer, [&plan, prepare](auto) -> ScriptValue {
-            prepare(membershipFeeTarget);
-            return std::int64_t(plan->size());
+        actions.push_back({"prepare_membership_fee", {}, Integer, [prepare](auto) {
+            return prepare(membershipFeeTarget);
         }});
         actions.push_back({"apply_membership_fee_effect", {}, Nil, [applyNext](auto) -> ScriptValue {
             applyNext();

@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move membership fee effect sequencing into Lua.** Let the pack handler
-choose the account rule and apply the resulting effects in order. Keep
-captured account validation and checked publication in C++. Verify fee
-debits, notices, recurrence, and rollback of a partially applied batch.
+**Move monthly company growth sequencing into Lua.** Let the pack select
+the growth and stock rules, apply the prepared effects in order, and request
+RNG publication. Keep captured company and RNG validation in C++. Verify
+draw order, recurrence, and rollback after a partially applied batch.
 
 ## Desktop and core simulation priorities
 

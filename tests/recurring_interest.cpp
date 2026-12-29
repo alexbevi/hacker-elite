@@ -643,7 +643,8 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
                     "Tied fees lost a successor or changed unrelated pending events");
 
             const auto saved = disk(insolvent.home);
-            Fixture compatibility(*shared, {base, root / "membership-compat"}, insolvent.home, false);
+            Fixture compatibility(*shared, {base, root / "membership-compat", root / "membership-combined-event"},
+                                  insolvent.home, false);
             auto &compatible = *compatibility.session->state();
             compatible.date = due + 1;
             compatible.worldNextUpdate = due;
@@ -651,23 +652,28 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
             require(compatible.sameWorld(restored) && disk(insolvent.home) == saved,
                     "The legacy combined charge diverged on the saved tied fees");
 
-            Fixture duplicate(*shared, {base, root / "membership-split-error"}, insolvent.home, false);
-            auto &rejected = *duplicate.session->state();
-            rejected.date = due + 1;
-            rejected.worldNextUpdate = due;
-            const auto beforeDuplicate = duplicate.encoded();
-            rejects([&] { (void)duplicate.session->prepareWorldUpdate(); });
-            require(duplicate.encoded() == beforeDuplicate && disk(insolvent.home) == saved,
-                    "A duplicate notice published a debit, notice or successor");
-
-            Fixture partial(*shared, {base, root / "membership-partial-event"}, insolvent.home, false);
-            auto &incomplete = *partial.session->state();
-            incomplete.date = due + 1;
-            incomplete.worldNextUpdate = due;
-            const auto beforePartial = partial.encoded();
-            rejects([&] { (void)partial.session->prepareWorldUpdate(); });
-            require(partial.encoded() == beforePartial && disk(insolvent.home) == saved,
-                    "An incomplete fee settlement published an effect or successor");
+            const auto script = Detail::readFile(root / "membership_fee_settlement.lua", 65536);
+            using enum ScriptKind;
+            bool unchanged = false;
+            ScriptProgram scenario(std::string(script.begin(), script.end()), "membership_fee_settlement.lua", {
+                {"prepare", {String}, Boolean, [&](std::span<const ScriptValue> args) {
+                    const auto &provider = std::get<std::string>(args[0]);
+                    Fixture rejected(*shared, {base, root / provider}, insolvent.home, false);
+                    auto &state = *rejected.session->state();
+                    state.date = due + 1;
+                    state.worldNextUpdate = due;
+                    const auto before = rejected.encoded();
+                    try {
+                        (void)rejected.session->prepareWorldUpdate();
+                        return true;
+                    } catch (const std::exception &) {
+                        unchanged = rejected.encoded() == before && disk(rejected.home) == saved;
+                        return false;
+                    }
+                }},
+                {"unchanged", {}, Boolean, [&](auto) { return unchanged; }},
+            });
+            scenario.invoke("run");
 
             insolvent.save();
             insolvent.restart();

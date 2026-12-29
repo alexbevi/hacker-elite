@@ -1,14 +1,18 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local function cases()
-  host.test("collect_and_reschedule", "hacker-elite:events.membership-fee", "")
+  host.test("apply_and_reschedule", "hacker-elite:events.membership-fee", "")
+  host.test("empty_batch_reschedules", "hacker-elite:events.membership-fee", "")
   return nil
 end
 
-local function collect_and_reschedule()
+local function expect_dispatch(count)
   local deadline, successor = 3661, 2595661
-  host.expect_string("collect_actor_account_effects", "world.membership-fee")
-  host.stub_integer("event_deadline", "world.membership-fee", successor)
+  host.expect_string_count("prepare_actor_account_effects", "world.membership-fee", count)
+  for _ = 1, count do
+    host.expect_call("apply_actor_account_effect")
+  end
+  host.expect_string_count("event_deadline", "world.membership-fee", successor)
   host.expect_integer("reschedule", successor)
   host.dispatch("", deadline, deadline + 10)
   assert(host.accepts(""))
@@ -16,4 +20,16 @@ local function collect_and_reschedule()
   return nil
 end
 
-return { cases = cases, collect_and_reschedule = collect_and_reschedule }
+local function apply_and_reschedule()
+  return expect_dispatch(3)
+end
+
+local function empty_batch_reschedules()
+  return expect_dispatch(0)
+end
+
+return {
+  cases = cases,
+  apply_and_reschedule = apply_and_reschedule,
+  empty_batch_reschedules = empty_batch_reschedules,
+}
