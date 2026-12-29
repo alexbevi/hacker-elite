@@ -377,6 +377,9 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"step_row", {String, String, Integer, String}, String, callView},
         {"step_selection", {String, String, String, Integer, Integer, String}, String, callView},
         {"step_flags", {String, String, String, Boolean, Boolean, Boolean}, String, callView},
+        {"step_conditions", {String, Boolean, Boolean, Boolean}, String, [&](Args args) {
+            return callRetainedView(std::get<std::string>(args[0]), args.subspan(1));
+        }},
         {"step_text", {String, String, String}, String, callView},
         {"step_text_with_options", {String, String, String, String, String, String}, String, callView},
         {"step_menu_child_routes", {String, Boolean, String, String, String, String, String}, String, [&](Args args) {

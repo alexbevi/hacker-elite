@@ -735,7 +735,9 @@ private:
     struct RequestOrders {
         std::vector<RequestDelivery> remote, shell, desktop;
         MapRequests maps;
+        std::unique_ptr<ScriptProgram> lanView;
     };
+    void consumeLanViewRequest();
     static MapRequests selectMapRequests(const ContentSet &content);
     bool admitsMapRequest(const MapRequestEligibility &eligibility) const;
     std::vector<RequestDelivery> selectRemoteRequests(const ContentSet &content, bool recover);

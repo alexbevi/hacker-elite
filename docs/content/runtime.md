@@ -968,9 +968,9 @@ expanded-map`. Desktop visits those owners at the `shell` step of the
 [request order](#desktop-request-order). Each operation checks and consumes
 its current pending request.
 
-C++ checks modal state, the current LAN owner and notification slot and ID
-before publishing the affected navigation. An invalid startup order reports
-an error and uses the default order for recovery.
+C++ validates navigation against the current owners and notification slot
+and ID before publication. An invalid startup order reports an error and
+uses the default order for recovery.
 
 [`hacker-elite:desktop-map-requests`](../../packs/hacker-elite/src/app/desktop/map_requests.lua)
 exports `handle(source, overlay)`. Desktop evaluates both sources (`compact`
@@ -981,6 +981,16 @@ The host still checks captured controls and route identity. A stale or
 declined request is consumed and cannot replay when the overlay changes.
 An invalid result rejects startup or the reload candidate before it takes
 effect.
+
+[`hacker-elite:desktop-lan-view-request`](../../packs/hacker-elite/src/app/desktop/lan_view_request.lua)
+receives `handle(modal, retained, remote)` when the toolbar submits a LAN
+View request. The last two flags indicate current LAN views held behind
+another page or active in the remote pane. Return `"retained"`, `"remote"`,
+or `""` to discard the request. The bundled rule declines under a modal
+dialog and otherwise prefers the retained view. Desktop checks the upgrade,
+rejects an unavailable target or a toggle under a dialog, and consumes the
+request once. The policy VM belongs to Desktop and is replaced with the
+other request policies on shell reload.
 
 ### Connection Analysis pane
 

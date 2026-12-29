@@ -790,6 +790,25 @@ end}}
 """, encoding="utf-8")
 
 
+def lan_view_request_fixture(root, version):
+    pack = view_pack(root, version, "lan-view-routing", "desktop-lan-view-request")
+    (pack / "layout.lua").write_text("""
+local function handle(modal, retained, remote)
+    if modal then return "retained" end
+    if retained then return "" end
+    return remote and "remote" or "retained"
+end
+return {handle = handle}
+""", encoding="utf-8")
+
+    pack = view_pack(root, version, "lan-view-disconnect-first", "desktop-shell-requests")
+    (pack / "layout.lua").write_text("""
+return {order = function()
+    return "logoff toolbar connection-analysis notifications compact-map expanded-map lan-view"
+end}
+""", encoding="utf-8")
+
+
 def menu_scenarios(command, root, script):
     reload_fixture(root, "shortcuts", routing=True)
     desktop_scenarios(command, root, script)
@@ -811,6 +830,7 @@ if __name__ == '__main__':
             sys.exit(0)
         if '--lan-menu' in sys.argv:
             lan_priority_fixtures(root, base)
+            lan_view_request_fixture(root, json.loads((base / "manifest.json").read_text())["version"])
             menu_scenarios(command, root, "lan_menu.lua")
             sys.exit(0)
         if '--mainframe-menu' in sys.argv:

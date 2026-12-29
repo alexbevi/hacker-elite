@@ -11,6 +11,7 @@ local function cases()
     host.test("reader_forms", "hacker-elite:notification-reader-form", "")
     host.test("map_forms", "hacker-elite:desktop-map-form", "")
     host.test("map_requests", "hacker-elite:desktop-map-requests", "")
+    host.test("lan_view_request", "hacker-elite:desktop-lan-view-request", "")
     return nil
 end
 
@@ -138,8 +139,17 @@ local function map_requests()
     return nil
 end
 
+local function lan_view_request()
+    assert(host.step_conditions("handle", true, true, true) == "")
+    assert(host.step_conditions("handle", false, true, true) == "retained")
+    assert(host.step_conditions("handle", false, true, false) == "retained")
+    assert(host.step_conditions("handle", false, false, true) == "remote")
+    assert(host.step_conditions("handle", false, false, false) == "")
+    return nil
+end
+
 return {
     cases = cases, entry = entry, navigation = navigation, overlays = overlays,
     replacement = replacement, pane_forms = pane_forms, pane_phases = pane_phases, overlay_forms = overlay_forms,
-    reader_forms = reader_forms, map_forms = map_forms, map_requests = map_requests, gateway_loss_pane = gateway_loss_pane,
+    lan_view_request = lan_view_request, reader_forms = reader_forms, map_forms = map_forms, map_requests = map_requests, gateway_loss_pane = gateway_loss_pane,
 }

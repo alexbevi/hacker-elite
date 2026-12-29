@@ -23,6 +23,8 @@ local function cases()
     end
     host.scenario("update-priority", "en", "lan-update-priority", "", "", 12345, false)
     host.scenario("invalid-priority", "en", "lan-invalid-priority", "", "", 12345, false)
+    host.scenario("lan-view-default", "en", "", "", "", 12345, false)
+    host.scenario("lan-view-routing", "en", "lan-view-routing", "lan-view-disconnect-first", "", 12345, false)
     return nil
 end
 
@@ -203,11 +205,55 @@ local function priority_handoff(address, services, connection, invalid)
     guest(connection, services)
 end
 
+local function check_lan_view_routing(replaced)
+    host.set("speed", 0)
+    local auth = host.control(finish)
+    local function map_is_open()
+        return host.bounds("lan_scale", "w") > 0
+    end
+    assert(not map_is_open())
+
+    host.activate("hud_lanview")
+    assert(host.show_message("hacker-elite:login.retire.title", "hacker-elite:ui.retirement.unavailable.body"))
+    host.tick(1)
+    local diagnostic = host.diagnostic()
+    assert(host.modal() and not map_is_open() and host.control(finish) == auth)
+    if replaced then
+        assert(host.contains(diagnostic, "A dialog blocks the LAN View request"), diagnostic)
+    else
+        assert(diagnostic == "", diagnostic)
+    end
+    host.dismiss()
+    host.tick(1)
+    assert(not map_is_open(), "A request blocked by a dialog was replayed")
+
+    click("hud_lanview")
+    assert(map_is_open() == not replaced, "The retained view did not follow the selected policy")
+    assert(host.control(finish) == auth and host.principal() == "")
+    if not replaced then
+        click("hud_lanview")
+        assert(not map_is_open())
+        return
+    end
+
+    host.activate("hud_lanview")
+    host.activate("worldmap_connect")
+    host.tick(1)
+    assert(host.fact("lanConnection") == 0 and not host.exists("lan_overlay"))
+    diagnostic = host.diagnostic()
+    assert(host.contains(diagnostic, "Selected LAN View target is unavailable"), diagnostic)
+end
+
 local function run(name)
     local level = name == "limited" and 2 or 1
     local address = dial(level)
     local connection = host.fact("lanConnection")
     local disk = host.disk()
+    if name == "lan-view-default" or name == "lan-view-routing" then
+        check_lan_view_routing(name == "lan-view-routing")
+        assert(host.disk() == disk)
+        return nil
+    end
     login(level, name == "retry")
     local services = services_for(address)
     local selected = services[1]

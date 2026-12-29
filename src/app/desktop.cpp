@@ -4496,6 +4496,30 @@ std::vector<Desktop::InputFollowup> Desktop::selectInputFollowup(const ContentSe
     });
 }
 
+void Desktop::consumeLanViewRequest() {
+    if (!_toolbar->takeLanViewRequest() || !live() || !ownsLanView(*_session->state())) return;
+
+    auto *retained = _lanNavigation.get();
+    auto *remote = publicService();
+    const bool hasRetained = retained && retained->currentLan();
+    const bool hasRemote = remote && remote->currentLan();
+    const bool modal = _messages.visible();
+    const std::array<ScriptValue, 3> facts{modal, hasRetained, hasRemote};
+    try {
+        const auto route = std::get<std::string>(_requests.lanView->invoke("handle", facts));
+        if (route.empty()) return;
+        if (modal) throw std::runtime_error("A dialog blocks the LAN View request");
+        if (route == "retained" && hasRetained)
+            retained->toggleLanView();
+        else if (route == "remote" && hasRemote)
+            remote->toggleLanView();
+        else
+            throw std::runtime_error("Selected LAN View target is unavailable");
+    } catch (const std::exception &error) {
+        record("desktop.lan-view", error.what());
+    }
+}
+
 std::vector<Desktop::RequestDelivery> Desktop::selectShellRequests(const ContentSet &content, bool recover) {
     static constexpr DesktopOperation<RequestDelivery> operations[]{
         {"logoff", [](Desktop &d, std::uint32_t) {
@@ -4507,16 +4531,7 @@ std::vector<Desktop::RequestDelivery> Desktop::selectShellRequests(const Content
             if (action)
                 std::visit([&](auto &&pane) { d.request(LocalNavigation{std::move(pane)}, now); }, *action);
         }},
-        {"lan-view", [](Desktop &d, std::uint32_t) {
-            if (!d._toolbar->takeLanViewRequest() || !d.live() || d._messages.visible() ||
-                !ownsLanView(*d._session->state()))
-                return;
-            auto *page = d._lanNavigation ? d._lanNavigation.get() : d.publicService();
-            if (page && page->currentLan()) {
-                try { page->toggleLanView(); }
-                catch (const std::exception &error) { d.record("desktop.lan-view", error.what()); }
-            }
-        }},
+        {"lan-view", [](Desktop &d, std::uint32_t) { d.consumeLanViewRequest(); }},
         {"connection-analysis", [](Desktop &d, std::uint32_t now) {
             d.consumeLocalPane(LocalPane::Phase::Shell, now);
         }},
@@ -5734,8 +5749,11 @@ bool Desktop::admitsMapRequest(const MapRequestEligibility &eligibility) const {
 }
 
 Desktop::RequestOrders Desktop::selectRequestOrders(const ContentSet &content, bool recover) {
+    auto lanView = content.activateView("hacker-elite:desktop-lan-view-request");
+    const std::array<std::string, 1> exports{"handle"};
+    lanView->requireExports(exports);
     return {selectRemoteRequests(content, recover), selectShellRequests(content, recover),
-            selectDesktopRequests(content, recover), selectMapRequests(content)};
+            selectDesktopRequests(content, recover), selectMapRequests(content), std::move(lanView)};
 }
 
 void Desktop::reloadDesktopLayers(const ContentSet &content) {

@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN View request routing into Lua.** Give the desktop pack the
-available LAN view targets and modal state. Keep upgrade checks, current
-service ownership and publication in C++. Verify target selection, modal
-suppression and stale service requests.
+**Move scheduled assignment expiry admission into Lua.** Give the pack
+handler the presence of the captured assignment before it selects the expiry
+rule. Keep checked removal in C++. Verify due and already-removed assignments,
+replacement rules, and rollback on a rejected event.
 
 ## Desktop and core simulation priorities
 
