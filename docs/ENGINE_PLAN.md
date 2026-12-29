@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move remote menu child visibility into the pack.** Supply the selected
-policy with current page facts and the authorized operations. Let the pack
-select which child routes to offer by site and menu. Keep authorization and
-adapter validation in the session, and verify default and replacement routes.
+**Verify the source-pack edit loop for remote navigation.** Reuse a
+saved checkpoint and the same engine binary to compare the bundled route
+with a pack-only change. Check publication and restore, then record the
+iteration time alongside the existing layout and gameplay benchmarks.
 
 ## Desktop and core simulation priorities
 

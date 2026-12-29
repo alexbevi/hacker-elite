@@ -4,6 +4,7 @@ local function cases()
   host.test("services", target, "")
   host.test("administration", target, "")
   host.test("replacement", target, "shortcuts")
+  host.test("child_visibility", "hacker-elite:remote-menu-child-eligibility", "")
   return nil
 end
 
@@ -47,4 +48,24 @@ local function replacement()
   return nil
 end
 
-return { cases = cases, services = services, administration = administration, replacement = replacement }
+local function child_visibility()
+  local routes = host.step_menu_child_routes
+  assert(routes("internal", false, "help.read", "help.read", "news.read", "host.admin", "administration-cypher")
+         == "help.read news.read host.admin administration-cypher")
+  assert(routes("academic", false, "records.read", "files.list", "console.open", "records.read", "logs.read")
+         == "records.read logs.read")
+  assert(routes("test", false, "files.list", "files.list", "logs.read", "console.open", "stocks.browse")
+         == "files.list logs.read console.open")
+  assert(routes("stock-market", false, "stocks.browse", "files.list", "links.list", "administration-menu", "stocks.browse")
+         == "administration-menu stocks.browse")
+  assert(routes("company", true, "console.open", "administration-menu", "security", "logs.read", "console.open")
+         == "security logs.read console.open")
+  assert(routes("lan-main-server", false, "files.list", "console.open", "records.read", "files.list", "logs.read")
+         == "console.open files.list logs.read")
+  return nil
+end
+
+return {
+  cases = cases, services = services, administration = administration, replacement = replacement,
+  child_visibility = child_visibility,
+}

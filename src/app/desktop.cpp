@@ -1346,9 +1346,23 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
     const bool internalMain = site == Destination::InternalServices && !admin;
     const bool company = site == Destination::CompanyInternal;
     const bool market = site == Destination::StockMarket;
-    const bool server = site == Destination::TestMachine || company ||
-                        site == Destination::Mainframe || site == Destination::LanMainServer;
     const auto *computer = world.computerAt(world.route.back());
+
+    struct Adapter {
+        RemoteOperation operation;
+        void (*open)(Desktop &, const RetainedLanMenuChoice *);
+    };
+    static constexpr std::array adapters{
+        Adapter{ListFiles, [](Desktop &desktop, const RetainedLanMenuChoice *lan) { desktop.installFiles({}, lan); }},
+        Adapter{OpenConsole, [](Desktop &desktop, const RetainedLanMenuChoice *lan) { desktop.installConsole(desktop._now, lan); }},
+        Adapter{ReadLogs, [](Desktop &desktop, const RetainedLanMenuChoice *lan) { desktop.installLogs(nullptr, lan); }},
+        Adapter{ReadRecords, [](Desktop &desktop, const RetainedLanMenuChoice *) { desktop.installRecords(); }},
+        Adapter{ListLinks, [](Desktop &desktop, const RetainedLanMenuChoice *) { desktop.installRemoteLinks(); }},
+        Adapter{BrowseStocks, [](Desktop &desktop, const RetainedLanMenuChoice *) { desktop.installStockQuotes(); }},
+    };
+    const auto adapterFor = [&](RemoteOperation child) {
+        return std::ranges::find(adapters, child, &Adapter::operation);
+    };
 
     struct Child {
         RemoteOperation operation;
@@ -1373,13 +1387,7 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
             if (company || site == Destination::Criminal || (admin && site == Destination::InternalServices))
                 offer(child, "security");
         } else if (internalMain ||
-                   (child == ListFiles && (server || site == Destination::InternalServices)) ||
-                   (child == OpenConsole && server) ||
-                   (child == ReadLogs && computer && computer->logs) ||
-                   (child == ReadRecords && (company || site == Destination::Academic ||
-                                            site == Destination::SocialSecurity || site == Destination::Criminal)) ||
-                   (child == ListLinks && company) ||
-                   (child == BrowseStocks && market)) {
+                   (adapterFor(child) != adapters.end() && (child != ReadLogs || (computer && computer->logs)))) {
             offer(child);
         }
     }
@@ -1427,16 +1435,10 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
         if (!installRemoteView({.destination = target}))
             report(NavigationNotice::RemoteUnavailable, target);
     } else {
-        const auto *lan = retained ? &*retained : nullptr;
-        switch (target) {
-        case ListFiles: installFiles({}, lan); break;
-        case OpenConsole: installConsole(_now, lan); break;
-        case ReadLogs: installLogs(nullptr, lan); break;
-        case ReadRecords: installRecords(); break;
-        case ListLinks: installRemoteLinks(); break;
-        case BrowseStocks: installStockQuotes(); break;
-        default: throw std::logic_error("Unknown remote menu child");
-        }
+        const auto adapter = adapterFor(target);
+        if (adapter == adapters.end())
+            throw std::logic_error("Unknown remote menu child");
+        adapter->open(*this, retained ? &*retained : nullptr);
     }
 }
 void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {

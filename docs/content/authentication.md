@@ -2613,12 +2613,14 @@ The adapter rejects selections outside the allowed set. Desktop rechecks
 the grant or the [retained LAN choice](#captured-lan-main-server)
 before dispatch. A replacement cannot authorize itself.
 
-Desktop determines available child adapters from the published menu, current
-access and the resources on the connected site. The
+Desktop supplies candidate child adapters for authorized operations on the
+published menu. The session and adapters validate the connected resources.
+The
 [child eligibility policy](../../packs/hacker-elite/src/app/remote_menu_child_eligibility.lua)
 receives `handle(site, admin, operation, ...)` with those adapter names as
 trailing arguments. It returns an ordered, space-separated subset. The default
-offers entry to Administration from a main menu and offers the security page
+owns visibility by site and menu for Files, Console, Records, Links and Quotes.
+It offers entry to Administration from a main menu and offers the security page
 from Administration or directly from the Criminal Database. Most adapter names
 match their operation. `host.admin` can also use `administration-cypher`,
 `administration-menu` or `security`.

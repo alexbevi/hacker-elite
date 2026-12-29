@@ -45,6 +45,7 @@ local function cases(synthetic)
     add("userid-files", "userid-files")
     add("userid-incompatible", "userid-incompatible")
     add("menu-child-files", "menu-child-files")
+    add("menu-child-hide-console", "menu-child-hide-console")
     add("menu-child-rejected", "menu-child-rejected")
     add("menu-route-mismatch", "menu-route-mismatch")
     host.scenario("menu-route-choice", "en", "menu-route-choice", "menu-route-entry", "", 12345, false)
@@ -433,6 +434,16 @@ local function run(name)
         click(close)
         assert(host.exists(files) and not host.exists(close))
         assert(host.fact("access") == epoch and not host.modal() and host.record() == world and host.disk() == disk)
+        return nil
+    end
+    if name == "menu-child-hide-console" then
+        local before = host.record()
+        click("menuscreentext 2 5 " .. address)
+        assert(host.modal() and host.control(files) == row and not host.exists("console_typehere"))
+        assert(host.fact("access") == epoch and host.record() == before and host.disk() == disk)
+        click("msgbox_close")
+        click(files)
+        assert(host.exists(close) and not host.exists("console_typehere"))
         return nil
     end
     if name == "menu-child-rejected" then
