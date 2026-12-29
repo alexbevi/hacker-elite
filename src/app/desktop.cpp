@@ -3407,8 +3407,7 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &fail
     } else if (notification) {
         if (!_notifications->current(notification->entry))
             throw std::runtime_error("Notification no longer matches its entry");
-        if (notification->close) action = "close";
-        else action = notification->entry.kind == NotificationKind::Message ? "message" : "mission";
+        action = notification->action;
     } else if (reply) {
         if (!notificationPane() || notificationPane()->entry() != reply->entry || !notificationPane()->current())
             throw std::runtime_error("Reply no longer matches its captured notification");

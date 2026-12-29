@@ -217,11 +217,15 @@ struct HudNotifications::State {
         if (!current(entry))
             return;
         try {
-            const auto command = form.dispatch({"action", std::string(name(entry.kind))}, selected == entry).command;
+            const auto kind = name(entry.kind);
+            auto command = form.dispatch({"action", std::string(kind)}, selected == entry).command;
             if (!command || stopped()) return;
-            if (!command->argument.empty() || (command->name != "open" && command->name != "close"))
+            const bool close = command->name == "close";
+            if ((!close && command->name != "open") || command->argument.size() > 257)
                 throw std::runtime_error("Invalid notification command");
-            request = NotificationRequest{entry, command->name == "close"};
+            if (command->argument.empty())
+                command->argument = close ? "close" : kind;
+            request = NotificationRequest{entry, close, std::move(command->argument)};
         } catch (const std::exception &why) {
             failure(why);
         }

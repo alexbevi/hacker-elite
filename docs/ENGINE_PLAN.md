@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move desktop notification navigation choices into Lua.** Let the desktop
-pack select the action for opening or closing a message or mission notice.
-Keep captured identity checks and pane publication in C++. Verify message and
-mission selection, stale clicks and replacement routing through the desktop.
+**Move desktop map request eligibility into Lua.** Let the pack decide which
+compact and expanded map requests proceed for the current overlay. Keep
+control ownership and checked map publication in C++. Verify overlay changes,
+stale requests and replacement routing through the desktop shell.
 
 ## Desktop and core simulation priorities
 

@@ -1426,9 +1426,13 @@ Existing views can use an empty hover value to keep the generic tooltip,
 This last form supplies `subject` and `sender` arguments for mail.
 
 On release, `handle(state, action, selected)` receives the list kind through
-the entry route. Return the same state with one `host.command("open", "")`
-or `host.command("close", "")`, or omit the command to suppress the click.
-The host checks the original row identity before [routing](#desktop-pane-routing) the request.
+the entry route. Return the same state with one `host.command("open", route)`
+or `host.command("close", route)`, or omit the command to suppress the click.
+The route is an action of up to 257 bytes for [desktop pane routing](#desktop-pane-routing).
+The bundled HUD sends the list kind to open a reader and `close` to close
+it. Existing providers can pass an empty route to get those defaults. The
+host checks the captured row against the published list and live session
+before routing. Only an open request can open its captured notification.
 The [replacement](../../tests/fixtures/view-packs/compact-notices/src/ui/widgets/hud_notifications.lua)
 puts missions first, silences mail and changes selected clicks.
 **Alt+F5** applies the new strip layout to the current rows immediately.

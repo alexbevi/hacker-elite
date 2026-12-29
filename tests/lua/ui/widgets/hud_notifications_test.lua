@@ -35,8 +35,8 @@ end
 local function toggle()
   local state = host.open()
   for _, action in ipairs({ "message", "mission" }) do
-    assert(host.handle(state, action, false) == state and host.command() == "open" and host.argument() == "")
-    assert(host.handle(state, action, true) == state and host.command() == "close" and host.argument() == "")
+    assert(host.handle(state, action, false) == state and host.command() == "open" and host.argument() == action)
+    assert(host.handle(state, action, true) == state and host.command() == "close" and host.argument() == "close")
   end
   assert(host.handle(state, "unknown", true) == "" and host.command() == "")
   return nil

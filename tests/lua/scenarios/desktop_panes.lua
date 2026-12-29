@@ -11,6 +11,8 @@ local function cases()
     host.scenario("inspection_form", "en", "alternate-pane-form", "", "", 12345, false)
     host.scenario("editor_route", "en", "alternate-editor-route", "", "", 12345, false)
     host.scenario("invalid_map_form", "en", "alternate-pane-form", "", "", 12345, false)
+    host.scenario("notification_actions", "en", "notification-actions", "", "", 12345, false)
+    host.scenario("stale_notification_action", "en", "notification-actions", "requests-local-first", "", 12345, false)
     host.scenario("shell_order", "en", "", "", "", 12345, false)
     host.scenario("shell_reordered", "en", "shell-notifications-first", "", "", 12345, false)
     host.scenario("shell_invalid", "en", "shell-invalid-order", "", "", 12345, false)
@@ -81,6 +83,26 @@ function check.notifications()
     assert(host.exists(body) and not host.exists("email_title"))
     click("hud_sendmail")
     closed(body)
+end
+
+function check.notification_actions()
+    click(mission)
+    assert(host.exists("status_title") and not host.exists("mission_title"))
+    click(message)
+    assert(host.exists("email_title") and not host.exists("status_title"))
+    click(message)
+    assert(host.exists("status_title") and not host.exists("email_title"))
+end
+
+function check.stale_notification_action()
+    click(message)
+    local count = host.fact("messages")
+    host.activate(message)
+    host.activate("email_delete")
+    host.tick(1)
+    assert(host.fact("messages") == count - 1, "The reader deletion did not publish")
+    assert(not host.exists("status_title") and not host.exists("email_title"),
+        "A stale notification routed after its message was deleted")
 end
 
 local function queued_shell_requests()

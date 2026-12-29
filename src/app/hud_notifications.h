@@ -6,11 +6,13 @@
 #include "scripts/program.h"
 #include "ui/message_box.h"
 #include "ui/notification_identity.h"
+#include <string>
 
 namespace HackerElite {
 struct NotificationRequest {
     NotificationIdentity entry;
     bool close;
+    std::string action;
 };
 class HudNotifications {
 public:

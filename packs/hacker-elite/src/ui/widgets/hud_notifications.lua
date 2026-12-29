@@ -23,7 +23,11 @@ end
 
 local function handle(state, action, selected)
   if action ~= "message" and action ~= "mission" then return "" end
-  host.command(selected and "close" or "open", "")
+  if selected then
+    host.command("close", "close")
+  else
+    host.command("open", action)
+  end
   return state
 end
 

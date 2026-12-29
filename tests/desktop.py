@@ -378,6 +378,25 @@ def request_order_fixtures(root, base):
         pack = view_pack(root, "0.1.0", name, "desktop-shell-requests")
         (pack / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
 
+    widgets = base / "src/ui/widgets"
+    pack = view_pack(root, "0.1.0", "notification-actions", "hud-notifications",
+                     modules={"hud_icon": widgets / "hud_icon.lua"})
+    source = (widgets / "hud_notifications.lua").read_text(encoding="utf-8")
+    start = source.index("local function handle(")
+    (pack / "layout.lua").write_text(source[:start] + """local function handle(state, action, selected)
+  if action == "mission" then
+    host.command("open", "hacker-elite:status-pane")
+  elseif selected then
+    host.command("close", "hacker-elite:status-pane")
+  else
+    host.command("open", "")
+  end
+  return state
+end
+
+return { open = function() return "notifications" end, compose = compose, handle = handle }
+""", encoding="utf-8")
+
     pack = view_pack(root, "0.1.0", "pane-phase", "desktop-pane-phase")
     (pack / "layout.lua").write_text("""local function empty() return "" end
 local function handle(operation, snapshot)
