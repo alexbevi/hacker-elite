@@ -408,6 +408,9 @@ private:
     std::shared_ptr<const ContentSet> toolbarFormSource(std::string_view operation) const;
     void showSoftware(std::string_view requested, std::string_view overlay);
     void retireLocal();
+    std::pair<std::unique_ptr<LocalFormPane>, LocalPane::Phase> prepareNotification(
+        NotificationIdentity entry, std::string_view currentPane, const SessionState *candidate = nullptr);
+    std::optional<NotificationIdentity> selectAbandonmentNotification(const SessionState &candidate);
     void installNotification(NotificationIdentity entry, std::string_view currentPane);
     void openLayout(PaneHandoff handoff, std::string_view requested, std::string_view overlay);
     void closeLayout();

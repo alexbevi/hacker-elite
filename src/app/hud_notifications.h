@@ -23,6 +23,7 @@ public:
         ~Change();
         Change(const Change &) = delete;
         Change &operator=(const Change &) = delete;
+        void select(std::optional<NotificationIdentity> entry);
 
     private:
         friend class HudNotifications;

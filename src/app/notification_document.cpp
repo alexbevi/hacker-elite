@@ -24,19 +24,22 @@ std::vector<ScriptHostFunction> NotificationDocument::openBindings() {
 
 bool NotificationDocument::current() const {
     const auto *state = _session.state();
-    if (!state || _session.revision() != _revision) return false;
+    return state && _session.revision() == _revision && matches(*state);
+}
+
+bool NotificationDocument::matches(const SessionState &state) const {
     const auto matches = [this](const auto &entries) {
         return _entry.index < entries.size() && entries[_entry.index].id == _entry.id;
     };
-    return isMission() ? matches(state->missions) : matches(state->messages);
+    return isMission() ? matches(state.missions) : matches(state.messages);
 }
 
 std::string NotificationDocument::text(const ViewForm &view, const SessionText &value) const {
     return formatSessionText(view.content(), _shared.locale, value);
 }
 
-std::string NotificationDocument::hostName(const ViewForm &view, const std::string &address) const {
-    const auto *host = _session.state()->findHost(address);
+std::string NotificationDocument::hostName(const ViewForm &view, const SessionState &state, const std::string &address) const {
+    const auto *host = state.findHost(address);
     if (!host) throw std::runtime_error("Notification host is missing");
     return text(view, host->name);
 }
@@ -62,7 +65,7 @@ ScriptHostFunction NotificationDocument::fieldText(const ViewForm &view, const S
     }};
 }
 
-ViewList::Model NotificationDocument::model(ViewForm &view, const SessionMission &mission) {
+ViewList::Model NotificationDocument::model(ViewForm &view, const SessionState &state, const SessionMission &mission) {
     using enum ScriptKind;
     using namespace ViewArguments;
     ViewList::Model model{int(mission.links.size()), false, false, {}, {}};
@@ -78,7 +81,7 @@ ViewList::Model NotificationDocument::model(ViewForm &view, const SessionMission
     }
     model.value = [&](int index, std::string_view field, int) {
         if (field != "link") throw std::runtime_error("Unknown mission item");
-        return hostName(view, mission.links.at(index - 1));
+        return hostName(view, state, mission.links.at(index - 1));
     };
     model.bindings.push_back({"claim_template", {String, String, String}, Nil, [&](auto a) -> ScriptValue {
         if (_reply) throw std::runtime_error("Duplicate claim template");
@@ -93,7 +96,7 @@ ViewList::Model NotificationDocument::model(ViewForm &view, const SessionMission
     return model;
 }
 
-ViewList::Model NotificationDocument::model(ViewForm &view, const SessionMessage &message) {
+ViewList::Model NotificationDocument::model(ViewForm &view, const SessionState &state, const SessionMessage &message) {
     using enum ScriptKind;
     using namespace ViewArguments;
     _sender = message.sender;
@@ -118,7 +121,7 @@ ViewList::Model NotificationDocument::model(ViewForm &view, const SessionMessage
         if (field == "code") return message.codes.at(index - 1).value;
         if (field != "link" && field != "host") throw std::runtime_error("Unknown message item");
         const auto &address = field == "link" ? message.links.at(index - 1) : message.codes.at(index - 1).address;
-        return hostName(view, address);
+        return hostName(view, state, address);
     };
     model.bindings.push_back({"reply_template", {String, String, String, String}, Nil, [&](auto a) -> ScriptValue {
         if (_reply || _composeReply) throw std::runtime_error("Duplicate reply composition");
@@ -128,12 +131,14 @@ ViewList::Model NotificationDocument::model(ViewForm &view, const SessionMessage
     return model;
 }
 
-void NotificationDocument::compose(ViewForm &view, std::uint32_t now, std::optional<PlaySound> &closeSound) {
-    if (!current()) throw std::runtime_error("Notification requires a current session entry");
-    const auto &state = *_session.state();
-    state.validate(view.content());
-    auto model = isMission() ? this->model(view, state.missions.at(_entry.index))
-                             : this->model(view, state.messages.at(_entry.index));
+void NotificationDocument::compose(ViewForm &view, std::uint32_t now, std::optional<PlaySound> &closeSound,
+                                   const SessionState *candidate) {
+    const auto *state = candidate ? candidate : _session.state();
+    if (!state || !matches(*state) || _session.revision() != _revision)
+        throw std::runtime_error("Notification requires a current session entry");
+    state->validate(view.content());
+    auto model = isMission() ? this->model(view, *state, state->missions.at(_entry.index))
+                             : this->model(view, *state, state->messages.at(_entry.index));
     using enum ScriptKind;
     using namespace ViewArguments;
     model.layout = ViewList::Layout::Form;
@@ -145,8 +150,9 @@ void NotificationDocument::compose(ViewForm &view, std::uint32_t now, std::optio
         _pollPaused = std::get<bool>(a[1]);
         return {};
     }});
-    model.accept = [this] {
-        if (!current()) throw std::runtime_error("Notification preparation was cancelled");
+    model.accept = [this, candidate] {
+        if (_session.revision() != _revision || !(candidate ? matches(*candidate) : current()))
+            throw std::runtime_error("Notification preparation was cancelled");
     };
     view.refresh(model, now);
 }

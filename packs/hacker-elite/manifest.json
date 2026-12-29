@@ -443,6 +443,7 @@
     "desktop-map-form": {"script": "src/app/desktop/map_form.lua"},
     "desktop-map-requests": {"script": "src/app/desktop/map_requests.lua"},
     "desktop-overlay-form": {"script": "src/app/desktop/overlay_form.lua", "imports": ["toolbar_panes"]},
+    "mission-abandonment-handoff": {"script": "src/app/desktop/mission_abandonment_handoff.lua"},
     "notification-reader-form": {"script": "src/app/notification_reader_form.lua"},
     "desktop-pane-form": {"script": "src/app/desktop/pane_form.lua", "imports": ["toolbar_panes"]},
     "desktop-pane-phase": {"script": "src/app/desktop/pane_phase.lua"},

@@ -310,6 +310,16 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     "Mission presentation changed gameplay selection");
         inspect(variant == "alternate" ? "replacement" : "localized", *shared, session, variant);
     }
+    {
+        auto shared = load("notification-handoff");
+        GameSession session;
+        prepare(*shared, session, true);
+        auto &state = *session.state();
+        state.uplinkRating = 3;
+        state.mail->uplinkScore = 6;
+        state.missions.front().difficulty = 1;
+        inspect("notification_handoff", *shared, session);
+    }
     for (const std::string scenario : {"default", "custom", "preflight", "error", "unsupported", "stale",
                                        "campaign", "campaign-contact"}) {
         const auto variant = scenario == "custom" ? "abandon-custom" : scenario == "error" ? "abandon-error" :

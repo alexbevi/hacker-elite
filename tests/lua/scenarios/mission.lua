@@ -189,7 +189,7 @@ local function timed()
   click(abandon)
   assert(host.caption(abandon) == "! ABANDON !" and host.number("missions") == 3)
   click(abandon)
-  assert(host.number("missions") == 2)
+  assert(host.number("missions") == 2, host.diagnostic())
   return nil
 end
 
@@ -219,6 +219,40 @@ end
 local function resumed()
   start()
   consequences()
+  return nil
+end
+
+local function notification_handoff()
+  open()
+  host.tick(200)
+  local mail = "email_title"
+  local original, reader = host.record(), host.control(title)
+  host.silent()
+  click(abandon)
+  assert(host.caption(abandon) == "! ABANDON !")
+  local confirmation = host.control(abandon)
+
+  host.reserve(mail)
+  local foreign = host.control(mail)
+  click(abandon)
+  assert(host.modal() and host.diagnostic() ~= "", host.diagnostic())
+  assert(host.control(title) == reader and host.control(abandon) == confirmation)
+  assert(host.caption(abandon) == "! ABANDON !" and host.control(mail) == foreign)
+  assert(host.record() == original and not host.exists("hud_message 2") and host.silent())
+
+  host.dismiss()
+  host.release(mail)
+  click(abandon)
+  assert(not host.modal() and not host.exists(title) and not host.exists(notification), host.diagnostic())
+  assert(host.exists(mail) and host.number("missions") == 0 and host.number("messages") == 3)
+  assert(host.cues(25) == "sounds/close.wav sounds/newmail.wav sounds/newmail.wav")
+  host.advance(6000)
+  assert(host.contains(host.caption("email_subject"), "Mission FAILED"))
+  assert(host.contains(host.caption("email_body box"), "You abandoned the mission."))
+
+  local committed = host.record()
+  click("hud_message 2")
+  assert(not host.exists(mail) and host.record() == committed and not host.modal())
   return nil
 end
 
@@ -349,5 +383,5 @@ return {
   invalid_reader_form = invalid_reader_form, reload_confirmation = reload_confirmation,
   details = details, translated_claim = translated_claim, reload_claim = reload_claim,
   stale = stale, localized = localized, replacement = replacement, timed = timed,
-  failure = failure, resumed = resumed
+  failure = failure, resumed = resumed, notification_handoff = notification_handoff
 }

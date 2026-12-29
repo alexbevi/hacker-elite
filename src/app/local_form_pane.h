@@ -55,6 +55,7 @@ public:
     struct Notification {
         GameSession &session;
         NotificationIdentity entry;
+        const SessionState *candidate = nullptr;
     };
     struct Draft {
         GameSession &session;
@@ -124,7 +125,8 @@ private:
     std::unique_ptr<ViewForm> compose(const ContentSet &content, std::optional<HudStatusRatings> ratings,
                                       std::optional<PlaySound> &cue, std::uint32_t now,
                                       AccountTable *accounts = nullptr, const FileTable *files = nullptr,
-                                      ConnectionScan *connection = nullptr, NotificationDocument *document = nullptr);
+                                      ConnectionScan *connection = nullptr, NotificationDocument *document = nullptr,
+                                      const SessionState *notificationCandidate = nullptr);
     std::pair<std::unique_ptr<ViewForm>, std::unique_ptr<MailDraftEditor>> composeDraft(
         const ContentSet &content, const Draft &draft, std::uint32_t now);
     void refreshFiles(FileBank bank, int offset, const std::function<void()> &publish = {});

@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select the mission-abandonment screen handoff from Lua.** Let the pack
-choose the next local pane from the proposed session after a confirmed
-abandonment. Preserve the default close and cue. Exercise routing to a
-remaining notification and keep the assignment and pane intact when the
-destination cannot prepare.
+**Select the Composer Send pane handoff from Lua.** Reuse checked local
+pane preparation for the mail admission preview. Preserve the default
+close and accepted draft clearing. Exercise a replacement destination and
+keep the editor, draft and mail queue intact when presentation rejects.
 
 ## Desktop and core simulation priorities
 

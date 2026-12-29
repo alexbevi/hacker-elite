@@ -9,13 +9,15 @@ class GameSession;
 struct SessionMessage;
 struct SessionMission;
 struct SessionText;
+struct SessionState;
 
 // Projects one captured entry onto a form. The pane owns composition and commands.
 class NotificationDocument {
 public:
     NotificationDocument(const CatalogLoginData &shared, GameSession &session, NotificationIdentity entry);
     std::vector<ScriptHostFunction> openBindings();
-    void compose(ViewForm &view, std::uint32_t now, std::optional<PlaySound> &closeSound);
+    void compose(ViewForm &view, std::uint32_t now, std::optional<PlaySound> &closeSound,
+                 const SessionState *candidate);
     void restore(ViewForm &view, const NotificationDocument &previous);
     bool poll(std::uint32_t now);
     std::optional<LocalPane::Command> act(ViewForm &view, const ViewForm::Event &event, std::uint32_t now,
@@ -32,11 +34,12 @@ private:
     };
 
     std::string text(const ViewForm &view, const SessionText &value) const;
-    std::string hostName(const ViewForm &view, const std::string &address) const;
+    bool matches(const SessionState &state) const;
+    std::string hostName(const ViewForm &view, const SessionState &state, const std::string &address) const;
     ScriptHostFunction fieldText(const ViewForm &view, const SessionMessage &message) const;
     ScriptHostFunction fieldText(const ViewForm &view, const SessionMission &mission) const;
-    ViewList::Model model(ViewForm &view, const SessionMessage &message);
-    ViewList::Model model(ViewForm &view, const SessionMission &mission);
+    ViewList::Model model(ViewForm &view, const SessionState &state, const SessionMessage &message);
+    ViewList::Model model(ViewForm &view, const SessionState &state, const SessionMission &mission);
     MailReplyRequest reply(const ViewForm &view) const;
     void composeReply(const ViewForm &view, MailPrefill &fields, ScriptHostFunction readField) const;
 

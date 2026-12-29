@@ -122,17 +122,23 @@ notification before preparing the failure outcome. A shifted or removed
 assignment closes the pane without failing its replacement. The HUD pause
 dialog blocks both releases. Resuming retains the armed confirmation.
 
-Desktop prepares notification registrations/pixels and the close cue before
-commitMailSend. The old pane's controls are temporarily detached under the same
-rollback transaction. Failure leaves the world and old pane intact; a repaired
-presentation can retry the confirmed action. Provider errors keep the backend's
-permanent retirement/no-fallback contract. Acknowledging feedback does not submit
-another abandonment request.
+The [handoff view](../../packs/hacker-elite/src/app/desktop/mission_abandonment_handoff.lua)
+`hacker-elite:mission-abandonment-handoff` receives `handle(messages, missions)`
+with notification counts from the proposed session. Return `close` to
+retire the pane. To open a notification, call
+`host.open_notification(kind, index)` once and return `notification`.
+Kind is `message` or `mission`, and the index is one-based in the proposed
+list. Desktop checks the captured ID and composes the selected reader
+before publication. The bundled view returns `close`.
 
-Successful publication removes the pane and selected mission notification,
-clears its selection and publishes the prepared notification rows. The native
-local-none transition requests sounds/close.wav at one-quarter gain, followed
-by ordinary arrival cues for the new rating/failure messages. It never requests
+Desktop stages the pane, notification rows and close cue before committing
+the mail command. Failure preserves the world, current pane and confirmation
+so a repaired presentation can retry. Acknowledging feedback does not
+submit another abandonment request. Provider errors keep the backend's
+permanent retirement and no-fallback contract.
+
+The default close publishes sounds/close.wav at one-quarter gain, followed
+by ordinary arrival cues for the new rating and failure messages. It never requests
 the mission-completion success cue. Finance, Status and MailReader present the
 selected consequences through their existing code. No save occurs until the
 normal explicit save/autosave path runs. Confirmation itself is transient;

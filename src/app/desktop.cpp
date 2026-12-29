@@ -3620,15 +3620,18 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
     _toolbar->setSelection(std::move(pane));
     _notifications->setSelection({});
 }
-void Desktop::installNotification(NotificationIdentity entry, std::string_view currentPane) {
+std::pair<std::unique_ptr<LocalFormPane>, LocalPane::Phase> Desktop::prepareNotification(
+        NotificationIdentity entry, std::string_view currentPane, const SessionState *candidate) {
     const auto kind = entry.kind == NotificationKind::Mission ? "mission" : "message";
     const auto operation = selectDesktopForm("hacker-elite:notification-reader-form", kind, currentPane);
-    const auto old = _localPane.registrations();
-    ButtonManager::Replacement replacement(_buttons, old);
     const auto *selected = selectedView(operation);
     const auto &content = selected ? *selected : *_shared->content;
     const auto phase = selectPanePhase(content, operation, "");
-    auto next = prepareLocalForm(content, LocalFormPane::Notification{*_session, entry}, operation);
+    return {prepareLocalForm(content, LocalFormPane::Notification{*_session, entry, candidate}, operation), phase};
+}
+void Desktop::installNotification(NotificationIdentity entry, std::string_view currentPane) {
+    ButtonManager::Replacement replacement(_buttons, _localPane.registrations());
+    auto [next, phase] = prepareNotification(entry, currentPane);
     retireLocal();
     _localPane.install(std::move(next), phase);
     _toolbar->setSelection(HudToolbar::ClosePane{});
@@ -5200,20 +5203,56 @@ void Desktop::publishMail(PreparedSessionCommand &change) {
     change.commit(*_session);
     if (notifications) _notifications->publishChange(*notifications);
 }
+std::optional<NotificationIdentity> Desktop::selectAbandonmentNotification(const SessionState &candidate) {
+    using enum ScriptKind;
+    std::optional<NotificationIdentity> selected;
+    const std::array<ScriptValue, 2> facts{
+        std::int64_t(candidate.messages.size()), std::int64_t(candidate.missions.size()),
+    };
+    const auto choose = [&](auto args) -> ScriptValue {
+        if (selected) throw std::runtime_error("Duplicate abandonment destination");
+        const auto &kind = ViewArguments::string(args[0]);
+        if (kind == "message") {
+            const auto index = ViewArguments::number(args[1], 1, candidate.messages.size()) - 1;
+            selected = {NotificationKind::Message, std::uint32_t(index), candidate.messages[index].id};
+        } else if (kind == "mission") {
+            const auto index = ViewArguments::number(args[1], 1, candidate.missions.size()) - 1;
+            selected = {NotificationKind::Mission, std::uint32_t(index), candidate.missions[index].id};
+        } else {
+            throw std::runtime_error("Invalid abandonment notification kind");
+        }
+        return {};
+    };
+    const auto result = _shared->content->invokeView("hacker-elite:mission-abandonment-handoff", "handle", facts,
+                                                    {{"open_notification", {String, Integer}, Nil, choose}});
+    if (result != (selected ? "notification" : "close"))
+        throw std::runtime_error("Invalid abandonment handoff");
+    return selected;
+}
+
 void Desktop::abandonMission(NotificationIdentity entry) {
     const auto *pane = notificationPane();
     if (!pane || !pane->isMission() || pane->entry() != entry || !live() || _messages.visible()) return;
     if (!_notifications->current(entry)) { request(LocalNavigation{LocalAction::Close}, _now); return; }
     try {
         auto change = prepareSessionCommand(*_session, AbandonSessionMission{entry.id});
-        const auto removed = pane->registrations();
-        ButtonManager::Replacement retirement(_buttons, removed);
+        const auto &candidate = change.state();
+        const auto selected = selectAbandonmentNotification(candidate);
+        ButtonManager::Replacement replacement(_buttons, pane->registrations());
+        ActiveLocalPane next;
+        if (selected) {
+            auto [reader, phase] = prepareNotification(*selected, "mission", &candidate);
+            next.install(std::move(reader), phase);
+        }
         if (const auto &cue = pane->closeSound()) _sounds.stage(*cue);
         _sounds.preparePublication();
-        publishMail(change);
-        _localPane.reset();
-        _notifications->setSelection({});
-        retirement.commit();
+        auto notifications = prepareWorldPresentation(candidate);
+        if (!notifications) throw std::logic_error("Abandonment requires notification publication");
+        notifications->select(selected);
+        change.commit(*_session);
+        _notifications->publishChange(*notifications);
+        _localPane = std::move(next);
+        replacement.commit();
         _sounds.publish();
     } catch (const std::exception &error) {
         _sounds.discardStaged();

@@ -37,6 +37,15 @@ def mission_fixtures(root, base):
         end
         return {open = empty, compose = empty, handle = handle}
         ''', encoding="utf-8")
+    handoff = view_pack(root, version, "mission-notification-handoff", "mission-abandonment-handoff")
+    (handoff / "layout.lua").write_text("""local function empty() return "" end
+local function handle(messages, missions)
+    assert(messages == 3 and missions == 0)
+    host.open_notification("message", messages)
+    return "notification"
+end
+return {open = empty, compose = empty, handle = handle}
+""", encoding="utf-8")
     mail_fixtures(root / "failure-rules", base)
     timed_pack(root / "mission-timed")
     messages = json.loads((base / "locales/en.json").read_text())["messages"]

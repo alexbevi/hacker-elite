@@ -295,6 +295,7 @@ LocalFormPane::LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &sha
         _editor = std::move(editor);
         return;
     }
+    const auto *notification = std::get_if<Notification>(&source);
     if (const auto *hardware = std::get_if<Hardware>(&source))
         _hardware = std::make_unique<const HardwareSnapshot>(*hardware);
     else if (const auto *accounts = std::get_if<Accounts>(&source))
@@ -303,11 +304,12 @@ LocalFormPane::LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &sha
         _files = std::make_unique<FileTable>(*files);
     else if (const auto *connection = std::get_if<Connection>(&source))
         _connection = std::make_unique<ConnectionScan>(connection->session);
-    else if (const auto *notification = std::get_if<Notification>(&source))
+    else if (notification)
         _document = std::make_unique<NotificationDocument>(_shared, notification->session, notification->entry);
     else
         _registeredForm = std::get<RegisteredForm>(std::move(source));
-    _view = compose(content, ratings(), _closeSound, now, _accounts.get(), _files.get(), _connection.get(), _document.get());
+    _view = compose(content, ratings(), _closeSound, now, _accounts.get(), _files.get(), _connection.get(), _document.get(),
+                    notification ? notification->candidate : nullptr);
     if (!_current()) throw std::runtime_error("Local form cancelled during preparation");
 }
 
@@ -326,7 +328,8 @@ std::optional<HudStatusRatings> LocalFormPane::ratings() const {
 std::unique_ptr<ViewForm> LocalFormPane::compose(const ContentSet &content, std::optional<HudStatusRatings> ratings,
                                                   std::optional<PlaySound> &cue, std::uint32_t now,
                                                   AccountTable *accounts, const FileTable *files,
-                                                  ConnectionScan *connection, NotificationDocument *document) {
+                                                  ConnectionScan *connection, NotificationDocument *document,
+                                                  const SessionState *notificationCandidate) {
     using enum ScriptKind;
     ViewForm::Model model{_operation, "", {}, {}, now};
     std::vector<ScriptHostFunction> bindings;
@@ -354,7 +357,7 @@ std::unique_ptr<ViewForm> LocalFormPane::compose(const ContentSet &content, std:
     if (document) {
         model.surface = ViewForm::Surface::Document;
         auto next = make({}, document->openBindings());
-        document->compose(*next, now, cue);
+        document->compose(*next, now, cue, notificationCandidate);
         if (_view) document->restore(*next, *_document);
         next->draw();
         return next;

@@ -392,6 +392,11 @@ struct HudNotifications::Change::Data {
 HudNotifications::Change::Change(std::unique_ptr<Data> data) : _data(std::move(data)) {}
 HudNotifications::Change::Change(Change &&) noexcept = default;
 HudNotifications::Change::~Change() = default;
+void HudNotifications::Change::select(std::optional<NotificationIdentity> entry) {
+    if (!_data || (entry && !matches(_data->next, *entry)))
+        throw std::invalid_argument("Cannot select a stale proposed notification");
+    _data->rows->selected = entry;
+}
 const HudNotificationState &HudNotifications::published() const noexcept { return _state->published; }
 HudNotifications::Change HudNotifications::prepareChange(HudNotificationState next, std::uint32_t now) {
     if (_state->stopped() || !_state->started || _state->failed)
