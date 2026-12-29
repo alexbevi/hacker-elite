@@ -24,6 +24,9 @@ local function cases(synthetic)
         end
         add("blocked-landing", "signin")
         add("incompatible-child", "incompatible-child")
+        add("redirect-child", "redirect-child")
+        add("unavailable-child", "unavailable-child")
+        add("decline-child", "decline-child")
         add("incompatible-review", "incompatible-review")
         add("alternate-child", "alternate-child", "checklist")
         add("incompatible-return", "incompatible-return")
@@ -365,6 +368,26 @@ local function run(name, synthetic)
     local title = title_for(name)
     setup(name, title)
     if not dial(name, title, false) then return nil end
+    if name == "redirect-child" then
+        local before, progress = host.record(), host.security_progress()
+        click(first)
+        assert(host.exists(grid) and not host.exists(control) and not host.modal())
+        assert(host.record() == before and host.security_progress() == progress and not host.has_identity())
+        return nil
+    end
+    if name == "unavailable-child" or name == "decline-child" then
+        local parent, before, epoch = host.control(finish), host.record(), host.fact("access")
+        click(first)
+        if name == "unavailable-child" then
+            local diagnostic = host.diagnostic()
+            assert(host.modal() and host.contains(diagnostic, "Unavailable high-security child adapter"), diagnostic)
+        else
+            assert(not host.modal())
+        end
+        assert(host.control(finish) == parent and not host.exists(control) and not host.exists(grid))
+        assert(host.record() == before and host.fact("access") == epoch)
+        return nil
+    end
     if name == "incompatible-child" then
         local parent, before, epoch = host.control(finish), host.record(), host.fact("access")
         click(first)

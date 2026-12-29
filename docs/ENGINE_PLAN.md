@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move high-security child screen selection into the pack.** Give the
-desktop view policy the requested screen and available presentation adapters.
-Let it choose the child screen and operation. Preserve checked current-page
-identity and verify the resulting navigation for default and replacement views.
+**Move account registration navigation into the pack.** Give the selected
+view policy the connected service, registration phase, and available
+destinations. Preserve checked account creation and confirmation. Verify cancel
+and continue for both services and a replacement route.
 
 ## Desktop and core simulation priorities
 

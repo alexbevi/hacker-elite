@@ -27,6 +27,7 @@ class HighSecurityPage final : public PanePresentation {
     Kind kind() const;
     std::string_view routeName() const;
     std::string_view siteKey() const;
+    bool offersChallenge(SecurityChallengeKind challenge) const;
     TutorialRemotePage observation() const;
     void update(std::uint32_t now);
     void draw() override;

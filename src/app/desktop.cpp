@@ -1056,30 +1056,68 @@ void Desktop::prepareHighSecurity(HighSecurityPage::Request action) {
     throw std::logic_error("Unsupported high-security navigation");
 }
 void Desktop::openHighSecurityChild(const HighSecurityPage &parent, HighSecurityPage::Request action) {
-    const auto select = [&](std::string adapter) {
-        const std::array<ScriptValue, 2> args{std::string(parent.siteKey()), std::move(adapter)};
-        auto operation = _shared->content->invokeView("hacker-elite:high-security-child", "handle", args, {});
-        if (operation.empty() || operation.size() > 128)
-            throw std::runtime_error("Invalid high-security child view operation");
-        return operation;
+    using Request = HighSecurityPage::Request;
+    using Challenge = SecurityChallengeKind;
+    enum class Screen { UserId, Password, Voice, Cypher };
+    struct Child {
+        std::string_view adapter;
+        Screen screen;
+        Challenge challenge;
+        bool supported;
     };
-
-    using enum HighSecurityPage::Request;
+    std::string_view requested;
     switch (action) {
-    case Password:
-        if (destination() == Destination::BankPublic || _session->lanMainServerPage() || _session->lanAuthenticationPage())
-            installPasswordScreen(_now, CurrentRemotePage{}, select("password"));
-        else
-            installComputer(_now, select("userid"));
+    case Request::Password: requested = "password"; break;
+    case Request::Voice: requested = "voice"; break;
+    case Request::Cypher: requested = "cypher"; break;
+    default: throw std::logic_error("Unsupported high-security child");
+    }
+
+    const auto site = parent.siteKey();
+    const auto source = parent.presentation();
+    const bool bank = destination() == Destination::BankPublic;
+    const bool lanMainServer = _session->lanMainServerPage() != nullptr;
+    const bool passwordScreen = bank || lanMainServer || _session->lanAuthenticationPage();
+    const std::array children{
+        Child{"userid", Screen::UserId, Challenge::Password, !passwordScreen},
+        Child{"password", Screen::Password, Challenge::Password, passwordScreen},
+        Child{"voice", Screen::Voice, Challenge::Voice, bank || lanMainServer || destination() == Destination::Mainframe},
+        Child{"cypher", Screen::Cypher, Challenge::Cypher, true},
+    };
+    const auto available = [&](const Child &child) {
+        return child.supported && parent.offersChallenge(child.challenge);
+    };
+    std::vector<ScriptValue> facts{std::string(site), std::string(requested)};
+    for (const auto &child : children) {
+        if (available(child)) facts.emplace_back(std::string(child.adapter));
+    }
+    const auto &content = *_shared->content;
+    const auto selected = content.invokeView("hacker-elite:high-security-child-route", "handle", facts, {});
+    if (selected.empty())
         return;
-    case Voice:
-        installVoiceAnalysis(_now, select("voice"));
-        return;
-    case Cypher:
-        installHighSecurity(_now, HighSecurityPage::Kind::Cypher, CurrentRemotePage{}, select("cypher"));
-        return;
-    default:
-        throw std::logic_error("Unsupported high-security child");
+    const auto child = std::ranges::find(children, selected, &Child::adapter);
+    if (child == children.end() || !available(*child))
+        throw std::runtime_error("Unavailable high-security child adapter");
+
+    const std::array<ScriptValue, 2> args{std::string(site), selected};
+    const auto operation = content.invokeView("hacker-elite:high-security-child", "handle", args, {});
+    if (operation.empty() || operation.size() > 128)
+        throw std::runtime_error("Invalid high-security child view operation");
+    if (!live() || _remotePage.get<HighSecurityPage>() != &parent || !source->active())
+        throw std::logic_error("High-security child source became stale");
+    switch (child->screen) {
+    case Screen::UserId:
+        installComputer(_now, operation);
+        break;
+    case Screen::Password:
+        installPasswordScreen(_now, CurrentRemotePage{}, operation);
+        break;
+    case Screen::Voice:
+        installVoiceAnalysis(_now, operation);
+        break;
+    case Screen::Cypher:
+        installHighSecurity(_now, HighSecurityPage::Kind::Cypher, CurrentRemotePage{}, operation);
+        break;
     }
 }
 void Desktop::publishHighSecurityLanding(SessionHighSecurityChange &change, const SessionAuthentication &authentication) {

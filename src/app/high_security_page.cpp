@@ -304,6 +304,10 @@ void HighSecurityPage::start() noexcept {
 HighSecurityPage::Kind HighSecurityPage::kind() const { return _state->kind; }
 std::string_view HighSecurityPage::routeName() const { return _state->form->operation; }
 std::string_view HighSecurityPage::siteKey() const { return _state->site(); }
+bool HighSecurityPage::offersChallenge(SecurityChallengeKind challenge) const {
+    return _state->kind == Kind::Parent &&
+           std::ranges::find(_state->challenges, challenge, &SessionSecurityChallenge::kind) != _state->challenges.end();
+}
 TutorialRemotePage HighSecurityPage::observation() const { return _state->form->observation; }
 bool HighSecurityPage::animating() const { return _state->active() && (_state->grid || _state->view->animating()); }
 void HighSecurityPage::update(std::uint32_t now) {

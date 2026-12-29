@@ -349,6 +349,7 @@
     "connection-analysis-target": { "script": "src/ui/tasks/connection_analysis_target.lua" },
     "connection-analysis": {"script": "src/ui/panes/connection_analysis.lua", "imports": ["inspection"], "desktop_form": true, "desktop_snapshot": "connection-systems"},
     "high-security-entry": {"script": "src/app/high_security_entry.lua", "imports": ["challenge_list"]},
+    "high-security-child-route": {"script": "src/app/high_security_child_route.lua"},
     "high-security-child": {"script": "src/app/high_security_child.lua"},
     "high-security-landing": {"script": "src/app/high_security_landing.lua"},
     "password-landing": {"script": "src/app/password_landing.lua"},

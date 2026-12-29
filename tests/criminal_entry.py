@@ -32,6 +32,17 @@ def packs(root, base):
         end
         return {{open = empty, compose = empty, handle = handle}}
         ''', encoding="utf-8")
+    for name, adapter in [("redirect-child", "cypher"), ("unavailable-child", "voice"), ("decline-child", "")]:
+        pack = view_pack(root, model["version"], name, "high-security-child-route")
+        (pack / "layout.lua").write_text(f"""
+            local function empty() return "" end
+            local function handle(site, requested, first, second, extra)
+                assert(site == "criminal" and requested == "password")
+                assert(first == "userid" and second == "cypher" and extra == nil)
+                return "{adapter}"
+            end
+            return {{open = empty, compose = empty, handle = handle}}
+        """, encoding="utf-8")
     high = behavior_script(base, 'world.high-security').read_text()
     for name in ['custom', 'bad-status', 'bad-menu', 'empty', 'voice', 'adjust', 'bad-adjust']:
         folder = root / name

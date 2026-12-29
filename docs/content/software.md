@@ -683,6 +683,12 @@ with other forms.
   to request the selected finish rule. Return the same state for a command
   and an empty string for an unhandled action. A requested child must be
   present even when a replacement supplies its own controls.
+- [`hacker-elite:high-security-child-route`](../../packs/hacker-elite/src/app/high_security_child_route.lua)
+  receives `handle(site, requested, ...)`. The request is `password`,
+  `voice`, or `cypher`. Each following argument is an adapter for a challenge
+  available on the current parent. Return an offered adapter or an empty
+  string to keep the parent open. The default picks the requested challenge,
+  using `userid` for password where that is the offered adapter.
 - [`hacker-elite:high-security-child`](../../packs/hacker-elite/src/app/high_security_child.lua)
   receives `handle(site, adapter)` for an offered challenge. The adapter is
   `userid`, `password`, `voice` or `cypher` and describes the host form contract.

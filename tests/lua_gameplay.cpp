@@ -367,6 +367,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"step_selection", {String, String, String, Integer, Integer, String}, String, callView},
         {"step_flags", {String, String, String, Boolean, Boolean, Boolean}, String, callView},
         {"step_text", {String, String, String}, String, callView},
+        {"step_text_with_options", {String, String, String, String, String, String}, String, callView},
         {"expect_message", {String, String}, Nil, [&](Args args) -> ScriptValue {
             cues.expected.push_back({"format", {args[0]}, args[1]});
             return {};
