@@ -213,6 +213,25 @@ struct WorldSweepDispatchFacts {
     }
 };
 
+bool admitDisconnectedSweep(const ContentSet &content, const ScriptCancellation &cancellation,
+                            bool activity, bool mail, const WorldSweepDispatchFacts &dispatch) {
+    constexpr std::string_view target = "hacker-elite:world.disconnected-admission";
+    const auto readsFacts = content.behavior(target).declaration.exports.contains("admit_facts");
+    const auto policy = content.activate(target, {}, cancellation);
+    const auto admitted = [&] {
+        if (readsFacts) {
+            const std::array<ScriptValue, 6> facts{activity, mail, dispatch.dueEvents,
+                dispatch.snapshotRequested, dispatch.candidatePresent(), dispatch.scheduleAvailable};
+            return std::get<bool>(policy->invoke("admit_facts", facts, cancellation));
+        }
+        const std::array<ScriptValue, 4> facts{activity, mail, dispatch.dueEvents, dispatch.needsCandidate()};
+        return std::get<bool>(policy->invoke("admit", facts, cancellation));
+    }();
+    if (!admitted && (activity || mail || dispatch.dueEvents || dispatch.needsCandidate()))
+        throw std::runtime_error("Disconnected tick admission declined required world work");
+    return admitted;
+}
+
 struct WorldSweepPhases {
     std::function<void()> activity;
     std::function<bool()> hasMail;
@@ -2274,14 +2293,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         if (world && next != source.worldNextUpdate) {
             const bool activity = supportsLiveComputerActivity(source);
             const bool mail = needsRecipientSweep();
-            const bool full = dispatchFacts.needsCandidate();
-            const bool dueEvents = dispatchFacts.dueEvents;
-            const std::array<ScriptValue, 4> facts{activity, mail, dueEvents, full};
-            const auto policy = owner->_content->activate("hacker-elite:world.disconnected-admission", {}, owner->_cancellation);
-            const bool sweep = std::get<bool>(policy->invoke("admit", facts, owner->_cancellation));
-            if (!sweep && (activity || mail || dueEvents || full))
-                throw std::runtime_error("Disconnected tick admission declined required world work");
-            if (sweep) {
+            if (admitDisconnectedSweep(*owner->_content, owner->_cancellation, activity, mail, dispatchFacts)) {
                 const WorldDispatchTiming timing("world-preparation");
                 runWorldSweep(*owner->_content, "hacker-elite:world.disconnected-sweep", owner->_cancellation, {
                     .activity = stageWorldActivity,

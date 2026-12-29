@@ -25,6 +25,7 @@ local function cases()
   host.test("connected_no_actor_world", prepare, "")
   host.test("connected_empty_recipient_queue", prepare, "")
   host.test("disconnected_admission", "hacker-elite:world.disconnected-admission", "")
+  host.test("disconnected_admission_facts", "hacker-elite:world.disconnected-admission", "")
   return nil
 end
 
@@ -202,6 +203,17 @@ local function disconnected_admission()
   return nil
 end
 
+local function disconnected_admission_facts()
+  assert(not host.admit_facts(false, false, false, false, false, true))
+  assert(host.admit_facts(true, false, false, false, false, true))
+  assert(host.admit_facts(false, true, false, false, false, true))
+  assert(host.admit_facts(false, false, true, false, false, true))
+  assert(host.admit_facts(false, false, false, true, false, true))
+  assert(host.admit_facts(false, false, false, false, true, true))
+  assert(host.admit_facts(false, false, false, false, false, false))
+  return nil
+end
+
 return {
   cases = cases,
   mail_then_events = mail_then_events,
@@ -225,4 +237,5 @@ return {
   connected_no_actor_world = connected_no_actor_world,
   connected_empty_recipient_queue = connected_empty_recipient_queue,
   disconnected_admission = disconnected_admission,
+  disconnected_admission_facts = disconnected_admission_facts,
 }

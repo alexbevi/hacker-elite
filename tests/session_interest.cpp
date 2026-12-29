@@ -726,7 +726,8 @@ void disconnectedSweep(const IcuData &data, const ContentSet &content, const fs:
 }
 void disconnectedAdmission(const IcuData &data, const fs::path &base, const fs::path &root) {
     const auto script = Detail::readFile(root / "live_world_sweep.lua", maxScriptSourceBytes);
-    for (const std::string name : {"admit-idle-sweep", "skip-idle-sweep", "omit-idle-dispatch", "admit-idle-default"}) {
+    for (const std::string name : {"admit-idle-sweep", "skip-idle-sweep", "omit-idle-dispatch",
+                                   "admit-idle-default", "decline-snapshot", "decline-unknown-schedule"}) {
         const auto content = ContentSet::load({base, root / name}, &data);
         Fixture fixture(content, root / (name + "-profile"));
         auto &state = *fixture.session.state();
@@ -738,9 +739,12 @@ void disconnectedAdmission(const IcuData &data, const fs::path &base, const fs::
         std::optional<SessionSecurityChange> candidate;
         using enum ScriptKind;
         ScriptProgram scenario(std::string(script.begin(), script.end()), "live_world_sweep.lua", {
-            {"prepare", {}, String, [&](auto) -> std::string {
+            {"prepare", {Boolean}, String, [&](auto args) -> std::string {
                 try {
-                    candidate.emplace(fixture.session.prepareLiveWorldUpdate());
+                    if (std::get<bool>(args[0]))
+                        candidate.emplace(fixture.session.prepareWorldUpdate());
+                    else
+                        candidate.emplace(fixture.session.prepareLiveWorldUpdate());
                     return {};
                 } catch (const std::exception &error) {
                     return error.what();
@@ -762,6 +766,11 @@ void disconnectedAdmission(const IcuData &data, const fs::path &base, const fs::
             }},
             {"pending_mail", {}, Integer, [&](auto) { return std::int64_t(state.mail->pending.size()); }},
             {"loan", {}, Integer, [&](auto) { return std::int64_t(state.account.loan); }},
+            {"forget_schedule", {}, Nil, [&](auto) -> ScriptValue {
+                state.worldSchedule.reset();
+                before = fixture.encoded();
+                return {};
+            }},
             {"make_due", {}, Nil, [&](auto) -> ScriptValue {
                 fixture.due();
                 before = fixture.encoded();

@@ -1,8 +1,16 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local function run(mode)
+  if mode == "decline-snapshot" or mode == "decline-unknown-schedule" then
+    if mode == "decline-unknown-schedule" then host.forget_schedule() end
+    local failure = host.prepare(mode == "decline-snapshot")
+    assert(failure == "Disconnected tick admission declined required world work", failure)
+    assert(host.unchanged(), "Declining required preparation published the tick")
+    return nil
+  end
+
   local cursor = host.cursor()
-  local failure = host.prepare()
+  local failure = host.prepare(false)
   if mode == "admit-idle-sweep" then
     assert(failure ~= "" and host.unchanged(), "A failed idle sweep published the tick")
     return nil
@@ -16,7 +24,7 @@ local function run(mode)
   if mode == "admit-idle-default" then
     local loan = host.loan()
     host.queue_mail()
-    assert(host.prepare() == "" and host.has_world() and host.unchanged())
+    assert(host.prepare(false) == "" and host.has_world() and host.unchanged())
     host.publish()
     assert(host.pending_mail() == 0 and host.loan() == loan, "Mail-only sweep lost delivery or ran interest early")
     return nil
@@ -25,7 +33,7 @@ local function run(mode)
   host.make_due()
   local expected = mode == "omit-idle-dispatch" and "World sweep omitted a required operation"
     or "Disconnected tick admission declined required world work"
-  assert(host.prepare() == expected and host.unchanged(), "Required queue work was dropped")
+  assert(host.prepare(false) == expected and host.unchanged(), "Required queue work was dropped")
   return nil
 end
 

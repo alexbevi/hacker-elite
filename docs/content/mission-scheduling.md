@@ -210,12 +210,15 @@ can replace an event's handler or the rule it invokes through the manifest.
 
 After the strict world gate, the selected
 [`hacker-elite:world.disconnected-admission`](../../packs/hacker-elite/src/game/world/disconnected_admission.lua)
-receives `admit(activity, mail, due_events, full_preparation) -> boolean`.
-`mail` includes work needed to initialize or check recipient processing.
-`due_events` uses the strictly due prefix of the current queue.
-`full_preparation` covers an existing full candidate, a snapshot request or
-a legacy queue that needs preparation. The default admits the sweep when
-any fact is true. The host rejects a policy that declines required work.
+receives `admit_facts(activity, mail, due_events, snapshot_requested, candidate_present, schedule_available) -> boolean`
+as of runtime v1084. `mail` includes work needed to initialize or check
+recipient processing. `due_events` uses the strictly due prefix of the current
+queue. The default admits the sweep for activity, mail, due events, a snapshot
+request, an existing candidate or an unavailable schedule. Providers with
+only `admit(activity, mail, due_events, full_preparation)` receive the last
+three facts combined as `full_preparation`. The host rejects a decision that
+would drop required work. An idle tick without a sweep can still publish its
+clock progress.
 
 An admitted tick invokes
 [`hacker-elite:world.disconnected-sweep`](../../packs/hacker-elite/src/game/world/sweep.lua)

@@ -162,16 +162,26 @@ def fixtures(root, base):
             (directory / "scripts/flow.lua").write_text(
                 f"return {{sweep=function() {body}; return nil end}}", encoding="utf-8")
 
-    for name, admitted in (
-        ("admit-idle-sweep", True), ("skip-idle-sweep", False),
-        ("omit-idle-dispatch", True), ("admit-idle-default", True),
-    ):
+    for name, (export, body) in {
+        "admit-idle-sweep": ("admit", "return true"),
+        "skip-idle-sweep": ("admit", "return false"),
+        "omit-idle-dispatch": ("admit", "return true"),
+        "admit-idle-default": ("admit_facts",
+            "assert(not activity and not due and not snapshot and not candidate and schedule); return true"),
+        "decline-snapshot": ("admit_facts",
+            "assert(not activity and not mail and not due and snapshot and candidate and schedule); return false"),
+        "decline-unknown-schedule": ("admit_facts",
+            "assert(not activity and not mail and not due and not snapshot and not candidate and not schedule); return false"),
+    }.items():
         directory = root / name
         pack = gameplay_pack(directory)
         pack["dependencies"] = {"hacker-elite": manifest["version"]}
-        pack["behaviors"] = {
-            "admission": dict(manifest["behaviors"]["world.disconnected-admission"], script="scripts/admission.lua"),
-        }
+        declaration = copy.deepcopy(manifest["behaviors"]["world.disconnected-admission"])
+        declaration["script"] = "scripts/admission.lua"
+        selected = declaration["exports"][export]
+        del selected["optional"]
+        declaration["exports"] = {export: selected}
+        pack["behaviors"] = {"admission": declaration}
         pack["replacements"] = {"hacker-elite:world.disconnected-admission": "admission"}
         if name != "admit-idle-default":
             pack["behaviors"]["sweep"] = dict(manifest["behaviors"]["world.disconnected-sweep"], script="scripts/flow.lua")
@@ -188,8 +198,9 @@ def fixtures(root, base):
             (directory / "scripts/flow.lua").write_text(
                 f"return {{sweep=function() {sweep}; return nil end}}", encoding="utf-8")
         write_json(directory / "manifest.json", pack)
+        args = "activity, mail, due, snapshot, candidate, schedule" if export == "admit_facts" else ""
         (directory / "scripts/admission.lua").write_text(
-            f"return {{admit=function() return {str(admitted).lower()} end}}", encoding="utf-8")
+            f"return {{{export}=function({args}) {body} end}}", encoding="utf-8")
 
     scenario = Path(__file__).parent / "lua/scenarios/live_world_sweep.lua"
     shutil.copyfile(scenario, root / scenario.name)

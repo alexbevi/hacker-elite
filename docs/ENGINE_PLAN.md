@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move disconnected tick snapshot admission into Lua.** Let the selected
-admission rule interpret the caller's snapshot request and captured schedule
-availability. Keep clock-only publication and required-work validation in
-C++. Verify idle admission, due work and retained worker publication.
+**Move disconnected recipient sweep eligibility into Lua.** Expose the
+captured recipient queue and rule availability separately so the selected
+Lua policies can decide when to run the phase. Keep candidate publication
+and required-work validation in C++. Verify idle clock progress, mail-only
+delivery and preparation when restoring a legacy session.
 
 ## Desktop and core simulation priorities
 
