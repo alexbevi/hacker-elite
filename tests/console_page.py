@@ -68,15 +68,24 @@ end
 return {open = empty, compose = empty, handle = handle}
 """, encoding="utf-8")
 
-        extra_release = view_pack(root, model["version"], "extra-release", "desktop-revelation-releases")
-        (extra_release / "layout.lua").write_text("""
-local function handle(pending, terminal)
+        dispatch_target = "tasks.revelation-dispatch"
+        folder = root / "extra-release"
+        dispatch = gameplay_pack(folder)
+        dispatch["id"] = "org.example.extra-release"
+        dispatch["requires"].append("revelation-dispatch-v1")
+        dispatch["dependencies"] = {"hacker-elite": model["version"]}
+        declaration = dict(model["behaviors"][dispatch_target], script="scripts/flow.lua")
+        dispatch["behaviors"] = {"dispatch": declaration}
+        dispatch["replacements"] = {"hacker-elite:" + dispatch_target: "dispatch"}
+        write_json(folder / "manifest.json", dispatch)
+        (folder / declaration["script"]).write_text("""
+local function dispatch(pending, terminal)
     assert(pending == 1 and not terminal)
     assert(host.start_next())
     host.start_next()
-    return "handled"
+    return nil
 end
-return {handle = handle}
+return {dispatch = dispatch}
 """, encoding="utf-8")
 
         launch_target = "tasks.revelation-launch"

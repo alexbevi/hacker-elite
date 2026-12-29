@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local function cases()
-  local target = "hacker-elite:desktop-revelation-releases"
+  local target = "hacker-elite:tasks.revelation-dispatch"
   host.test("batch", target, "")
   host.test("failed_registration", target, "")
   host.test("terminal", target, "")
@@ -9,21 +9,21 @@ local function cases()
 end
 
 local function batch()
-  host.expect_service("start_next", true)
-  host.expect_service("start_next", true)
-  assert(host.revelation_releases(2, false) == "handled")
+  host.expect_boolean_result("start_next", true)
+  host.expect_boolean_result("start_next", true)
+  assert(host.dispatch(2, false) == nil)
   return nil
 end
 
 local function failed_registration()
-  host.expect_service("start_next", true)
-  host.expect_service("start_next", false)
-  assert(host.revelation_releases(3, false) == "handled")
+  host.expect_boolean_result("start_next", true)
+  host.expect_boolean_result("start_next", false)
+  assert(host.dispatch(3, false) == nil)
   return nil
 end
 
 local function terminal()
-  assert(host.revelation_releases(2, true) == "handled")
+  assert(host.dispatch(2, true) == nil)
   return nil
 end
 

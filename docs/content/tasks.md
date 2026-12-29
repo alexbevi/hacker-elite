@@ -350,13 +350,17 @@ session is replaced or restored. Equal deadlines can publish separate
 outcomes.
 
 The selected
-[release dispatcher](../../packs/hacker-elite/src/app/desktop/revelation_releases.lua)
-receives `handle(pending, terminal)` for a nonempty batch of committed
-requests and returns `"handled"`. Call `host.start_next()` once per request
-while nonterminal. Stop when it returns false. This discards the remainder
-of the batch after a registration failure. The host rejects starts outside
-the accepted batch or after the session ends. A failed dispatcher reports
-an error and discards unstarted requests. Published tasks stay active.
+[`hacker-elite:tasks.revelation-dispatch`](../../packs/hacker-elite/src/game/software/revelation_dispatch.lua)
+requires `revelation-dispatch-v1` and has no persistent schema.
+Its `dispatch(pending, terminal) -> nil` export receives a nonempty batch of
+committed requests. Call `host.start_next()` once per request while
+nonterminal. Stop when it returns false. GameSession discards the remainder
+after a registration failure and rejects starts outside the batch or after
+the session ends. A failed dispatcher reports an error and discards
+unstarted requests. Published tasks stay active.
+
+The dispatcher contributes to the gameplay fingerprint. Packs replacing the
+former `desktop-revelation-releases` view can replace this behavior instead.
 
 The selected
 [`hacker-elite:tasks.revelation-launch`](../../packs/hacker-elite/src/game/software/revelation_launch.lua)
@@ -369,9 +373,10 @@ task only after the provider returns successfully. Task registration
 checks the title and version and applies the selected CPU policy.
 
 The bundled [campaign feedback view](#campaign-task-feedback) chooses
-`sounds/revelation.wav` for the automatic release. The cue is staged before
-registration and published upon success. If cue selection fails, registration
-still runs. Other scheduled scenes do not start a task.
+`sounds/revelation.wav` for the automatic release. Desktop receives the
+number of accepted launches and publishes one cue per launch. An error in
+feedback leaves the accepted launches active. Other scheduled scenes do not
+start a task.
 The CPU label uses `hacker-elite:revelation-release.ui.task.title`.
 The inspected Linux launch had a gated burst renderer
 whose visibility button was never created on cold launch.

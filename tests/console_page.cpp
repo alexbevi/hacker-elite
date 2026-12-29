@@ -1386,7 +1386,7 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
                     ReleaseCase{"failed-registration", "outbreak-release", "campaign-feedback", true, false, 0,
                                 "Revelation release has no campaign version"},
                     ReleaseCase{"extra-release", "outbreak-release", "campaign-feedback", true, true, 1,
-                                "desktop-revelation-releases: Revelation release dispatch failed"},
+                                "tasks.revelation-dispatch: Revelation release dispatch failed"},
                     ReleaseCase{"alternate-launch", "outbreak-release", "campaign-feedback", true, true, 1,
                                 {}, "alternate-release-launch"},
                     ReleaseCase{"invalid-launch", "outbreak-release", "campaign-feedback", true, false, 0,
@@ -1430,7 +1430,7 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
                               release->version == (test.launchRule.empty() ? 2.5f : 3.75f) &&
                               custom.tasks()->selected() == release->handle)),
                         "Unexpected automatic release task identity, saved version or selection");
-                require(releaseCues(view, .60f) == test.cues &&
+                require(releaseCues(view, .60f) == test.cues && custom.pendingRevelationReleases() == 0 &&
                             std::ranges::any_of(custom.state()->worldSchedule->events, [&](const auto &event) {
                                 return event.plotScene() == PlotScene{5, test.emits ? 5u : 7u} && event.date == deadline;
                             }),
@@ -1452,7 +1452,7 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
             outbreak.publish(unalignedOpening, content);
             {
                 auto rejected = prepareInfection(outbreak, target, content);
-                require(rejected.outcome() == ConsoleOutcome::Disconnected && outbreak.takeRevelationReleases() == 0,
+                require(rejected.outcome() == ConsoleOutcome::Disconnected && outbreak.pendingRevelationReleases() == 0,
                         "An unpublished outbreak exposed a release outcome");
             }
             auto next = outbreak.prepareConsole(execute);
@@ -1473,7 +1473,7 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
                 releaseView.update(now + 1);
                 require(!releaseView.takeError() && releaseCues(releaseView) == 2 &&
                             std::ranges::count(outbreak.tasks()->snapshot(), "Revelation", &TaskRecord::title) == 2 &&
-                            outbreak.takeRevelationReleases() == 0 &&
+                            outbreak.pendingRevelationReleases() == 0 &&
                             std::ranges::count_if(pending.worldSchedule->events, [&](const auto &event) {
                                 return victoryEvent(event) && event.date == deadline;
                             }) == 2,
@@ -1484,7 +1484,7 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
                                                fixture.shared->resources->reader());
             require(savedRelease.state()->sameWorld(pending), "The unaligned release deadline changed on reopen");
             outbreak.publish(savedRelease, content);
-            require(outbreak.takeRevelationReleases() == 0, "Restore emitted a release outcome");
+            require(outbreak.pendingRevelationReleases() == 0, "Restore emitted a release outcome");
             auto &resumed = *outbreak.state();
             resumed.date = deadline + 1;
             resumed.worldNextUpdate = deadline;

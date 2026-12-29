@@ -1,12 +1,12 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
-local function handle(pending, terminal)
+local function dispatch(pending, terminal)
   if not terminal then
     for _ = 1, pending do
       if not host.start_next() then break end
     end
   end
-  return "handled"
+  return nil
 end
 
-return {handle = handle}
+return {dispatch = dispatch}

@@ -253,9 +253,6 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"world_refresh", {Boolean, Boolean, Boolean, Boolean, Boolean, Boolean, Boolean}, String, [&](Args args) {
             return callRetainedView("handle", args);
         }},
-        {"revelation_releases", {Integer, Boolean}, String, [&](Args args) {
-            return callRetainedView("handle", args);
-        }},
         {"world_update_presentation", {Boolean, Boolean, Boolean, Boolean}, String, [&](Args args) {
             return callRetainedView("handle", args);
         }},
@@ -421,6 +418,10 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
         {"expect_call", {String}, Nil, expect},
         {"expect_string_count", {String, String, Integer}, Nil, [&](Args args) -> ScriptValue {
             calls.expected.push_back({std::get<std::string>(args[0]), {args[1]}, args[2]});
+            return {};
+        }},
+        {"expect_boolean_result", {String, Boolean}, Nil, [&](Args args) -> ScriptValue {
+            calls.expected.push_back({std::get<std::string>(args[0]), {}, args[1]});
             return {};
         }},
         {"expect_count", {String, Integer}, Nil, [&](Args args) -> ScriptValue {

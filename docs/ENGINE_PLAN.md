@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move automatic campaign release dispatch into GameSession.** Let a
-selected gameplay rule service queued releases through checked task launch.
-Have Desktop present outcomes from accepted launches. Verify repeated
-releases, launch failure, and cue timing.
+**Move campaign completion after a CPU tick into GameSession.** Dispatch
+pending effects at the existing task boundary. Deliver publication and
+feedback callbacks to Desktop. Verify that a task retired during dispatch
+gets no further work and that cue order stays stable.
 
 ## Desktop and core simulation priorities
 

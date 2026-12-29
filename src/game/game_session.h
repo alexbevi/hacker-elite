@@ -534,6 +534,11 @@ struct CampaignTaskFailure {
     std::optional<std::string> cleanupError;
 };
 using CampaignTaskResult = std::variant<std::monostate, FaithOutcome, CampaignTaskFailure>;
+struct RevelationReleaseBatch {
+    std::size_t launched = 0;
+    std::optional<std::string> launchError;
+    bool dispatchFailed = false;
+};
 struct DeferredCampaignCallbacks {
     std::function<bool()> worldPending;
     std::function<void(SessionSecurityChange &)> publishGatewayLoss;
@@ -619,8 +624,8 @@ public:
     // uses the separate live title/version admission below.
     // Selected content outlives all task contexts launched here.
     TaskHandle startTutorial(const ContentSet &content, std::string locale);
-    std::size_t takeRevelationReleases() noexcept;
-    void startRevelationRelease(const ContentSet &content, std::uint32_t now);
+    std::size_t pendingRevelationReleases() const { return _revelationReleases; }
+    RevelationReleaseBatch dispatchRevelationReleases(const ContentSet &content, const TaskClock &clock);
     // Tasks that need gateway definitions retain their own copy.
     std::optional<TaskHandle> runInstalledSoftware(std::string_view title, float version, const ContentSet &content,
                                                    std::string locale, const GatewayDefinitions *gateways = nullptr,
@@ -928,6 +933,7 @@ private:
     TaskHandle addVoiceAnalyserTask(const ContentSet &content, const FileData &program, const GatewayDefinitions &gateways);
     std::unique_ptr<FileTaskTargetCommit> prepareVoiceAnalyserTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
+    void startRevelationRelease(const ContentSet &content, std::uint32_t now);
     enum class CampaignTaskKind { None, Revelation, Faith };
     static CampaignTaskKind pendingCampaignTaskKind(const Task &task);
     std::optional<SessionSecurityChange> prepareRevelationDestruction(TaskHandle handle, const ContentSet &content);

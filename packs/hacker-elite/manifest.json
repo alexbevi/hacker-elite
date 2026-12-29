@@ -82,6 +82,7 @@
     "gateway-devices-v1",
     "gateway-revelation-v1",
     "revelation-launch-v1",
+    "revelation-dispatch-v1",
     "revelation-clock-v1",
     "campaign-deferred-v1",
     "campaign-task-routing-v2",
@@ -404,7 +405,6 @@
     "desktop-cpu-service": {"script": "src/app/desktop/cpu_service.lua"},
     "desktop-task-attachment-lifecycle": {"script": "src/app/desktop/task_attachment_lifecycle.lua"},
     "desktop-task-view-services": {"script": "src/app/desktop/task_view_services.lua"},
-    "desktop-revelation-releases": {"script": "src/app/desktop/revelation_releases.lua"},
     "desktop-services": {"script": "src/app/desktop/services.lua"},
     "desktop-world-refresh": {"script": "src/app/desktop/world_refresh.lua"},
     "remote-world-refresh": {"script": "src/app/remote_world_refresh.lua"},
@@ -1055,6 +1055,14 @@
       "limits": { "heap_bytes": 1048576, "instructions": 20000, "host_calls": 512 },
       "exports": {
         "dispatch": { "function": "dispatch", "arguments": ["integer"], "result": "nil" }
+      }
+    },
+    "tasks.revelation-dispatch": {
+      "script": "src/game/software/revelation_dispatch.lua",
+      "state_schema": null,
+      "limits": { "heap_bytes": 1048576, "instructions": 20000, "host_calls": 512 },
+      "exports": {
+        "dispatch": { "function": "dispatch", "arguments": ["integer", "boolean"], "result": "nil" }
       }
     },
     "tasks.revelation-launch": {

@@ -4772,53 +4772,29 @@ std::string_view faithFeedbackEvent(FaithOutcome outcome) {
 }
 }
 
-bool Desktop::publishRevelationRelease() {
-    try {
-        auto feedback = campaignFeedback(*_shared, "revelation-release");
-        if (feedback.cue) _sounds.stage(std::move(*feedback.cue));
-        _sounds.preparePublication();
-    } catch (const std::exception &error) {
-        _sounds.discardStaged();
-        record("desktop.campaign-feedback", error.what());
-        _viewFailure = true;
-    }
-    try {
-        _session->startRevelationRelease(*_shared->content, _taskClock ? _taskClock() : _now);
-        _sounds.publish();
-        return true;
-    } catch (const std::exception &error) {
-        _sounds.discardStaged();
-        record("desktop.revelation-release", error.what());
-        return false;
-    }
-}
-
 void Desktop::serviceRevelationRelease() {
-    if (!live()) return;
-    auto pending = _session->takeRevelationReleases();
-    if (!pending) return;
+    if (!live() || !_session->pendingRevelationReleases())
+        return;
 
-    using enum ScriptKind;
-    constexpr auto target = "hacker-elite:desktop-revelation-releases";
-    const bool terminal = bool(_session->state()->obituary);
-    const std::array<ScriptValue, 2> args{std::int64_t(pending), terminal};
-    try {
-        auto view = _shared->content->activateView(target, {
-            {"start_next", {}, Boolean, [&](auto) -> ScriptValue {
-                if (!pending || terminal || !live())
-                    throw std::logic_error("No authorized Revelation release");
-                --pending;
-                if (publishRevelationRelease()) return true;
-                pending = 0;
-                return false;
-            }},
-        });
-        const auto result = std::get<std::string>(view->invoke("handle", args));
-        if (result != "handled" || (pending && !terminal))
-            throw std::runtime_error("Incomplete Revelation release dispatch");
-    } catch (const std::exception &) {
-        record(target, "Revelation release dispatch failed");
-        _viewFailure = true;
+    const auto batch = _session->dispatchRevelationReleases(*_shared->content,
+        [this] { return _taskClock ? _taskClock() : _now; });
+    for (std::size_t i = 0; i < batch.launched; ++i) {
+        try {
+            auto feedback = campaignFeedback(*_shared, "revelation-release");
+            if (feedback.cue) _sounds.stage(std::move(*feedback.cue));
+            _sounds.preparePublication();
+            _sounds.publish();
+        } catch (const std::exception &error) {
+            _sounds.discardStaged();
+            record("desktop.campaign-feedback", error.what());
+            _viewFailure = true;
+        }
+    }
+    if (batch.launchError)
+        record("desktop.revelation-release", *batch.launchError);
+    if (batch.dispatchFailed) {
+        record("hacker-elite:tasks.revelation-dispatch", "Revelation release dispatch failed");
+        _taskFailure = true;
     }
 }
 

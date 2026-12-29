@@ -1712,8 +1712,46 @@ TaskHandle GameSession::startTutorial(const ContentSet &content, std::string loc
     if (!_tasks->active()) throw std::runtime_error("Task registry is inactive");
     return _tasks->add("Tutorial", 1.0f, std::make_unique<TutorialTask>(content, *this, std::move(locale), _taskObservation));
 }
-std::size_t GameSession::takeRevelationReleases() noexcept {
-    return std::exchange(_revelationReleases, 0);
+RevelationReleaseBatch GameSession::dispatchRevelationReleases(const ContentSet &content, const TaskClock &clock) {
+    RevelationReleaseBatch batch;
+    if (!_revelationReleases || !_state || !_state->bootComplete)
+        return batch;
+
+    auto pending = std::exchange(_revelationReleases, 0);
+    const auto revision = _revision;
+    const bool terminal = bool(_state->obituary);
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:tasks.revelation-dispatch";
+    try {
+        const auto selected = content.behavior(target);
+        if (!selected.requirements.contains("revelation-dispatch-v1") || selected.declaration.stateSchema ||
+            !usesGameplay(content))
+            throw std::runtime_error("Invalid Revelation dispatch contract");
+
+        const auto dispatcher = content.activate(target, {
+            {"start_next", {}, Boolean, [&](auto) -> ScriptValue {
+                if (!pending || terminal || _revision != revision)
+                    throw std::logic_error("No authorized Revelation release");
+                --pending;
+                try {
+                    startRevelationRelease(content, clock());
+                    ++batch.launched;
+                    return true;
+                } catch (const std::exception &error) {
+                    batch.launchError = error.what();
+                    pending = 0;
+                    return false;
+                }
+            }},
+        });
+        const std::array<ScriptValue, 2> args{std::int64_t(pending), terminal};
+        (void)std::get<std::monostate>(dispatcher->invoke("dispatch", args));
+        if (pending && !terminal)
+            throw std::runtime_error("Incomplete Revelation release dispatch");
+    } catch (const std::exception &) {
+        batch.dispatchFailed = true;
+    }
+    return batch;
 }
 void GameSession::startRevelationRelease(const ContentSet &content, std::uint32_t now) {
     if (!_state || !_state->bootComplete || _state->obituary || !_tasks || !usesGameplay(content))
