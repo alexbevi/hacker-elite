@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/world_schedule.h"
 #include "game/session_record_codec.h"
+#include "engine/event_queue.h"
 #include "engine/queue_position.h"
 #include "engine/queue_reservations.h"
 #include "engine/state_key.h"
@@ -514,10 +515,7 @@ std::optional<std::uint32_t> WorldSchedule::firstLoanInterestDeadline() const {
 }
 
 std::vector<WorldEvent> WorldSchedule::detachDue(std::uint32_t now) {
-    const auto end = std::ranges::find_if(events, [&](const auto &event) { return event.date >= now; });
-    std::vector<WorldEvent> result(events.begin(), end);
-    events.erase(events.begin(), end);
-    return result;
+    return detachDuePrefix(events, now, &WorldEvent::date);
 }
 bool WorldSchedule::hasLegacyEventOrder() const {
     if (events.size() < 2) return true;

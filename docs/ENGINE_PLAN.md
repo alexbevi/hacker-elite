@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Share due-prefix extraction between the engine and Hacker Elite.**
-Detach strictly due entries through one ordered queue primitive. Preserve
-tie order and the active head's clock-shift semantics. Verify deadline
-equality, restart and the conditional follow-up pass.
+**Share scheduling date checks between the engine and Hacker Elite.**
+Use one native check for nonzero deadlines within the saved clock range
+and require the earliest date supplied by the current operation. Keep
+capacity and payload admission with the queue owner. Verify date bounds
+for initial scheduling and follow-up requests.
 
 ## Desktop and core simulation priorities
 

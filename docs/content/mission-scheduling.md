@@ -218,7 +218,8 @@ Player's security update at the Player node. The selected
 recipient batches and dispatches due events through the same checked queue
 operation used by the disconnected sweep.
 
-The [pack scheduler](../../src/game/pack_simulation.cpp) detaches each
+The [pack scheduler](../../src/game/pack_simulation.cpp) uses the
+[engine queue operation](../../src/engine/event_queue.h) to detach each
 complete strictly due prefix before invoking its callbacks. It sequences the
 private queue at the update's captured date. Session security supplies the
 event callback and owns game effects and publication. For a nonempty batch, the selected

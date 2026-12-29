@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/application.h"
+#include "engine/event_queue.h"
 #include "engine/record_bindings.h"
 #include "engine/state_key.h"
 #include <algorithm>
@@ -49,9 +50,7 @@ void apply(const Pack &pack, World &world, const char *entry, Args args, std::in
 
 void advance(const Pack &pack, World &world, std::uint32_t delta) {
     world.now += delta;
-    const auto end = std::ranges::lower_bound(world.events, world.now, {}, &Event::deadline);
-    std::vector<Event> due(world.events.begin(), end);
-    world.events.erase(world.events.begin(), end);
+    const auto due = detachDuePrefix(world.events, world.now, &Event::deadline);
     for (const auto &event : due) {
         const std::array<ScriptValue, 4> args{event.name, event.payload, std::int64_t(event.deadline), std::int64_t(world.now)};
         apply(pack, world, "dispatch", args, std::int64_t(event.deadline) + 1);
