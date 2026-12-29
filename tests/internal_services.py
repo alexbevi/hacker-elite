@@ -313,7 +313,8 @@ return {{handle = handle}}
                  .replace('local actions = {close = "close"', 'local actions = {dismiss = "close"')
                  .replace("tracebleep.wav", "trace-reload.wav"))
         rejected = moved.replace('"close.tif"', '"missing-tracker-reload.tif"')
-        for name, script in (("original", active), ("moved", moved), ("rejected", rejected)):
+        legacy = active.replace('audio = "set-audio"', 'audio = "toggle-audio"')
+        for name, script in (("original", legacy), ("moved", moved), ("rejected", rejected)):
             trace_manifest["views"]["window"]["script"] = f"{name}.lua"
             write_json(pack / f"{name}.json", trace_manifest)
             (pack / f"{name}.lua").write_text(script)

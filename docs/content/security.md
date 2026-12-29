@@ -1828,9 +1828,11 @@ audio state to the shared panel. The view draws a passive caption over a
 two-color gradient, with separate Close and Audio controls. The observation
 supplies the gradient's dynamic channels and the mute state selects the
 artwork. The view can send `close` through the
-[desktop task router](runtime.md#desktop-task-window-routing) or request
-`toggle-audio`. It maps `title` and the eight status phases above to catalog keys. The earlier Trace Tracker-specific composition calls have been replaced
-by the shared canvas API.
+[desktop task router](runtime.md#desktop-task-window-routing). The Audio
+control reads the current state and issues `host.command("set-audio", state)`
+with `on` or `off`. The host also accepts the older `toggle-audio` command
+with an empty argument. The view maps `title` and the eight status phases
+above to catalog keys.
 
 With the pointer over the Tracker, [development reload](runtime.md#development-reload)
 applies the new layout, captions, and actions to the live task. The current

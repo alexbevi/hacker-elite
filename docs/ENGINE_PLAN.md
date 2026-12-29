@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the task-panel audio choice into Lua.**
-Pass the current audio state to the Trace Tracker view and let it request
-the desired state. Keep checked task mutation and sound playback in the host.
-Verify repeated clicks, layout reload and older replacement actions.
+**Move Trace Tracker signal settings into the pack.**
+Let the Trace Tracker layout configure the display's pulse and steady
+highlight. Keep elapsed-time sampling and per-frame interpolation in C++.
+Verify default rendering and changed settings after a layout reload.
 
 ## Desktop and core simulation priorities
 

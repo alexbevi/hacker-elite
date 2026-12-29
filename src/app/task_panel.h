@@ -18,7 +18,8 @@ public:
         std::function<void(std::shared_ptr<TaskPanelPresentation>)> attach;
         std::function<bool()> animating;
         std::function<std::pair<float, bool>()> signals;
-        std::function<void(std::string_view)> command;
+        std::function<bool()> audioEnabled;
+        std::function<void(std::string_view, std::string_view)> command;
     };
 
     TaskPanel(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,

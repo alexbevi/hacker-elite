@@ -2,7 +2,7 @@
 
 local text = "hacker-elite:trace-tracker.ui."
 local phases = {"traced", "none", "begun", "progress", "imminent", "percentage", "seconds", "estimate"}
-local actions = {close = "close", audio = "toggle-audio"}
+local actions = {close = "close", audio = "set-audio"}
 local caption_arguments = {
   percentage = {"percentage", ""},
   seconds = {"seconds", ""},
@@ -38,9 +38,11 @@ local function compose(_, instance)
   return "window"
 end
 
-local function handle(state, action)
+local function handle(state, action, audio_enabled)
   local command = actions[action]
-  if command then
+  if command == "set-audio" then
+    host.command(command, audio_enabled and "off" or "on")
+  elseif command then
     host.command(command, "")
   end
   return state

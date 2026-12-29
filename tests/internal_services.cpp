@@ -548,8 +548,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 const float phase = before.highlight(probe, true);
                 Test::Scenario::DesktopInput input{renderer.get(), window.get(), &desktop, now, {}};
                 const auto source = Detail::readFile(root / "trace_tracker_reload.lua", maxScriptSourceBytes);
+                auto bindings = input.bindings(shared->assets->theme, root, "trace-reload");
+                bindings.push_back({"audio_enabled", {}, ScriptKind::Boolean, [&](auto) {
+                    const auto *tracker = session.traceTracker(task);
+                    require(tracker, "Trace Tracker is no longer live");
+                    return tracker->audio;
+                }});
                 ScriptProgram suite(std::string(source.begin(), source.end()), "trace_tracker_reload.lua",
-                                    input.bindings(shared->assets->theme, root, "trace-reload"));
+                                    std::move(bindings));
                 suite.invoke("reload", std::array<ScriptValue, 1>{suffix});
                 const auto *after = session.traceTracker(task);
                 require(after && !after->audio && after->caption == before.caption && after->value == before.value &&

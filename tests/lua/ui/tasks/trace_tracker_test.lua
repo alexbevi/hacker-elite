@@ -7,9 +7,12 @@ end
 
 local function actions()
   local state = host.open()
-  assert(host.transition(state, "display") == state and host.command() == "")
-  assert(host.transition(state, "audio") == state and host.command() == "toggle-audio")
-  assert(host.transition(state, "close") == state and host.command() == "close")
+  assert(host.handle(state, "display", true) == state and host.command() == "")
+  assert(host.handle(state, "audio", true) == state)
+  assert(host.command() == "set-audio" and host.argument() == "off")
+  assert(host.handle(state, "audio", false) == state)
+  assert(host.command() == "set-audio" and host.argument() == "on")
+  assert(host.handle(state, "close", false) == state and host.command() == "close")
   return nil
 end
 

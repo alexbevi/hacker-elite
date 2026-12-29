@@ -214,13 +214,17 @@ void TaskPanel::update(std::uint32_t now, bool blocked) {
     if (blocked) return;
     for (std::size_t i = 0; i < actions.names.size(); ++i) {
         if (!requests[i]) continue;
-        const std::array<ScriptValue, 2> args{s.viewState, actions.names[i]};
+        const std::array<ScriptValue, 3> args{s.viewState, actions.names[i], s.driver.audioEnabled()};
         auto result = handleView(s.content(), s.target, args);
         s.viewState = std::move(result.state);
         if (!result.command) continue;
-        if (!result.command->argument.empty()) throw std::runtime_error("Unexpected task panel command argument");
-        if (result.command->name == "close") s.routeAction(s.content(), TaskWindowAction::Close);
-        else s.driver.command(result.command->name);
+        const auto &[command, argument] = *result.command;
+        if (command == "close") {
+            if (!argument.empty()) throw std::runtime_error("Unexpected task panel close argument");
+            s.routeAction(s.content(), TaskWindowAction::Close);
+        } else {
+            s.driver.command(command, argument);
+        }
         if (!active()) return;
     }
 }

@@ -34,9 +34,15 @@ TaskPanel::Driver traceTrackerPanelDriver(GameSession &session, TaskHandle task,
             const auto &state = requireTracker(session, task);
             return std::pair{state.highlight(clock, tracing()), state.audio};
         },
-        [&session, task](std::string_view name) {
-            if (name != "toggle-audio") throw std::runtime_error("Unknown Trace Tracker command");
-            session.toggleTraceTrackerAudio(task);
+        [&session, task] { return requireTracker(session, task).audio; },
+        [&session, task](std::string_view name, std::string_view argument) {
+            if (name == "toggle-audio" && argument.empty()) {
+                session.setTraceTrackerAudio(task, !requireTracker(session, task).audio);
+                return;
+            }
+            if (name != "set-audio" || (argument != "on" && argument != "off"))
+                throw std::runtime_error("Invalid Trace Tracker audio command");
+            session.setTraceTrackerAudio(task, argument == "on");
         },
     };
 }

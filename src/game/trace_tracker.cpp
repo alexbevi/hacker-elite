@@ -146,9 +146,10 @@ class GameSession::TraceTrackerTask final : public Task {
         _state.recreate();
         ++_serial;
     }
-    void toggle() {
+    void setAudio(bool enabled) {
         require(current() && _serial != UINT64_MAX, "Trace Tracker audio control is stale");
-        _state.audio = !_state.audio;
+        if (_state.audio == enabled) return;
+        _state.audio = enabled;
         ++_serial;
     }
     TraceTrackerObservation observation() {
@@ -203,10 +204,10 @@ void GameSession::attachTraceTracker(TaskHandle handle, std::shared_ptr<TaskPane
     require(task, "Trace Tracker handle is stale or foreign");
     task->attach(std::move(view));
 }
-void GameSession::toggleTraceTrackerAudio(TaskHandle handle) {
+void GameSession::setTraceTrackerAudio(TaskHandle handle, bool enabled) {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;
     auto *task = entry ? dynamic_cast<TraceTrackerTask *>(entry->task.get()) : nullptr;
     require(task, "Trace Tracker handle is stale or foreign");
-    task->toggle();
+    task->setAudio(enabled);
 }
 } // namespace HackerElite
