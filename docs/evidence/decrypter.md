@@ -120,8 +120,9 @@ width change: Finished/Failed remains visible until another work attempt. Hidden
 controls return before every phase, including terminal reset. Encryption is read
 from the current Data on each work tick, not frozen at initial targeting.
 
-[DecrypterTask](../../src/game/decrypter_task.cpp) maps those mechanical phases,
-visibility, target selection and cancellation in C++. It retains host/memory/file
+The [Decrypter flow](../content/file-tools.md#decrypter-work-rule) maps those
+phases into Lua actions. [DecrypterTask](../../src/game/decrypter_task.cpp)
+checks visibility, target identity and cancellation. It retains host/memory/file
 ID, initial required work, current counters and installed binary32 version.
 A different file at the captured interval is treated as missing, preventing a
 replacement inheriting work. The same identity may have its encryption changed

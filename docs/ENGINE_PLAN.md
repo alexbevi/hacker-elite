@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Decrypter task transitions into the pack.** Give the selected
-rule the phase, source availability, and connection and pickup facts. Keep the
-existing work calculation and checked publication of file metadata. Verify
-source loss, disconnection, completion, and pickup.
+**Move Decypher window lifecycle decisions into the pack.** Expose the
+window phase and whether its target is still present. Let the selected rule
+choose when to attach, idle, or close the window. Preserve checked target
+identity and compare the resulting window lifetime in the task contract.
 
 ## Desktop and core simulation priorities
 

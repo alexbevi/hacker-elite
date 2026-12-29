@@ -119,6 +119,7 @@
     "mission-contact-v2",
     "file-delete-mission-v2",
     "decrypter-v1",
+    "decrypter-flow-v1",
     "academic-record-v1",
     "world-population-v3",
     "academic-access-v1",
@@ -2337,6 +2338,14 @@
         }
       },
       "state_schema": null
+    },
+    "tasks.decrypter-flow": {
+      "script": "src/game/software/decrypter_flow.lua",
+      "exports": {
+        "tick": {"function": "tick", "arguments": ["string", "boolean", "boolean", "boolean", "boolean", "boolean"], "result": "string"}
+      },
+      "state_schema": null,
+      "limits": {"heap_bytes": 1048576, "instructions": 20000, "host_calls": 16}
     },
     "tasks.decrypter": {
       "script": "src/game/software/decrypter.lua",

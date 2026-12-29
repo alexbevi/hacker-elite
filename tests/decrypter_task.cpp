@@ -59,7 +59,9 @@ struct Fixture {
         fs::create_directories(home);
         std::vector<std::string> args{"test","--login",std::move(layout),path(resources),path(icu),path(base),
             "--profiles",path(home),"--fallback",path(font)};
-        if (name=="custom" || name=="late-error" || name=="bad-caption") args.insert(args.end(),{"--pack",path(root/name)});
+        if (name == "custom" || name == "late-error" || name == "bad-caption" ||
+            name == "decline-pickup" || name == "unguarded-finish")
+            args.insert(args.end(), {"--pack", path(root / name)});
         std::vector<char *> argv; for(auto &arg:args) argv.push_back(arg.data());
         shared=loadCatalogLogin(argv.size(),argv.data(),1);
         if (resume) require(shared->onboarding->load("Agent",profile).succeeded(),"Cannot reopen decryption checkpoint");
@@ -108,7 +110,8 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
     }
     for (const auto name : {"default","custom","weak","plain","missing","replacement","disconnect","other-route",
                            "other-selected","dropped-target","stale-target","reset-target","world-error",
-                           "changed-world","changed-source","changed-bank","saved-preflight","late-error","caption-error","live-level","cancel-preflight"}) {
+                           "changed-world","changed-source","changed-bank","saved-preflight","late-error","caption-error",
+                           "live-level","cancel-preflight","decline-pickup","unguarded-finish"}) {
         Fixture f(root,icu,base,font,resources,layout,name);f.connect();f.source();
         auto &s=f.session;const auto h=f.launch();auto view=std::make_shared<View>();s.attachDecrypter(h,view);
         if (std::string_view(name)=="plain") f.remote().setEncryption(f.remote().atMemory(0)->id,0);
@@ -125,7 +128,9 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
             f.connect(false);rejects([&]{s.commitFileTarget(command);});require(*s.decrypter(h)==DecrypterState{},"Stale target bound data");continue;
         }
         s.commitFileTarget(command);
-        const auto expectedSelection=std::string_view(name)=="other-selected" ? f.launch() : h;
+        auto expectedSelection = h;
+        if (std::string_view(name) == "other-selected") expectedSelection = f.launch();
+        if (std::string_view(name) == "decline-pickup") expectedSelection = {};
         require(view->last.target && view->last.target->x==15 && view->last.target->y==155 &&
             s.decrypter(h)->required==(std::string_view(name)=="custom" ? 18 : std::string_view(name)=="late-error" ? 90 : 540) && f.record()==before,
             std::string(name)+" binding differs: required="+std::to_string(s.decrypter(h)->required));
@@ -168,7 +173,8 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
         }
         if (std::string_view(name)=="world-error" || std::string_view(name)=="changed-bank" ||
             std::string_view(name)=="changed-source" || std::string_view(name)=="caption-error" ||
-            std::string_view(name)=="late-error" || std::string_view(name)=="cancel-preflight") {
+            std::string_view(name)=="late-error" || std::string_view(name)=="cancel-preflight" ||
+            std::string_view(name) == "unguarded-finish") {
             rejects([&]{for(unsigned i=0;i<200 && s.decrypter(h);++i)f.step();});
             require(!s.decrypter(h) && f.remote().atMemory(0)->data.encrypted==
                 (std::string_view(name)=="changed-source" ? 7 : 3),"Failed publication changed encryption or retained task");
@@ -194,6 +200,8 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
         if (weak) require(s.decrypter(h)->completed==540 && (std::string_view(name)=="live-level" || f.record()==before),"Weak tool failed early or changed the world");
         view->visible=false;f.step();require(s.decrypter(h)->phase==DecrypterPhase::Finished,"Hidden terminal task reset");
         view->visible=true;f.step();require(*s.decrypter(h)==DecrypterState{},"Terminal task did not clear fields on next visible tick");
+        if (std::string_view(name) == "decline-pickup")
+            require(!s.tasks()->selected() && !view->last.pickup, "Replacement picked up the task during reset");
     }
     for(const auto name : {"default","custom","bad-caption","close","missing-ui"}) {
         fs::remove_all(root/(std::string(name)+"-profiles"));

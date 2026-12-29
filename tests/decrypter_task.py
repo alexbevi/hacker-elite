@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import json
+import copy
 from pathlib import Path
 import re
 import shutil
@@ -10,6 +11,7 @@ import tempfile
 from catalog_fixture import write_json, message
 from catalog_selection_fixture import translation_fixture
 from decrypter import fixtures as rule_fixtures
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from desktop import fixtures
 from tiff_probe import tiff
 from view_fixture import view_pack
@@ -49,6 +51,22 @@ if __name__ == '__main__':
             (root / f'graphics/{name}.tif').write_bytes(tiff(width, height, 3, bytes([30, 60, 90]) * width * height))
         (root / 'graphics/software/dec.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
         model = json.loads((base / 'manifest.json').read_text())
+        target = "tasks.decrypter-flow"
+        source = behavior_script(base, target).read_text()
+        for name, script in [
+            ("decline-pickup", source.replace("if eligible then host.pickup() end", "return")),
+            ("unguarded-finish", source.replace("if host.advance() then", "if available then")),
+        ]:
+            folder = root / name
+            pack = gameplay_pack(folder)
+            pack["requires"].append("decrypter-flow-v1")
+            pack["dependencies"] = {"hacker-elite": model["version"]}
+            rule = copy.deepcopy(model["behaviors"][target])
+            rule["script"] = "scripts/tick.lua"
+            pack["behaviors"] = {"flow": rule}
+            pack["replacements"] = {f"hacker-elite:{target}": "flow"}
+            write_json(folder / "manifest.json", pack)
+            (folder / "scripts/tick.lua").write_text(script)
         target = "decrypter-window"
         view = view_pack(root, model["version"], "decrypter-view", target, {
             "progress": message("Work indicator"), "finished": message("Work ready"),

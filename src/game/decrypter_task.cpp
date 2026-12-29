@@ -3,6 +3,7 @@
 #include "game/game_session.h"
 #include "debug/log.h"
 #include <algorithm>
+#include <array>
 #include <type_traits>
 
 namespace HackerElite {
@@ -27,6 +28,89 @@ FileBank *bank(SessionState &state, std::optional<std::string_view> address) {
     const auto host = std::ranges::find(state.hosts, *address, &SessionHost::address);
     return host != state.hosts.end() && host->files ? &*host->files : nullptr;
 }
+class DecrypterFlow {
+  public:
+    explicit DecrypterFlow(const ContentSet &content) : _content(content) {
+        const auto selected = content.behavior(target);
+        const auto &exports = selected.declaration.exports;
+        const auto tick = exports.find("tick");
+        using enum ScriptKind;
+        require(selected.requirements.contains("decrypter-flow-v1") && !selected.declaration.stateSchema &&
+                    exports.size() == 1 && tick != exports.end() &&
+                    tick->second.arguments == std::vector{String, Boolean, Boolean, Boolean, Boolean, Boolean} &&
+                    tick->second.result == String,
+                "Invalid Decrypter flow contract");
+    }
+
+    struct SourceFacts {
+        bool bound, available, remote, connected;
+    };
+
+    struct Step {
+        DecrypterState state;
+        bool pickup = false, retire = false, clear = false, missing = false, advanced = false;
+    };
+
+    Step tick(const DecrypterState &current, const SourceFacts &source, bool eligible,
+              const std::function<DecryptionProgress()> &advance, const ScriptCancellation &token) const {
+        using enum ScriptKind;
+        constexpr std::array phases{"target", "decrypting", "finished"};
+        const bool working = current.phase == DecrypterPhase::Decrypting;
+        const bool disconnected = source.remote && !source.connected;
+        std::optional<DecryptionProgress> progress;
+        Step step{current};
+        bool running = false;
+        auto rule = _content.activate(target, {
+            {"advance", {}, Boolean, [&](std::span<const ScriptValue>) -> ScriptValue {
+                require(running && working && source.available && !disconnected && !progress,
+                        "Decrypter work requires an available source");
+                progress = advance();
+                return progress->outcome != DecryptionOutcome::Progress;
+            }},
+            {"pickup", {}, Nil, [&](std::span<const ScriptValue>) -> ScriptValue {
+                require(running && eligible && !step.pickup, "Invalid Decrypter pickup request");
+                step.pickup = true;
+                return {};
+            }},
+        }, token);
+        const std::array<ScriptValue, 6> arguments{
+            std::string(phases.at(static_cast<std::size_t>(current.phase))), source.bound,
+            source.available, source.remote, source.connected, eligible,
+        };
+        running = true;
+        const auto action = std::get<std::string>(rule->invoke("tick", arguments, token));
+        if (progress) {
+            const bool finished = progress->outcome != DecryptionOutcome::Progress;
+            require(action == (finished ? "finish" : "work"), "Decrypter action disagrees with work outcome");
+            step.state.completed = progress->completed;
+            step.state.outcome = progress->outcome;
+            step.advanced = true;
+            if (finished) step.state.phase = DecrypterPhase::Finished;
+        } else if (action == "start") {
+            require(current.phase == DecrypterPhase::Target && source.bound, "Decrypter source is not bound");
+            step.state.phase = DecrypterPhase::Decrypting;
+        } else if (action == "reset") {
+            require(current.phase == DecrypterPhase::Finished, "Decrypter reset requires a finished task");
+            step.state = {};
+            step.clear = true;
+        } else if (action == "retire") {
+            require(working && disconnected && !step.pickup, "Invalid Decrypter retirement");
+            step.retire = true;
+        } else if (action == "missing") {
+            require(working && !disconnected && !source.available, "Decrypter source is still available");
+            step.state.phase = DecrypterPhase::Finished;
+            step.state.outcome = DecryptionOutcome::Failed;
+            step.missing = true;
+        } else {
+            require(action == "hold", "Invalid Decrypter flow action");
+        }
+        return step;
+    }
+
+  private:
+    static constexpr std::string_view target = "hacker-elite:tasks.decrypter-flow";
+    const ContentSet &_content;
+};
 }
 class GameSession::DecrypterTask final : public Task {
   public:
@@ -38,7 +122,7 @@ class GameSession::DecrypterTask final : public Task {
           _token(std::make_shared<std::atomic_bool>(false)),
           _lifetime(session.publicationScope(PublicationAccess::Session, _token)),
           _rule(std::make_unique<DecrypterRule>(content, _token)),
-          _version(version) {}
+          _flow(content), _version(version) {}
     void bind(TaskHandle handle) noexcept { _handle = handle; }
     void cancel() noexcept override { _token->store(true); }
     const DecrypterState &state() const { return _state; }
@@ -68,39 +152,28 @@ class GameSession::DecrypterTask final : public Task {
         const auto serial = _serial;
         const auto scope = _session.publicationScope(PublicationAccess::Connection, _token);
         auto registry = _registry.lock();
-        const auto selected = registry->selected(); const bool eligible = registry->isLastTarget(_handle);
+        const auto selected = registry->selected();
+        const bool eligible = registry->isLastTarget(_handle);
         const bool connected = _session._state->connected;
-        const auto *file = sourceFile(); const auto before = file ? std::optional(*file) : std::nullopt;
-        auto next = _state;
-        bool retire = false, clear = false, missing = false;
+        const auto *file = sourceFile();
+        const auto before = file ? std::optional(*file) : std::nullopt;
+        const DecrypterFlow::SourceFacts source{bool(_source), bool(file), _source && bool(_source->host), connected};
+        const auto step = _flow.tick(_state, source, eligible, [&] {
+            require(file, "Decrypter work source disappeared");
+            return _rule->advance(_state.required, _state.completed, units, _version, file->data.encrypted);
+        }, _token);
+        const auto &next = step.state;
         std::optional<FileBank> original, after;
-        if (_state.phase == DecrypterPhase::Target) {
-            if (_source) next.phase = DecrypterPhase::Decrypting;
-        } else if (_state.phase == DecrypterPhase::Finished) {
-            next = {}; clear = true;
-        } else if (_source->host && !connected) retire = true;
-        else if (!file) {
-            next.phase = DecrypterPhase::Finished;
-            next.outcome = DecryptionOutcome::Failed;
-            missing = true;
-        } else {
-            const auto progress = _rule->advance(_state.required, _state.completed, units, _version, file->data.encrypted);
-            next.completed = progress.completed;
-            next.outcome = progress.outcome;
-            if (progress.outcome != DecryptionOutcome::Progress) next.phase = DecrypterPhase::Finished;
-            if (progress.outcome == DecryptionOutcome::Decrypted) {
-                original = *sourceBank();
-                after = original;
-                require(after->setEncryption(_source->file, 0), "Decrypter source disappeared");
-                after->validate();
-            }
+        if (step.advanced && next.outcome == DecryptionOutcome::Decrypted) {
+            original = *sourceBank();
+            after = original;
+            require(after->setEncryption(_source->file, 0), "Decrypter source disappeared");
+            after->validate();
         }
-        const bool pickup = !retire && eligible &&
-            (next.phase == DecrypterPhase::Finished || clear || (_state.phase == DecrypterPhase::Target && !_source));
-        const bool worked = _state.phase == DecrypterPhase::Decrypting && !retire && !missing &&
+        const bool worked = step.advanced &&
             (units > 0 || next.completed != _state.completed || next.phase == DecrypterPhase::Finished);
-        auto presentation = view->prepare({.before = _state, .after = next, .target = {}, .pickup = pickup,
-            .retired = retire, .sourceMissing = missing, .work = worked});
+        auto presentation = view->prepare({.before = _state, .after = next, .target = {}, .pickup = step.pickup,
+            .retired = step.retire, .sourceMissing = step.missing, .work = worked});
         require(bool(presentation), "Missing Decrypter presentation preparation");
         bool committed = false;
         const auto publish = [&] {
@@ -112,17 +185,19 @@ class GameSession::DecrypterTask final : public Task {
                 (before ? now && *now == *before : !now), "Decrypter work preparation is stale");
             require(!original || (destination && *destination == *original),
                     "Decrypter bank changed during publication");
-            if (retire) require(registry->remove(_handle, TaskRetirement::Disconnected), "Decrypter disappeared during retirement");
-            else if (pickup) registry->select(_handle);
+            if (step.retire) require(registry->remove(_handle, TaskRetirement::Disconnected), "Decrypter disappeared during retirement");
+            else if (step.pickup) registry->select(_handle);
             if (after) {
                 static_assert(std::is_nothrow_swappable_v<FileBank>);
                 using std::swap;
                 swap(*destination, *after);
             }
-            _state = next; if (clear) _source.reset(); ++_serial;
+            _state = next;
+            if (step.clear) _source.reset();
+            ++_serial;
             presentation->publish(); committed = true;
-            if (next.phase == DecrypterPhase::Finished) {
-                const auto reason = missing ? "source-missing" : next.outcome == DecryptionOutcome::Failed ? "rule-failed"
+            if ((step.advanced || step.missing) && next.phase == DecrypterPhase::Finished) {
+                const auto reason = step.missing ? "source-missing" : next.outcome == DecryptionOutcome::Failed ? "rule-failed"
                                              : before->data.encrypted ? "encryption-cleared" : "already-plain";
                 HE_DEBUG(1, Debug::Component::Tasks,
                          "Decrypter finished owner=%llu instance=%llu bank=%s file-id=%llu memory-start=%d "
@@ -213,6 +288,7 @@ class GameSession::DecrypterTask final : public Task {
     std::shared_ptr<std::atomic_bool> _token;
     PublicationScope _lifetime;
     std::unique_ptr<DecrypterRule> _rule;
+    const DecrypterFlow _flow;
     std::weak_ptr<DecrypterPresentation> _view;
     std::optional<Source> _source;
     DecrypterState _state;

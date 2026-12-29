@@ -78,13 +78,23 @@ work and outcomes with the recovered per-unit loop. The
 [native adapter check](../../tests/decrypter.cpp) exercises caller bounds,
 replacement contracts, cancellation and fresh VM lifetimes.
 
-[DecrypterTask](../../src/game/decrypter_task.cpp) now owns targeting, identity,
-phases and checked encryption-field publication. It captures required work at
-binding and observes the same file ID's current encryption on each work tick.
-A replaced or vanished source enters failed; remote disconnection removes the
-task. Hidden views pause the task. The first visible bound tick selects decrypting
-without spending work; a later visible terminal tick clears fields. Successful
-candidates set only the captured file's encryption to zero on a copied bank.
+The selected [Decrypter flow](../../packs/hacker-elite/src/game/software/decrypter_flow.lua)
+requires `decrypter-flow-v1` and exports
+`tick(phase, bound, available, remote, connected, eligible) -> string`.
+`host.advance() -> boolean` requests one work step on the live source and reports
+whether it finished. `host.pickup()` requests reselection when eligible.
+The rule returns `hold`, `start`, `work`, `finish`, `missing`, `retire`, or `reset`.
+The default starts work on the first visible bound tick without spending
+allocation. During work, remote disconnection retires the tool and a missing
+source finishes as failed. A later visible terminal tick clears the fields.
+The rule requests pickup on completion, on reset, and while waiting for a source.
+
+[DecrypterTask](../../src/game/decrypter_task.cpp) owns binding, file identity,
+visibility, and checked publication. It captures required work at binding and
+observes the same file ID's current encryption on each work tick. It rejects
+actions that disagree with the work result, unauthorized pickup, and work
+without an accessible source. Successful candidates set only the captured
+file's encryption to zero on a copied bank.
 Before publication, C++ rechecks session and access authority, the target file
 and its bank, selection and view. Changes outside the target bank and storage-only
 generation advances may occur during preflight. Affected bank views and task
