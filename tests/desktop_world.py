@@ -131,6 +131,19 @@ return {{open = empty, compose = empty, handle = handle}}
         'return { sources = function() host.select_redraw_sources(""); return nil end }\n', encoding="utf-8"
     )
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/desktop_activity.lua", root / "desktop_activity.lua")
+    frame_reload = view_pack(root, manifest["version"], "frame-development", "desktop-frame")
+    (frame_reload / "layout.lua").write_bytes((base / "src/app/desktop/frame.lua").read_bytes())
+    frame_manifest_path = frame_reload / "manifest.json"
+    frame_manifest = json.loads(frame_manifest_path.read_text())
+    for target, script in (("desktop-update", "update"), ("desktop-services", "services"),
+                           ("desktop-frame-activity", "frame_activity")):
+        filename = f"{script}.lua"
+        (frame_reload / filename).write_bytes((base / "src/app/desktop" / filename).read_bytes())
+        frame_manifest["views"][script.replace("_", "-")] = {
+            "script": filename, "replaces": f"hacker-elite:{target}",
+        }
+    write_json(frame_manifest_path, frame_manifest)
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/desktop_frame_reload.lua", root / "desktop_frame_reload.lua")
     for name, decision in (("worker-speed", "speed == 2 and mail"), ("worker-invalid", '"invalid"')):
         view = view_pack(root, manifest["version"], name, "world-worker-eligibility")
         (view / "layout.lua").write_text(

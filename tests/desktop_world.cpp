@@ -14,6 +14,7 @@
 #include "software_market_world_fixture.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
+#include <fstream>
 #include <iostream>
 #include <map>
 
@@ -54,7 +55,8 @@ struct Fixture {
         if (custom) packs.push_back(example);
         if (name == "bad-status" || name == "bad-finance" || name == "send-glyph" || name == "send-french" ||
             name == "send-provider" || name == "interest-glyph" || name == "reward-glyph" || name == "presentation-update" ||
-            name == "duplicate-service" || name == "omitted-world-update" || name == "quiet-frames" || name == "quiet-redraw" ||
+            name == "duplicate-service" || name == "omitted-world-update" || name == "frame-development" ||
+            name == "quiet-frames" || name == "quiet-redraw" ||
             name == "worker-speed" || name == "worker-invalid" || name == "worker-activity" || name.starts_with("world-refresh-"))
             packs.push_back(root / name);
         if (name == "reward-swap" || name == "reward-glyph") packs.push_back(root / "reward-silent");
@@ -70,6 +72,7 @@ struct Fixture {
             name.starts_with("world-presentation-") ||
             (name.starts_with("error-notices-") && name != "error-notices-default"))
             packs.push_back(root / name);
+        if (name == "frame-development") shared->developmentPacks = packs;
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         OnboardingProfile profile{{std::string(name), "world-ui-private-key"},
                                   {3, true},
@@ -883,8 +886,89 @@ void errorNoticeOrder(SDL_Renderer &renderer, Fixture &fixture, const fs::path &
     std::get<std::monostate>(suite.invoke("run", args));
 }
 
+void frameReload(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, const fs::path &base,
+                 const fs::path &font, const fs::path &example) {
+    Fixture fixture(root, data, base, font, example, "frame-development");
+    auto &state = *fixture.session.state();
+    std::uint32_t now = 1000;
+    Desktop desktop(renderer, *fixture.shared, fixture.session, state, 0, Desktop::Entry::Restored,
+                    [&] { return now; }, WorldUpdateExecution::Background);
+    open(desktop, renderer);
+    state.speed = 3;
+    fixture.enqueue();
+    const auto before = fixture.encoded();
+    SessionWorldUpdates serial(fixture.session);
+    const auto proposal = serial.propose(1001);
+    require(proposal.has_value(), "Could not prepare inline frame reload baseline");
+    const auto expected = serial.preview(*proposal).state();
+
+    class MissionSample final : public Task {
+    public:
+        MissionSample(const SessionState &state, std::int64_t &seen) : _state(state), _seen(seen) {}
+        void tick(std::int32_t) override { _seen = static_cast<std::int64_t>(_state.missions.size()); }
+        void cancel() noexcept override {}
+
+    private:
+        const SessionState &_state;
+        std::int64_t &_seen;
+    };
+
+    std::int64_t sample = -1;
+    using enum ScriptKind;
+    const auto source = Detail::readFile(root / "desktop_frame_reload.lua", maxScriptSourceBytes);
+    ScriptProgram scenario(std::string(source.begin(), source.end()), "desktop_frame_reload.lua", {
+        {"start_worker", {}, Nil, [&](auto) -> ScriptValue {
+            desktop.update(++now);
+            fixture.session.tasks()->add("MissionSample", 1, std::make_unique<MissionSample>(state, sample));
+            return {};
+        }},
+        {"held", {}, Boolean, [&](auto) { return desktop.worldClockHeld(); }},
+        {"worker_pending", {}, Boolean, [&](auto) { return desktop.worldWorkerPending(); }},
+        {"animating", {}, Boolean, [&](auto) { return desktop.animating(); }},
+        {"same_world", {}, Boolean, [&](auto) { return fixture.encoded() == before; }},
+        {"completed_world", {}, Boolean, [&](auto) { return state.sameWorld(expected); }},
+        {"modal", {}, Boolean, [&](auto) { return desktop.messages().visible(); }},
+        {"dismiss", {}, Nil, [&](auto) -> ScriptValue { desktop.messages().close(); return {}; }},
+        {"contains", {String, String}, Boolean, [](auto args) {
+            return std::get<std::string>(args[0]).find(std::get<std::string>(args[1])) != std::string::npos;
+        }},
+        {"diagnostic", {}, String, [&](auto) { return desktop.takeError().value_or(""); }},
+        {"write_policy", {String, String}, Nil, [&](auto args) -> ScriptValue {
+            const auto &name = std::get<std::string>(args[0]);
+            require(name == "layout" || name == "services" || name == "update" || name == "frame_activity",
+                    "Unknown frame fixture source");
+            std::ofstream file(root / "frame-development" / (name + ".lua"), std::ios::binary);
+            file << std::get<std::string>(args[1]);
+            file.close();
+            require(!file.fail(), "Could not write frame fixture source");
+            return {};
+        }},
+        {"reload", {}, Nil, [&](auto) -> ScriptValue {
+            SDL_Event event{};
+            event.type = SDL_EVENT_KEY_DOWN;
+            event.key.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+            event.key.key = SDLK_F5;
+            event.key.mod = SDL_KMOD_SHIFT | SDL_KMOD_ALT;
+            desktop.event(event, ++now);
+            return {};
+        }},
+        {"publish_worker", {}, Integer, [&](auto) -> ScriptValue {
+            const auto deadline = SDL_GetTicks() + 10000;
+            while (desktop.worldWorkerPending() && SDL_GetTicks() < deadline) {
+                sample = -1;
+                now += 2000;
+                desktop.update(now);
+                SDL_Delay(1);
+            }
+            return sample;
+        }},
+    });
+    scenario.invoke("run");
+}
+
 void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
          const fs::path &example) {
+    frameReload(renderer, root, data, base, font, example);
     {
         Fixture f(root, data, base, font, example, "presentation-update");
         auto &state = *f.session.state();

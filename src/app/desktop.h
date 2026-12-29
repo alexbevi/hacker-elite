@@ -85,7 +85,7 @@ public:
     bool simulationRunning() const;
     bool worldWorkerPending() const;
     bool worldClockHeld() const { return _worldUpdates.holdingClock(); }
-    bool canAdvanceSessionClock() const { return _frameUpdate && !worldClockHeld(); }
+    bool canAdvanceSessionClock() const { return _framePolicies.frame && !worldClockHeld(); }
     void setButtonAnimations(bool enabled) { _buttonAnimations = enabled; }
     bool takeLogoffRequest();
     void storeState();
@@ -152,13 +152,9 @@ private:
     BankMenuAccess customerMenuAccess(SessionAuthentication *pending = nullptr);
     std::unique_ptr<HostedForm> prepareBankMenu(const SessionHost &bank, std::uint32_t now, BankMenuAccess access);
     bool live() const;
-    void preparePresentationUpdate(const ContentSet &content);
     bool remoteUpdatesFirst();
     void reportRemotePriorityFailure();
     void updateLocalForm(std::string_view expectedKind = {});
-    void prepareServiceUpdate(const ContentSet &content);
-    void prepareFrameUpdate(const ContentSet &content);
-    void prepareFrameActivity(const ContentSet &content);
     template<class Window, class Deliver>
     bool deliverTaskInput(std::string_view slot, const SDL_Event &event, Deliver deliver);
     enum class LocalInputSlot { Notification, Memory, ComposerEdit, ComposerEnter, Skip };
@@ -749,17 +745,22 @@ private:
     std::unique_ptr<ScriptProgram> _pointerCaptureView;
     std::optional<std::pair<FormInputContext, FormDelivery>> _formInputRoute;
     std::optional<std::string> _error;
-    std::unique_ptr<ScriptProgram> _presentationUpdate;
-    std::unique_ptr<ScriptProgram> _remotePriority;
     std::optional<std::pair<std::string_view, bool>> _remotePriorityResult;
     std::unique_ptr<ScriptProgram> _tutorialRemotePageView;
     std::optional<std::pair<std::array<std::string, 2>, TutorialRemotePage>> _tutorialRemotePageResult;
     std::unique_ptr<ScriptProgram> _tutorialPaneView;
     std::optional<std::pair<std::array<std::string, 3>, TutorialPane>> _tutorialPaneResult;
-    std::unique_ptr<ScriptProgram> _serviceUpdate;
-    std::unique_ptr<ScriptProgram> _frameUpdate;
     using AnimationSource = bool (*)(const Desktop &);
-    std::vector<AnimationSource> _redrawSources;
+    struct FramePolicies {
+        std::unique_ptr<ScriptProgram> frame, presentation, services, remotePriority;
+        std::vector<AnimationSource> redrawSources;
+    };
+    std::vector<ScriptHostFunction> presentationUpdateHosts(bool probe = false);
+    std::vector<ScriptHostFunction> serviceUpdateHosts();
+    std::vector<ScriptHostFunction> frameUpdateHosts();
+    static std::vector<AnimationSource> selectFrameActivity(const ContentSet &content);
+    FramePolicies selectFramePolicies(const ContentSet &content, bool validate = false);
+    FramePolicies _framePolicies;
     std::uint32_t _frameOperationsUsed = 0;
     std::uint32_t _frameServicesUsed = 0;
     bool _localFormScheduledByView = false;

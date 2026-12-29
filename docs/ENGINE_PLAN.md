@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload Desktop frame policies from the pack.** Validate frame sequencing,
-activity, presentation and service policies before publishing the reload.
-Exercise changed frame order and a rejected policy while the session remains
-live, including a frame that holds the simulation clock for pending work.
+**Move timed transmission trace interpretation into Lua.** Pass the captured
+connection facts to the transmission rule so the pack chooses how a trace
+changes propagation. Keep the native connection data and checked effects in
+the host. Verify the bundled idle, tracing and reached behavior and RNG order.
 
 ## Desktop and core simulation priorities
 

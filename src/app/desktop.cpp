@@ -14,6 +14,7 @@
 #include "debug/log.h"
 #include "game/plot.h"
 #include <charconv>
+#include <set>
 #include <sstream>
 #include <utility>
 #include <type_traits>
@@ -340,10 +341,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     if (!_remotePage)
         throw std::runtime_error("Desktop start did not prepare a remote page");
     prepareErrorNotices(content);
-    preparePresentationUpdate(content);
-    prepareServiceUpdate(content);
-    prepareFrameUpdate(content);
-    prepareFrameActivity(content);
+    _framePolicies = selectFramePolicies(content);
     try {
         prepareDrawLayers(content);
     } catch (const std::exception &) {
@@ -3094,8 +3092,11 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
                 select(*candidate, (combination & 1) != 0, (combination & 2) != 0, (combination & 4) != 0);
             auto requests = selectRequestOrders(*candidate);
             auto input = selectInputRouting(*candidate);
+            auto frame = selectFramePolicies(*candidate, true);
             reloadDesktopLayers(*candidate);
             _requests = std::move(requests);
+            _framePolicies = std::move(frame);
+            _remotePriorityResult.reset();
             _pendingInputRouting.emplace(std::move(input));
         });
     }});
@@ -4743,20 +4744,20 @@ constexpr auto remotePriorityTarget = "hacker-elite:desktop-remote-presentation"
 }
 
 void Desktop::reportRemotePriorityFailure() {
-    _remotePriority.reset();
+    _framePolicies.remotePriority.reset();
     _remotePriorityResult.reset();
     record(remotePriorityTarget, "Invalid Desktop remote presentation priority; updating retained LAN first");
 }
 
 bool Desktop::remoteUpdatesFirst() {
-    if (!_remotePriority) return false;
+    if (!_framePolicies.remotePriority) return false;
     const auto kind = _remotePage.kind();
     if (_remotePriorityResult && _remotePriorityResult->first == kind)
         return _remotePriorityResult->second;
 
     const std::array<ScriptValue, 1> facts{std::string(kind)};
     try {
-        const auto result = std::get<bool>(_remotePriority->invoke("remote_first", facts));
+        const auto result = std::get<bool>(_framePolicies.remotePriority->invoke("remote_first", facts));
         _remotePriorityResult.emplace(kind, result);
         return result;
     } catch (const std::exception &) {
@@ -4765,17 +4766,10 @@ bool Desktop::remoteUpdatesFirst() {
     }
 }
 
-void Desktop::preparePresentationUpdate(const ContentSet &content) {
-    try {
-        _remotePriority = content.activateView(remotePriorityTarget);
-        static const std::array<std::string, 1> exports{"remote_first"};
-        _remotePriority->requireExports(exports);
-    } catch (const std::exception &) {
-        reportRemotePriorityFailure();
-    }
-
-    const auto update = [this](auto action) {
-        return [this, action](auto) -> ScriptValue {
+std::vector<ScriptHostFunction> Desktop::presentationUpdateHosts(bool probe) {
+    const auto update = [this, probe](auto action) {
+        return [this, probe, action](auto) -> ScriptValue {
+            if (probe) return {};
             if (!_updatingFrame) throw std::logic_error("Desktop presentation update is inactive");
             if (live()) action(_now);
             return {};
@@ -4784,16 +4778,18 @@ void Desktop::preparePresentationUpdate(const ContentSet &content) {
     const auto updateLayout = [this](auto now) {
         if (_layout && _layout->animating()) _layout->update(now);
     };
-    const auto localFormFact = [this](auto fact) {
-        return [this, fact](auto) -> ScriptValue {
-            if (!_updatingFrame) throw std::logic_error("Desktop presentation update is inactive");
-            _localFormScheduledByView = true;
+    const auto localFormFact = [this, probe](auto fact) {
+        return [this, probe, fact](auto) -> ScriptValue {
+            if (!probe) {
+                if (!_updatingFrame) throw std::logic_error("Desktop presentation update is inactive");
+                _localFormScheduledByView = true;
+            }
             const auto *pane = live() ? localFormPane() : nullptr;
             return pane ? std::string((pane->*fact)()) : std::string{};
         };
     };
     using enum ScriptKind;
-    _presentationUpdate = content.activateView("hacker-elite:desktop-update", {
+    return {
         {"hud", {}, Nil, update([this](auto now) {
             _toolbar->update(now, _buttonAnimations);
             const auto &published = *_session->state();
@@ -4830,9 +4826,7 @@ void Desktop::preparePresentationUpdate(const ContentSet &content) {
         {"remote", {}, Nil, update([this](auto now) { _remotePage.update(now); })},
         {"lan", {}, Nil, update([this](auto now) { if (_lanNavigation) _lanNavigation->update(now); })},
         {"bank_account", {}, Nil, update([this](auto now) { if (auto *pane = bankAccount()) pane->advance(now); })},
-    });
-    static const std::array<std::string, 1> exports{"update"};
-    _presentationUpdate->requireExports(exports);
+    };
 }
 
 ScriptHostFunction Desktop::frameOperation(const char *name, std::uint32_t &used, std::uint32_t bit,
@@ -4847,7 +4841,7 @@ ScriptHostFunction Desktop::frameOperation(const char *name, std::uint32_t &used
     }};
 }
 
-void Desktop::prepareServiceUpdate(const ContentSet &content) {
+std::vector<ScriptHostFunction> Desktop::serviceUpdateHosts() {
     std::vector<ScriptHostFunction> operations;
     const auto add = [&](const char *name, auto action) {
         const auto bit = std::uint32_t{1} << operations.size();
@@ -4865,13 +4859,11 @@ void Desktop::prepareServiceUpdate(const ContentSet &content) {
     add("dialogs", [this] { _messages.update(_now); });
     add("tooltips", [this] { _buttons.updateTooltip(_now); });
 
-    _serviceUpdate = content.activateView("hacker-elite:desktop-services", std::move(operations));
-    static const std::array<std::string, 1> exports{"update"};
-    _serviceUpdate->requireExports(exports);
+    return operations;
 }
 
-void Desktop::prepareFrameUpdate(const ContentSet &content) {
-    _frameUpdate = content.activateView("hacker-elite:desktop-frame", {
+std::vector<ScriptHostFunction> Desktop::frameUpdateHosts() {
+    return {
         frameOperation("lan_radio_timers", _frameOperationsUsed, 1u << 0, [this] {
             if (auto *service = publicService()) service->dispatchLanRadioTimers(_now);
         }),
@@ -4879,12 +4871,69 @@ void Desktop::prepareFrameUpdate(const ContentSet &content) {
         frameOperation("update_presentation", _frameOperationsUsed, 1u << 2, [this] { updatePresentation(); }),
         frameOperation("service_desktop", _frameOperationsUsed, 1u << 3, [this] {
             _frameServicesUsed = 0;
-            invokeFrameUpdate(_serviceUpdate, "desktop-services", "Desktop service update failed");
-            if (!_serviceUpdate && live() && _viewFailure) serviceErrors(_now);
+            invokeFrameUpdate(_framePolicies.services, "desktop-services", "Desktop service update failed");
+            if (!_framePolicies.services && live() && _viewFailure) serviceErrors(_now);
         }),
-    });
-    static const std::array<std::string, 1> exports{"update"};
-    _frameUpdate->requireExports(exports);
+    };
+}
+
+Desktop::FramePolicies Desktop::selectFramePolicies(const ContentSet &content, bool validate) {
+    constexpr auto frameTarget = "hacker-elite:desktop-frame";
+    constexpr auto serviceTarget = "hacker-elite:desktop-services";
+    constexpr auto presentationTarget = "hacker-elite:desktop-update";
+    const auto activate = [&](std::string_view target, const char *entry, std::vector<ScriptHostFunction> hosts = {}) {
+        auto view = content.activateView(target, std::move(hosts));
+        const std::array<std::string, 1> exports{entry};
+        view->requireExports(exports);
+        return view;
+    };
+    const auto checkUpdate = [](ScriptProgram &view, std::string_view target, std::span<const ScriptValue> facts = {}) {
+        if (view.invoke("update", facts) != ScriptValue{std::string("updated")})
+            throw std::runtime_error(std::string(target) + ": invalid live frame result");
+    };
+    const auto probeOperations = [&](std::string_view target, std::vector<ScriptHostFunction> hosts) {
+        std::set<std::string> called;
+        for (auto &host : hosts) {
+            host.call = [&, name = host.name](auto) -> ScriptValue {
+                if (!called.insert(name).second)
+                    throw std::logic_error("Desktop operation already ran this frame");
+                return true;
+            };
+        }
+        auto view = activate(target, "update", std::move(hosts));
+        checkUpdate(*view, target);
+        if (target == frameTarget && !called.contains("update_world"))
+            throw std::runtime_error("Desktop frame omitted world update");
+    };
+
+    FramePolicies policies;
+    bool remoteFirst = false;
+    try {
+        policies.remotePriority = activate(remotePriorityTarget, "remote_first");
+        if (validate) {
+            auto probe = activate(remotePriorityTarget, "remote_first");
+            const std::array<ScriptValue, 1> facts{std::string(_remotePage.kind())};
+            remoteFirst = std::get<bool>(probe->invoke("remote_first", facts));
+        }
+    } catch (const std::exception &) {
+        if (validate) throw;
+        reportRemotePriorityFailure();
+    }
+
+    if (validate) {
+        const std::array<ScriptValue, 4> facts{
+            _session->state()->speed != 0, _expandedActive, bool(_layout), remoteFirst,
+        };
+        auto presentation = activate(presentationTarget, "update", presentationUpdateHosts(true));
+        checkUpdate(*presentation, presentationTarget, facts);
+        probeOperations(serviceTarget, serviceUpdateHosts());
+        probeOperations(frameTarget, frameUpdateHosts());
+    }
+    policies.presentation = activate(presentationTarget, "update", presentationUpdateHosts());
+    policies.services = activate(serviceTarget, "update", serviceUpdateHosts());
+    policies.frame = activate(frameTarget, "update", frameUpdateHosts());
+    policies.redrawSources = selectFrameActivity(content);
+    return policies;
 }
 
 void Desktop::invokeFrameUpdate(std::unique_ptr<ScriptProgram> &program, std::string_view target,
@@ -4893,7 +4942,7 @@ void Desktop::invokeFrameUpdate(std::unique_ptr<ScriptProgram> &program, std::st
     const bool nested = std::exchange(_updatingFrame, true);
     try {
         const auto result = std::get<std::string>(program->invoke("update", arguments));
-        if (&program == &_frameUpdate && live() && !(_frameOperationsUsed & worldUpdateOperation))
+        if (&program == &_framePolicies.frame && live() && !(_frameOperationsUsed & worldUpdateOperation))
             throw std::runtime_error("Desktop frame omitted world update");
         if (result != "updated" && (result != "retired" || live()))
             throw std::runtime_error("Invalid Desktop frame update result");
@@ -4910,7 +4959,7 @@ void Desktop::updatePresentation() {
         _session->state()->speed != 0, _expandedActive, bool(_layout), remoteUpdatesFirst(),
     };
     _localFormScheduledByView = false;
-    invokeFrameUpdate(_presentationUpdate, "desktop-update", "Desktop presentation update failed", facts);
+    invokeFrameUpdate(_framePolicies.presentation, "desktop-update", "Desktop presentation update failed", facts);
     // Older replacements leave registered form updates to the host.
     if (live() && !_localFormScheduledByView) updateLocalForm("registered");
 }
@@ -4920,8 +4969,8 @@ void Desktop::update(std::uint32_t now) {
         return;
     _now = now;
     _frameOperationsUsed = 0;
-    invokeFrameUpdate(_frameUpdate, "desktop-frame", "Desktop frame update failed");
-    if (_frameUpdate || !live()) return;
+    invokeFrameUpdate(_framePolicies.frame, "desktop-frame", "Desktop frame update failed");
+    if (_framePolicies.frame || !live()) return;
     _worldUpdates.discard();
     serviceErrors(now);
     _messages.update(now);
@@ -5528,25 +5577,25 @@ Desktop::FrameActivity Desktop::frameActivity() const {
             form && form->isInspection(), !_taskWindows.empty()};
 }
 std::optional<int> Desktop::nextWakeDelay() const {
-    if (!_frameUpdate || !live()) return {};
+    if (!_framePolicies.frame || !live()) return {};
     if (const auto *page = _remotePage.onDemand())
         return page->nextWakeDelay();
     return {};
 }
 bool Desktop::takeRedrawRequest() {
-    if (!_frameUpdate || !live()) return false;
+    if (!_framePolicies.frame || !live()) return false;
     auto *page = _remotePage.onDemand();
     return page && page->takeRedrawRequest();
 }
 bool Desktop::simulationRunning() const {
-    return live() && _frameUpdate && _session->state()->speed != 0;
+    return live() && _framePolicies.frame && _session->state()->speed != 0;
 }
 
 bool Desktop::worldWorkerPending() const {
-    return live() && _frameUpdate && _worldUpdates.backgroundPending();
+    return live() && _framePolicies.frame && _worldUpdates.backgroundPending();
 }
 
-void Desktop::prepareFrameActivity(const ContentSet &content) {
+std::vector<Desktop::AnimationSource> Desktop::selectFrameActivity(const ContentSet &content) {
     static constexpr DesktopOperation<AnimationSource> sources[]{
         {"session-clock", [](const Desktop &d) { return d.simulationRunning(); }},
         {"world-worker", [](const Desktop &d) { return d._worldUpdates.backgroundPending(); }},
@@ -5576,18 +5625,17 @@ void Desktop::prepareFrameActivity(const ContentSet &content) {
     choosing = true;
     const auto result = view->invoke("sources");
     if (selected && std::holds_alternative<std::monostate>(result)) {
-        _redrawSources = std::move(*selected);
-    } else if (const auto *legacy = std::get_if<std::string>(&result); legacy && !selected) {
-        _redrawSources = desktopSelection("session-clock world-worker " + *legacy, sources);
-    } else {
-        throw std::runtime_error("Invalid Desktop redraw source declaration");
+        return std::move(*selected);
     }
+    if (const auto *legacy = std::get_if<std::string>(&result); legacy && !selected)
+        return desktopSelection("session-clock world-worker " + *legacy, sources);
+    throw std::runtime_error("Invalid Desktop redraw source declaration");
 }
 
 bool Desktop::animating() const {
     if (!live()) return false;
-    if (!_frameUpdate) return _messages.animating();
-    return std::ranges::any_of(_redrawSources, [this](auto active) { return active(*this); });
+    if (!_framePolicies.frame) return _messages.animating();
+    return std::ranges::any_of(_framePolicies.redrawSources, [this](auto active) { return active(*this); });
 }
 std::vector<Desktop::DrawLayer> Desktop::selectDrawLayers(std::optional<std::string> names, bool complete) {
     static constexpr DesktopOperation<DrawLayer> layers[]{

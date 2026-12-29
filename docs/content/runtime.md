@@ -1825,7 +1825,7 @@ sources. The list may include `session-clock` for a running simulation and
 `tooltip`, `messages` and `remote-page`. The bundled view selects all sources.
 A list can be empty. Desktop resolves it once during preparation, rejects
 unknown or repeated IDs, and samples its native probes in the chosen order.
-Reopen Desktop to apply edits.
+[Layer reload](#desktop-layer-order) applies source edits with the frame policies.
 
 Older `sources()` providers return a string of widget IDs. Desktop adds
 `session-clock` and `world-worker` to those lists. Running simulation remains
@@ -1877,8 +1877,9 @@ back-to-front order. Omit a layer to hide it. Desktop calls the view on the
 first draw and when the inputs change, then reuses the validated list.
 The default [Shift+Alt+F5](#development-reload) shortcut reloads draw
 order, [overlay control stacking](#desktop-overlay-control-stacking),
-shortcut policy, [request routing](#desktop-request-order) and
-[input routing](#desktop-early-input-order) together.
+shortcut policy, [request routing](#desktop-request-order),
+[input routing](#desktop-early-input-order) and [frame policies](#desktop-frame-order)
+together.
 Desktop checks the candidate draw policy against the current layer facts
 and validates all stacking phases. A successful reload reorders existing
 controls immediately. A rejected candidate preserves the accepted policies,
@@ -1911,6 +1912,14 @@ job. The SDL loop remains available for rendering and input. A failed
 frame view discards pending work, releases the worker hold, stops
 session-clock advancement and reports a generic view error. During that
 condition, native dialog updates keep the error and exit path usable.
+
+[Layer reload](#desktop-layer-order) prepares frame sequencing, activity,
+presentation, remote presentation priority and services together. Desktop
+probes one live frame on disposable Lua instances with inert operations. It
+checks the result, duplicate frame and service operations, and the required
+world operation. Presentation probes read the current layout and form facts.
+The next frame uses fresh instances. An accepted or rejected reload preserves
+the pending world job and its clock hold.
 
 Desktop collects committed sounds from its own queues and tasks, then drains
 [the current remote pane](../../src/ui/pane_presentation.h). Notifications,
@@ -3151,7 +3160,7 @@ Press **Shift+F5** on the desktop to replace the HUD header independently.
 It uses the current date, location and selected speed. A successful reload
 discards a held release from the retired header. Reload is available after
 a modal closes and leaves an unrelated held gesture alone.
-By default, **Shift+Alt+F5** reloads [Desktop drawing, stacking, shortcuts, request routing and input routing](#desktop-layer-order)
+By default, **Shift+Alt+F5** reloads the [Desktop layer and frame policies](#desktop-layer-order)
 when no pointer press is held.
 Press **Alt+F5** to reload the [HUD notification strips](#hud-notifications)
 or **Ctrl+F5** to reload the visible [compact map](#compact-map).
