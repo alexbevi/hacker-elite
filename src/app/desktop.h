@@ -83,7 +83,7 @@ public:
     std::optional<int> nextWakeDelay() const;
     bool takeRedrawRequest();
     bool simulationRunning() const;
-    std::optional<int> workerWakeDelay() const;
+    bool worldWorkerPending() const;
     bool worldClockHeld() const { return _worldUpdates.holdingClock(); }
     bool canAdvanceSessionClock() const { return _frameUpdate && !worldClockHeld(); }
     void setButtonAnimations(bool enabled) { _buttonAnimations = enabled; }

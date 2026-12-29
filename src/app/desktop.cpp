@@ -5408,10 +5408,8 @@ bool Desktop::simulationRunning() const {
     return live() && _frameUpdate && _session->state()->speed != 0;
 }
 
-std::optional<int> Desktop::workerWakeDelay() const {
-    constexpr int workerPollDelay = 16;
-    if (live() && _frameUpdate && _worldUpdates.backgroundPending()) return workerPollDelay;
-    return {};
+bool Desktop::worldWorkerPending() const {
+    return live() && _frameUpdate && _worldUpdates.backgroundPending();
 }
 
 void Desktop::prepareFrameActivity(const ContentSet &content) {

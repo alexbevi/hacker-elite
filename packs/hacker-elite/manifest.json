@@ -386,6 +386,7 @@
     "frontend-foreground": {"script": "src/app/frontend/foreground.lua"},
     "frontend-update": {"script": "src/app/frontend/update.lua"},
     "frontend-wake": {"script": "src/app/frontend/wake.lua"},
+    "frontend-worker-wake": {"script": "src/app/frontend/worker_wake.lua"},
     "frontend-redraw": {"script": "src/app/frontend/redraw.lua"},
     "frontend-input": {"script": "src/app/frontend/input.lua"},
     "frontend-press-feedback": {"script": "src/app/frontend/press_feedback.lua"},

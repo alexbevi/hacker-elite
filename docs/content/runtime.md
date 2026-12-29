@@ -1659,15 +1659,22 @@ a pending music decision, a live stream or a queued audio failure supplies
 a positive delay. `remote_delay` is the active remote page's delay in
 milliseconds, or zero when it has no timed work. Return a positive timeout in
 milliseconds, or nil when the frontend can wait for input. Animation, an
-opening clock or autosave requires a wake unless a native poll already covers it.
+opening clock or autosave requires a wake unless another active source covers it.
 
 The default takes the earliest of the audio and remote page delays, the
 16 ms active-work cadence and the next whole-second autosave boundary. The
-host caps audio, pending-save and held-world waits at 16 ms and caps all
-waits at the active page deadline when present. The
-[redraw policy](#frontend-redraw-policy) decides whether a timeout needs a
-frame. If the wake policy fails, the frontend retires it and uses native
-timing. SDL owns the wait and handles input in order.
+host also combines active audio, pending-save, remote page and worker deadlines.
+It caps audio and pending-save waits at 16 ms.
+The [worker wake view](../../packs/hacker-elite/src/app/frontend/worker_wake.lua)
+exports `wake() -> integer`. The frontend calls it only while a Desktop world
+result is pending, even if the simulation is paused. It returns a positive
+polling delay in milliseconds. The bundled delay is 16 ms. A malformed result
+or provider failure retires that selector and uses the native recovery
+interval. The other wake sources continue independently.
+
+The [redraw policy](#frontend-redraw-policy) decides whether a timeout needs a
+frame. The native host retains worker cancellation and result publication.
+SDL owns the wait and handles input in order.
 
 ### Tooltip layout
 
@@ -1735,8 +1742,9 @@ Reopen Desktop to apply edits.
 
 Older `sources()` providers return a string of widget IDs. Desktop adds
 `session-clock` and `world-worker` to those lists. Running simulation remains
-a timed wake input when omitted from redraw. Pending workers keep the native
-service deadline through cancellation and completion, including after a pause.
+a timed wake input when omitted from redraw. Pending workers keep their
+[Lua wake deadline](#frontend-wake-policy) through cancellation and completion,
+including after a pause.
 Remote pane deadlines and event-driven invalidation reach the frontend
 independently. If Desktop's frame update fails, the recovery dialog supplies
 its own animation.

@@ -37,6 +37,7 @@ struct FrontendPolicy {
 constexpr FrontendPolicy inputPolicy{"hacker-elite:frontend-input", "handle"};
 constexpr FrontendPolicy updatePolicy{"hacker-elite:frontend-update", "update"};
 constexpr FrontendPolicy wakePolicy{"hacker-elite:frontend-wake", "wake"};
+constexpr FrontendPolicy workerWakePolicy{"hacker-elite:frontend-worker-wake", "wake"};
 constexpr FrontendPolicy redrawPolicy{"hacker-elite:frontend-redraw", "redraw"};
 constexpr FrontendPolicy musicRequestPolicy{"hacker-elite:frontend-music-request", "request"};
 constexpr int serviceDelay = 16;
@@ -46,6 +47,10 @@ std::unique_ptr<ScriptProgram> activatePolicy(const ContentSet &content, Fronten
     const std::array<std::string, 1> exports{std::string(policy.entry)};
     view->requireExports(exports);
     return view;
+}
+
+int evaluateWorkerWake(ScriptProgram &view) {
+    return ViewArguments::number(view.invoke(workerWakePolicy.entry), 1, std::numeric_limits<int>::max());
 }
 
 std::optional<PlaySound> selectPressCue(const ContentSet &content) {
@@ -209,6 +214,11 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData 
         _wakeView = activatePolicy(*shared.content, wakePolicy);
     } catch (const std::exception &) {
         reportWakeFailure();
+    }
+    try {
+        _workerWakeView = activatePolicy(*shared.content, workerWakePolicy);
+    } catch (const std::exception &) {
+        reportWorkerWakeFailure();
     }
     try {
         _redrawView = activatePolicy(*shared.content, redrawPolicy);
@@ -401,6 +411,7 @@ void Frontend::reloadLogin(std::uint32_t now) {
         auto input = activatePolicy(*candidate, inputPolicy);
         auto update = activatePolicy(*candidate, updatePolicy);
         auto wake = activatePolicy(*candidate, wakePolicy);
+        auto workerWake = activatePolicy(*candidate, workerWakePolicy);
         auto redraw = activatePolicy(*candidate, redrawPolicy);
         auto musicRequest = activatePolicy(*candidate, musicRequestPolicy);
         auto cue = selectPressCue(*candidate);
@@ -424,6 +435,7 @@ void Frontend::reloadLogin(std::uint32_t now) {
         _inputView = std::move(input);
         _updateView = std::move(update);
         _wakeView = std::move(wake);
+        _workerWakeView = std::move(workerWake);
         _redrawView = std::move(redraw);
         _musicRequestView = std::move(musicRequest);
         _foregroundOrder = foreground;
@@ -1877,14 +1889,20 @@ void Frontend::reportWakeFailure() {
     std::fputs("Hacker Elite: Frontend wake policy failed; using native recovery timing\n", stderr);
 }
 
+void Frontend::reportWorkerWakeFailure() {
+    _workerWakeView.reset();
+    _failed = true;
+    std::fputs("Hacker Elite: Frontend worker wake policy failed; using native recovery timing\n", stderr);
+}
+
 Frontend::WakeState Frontend::wakeState(bool animation) const {
     const bool openingClock = _opening && _opening->runningInMenus() && _opening->state()->speed;
     const bool music = _audioPreferencesReady && _music.needsService();
     const bool audio = _audioPreferencesReady && (music || pendingMusicScreen() || _audio.needsService());
     return {animation, openingClock, music, audio, autosavePending(),
             _session.autosaveRunning(), _desktop && _desktop->worldClockHeld(),
-            _desktop ? _desktop->nextWakeDelay() : std::nullopt,
-            _desktop ? _desktop->workerWakeDelay() : std::nullopt};
+            _desktop && _desktop->worldWorkerPending(),
+            _desktop ? _desktop->nextWakeDelay() : std::nullopt};
 }
 
 std::optional<int> Frontend::evaluateWake(ScriptProgram &view, Screen screen, std::uint32_t now,
@@ -1898,7 +1916,7 @@ std::optional<int> Frontend::evaluateWake(ScriptProgram &view, Screen screen, st
     const auto request = view.invoke(wakePolicy.entry, args);
     if (!std::holds_alternative<std::monostate>(request))
         return ViewArguments::number(request, 1, std::numeric_limits<int>::max());
-    if (!state.servicePoll() && !state.workerDelay && (state.animation || state.openingClock || state.autosave))
+    if (!state.servicePoll() && !state.workerPending && (state.animation || state.openingClock || state.autosave))
         throw std::runtime_error("Frontend wake policy omitted an active deadline");
     return {};
 }
@@ -1921,8 +1939,18 @@ std::optional<int> Frontend::waitTimeout(std::uint32_t now) {
     }
 
     if (state.servicePoll()) timeout = std::min(serviceDelay, timeout.value_or(serviceDelay));
-    for (const auto deadline : {state.remoteDelay, state.workerDelay})
-        if (deadline) timeout = std::min(*deadline, timeout.value_or(*deadline));
+    if (state.remoteDelay) timeout = std::min(*state.remoteDelay, timeout.value_or(*state.remoteDelay));
+    if (state.workerPending) {
+        int delay = serviceDelay;
+        if (_workerWakeView) {
+            try {
+                delay = evaluateWorkerWake(*_workerWakeView);
+            } catch (const std::exception &) {
+                reportWorkerWakeFailure();
+            }
+        }
+        timeout = std::min(delay, timeout.value_or(delay));
+    }
     return timeout;
 }
 
@@ -1946,6 +1974,8 @@ void Frontend::validateLoginTiming(const ContentSet &content, std::uint32_t now)
     const auto update = activatePolicy(content, updatePolicy);
     evaluateUpdateOrder(*update, Screen::Login);
     const auto wake = activatePolicy(content, wakePolicy);
+    const auto workerWake = activatePolicy(content, workerWakePolicy);
+    evaluateWorkerWake(*workerWake);
     const auto redraw = activatePolicy(content, redrawPolicy);
     for (const bool animation : {false, true}) {
         evaluateWake(*wake, Screen::Login, now, wakeState(animation));

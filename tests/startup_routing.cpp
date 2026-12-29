@@ -191,12 +191,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         frontend.session()->connected && frontend.session()->route.back() == "234.773.0.666",
                     "Recovery entry lost its upgrade notice or post-publication connection");
         }
-        {
-            const auto workerRoot = root / "restart-worker-active";
-            const auto workerConfig = root / "restart-worker-config";
+        for (const std::string variant : {"desktop-quiet-redraw", "desktop-worker-cadence", "desktop-bad-worker-cadence"}) {
+            const auto workerRoot = root / ("restart-worker-active-" + variant);
+            const auto workerConfig = root / ("restart-worker-config-" + variant);
             fs::copy(active, workerRoot, fs::copy_options::recursive);
             fs::copy(config, workerConfig, fs::copy_options::recursive);
-            auto shared = load(workerRoot, workerConfig, false, "desktop-quiet-redraw");
+            auto shared = load(workerRoot, workerConfig, false, variant);
             OnboardingProfile profile;
             require(shared->onboarding->load("Agent", profile).succeeded(), "Cannot read worker checkpoint");
             auto saved = shared->sessions->load(profile, *shared->content);
@@ -219,9 +219,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 {"loan", {}, Integer, [&](auto) -> ScriptValue { return std::int64_t(frontend.session()->account.loan); }},
                 {"running", {}, Boolean, [&](auto) { return frontend.desktop()->simulationRunning(); }},
                 {"animating", {}, Boolean, [&](auto) { return frontend.desktop()->animating(); }},
-                {"worker_delay", {}, Integer, [&](auto) -> ScriptValue {
-                    return std::int64_t(frontend.desktop()->workerWakeDelay().value_or(0));
-                }},
+                {"worker_pending", {}, Boolean, [&](auto) { return frontend.desktop()->worldWorkerPending(); }},
+                {"failed", {}, Boolean, [&](auto) { return frontend.failed(); }},
                 {"held", {}, Boolean, [&](auto) { return frontend.desktop()->worldClockHeld(); }},
                 {"redraw", {}, Boolean, [&](auto) { return frontend.redrawOnTimeout(); }},
                 {"update", {Integer}, Nil, [&](auto args) -> ScriptValue {
@@ -231,6 +230,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 {"pause", {Integer}, Nil, [&](auto args) -> ScriptValue {
                     click(frontend, frontend.desktop()->buttons(), "hud_speed 0",
                           static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
+                    frontend.audioOutput().stopEffects();
                     return {};
                 }},
                 {"wait_delay", {Integer}, Integer, [&](auto args) -> ScriptValue {
@@ -240,14 +240,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 {"drain_worker", {Integer}, Nil, [&](auto args) -> ScriptValue {
                     auto now = static_cast<std::uint32_t>(std::get<std::int64_t>(args[0]));
                     const auto deadline = SDL_GetTicks() + 5000;
-                    while (frontend.desktop()->workerWakeDelay() && SDL_GetTicks() < deadline) {
+                    while (frontend.desktop()->worldWorkerPending() && SDL_GetTicks() < deadline) {
                         frontend.update(now++);
                         SDL_Delay(1);
                     }
                     return {};
                 }},
             });
-            scenario.invoke("check_worker_wake");
+            const std::array<ScriptValue, 1> args{variant};
+            scenario.invoke("check_worker_wake", args);
         }
         fs::rename(parked, mask);
         std::cout << "Fresh process restored selected and booted UI-generated records without a world mask or "

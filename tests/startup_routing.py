@@ -137,6 +137,14 @@ def fixtures(root, base):
     manifest["views"]["wake"] = {"script": "wake.lua", "replaces": "hacker-elite:frontend-wake"}
     write_json(quiet / "manifest.json", manifest)
     (quiet / "wake.lua").write_text('return { wake = function() return 500 end }\n', encoding="utf-8")
+    for name, delay in [("desktop-worker-cadence", 37), ("desktop-bad-worker-cadence", 0)]:
+        pack = root / ("startup-" + name)
+        shutil.copytree(quiet, pack)
+        worker = json.loads((pack / "manifest.json").read_text())
+        worker["id"] = "startup-" + name
+        worker["views"]["worker-wake"] = {"script": "worker.lua", "replaces": "hacker-elite:frontend-worker-wake"}
+        write_json(pack / "manifest.json", worker)
+        (pack / "worker.lua").write_text(f"return {{ wake = function() return {delay} end }}\n", encoding="utf-8")
     shutil.copyfile(tests / "lua/scenarios/desktop_activity.lua", root / "desktop_activity.lua")
 
     broken_feedback = root / "bad-feedback-base"

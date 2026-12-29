@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the desktop worker wake interval into Lua.** Let the frontend wake
-policy select when to poll a pending world result. Keep worker lifetime, ordered
-publication and the SDL wait native. Verify that paused sessions still wake for
-worker completion and idle sessions do not poll.
+**Move pending-save wake timing into Lua.** Let the frontend select a
+polling interval for a pending autosave and combine it with other wake sources.
+Keep save completion, generation checks and the SDL wait native. Verify
+publication and recovery while simulation is paused.
 
 ## Desktop and core simulation priorities
 
