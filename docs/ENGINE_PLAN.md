@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move activity-only worker placement into the pack policy.** Expose the
-disconnected tick's available computer activity to the worker-eligibility
-policy. Preserve the default placement, isolated VM requirements and the
-revision check at publication. Verify that a replacement can admit an
-activity-only tick and that its worker result matches inline execution.
+**Include remote-page deadlines in the Lua wake policy.** Pass the next
+requested wake from the current page to the frontend policy. Keep SDL
+waiting, native service bounds and the lifetime of the active page in
+C++. Verify that a reloaded policy can request an earlier wake and that
+the active page still receives its required updates.
 
 ## Desktop and core simulation priorities
 

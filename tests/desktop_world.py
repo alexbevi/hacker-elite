@@ -130,6 +130,12 @@ return {{open = empty, compose = empty, handle = handle}}
         view = view_pack(root, manifest["version"], name, "world-worker-eligibility")
         (view / "layout.lua").write_text(
             f'return {{ eligible = function(speed, due_event, mail) return {decision} end }}\n')
+    activity_worker = view_pack(root, manifest["version"], "worker-activity", "world-worker-eligibility")
+    (activity_worker / "layout.lua").write_text("""
+return {eligible = function(speed, due_event, mail, activity)
+    return speed == 3 and activity and not due_event and not mail
+end}
+""", encoding="utf-8")
     refresh_target = "desktop-world-refresh"
     refresh = (base / manifest["views"][refresh_target]["script"]).read_text()
     status_preflight = "  if uplink or neuromancer then host.prepare_status() end"

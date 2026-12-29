@@ -220,15 +220,17 @@ due events in that order. An idle tick that skips the sweep can publish the
 clock cursor without copying the world. RNG-only ticks retain the same
 lightweight publication path. Inline and worker ticks use the same providers.
 
-The owner thread checks that a running, disconnected session has a due event
-or pending mail and can use isolated instances of the bundled gameplay rules.
-It asks the selected
+The owner thread checks that a due, disconnected session has computer
+activity, a due event or pending mail and can use isolated instances of the
+bundled gameplay rules. It asks the selected
 [`hacker-elite:world-worker-eligibility`](../../packs/hacker-elite/src/app/world_worker_eligibility.lua)
-view whether to submit a job. `eligible(speed, due_event, recipient_mail)`
-returns a boolean. The bundled view admits Very Fast only. A replacement may
-select another running speed without changing gameplay identity. A false
-result uses inline evaluation. A policy error rejects that attempt and retires
-background evaluation for the current update owner.
+view whether to submit a job.
+`eligible(speed, due_event, recipient_mail, computer_activity)` returns a
+boolean. The bundled view admits Very Fast ticks with due events or mail.
+A replacement may also admit activity-only work or select another running
+speed without changing gameplay identity. A false result uses inline
+evaluation. A policy error rejects that attempt and retires background
+evaluation for the current update owner.
 
 C++ captures the admitted state's speed and identity. A pause, speed change,
 connection or retired session releases the clock hold and prevents a stale

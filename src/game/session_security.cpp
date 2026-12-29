@@ -792,7 +792,8 @@ std::optional<DetachedWorldUpdate> DetachedWorldUpdate::capture(GameSession &ses
         return {};
     const bool due = hasDueEvents(*state);
     const bool mail = hasRecipientMail(*state);
-    if (!due && !mail)
+    const bool activity = supportsLiveComputerActivity(*state);
+    if (!due && !mail && !activity)
         return {};
     const auto &content = *security->_content;
     // Replacement providers can observe retained VM locals and failure state.
@@ -801,7 +802,7 @@ std::optional<DetachedWorldUpdate> DetachedWorldUpdate::capture(GameSession &ses
         }) || !security->_generation.checkActive() || !security->_interest.checkActive() ||
         !security->_expiry.checkActive() || !security->_mail.active())
         return {};
-    const std::array<ScriptValue, 3> facts{std::int64_t(state->speed), due, mail};
+    const std::array<ScriptValue, 4> facts{std::int64_t(state->speed), due, mail, activity};
     auto policy = content.activateView("hacker-elite:world-worker-eligibility");
     const auto result = policy->invoke("eligible", facts);
     const auto *eligible = std::get_if<bool>(&result);

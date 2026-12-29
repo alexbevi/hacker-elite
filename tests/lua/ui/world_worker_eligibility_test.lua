@@ -6,11 +6,12 @@ end
 
 local function eligibility()
   local eligible = host.world_worker_eligible
-  assert(not eligible(3, false, false))
-  assert(eligible(3, true, false))
-  assert(eligible(3, false, true))
+  assert(not eligible(3, false, false, false))
+  assert(not eligible(3, false, false, true))
+  assert(eligible(3, true, false, false))
+  assert(eligible(3, false, true, false))
   for _, speed in ipairs({0, 1, 2, 4}) do
-    assert(not eligible(speed, true, true))
+    assert(not eligible(speed, true, true, true))
   end
   return nil
 end

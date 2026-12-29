@@ -55,7 +55,7 @@ struct Fixture {
         if (name == "bad-status" || name == "bad-finance" || name == "send-glyph" || name == "send-french" ||
             name == "send-provider" || name == "interest-glyph" || name == "reward-glyph" || name == "presentation-update" ||
             name == "duplicate-service" || name == "omitted-world-update" || name == "quiet-frames" ||
-            name == "worker-speed" || name == "worker-invalid" || name.starts_with("world-refresh-"))
+            name == "worker-speed" || name == "worker-invalid" || name == "worker-activity" || name.starts_with("world-refresh-"))
             packs.push_back(root / name);
         if (name == "reward-swap" || name == "reward-glyph") packs.push_back(root / "reward-silent");
         if (name == "worker") packs.push_back(root / "quiet-frames");
@@ -82,6 +82,14 @@ struct Fixture {
                                  Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}, SessionRandom(12345),
                                  token);
             if (name == "send-company") { Test::addCompanyWorld(state); Test::useCompanyMission(state); }
+            if (name == "worker-activity") {
+                Test::addCompanyWorld(state);
+                state.companyWorld->computers.push_back(
+                    {"127.0.0.1", "Fixture Gateway", "Fixture Company", {16, 0, 0, {}}, 0, true, true, {}});
+                state.initializedWorld.emplace();
+                state.initializedWorld->roles[InitializedComputerRole::Gateway] = "127.0.0.1";
+                std::ranges::find(state.hosts, "127.0.0.1", &SessionHost::address)->targetable = true;
+            }
             if (resetFiles) {
                 Test::addCompanyWorld(state);
                 auto &server = state.companyWorld->computers.back();
@@ -1120,6 +1128,33 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
                 "Worker policy changed evaluation or published before acceptance");
         require(updates.reply(*proposal, WorldUpdateDecision::Accept) && state.sameWorld(expected),
                 "Worker policy result did not publish like the inline update");
+    }
+    {
+        Fixture f(root, data, base, font, example, "worker-activity");
+        auto &state = *f.session.state();
+        state.speed = 3;
+        state.worldNextUpdate = state.date - 1;
+        state.randomSeed = 12345;
+        require(state.worldSchedule &&
+                    (state.worldSchedule->events.empty() || state.date <= state.worldSchedule->events.front().date) &&
+                    state.mail->pending.empty(),
+                "Activity-only fixture has other work due");
+        const auto before = f.encoded();
+        const auto expected = f.session.prepareWorldUpdate(1001).state();
+        require(expected.randomSeed != state.randomSeed && expected.worldNextUpdate > state.worldNextUpdate,
+                "Activity-only inline tick did not prepare RNG and clock progress");
+        SessionWorldUpdates updates(f.session, WorldUpdateExecution::Background);
+        require(!updates.advance(1001) && updates.holdingClock(), "Lua did not admit the activity-only tick");
+        const auto deadline = SDL_GetTicks() + 10000;
+        std::optional<WorldUpdateId> proposal;
+        do {
+            proposal = updates.advance(1001);
+            if (!proposal) SDL_Delay(1);
+        } while (!proposal && updates.backgroundPending() && SDL_GetTicks() < deadline);
+        require(proposal && !updates.preview(*proposal).preview() && f.encoded() == before,
+                "Activity-only worker copied or published its result before acceptance");
+        require(updates.reply(*proposal, WorldUpdateDecision::Accept) && state.sameWorld(expected),
+                "Activity-only worker diverged from inline publication");
     }
     {
         Fixture f(root, data, base, font, example, "worker-connection");
