@@ -15,6 +15,9 @@ local function cases()
         host.scenario(name, "en", "desktop-" .. name, "", "", 12345, false)
     end
     host.scenario("preview", "en", "", "", "prompt", 12345, false)
+    for _, name in ipairs({"dialog-redirect", "dialog-missing", "dialog-unavailable"}) do
+        host.scenario(name, "en", name, "", "", 12345, false)
+    end
     for _, name in ipairs({"open-redirect", "open-public-server", "open-unavailable", "open-unregistered"}) do
         host.scenario(name, "en", name, "", "", 12345, false)
     end
@@ -75,6 +78,30 @@ local function preview()
     click("finish")
 end
 
+local function check_dialog(name)
+    click("worldmap_smallmap")
+    assert(host.exists("worldmap_largemap") and not host.exists("worldmap_smallmap"))
+    local previous, expanded = host.control(started), host.control("worldmap_largemap")
+    local world = host.record()
+
+    host.activate(started)
+    host.tick(1)
+    assert(not host.exists(no) and not host.exists(links))
+    if name == "dialog-redirect" then
+        assert(host.exists(login) and not host.exists(started))
+        assert(not host.exists("worldmap_largemap") and host.exists("worldmap_smallmap"))
+        assert(not host.modal() and host.diagnostic() == "")
+    else
+        local expected = name == "dialog-missing" and "The requested view is no longer registered"
+            or "cannot request a data source or parent"
+        local diagnostic = host.diagnostic()
+        assert(host.modal() and host.contains(diagnostic, expected), diagnostic)
+        assert(host.control(started) == previous and not host.exists(login))
+        assert(host.control("worldmap_largemap") == expanded and not host.exists("worldmap_smallmap"))
+    end
+    assert(host.record() == world and host.fact("tasks") == 0)
+end
+
 local function check_open(name)
     if name == "open-public-server" then
         host.connect("127.0.0.1", "234.773.0.666")
@@ -133,6 +160,11 @@ local function run(name)
     end
     if name ~= "login" then host.boot_desktop() end
     host.set("speed", 0)
+    if name:sub(1, 7) == "dialog-" then
+        check_dialog(name)
+        assert(host.disk() == disk)
+        return nil
+    end
     if name == "login" then
         assert(host.caption(title) == "Gateway" and host.caption(subtitle) == "Log on complete")
         assert(host.caption(text) == "Welcome back to your Gateway" and not host.exists(started))

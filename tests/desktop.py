@@ -368,6 +368,27 @@ return {update = update}
     write_json(pack / "manifest.json", manifest)
 
 
+def gateway_dialog_fixtures(root, base):
+    from view_fixture import view_pack
+
+    version = json.loads((base / "manifest.json").read_text(encoding="utf-8"))["version"]
+    for name, destination in (
+        ("dialog-redirect", "gateway.restore"),
+        ("dialog-missing", "gateway.unregistered"),
+        ("dialog-unavailable", "records.read"),
+    ):
+        pack = view_pack(root, version, name, "gateway-dialog-destination")
+        (pack / "layout.lua").write_text(f"""
+local function empty() return "" end
+local function handle(source, requested, connected)
+    assert(source == "gateway.boot" and requested == "gateway.setup" and not connected)
+    host.command("form", "{destination}")
+    return source
+end
+return {{open = empty, compose = empty, handle = handle}}
+""", encoding="utf-8")
+
+
 def gateway_open_fixtures(root, base):
     from view_fixture import view_pack
 
@@ -878,6 +899,7 @@ if __name__ == "__main__":
                 subprocess.run([*args, temp, tests / "lua/scenarios/desktop_task_window_input.lua"],
                                cwd=temp, check=True, timeout=120)
             if "--core" not in sys.argv:
+                gateway_dialog_fixtures(Path(temp), Path(base))
                 gateway_open_fixtures(Path(temp), Path(base))
                 gateway_tutorial_fixtures(Path(temp), Path(base))
                 reload_fixture(Path(temp), "prompt")

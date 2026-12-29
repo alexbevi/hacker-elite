@@ -491,7 +491,7 @@ void Desktop::handleAction(const ViewForm::Event &event, FailureRoute &failure) 
     const auto result = gateway->form.handle(event, {state.speed != 0, state.connected});
     if (!result.command) return;
     const auto &command = *result.command;
-    if (command.name == "open" || command.name == "tutorial") {
+    if (command.name == "open" || command.name == "tutorial" || command.name == "dialog") {
         openGatewayDestination(gateway->form.operation(), command, failure);
         return;
     }
@@ -523,51 +523,38 @@ void Desktop::handleAction(const ViewForm::Event &event, FailureRoute &failure) 
         runViewPackAction(gateway->form.provider(), command.argument);
         return;
     }
-    if (command.name == "dialog") {
-        installGatewayDialog(command.argument);
-        return;
-    }
     throw std::runtime_error("Invalid gateway destination");
 }
 
 void Desktop::openGatewayDestination(std::string_view source, const ViewCommand &request, FailureRoute &failure) {
     const bool connected = _session->state()->connected;
     const bool tutorial = request.name == "tutorial";
+    const bool dialog = request.name == "dialog";
     if (tutorial && connected)
         throw std::runtime_error("Tutorial launch requires a disconnected session");
+    if (dialog && connected)
+        throw std::runtime_error("Gateway dialogs require a disconnected session");
 
-    const auto target = tutorial ? "hacker-elite:gateway-tutorial-destination" : "hacker-elite:gateway-open-destination";
+    auto target = "hacker-elite:gateway-open-destination";
+    if (tutorial) target = "hacker-elite:gateway-tutorial-destination";
+    if (dialog) target = "hacker-elite:gateway-dialog-destination";
     const std::array<ScriptValue, 3> args{std::string(source), request.argument, connected};
     const auto choice = handleView(*_shared->content, target, args).command;
     if (!choice) throw std::runtime_error("Invalid gateway destination");
 
-    if (choice->name == "saved-links" && choice->argument.empty()) {
+    if (choice->name == "form") {
+        installGatewayDialog(choice->argument);
+    } else if (dialog) {
+        throw std::runtime_error("Invalid gateway destination");
+    } else if (choice->name == "saved-links" && choice->argument.empty()) {
         installLinks(source);
     } else if (tutorial && choice->name == "saved-links" && choice->argument == "tutorial") {
         installLinks({}, [this] { startTutorial(_now); });
     } else if (choice->name == "public-server" && PublicServerForm::acceptsPage(source, choice->argument)) {
         handleAction(PublicServerForm::Route{choice->argument}, failure);
-    } else if (choice->name == "form") {
-        installGatewayDialog(choice->argument);
     } else {
         throw std::runtime_error("Invalid gateway destination");
     }
-}
-
-void Desktop::installGatewayDialog(const std::string &operation) {
-    const auto &state = *_session->state();
-    if (state.connected)
-        throw std::runtime_error("Gateway dialogs require a disconnected session");
-    if (operation.empty() || operation.size() > 128)
-        throw std::runtime_error("Invalid gateway destination");
-
-    prepareNavigationPublication();
-    ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
-    auto next = prepareHostedForm({operation, state.route.front(), {}, {}, _now});
-    installMap(false);
-    clearRemote();
-    _remotePage.install(std::move(next));
-    commitRemotePage(replacement);
 }
 
 void Desktop::handleAction(const PublicNavigation &action, FailureRoute &failure) {
@@ -2579,6 +2566,19 @@ private:
     bool _collapse;
     ButtonManager::Replacement _controls;
 };
+
+void Desktop::installGatewayDialog(const std::string &operation) {
+    const auto &state = *_session->state();
+    if (state.connected)
+        throw std::runtime_error("Gateway dialogs require a disconnected session");
+    if (operation.empty() || operation.size() > 128)
+        throw std::runtime_error("Invalid gateway destination");
+
+    prepareNavigationPublication();
+    RemotePageReplacement replacement(*this);
+    auto next = prepareHostedForm({operation, state.route.front(), {}, {}, _now});
+    replacement.publish(std::move(next));
+}
 
 void Desktop::installLinks(std::string_view notice, const std::function<void()> &prepareTask) {
     if (linksPage())

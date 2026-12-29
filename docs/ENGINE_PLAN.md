@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Gateway dialog destination routing into Lua.** Route the legacy
-dialog command through the pack's destination policy. Keep registered form
-resolution and atomic publication in C++. Verify Started, Setup and pack
-dialog handoffs, including rejection of missing or unavailable forms.
+**Move Gateway Links map handoffs into Lua.** Let the pack choose whether to
+retain or collapse the expanded map for both a regular Links handoff and a
+Tutorial launch. Preserve the default and existing notice replacements.
+Exercise both map choices and rollback after rejected task preparation.
 
 ## Desktop and core simulation priorities
 

@@ -12,6 +12,7 @@ local function cases()
     host.test("map_forms", "hacker-elite:desktop-map-form", "")
     host.test("map_requests", "hacker-elite:desktop-map-requests", "")
     host.test("lan_view_request", "hacker-elite:desktop-lan-view-request", "")
+    host.test("gateway_dialog", "hacker-elite:gateway-dialog-destination", "")
     host.test("gateway_open", "hacker-elite:gateway-open-destination", "")
     host.test("gateway_tutorial", "hacker-elite:gateway-tutorial-destination", "")
     return nil
@@ -151,6 +152,16 @@ local function lan_view_request()
     return nil
 end
 
+local function gateway_dialog()
+    local source = "gateway.boot"
+    assert(host.handle(source, "gateway.setup", false) == source)
+    assert(host.command() == "form" and host.argument() == "gateway.setup")
+    assert(host.handle(source, "", false) == "" and host.command() == "")
+    assert(host.handle(source, string.rep("x", 129), false) == "" and host.command() == "")
+    assert(host.handle(source, "gateway.setup", true) == "" and host.command() == "")
+    return nil
+end
+
 local function gateway_open()
     local state = "gateway.restore"
     assert(host.handle(state, "gateway.links", false) == state)
@@ -173,6 +184,6 @@ end
 return {
     cases = cases, entry = entry, navigation = navigation, overlays = overlays,
     replacement = replacement, pane_forms = pane_forms, pane_phases = pane_phases, overlay_forms = overlay_forms,
-    gateway_open = gateway_open, gateway_tutorial = gateway_tutorial,
+    gateway_dialog = gateway_dialog, gateway_open = gateway_open, gateway_tutorial = gateway_tutorial,
     lan_view_request = lan_view_request, reader_forms = reader_forms, map_forms = map_forms, map_requests = map_requests, gateway_loss_pane = gateway_loss_pane,
 }

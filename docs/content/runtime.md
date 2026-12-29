@@ -2979,9 +2979,16 @@ one command.
 
 | Command | Host behavior |
 | --- | --- |
-| `host.command("dialog", operation)` | While disconnected, resolve another registered form with no data source or parent. Supply a nonempty operation of at most 128 bytes. |
+| `host.command("dialog", operation)` | While disconnected, resolve the requested operation through the Gateway dialog policy. |
 | `host.command("open", operation)` | Resolve the requested operation through the Gateway open policy. |
 | `host.command("tutorial", operation)` | While disconnected, resolve the requested operation through the Gateway Tutorial policy. |
+
+The [Gateway dialog policy](../../packs/hacker-elite/src/app/desktop/gateway_dialog_destination.lua)
+receives `handle(source, requested, connected)` and returns the current form
+operation after issuing `host.command("form", operation)`. The default forwards
+a nonempty requested operation of at most 128 bytes. The host resolves a
+registered form with no data source or parent. It stages the form and map
+controls together so a rejected destination keeps both current surfaces.
 
 The [Gateway open policy](../../packs/hacker-elite/src/app/desktop/gateway_open_destination.lua)
 receives `handle(source, requested, connected)`. The first argument is the
