@@ -2290,6 +2290,9 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
             .hasMail = needsRecipientSweep,
             .dispatch = stageWorldDispatch,
             .dispatchFacts = dispatchFacts,
+            .recipientQueueNonempty = recipientQueueNonempty,
+            .recipientStateAvailable = recipientStateAvailable,
+            .recipientRulesActive = recipientRulesActive,
             .connectedRecipients = ConnectedRecipientDelivery{recipientOrder.has_value(), deliverBatch},
         });
         if (!data->after) data->dispatchAllowed = false;

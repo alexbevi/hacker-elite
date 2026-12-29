@@ -292,7 +292,8 @@ candidate and runs the [pre-Player sweep](mail.md#canonical-employer-routing).
 The host checks the activity and recipient prerequisites, rejects an omitted
 required order, and skips the Player security step if activity disconnected
 the route.
-The later sweep uses the same checked due-event queue operation as a
+The [post-Player sweep](mail.md#canonical-employer-routing) reads the current
+recipient facts and uses the same checked due-event queue operation as a
 disconnected tick.
 
 The [dispatch update](../../packs/hacker-elite/src/game/world/dispatch_update.lua)

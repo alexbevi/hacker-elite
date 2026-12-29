@@ -1721,6 +1721,7 @@ void recipientTraceOrder(const ContentSet &content, const SessionState &seed, co
             {recipient, "Report", "late", {}}, {}});
     } else if (!mode.starts_with("optional-")) {
         for (const auto &[actor, body] : std::array{std::pair{mailbox, "early"}, std::pair{person, "late"}}) {
+            if (mode == "early-only" && actor == person) continue;
             auto &inbox = **input.findIncomingMail(actor);
             inbox.messages.push_back({inbox.nextMessageId++, input.date, std::string(input.actorFacts(actor)->name),
                 authoredMailText("Agent"), authoredMailText("Report"), authoredMailText(body), {}, {}, "PLAYER"});
@@ -1827,6 +1828,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     recipientPreorder(content, known);
     recipientTraceOrder(selected("trace-mail-order"), known, root / "trace-mail-session", "ordered");
     recipientTraceOrder(selected("trace-mail-order"), known, root / "trace-fresh-order", "fresh");
+    recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "check-post-player-queue"}, &icu),
+        known, root / "trace-mail-early-only", "early-only");
     recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "admit-connected-mail"}, &icu),
         known, root / "trace-admission-selected", "ordered");
     recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "decline-connected-mail"}, &icu),

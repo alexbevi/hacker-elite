@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move post-Player recipient sweep eligibility into Lua.** Give the selected
-connected sweep the current recipient state, queue and rule readiness after
-Player processing. Keep checked recipient batches and candidate publication
-in C++. Verify pre-Player order, fresh and retained batches, and rollback.
+**Move desktop notification navigation choices into Lua.** Let the desktop
+pack select the action for opening or closing a message or mission notice.
+Keep captured identity checks and pane publication in C++. Verify message and
+mission selection, stale clicks and replacement routing through the desktop.
 
 ## Desktop and core simulation priorities
 

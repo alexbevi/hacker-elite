@@ -47,11 +47,15 @@ local function run(mode)
   local delivered_early = not fresh and not held
   local first = delivered_early and host.draw(early_range, early_range + 99999)
   for _ = 1, 12 do host.draw(0, 2147483647) end
-  local second = host.draw(late_range, late_range + 99999)
+  local second = mode ~= "early-only" and host.draw(late_range, late_range + 99999)
   host.publish()
   assert(host.cursor() == 1 and host.matches_random(), "Recipient preparation changed the trace or RNG order")
-  assert(host.news_count() == (delivered_early and 2 or 1) and host.news_type(1) == second)
-  if delivered_early then assert(host.news_type(2) == first) end
+  if second then
+    assert(host.news_count() == (delivered_early and 2 or 1) and host.news_type(1) == second)
+    if delivered_early then assert(host.news_type(2) == first) end
+  else
+    assert(host.news_count() == 1 and host.news_type(1) == first, "The captured suffix had no mail")
+  end
   if fresh then
     assert(host.legacy_pending() == 0)
   else

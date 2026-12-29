@@ -208,6 +208,11 @@ def other_fixtures(root, base, model):
 
     target = 'world.connected-sweep'
     for name, before_player, delivery, tail in [
+        ('check-post-player-queue',
+         'assert(not host.recipient_state_available); host.deliver_recipient_mail()',
+         'error("Unexpected post-Player delivery")',
+         'assert(host.recipient_order_captured() and host.recipient_state_available()); '
+         'assert(not host.recipient_queue_nonempty() and host.recipient_rules_active())'),
         ('hold-early-mail', '',
          'assert(host.recipient_order_captured()); host.deliver_remaining_recipient_mail()', ''),
         ('failed-connected-sweep', 'host.deliver_recipient_mail()',

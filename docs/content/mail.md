@@ -495,10 +495,15 @@ world. The selected [`hacker-elite:world.connected-sweep`](../../packs/hacker-el
 provider uses `before_player()` to request the first batch. Only the
 mail query and delivery hosts are available during that call. The later
 `sweep()` export uses the [world sweep phase API](sessions.md#session-starting-date-and-world-warm-up).
-Runtime v1082 adds `host.recipient_order_captured()` to this phase. When true,
-the Lua sweep can call `host.deliver_remaining_recipient_mail()` for the
-captured suffix. When false, it can call `host.deliver_fresh_recipient_mail()`
-to capture an order from the current candidate. The host validates the choice
+Runtime v1086 exposes the same [recipient facts](mission-scheduling.md#dispatch)
+as the disconnected sweep. They describe the candidate after pre-Player mail,
+Player processing and any activity requested by the later sweep. The order can
+remain captured even when the queue is empty. Existing providers can still
+read the combined `host.has_recipient_mail()` query.
+When `host.recipient_order_captured()` is true, the Lua sweep can call
+`host.deliver_remaining_recipient_mail()` for the captured suffix. When false,
+it can call `host.deliver_fresh_recipient_mail()` to capture an order from the
+current candidate. The host validates the choice
 and permits one delivery across both operations and the legacy
 `host.deliver_recipient_mail()`, which selects the appropriate batch.
 
