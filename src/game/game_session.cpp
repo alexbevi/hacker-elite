@@ -1788,22 +1788,41 @@ void GameSession::startRevelationRelease(const ContentSet &content, std::uint32_
 
     _tasks->add(std::move(launch->title), launch->version, std::make_unique<RevelationReleaseTask>(content, *this, now));
 }
+const FileBank &GameSession::installedSoftwareBank() {
+    if (!_state || _state->obituary || !_state->bootComplete || !_tasks)
+        throw std::logic_error("Software launch requires an active booted session");
+    if (!_tasks->active()) throw std::runtime_error("Task registry is inactive");
+    return _state->gateway.files;
+}
+
+std::optional<TaskHandle> GameSession::runInstalledSoftware(InstalledSoftwareSelection selection, const ContentSet &content,
+                                                            std::string locale, const GatewayDefinitions *gateways,
+                                                            const TaskClock &launchClock, Resources::Reader resources) {
+    const auto *file = installedSoftwareBank().find(selection.id);
+    if (!file || file->data.type != 2 || file->data.title != selection.title || file->data.version != selection.version)
+        throw std::runtime_error("Software selection is stale");
+    if (!std::isfinite(selection.version) || selection.version <= 0 || selection.version > 1000)
+        return {};
+    return startInstalledSoftware(file->data, content, std::move(locale), gateways, launchClock, resources);
+}
+
 std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view title, float version,
                                                             const ContentSet &content, std::string locale,
                                                             const GatewayDefinitions *gateways,
                                                             const TaskClock &launchClock,
                                                             Resources::Reader resources) {
-    if (!_state || _state->obituary || !_state->bootComplete || !_tasks)
-        throw std::logic_error("Software launch requires an active booted session");
-    if (!_tasks->active()) throw std::runtime_error("Task registry is inactive");
+    const auto &files = installedSoftwareBank().entries();
     if (!std::isfinite(version) || version <= 0 || version > 1000) return {};
-    const auto found = std::ranges::find_if(_state->gateway.files.entries(), [&](const auto &software) {
+    const auto found = std::ranges::find_if(files, [&](const auto &software) {
         return software && software->data.type == 2 && software->data.title == title && software->data.version == version;
     });
-    // Task construction is an engine capability. Catalogue/pricing and other
-    // tool mechanics remain separate rules; unsupported names never succeed.
-    if (found == _state->gateway.files.entries().end()) return {};
-    const auto &program = (*found)->data;
+    if (found == files.end()) return {};
+    return startInstalledSoftware((*found)->data, content, std::move(locale), gateways, launchClock, resources);
+}
+
+std::optional<TaskHandle> GameSession::startInstalledSoftware(const FileData &program, const ContentSet &content,
+                                                              std::string locale, const GatewayDefinitions *gateways,
+                                                              const TaskClock &launchClock, Resources::Reader resources) {
     const auto capability = softwareTaskCapability(content, _state->gateway, program);
     if (capability == "password-breaker")
         return addPasswordTask(content, program, false, resources);

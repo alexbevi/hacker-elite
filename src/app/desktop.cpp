@@ -5593,7 +5593,7 @@ bool Desktop::launchSoftware(const SoftwareLauncher::Selection &selection, std::
         _sounds.preparePublication();
         const auto launchClock = [this, now] { return _taskClock ? _taskClock() : now; };
         const auto previous = tasks->selected();
-        const auto handle = _session->runInstalledSoftware(selection.title, selection.version, *_shared->content,
+        const auto handle = _session->runInstalledSoftware(selection.program, *_shared->content,
                                                            _shared->locale, &_gatewayDefinitions, launchClock,
                                                            _shared->resources->reader());
         if (!handle) {

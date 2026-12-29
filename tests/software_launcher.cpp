@@ -378,6 +378,31 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             }},
         });
     }
+    for (const bool rounded : {false, true}) {
+        auto shared = sharedData();
+        GameSession session;
+        prepare(*shared, session);
+        auto &state = *session.state();
+        auto &bank = state.gateway.files;
+        const FileData program{"File_Copier", 2, 1, 0, 0, 2.f, 1};
+        bank = Test::placedFiles(state.gateway.memory, {{program, 40}});
+        if (rounded)
+            require(bank.insert({"File_Copier", 2, 1, 0, 0, 2.04f, 1}, 50).has_value(),
+                    "Cannot install rounded launcher fixture");
+        const auto selected = bank.atMemory(40)->id;
+        Desktop desktop(*renderer, *shared, session, state, 0, Desktop::Entry::Restored);
+        open(desktop);
+        using enum ScriptKind;
+        using Test::Scenario::Args;
+        scenario("stale_identity", desktop, *shared, 1001, {
+            {"replace_program", {}, Nil, [&](Args) -> ScriptValue {
+                require(bank.erase(selected), "Selected software file was missing");
+                const auto replacement = bank.insert(program, 40);
+                require(replacement && *replacement != selected, "Replacement software reused the selected file ID");
+                return {};
+            }},
+        });
+    }
     for (std::string_view name : {"stale", "rescan", "siblings", "full", "replacement", "rollback", "missing"}) {
         const bool custom = name == "replacement" || name == "rollback" || name == "missing";
         auto shared = sharedData(custom ? "quick" : "");

@@ -117,6 +117,26 @@ local function stale()
   return nil
 end
 
+local function stale_identity()
+  settle()
+  browse()
+  assert(host.caption(copier) == "File_Copier v2.0")
+  host.replace_program()
+  click(copier)
+  assert(host.modal() and host.contains(host.diagnostic(), "Software selection is stale"))
+  assert(not host.exists("svb_priority 0") and host.silent(), "A stale row launched the replacement file")
+
+  host.dismiss()
+  click("hud_software")
+  click("hud_software")
+  settle()
+  browse()
+  click(copier)
+  assert(not host.modal() and host.exists("filecopier_progress 1"))
+  host.expect_sound("sounds/runsoftware.wav", 100)
+  return nil
+end
+
 local function rescan()
   settle()
   host.move_at(600, 730)
@@ -288,5 +308,5 @@ local function reload_routing()
   return nil
 end
 
-return { grouping = grouping, deadline = deadline, stale = stale, rescan = rescan, siblings = siblings,
+return { grouping = grouping, deadline = deadline, stale = stale, stale_identity = stale_identity, rescan = rescan, siblings = siblings,
          full = full, replacement = replacement, rollback = rollback, missing = missing, reload = reload, reload_routing = reload_routing }

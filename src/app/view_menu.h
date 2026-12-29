@@ -13,10 +13,12 @@ public:
         int inset, suffixWidth;
         std::string tag;
         double value;
+        std::uint64_t itemIdentity;
     };
     struct Row {
         std::string id, hover, release, tooltip, tag;
         double value = 0;
+        std::uint64_t itemIdentity = 0;
         bool pressable;
         std::uint8_t opacity;
         SDL_Rect origin;

@@ -132,24 +132,30 @@ void SoftwareLauncher::bindInventory(std::vector<ScriptHostFunction> &host, View
     host.push_back({"category", {Integer}, Integer, [file](Args a) { return std::int64_t(file(a).softwareType); }});
     host.push_back({"title", {Integer}, String, [file](Args a) { return file(a).title; }});
     host.push_back({"version", {Integer}, Number, [file](Args a) { return double(file(a).version); }});
-    host.push_back({"item", {Integer, String, String, Integer, Integer}, Nil, [this, file, &batch](Args a) -> ScriptValue {
-        const auto &data = file(a);
-        if (data.type != 2) throw std::runtime_error("Expected an installed program");
+    host.push_back({"item", {Integer, String, String, Integer, Integer}, Nil, [this, entry, &bank, &batch](Args a) -> ScriptValue {
+        const auto *stored = entry(a);
+        if (!stored || stored->data.type != 2) throw std::runtime_error("Expected an installed program");
+        const auto &data = stored->data;
+        const auto version = displayedVersion(_canonicalVersion, data.version);
+        auto identity = stored->id;
+        // A rounded label can select an exact installed version. Resolve that
+        // copy now so a later release cannot substitute another file for it.
+        if (version != data.version) {
+            const auto &files = bank.entries();
+            const auto match = std::ranges::find_if(files, [&](const auto &item) {
+                return item && item->data.type == 2 && item->data.title == data.title && item->data.version == version;
+            });
+            if (match != files.end())
+                identity = (*match)->id;
+        }
         batch.item({caption(data.title, string(a[1])), _menu.text(string(a[2]), {{"version", double(data.version)}}),
-                    number(a[3], 0, 1023), number(a[4], 1, 1024), data.title,
-                    displayedVersion(_canonicalVersion, data.version)});
+                    number(a[3], 0, 1023), number(a[4], 1, 1024), data.title, version, identity});
         return {};
     }});
 }
 
 void SoftwareLauncher::launch(const ViewMenu::Row &row, const NoticeKeys &notice, std::vector<PlaySound> cues) {
-    const Selection selection{row.tag, float(row.value), std::move(cues)};
-    const auto matches = [&](const auto &entry) {
-        return entry && entry->data.type == 2 && entry->data.title == selection.title &&
-               entry->data.version == selection.version;
-    };
-    if (!std::ranges::any_of(_session.state()->gateway.files.entries(), matches))
-        throw std::runtime_error("Software selection is stale");
+    const Selection selection{{row.itemIdentity, row.tag, float(row.value)}, std::move(cues)};
     if (_launch && _launch(selection)) return;
     const auto title = _menu.text(notice.title);
     const auto body = _menu.text(notice.body, {{"program", row.label.text}, {"version", row.value}});

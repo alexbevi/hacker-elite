@@ -51,8 +51,8 @@ existing macOS 13 deployment target. Labels and displayed version suffixes use
 separately authorized catalogs. Reference English retains native overflow; shaped
 translations must fit the title/version regions before a row publishes.
 
-The [adapter](../../src/app/software_launcher.cpp) checks the released row
-against the live inventory before handing a launch to Desktop. The default
+The [standalone launch contract](../content/software.md#installed-software-launch-rule)
+checks the released row's bound file against the live inventory. The default
 view closes silently when the rounded version is absent. A valid selection
 without a supported task displays the unavailable notice. A preparation error
 leaves the old controls in place and discards the new cues. A toolbar toggle

@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Submit installed-software launches by file identity.** Let GameSession
-resolve and validate the selected file before choosing its Lua launch rule.
-Verify that a stale menu row cannot launch a replacement file with the
-same title and version, and that rejection discards staged cues.
+**Expose a checked installed-software row query to Lua.** Let the menu's
+inventory policy validate the row already bound to a file before requesting
+launch. Preserve the default silent close for unavailable rows and native
+validation for replacement views. Verify stale rows and launch feedback.
 
 ## Desktop and core simulation priorities
 

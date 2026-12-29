@@ -11,8 +11,7 @@ namespace HackerElite {
 class SoftwareLauncher {
 public:
     struct Selection {
-        std::string title;
-        float version;
+        InstalledSoftwareSelection program;
         std::vector<PlaySound> cues;
     };
     using Launch = std::function<bool(const Selection &)>;

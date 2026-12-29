@@ -4,9 +4,10 @@
 
 ## Installed software launch rule
 
-[GameSession](../../src/game/game_session.cpp) checks that the live file bank
-contains a type-2 file with the requested canonical title and exact version.
-It invokes the selected
+[GameSession](../../src/game/game_session.cpp) resolves a Software menu launch
+by the bound file ID and checks that the live file still has type 2, the
+requested canonical title and exact version. Direct callers can look up an
+installed program by title and exact version. Both paths invoke the selected
 [`software.launch-routing`](../../packs/hacker-elite/src/game/software/launch_routing.lua)
 provider with the installed title, version and integer category. The router
 may call `host.select_provider(qualified_target)` up to 16 times per launch.

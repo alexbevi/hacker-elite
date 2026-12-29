@@ -58,6 +58,7 @@ void ViewMenu::prepare(Row &row, const std::string &label, const std::optional<I
                                    {b.x + b.w - right, b.y, right, b.h}, reference);
     row.tag = item->tag;
     row.value = item->value;
+    row.itemIdentity = item->itemIdentity;
 }
 
 void ViewMenu::Batch::item(Item value) {
@@ -189,7 +190,7 @@ std::vector<std::shared_ptr<Button>> ViewMenu::registrations() const {
 
 const ViewMenu::Row *ViewMenu::correspondingRow(const Layer &layer, const Row &old) {
     const auto sameItem = [&](const Row &row) {
-        return row.suffix && row.tag == old.tag && row.value == old.value;
+        return row.suffix && row.itemIdentity == old.itemIdentity && row.tag == old.tag && row.value == old.value;
     };
     const auto exact = std::ranges::find(layer.rows, old.id, &Row::id);
     if (exact != layer.rows.end() && (old.suffix ? sameItem(*exact) : !exact->suffix)) return &*exact;

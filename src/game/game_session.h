@@ -534,6 +534,11 @@ struct CampaignTaskFailure {
     std::optional<std::string> cleanupError;
 };
 using CampaignTaskResult = std::variant<std::monostate, FaithOutcome, CampaignTaskFailure>;
+struct InstalledSoftwareSelection {
+    FileId id;
+    std::string_view title;
+    float version;
+};
 struct RevelationReleaseBatch {
     std::size_t launched = 0;
     std::optional<std::string> launchError;
@@ -628,6 +633,10 @@ public:
     std::size_t pendingRevelationReleases() const { return _revelationReleases; }
     RevelationReleaseBatch dispatchRevelationReleases(const ContentSet &content, const TaskClock &clock);
     // Tasks that need gateway definitions retain their own copy.
+    std::optional<TaskHandle> runInstalledSoftware(InstalledSoftwareSelection selection, const ContentSet &content,
+                                                   std::string locale, const GatewayDefinitions *gateways = nullptr,
+                                                   const TaskClock &launchClock = {},
+                                                   Resources::Reader resources = {});
     std::optional<TaskHandle> runInstalledSoftware(std::string_view title, float version, const ContentSet &content,
                                                    std::string locale, const GatewayDefinitions *gateways = nullptr,
                                                    const TaskClock &launchClock = {},
@@ -934,6 +943,10 @@ private:
     TaskHandle addVoiceAnalyserTask(const ContentSet &content, const FileData &program, const GatewayDefinitions &gateways);
     std::unique_ptr<FileTaskTargetCommit> prepareVoiceAnalyserTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
+    const FileBank &installedSoftwareBank();
+    std::optional<TaskHandle> startInstalledSoftware(const FileData &program, const ContentSet &content,
+                                                     std::string locale, const GatewayDefinitions *gateways,
+                                                     const TaskClock &launchClock, Resources::Reader resources);
     void startRevelationRelease(const ContentSet &content, std::uint32_t now);
     enum class CampaignTaskKind { None, Revelation, Faith };
     enum class CampaignTaskTrigger { Deferred, AfterTick };
