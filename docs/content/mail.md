@@ -7,8 +7,8 @@ Jump to [recipient routing](#named-recipient-routing), [Send admission](#send-ad
 
 ## Mail routing and result candidates
 
-The selected `hacker-elite:world.mail` provider requires
-`world-mail-v20`, `behaviors-v1` and a null state schema. The [MailRule](../../src/game/mail_rule.h) owner activates this provider and the
+The bundled `hacker-elite:world.mail` provider uses
+`world-mail-v21`, `behaviors-v1` and a null state schema. The [MailRule](../../src/game/mail_rule.h) owner activates this provider and the
 independently selected missions.file-copy, missions.file-delete, missions.record-change,
 missions.financial-query, missions.fine-payment, missions.all-file-theft,
 missions.account-change, missions.trace-user, missions.remove-computer,

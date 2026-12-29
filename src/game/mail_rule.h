@@ -63,7 +63,7 @@ struct MailInput {
     std::map<std::string, RecordBank, std::less<>> recordBanks{};
     std::optional<std::vector<MissionNews>> news{};
     // Invocation-local legal request composition for the captured fine amount.
-    std::function<void(std::int32_t)> refuseFine{};
+    std::function<void(std::int32_t, std::string_view)> refuseFine{};
     // Synchronous mechanisms over the private parent candidate, borrowed only
     // during process. Payment is required and returns after its child effects.
     std::function<std::int32_t(std::int32_t, std::int32_t, const SessionText &)> changeBalance{};

@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select the fine-abandonment follow-up from Lua.** Let the mail rule name
-its legal consequence provider using the same checked preparation as daily
-expiry. Verify that a rejected provider leaves the assignment, queue, rating,
-and mail intact. Preserve default timing and older mail handlers.
+**Select the mission-abandonment screen handoff from Lua.** Let the pack
+choose the next local pane from the proposed session after a confirmed
+abandonment. Preserve the default close and cue. Exercise routing to a
+remaining notification and keep the assignment and pane intact when the
+destination cannot prepare.
 
 ## Desktop and core simulation priorities
 

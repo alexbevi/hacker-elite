@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduled_event_fixture.h"
+#include "lua_json_scenario.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
@@ -15,7 +16,7 @@ namespace {
 using Json=nlohmann::json;
 namespace fs=std::filesystem;
 void require(bool value,const char *why){if(!value)throw std::runtime_error(why);}
-Json run(const ContentSet &content,const fs::path &root) {
+Json run(const ContentSet &content,const fs::path &root, bool includeReason) {
     Json cases;std::ifstream(root/"cases.json")>>cases;Json output=Json::array();
     for(const auto &test:cases) {
         const auto home=root/("profile-"+std::to_string(output.size()));fs::create_directory(home);
@@ -62,9 +63,14 @@ Json run(const ContentSet &content,const fs::path &root) {
             if(after.worldSchedule)for(const auto &event:after.worldSchedule->events)
                 if(event.sequence>=before.worldSchedule->nextSequence) {
                     require(event.seizure.has_value(),"Unexpected default refusal kind");
-                    events.push_back({{"kind",worldEventKindName(Test::legacyFixtureEventKind(event))}, {"offset",event.date-before.date},
+                    Json observed{{"kind",worldEventKindName(Test::legacyFixtureEventKind(event))}, {"offset",event.date-before.date},
                         {"gateway",event.seizure->gatewayId},{"name",event.seizure->name},
-                        {"amount",std::get<std::int64_t>(event.seizure->reason.arguments.at("amount"))}});
+                        {"amount",std::get<std::int64_t>(event.seizure->reason.arguments.at("amount"))}};
+                    if (includeReason) {
+                        observed["producer"] = event.seizure->reason.behavior;
+                        observed["reason"] = event.seizure->reason.key;
+                    }
+                    events.push_back(std::move(observed));
                 }
             for(std::size_t i=before.messages.size();i<after.messages.size();++i)
                 subjects.push_back(formatSessionText(content,"en",after.messages[i].subject));
@@ -100,6 +106,12 @@ int main(int argc,char **argv) {
         Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
         const IcuData data{fs::path(argv[1])};
         std::vector<fs::path> packs{fs::path(argv[2])};if(argc==5)packs.emplace_back(argv[4]);const auto content=ContentSet::load(packs,&data);
-        std::cout<<run(content,fs::path(argv[3])).dump()<<'\n';return 0;
+        const fs::path root(argv[3]);
+        const auto scenario = root / "scenario.lua";
+        const bool check = fs::exists(scenario);
+        const auto results = run(content, root, check);
+        if (check) Test::checkJsonScenario(scenario, results);
+        std::cout << results.dump() << '\n';
+        return 0;
     }catch(const std::exception &error){std::cerr<<error.what()<<'\n';return 1;}
 }

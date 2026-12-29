@@ -2,6 +2,7 @@
 """Explicit fine failure stays distinct from daily expiry and ordinary failure."""
 import copy
 import json
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -11,17 +12,30 @@ from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 binary,data,base=map(lambda value:Path(value).resolve(),sys.argv[1:4])
 model=json.loads((base/'manifest.json').read_text())
-mail=behavior_script(base, 'world.mail').read_text();failure=behavior_script(base, 'missions.fine-failure').read_text()
+selected_mail = behavior_script(base, 'world.mail').read_text()
+selection = 'host.select_fine_followup(0, "missions.fine-failure")'
+mail = selected_mail.replace(selection, 'host.refuse_fine(0)')
+failure = behavior_script(base, 'missions.fine-failure').read_text()
 BODY='You have chosen not to pay a fine. As such, legal proceedings will begin against you shortly.\n\nYou are advised to seek legal assistance.'
 
 
-def invoke(root,name,cases,replacements=None,feature='world-mail-v11',**limits):
+def invoke(root,name,cases,replacements=None,feature='world-mail-v11', *, named_followup=False, **limits):
     home=root/name;home.mkdir();write_json(home/'cases.json',cases)
     command=[str(binary),str(data),str(base),str(home)]
     if replacements:
         pack=home/'pack';manifest=gameplay_pack(pack);manifest['id']='org.example.'+name
         manifest['dependencies']={'hacker-elite':model['version']};manifest['requires']+=[feature,'fine-failure-v1']
         manifest['behaviors']={};manifest['replacements']={}
+        if named_followup:
+            manifest['id'] = 'org.example.fine-dispatch'
+            manifest['requires'].append('messageformat-v1')
+            fixture = Path(__file__).parent / 'fixtures/fine-followup'
+            declaration = copy.deepcopy(model['behaviors']['missions.fine-failure'])
+            declaration['script'] = 'scripts/alternate-fine-followup.lua'
+            manifest['behaviors']['missions.alternate-followup'] = declaration
+            shutil.copyfile(fixture / 'rule.lua', pack / declaration['script'])
+            shutil.copyfile(fixture / 'en.json', pack / 'locales/en.json')
+            shutil.copyfile(Path(__file__).parent / 'lua/scenarios/fine_abandonment.lua', home / 'scenario.lua')
         for key,source in replacements.items():
             declaration=copy.deepcopy(model['behaviors'][key]);declaration['script']='scripts/'+key+'.lua';declaration['limits'].update(limits)
             manifest['behaviors'][key]=declaration;manifest['replacements']['hacker-elite:'+key]=key
@@ -66,9 +80,14 @@ with tempfile.TemporaryDirectory(prefix='he fine abandonment ') as temporary:
     assert invoke(root,'ordinary-scope',[dict(ordinary=True)],{'world.mail':ordinary})[0].get('error')
     child_omit=invoke(root,'child-omit',[dict(unknown_gateway=True)],{'missions.fine-failure':'return {schedule=function() return nil end}'})[0]
     assert not child_omit.get('error') and child_omit['events']==[],child_omit
-    shifted=failure.replace('now + 180 * 60','now + 181 * 60').replace('now + 178 * 60','now + 179 * 60')
-    shifted_result=invoke(root,'child-shift',[{}],{'missions.fine-failure':shifted})[0]
-    assert [event['offset'] for event in shifted_result['events']]==[10740,10860],shifted_result
+    legacy = invoke(root, 'legacy-followup', [{}], {'world.mail': mail})[0]
+    assert [event['offset'] for event in legacy['events']] == [10680, 10800], legacy
+    followup = selected_mail.replace(selection,
+        'host.select_fine_followup(0, "org.example.fine-dispatch:missions.alternate-followup")')
+    invoke(root, 'named-followup', [
+        dict(rank=3, score=6, difficulty=1, amount=501, reload=True),
+        dict(rank=3, score=6, difficulty=1, amount=999),
+    ], {'world.mail': followup}, feature='world-mail-v21', named_followup=True)
     for name,script in [('duplicate',mail.replace('host.refuse_fine(0)','host.refuse_fine(0);host.refuse_fine(0)')),
                         ('index',mail.replace('host.refuse_fine(0)','host.refuse_fine(-1)')),
                         ('late',mail.replace('host.refuse_fine(0)','host.refuse_fine(0);error("private")')),

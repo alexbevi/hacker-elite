@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/mail_rule.h"
+#include "engine/pack_rule.h"
+#include "game/fine_failure.h"
 #include "game/session_account.h"
 #include <algorithm>
 #include <array>
@@ -52,7 +54,8 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
         {"route", {{ScriptKind::String, ScriptKind::String}, ScriptKind::String}},
         {"process", {{ScriptKind::String}, ScriptKind::String}},
         {"targetable", {{ScriptKind::String}, ScriptKind::String}}};
-    _explicitFileConsequences = selected.requirements.contains("world-mail-v20");
+    const bool selectsFineFollowup = selected.requirements.contains("world-mail-v21");
+    _explicitFileConsequences = selectsFineFollowup || selected.requirements.contains("world-mail-v20");
     _campaignAssignments = _explicitFileConsequences || selected.requirements.contains("world-mail-v19");
     const bool personRouting = _campaignAssignments || selected.requirements.contains("world-mail-v18");
     _frameUsers = personRouting || selected.requirements.contains("world-mail-v17");
@@ -436,16 +439,31 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                 return formatSessionText(*_content, "en", value.fine->offence);
             }});
     }
-    if (_fineAbandonment)
-        hosts.push_back({"refuse_fine", {ScriptKind::Integer}, ScriptKind::Nil,
-            [this](std::span<const ScriptValue> a) -> ScriptValue {
-                const auto &value = mission(a[0]).mission;
-                require(_event == MailEvent::Abandon && value.type == 20 && value.fine &&
+    if (_fineAbandonment) {
+        using enum ScriptKind;
+        const auto refuseFine = [this](const ScriptValue &index, std::string_view rule) -> ScriptValue {
+            const auto &value = mission(index).mission;
+            require(_event == MailEvent::Abandon && value.type == 20 && value.fine &&
                     _input->refuseFine && !_fineFailureRequested);
-                try { _input->refuseFine(value.fine->amount); }
-                catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
-                _fineFailureRequested = true; return {};
+            try { _input->refuseFine(value.fine->amount, rule); }
+            catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
+            _fineFailureRequested = true;
+            return {};
+        };
+        if (selectsFineFollowup) {
+            hosts.push_back({"select_fine_followup", {Integer, String}, Nil,
+                [provider = selected.provider, refuseFine](auto args) -> ScriptValue {
+                    const auto owner = mailRuleTarget.substr(0, mailRuleTarget.find(':'));
+                    const auto target = requirePackBehavior(string(args[1]), owner, provider,
+                                                            "Unavailable fine follow-up provider");
+                    return refuseFine(args[0], target);
+                }});
+        } else {
+            hosts.push_back({"refuse_fine", {Integer}, Nil, [refuseFine](auto args) {
+                return refuseFine(args[0], fineFailureTarget);
             }});
+        }
+    }
     if (_gatewayEscape)
         hosts.push_back({"rating_delta", {ScriptKind::String}, ScriptKind::Integer,
                          [this](std::span<const ScriptValue> a) -> ScriptValue {

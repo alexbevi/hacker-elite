@@ -1,0 +1,11 @@
+{
+  "format_version": 1,
+  "locale": "en",
+  "messages": {
+    "fine.alternate.reason": {
+      "format": "icu-mf1",
+      "text": "Unpaid fine of {amount,number} credits.",
+      "arguments": {"amount": "integer"}
+    }
+  }
+}

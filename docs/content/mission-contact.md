@@ -68,14 +68,19 @@ and description still use the mission's catalog recipes.
 
 ### Explicit fine abandonment
 
-world-mail-v11 retains the four exports and null schema and adds
-`refuse_fine(index: integer) -> nil`. This host is available only during abandon,
-for the one captured typed fine, at most once. It invokes the independently
-selected missions.fine-failure rule with Player and the captured signed amount.
-Lua cannot substitute an amount or actor. Current physical-index checks apply;
-calling after failure has removed the assignment rejects. Module initialization,
-recipient processing and ordinary missions cannot use it. The synchronous
-callback borrows only the invocation's private candidate.
+`world-mail-v21` (runtime v1093) retains the four exports and null schema
+and exposes `select_fine_followup(index: integer, rule: string) -> nil`.
+Unqualified names resolve in the game pack. Qualified names can address the
+game pack or the selected mail provider's pack. The name must resolve to a stateless
+[unpaid-fine rule](fines-and-investigations.md#unpaid-fine-legal-requests).
+The bundled handler names `missions.fine-failure`. Queued reasons retain the
+selected rule's qualified ID and catalog key.
+
+The host is available during abandon for the captured typed fine, at most once.
+It supplies Player and the captured signed amount. Current physical-index
+checks apply. Calling after the assignment has been removed rejects. Module
+initialization, recipient processing and ordinary missions cannot use it.
+The callback borrows only the invocation's private candidate.
 
 The default applies the shared Uplink score change and rank notices first, then
 requests unpaid-fine legal events, emits the employer's raw-name message using
@@ -92,17 +97,20 @@ or identity exhaustion, cancellation, stale authority and any later provider
 failure discard the whole result. Saved consequences resume without repeating
 abandonment; no save schema or persistent Lua VM is added.
 
-Custom v11 mail rules may omit refuse_fine or choose different failure effects;
-custom fine-failure rules may omit or change legal requests. Neither choice
-falls back to the default. Gateway capture is required only when the selected
-child requests it. Legacy v8/v9/v10 mail rules retain their existing scopes and
-reject fine abandonment before invoking process. Assigned Player fines may
-reopen. Earned primary-account payment, expiry and
+Custom handlers may omit the follow-up operation or choose different failure
+effects. Custom unpaid-fine rules may omit or change legal requests. Failure of
+the selected rule rejects abandonment. Gateway capture is required only when
+the child requests it. Mail handlers from v11 through v20 use
+`refuse_fine(index)` with the `missions.fine-failure` target. Legacy v8
+through v10 reject fine abandonment before invoking process.
+
+Assigned Player fines may reopen. Earned primary-account payment, expiry and
 [abandonment UI](../evidence/fines.md#earned-fine-abandonment) now have
 default/custom saved checks. Additional-account opening and broader changed-provider
 fine acceptance remain unfinished.
 [Native mapping](../evidence/fines.md#explicit-fine-abandonment),
-[default/custom publication and rollback checks](../../tests/fine_abandonment.py).
+[default/custom publication checks](../../tests/fine_abandonment.py),
+[named follow-up and rollback](../../tests/lua/scenarios/fine_abandonment.lua).
 
 ### Abandon confirmation and publication
 

@@ -596,8 +596,8 @@ MailSendResult SessionMail::prepareAbandonment(const SessionState &state, std::u
     try {
         MailSendResult prepared{state, MailAdmission::MissionAbandoned};
         auto input = mailInput(*_content, prepared.state, {"PLAYER", {}, {}}, MailEvent::Abandon, _cancellation);
-        input.refuseFine = [&](std::int32_t amount) {
-            prepared.state = prepareUnpaidFine(*_content, prepared.state, PlayerActor{}, amount, _cancellation);
+        input.refuseFine = [&](std::int32_t amount, std::string_view target) {
+            prepared.state = prepareUnpaidFine(*_content, prepared.state, PlayerActor{}, amount, target, _cancellation);
         };
         input.missions.push_back(failureFacts(state, *mission));
         auto result = _rule.process(MailEvent::Abandon, input);

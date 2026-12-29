@@ -93,7 +93,7 @@ local function abandon()
   local score, current, credit = change_uplink(-2 * host.mission(0, "difficulty"))
   host.ratings(score, host.rating("neuromancer_score"), current, host.rating("neuromancer"), credit)
   if kind == 20 then
-    host.refuse_fine(0)
+    host.select_fine_followup(0, "missions.fine-failure")
     host.reply(employer, prefix .. "failed.from", prefix .. "fine.failed.subject", prefix .. "fine.failed.body")
   else
     host.reply(employer, prefix .. "failed.from", prefix .. "failed.subject", prefix .. "failed.abandoned")

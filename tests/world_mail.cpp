@@ -106,6 +106,10 @@ void deletionClaims(const ContentSet &content, const IcuData &icu, const std::fi
             "Unknown target bank became an empty bank or retired a healthy rule");
     in.missions.front().targetFilePresent = false;
     mission.data = "ALL";
+    in.completion = [](const MailEvaluation &evaluation, const SessionMission &, MailCompletionEffect effect) {
+        require(effect == MailCompletionEffect::Consequence, "ALL deletion must request its file consequence");
+        return evaluation.balance;
+    };
     require(!rule.process(MailEvent::Recipient, in), "ALL completed without a news mechanism");
     in.missions.front().targetKnown = true;
     in.news.emplace();

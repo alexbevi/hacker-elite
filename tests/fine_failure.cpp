@@ -75,9 +75,9 @@ void vectors(const ContentSet &content,const fs::path &root) {
         if(test.value("unknown_queue",false)){state.worldSchedule.reset();state.loanInterestNext.reset();}
         const auto original=state;const auto token=std::make_shared<std::atomic_bool>(test.value("cancelled",false));
         try {
-            const auto amount=test.value("amount",1500);auto after=prepareUnpaidFine(content,state,actor(test),amount,token);
+            const auto amount=test.value("amount",1500);auto after=prepareUnpaidFine(content,state,actor(test),amount,fineFailureTarget,token);
             const auto shown=observe(content,state,after);
-            require(shown==observe(content,state,prepareUnpaidFine(content,state,actor(test),amount,token)),"Fine rule retained invocation state");
+            require(shown==observe(content,state,prepareUnpaidFine(content,state,actor(test),amount,fineFailureTarget,token)),"Fine rule retained invocation state");
             const auto bytes=encodeSessionRecord(after,content);
             require(decodeSessionRecord(bytes,after.profile,content).sameWorld(after),"Fine request round trip lost payloads");
             const auto previous=after.worldSchedule->events;
@@ -111,7 +111,7 @@ void pending(const ContentSet &content,const fs::path &root,bool restart) {
         auto opening=prepareSession(storage,content,p,{});GameSession game;game.publish(opening,content);
         auto &state=*game.state();auto deadline=state.date+30000;
         for(auto &event:state.worldSchedule->events){event.date=deadline++;if(isLoanInterestEvent(event))state.loanInterestNext=event.date;}
-        auto captured=prepareUnpaidFine(content,state,PersonActor{7},1500);
+        auto captured=prepareUnpaidFine(content,state,PersonActor{7},1500,fineFailureTarget);
         storage.save(captured,content);return;
     }
     auto opening=prepareSession(storage,content,p,{});GameSession game;game.publish(opening,content);

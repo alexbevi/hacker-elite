@@ -74,11 +74,11 @@ WorldSchedule prepareUnpaidFineRequests(const ContentSet &content, const Session
     } catch (...) { throw std::runtime_error("Unpaid fine preparation failed: " + selected.provider); }
 }
 SessionState prepareUnpaidFine(const ContentSet &content, const SessionState &state,
-        const SessionActorReference &actor, std::int32_t amount, ScriptCancellation cancellation) {
+        const SessionActorReference &actor, std::int32_t amount, std::string_view target, ScriptCancellation cancellation) {
     stopped(cancellation); state.validate(content); require(state.worldSchedule.has_value());
     auto after = state;
     auto schedule = std::move(*after.worldSchedule); after.worldSchedule.reset();
-    schedule = prepareUnpaidFineRequests(content, after, schedule, actor, amount, fineFailureTarget, cancellation);
+    schedule = prepareUnpaidFineRequests(content, after, schedule, actor, amount, target, cancellation);
     after.worldSchedule = std::move(schedule); after.validate(content); return after;
 }
 }

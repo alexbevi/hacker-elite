@@ -4,7 +4,7 @@
 #include "game/session_creation.h"
 #include "game/session_record.h"
 #include "profiles/onboarding_identity.h"
-#include "resources/detail.h"
+#include "lua_json_scenario.h"
 #include "scheduled_event_fixture.h"
 #include <algorithm>
 #include <fstream>
@@ -34,19 +34,6 @@ Json describe(const SessionState &state, bool includeReason) {
     return {{"missions", missions}, {"events", events}, {"next", state.worldSchedule->nextSequence},
         {"world_next", state.worldNextUpdate}, {"messages", state.messages.size()}};
 }
-void checkScenario(const fs::path &path, const Json &results) {
-    const auto source = Detail::readFile(path, maxScriptSourceBytes);
-    using enum ScriptKind;
-    ScriptProgram scenario(std::string(source.begin(), source.end()), path.filename().string(), {
-        {"value", {String}, String, [&](auto args) -> ScriptValue {
-            const auto &value = results.at(Json::json_pointer(std::get<std::string>(args[0])));
-            if (!value.is_primitive()) throw std::runtime_error("Expected a scalar scenario result");
-            return value.is_string() ? value.get<std::string>() : value.dump();
-        }},
-    });
-    scenario.invoke("run");
-}
-
 Json run(const ContentSet &content, const fs::path &root, const Json &cases, bool includeReason) {
     Json output = Json::array();
     for (const auto &test : cases) {
@@ -191,7 +178,7 @@ int main(int argc,char **argv) {
         const auto scenario = root / "scenario.lua";
         const bool check = fs::exists(scenario);
         const auto results = run(content, root, cases, check);
-        if (check) checkScenario(scenario, results);
+        if (check) Test::checkJsonScenario(scenario, results);
         std::cout << results.dump() << '\n';
         return 0;
     } catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }

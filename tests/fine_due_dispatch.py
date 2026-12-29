@@ -36,12 +36,7 @@ def invoke(root, name, cases, replacements=None, *, effects=False, rules=None, f
             declaration = copy.deepcopy(model['behaviors']['missions.fine-failure'])
             declaration['script'] = 'scripts/alternate-fine-followup.lua'
             shutil.copyfile(fixture / 'rule.lua', pack / declaration['script'])
-            locale = json.loads((pack / 'locales/en.json').read_text())
-            locale['messages']['fine.alternate.reason'] = {
-                'format': 'icu-mf1', 'text': 'Unpaid fine of {amount,number} credits.',
-                'arguments': {'amount': 'integer'},
-            }
-            write_json(pack / 'locales/en.json', locale)
+            shutil.copyfile(fixture / 'en.json', pack / 'locales/en.json')
         manifest['behaviors'] = {}; manifest['replacements'] = {}
         if followup:
             manifest['behaviors']['missions.alternate-followup'] = declaration
