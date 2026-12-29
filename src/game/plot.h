@@ -74,19 +74,14 @@ bool hasPlotRecoveryAfterShutdown(const ContentSet &content);
 bool revelationReleased(const ContentSet &content, const SessionState &state);
 void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                      std::string_view address, float version, PlotRecoveryPhase phase, ScriptCancellation cancellation = {});
-enum class PlotTrace { Idle, Tracing, Traced };
 struct PlotSecurityContext {
-    PlotTrace trace = PlotTrace::Idle;
-    // Borrowed for the command. The active connection can have transient bypasses.
-    const SecurityComputer *liveComputer = nullptr;
-};
-struct PlotTransmissionContext {
     bool tracing = false;
     std::int32_t cursor = 0;
     std::size_t lastHop = 0;
+    // Borrowed for the command. The active connection can have transient bypasses.
     const SecurityComputer *liveComputer = nullptr;
 };
-std::size_t runPlotTransmission(const ContentSet &content, SessionState &candidate, float version, PlotTransmissionContext context,
+std::size_t runPlotTransmission(const ContentSet &content, SessionState &candidate, float version, PlotSecurityContext context,
                          const CompanyWorldSource *source, ScriptCancellation cancellation = {});
 struct PlotProgramResult {
     bool ran = false;

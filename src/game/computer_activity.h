@@ -12,10 +12,10 @@ namespace HackerElite {
 class ContentSet;
 struct SessionState;
 struct CompanyWorldSource;
-struct PlotTransmissionContext;
+struct PlotSecurityContext;
 struct ComputerActivityContext {
     std::function<void(SessionState &)> disconnect{};
-    std::function<PlotTransmissionContext()> security{};
+    std::function<PlotSecurityContext()> security{};
     const CompanyWorldSource *world = nullptr;
 };
 

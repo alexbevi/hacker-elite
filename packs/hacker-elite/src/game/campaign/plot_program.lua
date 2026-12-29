@@ -2,13 +2,16 @@
 
 local launch_details = { "blocked", "protected", "partial", "unprotected" }
 
-local function launch(version, trace)
+local function launch(version, tracing, reached)
   if not host.launch_infection_effects or host.infection_version() ~= 0 then return end
   local running, systems = host.infection_running_systems(), host.infection_systems()
   local exposure = 1
   if running ~= systems then exposure = running == 0 and 3 or 2 end
-  if trace == 2 then exposure = 0
-  elseif trace == 1 then exposure = exposure - 1 end
+  if reached then
+    exposure = 0
+  elseif tracing then
+    exposure = exposure - 1
+  end
   local stop_computer, format_files, clear_logs = 1, 2, 4
   local effects = version <= 1 and (stop_computer | format_files | clear_logs) or 0
   host.launch_infection_effects(exposure > 0, effects)
@@ -20,10 +23,10 @@ local function launch(version, trace)
   end
 end
 
-local function execute(date, address, title, version, trace)
+local function execute_program(title, version, tracing, reached)
   local executable = string.lower(title)
   if executable == "revelation" then
-    launch(version, trace)
+    launch(version, tracing, reached)
     return nil
   end
   if executable == "revelationtracer" then
@@ -43,4 +46,12 @@ local function execute(date, address, title, version, trace)
   return nil
 end
 
-return { execute = execute }
+local function execute(date, address, title, version, trace)
+  return execute_program(title, version, trace ~= 0, trace == 2)
+end
+
+local function execute_facts(date, address, title, version, tracing, cursor, last_hop)
+  return execute_program(title, version, tracing, tracing and cursor == last_hop)
+end
+
+return { execute = execute, execute_facts = execute_facts }

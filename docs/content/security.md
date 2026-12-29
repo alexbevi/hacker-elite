@@ -2029,15 +2029,21 @@ permits program effects on a stopped computer while that Console authority
 is still current. The connection rules still govern a new dial.
 [Native NPC shutdown and Console dispatch](../evidence/ordinary-missions.md#console-programs-after-an-npc-shutdown)
 
-A pack can replace `hacker-elite:world.plot-program` with a stateless
-`plot-program-v1` through `plot-program-v4` rule. Each exports
+A pack can replace `hacker-elite:world.plot-program` with a stateless rule.
+`plot-program-v1` through `plot-program-v4` export
 `execute(date: integer, address: string, title: string, version: number, trace: integer) -> nil`.
-It receives the stored title and version of the current file. Trace values
-are 0 for idle, 1 for active and 2 for reached. The rule can use `random`,
-`news` and `schedule_scene` under the shared campaign contract. News, the world
-RNG and queued scenes publish through the checked console transaction. Script
-errors discard those effects. Versions 2 through 4 dispatch when the saved
-schedule is known and have these hosts scoped to the executing computer.
+Trace values are 0 for idle, 1 for active and 2 for reached.
+Runtime v1076 adds `plot-program-v5` with
+`execute_facts(date: integer, address: string, title: string, version: number, tracing: boolean, cursor: integer, last_hop: integer) -> nil`.
+Version 5 providers may also declare the legacy export. The cursor and final
+hop are zero-based positions in the captured route. Scene-driven Faith receives
+false, zero and zero.
+
+The rule receives the stored title and version of the current file. It can use
+`random`, `news` and `schedule_scene` under the shared campaign contract. News,
+the world RNG and queued scenes publish through the checked console transaction.
+Script errors discard those effects. Versions 2 through 5 dispatch when the
+saved schedule is known and have these hosts scoped to the executing computer.
 
 - `infection_version() -> number` returns the captured version or `-1` if unknown.
 - `disinfect() -> nil` requires a captured positive infection version. It
@@ -2092,7 +2098,8 @@ is known.
   launch, with the target address as `data1`. Details use named `computer`
   and `company` arguments.
 
-The default uses those hosts for `revelation`. Full trace and active trace
+The default uses those hosts for `revelation`. An active trace reaches the
+Player when the cursor equals the final hop. Full trace and active trace
 with every system running resist it. A version at or below 1.0 takes a
 successfully infected computer offline immediately and reports the attempt
 even when resisted. Its English details report containment, local file
@@ -2110,7 +2117,7 @@ settles eligible cleanup and queues the later report.
 
 ### Revelation report headlines
 
-`campaign-infection-headlines-v1` requires `plot-program-v4` or
+`campaign-infection-headlines-v1` requires `plot-program-v4` or later, or
 `plot-scene-v41`. It adds `include_company: boolean` as the last argument to
 `infection_news` and to the scene's infection-with-news host. When true,
 the headline key must accept the target's `company` as a named string.
@@ -2125,7 +2132,7 @@ render saved reports and support providers with the earlier bindings.
 
 ### Tracer installation
 
-`plot-tracer-install-v1` requires `plot-program-v4` and adds
+`plot-tracer-install-v1` requires `plot-program-v4` or later and adds
 `install_tracer() -> nil`. The bundled rule calls it for
 `revelationtracer`. It records the address, then looks for the exact title
 `RevelationTracer` in physical file slots below the current occupied-file

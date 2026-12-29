@@ -3955,7 +3955,7 @@ void verifyTracerReply(GameSession &game, const ContentSet &content, const Sessi
     };
     const SessionDraft claim{mission.contact, "Operation report", formatSessionText(content, "en", mission.description), {}};
     auto wrongAddress = world;
-    require(runPlotProgram(content, wrongAddress, source, program, {PlotTrace::Idle}).ran && wrongAddress.plotTracerAddress == source,
+    require(runPlotProgram(content, wrongAddress, source, program, {}).ran && wrongAddress.plotTracerAddress == source,
             "The issued program did not record the wrong test destination");
     auto unrelated = claim;
     unrelated.body = "I ran RevelationTracer.";
@@ -8013,13 +8013,13 @@ void verifyInquiryCancellation(const ContentSet &content, const Resources::Reade
     const FileData revelation{"Revelation", 2, 3, 0, 0, 2.0f, 10};
     SessionRandom faithDraw(reinfected.randomSeed);
     (void)faithDraw.draw(0, 99);
-    require(runPlotProgram(content, reinfected, home, faith, {PlotTrace::Idle}).ran &&
+    require(runPlotProgram(content, reinfected, home, faith, {}).ran &&
                 reinfected.randomSeed == faithDraw.state() && reinfected.plotInfections == tracked,
             "Running Faith on a clean tracked home did not follow the clean-target draw");
-    require(runPlotProgram(content, reinfected, otherAddress, faith, {PlotTrace::Idle}).ran &&
+    require(runPlotProgram(content, reinfected, otherAddress, faith, {}).ran &&
                 reinfected.plotInfections == std::vector{home},
             "Disinfecting the other site dropped the clean home row");
-    require(runPlotProgram(content, reinfected, home, revelation, {PlotTrace::Idle}).launchAttempted &&
+    require(runPlotProgram(content, reinfected, home, revelation, {}).launchAttempted &&
                 reinfected.findComputer(home)->revelationVersion == 2.0f &&
                 reinfected.plotInfections == std::vector{home, home},
             "Reinfection did not append a second address");
@@ -8038,7 +8038,7 @@ void verifyInquiryCancellation(const ContentSet &content, const Resources::Reade
             "Restarting the notice did not clear its infection while leaving one adjacent row");
 
     reinfected = decodeSessionRecord(encodeSessionRecord(reinfected, content), world.profile, content);
-    require(runPlotProgram(content, reinfected, home, faith, {PlotTrace::Idle}).ran &&
+    require(runPlotProgram(content, reinfected, home, faith, {}).ran &&
                 reinfected.findComputer(home)->revelationVersion == 0.0f &&
                 reinfected.plotInfections == std::vector{home},
             "Faith did not clear the reopened infection while leaving one adjacent row");

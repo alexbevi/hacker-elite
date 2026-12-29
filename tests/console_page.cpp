@@ -1031,7 +1031,7 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
         const auto clearWithoutAssignment = [&] {
             require(unassigned.plotInfections == std::vector<std::string>{address},
                     "The unassigned recovery fixture lost its running infection");
-            (void)runPlotProgram(content, unassigned, address, faith, {PlotTrace::Idle, nullptr});
+            (void)runPlotProgram(content, unassigned, address, faith, {});
             containmentDates.push_back(unassigned.date + 3 * 3600);
             reopenUnassigned();
             require(unassigned.plotInfections->empty() && unassigned.plotVictory &&
@@ -1901,62 +1901,42 @@ void tracerChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path &
         }
     }
 }
-void launchChecks(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
-    phase = "console infection rules";
-    constexpr std::array reportDetails{".blocked", ".protected", ".partial", ".unprotected"};
-    constexpr std::array reportedDamage{"contained the infection", "wiped most of the files and logs",
-                                        "spread to nearby systems", "damage across the"};
+void checkedLaunch(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
+    phase = "checked console infection";
     Fixture f(root, data, base, font, "program-infection", {.programs = true});
-    const auto &original = *f.game.state();
-    for (const auto trace : {PlotTrace::Idle, PlotTrace::Tracing, PlotTrace::Traced}) {
-        for (const std::size_t enabled : {0, 1, 2}) {
-            for (const auto version : {0.5f, 1.0f, 1.5f}) {
-                auto candidate = original;
-                constexpr auto address = Test::companyInternal;
-                auto &computers = candidate.companyWorld->computers;
-                auto &target = *std::ranges::find(computers, address, &SessionComputer::address);
-                for (std::size_t i = 0; i < target.security.systems.size(); ++i) target.security.systems[i].enabled = i < enabled;
-                candidate.plotInfectionAttempts = 0;
-                const auto file = FileData{"Revelation", 2, 2, 0, 0, version};
-                const auto before = candidate;
-                const auto result = runPlotProgram(*f.shared->content, candidate, address, file, {trace});
-                const int exposure = trace == PlotTrace::Traced ? 0 : int(3 - enabled) - (trace == PlotTrace::Tracing ? 1 : 0);
-                const bool infected = exposure > 0;
-                const bool stopped = infected && version <= 1;
-                const auto &files = *candidate.findHost(address)->files;
-                require(result.ran && result.launchAttempted && candidate.plotInfectionAttempts == 1 &&
-                            target.revelationVersion == (infected ? version : 0) &&
-                            target.revelationDate == (infected ? std::optional{candidate.date} : std::nullopt) &&
-                            target.running == !stopped && candidate.randomSeed == before.randomSeed &&
-                            (infected ? candidate.plotInfections == std::optional{std::vector<std::string>{address}} : !candidate.plotInfections),
-                        "Launch changed the wrong infection, attempt or RNG state");
-                require(stopped ? files.formatted() && files.entries().empty() && target.logs->entries().empty()
-                                : files == *before.findHost(address)->files && target.logs == before.findComputer(address)->logs,
-                        "Launch cleared the wrong banks");
-                if (version <= 1) {
-                    require(candidate.news->size() == 1, "Immediate launch omitted its report");
-                    const auto &report = candidate.news->front();
-                    const auto &headline = std::get<SessionText>(report.headline);
-                    require(report.type == 6 && report.data1 == address && report.details &&
-                                headline.key == "hacker-elite:plot.launch.headline.company.first" &&
-                                headline.arguments == MessageArguments{{"company", target.company}} &&
-                                formatSessionText(*f.shared->content, "en", headline).ends_with(target.company),
-                            "Immediate launch did not name the company in the first report");
-                    const auto &details = std::get<SessionText>(*report.details);
-                    const auto caption = formatSessionText(*f.shared->content, "en", details);
-                    require(details.key.ends_with(reportDetails[std::size_t(exposure)]) &&
-                                caption.find(reportedDamage[std::size_t(exposure)]) != caption.npos &&
-                                caption.find(target.name) != caption.npos && caption.find(target.company) != caption.npos,
-                            "Immediate launch report lost its exposure outcome or target identity");
-                } else require(candidate.news->empty(), "Timed infection produced an immediate report");
-                if (infected) {
-                    const auto accepted = candidate;
-                    require(!runPlotProgram(*f.shared->content, candidate, address, file, {trace}).launchAttempted && candidate.sameWorld(accepted),
-                            "Already infected computer acquired a second launch attempt");
-                }
-            }
-        }
-    }
+    f.connect();
+    auto &state = *f.game.state();
+    state.plotInfectionAttempts = 0;
+    const auto before = state;
+    constexpr auto address = Test::companyInternal;
+    constexpr ConsoleRequest request{.action = ConsoleAction::Run, .directory = ConsoleDirectory::User, .program = "revelation"};
+    require(!f.game.security()->progress.tracing, "The default launch fixture did not start idle");
+    auto command = f.game.prepareConsole(request);
+    require(command.outcome() == ConsoleOutcome::Disconnected && state.sameWorld(before),
+            "Default launch published before the checked disconnect was accepted");
+    f.game.commitConsole(command);
+
+    const auto *target = state.findComputer(address);
+    require(!state.connected && state.plotInfectionAttempts == 1 && target->revelationVersion == 0.5f &&
+                target->revelationDate == state.date && !target->running &&
+                state.plotInfections == std::optional{std::vector<std::string>{address}},
+            "Launch and disconnect did not publish the expected infection");
+    const auto &logs = target->logs->entries();
+    require(f.files().formatted() && f.files().entries().empty() &&
+                logs.size() == 1 && logs.front().visible && logs.front().visible->type == 3,
+            "Launch did not clear the banks before logging the disconnect");
+    require(state.news->size() == 1, "Immediate launch omitted its report");
+    const auto &report = state.news->front();
+    const auto &headline = std::get<SessionText>(report.headline);
+    require(report.type == 6 && report.data1 == address && report.details &&
+                headline.key == "hacker-elite:plot.launch.headline.company.first" &&
+                headline.arguments == MessageArguments{{"company", target->company}} &&
+                formatSessionText(*f.shared->content, "en", headline).ends_with(target->company),
+            "Immediate launch did not name the company in the first report");
+    const auto &details = std::get<SessionText>(*report.details);
+    const auto caption = formatSessionText(*f.shared->content, "en", details);
+    require(caption.find(target->name) != caption.npos && caption.find(target->company) != caption.npos,
+            "Immediate launch report lost its target identity");
 }
 void desktopScenario(Fixture &f, SDL_Renderer &renderer, const fs::path &root,
                      const std::string &script, const std::string &name, bool test) {
@@ -2352,7 +2332,7 @@ int main(int argc,char **argv) {
         outbreakVictoryChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         unalignedAftermathChecks(argv[3],argv[1],argv[2],argv[4]);
         tracerChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
-        launchChecks(argv[3],argv[1],argv[2],argv[4]);
+        checkedLaunch(argv[3],argv[1],argv[2],argv[4]);
         selectedLaunchChecks(argv[3],argv[1],argv[2],argv[4]);
         deliveryChecks(argv[3],argv[1],argv[2],argv[4]);
         std::cout<<"Native console rows, timing, cancellation, selected effects, Desktop navigation, news and saves passed\n";return 0;

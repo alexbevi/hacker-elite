@@ -604,7 +604,7 @@ void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Rea
         tracked.push_back(computer.address);
     }
     require(!target.empty(), "The tie fixture needs 19 tracked hosts and one clean target");
-    const auto result = runPlotProgram(content, live, target, program, {PlotTrace::Idle});
+    const auto result = runPlotProgram(content, live, target, program, {});
     const auto victory = campaignEvent(live, {5, 7});
     require(result.ran && result.launchAttempted && tracked.size() == 20 && tracked.back() == target &&
                 revelationReleased(content, live) && victory.date == defeat.date && victory.sequence > defeat.sequence,

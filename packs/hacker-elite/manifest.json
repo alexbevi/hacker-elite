@@ -147,7 +147,7 @@
     "computer-activity-log-order-v1",
     "computer-activity-file-fields-v1",
     "plot-transmission-v4",
-    "plot-program-v4",
+    "plot-program-v5",
     "plot-tracer-install-v1",
     "plot-recovery-v6",
     "plot-outbreak-v2",
@@ -4690,7 +4690,8 @@
     "world.plot-program": {
       "script": "src/game/campaign/plot_program.lua",
       "exports": {
-        "execute": {"function": "execute", "arguments": ["integer", "string", "string", "number", "integer"], "result": "nil"}
+        "execute": {"function": "execute", "arguments": ["integer", "string", "string", "number", "integer"], "result": "nil", "optional": true},
+        "execute_facts": {"function": "execute_facts", "arguments": ["integer", "string", "string", "number", "boolean", "integer", "integer"], "result": "nil", "optional": true}
       },
       "state_schema": null
     },

@@ -41,9 +41,14 @@ constexpr std::string_view recoveryTarget = "hacker-elite:world.plot-recovery";
 constexpr std::string_view transmissionTarget = "hacker-elite:world.plot-transmission";
 constexpr std::string_view outbreakTarget = "hacker-elite:world.plot-outbreak";
 constexpr std::string_view programTarget = "hacker-elite:world.plot-program";
+
+std::int64_t legacyTracePhase(const PlotSecurityContext &context) {
+    if (!context.tracing) return 0;
+    return std::size_t(context.cursor) == context.lastHop ? 2 : 1;
+}
 struct PlotPropagation {
     float version;
-    PlotTransmissionContext context;
+    PlotSecurityContext context;
     std::string connectedComputer;
 };
 std::string runPlotTransmissionRule(const ContentSet &content, SessionState &candidate,
@@ -2015,7 +2020,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             const auto address = (*candidate.plotInfections)[index - 1];
             candidate.randomSeed = random.state();
             const auto result = invokePlotProgram(content, candidate, &schedule,
-                {address, "Faith", static_cast<float>(version), {PlotTrace::Idle}, true}, cancellation);
+                {address, "Faith", static_cast<float>(version), {}, true}, cancellation);
             require(result.has_value(), "No selected Faith program rule");
             effects.merge(result->effects);
             random = SessionRandom(candidate.randomSeed);
@@ -2529,19 +2534,33 @@ std::optional<PlotRun> invokePlotProgram(const ContentSet &content, SessionState
                                         const PlotProgramInvocation &invocation, ScriptCancellation cancellation) {
     if (!content.providers().contains(programTarget)) return {};
     const auto selected = content.behavior(programTarget);
-    const bool launch = selected.requirements.contains("plot-program-v4");
+    const bool readsTraceFacts = selected.requirements.contains("plot-program-v5");
+    const bool launch = readsTraceFacts || selected.requirements.contains("plot-program-v4");
     const bool tracer = launch || selected.requirements.contains("plot-program-v3");
     const bool supportsCleanup = tracer || selected.requirements.contains("plot-program-v2");
     if (!supportsCleanup && (!selected.requirements.contains("plot-program-v1") || invocation.sceneFaith)) return {};
     if (supportsCleanup && !schedule) return {};
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    require(schedule && !selected.declaration.stateSchema &&
-            exports.size() == 1 && exports.contains("execute") &&
-            exports.at("execute").arguments == std::vector{Integer, String, String, Number, Integer} &&
-            exports.at("execute").result == Nil, "Plot program requires a schedule and stateless execute callback");
-    const std::array<ScriptValue, 5> args{std::int64_t(candidate.date), std::string(invocation.address),
-        std::string(invocation.title), double(invocation.version), std::int64_t(invocation.context.trace)};
+    const auto hasSignature = [&](const char *name, const std::vector<ScriptKind> &arguments) {
+        const auto found = exports.find(name);
+        return found != exports.end() && found->second.arguments == arguments && found->second.result == Nil;
+    };
+    const bool hasLegacyExecute = exports.contains("execute");
+    const auto exportCount = readsTraceFacts && hasLegacyExecute ? 2u : 1u;
+    require(schedule && !selected.declaration.stateSchema && exports.size() == exportCount &&
+            (!hasLegacyExecute || hasSignature("execute", {Integer, String, String, Number, Integer})) &&
+            (readsTraceFacts
+                ? hasSignature("execute_facts", {Integer, String, String, Number, Boolean, Integer, Integer})
+                : hasLegacyExecute),
+            "Plot program requires a schedule and a stateless execute export matching its feature version");
+
+    const auto &context = invocation.context;
+    const std::array<ScriptValue, 7> args{std::int64_t(candidate.date), std::string(invocation.address),
+        std::string(invocation.title), double(invocation.version),
+        readsTraceFacts ? ScriptValue{context.tracing} : ScriptValue{legacyTracePhase(context)},
+        std::int64_t(context.cursor), std::int64_t(context.lastHop)};
+    const auto arguments = std::span(args).first(readsTraceFacts ? 7 : 5);
     SessionComputer *target = nullptr;
     if (supportsCleanup) {
         require(candidate.companyWorld.has_value(), "Program execution requires a computer world");
@@ -2550,7 +2569,7 @@ std::optional<PlotRun> invokePlotProgram(const ContentSet &content, SessionState
         require(found != computers.end(), "Program computer is unavailable");
         target = &*found;
     }
-    return runPlot(content, programTarget, "execute", candidate, *schedule, args,
+    return runPlot(content, programTarget, readsTraceFacts ? "execute_facts" : "execute", candidate, *schedule, arguments,
                    {.programComputer = target, .programSecurity = invocation.context.liveComputer,
                     .recordTracer = tracer && !invocation.sceneFaith,
                     .installTracer = launch && !invocation.sceneFaith && selected.requirements.contains("plot-tracer-install-v1"),
@@ -2984,10 +3003,7 @@ std::string runPlotTransmissionRule(const ContentSet &content, SessionState &can
                 };
                 (void)rule->invoke("spread_facts", args, cancellation);
             } else {
-                auto trace = PlotTrace::Idle;
-                if (context.tracing)
-                    trace = std::size_t(context.cursor) == context.lastHop ? PlotTrace::Traced : PlotTrace::Tracing;
-                const std::array<ScriptValue, 1> args{std::int64_t(trace)};
+                const std::array<ScriptValue, 1> args{legacyTracePhase(context)};
                 (void)rule->invoke("spread", args, cancellation);
             }
             active();
@@ -3004,7 +3020,7 @@ std::string runPlotTransmissionRule(const ContentSet &content, SessionState &can
     }
 }
 }
-std::size_t runPlotTransmission(const ContentSet &content, SessionState &candidate, float version, PlotTransmissionContext context,
+std::size_t runPlotTransmission(const ContentSet &content, SessionState &candidate, float version, PlotSecurityContext context,
                          const CompanyWorldSource *source, ScriptCancellation cancellation) {
     SessionRandom random(candidate.randomSeed);
     const auto destination = context.liveComputer && candidate.connected

@@ -308,6 +308,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "plot-program-v2",
     "plot-program-v3",
     "plot-program-v4",
+    "plot-program-v5",
     "plot-recovery-v1",
     "plot-recovery-v2",
     "plot-recovery-v3",
@@ -619,9 +620,9 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         fail(context, "special-assignment-contact-v1 requires plot-scene-v41 or plot-recovery-v6");
     if (features.contains("plot-scene-offline-delivery-v1") && !sceneVersion41)
         fail(context, "plot-scene-offline-delivery-v1 requires plot-scene-v41");
-    if (features.contains("campaign-infection-headlines-v1") &&
-        !features.contains("plot-program-v4") && !sceneVersion41)
-        fail(context, "campaign-infection-headlines-v1 requires plot-program-v4 or plot-scene-v41");
+    const bool plotProgramLaunch = features.contains("plot-program-v4") || features.contains("plot-program-v5");
+    if (features.contains("campaign-infection-headlines-v1") && !plotProgramLaunch && !sceneVersion41)
+        fail(context, "campaign-infection-headlines-v1 requires plot-program-v4 or later, or plot-scene-v41");
     if (!gameplay)
         requirePlotSceneGameplay(features, context, 21, 23);
     requireGameplay({
@@ -659,9 +660,10 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "plot-program-v2",
         "plot-program-v3",
         "plot-program-v4",
+        "plot-program-v5",
     });
-    if (features.contains("plot-tracer-install-v1") && !features.contains("plot-program-v4"))
-        fail(context, "plot-tracer-install-v1 requires plot-program-v4");
+    if (features.contains("plot-tracer-install-v1") && !plotProgramLaunch)
+        fail(context, "plot-tracer-install-v1 requires plot-program-v4 or later");
     requireGameplay({
         "plot-transmission-v2",
         "plot-transmission-v3",
@@ -941,7 +943,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"starter-missions-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1075";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1076";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

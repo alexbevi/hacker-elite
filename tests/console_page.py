@@ -14,6 +14,15 @@ from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
 from view_fixture import reload_fixture, view_pack
 
+
+def legacy_plot_program(model, script):
+    declaration = copy.deepcopy(model['behaviors']['world.plot-program'])
+    del declaration['exports']['execute_facts']
+    del declaration['exports']['execute']['optional']
+    declaration['script'] = script
+    return declaration
+
+
 if __name__ == '__main__':
     binary, data, base, font = [Path(p).resolve() for p in sys.argv[1:5]]
     selected = sys.argv[5:]
@@ -35,8 +44,7 @@ if __name__ == '__main__':
         manifest['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors']['world.console'])
         declaration['script'] = 'scripts/flow.lua'
-        program = copy.deepcopy(model['behaviors']['world.plot-program'])
-        program['script'] = 'scripts/program.lua'
+        program = legacy_plot_program(model, 'scripts/program.lua')
         manifest['behaviors'] = {'rule': declaration, 'program': program}
         manifest['replacements'] = {'hacker-elite:world.console': 'rule',
                                     'hacker-elite:world.plot-program': 'program'}
@@ -205,8 +213,7 @@ end}''')
             tracer = gameplay_pack(folder)
             tracer['requires'] += requirements
             tracer['dependencies'] = {'hacker-elite': model['version']}
-            declaration = copy.deepcopy(model['behaviors']['world.plot-program'])
-            declaration['script'] = 'scripts/flow.lua'
+            declaration = legacy_plot_program(model, 'scripts/flow.lua')
             tracer['behaviors'] = {'tracer': declaration}
             tracer['replacements'] = {'hacker-elite:world.plot-program': 'tracer'}
             write_json(folder / 'manifest.json', tracer)
@@ -221,7 +228,8 @@ end}''')
         bad['dependencies'] = {'hacker-elite': model['version']}
         write_json(root / 'bad-disconnect/manifest.json', bad)
         for name, outcome in [
-            ('launch-custom', 'host.launch_infection(false, true); return nil'),
+            ('launch-custom', 'assert(not tracing and cursor == 0 and last_hop == 1); '
+             'host.launch_infection(false, true); return nil'),
             ('launch-legacy-news', 'host.launch_infection(false, true); '
              'host.infection_news("hacker-elite:plot.launch.headline.first", '
              '"hacker-elite:plot.launch.details.blocked"); return nil'),
@@ -229,20 +237,27 @@ end}''')
         ]:
             folder = root / name
             launch = gameplay_pack(folder)
-            launch['requires'].append('plot-program-v4')
             launch['dependencies'] = {'hacker-elite': model['version']}
-            declaration = copy.deepcopy(model['behaviors']['world.plot-program'])
-            declaration['script'] = 'scripts/flow.lua'
+            if name == 'launch-custom':
+                launch['requires'].append('plot-program-v5')
+                declaration = copy.deepcopy(model['behaviors']['world.plot-program'])
+                declaration['script'] = 'scripts/flow.lua'
+                del declaration['exports']['execute']
+                del declaration['exports']['execute_facts']['optional']
+                entry = 'execute_facts=function(date, address, title, version, tracing, cursor, last_hop)'
+            else:
+                launch['requires'].append('plot-program-v4')
+                declaration = legacy_plot_program(model, 'scripts/flow.lua')
+                entry = 'execute=function()'
             launch['behaviors'] = {'launch': declaration}
             launch['replacements'] = {'hacker-elite:world.plot-program': 'launch'}
             write_json(folder / 'manifest.json', launch)
-            (folder / declaration['script']).write_text('return {execute=function() ' + outcome + ' end}')
+            (folder / declaration['script']).write_text(f'return {{{entry} {outcome} end}}')
         folder = root / 'scene-faith'
         faith = gameplay_pack(folder)
         faith['requires'].append('plot-program-v2')
         faith['dependencies'] = {'hacker-elite': model['version']}
-        declaration = copy.deepcopy(model['behaviors']['world.plot-program'])
-        declaration['script'] = 'scripts/flow.lua'
+        declaration = legacy_plot_program(model, 'scripts/flow.lua')
         faith['behaviors'] = {'faith': declaration}
         faith['replacements'] = {'hacker-elite:world.plot-program': 'faith'}
         write_json(folder / 'manifest.json', faith)

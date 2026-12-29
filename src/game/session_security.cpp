@@ -1597,11 +1597,10 @@ SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptC
         const auto *file = request.directory == ConsoleDirectory::User ? findConsoleFile(*host->files, request.program) : nullptr;
         if (file && file->data.type == 2) {
             const auto &progress = data->connection->snapshot.progress;
-            auto trace = PlotTrace::Idle;
-            if (progress.tracing)
-                trace = std::size_t(progress.cursor) == _state->route.size() - 1 ? PlotTrace::Traced : PlotTrace::Tracing;
+            const PlotSecurityContext context{progress.tracing, progress.cursor, data->connection->route.size() - 1,
+                description};
             const auto program = runPlotProgram(*_security->_content, *data->after, address, file->data,
-                                                {trace, description}, cancellation);
+                                                context, cancellation);
             data->plot.revelationReleases += program.revelationReleases;
             if (program.launchAttempted && _state->route.back() == address) {
                 data->terminalTrace = data->connection->snapshot;
@@ -2029,11 +2028,11 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         };
         const auto security = [&] {
             const auto *connection = data->connection ? data->connection.get() : owner->_connection.get();
-            if (!connection) return PlotTransmissionContext{};
+            if (!connection) return PlotSecurityContext{};
             const auto &progress = connection->snapshot.progress;
             const auto address = input.computerAddressAt(connection->route.back());
             const auto description = owner->_computers.find(address);
-            return PlotTransmissionContext{progress.tracing, progress.cursor, connection->route.size() - 1,
+            return PlotSecurityContext{progress.tracing, progress.cursor, connection->route.size() - 1,
                 description != owner->_computers.end() && description->second ? &*description->second : nullptr};
         };
         std::optional<Image> mask;

@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move campaign program trace interpretation into Lua.** Pass the captured
-connection facts to the campaign program so it decides how the trace affects
-a launch. Keep the legacy provider signature and the host's checked effects.
-Cover idle, active and completed traces in Lua and verify one checked launch.
+**Move the Console program outcome classification into Lua.** Use the selected
+program's result to choose its continuation and caption. Keep C++ responsible
+for checked publication and disconnect. Verify Faith outcomes, tracer install,
+replacement programs and rollback through the existing Console journey.
 
 ## Desktop and core simulation priorities
 

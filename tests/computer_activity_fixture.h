@@ -67,7 +67,7 @@ inline std::string sweep(const ContentSet &content, const std::string &source) {
                 candidate.route.pop_back();
                 candidate.connected = false;
             },
-            .security = [] { return PlotTransmissionContext{}; },
+            .security = [] { return PlotSecurityContext{}; },
         };
         prepareComputerActivity(content, state, state.randomSeed, {}, context).apply(state);
     } catch (const ScriptError &) {
