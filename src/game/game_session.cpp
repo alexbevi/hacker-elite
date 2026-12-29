@@ -1882,6 +1882,45 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
         return {};
     throw std::runtime_error("Unknown installed software task capability");
 }
+void GameSession::completeTaskStartup(TaskHandle handle, TaskHandle previous, const ContentSet &content) {
+    if (!_state || !_state->bootComplete || _state->obituary || !_tasks || !_tasks->active() || !usesGameplay(content))
+        throw std::logic_error("Task startup requires an active session with matching gameplay content");
+    auto &tasks = *_tasks;
+    const auto task = tasks.record(handle);
+    if (!task)
+        throw std::runtime_error("Task disappeared during presentation");
+
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:tasks.startup";
+    const auto selected = content.behavior(target);
+    if (!selected.requirements.contains("task-startup-v1") || selected.declaration.stateSchema)
+        throw std::runtime_error("Invalid task startup contract");
+
+    const bool directory = task->window == TaskWindowKind::AgentDirectory;
+    const std::array<ScriptValue, 3> facts{task->title, tasks.contains(previous), directory};
+    bool openDirectory = false;
+    const auto startup = content.activate(target, {
+        {"open_directory", {}, Nil, [&](auto) -> ScriptValue {
+            if (!directory || openDirectory)
+                throw std::runtime_error("Unavailable or repeated task startup effect");
+            openDirectory = true;
+            return {};
+        }},
+    });
+    const auto selection = std::get<std::string>(startup->invoke("prepare", facts));
+    auto next = tasks.selected();
+    if (selection == "select-new") next = handle;
+    else if (selection == "keep-previous") next = previous;
+    else if (selection != "keep-selection") throw std::runtime_error("Unknown task startup selection");
+
+    if (next != tasks.selected()) {
+        if (tasks.contains(next)) tasks.select(next);
+        else tasks.deselect();
+    }
+    if (openDirectory)
+        openAgentDirectory(handle, content);
+}
+
 bool GameSession::revelationTracker(TaskHandle handle) const {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;
     return entry && dynamic_cast<const RevelationTrackerTask *>(entry->task.get());

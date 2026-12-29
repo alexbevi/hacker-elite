@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move installed task startup policy into gameplay.** Let a Lua rule choose
-the post-launch selection and verified task startup effect. Preserve window
-preflight and rollback of the candidate task, controls and cues. Verify the
-default Agent Directory startup and a replacement.
+**Move installed task rollback into GameSession.** Let the session own
+retirement and restoration of the previous launch selection. Keep Desktop
+responsible for aborting window and cue publication. Verify a failure
+during presentation and a failure in the Lua startup effect.
 
 ## Desktop and core simulation priorities
 

@@ -667,6 +667,7 @@ public:
     bool ipProbe(TaskHandle handle) const;
     const std::vector<AgentDirectoryRow> *agentDirectory(TaskHandle handle) const;
     void openAgentDirectory(TaskHandle handle, const ContentSet &content);
+    void completeTaskStartup(TaskHandle handle, TaskHandle previous, const ContentSet &content);
     bool revelationTracker(TaskHandle handle) const;
     void attachIpLookup(TaskHandle handle, std::shared_ptr<IpLookupPresentation> view);
     void goIpLookup(TaskHandle handle, std::optional<std::uint32_t> now = {});

@@ -408,6 +408,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "access-logs-console-v1",
     "access-logs-file-row-v1",
     "agent-directory-launch-v1",
+    "task-startup-v1",
     "agent-directory-projection-v1",
     "console-operations-v1",
     "decrypter-v1",
@@ -872,6 +873,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     if (features.contains("gateway-ready-effects-v1") && !features.contains("gateway-ready-notice-v1"))
         fail(context, "gateway-ready-effects-v1 requires gateway-ready-notice-v1");
     requireGameplay({
+        "task-startup-v1",
         "revelation-launch-v1",
         "revelation-dispatch-v1",
         "revelation-clock-v1",
@@ -913,7 +915,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"starter-missions-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1029";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1030";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

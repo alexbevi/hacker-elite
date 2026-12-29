@@ -509,6 +509,28 @@ the task starts. Faith feedback follows the checked task outcome and retains
 CPU callback order. A failed feedback script discards its declarations and
 reports the error. The accepted campaign outcome still takes effect.
 
+## Task startup
+
+The selected
+[`hacker-elite:tasks.startup`](../../packs/hacker-elite/src/game/software/task_startup.lua)
+requires `task-startup-v1` and has no persistent schema.
+`prepare(title, has_previous, opens_directory) -> string` receives the task
+title and two booleans reporting a live previous selection and availability of
+the Agent Directory effect. Return `keep-selection` to retain the registry's
+[launch selection](#automatic-task-selection), `select-new` to select the
+candidate, or `keep-previous` to restore the previous selection or clear it
+if the previous task has retired.
+
+Call `host.open_directory()` at most once to stage the
+[Directory launch effect](#agent-directory-launch-rule). GameSession checks
+the selected task and effect before publishing them. The bundled policy
+keeps the registry selection and opens the Directory when available.
+
+The startup behavior contributes to the gameplay fingerprint. Packs replacing
+the former `hacker-elite:task-startup` Desktop view can now replace this
+gameplay behavior. The [Desktop launch](runtime.md#desktop-task-startup)
+prepares presentation and owns its cleanup.
+
 ## Agent Directory
 
 The installed `Uplink_Agent_List` executable opens Agent Directory from the
@@ -580,7 +602,7 @@ identities. `handle(state, action, count)` returns the next page state.
 
 The [software launch rule](software.md#installed-software-launch-rule) selects
 the Directory capability. With initialized campaign state, the default
-[Desktop startup view](runtime.md#desktop-task-startup) requests the selected
+[task startup rule](#task-startup) requests the selected
 `hacker-elite:world.agent-directory-launch` behavior after installing the view.
 Older saves with unknown campaign state still open the directory.
 API 1 requires `agent-directory-launch-v1` and a stateless `open(date) -> nil`

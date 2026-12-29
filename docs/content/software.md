@@ -54,7 +54,7 @@ or `legacy` to ask the next provider. A provider error fails the launch.
 | `voice-analyser` | Start a Voice Analyser task with gateway definitions. |
 | `file-deleter` | Start a File Deleter task using the installed title and version. |
 | `defrag` | Start a gateway compaction task using the installed title and version. |
-| `agent-directory` | Prepare the directory projection and start its task. [Desktop task startup](runtime.md#desktop-task-startup) can dispatch its campaign callback. |
+| `agent-directory` | Prepare the directory projection and start its task. [Task startup](tasks.md#task-startup) can dispatch its campaign callback. |
 | `revelation-tracker` | Start the Revelation Tracker task using the installed title and version. |
 | `trace-tracker` | Start a Trace Tracker task using the installed title and a whole-number version from 1 through 4. |
 | `unavailable` | Report an unsupported launch without starting a task. |

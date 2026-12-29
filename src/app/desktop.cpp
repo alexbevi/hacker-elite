@@ -5614,27 +5614,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now, TaskHandle previ
     try {
         presentTaskWindow(handle, now, TaskWindowEntry::Launch);
         _cpu->synchronize(tasks.snapshot(), now);
-        const auto task = tasks.record(handle);
-        if (!task) throw std::runtime_error("Task disappeared during presentation");
-        const bool directory = task->window == TaskWindowKind::AgentDirectory;
-        const std::array<ScriptValue, 3> facts{task->title, tasks.contains(previous), directory};
-        std::optional<ViewCommand> effect;
-        auto startup = _shared->content->activateView("hacker-elite:task-startup", {Engine::commandBinding(effect)});
-        static const std::array<std::string, 1> exports{"handle"};
-        startup->requireExports(exports);
-        const auto selection = std::get<std::string>(startup->invoke("handle", facts));
-        auto next = tasks.selected();
-        if (selection == "select-new") next = handle;
-        else if (selection == "keep-previous") next = previous;
-        else if (selection != "keep-selection") throw std::runtime_error("Unknown task startup selection");
-        if (effect && (!directory || effect->name != "open-directory" || !effect->argument.empty()))
-            throw std::runtime_error("Unavailable task startup effect");
-
-        if (next != tasks.selected()) {
-            if (tasks.contains(next)) tasks.select(next);
-            else tasks.deselect();
-        }
-        if (effect) _session->openAgentDirectory(handle, *_shared->content);
+        _session->completeTaskStartup(handle, previous, *_shared->content);
     } catch (...) {
         _taskSounds.resize(audioSize);
         _taskWindows.remove(handle);

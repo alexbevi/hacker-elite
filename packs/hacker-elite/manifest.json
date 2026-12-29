@@ -247,6 +247,7 @@
     "special-objectives-v1",
     "protovision-completion-v2",
     "agent-directory-launch-v1",
+    "task-startup-v1",
     "agent-directory-projection-v1",
     "plot-scene-v41",
     "plot-scene-offline-delivery-v1",
@@ -475,7 +476,6 @@
     "revelation-tracker-window": { "script": "src/ui/tasks/revelation_tracker.lua" },
     "campaign-task-feedback": { "script": "src/ui/tasks/campaign_feedback.lua" },
     "task-failure-notice": { "script": "src/ui/tasks/failure_notice.lua" },
-    "task-startup": { "script": "src/ui/tasks/startup.lua" },
     "task-window-presenter": { "script": "src/ui/tasks/window_presenter.lua" },
     "task-window-input": { "script": "src/ui/tasks/window_input.lua" },
     "task-window-registration": { "script": "src/ui/tasks/window_registration.lua" },
@@ -1038,6 +1038,13 @@
         "host_calls": 32768,
         "instructions": 500000,
         "heap_bytes": 8388608
+      }
+    },
+    "tasks.startup": {
+      "script": "src/game/software/task_startup.lua",
+      "state_schema": null,
+      "exports": {
+        "prepare": { "function": "prepare", "arguments": ["string", "boolean", "boolean"], "result": "string" }
       }
     },
     "tasks.campaign-routing": {

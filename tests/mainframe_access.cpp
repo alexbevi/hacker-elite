@@ -2527,7 +2527,8 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         t.frame(false);
         const auto error = t.desktop.takeError();
         const auto handle = game.tasks()->first(agentDirectoryProgram);
-        const bool rejected = f.name == "agent-directory-startup-invalid";
+        const bool duplicate = f.name == "agent-directory-startup-duplicate";
+        const bool rejected = duplicate || f.name == "agent-directory-startup-invalid";
         require(game.tasks()->selected() == prior && game.tasks()->contains(prior) &&
                     *state.worldSchedule == before && state.randomSeed == random &&
                     t.desktop.buttons().get("svb_priority 0"),
@@ -2535,7 +2536,8 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         require(bool(handle) != rejected && bool(t.desktop.buttons().get("svb_priority 1")) != rejected,
                 "Directory startup published an unexpected task or CPU row");
         if (rejected) {
-            require(error && error->find("Unknown task startup selection") != std::string::npos &&
+            const auto reason = duplicate ? "Unavailable or repeated task startup effect" : "Unknown task startup selection";
+            require(error && error->find(reason) != std::string::npos &&
                         std::ranges::none_of(t.desktop.buttons().drawing(), [](const auto &row) {
                             return row.button->id().starts_with("agent_directory_");
                         }) && std::ranges::none_of(t.desktop.takeSoundCommands(), [](const auto &sound) {
