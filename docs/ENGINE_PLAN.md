@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua resolve rounded software rows before binding them.** Give the
-Software inventory a checked way to bind the displayed file and the exact
-launch candidate. Preserve the native one-decimal convention and stable
-file identity on release. Verify duplicate versions and stale rows.
+**Move File Copier pickup policy into the pack.** Give the selected
+reselection rule the completed work outcome and current pickup facts.
+Keep the session responsible for validating the target and publishing
+the selection. Verify visibility, retirement, and replacement policy.
 
 ## Desktop and core simulation priorities
 

@@ -330,6 +330,12 @@ end}
                          'assert(title == "Unknown_App" and version == 1)\n    ' + notice),
             encoding="utf-8",
         )
+    invalid_candidate = view_pack(root, manifest["version"], "software-invalid-candidate",
+                                  "software-launcher", modules=modules)
+    (invalid_candidate / "layout.lua").write_text(
+        menu.replace("item_with_launch(index, candidates[i]", "item_with_launch(index, index"),
+        encoding="utf-8",
+    )
     routing = view_pack(root, manifest["version"], "software-reload-routing", "desktop-reload")
     (routing / "layout.lua").write_text('''local function empty() return "" end
     return {

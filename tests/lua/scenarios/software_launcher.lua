@@ -145,6 +145,30 @@ local function replacement_stale_identity()
   return nil
 end
 
+local function duplicate_identity()
+  settle()
+  browse()
+  host.move(copier)
+  host.tick(1001)
+  menu_sound()
+  host.advance(500)
+  local second = "hud_version 1"
+  assert(host.caption(first) == "File_Copier v2.0" and host.caption(second) == host.caption(first))
+  host.replace_program()
+  click(second)
+  assert(not host.exists(files) and not host.modal() and host.diagnostic() == "")
+  assert(not host.exists("svb_priority 0") and host.silent(), "The second row launched the first copy")
+  return nil
+end
+
+local function invalid_candidate()
+  settle()
+  host.move(files)
+  assert(host.modal() and host.contains(host.diagnostic(), "Invalid software launch candidate"))
+  assert(not host.exists(copier) and not host.exists("svb_priority 0") and host.silent())
+  return nil
+end
+
 local function rescan()
   settle()
   host.move_at(600, 730)
@@ -318,4 +342,5 @@ end
 
 return { grouping = grouping, deadline = deadline, stale = stale, stale_identity = stale_identity, rescan = rescan, siblings = siblings,
          full = full, replacement = replacement, replacement_stale_identity = replacement_stale_identity,
+         duplicate_identity = duplicate_identity, invalid_candidate = invalid_candidate,
          rollback = rollback, missing = missing, reload = reload, reload_routing = reload_routing }

@@ -37,4 +37,33 @@ function inventory.copies(count, title)
   return matches
 end
 
+local function first_copies(count)
+  local copies = {}
+  programs(count, function(i)
+    local title, version = host.title(i), host.version(i)
+    local versions = copies[title]
+    if not versions then
+      versions = {}
+      copies[title] = versions
+    end
+    if not versions[version] then versions[version] = i end
+  end)
+  return copies
+end
+
+function inventory.launch_candidates(count, rows)
+  local candidates = {}
+  local copies
+  for position, index in ipairs(rows) do
+    local version = host.rounded_version(index)
+    if host.version(index) == version then
+      candidates[position] = index
+    else
+      copies = copies or first_copies(count)
+      candidates[position] = copies[host.title(index)][version] or 0
+    end
+  end
+  return candidates
+end
+
 return inventory

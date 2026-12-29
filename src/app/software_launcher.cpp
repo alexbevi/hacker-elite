@@ -136,14 +136,43 @@ void SoftwareLauncher::bindInventory(std::vector<ScriptHostFunction> &host, View
     host.push_back({"category", {Integer}, Integer, [file](Args a) { return std::int64_t(file(a).softwareType); }});
     host.push_back({"title", {Integer}, String, [file](Args a) { return file(a).title; }});
     host.push_back({"version", {Integer}, Number, [file](Args a) { return double(file(a).version); }});
-    host.push_back({"item", {Integer, String, String, Integer, Integer}, Nil, [this, entry, &bank, &batch](Args a) -> ScriptValue {
+    host.push_back({"rounded_version", {Integer}, Number, [this, file](Args a) {
+        return double(displayedVersion(_canonicalVersion, file(a).version));
+    }});
+
+    const auto program = [entry](Args a) -> const FileInstance & {
         const auto *stored = entry(a);
         if (!stored || stored->data.type != 2) throw std::runtime_error("Expected an installed program");
-        const auto &data = stored->data;
+        return *stored;
+    };
+    const auto bind = [this, &batch](const FileData &data, float version, FileId identity, Args labels) {
+        batch.item({caption(data.title, string(labels[0])),
+                    _menu.text(string(labels[1]), {{"version", double(data.version)}}),
+                    number(labels[2], 0, 1023), number(labels[3], 1, 1024), data.title, version, identity});
+    };
+    host.push_back({"item_with_launch", {Integer, Integer, String, String, Integer, Integer}, Nil,
+                    [this, program, &bank, bind](Args a) -> ScriptValue {
+        const auto &displayed = program(a);
+        const auto version = displayedVersion(_canonicalVersion, displayed.data.version);
+        const auto index = number(a[1], 0, int(bank.entries().size()));
+        FileId identity = 0;
+        if (index) {
+            const auto *launch = bank.at(index - 1);
+            if (!launch || launch->data.type != 2 || launch->data.title != displayed.data.title ||
+                launch->data.version != version)
+                throw std::runtime_error("Invalid software launch candidate");
+            identity = launch->id;
+        }
+        bind(displayed.data, version, identity, a.subspan(2));
+        return {};
+    }});
+    host.push_back({"item", {Integer, String, String, Integer, Integer}, Nil,
+                    [this, program, &bank, bind](Args a) -> ScriptValue {
+        const auto &stored = program(a);
+        const auto &data = stored.data;
         const auto version = displayedVersion(_canonicalVersion, data.version);
-        auto identity = stored->id;
-        // A rounded label can select an exact installed version. Resolve that
-        // copy now so a later release cannot substitute another file for it.
+        auto identity = stored.id;
+        // Older views leave rounded-version resolution to the host.
         if (version != data.version) {
             const auto &files = bank.entries();
             const auto match = std::ranges::find_if(files, [&](const auto &item) {
@@ -152,8 +181,7 @@ void SoftwareLauncher::bindInventory(std::vector<ScriptHostFunction> &host, View
             if (match != files.end())
                 identity = (*match)->id;
         }
-        batch.item({caption(data.title, string(a[1])), _menu.text(string(a[2]), {{"version", double(data.version)}}),
-                    number(a[3], 0, 1023), number(a[4], 1, 1024), data.title, version, identity});
+        bind(data, version, identity, a.subspan(1));
         return {};
     }});
 }

@@ -386,27 +386,42 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             }},
         });
     }
-    for (const std::string_view mode : {"exact", "rounded", "quick"}) {
-        const bool custom = mode == "quick";
-        auto shared = sharedData(custom ? "quick" : "");
+    for (const std::string_view mode : {"exact", "rounded", "duplicate", "quick", "invalid-candidate"}) {
+        const bool invalid = mode == "invalid-candidate";
+        const bool duplicate = mode == "duplicate";
+        std::string_view pack;
+        std::string_view test = "stale_identity";
+        if (mode == "quick") {
+            pack = "quick";
+            test = "replacement_stale_identity";
+        } else if (invalid) {
+            pack = "invalid-candidate";
+            test = "invalid_candidate";
+        } else if (duplicate) {
+            test = "duplicate_identity";
+        }
+        auto shared = sharedData(pack);
         GameSession session;
         prepare(*shared, session);
         auto &state = *session.state();
         auto &bank = state.gateway.files;
         const FileData program{"File_Copier", 2, 1, 0, 0, 2.f, 1};
         bank = Test::placedFiles(state.gateway.memory, {{program, 40}});
-        if (mode == "rounded")
+        if (mode == "rounded" || invalid)
             require(bank.insert({"File_Copier", 2, 1, 0, 0, 2.04f, 1}, 50).has_value(),
                     "Cannot install rounded launcher fixture");
-        const auto selected = bank.atMemory(40)->id;
+        if (duplicate)
+            require(bank.insert(program, 50).has_value(), "Cannot install duplicate launcher fixture");
+        const auto start = duplicate ? 50 : 40;
+        const auto selected = bank.atMemory(start)->id;
         Desktop desktop(*renderer, *shared, session, state, 0, Desktop::Entry::Restored);
         open(desktop);
         using enum ScriptKind;
         using Test::Scenario::Args;
-        scenario(custom ? "replacement_stale_identity" : "stale_identity", desktop, *shared, 1001, {
+        scenario(std::string(test), desktop, *shared, 1001, {
             {"replace_program", {}, Nil, [&](Args) -> ScriptValue {
                 require(bank.erase(selected), "Selected software file was missing");
-                const auto replacement = bank.insert(program, 40);
+                const auto replacement = bank.insert(program, start);
                 require(replacement && *replacement != selected, "Replacement software reused the selected file ID");
                 return {};
             }},

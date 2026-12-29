@@ -37,13 +37,14 @@ local function compose(state, count)
   return state
 end
 
-local function entries(level, prefix, width, hover, rows, x, y)
+local function entries(count, level, prefix, width, hover, rows, x, y)
   host.menu(level)
   local step = 500 // math.max(1, #rows)
+  local candidates = inventory.launch_candidates(count, rows)
   for i = 1, #rows do
     local index, offset = rows[i], i - 1
     local label = labels[host.title(index)]
-    host.item(index, label and key .. "program." .. label or "", key .. "version", 5, 30)
+    host.item_with_launch(index, candidates[i], label and key .. "program." .. label or "", key .. "version", 5, 30)
     host.row(prefix .. offset, "", key .. "run.tooltip", x, y, width, 15, y - offset * 17, step * offset,
              hover, "launch", true, 217)
   end
@@ -56,7 +57,7 @@ local function browse(count, id, present, x, y)
     host.menu(2)
   elseif host.selected(1) ~= id or host.size(2) == 0 then
     host.retain(1, id, true, 0, "")
-    entries(2, "hud_software ", 140, "watch", inventory.latest(count, category_ids[id]), x, y)
+    entries(count, 2, "hud_software ", 140, "watch", inventory.latest(count, category_ids[id]), x, y)
   else
     host.retain(2, "", false, 0, "")
   end
@@ -79,7 +80,7 @@ local function handle(state, count, action, id, x, y, width, title, version, cur
     host.retain(2, id, false, 1001, "versions")
   elseif action == "versions" and current then
     local copies = inventory.copies(count, title)
-    if #copies > 1 then entries(3, "hud_version ", 120, "", copies, x + width + 2, y) end
+    if #copies > 1 then entries(count, 3, "hud_version ", 120, "", copies, x + width + 2, y) end
   end
   return state
 end

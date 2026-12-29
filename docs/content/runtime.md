@@ -2197,7 +2197,9 @@ the first menu and return `"menu"`. Each invocation sees the current
 | --- | --- |
 | `host.menu(level)` | Replace one column and remove its descendants. Levels 1–4 require a nonempty parent except at the root. Emit up to 256 rows. Leave a submenu empty to remove it. |
 | `host.row(id, label, tip, x, y, w, h, targetY, ms, hover, release, pressable, opacity)` | Use a unique control ID and qualified catalog keys. Empty tip disables the tooltip. Height is 1–64. The row slides vertically from y to targetY over 0–2147483647 ms. Empty hover keeps normal pointer feedback. Empty release does nothing. The last argument is the idle text alpha byte. |
-| `host.item(i, fallback, suffix, inset, suffixWidth)` | Bind an installed program to the next row. Leave its label empty. The market name takes priority over the fallback catalog key. Empty fallback uses the saved title. The suffix key receives numeric `version`. Measured columns can expand to fit. |
+| `host.rounded_version(i)` | Read the native one-decimal selection version for file slot `i`. |
+| `host.item_with_launch(i, candidate, fallback, suffix, inset, suffixWidth)` | Bind file slot `i` to the next row's display and bind its launch to `candidate`. The candidate must be a live program with the same title and the rounded version. Pass zero for a row with no launch candidate. Leave the row label empty. The market name takes priority over the fallback key. Empty fallback uses the saved title. The suffix key receives numeric `version`. |
+| `host.item(i, fallback, suffix, inset, suffixWidth)` | Existing views can use this form to let the host resolve the launch copy under the same rounding rules. |
 | `host.size(level)`, `host.selected(level)` | Read the published row count and retained ID, or zero and an empty string for an absent column. |
 | `host.retain(level, id, highlight, delay, action)` | Retain an existing row in an unchanged column. Brighten its text and optionally highlight its background. Empty ID clears focus. A nonempty action schedules one callback after the delay in UI milliseconds. Pause defers delivery. Replacing the focus or column cancels it. |
 | `host.play(sample, percent)` | Stage a WAV below `sounds/` at 0–100 percent gain. Menu sounds publish with the controls. Launch sounds publish with a successful task. |
@@ -2212,10 +2214,11 @@ A blank left release sends `outside` with no row. Return `"menu"` to keep
 the overlay or `"close"` to dismiss it. A failed call preserves the previous
 controls, drops new cues and stops further actions until the next toggle.
 The [replacement](../../tests/fixtures/view-packs/quick-launch/src/ui/widgets/launcher.lua)
-launches a utility directly without category or version submenus. A row binds
-the installed file ID when composed. If one-decimal rounding selects another
-installed version, the row binds that exact copy from the current inventory.
-The bundled view checks the bound row before staging launch cues and closes
+launches a utility directly without category or version submenus. The bundled
+inventory keeps the displayed copy when its version is exact. Otherwise it
+binds the first exact match for the title and rounded version in file-bank
+order, or leaves the row without a launch candidate. The bundled view checks
+the bound file before staging launch cues and closes
 silently if the file is gone. The session validates the file again before
 consulting the [software launch rule](software.md#installed-software-launch-rule).
 
