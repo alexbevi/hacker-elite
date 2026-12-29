@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Desktop toolbar upgrade selection into Lua.** Use the pack to
-select toolbar parts from owned upgrades on entry, purchase and reload.
-Verify that a rejected layout leaves both the purchase and live controls
-intact.
+**Apply the Lua toolbar policy when a gateway is lost.** Reconcile the
+toolbar with the replacement gateway's upgrades inside Desktop publication.
+Verify the selected pane, input callback retirement, and storage rollback
+when preparation fails.
 
 ## Desktop and core simulation priorities
 

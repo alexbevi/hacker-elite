@@ -95,6 +95,13 @@ def reload_fixture(root):
     shutil.copyfile(active, pack / "replacement.json")
     manifest["views"]["compact-toolbar"]["script"] = rejected.as_posix()
     write_json(pack / "invalid.json", manifest)
+    hidden = view_pack(root, "0.1.0", "toolbar-hidden", "hud-toolbar-upgrades")
+    policy = 'local function empty() return "" end\nreturn {open = empty, compose = empty, handle = function() return "selected" end}'
+    (hidden / "layout.lua").write_text(policy, encoding="utf-8")
+    (pack / "upgrades.lua").write_text(policy, encoding="utf-8")
+    manifest = json.loads((pack / "replacement.json").read_text())
+    manifest["views"]["upgrades"] = {"script": "upgrades.lua", "replaces": "hacker-elite:hud-toolbar-upgrades"}
+    write_json(pack / "hidden.json", manifest)
 
 
 def app_checks(app, root, data, base):

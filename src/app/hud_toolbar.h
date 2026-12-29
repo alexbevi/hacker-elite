@@ -2,6 +2,8 @@
 #pragma once
 #include "app/view_source.h"
 #include "ui/message_box.h"
+#include <array>
+#include <functional>
 #include <variant>
 
 namespace HackerElite {
@@ -49,8 +51,12 @@ private:
     HudToolbar(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages,
                int screenHeight, std::uint32_t now, ScriptCancellation cancellation);
     std::vector<std::shared_ptr<Button>> registrations() const;
-    void reload(SDL_Renderer &renderer, ViewSource source, std::uint32_t now, bool analysisOwned, bool lanOwned,
-                bool lanHighlighted);
+    void configureUpgrades(std::span<const std::string> owned, std::uint32_t now,
+                           const std::function<void()> &publish = {});
+    void configureParts(std::array<bool, 2> parts, std::uint32_t now, const std::function<void()> &publish,
+                        ButtonManager::Replacement::Interaction interaction);
+    void reload(SDL_Renderer &renderer, ViewSource source, std::uint32_t now,
+                std::span<const std::string> upgrades, bool lanHighlighted);
     struct State;
     std::shared_ptr<State> _state;
 };

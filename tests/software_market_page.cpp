@@ -51,13 +51,14 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
           "overdraft", "bad-fine-row", "analysis", "bypass-custom", "bypass-transition", "alternate-analysis", "analysis-reload", "dictionary",
           "bypass-window-default", "bypass-window-replacement", "bypass-window-reload", "bypass-target-policy",
           "bypass-window-placement-default", "bypass-window-placement-custom", "bypass-window-motion",
-          "bypass-connection-default", "bypass-connection-custom"}) {
+          "bypass-connection-default", "bypass-connection-custom", "toolbar-rejected-purchase", "toolbar-hidden-purchase"}) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
         const bool bypassWindows = test.starts_with("bypass-window-");
         const bool bypassConnection = test.starts_with("bypass-connection-");
         const bool analysis = test == "analysis" || test == "bypass-custom" || test == "bypass-transition" || test == "alternate-analysis" ||
-                              test == "analysis-reload" || test == "bypass-target-policy" || bypassWindows || bypassConnection;
+                              test == "analysis-reload" || test == "bypass-target-policy" || bypassWindows || bypassConnection ||
+                              test.starts_with("toolbar-");
         const auto home = root / (test + "-profiles");
         std::filesystem::create_directory(home);
         std::vector<std::string> arguments{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
@@ -71,7 +72,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             arguments.insert(arguments.end(), {"--pack", utf8(examples / "org.example.software-market")});
         if (test == "translated" || test == "bad-entry" || test == "bad-feedback" || test == "rule-error" || test == "discount" ||
             test == "overdraft" || test == "bad-fine-row" || test == "bypass-custom" || test == "bypass-transition" ||
-            test == "alternate-analysis" ||
+            test == "alternate-analysis" || test.starts_with("toolbar-") ||
             test == "bypass-window-replacement" || test == "bypass-target-policy" ||
             test == "bypass-window-placement-custom" || test == "bypass-window-motion" || test == "bypass-connection-custom")
             arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
@@ -282,6 +283,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     session.state()->speed = number(a[0]);
                     return {};
                 }},
+                {"same_world", {}, Boolean, [&](auto) { return snapshot() == beforeEntry; }},
                 {"balance", {}, Integer, [&](auto) { return std::int64_t(session.state()->account.balance); }},
                 {"set_balance", {Integer}, Nil, [&](auto a) -> ScriptValue {
                     session.state()->account.balance = number(a[0]);
@@ -368,6 +370,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 }
                 if (auto error = desktop.takeError()) throw std::runtime_error(*error);
             };
+            if (test.starts_with("toolbar-")) {
+                inspect(test == "toolbar-rejected-purchase" ? "toolbar_rejected_purchase" : "toolbar_hidden_purchase");
+                require(diskSnapshot(home) == disk, "Toolbar purchase wrote storage implicitly");
+                continue;
+            }
             inspect("purchase");
             if (test == "analysis-reload") {
                 inspect("reload");

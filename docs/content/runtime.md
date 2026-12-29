@@ -2273,9 +2273,19 @@ The `hud.toolbar` route selects [hacker-elite:hud-toolbar](../../packs/hacker-el
 with the `form` observation. Desktop calls `open()` once, then calls
 `compose(state, height, part)` for `base`, `connection-analysis` and
 `lan-view`. Return `"form"` for each. The base needs at least one control.
-Desktop prepares both upgrade sections at startup and attaches each only
-when the session owns its upgrade. The Connection Analysis slide clock
-starts on attachment. The sections run Lua during preparation and input.
+The [upgrade selector](../../packs/hacker-elite/src/ui/widgets/hud_toolbar_upgrades.lua)
+runs `handle() -> "selected"` on entry, when a purchase changes the owned
+upgrades, and on toolbar reload. It can query `host.owns_upgrade(id)` and
+request each section once with `host.show_part(part, upgrade_id)`. The host
+validates the part and checks that the named upgrade is owned. The bundled
+selector requests the Connection Analysis and LAN View sections for their
+respective upgrades.
+
+Desktop composes selected sections when needed. On purchase it prepares
+new controls against the proposed ownership before publishing the purchase.
+A rejected policy or layout preserves the previous controls and world.
+Unchanged sections keep their controls and animation. The Connection
+Analysis slide clock starts on attachment.
 
 Use `host.image`, `host.image_label` and `host.slide` for the base and
 [Connection Analysis](software.md#connection-analysis) sections. On
@@ -2308,9 +2318,10 @@ that depended on that section. Desktop reports the qualified ID as
 The [replacement](../../tests/fixtures/view-packs/compact-toolbar/src/ui/widgets/hud_toolbar.lua)
 uses a single shortcut to switch from Finance to Connection Analysis.
 
-[Development reload](#development-reload) prepares all three parts together,
-preserves the selected pane and installed upgrades, and places each part at its
-previous control layer. Replaced controls appear at their settled positions.
+[Development reload](#development-reload) prepares the base and newly
+selected sections together. It preserves the selected pane and places retained
+parts at their previous control layers. Replaced controls appear at their
+settled positions.
 A candidate toolbar must still bind the currently selected pack form.
 A pane keeps its accepted form source across toolbar reloads.
 

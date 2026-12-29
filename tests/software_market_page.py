@@ -49,6 +49,28 @@ def variants(root, base):
         if name == "bad-fine-row":
             manifest["requires"].append("messageformat-v1")
         write_json(root / name / "manifest.json", manifest)
+    rejected = view_pack(root, "0.1.0", "toolbar-rejected-purchase", "hud-toolbar")
+    (rejected / "layout.lua").write_text("""
+local function compose(_, height, part)
+    if part == "connection-analysis" then
+        host.image("partial_upgrade", "hud/memory.tif", "hud/memory_h.tif", "hud/memory_c.tif",
+            130, height - 42, 24, 24, 85, "memory", "")
+        error("fixture rejected the toolbar upgrade layout")
+    end
+    assert(part == "base")
+    host.image("hud_memory", "hud/memory.tif", "hud/memory_h.tif", "hud/memory_c.tif",
+        90, height - 42, 24, 24, 85, "memory", "")
+    host.toggle_when("hacker-elite:memory-pane")
+    return "form"
+end
+return {open = function() return "toolbar" end, compose = compose, handle = function(state)
+    host.command("navigate", "hacker-elite:memory-pane")
+    return state
+end}
+""", encoding="utf-8")
+    hidden = view_pack(root, "0.1.0", "toolbar-hidden-purchase", "hud-toolbar-upgrades")
+    (hidden / "layout.lua").write_text('local function empty() return "" end\nreturn {open = empty, compose = empty, handle = function() return "selected" end}', encoding="utf-8")
+
     model = json.loads((base / "manifest.json").read_text())
     for name in ("rule-error", "overdraft", "bad-fine-row"):
         folder = root / name

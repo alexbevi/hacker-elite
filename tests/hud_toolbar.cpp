@@ -319,7 +319,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         pixel(toolbar, buttons, "hud_hardware", {0, 220, 0});
         check(SDL_RenderPresent(renderer.get()));
     }
-    for (const auto variant : {"bad-tip", "bad-lan", "undeclared"}) {
+    for (const auto variant : {"bad-tip", "undeclared"}) {
         auto shared = sharedData(variant);
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
@@ -329,6 +329,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         rejects([&] { HudToolbar t(*renderer, *shared, buttons, messages, 768, 100); });
         require(buttons.drawing().size() == 1 && buttons.contains(retained) && !messages.visible(),
                 "Failed toolbar preparation registered partial controls or a modal");
+    }
+    {
+        auto shared = sharedData("bad-lan");
+        ButtonManager buttons;
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
+        HudToolbar toolbar(*renderer, *shared, buttons, messages, 768, 0);
+        const auto shortcut = buttons.get("shortcut");
+        rejects([&] { toolbar.installUpgrade(HudUpgrade::LanView, 1); });
+        require(buttons.get("shortcut") == shortcut && !buttons.get("inspect_lan"),
+                "Failed upgrade preparation changed live controls");
     }
     for (const auto variant : {"retired-feature", "retired-target"})
         rejects([&] { auto ignored = sharedData(variant); });
@@ -370,10 +380,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Disabled animations failed to snap before start");
     }
     const Test::InspectionScenario scenario(*renderer, *window, root, "hud_toolbar.lua");
-    for (const bool upgrades : {true, false}) {
-        auto shared = sharedData();
+    for (const std::string mode : {"owned", "unowned", "hidden_entry"}) {
+        auto shared = sharedData(mode == "hidden_entry" ? "hidden" : "");
         shared->developmentPacks = {base, root / "toolbar-reload"};
-        const auto home = root / (upgrades ? "owned-toolbar" : "unowned-toolbar");
+        const auto home = root / (mode + "-toolbar");
         fs::create_directory(home);
         OnboardingProfiles profiles(home);
         OnboardingProfile profile{{"Toolbar", "toolbar-private-key"}, {3, true},
@@ -394,13 +404,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         world.speed = 1;
         world.route = {"127.0.0.1"};
         world.connected = false;
-        if (upgrades) world.gateway.upgrades = {"HUD_ConnectionAnalysis", "HUD_LANView"};
+        if (mode != "unowned") world.gateway.upgrades = {"HUD_ConnectionAnalysis", "HUD_LANView"};
         world.validate(*shared->content);
         Desktop desktop(*renderer, *shared, session, world, 0, Desktop::Entry::Restored);
         desktop.start(0);
         using enum ScriptKind;
         using Test::Scenario::Args;
-        scenario(upgrades ? "owned" : "unowned", desktop, *shared, 0, {
+        scenario(mode, desktop, *shared, 0, {
             {"raise", {String}, Nil, [&](Args a) -> ScriptValue {
                 desktop.buttons().bringToFront(Test::Scenario::text(a[0]));
                 return {};

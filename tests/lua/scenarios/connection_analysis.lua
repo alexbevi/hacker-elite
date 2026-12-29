@@ -96,6 +96,27 @@ local function purchase()
   return nil
 end
 
+local function toolbar_rejected_purchase()
+  local base = host.control("hud_memory")
+  upgrade(8)
+  local error = host.diagnostic()
+  assert(host.modal() and host.contains(error, "fixture rejected the toolbar upgrade layout"), error)
+  assert(host.same_world() and not host.owns("HUD_ConnectionAnalysis"))
+  assert(host.control("hud_memory") == base and not host.exists("partial_upgrade") and not host.exists(toolbar))
+  host.dismiss()
+  click("hud_memory")
+  assert(host.exists("memory_title"), "Rejected upgrade retired the existing toolbar action")
+  return nil
+end
+
+local function toolbar_hidden_purchase()
+  local base = host.control("hud_memory")
+  upgrade(8)
+  assert(host.balance() == 5000 and host.owns("HUD_ConnectionAnalysis"))
+  assert(host.control("hud_memory") == base and not host.exists(toolbar) and not host.modal())
+  return nil
+end
+
 local function upgrades()
   assert(not host.exists("hud_lanview") and host.contains(host.caption("SWsale 11"), "HUD_LANView"))
   upgrade(11)
@@ -643,6 +664,7 @@ end
 
 return {
   purchase = purchase, scan = scan, upgrades = upgrades, devices = devices,
+  toolbar_rejected_purchase = toolbar_rejected_purchase, toolbar_hidden_purchase = toolbar_hidden_purchase,
   report = report, target_policy = target_policy, placement_policy = placement_policy,
   transition_policy = transition_policy, connection_policy = connection_policy,
   window_policy = window_policy, window_reload = window_reload, motion_reload = motion_reload,

@@ -297,9 +297,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     if (content.invokeView(_paneRoute.target, "compose", args, {ViewAudio::cue("close_sound", _emptyClose)}) != "form")
         throw std::runtime_error("Invalid desktop pane route");
     _toolbar = std::make_unique<HudToolbar>(renderer, shared, _buttons, _messages, 768, now);
-    if (ownsConnectionAnalysis(initial))
-        _toolbar->installUpgrade(HudUpgrade::ConnectionAnalysis, now);
-    if (ownsLanView(initial)) _toolbar->installUpgrade(HudUpgrade::LanView, now);
+    _toolbar->configureUpgrades(initial.gateway.upgrades, now);
     const auto setSpeed = [this](unsigned speed) {
         if (!live())
             throw std::runtime_error("Cannot change speed for an inactive desktop");
@@ -2823,17 +2821,13 @@ void Desktop::installTimedRemoteForm(Connection &connection, std::string_view op
 
 void Desktop::publishSoftwarePurchase(SessionSoftwarePurchase &purchase) {
     auto notifications = prepareWorldPresentation(*purchase.state());
-    std::optional<ButtonManager::Replacement> toolbar;
-    const bool addAnalysis = ownsConnectionAnalysis(*purchase.state()) && !ownsConnectionAnalysis(*_session->state());
-    const bool addLanView = ownsLanView(*purchase.state()) && !ownsLanView(*_session->state());
-    if (addAnalysis || addLanView)
-        toolbar.emplace(_buttons, std::span<const std::shared_ptr<Button>>{});
-    if (addAnalysis)
-        _toolbar->installUpgrade(HudUpgrade::ConnectionAnalysis, _now);
-    if (addLanView) _toolbar->installUpgrade(HudUpgrade::LanView, _now);
-    _session->commitSoftwarePurchase(purchase, *_shared->content);
+    const auto &upgrades = purchase.state()->gateway.upgrades;
+    const auto commit = [&] { _session->commitSoftwarePurchase(purchase, *_shared->content); };
+    if (upgrades == _session->state()->gateway.upgrades)
+        commit();
+    else
+        _toolbar->configureUpgrades(upgrades, _now, commit);
     if (notifications) _notifications->publishChange(*notifications);
-    if (toolbar) toolbar->commit(ButtonManager::Replacement::Interaction::Retain);
 }
 void Desktop::prepareNavigationPublication() {
     if (_candidate)
@@ -3067,8 +3061,8 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
     offer(bool(_toolbar), {"toolbar", [&] { return ownsPress(*_toolbar); }, [&] {
         return publish(HudToolbar::operation, [&](const auto &candidate) {
             const auto &world = *_session->state();
-            _toolbar->reload(*_renderer, ViewSource(*_shared, *candidate), _now, ownsConnectionAnalysis(world),
-                             ownsLanView(world), _session->lanPursuit().hudHighlighted);
+            _toolbar->reload(*_renderer, ViewSource(*_shared, *candidate), _now, world.gateway.upgrades,
+                             _session->lanPursuit().hudHighlighted);
         });
     }});
     offer(bool(_notifications), {"notices", [&] { return ownsPress(*_notifications); }, [&] {

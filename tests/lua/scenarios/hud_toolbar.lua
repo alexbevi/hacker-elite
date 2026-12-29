@@ -36,6 +36,14 @@ local function owned()
   host.activate_retired(old_finance)
   assert(host.control(pane) == title and not host.exists("analysis_close"))
 
+  host.select_manifest(pack, "hidden")
+  host.key(key, false)
+  assert(not host.exists("inspect") and not host.exists("inspect_lan"))
+  assert(host.control(pane) == title and host.diagnostic() == "")
+
+  host.select_manifest(pack, "replacement")
+  host.key(key, false)
+  assert(host.exists("inspect") and host.exists("inspect_lan") and host.control(pane) == title)
   host.mouse("shortcut", false)
   assert(host.exists("analysis_close") and not host.exists(pane) and not host.modal(), host.diagnostic())
   return nil
@@ -53,4 +61,9 @@ local function unowned()
   return nil
 end
 
-return { owned = owned, unowned = unowned }
+local function hidden_entry()
+  assert(host.exists(finance) and not host.exists(analysis) and not host.exists(lan))
+  return nil
+end
+
+return { owned = owned, unowned = unowned, hidden_entry = hidden_entry }
