@@ -3297,6 +3297,30 @@ and does not replay sounds. Leaving the page retires the effects.
 - `host.play(file, gain)` queues a WAV relative to `sounds/` at 0–100 percent
   gain. The pending queue holds up to 64 requests.
 
+### Caption cues
+
+A timed form binds one caption region with `host.caption_region`. The
+[shared caption host](../../src/app/caption_cues.cpp) calls `handle` with the
+form's inputs. Return its current state and declare up to 16 steps with
+`host.caption_cue(tag, caption, sound, delayMs)`. Tags are opaque identifiers
+for the adapter. Captions are complete UTF-8 strings. Use `host.caption_text(key)`
+to resolve a qualified key through the view's declared catalog dependencies
+and locale fallback. An empty sound is silent. Otherwise use a WAV path under
+`sounds/`. The first step is silent and displays immediately. Use 1–60,000 ms
+for a pending step and zero for the final step.
+
+A retained view exports `cue_deadline(now, delayMs)` and
+`next_cue(cursor, deadline, now)`. The deadline is in monotonic milliseconds.
+Return `-1` for a completed sequence. The cursor is one-based. Return the
+next index or nil to wait. Each update checks at most one step. The host
+shapes captions before installation and commits each cue's caption, sound
+and deadline together. Invalid timing stops the sequence at the accepted cue.
+
+Reload can replace captions, sounds and layout while preserving tags and
+intervals. The host keeps the accepted cursor, deadline and pending sound
+commands. A new sequence is required to change tags or intervals. The adapter
+checks that the form is still current before exposing cues or wake requests.
+
 ### Editable forms
 
 [ViewForm](../../src/app/view_form.cpp) adds editors to a form when its

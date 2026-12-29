@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "desktop_input.h"
+#include "app/caption_cues.h"
 #include "app/frontend.h"
+#include "app/view_list.h"
 #include "game/company_world.h"
 #include "company_world_fixture.h"
 #include "game/session_creation.h"
@@ -342,6 +344,65 @@ std::vector<Case> cases(const std::string &script) {
     return tests;
 }
 
+void captionCues(SDL_Renderer &renderer, const CatalogLoginData &shared) {
+    ButtonManager buttons;
+    MessageBox messages(shared.data, buttons, shared.assets->fonts, *shared.content, "en", 1024, 768);
+    constexpr auto target = "caption-cues:window";
+    const ViewSource source(shared, *shared.content);
+    double now = 0;
+    std::unique_ptr<ViewList> view;
+    CaptionCues cues([&] { return now; });
+    const auto install = [&](const std::string &state) {
+        ButtonManager::Replacement controls(buttons, view ? view->registrations() : std::vector<std::shared_ptr<Button>>{});
+        auto candidate = std::make_unique<ViewList>(renderer, source, buttons, messages, target,
+                                                   [](const std::string &, int) {});
+        ViewList::Model model{0, false, false, {}, {}};
+        model.layout = ViewList::Layout::Form;
+        std::optional<std::size_t> region;
+        model.bindings.push_back(candidate->captionRegionBinding(region));
+        candidate->compose(state, "", model, 0);
+        require(region.has_value(), "Synthetic form did not bind its caption");
+        const std::array<ScriptValue, 1> args{state};
+        cues.install(CaptionCues::prepare(*candidate, *region, source, target, state, args));
+        view = std::move(candidate);
+        controls.commit();
+    };
+    const auto caption = [&] {
+        const auto button = buttons.get("status");
+        require(bool(button), "Synthetic caption control was retired unexpectedly");
+        return button->caption;
+    };
+    install("original");
+    require(caption() == "Waiting" && cues.tag() == "ready" && cues.nextWakeDelay() == 10,
+            "Initial cue did not publish its localized caption and deadline");
+    now = 10;
+    cues.update();
+    require(caption() == "Waiting" && !cues.takeRedrawRequest(), "Cue advanced at exact equality");
+    now = 11;
+    cues.update();
+    require(caption() == "Working" && cues.tag() == "busy" && cues.nextWakeDelay() == 10,
+            "Due cue did not publish the next state once");
+
+    rejects([&] { install("incompatible"); });
+    require(caption() == "Working" && cues.nextWakeDelay() == 10, "Rejected reload changed the accepted cue");
+    install("replacement");
+    require(caption() == "Working again" && cues.nextWakeDelay() == 10 && cues.takeRedrawRequest(),
+            "Reload did not preserve the accepted cue, deadline and redraw");
+    auto sounds = cues.takeSoundCommands();
+    require(sounds.size() == 1 && std::get<PlaySound>(sounds.front()).resource == "sounds/fixture.wav" &&
+                cues.takeSoundCommands().empty(), "Reload replayed or lost the queued sample");
+
+    now = 99;
+    rejects([&] { cues.update(); });
+    require(caption() == "Working again" && cues.tag() == "busy" && !cues.nextWakeDelay() &&
+                cues.takeRedrawRequest() && cues.takeSoundCommands().empty(), "Invalid advance leaked presentation work");
+    install("replacement");
+    ++now;
+    cues.update();
+    require(caption() == "Finished" && cues.tag() == "done" && !cues.nextWakeDelay() &&
+                cues.takeRedrawRequest() && cues.takeSoundCommands().empty(), "Silent terminal cue did not complete");
+}
+
 void frontendWake(SDL_Renderer &renderer, SDL_Window &window, CatalogLoginData &shared,
                   const OnboardingProfile &profile, const fs::path &root, const std::string &script) {
     const auto resources = shared.resources->reader();
@@ -440,6 +501,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         for (auto &arg : args)
             argv.push_back(arg.data());
         auto shared = loadCatalogLogin(int(argv.size()), argv.data(), 1);
+        if (name == "caption-cues") {
+            captionCues(*renderer, *shared);
+            continue;
+        }
         if (name == "default")
             policy(*shared, base, root, script);
         OnboardingProfile profile{{"Agent", "phone-private-marker"},

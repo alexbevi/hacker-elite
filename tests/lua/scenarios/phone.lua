@@ -12,6 +12,7 @@ local function cases()
     host.scenario("invalid", "ringback", "bad-source")
     host.scenario("cross-site", "ringback", "cross-site")
     host.scenario("frontend-wake", "phone-wake", "original")
+    host.scenario("caption-cues", "caption-cues", "")
     return nil
 end
 
@@ -203,7 +204,7 @@ end
 
 local function replace()
     local call, world = host.control(transcript), host.record()
-    for _, failure in ipairs({{"replacement", "Changed phone timing"}, {"routing", "Changed phone timing"},
+    for _, failure in ipairs({{"replacement", "Changed caption timing"}, {"routing", "Changed caption timing"},
                               {"bad-source", "Phone cannot request"}}) do
         reload(failure[1])
         assert(host.modal() and host.contains(host.diagnostic(), failure[2]), failure[1])

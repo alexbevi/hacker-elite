@@ -111,39 +111,26 @@ Pass empty action and tip strings for the transcript. The shared canvas draws
 the transcript as local text. The view selects the `remote.phone.*` messages,
 ring and speech counts, sample paths and delays.
 
-[VoicePhonePage](../../src/app/voice_phone_page.cpp) calls
-`handle(state, "start", answered, voice, ringRoll, speechRoll)` once per prepared
-view. Return the same state and emit up to 16 calls to
-`host.caption_cue(phase, caption, sound, delayMs)`. Resolve qualified catalog keys
-through `host.caption_text(key)`, which uses the view's declared dependencies
-and the current locale's fallback chain. Pass the full UTF-8 caption at each
-cue. The bundled view appends catalog fragments and repeats the current caption
-during speech. Replacement views can choose a different caption at each step.
-The first cue is silent and starts in `ringing`.
-Later sounds use relative WAV paths under `sounds/`. Delays are 1–60,000 ms
-except for the terminal zero. Answered calls go from ringing to `connecting`
-and then `speaking`. Unanswered calls skip both. Each sequence ends with
-`hung-up` followed by `complete`. The default view signals hangup on the
-last speech sample, before playback.
+[VoicePhonePage](../../src/app/voice_phone_page.cpp) supplies
+`handle(state, "start", answered, voice, ringRoll, speechRoll)` to the
+[shared caption host](runtime.md#caption-cues). The adapter samples the
+presentation RNG once for rings (0–2), then speech (0–1), even for unanswered
+calls. The bundled view appends catalog fragments, repeats the caption during
+speech and advances strictly after each deadline. Replacement views can
+choose a different caption at each step.
 
-The adapter samples the presentation RNG once for rings (0–2), then speech
-(0–1), even for unanswered calls. It shapes the whole transcript before
-publishing the connection. The selected view exports two timing functions in
-a call-local VM. `cue_deadline(now, delayMs)` returns the absolute wake time
-or `-1` on the terminal cue. `next_cue(cursor, deadline, now)` returns the
-next one-based index or nil to wait. Each update checks at most one cue, and
-the bundled view advances strictly after the deadline. The engine supplies
-monotonic milliseconds, skips checks before the wake time, and publishes
-caption, phase and sound together. A timing error stops the call's cues
-at the last published step. The phone uses the
-[on-demand pane interface](runtime.md#frontend-redraw-policy) to supply its next
-wake delay and request a frame when a cue or its error dialog is published.
+The first cue starts in `ringing`. Answered calls go from ringing to
+`connecting` and `speaking`. Unanswered calls skip both. Each sequence ends
+with `hung-up` followed by `complete`. The default view signals hangup on the
+last speech sample, before playback. The adapter checks the phase order and
+uses the current phase for recording. A timing error presents an error dialog
+at the last published step.
 
-Hiding the page preserves its absolute deadline. F5 recomposes at the current
-position with the same draws, deadline and queued sounds. Both timing functions
-take the accepted state as arguments so a replacement VM can resume it.
-Changing the sequence of phases or delays requires a new call so the recorder
-keeps its window.
+Hiding the page preserves its absolute deadline. F5 recomposes the current
+call with the same draws, cursor, deadline and queued sounds. Changing the
+sequence of phases or delays requires a new call so the recorder keeps its
+window. The phone exposes the next wake and redraw request through the
+[on-demand pane interface](runtime.md#frontend-redraw-policy).
 
 Desktop quick links and map routes recognize canonical phone computers and use
 the existing connection and logging rules. If routing, answer selection or

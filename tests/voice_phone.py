@@ -38,6 +38,12 @@ return {wake = function(now, _, _, _, _, _, _, _, screen, _, remote_delay)
     return now % 2 == 0 and 3 or remote_delay + 1000
 end}
 """, encoding="utf-8")
+    caption = view_pack(root, model["version"], "caption-cues", "unused", {"ready": message("Waiting")})
+    manifest = json.loads((caption / "manifest.json").read_text())
+    del manifest["views"]["window"]["replaces"]
+    manifest["dependencies"] = {}
+    write_json(caption / "manifest.json", manifest)
+    shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/caption-cues/layout.lua", caption / "layout.lua")
     bad_timing = view_pack(root, model["version"], "bad-timing", "remote-phone")
     route_script = (pack / "src/ui/screens/ringback.lua").read_text()
     (bad_timing / "layout.lua").write_text(route_script.replace("return cursor + 1", "return cursor + 2"))

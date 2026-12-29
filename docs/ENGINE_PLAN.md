@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Extract shared caption-cue presentation.** Give remote forms a host for
-Lua-selected captions, deadlines and sound cues. Use the phone as the first
-caller. Exercise the shared host with a synthetic sequence that has no phone
-phases or session facts. Preserve one-cue updates, atomic publication and
-reload at the accepted cue.
+**Let the pack register timed remote forms.** Route the phone's form through
+shared caption composition and timing selected from the pack entry. Keep the
+checked person/status query and recorder handoff at the game boundary. Use an
+unrelated registered form to prove presentation can be added without a new
+native page type or route.
 
 ## Desktop and core simulation priorities
 
