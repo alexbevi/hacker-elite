@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Console queue placement into the pack.** Let the selected policy
-place submitted commands and callback output while keeping the queue and
-checked effects in C++. Verify the order of output and commands when new
-input arrives during a pending batch, and preserve cancellation on authority
-changes.
+**Move Console output history into the pack.** Let a Console view instance
+own its displayed lines and their rollover. Keep text preparation, drawing
+and caption reveal available as engine primitives. Verify current and
+partially revealed output through F5, and preserve queue cancellation on
+authority changes.
 
 ## Desktop and core simulation priorities
 

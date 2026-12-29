@@ -1963,11 +1963,16 @@ The adapter owns input, authority checks and cancellation.
   selected screen receives the command text. `host.find(text, literal)`
   searches bytes and returns a one-based position or zero.
   `host.prompt(text)` stages a field replacement on submission or CD.
-- `host.enqueue(action, value, delayMs)` stages work in emission order.
-  Submission goes to the back. Other batches go to the front.
-  `host.append(text)` adds a line at the back for a failed CD. The queue holds
-  up to 8,448 commands. For `text` and `echo`, use `host.reveal(text, ms)`.
-  `host.navigate(action)` accepts `exit` or `disconnect`.
+- `host.enqueue(action, value, delayMs)` stages a batch in emission order.
+  The selected `hacker-elite:console-queue-placement` view receives the
+  producing action in `handle(action)` and returns `front` or `back` before
+  the batch can publish. The bundled policy sends submissions to the back
+  and puts other batches first. A head command whose delay started keeps
+  its place. Opening and F5 probe placement for entry and submission.
+  `host.append(text)` explicitly adds a line at the back for a failed CD.
+  The queue holds up to 8,448 commands. For `text` and `echo`, use
+  `host.reveal(text, ms)`. `host.navigate(action)` accepts `exit` or
+  `disconnect`.
 - `host.string_arg` and `host.integer_arg` supply named arguments.
   `host.format(key)` consumes them and returns text. `host.dialog(titleKey, bodyKey)`
   requests an error dialog. Catalog access stays within the provider and its

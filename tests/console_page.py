@@ -35,13 +35,20 @@ if __name__ == '__main__':
         reload_fixture(root, 'terminal', routing=True)
         terminal = root / 'terminal'
         original = json.loads((terminal / 'original.json').read_text())
-        for name, result in (("hold-update", "wait"), ("invalid-update", "unknown")):
+        policies = (
+            ("hold-update", "console-update", "", 'return "wait"'),
+            ("invalid-update", "console-update", "", 'return "unknown"'),
+            ("front-placement", "console-queue-placement", "", 'return "front"'),
+            ("invalid-placement", "console-queue-placement", "action",
+             'return action == "delete" and "unknown" or "back"'),
+        )
+        for name, target, parameters, body in policies:
             replacement = copy.deepcopy(original)
             script = name + ".lua"
-            replacement["views"]["update"] = {"script": script, "replaces": "hacker-elite:console-update"}
+            replacement["views"]["policy"] = {"script": script, "replaces": "hacker-elite:" + target}
             (terminal / script).write_text(f"""
 local function empty() return "" end
-return {{open = empty, compose = empty, handle = function() return "{result}" end}}
+return {{open = empty, compose = empty, handle = function({parameters}) {body} end}}
 """, encoding="utf-8")
             write_json(terminal / (name + ".json"), replacement)
         shutil.copyfile(Path(__file__).parent / 'lua/scenarios/console.lua', root / 'console.lua')

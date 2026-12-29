@@ -5,6 +5,9 @@ local function cases()
     for _, name in ipairs({"timed", "rejected", "cancel", "stale"}) do
         host.scenario(name, false, "", "")
     end
+    for _, name in ipairs({"queue-back", "queue-front", "queue-invalid"}) do
+        host.scenario(name, false, "", "")
+    end
     host.scenario("proxy", false, "", "proxy")
     host.scenario("program", false, "selected", "programs")
     host.scenario("program-cancelled", false, "selected", "programs")
@@ -124,6 +127,42 @@ local function timed()
     assert(host.row(0) ~= "Shutting down system...")
     drain()
     assert(host.navigation() == "disconnect")
+end
+
+local function queue_order(name)
+    command("cd sys")
+    host.post("delete", false)
+    wait_line("Deleting boot.sys...")
+    tick(1)
+    if name == "queue-front" then host.reload("front-placement", 0) end
+    host.post("cd usr", false)
+    tick(4000)
+    assert(host.row(0) == "Deleting boot.sys..." and host.caption(field) == "sys:>")
+    drain()
+
+    local rows = {}
+    for i = 0, 20 do rows[host.row(i)] = i end
+    local cd = assert(rows["sys:>cd usr"])
+    local kernel = assert(rows["Deleting kernel.sys..."])
+    local os = assert(rows["Deleting os.sys..."])
+    assert(kernel > cd)
+    if name == "queue-front" then
+        assert(cd > os)
+    else
+        assert(os > cd)
+    end
+    assert(host.caption(field) == "usr:>")
+end
+
+local function invalid_placement()
+    command("cd usr")
+    host.reload("invalid-placement", 0)
+    host.snapshot()
+    host.post("delete", false)
+    local error = ""
+    while error == "" and host.animating() do error = host.tick(201) end
+    assert(host.contains(error, "Invalid Console queue placement"), error)
+    assert(host.same_world() and not host.animating())
 end
 
 local function rejected()
@@ -497,6 +536,7 @@ end
 
 local pages = {
     parser = parser, timed = timed, rejected = rejected, cancel = cancel, stale = cancel, proxy = proxy,
+    ["queue-back"] = queue_order, ["queue-front"] = queue_order, ["queue-invalid"] = invalid_placement,
     program = program, ["program-cancelled"] = cancelled_program, ["program-changed"] = changed_program,
     ["program-feedback-failure"] = failed_feedback,
 }

@@ -7,6 +7,7 @@
 #include "ui/login_input.h"
 #include <algorithm>
 #include <array>
+#include <iterator>
 #include <list>
 #include <utility>
 
@@ -22,6 +23,17 @@ struct Command {
 
 constexpr std::string_view updateTarget = "hacker-elite:console-update";
 enum class ConsoleStep { Wait, Reveal, StartDelay, Dispatch };
+
+constexpr std::string_view placementTarget = "hacker-elite:console-queue-placement";
+enum class QueuePlacement { Front, Back };
+
+QueuePlacement placementFor(ScriptProgram &policy, const std::string &action) {
+    const std::array<ScriptValue, 1> facts{action};
+    const auto placement = std::get<std::string>(policy.invoke("handle", facts));
+    if (placement == "front") return QueuePlacement::Front;
+    if (placement == "back") return QueuePlacement::Back;
+    throw std::runtime_error("Invalid Console queue placement");
+}
 
 ConsoleDirectory directoryFor(const std::string &name) {
     for (auto directory : {ConsoleDirectory::Root, ConsoleDirectory::Public, ConsoleDirectory::User,
@@ -53,7 +65,7 @@ struct Display {
     std::string target;
     TutorialRemotePage observation;
     std::unique_ptr<ViewCanvas> canvas;
-    std::unique_ptr<ScriptProgram> update;
+    std::unique_ptr<ScriptProgram> update, placement;
     std::unique_ptr<LoginInput> input;
     std::vector<Control> rows;
     Control field, post;
@@ -309,6 +321,9 @@ struct ConsolePage::State {
         const auto next = directoryFor(display->content.invokeView(display->target, "handle", args, std::move(host), limits));
         if (!arguments.empty() || (next != directory && action != "cd") || (prompt && !prompt->current()))
             throw std::runtime_error("Invalid Console publication");
+        auto insertion = queue.end();
+        if (!pending.empty() && placementFor(*display->placement, action) == QueuePlacement::Front)
+            insertion = deadline ? std::next(queue.begin()) : queue.begin();
         if (caption || (!pending.empty() && action != "submit")) {
             display->canvas->draw(true, [&] {
                 if (caption) painter.draw(line(*display, output, display->rows.back()->bounds));
@@ -329,7 +344,7 @@ struct ConsolePage::State {
         directory = next;
         if (nextViewState) viewState = *nextViewState;
         request = navigation;
-        queue.splice(action == "submit" ? queue.end() : queue.begin(), pending);
+        queue.splice(insertion, pending);
         queue.splice(queue.end(), tail);
     }
     void bind(const std::shared_ptr<Display> &page, const Control &button, const std::string &role) {
@@ -397,6 +412,10 @@ struct ConsolePage::State {
         auto page = std::make_shared<Display>(content, std::move(route));
         nextStep(*content.activateView(updateTarget));
         page->update = content.activateView(updateTarget);
+        const auto placementProbe = content.activateView(placementTarget);
+        placementFor(*placementProbe, "enter");
+        placementFor(*placementProbe, "submit");
+        page->placement = content.activateView(placementTarget);
         if (display) previous = display->canvas->registrations();
         else directory = directoryFor(content.invokeView(page->target, "open", {}, {}));
 
