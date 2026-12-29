@@ -667,6 +667,22 @@ end}}
 """, encoding="utf-8")
 
 
+def input_reload_fixtures(root, base):
+    scripts = base / "src/app/desktop"
+    for name in ("early-input-development", "form-input-development"):
+        pack = view_pack(root, "0.1.0", name, "desktop-early-input")
+        (pack / "layout.lua").write_bytes((scripts / "early_input.lua").read_bytes())
+        manifest_path = pack / "manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        for part in ("form_input", "fallback_input", "input_followup"):
+            script = f"{part}.lua"
+            (pack / script).write_bytes((scripts / script).read_bytes())
+            manifest["views"][part.replace("_", "-")] = {
+                "script": script, "replaces": f"hacker-elite:desktop-{part.replace('_', '-')}",
+            }
+        write_json(manifest_path, manifest)
+
+
 def form_input_fixtures(root):
     from view_fixture import view_pack
 
@@ -769,6 +785,7 @@ if __name__ == "__main__":
                 subprocess.run([*args, temp, tests / "lua/scenarios/desktop_layers.lua"],
                                cwd=temp, check=True, timeout=120)
                 early_input_fixtures(Path(temp))
+                input_reload_fixtures(Path(temp), Path(base))
                 subprocess.run([*args, temp, tests / "lua/scenarios/desktop_early_input.lua"],
                                cwd=temp, check=True, timeout=120)
                 form_input_fixtures(Path(temp))

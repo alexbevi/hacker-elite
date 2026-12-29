@@ -1461,11 +1461,17 @@ Desktop lifetime. Relaunch after editing it.
 
 The [early input view](../../packs/hacker-elite/src/app/desktop/early_input.lua)
 exports `order()`. It returns a whitespace-separated list containing each
-handler ID in that module once. Desktop validates the list when it opens and
-tries the handlers in that order until one accepts the event. Relaunch after
-editing the policy. For older lists, Desktop supplies omitted priority
-handlers and observers in their default positions before the ordinary
-handlers, preserving explicit placements.
+handler ID in that module once. Desktop tries the handlers in that order
+until one accepts the event. For older lists, Desktop supplies omitted
+priority handlers and observers in their default positions before the
+ordinary handlers, preserving explicit placements.
+
+[Layer reload](#desktop-layer-order) prepares early, fallback and follow-up
+orders together with the task, local and remote form input policies. Desktop
+checks the new orders and required exports, and probes the last cached form
+decisions when available. It publishes after the shortcut event finishes
+delivery and drops the cached form decisions. A rejected candidate preserves
+the active routes. Modal and held-pointer checks still guard the shortcut.
 
 The default priority handlers are `development-shortcut`, `remote-simulation`,
 `secondary-release` and `captured-pointer`, in that order. A pack can let a
@@ -1483,8 +1489,8 @@ ordinary handler that needs it.
 
 File tools, IP Lookup and the remote page get the first opportunity to
 consume ordinary input. Events that no early handler accepts continue to
-form and control delivery. An invalid order is reported once and uses the
-recovery order.
+form and control delivery. An invalid startup order reports an error and
+uses the recovery order.
 
 The retained [task window input view](../../packs/hacker-elite/src/ui/tasks/window_input.lua)
 supplies `order(slot, kind, modal, ...)` for `file-tool` and `ip-lookup`. The
@@ -1497,8 +1503,8 @@ are local to the current call. C++ checks task lifetime, editor focus and
 control eligibility during delivery. An open modal blocks editor input and
 keeps its controls available. Pointer capture and window focus
 changes use their existing native delivery. An invalid or duplicate position
-disables the policy for the current desktop, reports the error, and leaves
-ordinary form and control delivery available. Relaunch to load policy edits.
+disables the policy, reports the error, and leaves ordinary form and control
+delivery available. A successful layer reload can restore the policy.
 
 The retained
 [local form input view](../../packs/hacker-elite/src/app/desktop/local_form_input.lua)
@@ -1544,8 +1550,8 @@ The [fallback input view](../../packs/hacker-elite/src/app/desktop/fallback_inpu
 supplies `order()` when Desktop opens. It orders delivery after the early
 handlers decline. The result lists `form` and `controls`
 once each. The default is `form controls`. A handler that declines leaves the
-event available to the next. An invalid order is reported once and uses the
-default order for recovery.
+event available to the next. An invalid startup order reports an error and
+uses the default order for recovery.
 
 The [form input view](../../packs/hacker-elite/src/app/desktop/form_input.lua)
 receives `route(owner, enter, running, modal, operation)` for an available
@@ -1572,8 +1578,8 @@ supplies `order()` when Desktop opens. It lists `tutorial-pointer` and
 `composer-focus` once each. The default observes the tutorial pointer first.
 After fallback input, Desktop runs both operations against their current
 owners before publishing pending actions. Native handlers apply window,
-modal and lifetime checks. An invalid order is reported once and uses the
-default order for recovery.
+modal and lifetime checks. An invalid startup order reports an error and
+uses the default order for recovery.
 
 ### Frontend screen identity
 
@@ -1871,7 +1877,8 @@ back-to-front order. Omit a layer to hide it. Desktop calls the view on the
 first draw and when the inputs change, then reuses the validated list.
 The default [Shift+Alt+F5](#development-reload) shortcut reloads draw
 order, [overlay control stacking](#desktop-overlay-control-stacking),
-shortcut policy and [request routing](#desktop-request-order) together.
+shortcut policy, [request routing](#desktop-request-order) and
+[input routing](#desktop-early-input-order) together.
 Desktop checks the candidate draw policy against the current layer facts
 and validates all stacking phases. A successful reload reorders existing
 controls immediately. A rejected candidate preserves the accepted policies,
@@ -3144,7 +3151,7 @@ Press **Shift+F5** on the desktop to replace the HUD header independently.
 It uses the current date, location and selected speed. A successful reload
 discards a held release from the retired header. Reload is available after
 a modal closes and leaves an unrelated held gesture alone.
-By default, **Shift+Alt+F5** reloads [Desktop drawing, stacking, shortcuts and request routing](#desktop-layer-order)
+By default, **Shift+Alt+F5** reloads [Desktop drawing, stacking, shortcuts, request routing and input routing](#desktop-layer-order)
 when no pointer press is held.
 Press **Alt+F5** to reload the [HUD notification strips](#hud-notifications)
 or **Ctrl+F5** to reload the visible [compact map](#compact-map).

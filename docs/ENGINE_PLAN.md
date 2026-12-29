@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload Desktop input routing from the pack.** Prepare the early input,
-form routing, fallback order and input follow-up policies together during
-development reload. Verify new routing on the next event and preserve the
-accepted policies when a candidate fails. Exercise modal priority and
-a held pointer release.
+**Move offline computer recovery order into Lua.** Let the reset rule order
+the restart, deletion acknowledgement, infection removal and campaign callback
+on the private candidate. Preserve the bundled observation and RNG order,
+and verify a custom sequence and rollback after a late failure.
 
 ## Desktop and core simulation priorities
 

@@ -6,7 +6,61 @@ local function cases()
   host.scenario("form_input_operation", "en", "form-input-operation", "", "", 12345, false)
   host.scenario("form_input_invalid", "en", "form-input-invalid", "", "", 12345, false)
   host.scenario("fallback_controls_first", "en", "fallback-controls-first", "", "", 12345, false)
+  host.scenario("form_input_reload", "en", "", "", "form-input-development", 12345, false)
   host.scenario("fallback_invalid", "en", "fallback-invalid", "", "", 12345, false)
+  return nil
+end
+
+local function run_reload(filter)
+  local function reload()
+    host.key("Shift+Alt+F5", false)
+    return host.diagnostic()
+  end
+
+  host.interact("hover", filter)
+  host.text_input("before")
+  assert(host.caption(filter) == "before")
+  host.write_lua_source("form_input", [[return {route = function(owner, _, _, modal)
+    assert(not modal, "Form received a modal control event")
+    return owner == "links" and "controls" or "form"
+  end}]])
+  host.write_lua_source("fallback_input", [[return {order = function() return "controls form" end}]])
+  host.write_lua_source("input_followup", [[return {order = function() return "composer-focus tutorial-pointer" end}]])
+
+  host.mouse("hud_sendmail", true)
+  assert(reload() == "" and not host.exists("sendmail_body box") and not host.modal())
+  host.mouse("hud_sendmail", false)
+  assert(host.exists("sendmail_body box"), "The held release lost its original control")
+  host.mouse("hud_sendmail", false)
+  host.point_at(filter)
+  host.text_input("-held")
+  assert(host.caption(filter) == "before-held", "Input routing changed while a press was held")
+
+  local accepted = reload()
+  assert(accepted == "" and not host.modal(), accepted)
+  host.text_input("-blocked")
+  assert(host.caption(filter) == "before-held", "Links reused the old route for the same inputs")
+  assert(host.show_message("hacker-elite:login.retire.title", "hacker-elite:ui.retirement.unavailable.body"))
+  host.mouse("msgbox_close", false)
+  assert(not host.modal() and host.diagnostic() == "", "The reloaded fallback let the form claim a modal control")
+
+  host.write_lua_source("form_input", [[return {route = function() return "unavailable" end}]])
+  local bad_route = reload()
+  assert(host.modal() and host.contains(bad_route, "Unavailable Desktop form delivery"), bad_route)
+  host.dismiss()
+  host.point_at(filter)
+  host.text_input("-blocked")
+  assert(host.caption(filter) == "before-held")
+
+  host.write_lua_source("form_input", [[return {route = function() return "form" end}]])
+  host.write_lua_source("input_followup", [[return {order = function() return "composer-focus composer-focus" end}]])
+  local bad_order = reload()
+  assert(host.modal() and host.contains(bad_order, "desktop-input-followup"), bad_order)
+  host.dismiss()
+  host.point_at(filter)
+  host.text_input("-blocked")
+  assert(host.caption(filter) == "before-held", "The invalid follow-up accepted the candidate form route")
+  assert(host.diagnostic() == "")
   return nil
 end
 
@@ -15,6 +69,7 @@ local function run(name)
   host.seed_saved_links(35)
   host.mouse("okbutton 0 0 127.0.0.1", false)
   assert(host.exists(filter))
+  if name == "form_input_reload" then return run_reload(filter) end
   host.interact("hover", filter)
   host.foreign_text("foreign")
   assert(host.caption(filter) == "")

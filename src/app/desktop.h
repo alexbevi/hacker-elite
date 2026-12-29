@@ -159,15 +159,12 @@ private:
     void prepareServiceUpdate(const ContentSet &content);
     void prepareFrameUpdate(const ContentSet &content);
     void prepareFrameActivity(const ContentSet &content);
-    void prepareEarlyInput(const ContentSet &content);
     template<class Window, class Deliver>
     bool deliverTaskInput(std::string_view slot, const SDL_Event &event, Deliver deliver);
     enum class LocalInputSlot { Notification, Memory, ComposerEdit, ComposerEnter, Skip };
     LocalInputSlot selectLocalInput(const LocalFormPane &pane, const SDL_Event &event, bool enter);
     bool deliverLocalInput(LocalInputSlot slot, const SDL_Event &event, std::uint32_t now, bool enter);
     void reportLocalInputFailure();
-    void prepareFallbackInput(const ContentSet &content);
-    void prepareInputFollowup(const ContentSet &content);
     enum class OverlayStackPhase { Navigation, LauncherRequests, Gateway, Tasks, MapExpanded, MapCompact, Count };
     using OverlayRaise = void (*)(Desktop &);
     using OverlayStacking = std::array<std::vector<OverlayRaise>, static_cast<std::size_t>(OverlayStackPhase::Count)>;
@@ -177,7 +174,6 @@ private:
     void raiseOverlays(OverlayStackPhase phase);
     OverlayStackPhase mapStackPhase() const;
     void consumePublicService(PublicServicePage &page, std::uint32_t now);
-    void prepareFormInput(const ContentSet &content);
     enum class FormInput { Links, Computer, Quotes, BankAccount, Registration, PublicEditor };
     enum class FormDelivery { Controls, Form, Ignore };
     struct FormInputContext {
@@ -186,6 +182,7 @@ private:
         bool enter, running, modal;
         bool operator==(const FormInputContext &) const = default;
     };
+    static FormDelivery evaluateFormDelivery(ScriptProgram &view, const FormInputContext &context);
     FormDelivery selectFormDelivery(FormInput owner, std::string_view operation, bool enter);
     void reportFormInputFailure();
     enum class EarlyRemoteForm { PublicForm, Computer, PublicService };
@@ -196,6 +193,7 @@ private:
         bool operator==(const EarlyFormContext &) const = default;
     };
     static FormDelivery checkedFormDelivery(std::string_view action, bool formAvailable, bool canIgnore);
+    static FormDelivery evaluateEarlyFormDelivery(ScriptProgram &view, const EarlyFormContext &context);
     FormDelivery selectEarlyFormDelivery(std::string_view kind, std::string_view operation, bool enter);
     bool deliverEarlyRemoteForm(EarlyRemoteForm slot, const SDL_Event &event, std::uint32_t now, bool enter);
     void reportEarlyFormFailure();
@@ -719,13 +717,19 @@ private:
     std::optional<DrawLayerFacts> _drawLayerFacts;
     std::vector<DrawLayer> _drawLayers;
     using InputHandler = bool (*)(Desktop &, const SDL_Event &, std::uint32_t, bool);
-    std::vector<InputHandler> _earlyInputHandlers;
-    std::unique_ptr<ScriptProgram> _taskInputView;
-    std::unique_ptr<ScriptProgram> _localInputView;
-    std::optional<LocalInputSlot> _localInputSlot;
-    std::vector<InputHandler> _fallbackInputHandlers;
     using InputFollowup = void (*)(Desktop &, const SDL_Event &);
-    std::vector<InputFollowup> _inputFollowups;
+    struct InputRouting {
+        std::vector<InputHandler> early, fallback;
+        std::vector<InputFollowup> followups;
+        std::unique_ptr<ScriptProgram> task, local, form, earlyForm;
+    };
+    std::vector<InputHandler> selectEarlyInput(const ContentSet &content, bool recover);
+    std::vector<InputHandler> selectFallbackInput(const ContentSet &content, bool recover);
+    std::vector<InputFollowup> selectInputFollowup(const ContentSet &content, bool recover);
+    InputRouting selectInputRouting(const ContentSet &content, bool recover = false);
+    InputRouting _inputRouting;
+    std::optional<InputRouting> _pendingInputRouting;
+    std::optional<LocalInputSlot> _localInputSlot;
     using RequestDelivery = void (*)(Desktop &, std::uint32_t);
     struct RequestOrders {
         std::vector<RequestDelivery> remote, shell, desktop;
@@ -741,8 +745,6 @@ private:
     std::array<std::array<std::vector<CpuPanelStep>, 2>, 4> _cpuPanelPlans;
     std::unique_ptr<ScriptProgram> _taskViewAttachment;
     std::unique_ptr<ScriptProgram> _taskAttachmentLifecycle;
-    std::unique_ptr<ScriptProgram> _formInputView;
-    std::unique_ptr<ScriptProgram> _earlyFormInputView;
     std::optional<std::pair<EarlyFormContext, FormDelivery>> _earlyFormRoute;
     std::unique_ptr<ScriptProgram> _pointerCaptureView;
     std::optional<std::pair<FormInputContext, FormDelivery>> _formInputRoute;

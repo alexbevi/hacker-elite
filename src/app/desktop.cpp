@@ -135,11 +135,12 @@ std::vector<Action> desktopOrder(const ContentSet &content, std::string_view tar
 }
 
 template<class Action, std::size_t Count, class ReportRecovery>
-std::vector<Action> desktopRequestOrder(const ContentSet &content, std::string_view target,
+std::vector<Action> desktopOrderWithRecovery(const ContentSet &content, std::string_view target,
                                         const DesktopOperation<Action> (&operations)[Count],
-                                        bool recover, ReportRecovery reportRecovery) {
+                                        bool recover, ReportRecovery reportRecovery,
+                                        std::span<const Action> legacyPrefix = {}) {
     try {
-        return desktopOrder(content, target, operations);
+        return desktopOrder(content, target, operations, legacyPrefix);
     } catch (const std::exception &error) {
         if (!recover) throw std::runtime_error(std::string(target) + ": " + error.what());
         reportRecovery();
@@ -348,10 +349,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     } catch (const std::exception &) {
         recoverDrawLayers();
     }
-    prepareEarlyInput(content);
-    prepareFormInput(content);
-    prepareFallbackInput(content);
-    prepareInputFollowup(content);
+    _inputRouting = selectInputRouting(content, true);
     _requests = selectRequestOrders(content, true);
     prepareTaskViewServices(content);
     prepareCpuPanelService(content);
@@ -3095,8 +3093,10 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             for (unsigned combination = 0; combination < 8; ++combination)
                 select(*candidate, (combination & 1) != 0, (combination & 2) != 0, (combination & 4) != 0);
             auto requests = selectRequestOrders(*candidate);
+            auto input = selectInputRouting(*candidate);
             reloadDesktopLayers(*candidate);
             _requests = std::move(requests);
+            _pendingInputRouting.emplace(std::move(input));
         });
     }});
     offer(_quicksaves.composed(), {"quicksaves", [&] { return ownsPress(_quicksaves); },
@@ -3920,7 +3920,7 @@ std::vector<Desktop::RequestDelivery> Desktop::selectRemoteRequests(const Conten
         }},
     };
     constexpr auto target = "hacker-elite:desktop-remote-requests";
-    return desktopRequestOrder(content, target, operations, recover, [&] {
+    return desktopOrderWithRecovery(content, target, operations, recover, [&] {
         record(target, "Invalid Desktop remote request order; using recovery order");
     });
 }
@@ -4121,7 +4121,7 @@ std::vector<Desktop::RequestDelivery> Desktop::selectDesktopRequests(const Conte
         }},
     };
     constexpr auto target = "hacker-elite:desktop-requests";
-    return desktopRequestOrder(content, target, operations, recover, [&] {
+    return desktopOrderWithRecovery(content, target, operations, recover, [&] {
         record(target, "Invalid Desktop request order; using recovery order");
     });
 }
@@ -4236,11 +4236,21 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     }
     const bool enter = event.type == SDL_EVENT_KEY_DOWN && (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER);
     _localInputSlot.reset();
-    for (const auto handler : _earlyInputHandlers)
-        if (handler(*this, event, now, enter)) return;
-    for (const auto handler : _fallbackInputHandlers)
+    const bool delivered = std::ranges::any_of(_inputRouting.early, [&](const auto handler) {
+        return handler(*this, event, now, enter);
+    });
+    if (delivered) {
+        if (_pendingInputRouting) {
+            _inputRouting = std::move(*_pendingInputRouting);
+            _pendingInputRouting.reset();
+            _formInputRoute.reset();
+            _earlyFormRoute.reset();
+        }
+        return;
+    }
+    for (const auto handler : _inputRouting.fallback)
         if (handler(*this, event, now, enter)) break;
-    for (const auto followup : _inputFollowups)
+    for (const auto followup : _inputRouting.followups)
         followup(*this, event);
     consume(now);
     serviceRevelationRelease();
@@ -4252,12 +4262,12 @@ constexpr auto localInputTarget = "hacker-elite:desktop-local-form-input";
 }
 
 void Desktop::reportLocalInputFailure() {
-    _localInputView.reset();
+    _inputRouting.local.reset();
     record(localInputTarget, "Invalid Desktop local form route; using recovery input");
 }
 
 Desktop::LocalInputSlot Desktop::selectLocalInput(const LocalFormPane &pane, const SDL_Event &event, bool enter) {
-    if (_localInputView) {
+    if (_inputRouting.local) {
         static constexpr std::array<std::string_view, 5> slots{
             "notification-pane", "memory-pane", "composer-edit", "composer-enter", "",
         };
@@ -4267,7 +4277,7 @@ Desktop::LocalInputSlot Desktop::selectLocalInput(const LocalFormPane &pane, con
             std::string(pane.operation()), std::string(pane.snapshot()),
         };
         try {
-            const auto route = std::get<std::string>(_localInputView->invoke("route", facts));
+            const auto route = std::get<std::string>(_inputRouting.local->invoke("route", facts));
             const auto slot = std::ranges::find(slots, route);
             if (slot == slots.end()) throw std::runtime_error("Unknown local input slot");
             return static_cast<LocalInputSlot>(slot - slots.begin());
@@ -4319,7 +4329,7 @@ bool Desktop::deliverTaskInput(std::string_view slot, const SDL_Event &event, De
             if (deliver(*window)) return true;
         return false;
     }
-    if (!_taskInputView) return false;
+    if (!_inputRouting.task) return false;
 
     std::vector<ScriptValue> facts{std::string(slot), std::string(taskInputKind(event)), _messages.visible()};
     std::vector<TaskHandle> candidates;
@@ -4332,7 +4342,7 @@ bool Desktop::deliverTaskInput(std::string_view slot, const SDL_Event &event, De
 
     std::vector<TaskHandle> order;
     try {
-        std::istringstream result(std::get<std::string>(_taskInputView->invoke("order", facts)));
+        std::istringstream result(std::get<std::string>(_inputRouting.task->invoke("order", facts)));
         for (std::string token; result >> token;) {
             std::size_t index = 0;
             const auto [end, error] = std::from_chars(token.data(), token.data() + token.size(), index);
@@ -4344,7 +4354,7 @@ bool Desktop::deliverTaskInput(std::string_view slot, const SDL_Event &event, De
             order.push_back(task);
         }
     } catch (const std::exception &error) {
-        _taskInputView.reset();
+        _inputRouting.task.reset();
         record(taskInputTarget, error.what());
         _viewFailure = true;
         return false;
@@ -4357,22 +4367,7 @@ bool Desktop::deliverTaskInput(std::string_view slot, const SDL_Event &event, De
     return false;
 }
 
-void Desktop::prepareEarlyInput(const ContentSet &content) {
-    try {
-        _localInputView = content.activateView(localInputTarget, {});
-        static const std::array<std::string, 1> exports{"route"};
-        _localInputView->requireExports(exports);
-    } catch (const std::exception &) {
-        reportLocalInputFailure();
-    }
-    try {
-        _taskInputView = content.activateView(taskInputTarget);
-        static const std::array<std::string, 1> exports{"order"};
-        _taskInputView->requireExports(exports);
-    } catch (const std::exception &error) {
-        _taskInputView.reset();
-        record(taskInputTarget, error.what());
-    }
+std::vector<Desktop::InputHandler> Desktop::selectEarlyInput(const ContentSet &content, bool recover) {
     constexpr InputHandler tracker = [](Desktop &d, const SDL_Event &event, std::uint32_t, bool) {
         for (auto *view : d._taskWindows.ofType<RevelationTrackerWindow>()) view->event(event);
         return false;
@@ -4451,22 +4446,20 @@ void Desktop::prepareEarlyInput(const ContentSet &content) {
         deliverDevelopmentShortcut, deliverSimulationInput, deliverSecondaryRelease, deliverCapturedPointer,
         tracker, notification, launcher, memory,
     };
-    try {
-        _earlyInputHandlers = desktopOrder(content, target, handlers, std::span<const InputHandler>{legacyPrefix});
-    } catch (const std::exception &) {
+    auto order = desktopOrderWithRecovery(content, target, handlers, recover, [&] {
         record(target, "Invalid Desktop early input order; using recovery order");
-        for (const auto &handler : handlers) _earlyInputHandlers.push_back(handler.action);
-    }
-    const auto ordinary = std::ranges::find_if(_earlyInputHandlers, [&](InputHandler handler) {
+    }, std::span<const InputHandler>{legacyPrefix});
+    const auto ordinary = std::ranges::find_if(order, [&](InputHandler handler) {
         return std::ranges::find(handlers, handler, &DesktopOperation<InputHandler>::action)->needsInputPreparation;
     });
-    _earlyInputHandlers.insert(ordinary, [](Desktop &d, const SDL_Event &, std::uint32_t now, bool) {
+    order.insert(ordinary, [](Desktop &d, const SDL_Event &, std::uint32_t now, bool) {
         d.prepareDesktopInput(now);
         return false;
     });
+    return order;
 }
 
-void Desktop::prepareFallbackInput(const ContentSet &content) {
+std::vector<Desktop::InputHandler> Desktop::selectFallbackInput(const ContentSet &content, bool recover) {
     static constexpr DesktopOperation<InputHandler> handlers[]{
         {"form", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool enter) {
             return d._remotePage.formEvent(d, event, now, enter);
@@ -4481,15 +4474,12 @@ void Desktop::prepareFallbackInput(const ContentSet &content) {
         }},
     };
     constexpr auto target = "hacker-elite:desktop-fallback-input";
-    try {
-        _fallbackInputHandlers = desktopOrder(content, target, handlers);
-    } catch (const std::exception &) {
+    return desktopOrderWithRecovery(content, target, handlers, recover, [&] {
         record(target, "Invalid Desktop fallback input order; using recovery order");
-        for (const auto &handler : handlers) _fallbackInputHandlers.push_back(handler.action);
-    }
+    });
 }
 
-void Desktop::prepareInputFollowup(const ContentSet &content) {
+std::vector<Desktop::InputFollowup> Desktop::selectInputFollowup(const ContentSet &content, bool recover) {
     static constexpr DesktopOperation<InputFollowup> operations[]{
         {"tutorial-pointer", [](Desktop &d, const SDL_Event &event) {
             for (auto *view : d._taskWindows.ofType<TutorialDaemon>())
@@ -4501,13 +4491,9 @@ void Desktop::prepareInputFollowup(const ContentSet &content) {
         }},
     };
     constexpr auto target = "hacker-elite:desktop-input-followup";
-    try {
-        _inputFollowups = desktopOrder(content, target, operations);
-    } catch (const std::exception &) {
+    return desktopOrderWithRecovery(content, target, operations, recover, [&] {
         record(target, "Invalid Desktop input follow-up order; using recovery order");
-        for (const auto &operation : operations)
-            _inputFollowups.push_back(operation.action);
-    }
+    });
 }
 
 std::vector<Desktop::RequestDelivery> Desktop::selectShellRequests(const ContentSet &content, bool recover) {
@@ -4558,7 +4544,7 @@ std::vector<Desktop::RequestDelivery> Desktop::selectShellRequests(const Content
         }},
     };
     constexpr auto target = "hacker-elite:desktop-shell-requests";
-    return desktopRequestOrder(content, target, operations, recover, [&] {
+    return desktopOrderWithRecovery(content, target, operations, recover, [&] {
         record(target, "Invalid Desktop shell request order; using recovery order");
     });
 }
@@ -4575,20 +4561,24 @@ Desktop::FormDelivery Desktop::checkedFormDelivery(std::string_view action, bool
 }
 
 void Desktop::reportEarlyFormFailure() {
-    _earlyFormInputView.reset();
+    _inputRouting.earlyForm.reset();
     _earlyFormRoute.reset();
     record(earlyFormTarget, "Invalid Desktop early remote form route; using fallback input");
 }
 
+Desktop::FormDelivery Desktop::evaluateEarlyFormDelivery(ScriptProgram &view, const EarlyFormContext &context) {
+    const std::array<ScriptValue, 4> args{std::string(context.kind), context.enter, context.running, context.operation};
+    const auto action = std::get<std::string>(view.invoke("route", args));
+    return checkedFormDelivery(action, true, context.enter && !context.running);
+}
+
 Desktop::FormDelivery Desktop::selectEarlyFormDelivery(std::string_view kind, std::string_view operation, bool enter) {
-    if (!_earlyFormInputView) return FormDelivery::Controls;
+    if (!_inputRouting.earlyForm) return FormDelivery::Controls;
     EarlyFormContext context{kind, std::string(operation), enter, _session->state()->speed > 0};
     if (_earlyFormRoute && _earlyFormRoute->first == context) return _earlyFormRoute->second;
 
     try {
-        const std::array<ScriptValue, 4> args{std::string(kind), enter, context.running, context.operation};
-        const auto action = std::get<std::string>(_earlyFormInputView->invoke("route", args));
-        const auto delivery = checkedFormDelivery(action, true, enter && !context.running);
+        const auto delivery = evaluateEarlyFormDelivery(*_inputRouting.earlyForm, context);
         _earlyFormRoute.emplace(std::move(context), delivery);
         return delivery;
     } catch (const std::exception &) {
@@ -4646,44 +4636,72 @@ bool Desktop::deliverEarlyRemoteForm(EarlyRemoteForm slot, const SDL_Event &even
     return false;
 }
 
-void Desktop::prepareFormInput(const ContentSet &content) {
-    try {
-        _formInputView = content.activateView("hacker-elite:desktop-form-input");
-        static const std::array<std::string, 1> exports{"route"};
-        _formInputView->requireExports(exports);
-    } catch (const std::exception &) {
-        reportFormInputFailure();
-    }
-    try {
-        _earlyFormInputView = content.activateView(earlyFormTarget);
-        static const std::array<std::string, 1> exports{"route"};
-        _earlyFormInputView->requireExports(exports);
-    } catch (const std::exception &) {
-        reportEarlyFormFailure();
-    }
+Desktop::InputRouting Desktop::selectInputRouting(const ContentSet &content, bool recover) {
+    constexpr auto formTarget = "hacker-elite:desktop-form-input";
+    const auto load = [&](std::string_view target, const char *entry) {
+        auto view = content.activateView(target);
+        const std::array<std::string, 1> exports{entry};
+        view->requireExports(exports);
+        return view;
+    };
+    const auto select = [&](std::string_view target, const char *entry, auto report,
+                            auto probe) -> std::unique_ptr<ScriptProgram> {
+        try {
+            auto view = load(target, entry);
+            probe();
+            return view;
+        } catch (const std::exception &error) {
+            if (!recover) throw std::runtime_error(std::string(target) + ": " + error.what());
+            report(error);
+            return {};
+        }
+    };
+
+    InputRouting routing;
+    routing.local = select(localInputTarget, "route", [&](const auto &) { reportLocalInputFailure(); }, [] {});
+    routing.task = select(taskInputTarget, "order", [&](const auto &error) { record(taskInputTarget, error.what()); }, [] {});
+    routing.early = selectEarlyInput(content, recover);
+    routing.form = select(formTarget, "route", [&](const auto &) { reportFormInputFailure(); }, [&] {
+        if (!recover && _formInputRoute)
+            evaluateFormDelivery(*load(formTarget, "route"), _formInputRoute->first);
+    });
+    routing.earlyForm = select(earlyFormTarget, "route", [&](const auto &) { reportEarlyFormFailure(); }, [&] {
+        if (!recover && _earlyFormRoute)
+            evaluateEarlyFormDelivery(*load(earlyFormTarget, "route"), _earlyFormRoute->first);
+    });
+    routing.fallback = selectFallbackInput(content, recover);
+    routing.followups = selectInputFollowup(content, recover);
+    return routing;
 }
 
 void Desktop::reportFormInputFailure() {
-    _formInputView.reset();
+    _inputRouting.form.reset();
     _formInputRoute.reset();
     record("hacker-elite:desktop-form-input", "Invalid Desktop form route; using recovery input");
+}
+
+Desktop::FormDelivery Desktop::evaluateFormDelivery(ScriptProgram &view, const FormInputContext &context) {
+    static constexpr std::array<std::string_view, 6> names{
+        "links", "computer", "quotes", "bank-account", "registration", "public-editor",
+    };
+    const std::array<ScriptValue, 5> args{
+        std::string(names[static_cast<std::size_t>(context.owner)]), context.enter,
+        context.running, context.modal, context.operation,
+    };
+    const auto action = std::get<std::string>(view.invoke("route", args));
+    const bool publicEditor = context.owner == FormInput::PublicEditor;
+    const bool pausedEnter = publicEditor && !context.modal && context.enter && !context.running;
+    return checkedFormDelivery(action, !(publicEditor && context.modal) && !pausedEnter, pausedEnter);
 }
 
 Desktop::FormDelivery Desktop::selectFormDelivery(FormInput owner, std::string_view operation, bool enter) {
     FormInputContext context{owner, std::string(operation), enter, _session->state()->speed > 0, _messages.visible()};
     const bool modalBlocked = owner == FormInput::PublicEditor && context.modal;
     const bool pausedEnter = owner == FormInput::PublicEditor && !context.modal && enter && !context.running;
-    if (_formInputView) {
+    if (_inputRouting.form) {
         if (_formInputRoute && _formInputRoute->first == context) return _formInputRoute->second;
-        static constexpr std::array<std::string_view, 6> names{
-            "links", "computer", "quotes", "bank-account", "registration", "public-editor",
-        };
         try {
-            const std::array<ScriptValue, 5> args{
-                std::string(names[static_cast<std::size_t>(owner)]), enter, context.running, context.modal, context.operation,
-            };
-            const auto action = std::get<std::string>(_formInputView->invoke("route", args));
-            const auto route = checkedFormDelivery(action, !modalBlocked && !pausedEnter, pausedEnter);
+            const auto route = evaluateFormDelivery(*_inputRouting.form, context);
             _formInputRoute.emplace(std::move(context), route);
             return route;
         } catch (const std::exception &) {
