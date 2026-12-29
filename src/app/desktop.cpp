@@ -542,14 +542,13 @@ void Desktop::openGatewayDestination(std::string_view source, const ViewCommand 
     const auto choice = handleView(*_shared->content, target, args).command;
     if (!choice) throw std::runtime_error("Invalid gateway destination");
 
+    const bool launchTutorial = tutorial && choice->argument == "tutorial";
     if (choice->name == "form") {
         installGatewayDialog(choice->argument);
     } else if (dialog) {
         throw std::runtime_error("Invalid gateway destination");
-    } else if (choice->name == "saved-links" && choice->argument.empty()) {
-        installLinks(source);
-    } else if (tutorial && choice->name == "saved-links" && choice->argument == "tutorial") {
-        installLinks({}, [this] { startTutorial(_now); });
+    } else if (choice->name == "saved-links" && (choice->argument.empty() || launchTutorial)) {
+        installLinks(source, launchTutorial);
     } else if (choice->name == "public-server" && PublicServerForm::acceptsPage(source, choice->argument)) {
         handleAction(PublicServerForm::Route{choice->argument}, failure);
     } else {
@@ -2580,23 +2579,27 @@ void Desktop::installGatewayDialog(const std::string &operation) {
     replacement.publish(std::move(next));
 }
 
-void Desktop::installLinks(std::string_view notice, const std::function<void()> &prepareTask) {
+void Desktop::installLinks(std::string_view source, bool launchTutorial) {
     if (linksPage())
         throw std::runtime_error("Links is already active");
 
     auto map = ExpandedMapHandoff::Collapse;
-    if (_expandedActive && !notice.empty()) {
-        const std::array<ScriptValue, 1> facts{std::string(notice)};
-        const auto choice = _shared->content->invokeView("hacker-elite:gateway-notice-map-handoff", "handle", facts, {});
+    if (_expandedActive) {
+        const auto target = launchTutorial ? "hacker-elite:gateway-tutorial-map-handoff"
+                                           : "hacker-elite:gateway-notice-map-handoff";
+        const std::array<ScriptValue, 1> facts{std::string(source)};
+        const auto choice = _shared->content->invokeView(target, "handle", facts, {});
         if (choice == "keep") map = ExpandedMapHandoff::Keep;
-        else if (choice != "collapse") throw std::runtime_error("Invalid gateway notice map handoff");
+        else if (choice != "collapse")
+            throw std::runtime_error(launchTutorial ? "Invalid Gateway Tutorial map handoff"
+                                                   : "Invalid gateway notice map handoff");
     }
 
     prepareNavigationPublication();
     RemotePageReplacement replacement(*this, RemotePageReplacement::SourceControls::Replace, map);
     auto next = prepareLinks(*_session->state());
     replacement.layerPage(*next);
-    if (prepareTask) prepareTask();
+    if (launchTutorial) startTutorial(_now);
     replacement.publish(std::move(next));
 }
 

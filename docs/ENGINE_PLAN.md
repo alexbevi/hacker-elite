@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Gateway Links map handoffs into Lua.** Let the pack choose whether to
-retain or collapse the expanded map for both a regular Links handoff and a
-Tutorial launch. Preserve the default and existing notice replacements.
-Exercise both map choices and rollback after rejected task preparation.
+**Select the unpaid-fine follow-up rule from Lua.** Let the fine expiry
+event name its legal consequence provider before removing the expired
+assignment. Keep checked queue insertion and legacy save compatibility.
+Exercise an independently named child rule after reload and verify rollback
+when it rejects.
 
 ## Desktop and core simulation priorities
 

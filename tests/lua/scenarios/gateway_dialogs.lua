@@ -24,12 +24,21 @@ local function cases()
     for _, name in ipairs({"tutorial-skip", "tutorial-rejected", "tutorial-task-rejected"}) do
         host.scenario(name, "en", name, "", "", 12345, false)
     end
+    for _, name in ipairs({"links-map-keep", "tutorial-map-keep", "tutorial-map-invalid"}) do
+        host.scenario(name, "en", name, "", "", 12345, false)
+    end
     return nil
 end
 
 local function click(id)
     host.mouse(id, true)
     host.mouse(id, false)
+end
+
+local function expand_map()
+    click("worldmap_smallmap")
+    assert(host.exists("worldmap_largemap") and not host.exists("worldmap_smallmap"))
+    return host.control("worldmap_largemap")
 end
 
 local function failed_setup(name)
@@ -79,9 +88,7 @@ local function preview()
 end
 
 local function check_dialog(name)
-    click("worldmap_smallmap")
-    assert(host.exists("worldmap_largemap") and not host.exists("worldmap_smallmap"))
-    local previous, expanded = host.control(started), host.control("worldmap_largemap")
+    local previous, expanded = host.control(started), expand_map()
     local world = host.record()
 
     host.activate(started)
@@ -126,9 +133,7 @@ end
 local function check_tutorial_policy(name)
     local previous, expanded = host.control(yes)
     if name == "tutorial-task-rejected" then
-        click("worldmap_smallmap")
-        assert(host.exists("worldmap_largemap") and not host.exists("worldmap_smallmap"))
-        expanded = host.control("worldmap_largemap")
+        expanded = expand_map()
     end
     local world = host.record()
     host.activate(yes)
@@ -148,6 +153,32 @@ local function check_tutorial_policy(name)
         end
     end
     assert(host.record() == world, "Tutorial routing changed the live session")
+end
+
+local function check_links_map(name)
+    local tutorial = name ~= "links-map-keep"
+    local source = tutorial and yes or no
+    local previous, expanded = host.control(source), expand_map()
+    local world = host.record()
+    host.activate(source)
+    host.tick(1)
+
+    assert(host.control("worldmap_largemap") == expanded and not host.exists("worldmap_smallmap"))
+    assert(host.record() == world)
+    local diagnostic = host.diagnostic()
+    if name == "tutorial-map-invalid" then
+        assert(host.modal() and host.contains(diagnostic, "Invalid Gateway Tutorial map handoff"), diagnostic)
+        assert(host.control(source) == previous and not host.exists(links))
+        assert(host.fact("tasks") == 0 and not host.exists("svb_priority 0"))
+        return
+    end
+
+    assert(not host.modal() and diagnostic == "" and not host.exists(source) and host.exists(links), diagnostic)
+    assert(host.fact("tasks") == (tutorial and 1 or 0))
+    assert(host.exists("svb_priority 0") == tutorial and host.exists("tutorial_title 1") == tutorial)
+    local link = host.control(links)
+    click("worldmap_close")
+    assert(host.exists("worldmap_smallmap") and host.control(links) == link)
 end
 
 local function run(name)
@@ -194,14 +225,23 @@ local function run(name)
         assert(host.tooltip(yes) == "Run the tutorial")
         assert(host.tooltip(no) == "Skip the tutorial and return to the main screen")
         host.capture("setup")
-        if name:sub(1, 9) == "tutorial-" then
+        if host.contains(name, "-map-") then
+            check_links_map(name)
+            assert(host.disk() == disk)
+            return nil
+        elseif name:sub(1, 9) == "tutorial-" then
             check_tutorial_policy(name)
             assert(host.disk() == disk)
             return nil
         elseif name == "preview" then
             preview()
+        elseif name == "tutorial" or name == "skip" then
+            expand_map()
+            host.activate(name == "tutorial" and yes or no)
+            host.tick(1)
+            assert(host.exists("worldmap_smallmap") and not host.exists("worldmap_largemap"))
         else
-            click(name == "tutorial" and yes or no)
+            click(no)
         end
     end
     assert(host.exists(links) and not host.exists(title) and not host.exists("dialogscreen"))

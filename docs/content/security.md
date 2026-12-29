@@ -1700,13 +1700,10 @@ paused, or Return or keypad Enter while running. Disconnected notices request
 `host.command("open", "gateway.links")`. Only recovery can leave the public
 server connected when the player dismisses a notice.
 
-When that command opens Links with the expanded map active, the selected
-[gateway notice map policy](../../packs/hacker-elite/src/app/desktop/gateway_notice_map_handoff.lua)
-receives `handle(operation)` with the active notice's operation. Return
-`keep` to put Links beneath the expanded map or `collapse` to restore the
-compact map. The default collapses silently. A rejected decision or Links
-preparation preserves the accepted notice and map. Tutorial launch
-continues to use its existing entry flow.
+When that command opens Links with the expanded map active, the
+[Gateway Links handoff policy](runtime.md#gateway-dialogs) receives
+`gateway.disconnected` as the notice operation. A rejected decision or
+Links preparation preserves the accepted notice and map.
 
 F5 reuses the selected operation, captured names, termination source and original start time.
 Rejection leaves the existing notice active. Neither reload nor dismissal

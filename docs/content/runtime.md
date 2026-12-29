@@ -3011,6 +3011,15 @@ checks the disconnected session and stages the new page and map controls
 before task startup. If either preparation fails, the old page, map, and
 task list remain available.
 
+When the expanded map is active, a saved Links handoff calls
+`handle(source)` on `hacker-elite:gateway-notice-map-handoff`.
+A handoff that launches the Tutorial calls
+`hacker-elite:gateway-tutorial-map-handoff` with the same form operation.
+Both IDs use the same [default policy](../../packs/hacker-elite/src/app/desktop/gateway_links_map_handoff.lua).
+Return `collapse` for the compact map or `keep` to publish Links beneath the
+expanded map. The default collapses. Invalid choices fail before any page,
+map, or task preparation.
+
 The first frame must succeed before boot or restore is published. A failed
 transition keeps the previous controls, reports an error and stops navigation.
 F5 restarts only the current form. The [test pack](../../tests/fixtures/view-packs/prompt/manifest.json)

@@ -444,6 +444,26 @@ end}
 """, encoding="utf-8")
 
 
+def gateway_links_map_fixtures(root, base):
+    from view_fixture import view_pack
+
+    version = json.loads((base / "manifest.json").read_text(encoding="utf-8"))["version"]
+    for name, policy, choice in (
+        ("links-map-keep", "gateway-notice-map-handoff", "keep"),
+        ("tutorial-map-keep", "gateway-tutorial-map-handoff", "keep"),
+        ("tutorial-map-invalid", "gateway-tutorial-map-handoff", "unknown"),
+    ):
+        pack = view_pack(root, version, name, policy)
+        (pack / "layout.lua").write_text(f"""
+local function empty() return "" end
+local function handle(source)
+    assert(source == "gateway.setup")
+    return "{choice}"
+end
+return {{open = empty, compose = empty, handle = handle}}
+""", encoding="utf-8")
+
+
 def request_order_fixtures(root, base):
     from view_fixture import view_pack
 
@@ -902,6 +922,7 @@ if __name__ == "__main__":
                 gateway_dialog_fixtures(Path(temp), Path(base))
                 gateway_open_fixtures(Path(temp), Path(base))
                 gateway_tutorial_fixtures(Path(temp), Path(base))
+                gateway_links_map_fixtures(Path(temp), Path(base))
                 reload_fixture(Path(temp), "prompt")
                 subprocess.run([*args, temp, tests / "lua/scenarios/gateway_dialogs.lua"],
                                cwd=temp, check=True, timeout=120)
