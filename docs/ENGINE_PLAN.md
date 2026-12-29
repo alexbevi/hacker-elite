@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Use a shared wake and redraw capability for timed remote pages.** Route
-the current page's requested delay and redraw signal through a common
-interface. Keep retirement and deadline arbitration in the host. Test a
-phone cue, page replacement and a retired page with queued presentation
-work.
+**Collect sounds through the active remote pane.** Replace Desktop's
+sound dispatch for phones, public services and remote views with one drain
+from the active pane. Keep other effect sources in order. Verify a cue plays
+once and a queued sound is discarded on disconnect or pane replacement.
 
 ## Desktop and core simulation priorities
 

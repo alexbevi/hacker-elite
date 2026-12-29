@@ -19,13 +19,13 @@ local function timeouts()
 
   local function desktop(flags)
     return redraw("desktop", flags.animation or false, not flags.retired,
-                  flags.connected or false, flags.phone or false,
+                  flags.connected or false, flags.remote_on_demand or false,
                   flags.inspection or false, flags.tasks or false, "")
   end
 
   assert(not desktop({}))
-  assert(not desktop({connected = true, phone = true}))
-  assert(desktop({connected = true, phone = true, animation = true}))
+  assert(not desktop({connected = true, remote_on_demand = true}))
+  assert(desktop({connected = true, remote_on_demand = true, animation = true}))
   assert(desktop({connected = true}))
   assert(desktop({inspection = true}))
   assert(desktop({tasks = true}))

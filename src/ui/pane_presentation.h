@@ -2,6 +2,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace HackerElite {
@@ -13,5 +14,10 @@ public:
     virtual void draw() = 0;
     virtual std::vector<std::shared_ptr<Button>> registrations() const = 0;
     virtual bool animating() const { return false; }
+};
+class OnDemandPanePresentation : public PanePresentation {
+public:
+    virtual std::optional<int> nextWakeDelay() const = 0;
+    virtual bool takeRedrawRequest() = 0;
 };
 } // namespace HackerElite

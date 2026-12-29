@@ -1732,21 +1732,24 @@ Desktop's frame update fails, the recovery dialog keeps its own animation.
 On an SDL timeout, the retained
 [`hacker-elite:frontend-redraw`](../../packs/hacker-elite/src/app/frontend/redraw.lua)
 view receives
-`redraw(screen, animation, live, connected, phone, inspection, task_windows, operation)`
+`redraw(screen, animation, live, connected, remote_on_demand, inspection, task_windows, operation)`
 and returns a boolean. The category and operation identify the
 [active screen](#frontend-screen-identity). The five flags after animation
-describe Desktop and are false for other screens. The default redraws Login
-during animation. It redraws Desktop during animation, when its session is no
-longer live, when connected outside the phone page, or when an inspection pane
-or task window is open. Other screens redraw on every timeout the wake policy
-schedules.
+describe Desktop and are false for other screens. `remote_on_demand` identifies
+an active pane that supplies its own wake delay and requests a frame when its
+presentation changes. The default redraws Login during animation. It redraws
+Desktop during animation, when its session is no longer live, when connected
+without an on-demand pane, or when an inspection pane or task window is open.
+Other screens redraw on every timeout the wake policy schedules.
 
 The host samples these facts before updating so the frame that ends an
 animation still reaches the renderer. The first frame, SDL events (including
 input and window changes), and pending saves request redraws directly.
-Native invalidations raised during update also request a frame, including
-phone transcript changes. If the redraw view fails, the host retires it,
-reports the failure once and restores the prior timeout rules.
+Desktop reads wake delays and drains pending redraw requests through the
+[current pane's presentation interface](../../src/ui/pane_presentation.h).
+Replacing the pane or ending the session drops that source. If the redraw view
+fails, the host retires it, reports the failure once and restores the prior
+timeout rules.
 
 ### Desktop layer order
 

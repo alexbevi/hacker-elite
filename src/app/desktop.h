@@ -75,7 +75,7 @@ public:
     struct FrameActivity {
         bool live = false;
         bool connected = false;
-        bool phone = false;
+        bool remoteOnDemand = false;
         bool inspection = false;
         bool taskWindows = false;
     };
@@ -538,6 +538,7 @@ private:
         std::array<std::string_view, 2> tutorialFacts() const;
         std::optional<PageReload> reloadTarget(Desktop &desktop) const;
         bool animating() const;
+        OnDemandPanePresentation *onDemand() const;
         void update(std::uint32_t now);
         enum class EventResult { Unhandled, Handled, HandledWithTaskRefresh };
         EventResult earlyEvent(const SDL_Event &event, std::uint32_t now);

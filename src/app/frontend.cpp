@@ -1935,7 +1935,7 @@ bool Frontend::evaluateRedraw(ScriptProgram &view, Screen screen, bool animation
                               const Desktop::FrameActivity &activity) const {
     const std::array<ScriptValue, 8> args{
         std::string(screenName(screen)), animation, activity.live, activity.connected,
-        activity.phone, activity.inspection, activity.taskWindows,
+        activity.remoteOnDemand, activity.inspection, activity.taskWindows,
         std::string(screenOperation(screen)),
     };
     return std::get<bool>(view.invoke(redrawPolicy.entry, args));
@@ -1967,7 +1967,7 @@ bool Frontend::redrawOnTimeout() {
     }
 
     if (screen != Screen::Desktop) return screen != Screen::Login || animation;
-    return !activity.live || (activity.connected && !activity.phone) ||
+    return !activity.live || (activity.connected && !activity.remoteOnDemand) ||
            activity.inspection || activity.taskWindows || animation;
 }
 

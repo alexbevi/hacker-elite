@@ -9,7 +9,7 @@
 #include <functional>
 
 namespace HackerElite {
-class VoicePhonePage final : public PanePresentation {
+class VoicePhonePage final : public OnDemandPanePresentation {
   public:
     static constexpr std::string_view call = "phone.call";
     enum class Phase { Ringing, Connecting, Speaking, HungUp, Complete };
@@ -28,8 +28,8 @@ class VoicePhonePage final : public PanePresentation {
     void update(std::uint32_t now = static_cast<std::uint32_t>(SDL_GetTicks()));
     void draw() override;
     bool animating() const override;
-    std::optional<int> nextWakeDelay() const;
-    bool takeRedrawRequest();
+    std::optional<int> nextWakeDelay() const override;
+    bool takeRedrawRequest() override;
     Phase phase() const;
     TutorialRemotePage tutorialObservation() const;
     std::optional<VoicePhoneObservation> observation() const;

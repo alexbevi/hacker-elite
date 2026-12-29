@@ -288,7 +288,7 @@ void desktopCall(SDL_Renderer &renderer, SDL_Window &window, const CatalogLoginD
             const auto activity = desktop.frameActivity();
             const std::array<ScriptValue, 7> args{
                 std::string("desktop"), desktop.animating(), activity.live, activity.connected,
-                activity.phone, activity.inspection, activity.taskWindows,
+                activity.remoteOnDemand, activity.inspection, activity.taskWindows,
             };
             return shared.content->activateView("hacker-elite:frontend-redraw")->invoke("redraw", args);
         }},
@@ -387,6 +387,7 @@ void frontendWake(SDL_Renderer &renderer, SDL_Window &window, CatalogLoginData &
             return std::ranges::find(links, phone) - links.begin();
         }},
         {"remote_delay", {}, Integer, [&](Args) { return std::int64_t(desktop->nextWakeDelay().value_or(-1)); }},
+        {"redraw_requested", {}, Boolean, [&](Args) { return frontend.takeRedrawRequest(); }},
         {"wait_timeout", {Integer}, Integer, [&](Args args) {
             return std::int64_t(frontend.waitTimeout(number(args[0])).value_or(-1));
         }},

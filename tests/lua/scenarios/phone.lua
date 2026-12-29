@@ -115,9 +115,18 @@ local function resume_call()
     assert(host.sounds() == ring .. " " .. pickup and host.sounds() == "")
     observe(106501.5)
     assert(host.sounds() == "sounds/analyser/hello2_0.wav")
+    host.close()
+end
+
+local function retire_queued_cue()
+    host.open(1, 0, 0.0)
+    host.start()
+    observe(1001.0)
+    assert(host.caption(transcript) == " \nRinging..." and host.wake_delay() > 0)
     for _, connected in ipairs({false, true}) do
         host.connect(connected)
-        observe(connected and 306501.5 or 206501.5)
+        assert(host.wake_delay() == -1 and not host.redraw_requested() and host.sounds() == "")
+        observe(connected and 300000.0 or 200000.0)
         assert(host.sounds() == "" and not host.animating() and host.recording() == "absent")
     end
     host.close()
@@ -133,6 +142,7 @@ local function calls(name)
             timeline(case[1], false, case[2] + 4)
         end
         resume_call()
+        retire_queued_cue()
     elseif name == "routed" then
         host.open(1, 0, 0.0)
         host.start()
@@ -286,6 +296,7 @@ local function frontend_wake()
     assert(host.caption(transcript) == " \nRinging...")
     click("worldmap_connect")
     assert(host.remote_delay() == -1 and host.wait_timeout(2) == 7)
+    assert(not host.exists(transcript) and not host.redraw_requested())
     return nil
 end
 

@@ -2248,6 +2248,9 @@ bool Desktop::ActiveRemotePage::animating() const {
     const auto *page = presentation<const PanePresentation>(_page);
     return page && page->animating();
 }
+OnDemandPanePresentation *Desktop::ActiveRemotePage::onDemand() const {
+    return dynamic_cast<OnDemandPanePresentation *>(presentation<PanePresentation>(_page));
+}
 void Desktop::ActiveRemotePage::update(std::uint32_t now) {
     if (get<FilteredList>()) return;
     std::visit([now](const auto &page) {
@@ -5390,17 +5393,19 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
 Desktop::FrameActivity Desktop::frameActivity() const {
     if (!live()) return {};
     const auto *form = localFormPane();
-    return {true, _session->state()->connected, _remotePage.get<VoicePhonePage>() != nullptr,
+    return {true, _session->state()->connected, _remotePage.onDemand() != nullptr,
             form && form->isInspection(), !_taskWindows.empty()};
 }
 std::optional<int> Desktop::nextWakeDelay() const {
-    if (const auto *phone = _remotePage.get<VoicePhonePage>(); _frameUpdate && live() && phone)
-        return phone->nextWakeDelay();
+    if (!_frameUpdate || !live()) return {};
+    if (const auto *page = _remotePage.onDemand())
+        return page->nextWakeDelay();
     return {};
 }
 bool Desktop::takeRedrawRequest() {
-    auto *phone = _remotePage.get<VoicePhonePage>();
-    return _frameUpdate && live() && phone && phone->takeRedrawRequest();
+    if (!_frameUpdate || !live()) return false;
+    auto *page = _remotePage.onDemand();
+    return page && page->takeRedrawRequest();
 }
 void Desktop::prepareFrameActivity(const ContentSet &content) {
     static constexpr DesktopOperation<AnimationSource> sources[]{
