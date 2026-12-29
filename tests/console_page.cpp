@@ -87,7 +87,7 @@ struct Fixture {
             if (options.programs) {
                 state.setCampaignProgramVersion("revelation", 0.2f);
                 auto &bank = *std::ranges::find(state.hosts, Test::companyInternal, &SessionHost::address)->files;
-                for (const auto name : {"Calibration Probe", "Broken Sensor"})
+                for (const auto name : {"Calibration Probe", "Broken Sensor", "Silent Probe"})
                     require(bank.insert({name, 2, 2, 0, 0, 1.25f}).has_value(), "Cannot add a fixture program");
                 require(bank.insert({"Faith", 2, 2, 0, 0, 0.5f}).has_value(), "Cannot add the cleanup fixture program");
                 require(bank.insert({"RevelationTracer", 2, 2}).has_value(), "Cannot add the tracer fixture program");

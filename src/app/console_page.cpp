@@ -40,9 +40,6 @@ std::string outcomeName(ConsoleOutcome result) {
     case Reboot: return "reboot";
     case KernelMissing: return "kernel-missing";
     case Disconnected: return "disconnected";
-    case TracerInstalled: return "tracer-installed";
-    case FaithSucceeded: return "faith-succeeded";
-    case FaithFailed: return "faith-failed";
     case Opened: break;
     }
     throw std::runtime_error("Unexpected Console outcome");
@@ -239,6 +236,7 @@ struct ConsolePage::State {
                     return "applied";
                 } else if (action == "erase") change.emplace(prepare({ConsoleAction::Erase, directoryFor(value)}));
                 else throw std::runtime_error("Unexpected Console effect");
+                if (!change->feedback().empty()) return change->feedback();
                 return outcomeName(change->outcome());
             }},
             {"enqueue", {String, String, Integer}, Nil, [&](Args a) -> ScriptValue {

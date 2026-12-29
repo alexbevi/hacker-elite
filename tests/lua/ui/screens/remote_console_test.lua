@@ -2,7 +2,7 @@
 local key = "hacker-elite:remote.console."
 
 local function cases()
-  for _, name in ipairs({ "parser", "directory", "system", "shutdown" }) do
+  for _, name in ipairs({ "parser", "directory", "system", "shutdown", "program_feedback" }) do
     host.test(name, "hacker-elite:remote-console", "")
   end
   return nil
@@ -79,4 +79,32 @@ local function shutdown()
   return nil
 end
 
-return { cases = cases, parser = parser, directory = directory, system = system, shutdown = shutdown }
+local function program_feedback()
+  host.expect_effect("faith-succeeded")
+  message("faith.success")
+  message("faith.cleared")
+  assert(host.dispatch("usr", "execute", "fixture", false) == "usr")
+
+  host.expect_effect("faith-failed")
+  message("faith.failure")
+  message("faith.active")
+  assert(host.dispatch("usr", "execute", "fixture", false) == "usr")
+
+  host.expect_effect("tracer-installed")
+  message("tracer.concealing", 1000)
+  message("tracer.installed")
+  message("tracer.hidden")
+  message("tracer.listening")
+  assert(host.dispatch("usr", "execute", "fixture", false) == "usr")
+
+  for _, outcome in ipairs({"applied", "declined", "disconnected"}) do
+    host.expect_effect(outcome)
+    assert(host.dispatch("usr", "execute", "fixture", false) == "usr")
+  end
+  return nil
+end
+
+return {
+  cases = cases, parser = parser, directory = directory, system = system,
+  shutdown = shutdown, program_feedback = program_feedback,
+}

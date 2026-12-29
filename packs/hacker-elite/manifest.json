@@ -242,6 +242,7 @@
     "computer-destruction-news-v1",
     "security-offline-recovery-v4",
     "console-operations-v1",
+    "console-program-feedback-v1",
     "access-logs-console-v1",
     "access-logs-file-row-v1",
     "central-mainframe-v1",
@@ -4564,6 +4565,13 @@
         "instructions": 1000000,
         "host_calls": 32768
       }
+    },
+    "world.console-program-feedback": {
+      "script": "src/game/security/console_program_feedback.lua",
+      "exports": {
+        "describe": {"function": "describe", "arguments": ["string", "boolean", "number"], "result": "string"}
+      },
+      "state_schema": null
     },
     "world.authored-lan": {
       "script": "src/company_world.lua",

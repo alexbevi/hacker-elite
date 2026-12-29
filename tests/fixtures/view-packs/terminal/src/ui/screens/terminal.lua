@@ -18,7 +18,14 @@ end
 local function handle(directory, action, value)
   if action == "text" then host.reveal(value, 200) end
   if action == "execute" then
-    assert(directory == "usr" and host.apply() == "applied")
+    assert(directory == "usr")
+    local feedback = host.apply()
+    if value == "calibration probe" then
+      assert(feedback == "faith-succeeded")
+      host.enqueue("text", "Replacement view received program feedback.", 0)
+    else
+      assert(feedback == "applied")
+    end
   end
   if action == "shutdown" then
     assert(directory == "sys" and host.apply() == "kernel-missing")

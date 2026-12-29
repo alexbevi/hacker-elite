@@ -8,6 +8,7 @@ local function cases()
     host.scenario("proxy", false, "", "proxy")
     host.scenario("program", false, "selected", "programs")
     host.scenario("program-cancelled", false, "selected", "programs")
+    host.scenario("program-feedback-failure", false, "selected", "programs")
     host.scenario("desktop", true, "", "")
     host.scenario("desktop-custom", true, "selected", "")
     host.scenario("desktop-bad", true, "bad-console", "")
@@ -167,6 +168,14 @@ local function save()
     assert(host.restored())
 end
 
+local function reject_program(command, diagnostic)
+    host.snapshot()
+    host.post(command, false)
+    local error = ""
+    while error == "" and host.animating() do error = host.tick(201) end
+    assert(host.contains(error, diagnostic) and host.same_world(), error)
+end
+
 local function program()
     command("cd usr")
     command("run absent")
@@ -188,13 +197,15 @@ local function program()
     host.draft("usr:>")
     drain()
     assert(host.seed() == seed and host.news_count() == 1 and host.scene_count() == 1)
+    assert(host.row(0) == "Replacement view received program feedback.")
 
-    host.snapshot()
-    host.post("run broken sensor", false)
-    local error = ""
-    while error == "" and host.animating() do error = host.tick(201) end
-    assert(host.contains(error, "synthetic program failure") and host.same_world(), error)
+    reject_program("run broken sensor", "synthetic program failure")
     save()
+end
+
+local function failed_feedback()
+    command("cd usr")
+    reject_program("run silent probe", "synthetic feedback failure")
 end
 
 local function cancelled_program()
@@ -397,7 +408,7 @@ end
 
 local pages = {
     parser = parser, timed = timed, rejected = rejected, cancel = cancel, stale = cancel, proxy = proxy,
-    program = program, ["program-cancelled"] = cancelled_program,
+    program = program, ["program-cancelled"] = cancelled_program, ["program-feedback-failure"] = failed_feedback,
 }
 
 local function run(name)

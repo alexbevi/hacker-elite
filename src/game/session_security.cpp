@@ -1590,6 +1590,7 @@ SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptC
     data->connection = std::make_unique<SessionSecurity::Connection>(*_security->_connection);
     data->world = true; data->console = true;
     auto outcome = ConsoleOutcome::Opened;
+    std::string feedback;
     std::optional<std::vector<std::string>> lost;
     if (request.action == ConsoleAction::Enter) data->prepareLogs(AccessLogEvent::Console);
     else if (request.action == ConsoleAction::Run) {
@@ -1606,14 +1607,10 @@ SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptC
                 data->terminalTrace = data->connection->snapshot;
                 lost = preparePlayerDisconnect(*data, *data->after, data->terminalTrace->progress);
                 outcome = ConsoleOutcome::Disconnected;
-            } else if (program.tracerInstalled) {
-                outcome = ConsoleOutcome::TracerInstalled;
             } else if (program.ran) {
                 outcome = ConsoleOutcome::Applied;
-                if (request.program == "faith") {
-                    const auto version = data->after->findComputer(address)->revelationVersion;
-                    if (version) outcome = *version <= 0.0f ? ConsoleOutcome::FaithSucceeded : ConsoleOutcome::FaithFailed;
-                }
+                feedback = consoleProgramFeedback(*_security->_content, request.program, program.tracerInstalled,
+                    data->after->findComputer(address)->revelationVersion, cancellation);
             }
         }
     } else {
@@ -1631,7 +1628,7 @@ SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptC
     prepareComputerPublication(*change, std::move(cancellation), lost.has_value());
     if (lost) change->_data->computers->lostLogins = std::move(*lost);
     if (!currentSecurity(*change)) throw std::runtime_error("Console preparation became stale or cancelled");
-    return SessionConsoleChange(std::move(change), outcome);
+    return SessionConsoleChange(std::move(change), outcome, std::move(feedback));
 }
 void GameSession::commitConsole(SessionConsoleChange &change) {
     if (!change._change) throw std::logic_error("Consumed console preparation");

@@ -371,6 +371,7 @@ public:
     SessionConsoleChange(SessionConsoleChange &&) noexcept = default;
     SessionConsoleChange(const SessionConsoleChange &) = delete;
     ConsoleOutcome outcome() const { return _outcome; }
+    const std::string &feedback() const { return _feedback; }
     const std::vector<std::string> &lostLogins() const {
         if (!_change) throw std::logic_error("Consumed console preparation");
         return _change->lostLogins();
@@ -381,10 +382,11 @@ public:
     }
 private:
     friend class GameSession;
-    SessionConsoleChange(std::unique_ptr<SessionSecurityChange> change, ConsoleOutcome outcome)
-        : _change(std::move(change)), _outcome(outcome) {}
+    SessionConsoleChange(std::unique_ptr<SessionSecurityChange> change, ConsoleOutcome outcome, std::string feedback)
+        : _change(std::move(change)), _outcome(outcome), _feedback(std::move(feedback)) {}
     std::unique_ptr<SessionSecurityChange> _change;
     ConsoleOutcome _outcome;
+    std::string _feedback;
 };
 class HighSecurityPresentation {
 public:

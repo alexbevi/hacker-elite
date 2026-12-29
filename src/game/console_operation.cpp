@@ -25,6 +25,27 @@ const FileInstance *findConsoleFile(const FileBank &files, std::string_view lowe
     }
     return nullptr;
 }
+std::string consoleProgramFeedback(const ContentSet &content, std::string_view program,
+                                   bool tracerInstalled, std::optional<float> infectionVersion,
+                                   const ScriptCancellation &cancellation) {
+    constexpr std::string_view feedbackTarget = "hacker-elite:world.console-program-feedback";
+    if (!content.providers().contains(feedbackTarget)) return {};
+
+    const auto selected = content.behavior(feedbackTarget);
+    const auto &exports = selected.declaration.exports;
+    using enum ScriptKind;
+    const auto describe = exports.find("describe");
+    require(selected.requirements.contains("console-program-feedback-v1") &&
+            !selected.declaration.stateSchema && exports.size() == 1 && describe != exports.end() &&
+            describe->second.arguments == std::vector{String, Boolean, Number} && describe->second.result == String);
+    auto instance = content.activate(feedbackTarget, {}, cancellation);
+    const std::array<ScriptValue, 3> args{std::string(program), tracerInstalled,
+        double(infectionVersion.value_or(-1.0f))};
+    auto feedback = std::get<std::string>(instance->invoke("describe", args, cancellation));
+    require(!feedback.empty() && feedback.size() <= 64 &&
+            feedback.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789-") == std::string::npos);
+    return feedback;
+}
 ConsoleRule::ConsoleRule(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)) {
     const auto selected = content.behavior(target); _provider = selected.provider;

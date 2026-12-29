@@ -1978,10 +1978,12 @@ The adapter owns input, authority checks and cancellation.
   DIR and DELETE allow 65,536 calls and one million instructions per batch.
   RUN allows 1,024 calls to search up to 256 slots.
 - `host.apply()` stages the current delete, erase, shutdown or program callback
-  once and returns the selected outcome. Erase callbacks require an approved
-  directory. A program callback must match the launch name. The host checks
-  queued output before committing the candidate. A failed handler drops its
-  pending work without retrying the operation.
+  once. For a successful program that stays connected, it returns the selected
+  [feedback token](#selected-console-programs). The view maps that token to
+  captions and timing. Erase callbacks require an approved directory. A
+  program callback must match the launch name. The host checks queued output
+  before committing the candidate. A failed handler drops its pending work
+  without retrying the operation.
 - F5 prepares new controls from the live directory. It preserves field text,
   focus, history, SYS state, the reveal clock, deadlines and queued arguments.
   Already formatted lines retain their text. Future actions use the new provider.
@@ -2028,6 +2030,19 @@ owns the callback until it fires or the console closes. Runtime v486
 permits program effects on a stopped computer while that Console authority
 is still current. The connection rules still govern a new dial.
 [Native NPC shutdown and Console dispatch](../evidence/ordinary-missions.md#console-programs-after-an-npc-shutdown)
+
+Runtime v1077 selects the stateless `hacker-elite:world.console-program-feedback`
+rule after a program runs and the Console remains connected. With
+`console-program-feedback-v1`, it exports
+`describe(program: string, tracer_installed: boolean, infection_version: number) -> string`.
+The program is the case-folded launch argument. The version describes the
+candidate after the rule's effects and is -1 when unknown. The callback has no
+host operations. Return a token of 1 to 64 lowercase ASCII letters, digits or
+hyphens. The default returns `tracer-installed` for a tracer installation,
+`faith-succeeded` or `faith-failed` for Faith with a known result, and
+`applied` otherwise. A selection without the rule returns `applied`. A failed
+feedback callback discards the program's candidate. The token cannot authorize
+a disconnect or publish a candidate.
 
 A pack can replace `hacker-elite:world.plot-program` with a stateless rule.
 `plot-program-v1` through `plot-program-v4` export

@@ -40,14 +40,16 @@ if __name__ == '__main__':
         folder = root / 'selected'
         manifest = gameplay_pack(folder)
         model = json.loads((base / 'manifest.json').read_text())
-        manifest['requires'] += ['console-operations-v1', 'plot-program-v1']
+        manifest['requires'] += ['console-operations-v1', 'plot-program-v1', 'console-program-feedback-v1']
         manifest['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors']['world.console'])
         declaration['script'] = 'scripts/flow.lua'
         program = legacy_plot_program(model, 'scripts/program.lua')
-        manifest['behaviors'] = {'rule': declaration, 'program': program}
+        feedback = dict(model['behaviors']['world.console-program-feedback'], script='scripts/feedback.lua')
+        manifest['behaviors'] = {'rule': declaration, 'program': program, 'feedback': feedback}
         manifest['replacements'] = {'hacker-elite:world.console': 'rule',
-                                    'hacker-elite:world.plot-program': 'program'}
+                                    'hacker-elite:world.plot-program': 'program',
+                                    'hacker-elite:world.console-program-feedback': 'feedback'}
         write_json(folder / 'manifest.json', manifest)
         source = behavior_script(base, 'world.console').read_text()
         marker = 'if directory == "usr" then host.format_files()'
@@ -57,12 +59,18 @@ if __name__ == '__main__':
             'headline': 'Field instruments calibrated', 'details': 'The station recorded a fresh reading.'}})
         (folder / program['script']).write_text('''return {execute=function(date, address, title, version, trace)
     assert(address == "10.20.30.41" and version == 1.25 and trace == 0)
-    assert(title == "Calibration Probe" or title == "Broken Sensor")
+    assert(title == "Calibration Probe" or title == "Broken Sensor" or title == "Silent Probe")
     local kind = host.random(100, 999)
     host.news(kind, "org.example.flow:headline", "org.example.flow:details")
     if title == "Broken Sensor" then error("synthetic program failure") end
     host.schedule_scene(date + 10, 8, 1)
     return nil
+end}''')
+        (folder / feedback['script']).write_text('''return {describe=function(program, tracer, infection)
+    assert(not tracer and infection == 0)
+    if program == "silent probe" then error("synthetic feedback failure") end
+    assert(program == "calibration probe")
+    return "faith-succeeded"
 end}''')
         feedback = view_pack(root, model["version"], "campaign-feedback", "campaign-task-feedback")
         shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/campaign_feedback.lua", feedback / "layout.lua")

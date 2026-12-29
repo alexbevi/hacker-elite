@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Console program outcome classification into Lua.** Use the selected
-program's result to choose its continuation and caption. Keep C++ responsible
-for checked publication and disconnect. Verify Faith outcomes, tracer install,
-replacement programs and rollback through the existing Console journey.
+**Move the Console SYS deletion state into Lua.** Let the selected view own the
+flag that controls its SYS listing and reboot flow. Preserve queued erase
+order and keep checked file and log operations in the host. Verify reload
+before and after the SYS erase callback and rejection of an invalid candidate.
 
 ## Desktop and core simulation priorities
 
