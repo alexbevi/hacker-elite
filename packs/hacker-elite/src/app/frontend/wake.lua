@@ -1,8 +1,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
-local function wake(now, animation, opening_clock, _, saving, autosave, _, audio_delay, screen, operation, remote_delay)
+local function wake(now, animation, opening_clock, _, _, autosave, _, audio_delay, screen, operation, remote_delay)
   local delay = autosave and (1000 - now % 1000) or nil
-  if animation or opening_clock or saving then
+  if animation or opening_clock then
     delay = math.min(delay or 16, 16)
   end
   if audio_delay > 0 then

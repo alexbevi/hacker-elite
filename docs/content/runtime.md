@@ -1663,17 +1663,21 @@ opening clock or autosave requires a wake unless another active source covers it
 
 The default takes the earliest of the audio and remote page delays, the
 16 ms active-work cadence and the next whole-second autosave boundary. The
-host also combines active audio, pending-save, remote page and worker deadlines.
-It caps audio and pending-save waits at 16 ms.
-The [worker wake view](../../packs/hacker-elite/src/app/frontend/worker_wake.lua)
-exports `wake() -> integer`. The frontend calls it only while a Desktop world
-result is pending, even if the simulation is paused. It returns a positive
-polling delay in milliseconds. The bundled delay is 16 ms. A malformed result
-or provider failure retires that selector and uses the native recovery
-interval. The other wake sources continue independently.
+host also combines the active audio, remote page and background-job
+deadlines. It caps native audio waits at 16 ms.
+
+The [world-result](../../packs/hacker-elite/src/app/frontend/worker_wake.lua)
+and [pending-save](../../packs/hacker-elite/src/app/frontend/save_wake.lua)
+views each export `wake() -> integer`. The frontend calls a view only when
+its background job is pending, including while simulation is paused. Each
+returns a positive polling delay in milliseconds. The bundled delay is 16 ms
+for both. A malformed result or provider failure retires the affected selector
+and uses the native recovery interval for that source. Other deadlines remain
+eligible during recovery.
 
 The [redraw policy](#frontend-redraw-policy) decides whether a timeout needs a
-frame. The native host retains worker cancellation and result publication.
+frame. The native host retains worker cancellation, result publication, and
+save completion and generation checks.
 SDL owns the wait and handles input in order.
 
 ### Tooltip layout

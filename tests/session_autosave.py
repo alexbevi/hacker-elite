@@ -5,6 +5,8 @@ import sys
 import tempfile
 from login_fixture import assert_returning_agent_preferences, returning_agent_command
 from pathlib import Path
+import json
+import shutil
 
 from catalog_fixture import message, write_json
 from gameplay_pack_fixture import gameplay_pack
@@ -14,6 +16,18 @@ from view_fixture import view_pack
 
 def fixtures(root, base):
     restore_fixtures(root, base)
+    tests = Path(__file__).resolve().parent
+    shutil.copyfile(tests / "lua/scenarios/autosave_wake.lua", root / "autosave_wake.lua")
+    for name, delay in [("default", None), ("replacement", 43), ("invalid", 0)]:
+        pack = view_pack(root, "0.1.0", f"autosave-wake-{name}", "frontend-wake")
+        (pack / "layout.lua").write_text('return { wake = function() return 500 end }\n', encoding="utf-8")
+        manifest = json.loads((pack / "manifest.json").read_text())
+        manifest["views"]["music"] = {"script": "music.lua", "replaces": "hacker-elite:frontend-music-request"}
+        (pack / "music.lua").write_text('return { request = function() return false end }\n', encoding="utf-8")
+        if delay is not None:
+            manifest["views"]["save-wake"] = {"script": "save.lua", "replaces": "hacker-elite:frontend-save-wake"}
+            (pack / "save.lua").write_text(f'return {{ wake = function() return {delay} end }}\n', encoding="utf-8")
+        write_json(pack / "manifest.json", manifest)
     pack = view_pack(root, "0.1.0", "autosave-first", "frontend-update")
     (pack / "layout.lua").write_text("""local previous
     return { update = function(screen)

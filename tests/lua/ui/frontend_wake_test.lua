@@ -2,7 +2,8 @@
 
 local function cases()
   host.test("intervals", "hacker-elite:frontend-wake", "")
-  host.test("worker_interval", "hacker-elite:frontend-worker-wake", "")
+  host.test("poll_interval", "hacker-elite:frontend-worker-wake", "")
+  host.test("save_interval", "hacker-elite:frontend-save-wake", "")
   return nil
 end
 
@@ -12,7 +13,7 @@ local function intervals()
   assert(wake(0, true, false, false, false, false, false, 0, "login", "login", 0) == 16)
   assert(wake(0, false, true, false, false, false, false, 0, "login", "login", 0) == 16)
   assert(wake(0, false, false, true, false, false, false, 16, "login", "login", 0) == 16)
-  assert(wake(0, false, false, false, true, false, false, 0, "login", "login", 0) == 16)
+  assert(wake(0, false, false, false, true, false, false, 0, "login", "login", 0) == -1)
   assert(wake(0, false, false, false, false, false, true, 0, "login", "login", 0) == -1)
   assert(wake(12000, false, false, false, false, true, false, 0, "desktop", "", 0) == 1000)
   assert(wake(12999, false, false, false, false, true, false, 0, "desktop", "", 0) == 1)
@@ -26,9 +27,9 @@ local function intervals()
   return nil
 end
 
-local function worker_interval()
-  assert(host.frontend_worker_wake() == 16)
+local function poll_interval()
+  assert(host.frontend_poll_wake() == 16)
   return nil
 end
 
-return {cases = cases, intervals = intervals, worker_interval = worker_interval}
+return {cases = cases, intervals = intervals, poll_interval = poll_interval, save_interval = poll_interval}

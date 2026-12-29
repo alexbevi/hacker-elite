@@ -3,7 +3,9 @@
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
+#include "scripts/program.h"
 #include <SDL3/SDL_main.h>
+#include <array>
 #include <chrono>
 #include <future>
 #include <iostream>
@@ -157,6 +159,61 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         token->store(false);
         canceled.start(200000);
         require(!canceled.running() && !canceled.due(300000), "Stopped scheduler restarted after cancellation");
+    }
+    for (const std::string variant : {"default", "replacement", "invalid"}) {
+        auto [shared, profiles] = sharedData("autosave-wake-" + variant);
+        const auto profile = put(*shared);
+        std::promise<void> release;
+        const auto mayWrite = release.get_future();
+        Frontend frontend(*window, *renderer, *shared, 0,
+            [&](const SessionStorage &storage, SessionState &captured, const ContentSet &content) {
+                require(mayWrite.wait_for(std::chrono::seconds(20)) == std::future_status::ready,
+                        "Test did not release the autosave worker");
+                return storage.save(captured, content);
+            });
+        const auto entered = open(frontend);
+        require(frontend.desktop(), "Paused autosave wake fixture did not restore Desktop");
+        frontend.update(entered + 1);
+        frontend.audioOutput().stopEffects();
+
+        bool released = false;
+        const auto allowWrite = [&] {
+            if (released) return;
+            release.set_value();
+            released = true;
+        };
+        using enum ScriptKind;
+        const auto script = Detail::readFile(root / "autosave_wake.lua", maxScriptSourceBytes);
+        ScriptProgram scenario(std::string(script.begin(), script.end()), "autosave_wake.lua", {
+            {"pause_speed", {}, Integer, [&](auto) { return std::int64_t(frontend.session()->speed); }},
+            {"generation", {}, Integer, [&](auto) { return std::int64_t(frontend.session()->generation); }},
+            {"stored_generation", {}, Integer, [&](auto) {
+                return std::int64_t(shared->sessions->load(profile, *shared->content).value().state.generation);
+            }},
+            {"pending", {}, Boolean, [&](auto) { return frontend.autosavePending(); }},
+            {"failed", {}, Boolean, [&](auto) { return frontend.failed(); }},
+            {"wake_delay", {}, Integer, [&](auto) {
+                return std::int64_t(frontend.waitTimeout(entered + 62000).value_or(0));
+            }},
+            {"dispatch_save", {}, Nil, [&](auto) -> ScriptValue {
+                frontend.update(entered + 62000);
+                frontend.audioOutput().stopEffects();
+                return {};
+            }},
+            {"complete_save", {}, Nil, [&](auto) -> ScriptValue {
+                allowWrite();
+                collect(frontend, entered + 62001);
+                return {};
+            }},
+        });
+        const std::array<ScriptValue, 1> args{variant};
+        try {
+            scenario.invoke("run", args);
+        } catch (...) {
+            allowWrite();
+            throw;
+        }
+        allowWrite();
     }
     for (const bool autosaveFirst : {false, true}) {
         auto [shared, profiles] = sharedData(autosaveFirst ? "autosave-first" : "");

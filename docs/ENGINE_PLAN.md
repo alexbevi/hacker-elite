@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move pending-save wake timing into Lua.** Let the frontend select a
-polling interval for a pending autosave and combine it with other wake sources.
-Keep save completion, generation checks and the SDL wait native. Verify
-publication and recovery while simulation is paused.
+**Move pending-save redraw policy into Lua.** Supply the selected redraw
+view with save and completion facts. Verify that the bundled policy presents
+the final save frame and that a replacement can suppress intermediate redraws
+while the native save still completes.
 
 ## Desktop and core simulation priorities
 

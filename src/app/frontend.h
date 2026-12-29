@@ -102,7 +102,6 @@ private:
     struct WakeState {
         bool animation, openingClock, music, audio, saving, autosave, worldHeld, workerPending;
         std::optional<int> remoteDelay;
-        bool servicePoll() const { return audio || saving; }
     };
     WakeState wakeState(bool animation) const;
     std::optional<int> evaluateWake(ScriptProgram &view, Screen screen, std::uint32_t now, const WakeState &state) const;
@@ -110,7 +109,8 @@ private:
     void validateLoginTiming(const ContentSet &content, std::uint32_t now) const;
     void reportUpdateFailure(std::uint32_t now);
     void reportWakeFailure();
-    void reportWorkerWakeFailure();
+    int pollWakeDelay(std::unique_ptr<ScriptProgram> &view, const char *source);
+    void reportPollWakeFailure(std::unique_ptr<ScriptProgram> &view, const char *source);
     void reportRedrawFailure();
     bool updateClock(UpdatePhase phase, std::uint32_t now);
     void updateScreen(std::uint32_t now);
@@ -277,6 +277,7 @@ private:
     std::unique_ptr<ScriptProgram> _updateView;
     std::unique_ptr<ScriptProgram> _wakeView;
     std::unique_ptr<ScriptProgram> _workerWakeView;
+    std::unique_ptr<ScriptProgram> _saveWakeView;
     std::unique_ptr<ScriptProgram> _redrawView;
     std::optional<ScreenIdentity> _plannedScreen;
     std::vector<UpdatePhase> _updateOrder{recoveryUpdateOrder.begin(), recoveryUpdateOrder.end()};
