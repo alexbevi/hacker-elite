@@ -3,6 +3,7 @@
 
 from fractions import Fraction
 import json
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -141,7 +142,9 @@ advance = function(growth) host.grow_company(180); return growth + 5 end}""", le
 return {
   accepts = function(payload) return payload == "" end,
   dispatch = function()
-    host.apply_company_stock_effects("org.example.flow:growth", "org.example.flow:stock")
+    local count = host.prepare_company_stock_effects("org.example.flow:growth", "org.example.flow:stock")
+    for _ = 1, count do host.apply_company_stock_effect() end
+    host.publish_company_growth_rng()
     host.reschedule(host.event_deadline("world.company-growth"))
     return nil
   end,
@@ -189,6 +192,22 @@ end}
                      "assert(host.prepare_company_growth() > 1); host.apply_company_growth(); "
                      "host.reschedule(host.company_growth_deadline(deadline))",
                      requires=("company-growth-v1", "company-growth-effects-v1"))
+        named_features = ("pack-company-stock-effects-v1", "pack-event-cadence-v1")
+        rules = '"world.company-growth", "world.company-stock"'
+        prepare = f'local count = host.prepare_company_stock_effects({rules}); assert(count > 1); '
+        recurrence = 'host.reschedule(host.event_deadline("world.company-growth"))'
+        handler_pack(root / "growth-handler-combined", model, growth,
+                     f"host.apply_company_stock_effects({rules}); " + recurrence, requires=named_features)
+        handler_pack(root / "growth-handler-partial-named", model, growth,
+                     prepare + "host.apply_company_stock_effect(); " + recurrence, requires=named_features)
+        handler_pack(root / "growth-handler-premature-rng", model, growth,
+                     prepare + "host.apply_company_stock_effect(); host.publish_company_growth_rng()",
+                     requires=named_features)
+        handler_pack(root / "growth-handler-no-rng", model, growth,
+                     prepare + "for _ = 1, count do host.apply_company_stock_effect() end; " + recurrence,
+                     requires=named_features)
+        scenario = Path(__file__).parent / "lua/scenarios/company_growth_settlement.lua"
+        shutil.copyfile(scenario, root / scenario.name)
         handler_pack(root / "fee-handler-legacy", model, fee, legacy)
         handler_pack(root / "fee-handler-defer", model, fee,
                      "host.reschedule(host.membership_fee_deadline(deadline) + 45)")

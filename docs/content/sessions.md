@@ -2932,13 +2932,20 @@ the candidate. Effects and successors publish together.
 #### Event company stock effects
 
 A stateless handler declaring `pack-company-stock-effects-v1` can call
-`host.apply_company_stock_effects(growth, stock)` once. Each name uses
-the same pack scope as recurring cadence. The first behavior chooses
-which companies to update and in what order. The second calculates each
-stock update against the current dispatch date and staged RNG. The host
-checks company identity, stock history and RNG before applying the batch
-to the private world candidate. The resulting company changes, RNG and
-any successor publish with the world update.
+`host.prepare_company_stock_effects(growth, stock) -> integer` once as of
+runtime v1090. Each name uses the same pack scope as recurring cadence.
+The first behavior chooses companies and their order. The second calculates
+each stock update against the dispatch date and staged RNG. Preparation
+returns the number of staged updates. `host.apply_company_stock_effect()`
+applies the next update after checking the company and captured history.
+`host.publish_company_growth_rng()` requires all updates applied and the
+original RNG still current. An incomplete batch or early RNG publication
+rejects the candidate.
+
+Earlier handlers can still call `host.apply_company_stock_effects(growth, stock)`
+to prepare and apply the full batch, including RNG, in one checked call.
+The resulting company changes, RNG and any successor publish with the
+world update.
 
 #### Event board housekeeping
 

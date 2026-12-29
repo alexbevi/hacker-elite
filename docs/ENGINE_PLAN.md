@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move monthly company growth sequencing into Lua.** Let the pack select
-the growth and stock rules, apply the prepared effects in order, and request
-RNG publication. Keep captured company and RNG validation in C++. Verify
-draw order, recurrence, and rollback after a partially applied batch.
+**Move the LAN View open and close decision into Lua.** Let the desktop
+pack choose the action for the current selected view. Keep ownership and
+checked presentation in C++. Verify active and retained views, repeated
+clicks, and replacement behavior when the view is already open.
 
 ## Desktop and core simulation priorities
 

@@ -418,6 +418,33 @@ const WorldEvent &scheduledEvent(const SessionState &state, bool (*matches)(cons
     return *at;
 }
 
+void checkSettlementRejections(Fixture &fixture, const char *scriptName, bool (*matches)(const WorldEvent &)) {
+    const auto root = fixture.home.parent_path();
+    const auto saved = disk(fixture.home);
+    const auto script = Detail::readFile(root / scriptName, 65536);
+    using enum ScriptKind;
+    bool unchanged = false;
+    ScriptProgram scenario(std::string(script.begin(), script.end()), scriptName, {
+        {"prepare", {String}, Boolean, [&](std::span<const ScriptValue> args) {
+            const auto &provider = std::get<std::string>(args[0]);
+            Fixture rejected(*fixture.shared, {fixture.packs.front(), root / provider}, fixture.home, false);
+            auto &state = *rejected.session->state();
+            state.date = scheduledEvent(state, matches).date + 1;
+            state.worldNextUpdate = state.date - 1;
+            const auto before = rejected.encoded();
+            try {
+                (void)rejected.session->prepareWorldUpdate();
+                return true;
+            } catch (const std::exception &) {
+                unchanged = rejected.encoded() == before && disk(fixture.home) == saved;
+                return false;
+            }
+        }},
+        {"unchanged", {}, Boolean, [&](auto) { return unchanged; }},
+    });
+    scenario.invoke("run");
+}
+
 void membershipNotice(SDL_Renderer &renderer, Fixture &fixture, int fee) {
     auto &state = *fixture.session->state();
     fixture.shared->content = std::make_unique<const ContentSet>(
@@ -652,28 +679,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
             require(compatible.sameWorld(restored) && disk(insolvent.home) == saved,
                     "The legacy combined charge diverged on the saved tied fees");
 
-            const auto script = Detail::readFile(root / "membership_fee_settlement.lua", 65536);
-            using enum ScriptKind;
-            bool unchanged = false;
-            ScriptProgram scenario(std::string(script.begin(), script.end()), "membership_fee_settlement.lua", {
-                {"prepare", {String}, Boolean, [&](std::span<const ScriptValue> args) {
-                    const auto &provider = std::get<std::string>(args[0]);
-                    Fixture rejected(*shared, {base, root / provider}, insolvent.home, false);
-                    auto &state = *rejected.session->state();
-                    state.date = due + 1;
-                    state.worldNextUpdate = due;
-                    const auto before = rejected.encoded();
-                    try {
-                        (void)rejected.session->prepareWorldUpdate();
-                        return true;
-                    } catch (const std::exception &) {
-                        unchanged = rejected.encoded() == before && disk(rejected.home) == saved;
-                        return false;
-                    }
-                }},
-                {"unchanged", {}, Boolean, [&](auto) { return unchanged; }},
-            });
-            scenario.invoke("run");
+            checkSettlementRejections(insolvent, "membership_fee_settlement.lua", isMembershipFee);
 
             insolvent.save();
             insolvent.restart();
@@ -787,6 +793,9 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
     };
     verifyReplacement("growth-handler-legacy", [&](const SessionState &loaded) {
         require(loaded.sameWorld(restored), "The legacy handler diverged on tied growth");
+    });
+    verifyReplacement("growth-handler-combined", [&](const SessionState &loaded) {
+        require(loaded.sameWorld(restored), "The combined handler diverged on tied growth");
     });
     verifyReplacement("growth-handler-defer", [&](const SessionState &loaded) {
         require(loaded.randomSeed == 12345 && loaded.companyWorld->companies == before &&
@@ -944,25 +953,7 @@ void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::pa
                          [](SessionState &state) { seedGrowthWorld(state, true); });
             checkTiedGrowth(tied, vectors.at("tied"));
 
-            Fixture partial(*shared, {base, root / "growth-handler-partial"}, home, false);
-            auto &partialState = *partial.session->state();
-            partialState.date = scheduledEvent(partialState, isCompanyGrowth).date + 1;
-            partialState.worldNextUpdate = partialState.date - 1;
-            const auto saved = disk(home);
-            const auto beforePartial = partial.encoded();
-            rejects([&] { (void)partial.session->prepareWorldUpdate(); });
-            require(partial.encoded() == beforePartial && disk(home) == saved,
-                    "Incomplete growth published a company update, RNG draw or successor");
-
-            Fixture broken(*shared, {base, root / "growth-error"}, root / "growth-error-profiles", true, [](SessionState &state) { seedGrowthWorld(state); });
-            auto &brokenState = *broken.session->state();
-            brokenState.worldSchedule = state.worldSchedule;
-            brokenState.loanInterestNext = state.loanInterestNext;
-            brokenState.date = scheduledEvent(brokenState, isCompanyGrowth).date + 1;
-            brokenState.worldNextUpdate = brokenState.date - 1;
-            const auto snapshot = broken.encoded();
-            rejects([&] { broken.session->prepareWorldUpdate(); });
-            require(broken.encoded() == snapshot, "Later company failure published an earlier grow or RNG draw");
+            checkSettlementRejections(fixture, "company_growth_settlement.lua", isCompanyGrowth);
         }
     }
 }

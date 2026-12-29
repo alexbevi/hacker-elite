@@ -240,9 +240,21 @@ void bindCompanyStockEvent(std::vector<ScriptHostFunction> &actions, std::option
                            const ContentSet &content, SessionState &candidate, const WorldEvent &event,
                            const ResolvedBehavior &handler, ScriptCancellation cancellation) {
     using enum ScriptKind;
-    const auto prepare = [&plan, &content, &candidate, cancellation](std::string_view growth, std::string_view stock) {
+    const auto prepare = [&plan, &content, &candidate, cancellation](std::string_view growth, std::string_view stock)
+                             -> ScriptValue {
         require(!plan);
         plan.emplace(content, candidate, growth, stock, cancellation);
+        return std::int64_t(plan->size());
+    };
+    const auto applyNext = [&plan, &candidate](auto) -> ScriptValue {
+        require(plan.has_value());
+        plan->applyNext(candidate);
+        return {};
+    };
+    const auto publishRandom = [&plan, &candidate](auto) -> ScriptValue {
+        require(plan.has_value());
+        plan->publishRandom(candidate);
+        return {};
     };
     const auto apply = [&plan, &candidate, prepare](std::string_view growth, std::string_view stock) -> ScriptValue {
         prepare(growth, stock);
@@ -250,15 +262,23 @@ void bindCompanyStockEvent(std::vector<ScriptHostFunction> &actions, std::option
         plan->publishRandom(candidate);
         return {};
     };
+    const auto bindSteps = [&](const char *applyName) {
+        actions.push_back({applyName, {}, Nil, applyNext});
+        actions.push_back({"publish_company_growth_rng", {}, Nil, publishRandom});
+    };
     if (handler.requirements.contains("pack-company-stock-effects-v1")) {
-        actions.push_back({"apply_company_stock_effects", {String, String}, Nil,
-            [owner = event.pack->owner, provider = handler.provider, apply](auto args) -> ScriptValue {
-                const auto growth = requirePackBehavior(std::get<std::string>(args[0]), owner, provider,
-                                                        "Invalid company stock operation");
-                const auto stock = requirePackBehavior(std::get<std::string>(args[1]), owner, provider,
-                                                       "Invalid company stock operation");
-                return apply(growth, stock);
-            }});
+        const auto bindNamed = [&](const char *name, ScriptKind result, auto operation) {
+            actions.push_back({name, {String, String}, result,
+                [owner = event.pack->owner, provider = handler.provider, operation](auto args) -> ScriptValue {
+                    constexpr auto failure = "Invalid company stock operation";
+                    const auto growth = requirePackBehavior(std::get<std::string>(args[0]), owner, provider, failure);
+                    const auto stock = requirePackBehavior(std::get<std::string>(args[1]), owner, provider, failure);
+                    return operation(growth, stock);
+                }});
+        };
+        bindNamed("prepare_company_stock_effects", Integer, prepare);
+        bindSteps("apply_company_stock_effect");
+        bindNamed("apply_company_stock_effects", Nil, apply);
         return;
     }
 
@@ -271,20 +291,10 @@ void bindCompanyStockEvent(std::vector<ScriptHostFunction> &actions, std::option
          [&content, cancellation](auto date) { return companyGrowthDeadline(content, date, false, cancellation); }},
         legacy ? std::optional{event.date} : std::nullopt);
     if (handler.requirements.contains("company-growth-effects-v1")) {
-        actions.push_back({"prepare_company_growth", {}, Integer, [&plan, prepare](auto) -> ScriptValue {
-            prepare(companyGrowthTarget, stockTarget);
-            return std::int64_t(plan->size());
+        actions.push_back({"prepare_company_growth", {}, Integer, [prepare](auto) {
+            return prepare(companyGrowthTarget, stockTarget);
         }});
-        actions.push_back({"apply_company_growth", {}, Nil, [&plan, &candidate](auto) -> ScriptValue {
-            require(plan.has_value());
-            plan->applyNext(candidate);
-            return {};
-        }});
-        actions.push_back({"publish_company_growth_rng", {}, Nil, [&plan, &candidate](auto) -> ScriptValue {
-            require(plan.has_value());
-            plan->publishRandom(candidate);
-            return {};
-        }});
+        bindSteps("apply_company_growth");
     }
 }
 
