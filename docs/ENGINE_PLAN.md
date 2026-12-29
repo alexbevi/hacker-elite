@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move service contact actions into Lua.** Let the pack choose a phone
-contact action or return route from the current contact form. Keep person
-identity, phone-link validation and publication in the host. Verify that a
-replacement can select an available contact and that failure preserves the
-current form and saved links.
+**Move connected world-tick preparation into Lua.** Extend the connected
+sweep so the pack sequences activity and pre-Player mail from the due
+deadline and current facts. Keep queue ordering and checked publication in
+the host. Verify that an activity-driven disconnect retires the connected
+path and that ordered recipient delivery survives save and restore.
 
 ## Desktop and core simulation priorities
 

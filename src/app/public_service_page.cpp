@@ -755,21 +755,32 @@ struct PublicServicePage::State {
             throw std::runtime_error("Invalid Contact controls");
         return {state[0] == '1', state[1] == '1'};
     }
+    static constexpr std::array<std::string_view, 2> contactRoles{"director", "administrator"};
+
+    bool contactAvailable(std::size_t index) const {
+        return contact->available.at(index) && contact->facts.people.at(index).phone.has_value();
+    }
+
     Request contactAction(const ViewCommand &command) const {
         using enum PublicServiceRequest;
-        if (kind == PublicServiceKind::Bank && command.name == "back" &&
-            (command.argument.empty() || command.argument == "bank.public-menu"))
-            return Request{ContactBack, command.argument};
-        if (command.name != "add" || (command.argument != "director" && command.argument != "administrator"))
+        const bool bank = kind == PublicServiceKind::Bank;
+        const std::array<ScriptValue, 5> args{bank, command.name, command.argument,
+                                             contactAvailable(0), contactAvailable(1)};
+        const auto policy = form->content.activateView("hacker-elite:company-contact-actions");
+        auto selected = std::get<std::string>(policy->invoke("handle", args));
+        if (bank && selected == "bank.public-menu") {
+            if (command.name == "back" && command.argument.empty()) return ContactBack;
+            return Request{ContactBack, std::move(selected)};
+        }
+        const auto role = std::ranges::find(contactRoles, selected);
+        if (role == contactRoles.end())
             throw std::runtime_error("Unknown contact command");
 
-        const auto role = command.argument == "director" ? CompanyContactRole::ManagingDirector
-                                                         : CompanyContactRole::Administrator;
-        const auto index = static_cast<std::size_t>(role);
-        if (!contact->available.at(index) || !contact->facts.people.at(index).phone)
+        const auto index = static_cast<std::size_t>(role - contactRoles.begin());
+        if (!contactAvailable(index))
             throw std::runtime_error("Unavailable contact");
         Request action{ContactAdd};
-        action.contactRole = role;
+        action.contactRole = static_cast<CompanyContactRole>(index);
         return action;
     }
     ViewAction dispatch(const Engine::Input &input, bool repeated) const {
@@ -1967,7 +1978,7 @@ bool PublicServicePage::isContact() const { return _state->contact.has_value(); 
 const CompanyContacts &PublicServicePage::contactFacts() const { return _state->contact.value().facts; }
 PublicServicePage::ContactVisit PublicServicePage::afterContactAdd(CompanyContactRole role) const {
     auto next = _state->contact.value();
-    const auto action = role == CompanyContactRole::ManagingDirector ? "director" : "administrator";
+    const auto action = State::contactRoles.at(static_cast<std::size_t>(role));
     const std::array<ScriptValue, 3> args{std::string(action), next.available[0], next.available[1]};
     next.available = _state->contactControls(args);
     return next;

@@ -25,6 +25,18 @@ if __name__ == '__main__':
         invalid = json.loads((pack / "routing.json").read_text())
         invalid["views"]["routes"]["script"] = "src/app/invalid.lua"
         write_json(pack / "bad-source.json", invalid)
+        replacement = json.loads((pack / "original.json").read_text())
+        replacement["views"]["contact-actions"] = {
+            "script": "src/app/contact_actions.lua", "replaces": "hacker-elite:company-contact-actions",
+        }
+        write_json(pack / "contact-routing.json", replacement)
+        (pack / "src/app/contact_actions.lua").write_text("""
+local function handle(bank, action, argument, director, administrator)
+    assert(bank and action == "add" and argument == "administrator" and administrator)
+    return "director"
+end
+return {handle = handle}
+""", encoding="utf-8")
         reload_fixture(root, "reception", routing=True)
         reception = root / "reception"
         invalid_route = json.loads((reception / "routing.json").read_text())

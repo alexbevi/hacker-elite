@@ -498,6 +498,7 @@
     "remote-security": { "script": "src/ui/screens/remote_security.lua", "imports": ["remote"] },
     "company-contacts": { "script": "src/ui/screens/company_contacts.lua", "imports": ["remote"] },
     "company-contact-controls": { "script": "src/ui/screens/company_contact_controls.lua" },
+    "company-contact-actions": {"script": "src/app/company_contact_actions.lua"},
     "remote-phone": { "script": "src/ui/screens/remote_phone.lua", "imports": ["remote"] },
     "remote-voice": { "script": "src/ui/screens/remote_voice.lua", "imports": ["remote"] },
     "voice-analysis-indicator": { "script": "src/ui/screens/voice_analysis_indicator.lua" },

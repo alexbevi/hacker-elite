@@ -10,7 +10,7 @@ local function cases()
         host.scenario(name, true)
     end
     for _, name in ipairs({"shared", "legacy", "custom", "bad", "public-preview",
-                           "public-bad-welcome", "public-bad-contact", "directory-preview"}) do
+                           "public-bad-welcome", "public-bad-contact", "directory-preview", "contact-routing"}) do
         host.scenario(name, false)
     end
     return nil
@@ -126,6 +126,30 @@ local function shared_number()
     assert(host.exists(back) and not host.exists(director) and not host.exists(admin))
 end
 
+local function replacement_contact()
+    reload("contact-routing")
+    local saved, source = host.record(), host.control(admin)
+    host.image("broken.tif", "add_h.tif")
+    click(admin)
+    assert(host.modal() and host.diagnostic() ~= "")
+    assert(host.control(admin) == source and host.record() == saved)
+    assert(host.link(director_phone) < 0 and host.link(admin_phone) < 0)
+    host.image("valid.tif", "add_h.tif")
+    click("msgbox_close")
+
+    local seed = host.seed()
+    click(admin)
+    discovered(director_phone)
+    assert(host.link(admin_phone) < 0 and host.exists(admin) and not host.exists(director))
+    assert(host.seed() == seed and not host.authorized())
+    saved, source = host.record(), host.control(admin)
+    click(admin)
+    local error = host.diagnostic()
+    assert(host.contains(error, "Unavailable contact"), error)
+    assert(not host.modal() and host.control(admin) == source and host.record() == saved)
+    reload("original")
+end
+
 local function bank_contacts(name)
     dial(bank)
     about()
@@ -156,6 +180,7 @@ local function bank_contacts(name)
         host.image("valid.tif", "add_h.tif")
         click("msgbox_close")
     end
+    if name == "contact-routing" then replacement_contact() end
     add_admin(name == "shared" and director_phone or admin_phone)
     if name == "shared" then shared_number() end
     if name == "custom" then click(back) else key("Escape") end

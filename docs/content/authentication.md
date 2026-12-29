@@ -174,8 +174,13 @@ raw company name, a bank flag and two groups of facts in director
 then administrator order. Each group contains the name, phone and Add availability.
 Unknown strings arrive as `nil`. The view's `handle(state, action, bank)` can
 emit `add` with `director` or `administrator`, or `back` with `bank.public-menu`.
-The host checks the role against the visit's captured facts. The `back` command
-is available at a bank and accepts the legacy empty argument.
+The [action policy](../../packs/hacker-elite/src/app/company_contact_actions.lua)
+receives `handle(bank, action, argument, director, administrator)` from the
+accepted view pack. The final two arguments report which Add actions can run
+on the current visit. The policy selects `director`, `administrator` or
+`bank.public-menu`. The default follows the view command, including the
+legacy empty argument for Bank Back. The host checks the selected role against
+the captured facts and allows the return destination on the Bank form.
 
 Ordinary type-1 computers enter the public welcome described below, then open
 contacts on OK or Return. Their native contact page has no return destination,

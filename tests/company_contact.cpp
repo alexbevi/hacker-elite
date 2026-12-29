@@ -41,7 +41,7 @@ struct Fixture {
             development = pack;
             args.insert(args.end(), {"--pack", path(root / pack), "--dev-pack", path(base)});
         };
-        if (name == "shared") preview("addressbook");
+        if (name == "shared" || name == "contact-routing") preview("addressbook");
         if (name == "public-preview") preview("reception");
         if (name == "directory-persist" || name == "saved-links" || name.starts_with("directory-store-")) preview("atlas");
         if (name == "directory-preview") preview("directory");
