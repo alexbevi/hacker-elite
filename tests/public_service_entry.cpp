@@ -58,7 +58,10 @@ auto fixtureNoticeSites(bool custom) {
     return sites;
 }
 struct Fixture {
-    struct Restore {bool prepareMissing=false, completedSimulation=false, customTopics=false;};
+    struct Restore {
+        bool prepareMissing = false, completedSimulation = false, customTopics = false;
+        std::string_view actionFailure;
+    };
     std::unique_ptr<CatalogLoginData> shared;
     GameSession session;
     std::uint32_t now=0;
@@ -80,6 +83,8 @@ struct Fixture {
             args.insert(args.end(),{"--pack",path(root/name)});
         if (restore && restore->customTopics)
             args.insert(args.end(), {"--pack", path(root / "alternate-topic-forms")});
+        if (restore && !restore->actionFailure.empty())
+            args.insert(args.end(), {"--pack", path(root / restore->actionFailure)});
         if (!restore && name == "access-terminal") development = "bulletin";
         if (name == "plot-personal" || name == "lan-hubs" || name == "lan-anchors" || name == "lan-no-upgrade" ||
             (!restore && name == "andromeda") ||
@@ -1666,6 +1671,12 @@ void andromedaJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pa
         Fixture selected(root, data, base, font, "andromeda", {}, Fixture::Restore{.customTopics = true});
         Tour alternate(renderer, selected);
         publicScenario(alternate, root, "andromeda_alias", "restored", andromedaAddress, "service_topics.lua");
+    }
+    if (!restore) return;
+    for (const auto *pack : {"action-failure-desktop", "action-failure-unavailable"}) {
+        Fixture fixture(root, data, base, font, "andromeda", {}, Fixture::Restore{.actionFailure = pack});
+        Tour tour(renderer, fixture);
+        publicScenario(tour, root, "action_failure", pack, andromedaAddress, "service_topics.lua");
     }
 }
 void introversionJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,

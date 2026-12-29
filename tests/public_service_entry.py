@@ -527,6 +527,24 @@ return { open = empty, compose = empty, handle = handle }
     write_json(folder / "manifest.json", manifest)
 
 
+def action_failure_routes(root, base):
+    version = json.loads((base / "manifest.json").read_text())["version"]
+    for destination in ("desktop", "unavailable"):
+        name = "action-failure-" + destination
+        folder = view_pack(root, version, name, "desktop-action-failure", {
+            "title": "Pack action notice",
+            "body": "The current bulletin is still available.",
+        })
+        route = "desktop" if destination == "desktop" else "bank"
+        (folder / "layout.lua").write_text(f"""
+return {{handle = function(kind, bank, service)
+    assert(kind == "public-service" and not bank and service)
+    host.notice("{route}", "{name}:title", "{name}:body")
+    return nil
+end}}
+""", encoding="utf-8")
+
+
 def read_only_service_entry(command, root, site):
     def run(mode):
         result = subprocess.run([*command, mode], cwd=root, capture_output=True, text=True, timeout=90)
@@ -809,6 +827,7 @@ if __name__ == '__main__':
         for scenario in ("service_topics.lua", "signal_exercise.lua", "personal_mail.lua", "lan_router.lua"):
             shutil.copyfile(Path(__file__).parent / "lua/scenarios" / scenario, root / scenario)
         alternate_topic_forms(root, base)
+        action_failure_routes(root, base)
         if '--andromeda' in sys.argv:
             read_only_service_entry(command, root, 'andromeda')
             sys.exit(0)

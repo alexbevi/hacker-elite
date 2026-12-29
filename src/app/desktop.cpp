@@ -425,15 +425,7 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
         if (failure != FailureRoute::Navigation && (failure != FailureRoute::Bank || _bankCustomer)) {
             // Failed view preparation keeps the current page and connection.
             record(owner, failure == FailureRoute::Password ? "Password destination preparation failed" : why.what());
-            const auto title=_shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.title");
-            const auto body=_shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.body");
-            if (auto *service = publicService(); failure == FailureRoute::PublicService && service)
-                service->showMessage(title, body, now);
-            else if (auto *bank = bankMenu(); failure == FailureRoute::Bank && bank)
-                bank->showMessage(title, body, now);
-            else if (auto *account = bankAccount(); failure == FailureRoute::Bank && account)
-                account->showMessage(title, body, now);
-            else _messages.showError(title,body,now);
+            showActionFailure(failure, now);
             return;
         }
         navigationFailure(why, now);
@@ -563,10 +555,50 @@ void Desktop::navigationFailure(const std::exception &why, std::uint32_t now) {
     retireDialler();
     if (auto *gateway = _remotePage.get<HostedForm>(); gateway && !gateway->scoped()) gateway->failed = true;
     record(owner, why.what());
-    _messages.showError(_shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
-                   _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.body"),
-                   now);
+    showActionFailure(FailureRoute::Navigation, now);
 }
+
+void Desktop::showActionFailure(FailureRoute failure, std::uint32_t now) {
+    if (_messages.visible()) return;
+
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:desktop-action-failure";
+    constexpr std::array<std::string_view, 5> names{"navigation", "desktop", "bank", "password", "public-service"};
+    const bool recoverable = failure != FailureRoute::Navigation;
+    const bool bank = recoverable && (bankMenu() || bankAccount());
+    const bool service = recoverable && publicService();
+    const auto &content = *_shared->content;
+    struct Notice {
+        MessageOwner owner;
+        DialogText text;
+    };
+    std::optional<Notice> notice;
+    try {
+        const auto view = content.activateView(target, {
+            {"notice", {String, String, String}, Nil, [&](auto args) -> ScriptValue {
+                if (notice) throw std::runtime_error("Repeated action failure notice");
+                const auto &destination = ViewArguments::string(args[0]);
+                auto owner = MessageOwner::Desktop;
+                if (destination == "bank" && bank) owner = MessageOwner::Bank;
+                else if (destination == "public-service" && service) owner = MessageOwner::PublicService;
+                else if (destination != "desktop") throw std::runtime_error("Action failure destination is unavailable");
+                notice.emplace(Notice{owner, {
+                    content.viewText(target, _shared->locale, ViewArguments::string(args[1])),
+                    content.viewText(target, _shared->locale, ViewArguments::string(args[2])),
+                }});
+                return {};
+            }},
+        });
+        const std::array<ScriptValue, 3> args{std::string(names[static_cast<std::size_t>(failure)]), bank, service};
+        if (!std::holds_alternative<std::monostate>(view->invoke("handle", args)) || !notice)
+            throw std::runtime_error("Expected an action failure notice");
+        publishNavigationMessage(notice->text, notice->owner, now);
+    } catch (const std::exception &) {
+        record(target, "Action failure notice could not be shown");
+        publishNavigationMessage(prepareDialogText("ui.action.failed"), MessageOwner::Desktop, now);
+    }
+}
+
 Desktop::DialogText Desktop::prepareDialogText(std::string_view key) const {
     const auto prefix = "hacker-elite:" + std::string(key);
     const auto &catalogs = _shared->content->catalogs();
@@ -575,14 +607,18 @@ Desktop::DialogText Desktop::prepareDialogText(std::string_view key) const {
 void Desktop::showNavigationMessage(std::string_view key, MessageOwner owner) {
     const auto message = prepareDialogText(key);
     prepareNavigationPublication();
+    publishNavigationMessage(message, owner, _now);
+}
+
+void Desktop::publishNavigationMessage(const DialogText &message, MessageOwner owner, std::uint32_t now) {
     if (auto *bank = bankMenu(); owner == MessageOwner::Bank && bank)
-        bank->showMessage(message.title, message.body, _now);
+        bank->showMessage(message.title, message.body, now);
     else if (auto *account = bankAccount(); owner == MessageOwner::Bank && account)
-        account->showMessage(message.title, message.body, _now);
+        account->showMessage(message.title, message.body, now);
     else if (auto *service = publicService(); owner == MessageOwner::PublicService && service)
-        service->showMessage(message.title, message.body, _now);
+        service->showMessage(message.title, message.body, now);
     else
-        _messages.showError(message.title, message.body, _now);
+        _messages.showError(message.title, message.body, now);
 }
 std::unique_ptr<FilteredList> Desktop::prepareLinks(const SessionState &state, std::string_view operation,
                                                     const ContentSet *views, const FilteredList *previous) {

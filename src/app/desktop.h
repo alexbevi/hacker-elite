@@ -255,6 +255,8 @@ private:
     };
     DialogText prepareDialogText(std::string_view key) const;
     void showNavigationMessage(std::string_view key, MessageOwner owner = MessageOwner::Desktop);
+    void publishNavigationMessage(const DialogText &message, MessageOwner owner, std::uint32_t now);
+    void showActionFailure(FailureRoute failure, std::uint32_t now);
     Disconnection prepareDisconnect(const SessionState *preview = nullptr, std::span<const std::string> lostLogins = {},
                            std::optional<SessionConnectionChange> prepared = {});
     void disconnect(std::optional<SessionConnectionChange> prepared = {});

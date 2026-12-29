@@ -240,6 +240,32 @@ local function andromeda(name, address)
   return nil
 end
 
+local function action_failure(name, address)
+  host.pause(false)
+  welcome(address, name, "Andromeda", "Public bulletin", "This relay is open", "Open bulletin")
+
+  local button = advance(address)
+  local previous, saved = host.control(button), host.record()
+  host.reserve(menu)
+  host.click(button)
+  assert(host.modal() and host.control(button) == previous)
+  assert(host.record() == saved and not host.authorized())
+  local diagnostic = host.diagnostic()
+  if name == "action-failure-desktop" then
+    assert(host.caption("msgbox_title") == "Pack action notice")
+    assert(diagnostic ~= "" and not host.contains(diagnostic, "Action failure notice could not be shown"))
+  else
+    assert(host.caption("msgbox_title") == "Action failed")
+    assert(host.contains(diagnostic, "desktop-action-failure: Action failure notice could not be shown"))
+  end
+  host.dismiss()
+  host.release(menu)
+  host.click(button)
+  assert(host.exists(menu) and not host.modal() and host.diagnostic() == "")
+  host.home()
+  return nil
+end
+
 local function andromeda_alias(name, address)
   host.pause(false)
   welcome(address, name, "Andromeda", "Public bulletin", "This relay is open", "Open bulletin")
@@ -504,4 +530,4 @@ local function protovision(name, address)
   return nil
 end
 
-return {andromeda = andromeda, andromeda_alias = andromeda_alias, introversion = introversion, personal = personal, protovision = protovision}
+return {action_failure = action_failure, andromeda = andromeda, andromeda_alias = andromeda_alias, introversion = introversion, personal = personal, protovision = protovision}

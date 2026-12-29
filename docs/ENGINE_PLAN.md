@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Desktop action failure routing into Lua.** Pass the failure kind
-and available notice destinations to the pack. Keep modal ownership and
-connection recovery in the host. Verify that a replacement can choose
-where an action failure appears while the current page remains usable.
+**Move expected Desktop navigation notices into Lua.** Let the pack
+select catalog keys for denied and unavailable operations using semantic
+outcomes. Keep authority checks and modal ownership in the host. Verify a
+replacement notice leaves the same page, connection and session state intact.
 
 ## Desktop and core simulation priorities
 

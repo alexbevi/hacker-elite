@@ -1970,6 +1970,23 @@ return `"notice"`. The default selects distinct save and
 clock guidance and generic text for the other kinds. Desktop keeps the
 reference on the modal. A rejected replacement uses the generic catalog text.
 
+### Desktop action failures
+
+When Desktop cannot prepare an action, the
+[action failure view](../../packs/hacker-elite/src/app/desktop/action_failure.lua)
+receives `handle(kind, bank_available, service_available)`. Kinds are
+`desktop`, `bank`, `password`, `public-service`, and `navigation`.
+Call `host.notice(destination, title_key, body_key)` once with authorized
+catalog keys and return `nil`. The `desktop` destination is always
+available. The `bank` and `public-service` destinations require their
+corresponding live owner. The bundled policy sends bank and public-service
+failures to their active page when available and the rest to Desktop.
+
+C++ retains the current page and connection after a recoverable action
+failure. On a fatal navigation failure, C++ stops navigation, retires the
+dialler and offers only the Desktop destination. Invalid selection or
+rendering falls back to the generic Desktop error dialog.
+
 ### Task failure notices
 
 Desktop queues the first pending task diagnostic after the task registry
