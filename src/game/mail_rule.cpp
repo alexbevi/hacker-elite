@@ -358,8 +358,14 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                  return std::string(fileOutcomes[static_cast<unsigned>(
                      _files->evaluate(m, _input->submission.draft, *found))]);
              if (m.type == 2) {
-                 const auto outcome = _deletions->evaluate(m, _input->submission.draft, *found, facts.targetFilePresent,
-                     {facts.targetKnown, _input->news ? std::optional(std::span<const MissionNews>(*_input->news)) : std::nullopt});
+                 const auto outcome = _deletions->evaluate(m, _input->submission.draft, *found, {
+                     facts.targetKnown,
+                     _input->news ? std::optional(std::span<const MissionNews>(*_input->news)) : std::nullopt,
+                     [&]() -> std::optional<bool> {
+                         if (!_input->filePresence) return std::nullopt;
+                         return _input->filePresence(m.target, m.data);
+                     },
+                 });
                  if (_explicitFileConsequences && isAllFileClaim(m) && outcome == FileDeleteMissionOutcome::Completed)
                      _completedAllDeletions.insert(m.id);
                  return std::string(deletionOutcomes[static_cast<unsigned>(outcome)]);

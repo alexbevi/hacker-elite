@@ -780,7 +780,7 @@ void allTheft(const IcuData &icu, const fs::path &base, const fs::path &root, bo
             input.ratings={35,0,5,5,5};
             const auto description=formatSessionText(cacheContent,"en",mission.description);
             input.submission={"PLAYER",mission.contact,{mission.contact,"Ignored",description,{},{{mission.id,description}}}};
-            MailMission facts{mission,{},{},{}};unsigned reads=0;
+            MailMission facts{mission,{},{}};unsigned reads=0;
             facts.theftSource=[&] {
                 ++reads;FileBank evidence(20);
                 require(evidence.insert({"Fixt-softw 0.dat",1,6,0,0,1,0}).has_value(),"Cannot build cached theft evidence");

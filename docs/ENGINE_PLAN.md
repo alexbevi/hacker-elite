@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Read deletion claim facts on demand.** Let the selected mail rule request
-current target-file presence when it evaluates a deletion claim. Remove the
-mission-type branch that precomputes this fact for every recipient dispatch.
-Preserve the existing target address resolution and missing-file semantics.
-Verify ordinary and retained claims through the Lua mail scenarios.
+**Read financial claim facts on demand.** Remove eager recipient-mail
+observation of balances and loans for every financial query mission. Let the
+selected mission predicate request the assigned account's values when it
+evaluates a matched report. Preserve the distinction among an unavailable
+account, a valid zero balance or loan, and an inaccurate report.
 
 ## Desktop and core simulation priorities
 

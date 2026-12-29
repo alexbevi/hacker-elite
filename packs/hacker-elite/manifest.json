@@ -117,7 +117,7 @@
     "pack-mission-offer-effects-v2",
     "mission-contact-facts-v2",
     "mission-contact-v2",
-    "file-delete-mission-v2",
+    "file-delete-mission-v3",
     "decrypter-v1",
     "decrypter-flow-v1",
     "academic-record-v1",
@@ -2400,7 +2400,7 @@
       }
     },
     "missions.file-delete": {
-      "script": "src/file_delete_mission.lua",
+      "script": "src/game/missions/file_delete.lua",
       "limits": {
         "heap_bytes": 8388608,
         "instructions": 1000000,

@@ -44,7 +44,7 @@ def fixtures(root, base):
         manifest["behaviors"] = {"generation": declaration}
         manifest["replacements"] = {"hacker-elite:missions.generate": "generation"}
         if name == "all-custom":
-            manifest["requires"].append("file-delete-mission-v2")
+            manifest["requires"].append("file-delete-mission-v3")
             deletion = copy.deepcopy(model["behaviors"]["missions.file-delete"])
             deletion["script"] = "scripts/deletion.lua"
             manifest["behaviors"]["deletion"] = deletion

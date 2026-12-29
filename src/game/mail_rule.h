@@ -28,7 +28,6 @@ struct MailMission {
     SessionMission mission;
     std::vector<std::string> targetableLinks;
     std::string employerName;
-    std::optional<bool> targetFilePresent;
     std::optional<FinancialMissionValues> financialAccount{};
     bool targetKnown = false;
     // Borrowed capture, invoked only for a matched fine during process().
@@ -62,6 +61,8 @@ struct MailInput {
     // One owned snapshot per completion computer, captured at delivery.
     std::map<std::string, RecordBank, std::less<>> recordBanks{};
     std::optional<std::vector<MissionNews>> news{};
+    // Resolve an exact title in the private world at the time of the claim.
+    std::function<std::optional<bool>(std::string_view, std::string_view)> filePresence{};
     // Invocation-local legal request composition for the captured fine amount.
     std::function<void(std::int32_t, std::string_view)> refuseFine{};
     // Synchronous mechanisms over the private parent candidate, borrowed only

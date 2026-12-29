@@ -4,6 +4,7 @@
 #include "game/mission_claim.h"
 #include "game/mission_news.h"
 #include "game/session_state.h"
+#include <functional>
 #include <span>
 
 namespace HackerElite {
@@ -14,24 +15,23 @@ enum class FileDeleteMissionOutcome { Unmatched, FilePresent, Completed, Rejecte
 struct FileDeletionEvidence {
     bool targetKnown = false;
     std::optional<std::span<const MissionNews>> news{};
+    std::function<std::optional<bool>()> filePresence{};
 };
 
-// The optional observation distinguishes a known empty bank from unavailable
-// target data. It is copied at deferred evaluation, never at Send admission.
 class FileDeleteMissionRule {
   public:
     explicit FileDeleteMissionRule(const ContentSet &content, ScriptCancellation cancellation = {});
     FileDeleteMissionRule(const FileDeleteMissionRule &) = delete;
     FileDeleteMissionRule &operator=(const FileDeleteMissionRule &) = delete;
     FileDeleteMissionOutcome evaluate(const SessionMission &mission, const SessionDraft &mail,
-                                     const MissionClaim &claim, std::optional<bool> filePresent,
-                                     FileDeletionEvidence evidence = {});
+                                     const MissionClaim &claim, FileDeletionEvidence evidence = {});
     bool checkActive();
 
   private:
     void fail() noexcept;
     ScriptCancellation _cancellation;
     std::unique_ptr<BehaviorInstance> _instance;
+    bool _legacy = false;
     bool _failed = false;
     const FileDeletionEvidence *_evidence = nullptr;
 };

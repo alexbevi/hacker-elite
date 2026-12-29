@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 return {
-  evaluate = function(recipient, body, contact, description, filename, bank_known, file_present,
+  evaluate = function(recipient, body, contact, description, filename, _bank_known, _file_present,
       target, target_known, news_known)
     if recipient ~= contact or not host.contains(body, description) then return "unmatched" end
     if filename == "ALL" then
@@ -11,8 +11,9 @@ return {
       end
       return "awaiting-news"
     end
-    if not bank_known then return "unsupported" end
-    if file_present then return "file-present" end
+    local presence = host.file_presence()
+    if presence == "unavailable" then return "unsupported" end
+    if presence == "present" then return "file-present" end
     return "completed"
   end,
 }

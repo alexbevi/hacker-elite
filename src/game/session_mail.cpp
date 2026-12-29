@@ -33,7 +33,7 @@ std::optional<std::uint32_t> incomingCursor(const SessionState &state, std::stri
     return {};
 }
 MailMission failureFacts(const SessionState &state, const SessionMission &mission) {
-    MailMission result{mission, {}, {}, {}};
+    MailMission result{mission, {}, {}};
     if (state.companyWorld)
         for (const auto &company : state.companyWorld->companies)
             if (company.mailbox == mission.contact) result.employerName = company.nativeName();
@@ -85,23 +85,23 @@ MailInput mailInput(const ContentSet &content, SessionState &after, MailSubmissi
         after = preparePlayerBalanceChange(content, after, amount, description, cancellation);
         return after.account.balance;
     };
+    input.filePresence = [&after](std::string_view location, std::string_view title) -> std::optional<bool> {
+        const auto *host = after.findHost(after.computerAddressAt(location));
+        if (!host || !host->files) return std::nullopt;
+        return std::ranges::any_of(host->files->entries(), [&](const auto &entry) {
+            return entry && entry->data.title == title;
+        });
+    };
     if (after.news) {
         input.news.emplace();
         for (const auto &item : *after.news) input.news->push_back({item.type, item.data1, item.data2});
     }
     if (event == MailEvent::Recipient)
         for (const auto &mission : after.missions) {
-            MailMission facts = mission.type == 5 ? failureFacts(after, mission) : MailMission{mission, {}, {}, {}};
+            MailMission facts = mission.type == 5 ? failureFacts(after, mission) : MailMission{mission, {}, {}};
             facts.targetKnown = after.findHost(mission.target) != nullptr;
             if (mission.type == 8)
                 facts.targetKnown = after.computerAt(mission.data) != nullptr;
-            if (mission.type == 2) {
-                const auto *host = after.findHost(after.computerAddressAt(mission.target));
-                if (host && host->files)
-                    facts.targetFilePresent = std::ranges::any_of(host->files->entries(), [&](const auto &entry) {
-                        return entry && entry->data.title == mission.data;
-                    });
-            }
             if (mission.type == 4)
                 if (const auto *computer = after.findComputer(mission.target))
                     input.recordBanks.try_emplace(mission.target, computer->records);

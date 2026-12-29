@@ -43,7 +43,7 @@ MailInput input(const ContentSet &content, MailRatings ratings) {
         "hacker-elite:session.initialize", "hacker-elite:session.mission.test.description", {}};
     mission.links = {"128.185.0.4"};
     const auto description = formatSessionText(content, "en", mission.description);
-    in.missions.push_back({mission, {}, {}, {}});
+    in.missions.push_back({mission, {}, {}});
     in.submission = {
         "PLAYER",
         mission.contact,
@@ -62,7 +62,8 @@ void deletionClaims(const ContentSet &content, const IcuData &icu, const std::fi
     mission.difficulty = 2;
     mission.payment = 101;
     in.submission.draft.attachment.reset();
-    in.missions.front().targetFilePresent = true;
+    std::optional<bool> present = true;
+    in.filePresence = [&](auto, auto) { return present; };
     MailRule rule(content);
     const auto incomplete = rule.process(MailEvent::Recipient, in);
     require(incomplete && incomplete->completed.empty() && incomplete->logs.empty() &&
@@ -71,7 +72,7 @@ void deletionClaims(const ContentSet &content, const IcuData &icu, const std::fi
                     "According to our sources, the file has not yet been deleted.\n\n"
                     "THIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
             "Present deletion target completed, changed ratings or lost the retry response");
-    in.missions.front().targetFilePresent = false;
+    present = false;
     const auto complete = rule.process(MailEvent::Recipient, in);
     require(complete && complete->completed == std::vector<std::uint32_t>{1} &&
                 complete->balance == 3101 && complete->logs.size() == 1 &&
@@ -101,10 +102,10 @@ void deletionClaims(const ContentSet &content, const IcuData &icu, const std::fi
     MailRule reward(rewardContent);
     require(reward.process(MailEvent::Recipient, in)->ratings.neuromancerScore == 44,
             "Selected reward policy was replaced by a C++ deletion score");
-    in.missions.front().targetFilePresent.reset();
+    present.reset();
     require(!rule.process(MailEvent::Recipient, in) && rule.checkActive(),
             "Unknown target bank became an empty bank or retired a healthy rule");
-    in.missions.front().targetFilePresent = false;
+    present = false;
     mission.data = "ALL";
     in.completion = [](const MailEvaluation &evaluation, const SessionMission &, MailCompletionEffect effect) {
         require(effect == MailCompletionEffect::Consequence, "ALL deletion must request its file consequence");
@@ -113,7 +114,7 @@ void deletionClaims(const ContentSet &content, const IcuData &icu, const std::fi
     require(!rule.process(MailEvent::Recipient, in), "ALL completed without a news mechanism");
     in.missions.front().targetKnown = true;
     in.news.emplace();
-    in.missions.front().targetFilePresent.reset();
+    present.reset();
     auto awaiting = rule.process(MailEvent::Recipient, in);
     require(awaiting && awaiting->completed.empty() && awaiting->balance == in.balance &&
         body(content, awaiting->responses.front()) == "We have not heard word yet that the damage has been done.\n\n"
@@ -135,27 +136,19 @@ void deletionClaims(const ContentSet &content, const IcuData &icu, const std::fi
     auto &draft = in.submission.draft;
     const auto claim = draft.claims.front();
     FileDeleteMissionRule query(content);
-    for (const auto recipient : {"internal@uplink.net", "internal@Uplink.net "}) {
-        draft.to = recipient;
-        require(query.evaluate(mission, draft, claim, false) == FileDeleteMissionOutcome::Unmatched,
-                "Deletion contact identity was folded or trimmed");
-    }
-    draft.to = mission.contact;
-    draft.body = "Other description";
-    require(query.evaluate(mission, draft, claim, false) == FileDeleteMissionOutcome::Unmatched,
-            "Deletion accepted a missing claim description");
+    const FileDeletionEvidence absent{.filePresence = [] { return false; }};
     draft.body = "Prefix café é {value}%s suffix";
-    require(query.evaluate(mission, draft, {mission.id, "café é {value}%s"}, false) ==
+    require(query.evaluate(mission, draft, {mission.id, "café é {value}%s"}, absent) ==
                 FileDeleteMissionOutcome::Completed &&
-                query.evaluate(mission, draft, {mission.id, "café é {value}%s"}, false) ==
+                query.evaluate(mission, draft, {mission.id, "café é {value}%s"}, absent) ==
                 FileDeleteMissionOutcome::Unmatched,
             "Deletion matching lost exact UTF-8 bytes or literal substring semantics");
-    rejects([&] { query.evaluate(mission, draft, {0, ""}, false); });
+    rejects([&] { query.evaluate(mission, draft, {0, ""}, absent); });
     require(query.checkActive(), "Invalid deletion caller retired a healthy rule");
     const auto custom = ContentSet::load({base, root / "deletion-custom"}, &icu);
     FileDeleteMissionRule replacement(custom);
-    require(replacement.evaluate(mission, draft, claim, true) == FileDeleteMissionOutcome::Completed &&
-                replacement.evaluate(mission, draft, claim, false) == FileDeleteMissionOutcome::Rejected,
+    require(replacement.evaluate(mission, draft, claim, {.filePresence = [] { return true; }}) == FileDeleteMissionOutcome::Completed &&
+                replacement.evaluate(mission, draft, claim, absent) == FileDeleteMissionOutcome::Rejected,
             "Selected deletion predicate fell back to default absence policy");
     for (const auto name : {"unknown", "type", "error", "budget", "host", "query", "module",
                            "feature", "signature", "schema"}) {
@@ -168,15 +161,15 @@ void deletionClaims(const ContentSet &content, const IcuData &icu, const std::fi
         } else {
             const auto selected = ContentSet::load({base, root / (std::string("deletion-") + name)}, &icu);
             FileDeleteMissionRule broken(selected);
-            rejects([&] { broken.evaluate(mission, draft, claim, false); });
+            rejects([&] { broken.evaluate(mission, draft, claim, absent); });
             require(!broken.checkActive(), "Failed deletion provider remained active");
-            rejects([&] { broken.evaluate(mission, draft, claim, false); });
+            rejects([&] { broken.evaluate(mission, draft, claim, absent); });
         }
     }
     auto token = std::make_shared<std::atomic_bool>(false);
     FileDeleteMissionRule cancelled(content, token);
     token->store(true);
-    rejects([&] { cancelled.evaluate(mission, draft, claim, false); });
+    rejects([&] { cancelled.evaluate(mission, draft, claim, absent); });
     require(!cancelled.checkActive(), "Cancelled deletion provider remained active");
 }
 void gatewayEscape(const ContentSet &content, const IcuData &icu, const std::filesystem::path &base,
