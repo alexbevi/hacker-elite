@@ -383,6 +383,27 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "Redraw policy did not return to Login after Options closed");
         }
     }
+    for (const bool invalid : {false, true}) {
+        auto f = fixture(true, invalid ? "bad-foreground" : "foreground-login");
+        Frontend frontend(*window, *renderer, *f.shared, 0);
+        auto *const login = frontend.login();
+        require(login && frontend.failed() == invalid, "Foreground order did not start at Login");
+        click(frontend, login->controls.buttons, "options", 100);
+        auto *const options = frontend.options();
+        require(options && frontend.login() == login, "Options did not retain Login");
+        frontend.update(101);
+        draw(frontend);
+        require(frontend.waitTimeout(102) == (invalid ? 11 : 7) && frontend.redrawOnTimeout() == invalid,
+                "Wake and redraw disagreed with the selected foreground screen");
+        if (invalid) {
+            click(frontend, options->buttons, "options.cancel", 103);
+            require(!frontend.options() && frontend.login() == login && frontend.waitTimeout(104) == 7,
+                    "Recovery foreground order did not deliver the Options cancel request");
+        } else {
+            click(frontend, login->controls.buttons, "exitgame", 103);
+            require(frontend.closeRequested() && !frontend.failed(), "Selected Login did not receive its Exit request");
+        }
+    }
     {
         auto f = fixture(false, "bad-update");
         Frontend frontend(*window, *renderer, *f.shared, 0);

@@ -67,6 +67,11 @@ public:
     const std::optional<OnboardingProfile> &onboardingProfile() const { return _onboardingProfile; }
 private:
     enum class Screen { Terminal, Desktop, Boot, Menu, Login, Connection, Public, Loading };
+    using ScreenOrder = std::array<Screen, 8>;
+    static constexpr ScreenOrder recoveryScreenOrder{
+        Screen::Menu, Screen::Terminal, Screen::Desktop, Screen::Boot,
+        Screen::Connection, Screen::Login, Screen::Loading, Screen::Public,
+    };
     struct ScreenIdentity {
         Screen category;
         std::string operation;
@@ -84,6 +89,7 @@ private:
         UpdatePhase::Music, UpdatePhase::Autosave, UpdatePhase::Preferences,
     };
     static std::string_view screenName(Screen screen);
+    void prepareForegroundOrder();
     Screen activeScreen() const;
     std::string_view screenOperation(Screen screen) const;
     InputRoute selectInputRoute(InputKind kind, Screen screen);
@@ -259,6 +265,7 @@ private:
     std::unique_ptr<ScriptProgram> _redrawView;
     std::optional<ScreenIdentity> _plannedScreen;
     UpdateOrder _updateOrder = recoveryUpdateOrder;
+    ScreenOrder _foregroundOrder = recoveryScreenOrder;
     bool _close = false, _failed = false;
 };
 } // namespace HackerElite

@@ -24,6 +24,22 @@ def fixtures(root, base):
     manifest["views"]["entry"]["script"] = "src/app/rejected.lua"
     write_json(rejected / "manifest.json", manifest)
 
+    for name, order in (
+        ("foreground-login", "login menu terminal desktop boot connection loading public"),
+        ("bad-foreground", "menu terminal desktop boot connection loading public public"),
+    ):
+        pack = view_pack(root, "0.1.0", "startup-" + name, "frontend-foreground")
+        (pack / "layout.lua").write_text(f'return {{ order = function() return "{order}" end }}\n')
+        manifest = json.loads((pack / "manifest.json").read_text())
+        for key in ("wake", "redraw"):
+            manifest["views"][key] = {"script": key + ".lua", "replaces": "hacker-elite:frontend-" + key}
+        write_json(pack / "manifest.json", manifest)
+        (pack / "wake.lua").write_text('''return { wake = function(now, animation, opening, music, saving, autosave, held, audio, screen)
+            return screen == "login" and 7 or 11
+        end }
+''')
+        (pack / "redraw.lua").write_text('return { redraw = function(screen) return screen == "menu" end }\n')
+
     pack = view_pack(root, "0.1.0", "startup-bad-update", "frontend-update")
     (pack / "layout.lua").write_text(
         'return { update = function() return "startup clock screen music autosave screen" end }',

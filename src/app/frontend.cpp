@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <limits>
 #include <span>
+#include <sstream>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
@@ -147,6 +148,7 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData 
       _writeAutosave(std::move(autosaveWriter)),
       _openingRandom(std::move(openingRandom)),
       _login(std::make_unique<LoginScreen>(window, renderer, shared, now)) {
+    prepareForegroundOrder();
     chooseStartup(now);
     try {
         _inputView = shared.content->activateView("hacker-elite:frontend-input");
@@ -1831,17 +1833,44 @@ std::string_view Frontend::screenName(Screen screen) {
     return names[static_cast<std::size_t>(screen)];
 }
 
+void Frontend::prepareForegroundOrder() {
+    try {
+        const auto view = _shared->content->activateView("hacker-elite:frontend-foreground");
+        std::istringstream order(std::get<std::string>(view->invoke("order", {})));
+        ScreenOrder candidate{};
+        auto next = candidate.begin();
+        for (std::string name; order >> name;) {
+            const auto screen = std::ranges::find(recoveryScreenOrder, name, screenName);
+            if (screen == recoveryScreenOrder.end() || next == candidate.end() ||
+                std::ranges::find(candidate.begin(), next, *screen) != next)
+                throw std::runtime_error("Invalid frontend foreground order");
+            *next++ = *screen;
+        }
+        if (next != candidate.end()) throw std::runtime_error("Incomplete frontend foreground order");
+        _foregroundOrder = candidate;
+    } catch (const std::exception &) {
+        _failed = true;
+        std::fputs("Hacker Elite: Frontend foreground policy failed; using native recovery order\n", stderr);
+    }
+}
+
 Frontend::Screen Frontend::activeScreen() const {
     using enum Screen;
-    // Options keeps Login alive underneath the visible form.
-    if (_menu) return Menu;
-    if (_terminal) return Terminal;
-    if (_desktop) return Desktop;
-    if (_boot) return Boot;
-    if (_connection) return Connection;
-    if (_login) return Login;
-    if (_loading) return Loading;
-    if (_publicScreen) return Public;
+    const auto present = [this](Screen screen) {
+        switch (screen) {
+        case Terminal: return bool(_terminal);
+        case Desktop: return bool(_desktop);
+        case Boot: return bool(_boot);
+        case Menu: return bool(_menu);
+        case Login: return bool(_login);
+        case Connection: return bool(_connection);
+        case Public: return bool(_publicScreen);
+        case Loading: return bool(_loading);
+        }
+        return false;
+    };
+    const auto screen = std::ranges::find_if(_foregroundOrder, present);
+    if (screen != _foregroundOrder.end()) return *screen;
     throw std::logic_error("Frontend has no active screen");
 }
 

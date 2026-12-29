@@ -1493,8 +1493,13 @@ default order for recovery.
 ### Frontend screen identity
 
 Frontend shares one visible screen owner for input, updates, drawing and
-frame policies. Options owns the screen while Login remains available
-underneath it. A prepared destination participates after publication.
+frame policies. The [foreground view](../../packs/hacker-elite/src/app/frontend_foreground.lua)
+exports `order()`, a whitespace-separated permutation of `menu`, `terminal`,
+`desktop`, `boot`, `connection`, `login`, `loading` and `public`. The host
+validates the order at startup and takes the first live owner on each use.
+The bundled order puts Options (`menu`) ahead of its retained Login screen.
+A prepared destination participates after publication. Startup uses the native
+recovery order if the view is invalid.
 
 The screen category uses the [frontend update vocabulary](#frontend-update-order).
 Forms and loading sequences carry their entry operation. Login carries

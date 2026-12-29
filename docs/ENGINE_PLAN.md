@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move foreground screen precedence into Lua.** Resolve pack-selected
-precedence against live screen owners and reuse it for input, update,
-draw and wake. Verify Options over Login, loading handoffs, and terminal
-presentation while the outgoing Desktop retires.
+**Group session lifecycle rules under `src/game/session/`.** Move the
+clock, starting date, initialization and session opening rules into the
+pack's session module directory. Keep behavior IDs and save schemas stable,
+update manifest and evidence links, and verify opening and legacy saves.
 
 ## Desktop and core simulation priorities
 

@@ -360,6 +360,7 @@
     "desktop-shell-requests": {"script": "src/app/desktop_shell_requests.lua"},
     "menu-music": {"script": "src/app/menu_music.lua"},
     "frontend-music-request": {"script": "src/app/frontend_music_request.lua"},
+    "frontend-foreground": {"script": "src/app/frontend_foreground.lua"},
     "frontend-update": {"script": "src/app/frontend_update.lua"},
     "frontend-wake": {"script": "src/app/frontend_wake.lua"},
     "frontend-redraw": {"script": "src/app/frontend_redraw.lua"},
