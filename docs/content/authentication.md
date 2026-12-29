@@ -2550,20 +2550,25 @@ The adapter rejects selections outside the allowed set. Desktop rechecks
 the grant or the [retained LAN choice](#captured-lan-main-server)
 before dispatch. A replacement cannot authorize itself.
 
-The desktop calls the pack's
-[menu child policy](../../packs/hacker-elite/src/app/remote_menu_child.lua)
-with `handle(site, admin, operation, ...)`. The trailing arguments are
-compatible destinations enabled by the published menu. Most use the same
-operation name as their action. The `host.admin` action can offer a
-registered `host.admin` view, `administration-cypher`,
-`administration-menu` or `security` depending on the site and menu.
-The bundled policy opens the selected operation and prefers a registered
-`host.admin` view when offered.
+Desktop determines available child adapters from the published menu, current
+access and the resources on the connected site. The
+[child eligibility policy](../../packs/hacker-elite/src/app/remote_menu_child_eligibility.lua)
+receives `handle(site, admin, operation, ...)` with those adapter names as
+trailing arguments. It returns an ordered, space-separated subset. The default
+offers entry to Administration from a main menu and offers the security page
+from Administration or directly from the Criminal Database. Most adapter names
+match their operation. `host.admin` can also use `administration-cypher`,
+`administration-menu` or `security`.
 
-A replacement can return another offered destination. The host rechecks
-the target's authorization, prepares its page and publishes its entry
-effects. A retained LAN menu must supply a choice for the target operation.
-Logs and Records use the same checked opening paths as service entry.
+If the subset omits every destination for the clicked operation, the menu
+stays open and reports that the page is unavailable. Otherwise, the
+[menu child policy](../../packs/hacker-elite/src/app/remote_menu_child.lua)
+receives the same signature with the filtered names. The default opens the
+selected operation and prefers a registered `host.admin` view when offered.
+A replacement can choose another offered destination. The host rechecks its
+authorization before preparing the page and publishing entry effects. A
+retained LAN menu must supply a choice for the target operation. Logs and
+Records use the same checked opening paths as service entry.
 A failed selection leaves the menu and game state in place.
 
 [Development reload](runtime.md#development-reload) applies to the shared

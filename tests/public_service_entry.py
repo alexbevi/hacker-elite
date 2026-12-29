@@ -586,6 +586,19 @@ local function handle(site, admin, operation, ...)
 end
 return {handle = handle}
 """, encoding="utf-8")
+    for name, guest in (("market-child-hide-quotes", False), ("market-child-forge-administration", True)):
+        pack = view_pack(root, version, name, "remote-menu-child-eligibility")
+        (pack / "layout.lua").write_text(f"""
+local function handle(site, admin, operation, ...)
+    assert(site == "stock-market" and not admin and operation == "stocks.browse")
+    local available = {{}}
+    for _, child in ipairs({{...}}) do available[child] = true end
+    assert(available["stocks.browse"])
+    assert((available["administration-menu"] == nil) == {str(guest).lower()})
+    return "administration-menu"
+end
+return {{handle = handle}}
+""", encoding="utf-8")
     pack = view_pack(root, version, "market-return-administration", "remote-return-eligibility")
     (pack / "layout.lua").write_text("""
 local function handle(page, site, parent, native_child, ...)

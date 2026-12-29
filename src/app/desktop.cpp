@@ -1276,17 +1276,19 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
         children.push_back({child, name.empty() ? remoteOperationName(child) : name});
     };
     for (const auto child : view.allowedSelections()) {
+        if (!authorized(child, view.retainedChoice(child)))
+            continue;
         if (child == AdministerHost) {
             if (internalMain) {
                 const auto *content = selectedView(remoteOperationName(child));
                 if (!RemoteView::lookup(content ? *content : *_shared->content, child).target.empty())
                     offer(child);
                 offer(child, "administration-cypher");
-            } else if (!admin && (company || market)) {
-                offer(child, "administration-menu");
-            } else if (site == Destination::Criminal || (admin && (company || site == Destination::InternalServices))) {
-                offer(child, "security");
             }
+            if (company || market)
+                offer(child, "administration-menu");
+            if (company || site == Destination::Criminal || (admin && site == Destination::InternalServices))
+                offer(child, "security");
         } else if (internalMain ||
                    (child == ListFiles && (server || site == Destination::InternalServices)) ||
                    (child == OpenConsole && server) ||
@@ -1299,23 +1301,37 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
         }
     }
 
-    if (std::ranges::find(children, operation, &Child::operation) == children.end()) {
+    const std::vector<ScriptValue> context{remoteSiteName(*kind), admin, std::string(remoteOperationName(operation))};
+    auto facts = context;
+    for (const auto &child : children)
+        facts.emplace_back(std::string(child.name));
+
+    const auto &content = *_shared->content;
+    auto eligibility = content.activateView("hacker-elite:remote-menu-child-eligibility");
+    std::istringstream order(std::get<std::string>(eligibility->invoke("handle", facts)));
+    std::vector<const Child *> offered;
+    auto args = context;
+    for (std::string name; order >> name;) {
+        const auto child = std::ranges::find(children, name, &Child::name);
+        if (child == children.end() || std::ranges::find(offered, &*child) != offered.end())
+            throw std::runtime_error("Unavailable or repeated remote child destination in eligibility policy");
+        offered.push_back(&*child);
+        args.emplace_back(std::move(name));
+    }
+    if (std::ranges::none_of(offered, [operation](const Child *child) { return child->operation == operation; })) {
         report(NavigationNotice::RemoteUnavailable, operation);
         return;
     }
 
-    std::vector<ScriptValue> args{remoteSiteName(*kind), admin, std::string(remoteOperationName(operation))};
-    for (const auto &child : children)
-        args.emplace_back(std::string(child.name));
-    auto policy = _shared->content->activateView("hacker-elite:remote-menu-child");
+    auto policy = content.activateView("hacker-elite:remote-menu-child");
     const auto selected = std::get<std::string>(policy->invoke("handle", args));
-    const auto child = std::ranges::find(children, selected, &Child::name);
-    if (child == children.end())
+    const auto child = std::ranges::find_if(offered, [&selected](const Child *entry) { return entry->name == selected; });
+    if (child == offered.end())
         throw std::runtime_error("Unsupported remote menu child");
 
-    const auto target = child->operation;
-    const auto retained = target == operation ? choice : view.retainedChoice(target);
-    if (target != operation && !authorized(target, retained))
+    const auto target = (*child)->operation;
+    const auto retained = view.retainedChoice(target);
+    if (!authorized(target, retained))
         throw std::logic_error("Remote menu child requires current access");
 
     if (selected == "administration-cypher") {

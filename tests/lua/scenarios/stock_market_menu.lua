@@ -14,6 +14,8 @@ local function cases()
     add("operator")
     add("redirect-operator", "market-child-administration")
     add("redirect-guest", "market-child-administration")
+    add("hide-quotes", "market-child-hide-quotes")
+    add("forge-administration", "market-child-forge-administration")
     add("return-denied", "market-return-administration")
     add("guest")
     add("restricted-guest", "stock-restricted")
@@ -182,6 +184,7 @@ end
 
 local function run(name)
     local guest = name == "guest" or name == "restricted-guest" or name == "redirect-guest" or name == "return-denied"
+        or name == "forge-administration"
     if not login(name, guest) then return nil end
     if name == "guest" or name == "operator" then host.capture(name .. "-entry-market") end
     if name == "main-stale" or name == "admin-stale" then
@@ -192,6 +195,15 @@ local function run(name)
     local before, epoch, disk = host.record(), host.fact("access"), host.disk()
     if name == "redirect-operator" or name == "redirect-guest" then
         redirect_quotes(guest)
+    elseif name == "hide-quotes" or name == "forge-administration" then
+        rejected(quotes, logs, true)
+        assert(not host.exists("stock_market_row 0"))
+        local diagnostic = host.diagnostic()
+        if guest then
+            assert(host.contains(diagnostic, "Unavailable or repeated remote child destination"), diagnostic)
+        else
+            assert(diagnostic == "", diagnostic)
+        end
     elseif name == "return-denied" then
         rejected_return()
     elseif guest then

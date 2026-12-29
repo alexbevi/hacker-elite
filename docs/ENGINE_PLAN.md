@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move remote child destination eligibility into Lua.** Pass the checked
-operation and available child adapters to the pack. Keep connection,
-principal and retained LAN choice checks in the host. Verify that a
-replacement can change the offered child without publishing an unauthorized page.
+**Move bank navigation choices into Lua.** Pass the requested action and
+available page adapters to the pack. Keep the current connection and
+customer eligibility checks in the host. Verify that a replacement can
+redirect an available action and that a public visitor cannot open a
+customer page.
 
 ## Desktop and core simulation priorities
 
