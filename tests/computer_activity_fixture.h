@@ -50,7 +50,8 @@ inline std::string sweep(const ContentSet &content, const std::string &source) {
         for (std::size_t i = 0; i < bank.entries().size(); ++i) {
             if (const auto &file = bank.entries()[i]) {
                 files.push_back({file->data.title, file->data.type, file->data.size,
-                                 bank.memoryIndex(static_cast<std::int32_t>(i))});
+                                 bank.memoryIndex(static_cast<std::int32_t>(i)), file->data.encrypted,
+                                 file->data.compressed, file->data.version, file->data.softwareType});
             }
         }
         auto logs = Json::array();

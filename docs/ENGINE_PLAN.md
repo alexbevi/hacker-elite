@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move ambient data-file composition into Lua.** Supply the file metadata
-from the computer activity rule while C++ checks capacity, placement, identity
-and field bounds. Preserve the default RNG draws and generated files.
-Verify custom metadata and rollback in the same sweep used by opening and
-live world updates.
+**Move map handoff control stacking into Lua.** Use the Desktop stacking
+policy when switching between compact and expanded maps. Let the pack place
+the retained local pane and dialler relative to the map. Preserve the
+animation cursor, active controls and pointer capture. Verify default and
+replacement overlap behavior after switching map modes.
 
 ## Desktop and core simulation priorities
 

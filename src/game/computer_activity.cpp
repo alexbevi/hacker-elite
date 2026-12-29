@@ -92,6 +92,7 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
+    const bool composesFile = selected.requirements.contains("computer-activity-file-fields-v1");
     const bool composesLog = selected.requirements.contains("computer-activity-log-fields-v1");
     const bool selectsOrder = selected.requirements.contains("computer-activity-order-v1");
     const bool scriptedShutdown = selected.requirements.contains("computer-activity-v4");
@@ -168,22 +169,34 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
             {"random", {Integer, Integer}, Integer, [&](auto a) -> ScriptValue {
                 active();
                 return std::int64_t(random.draw(integer(a[0]), integer(a[1])));
-            }},
-            {"add_file", {Integer, String, Integer}, Boolean, [&](auto a) -> ScriptValue {
-                auto &update = entry(a[0]);
-                require(computers[update.computer].running && !update.stopped &&
-                        !std::exchange(update.fileRequested, true), "Invalid background file request");
-                result._requested = true;
-                FileData data{std::get<std::string>(a[1]), 1, integer(a[2]), 0, 0, 1.0f, 0};
-                require(data.size > 0, "Background file needs positive size");
-                data.validate();
-                const auto &before = current().hosts[update.host].files;
-                if (!before || before->nextId() == std::numeric_limits<FileId>::max()) return false;
-                auto bank = *before;
-                if (!bank.insert(std::move(data))) return false;
-                update.files.emplace(std::move(bank));
-                return true;
             }}};
+        auto fileArguments = composesFile
+            ? std::vector{Integer, String, Integer, Integer, Integer, Integer, Number, Integer}
+            : std::vector{Integer, String, Integer};
+        hosts.push_back({"add_file", std::move(fileArguments), Boolean, [&](auto a) -> ScriptValue {
+            auto &update = entry(a[0]);
+            require(computers[update.computer].running && !update.stopped &&
+                    !std::exchange(update.fileRequested, true), "Invalid background file request");
+            result._requested = true;
+            FileData data{std::get<std::string>(a[1]), 1, integer(a[2]), 0, 0, 1.0f, 0};
+            if (composesFile) {
+                const auto version = std::get<double>(a[6]);
+                require(version >= 0 && version <= 1000, "Invalid background file version");
+                data.type = integer(a[3]);
+                data.encrypted = integer(a[4]);
+                data.compressed = integer(a[5]);
+                data.version = static_cast<float>(version);
+                data.softwareType = integer(a[7]);
+            }
+            require(data.size > 0, "Background file needs positive size");
+            data.validate();
+            const auto &before = current().hosts[update.host].files;
+            if (!before || before->nextId() == std::numeric_limits<FileId>::max()) return false;
+            auto bank = *before;
+            if (!bank.insert(std::move(data))) return false;
+            update.files.emplace(std::move(bank));
+            return true;
+        }});
         const auto logArguments = composesLog
             ? std::vector{Integer, Integer, String, String, Integer, Integer}
             : std::vector{Integer, Integer, String};

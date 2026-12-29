@@ -2,7 +2,11 @@
 
 local target = "hacker-elite:world.computer-activity"
 local seed = 5914482
-local fixture_file = '["fixture-data",1,1,0]'
+local function plain_file(title, size, slot)
+    return string.format('["%s",1,%d,%d,0,0,1.0,0]', title, size, slot)
+end
+
+local fixture_file = plain_file("fixture-data", 1, 0)
 local paired_log = '[100,"15.0.0.2"," ",1,0,"Accessed File",true]'
 
 local function cases()
@@ -13,6 +17,9 @@ local function cases()
     host.test("custom_log_fields", target, "org.example.activity-log-fields")
     host.test("missing_log_bank", target, "org.example.activity-log-fields")
     host.test("invalid_log_rolls_back_prior_append", target, "org.example.activity-log-fields")
+    host.test("custom_file_fields", target, "org.example.activity-file-fields")
+    host.test("custom_file_no_fit", target, "org.example.activity-file-fields")
+    host.test("invalid_file_rolls_back_prior_insert", target, "org.example.activity-file-fields")
     return nil
 end
 
@@ -51,7 +58,7 @@ local function assert_ambient(capacity, cursor, generated)
 end
 
 local function default_draw_order()
-    assert_ambient(20, 2960327196, '["com-data-82853",1,3,1]')
+    assert_ambient(20, 2960327196, plain_file("com-data-82853", 3, 1))
     assert_ambient(1, 2960327196)
     local result = sweep({
         '["20.0.0.2","Middle",false,6,null]',
@@ -62,13 +69,13 @@ local function default_draw_order()
     expect(true, false, 2960327196, {
         row("20.0.0.2", false, 6, 1, {}, {}),
         row("90.0.0.2", true, 6, 1, {}, {}),
-        row("10.0.0.2", true, 20, 3, {fixture_file, '["com-data-82853",1,3,1]'}, {paired_log}),
+        row("10.0.0.2", true, 20, 3, {fixture_file, plain_file("com-data-82853", 3, 1)}, {paired_log}),
     }, result)
     return nil
 end
 
 local function legacy_provider()
-    assert_ambient(20, 3022830308, '["custom-ambient",1,3,1]')
+    assert_ambient(20, 3022830308, plain_file("custom-ambient", 3, 1))
     return nil
 end
 
@@ -79,9 +86,9 @@ local function reverse_storage_order()
         '["10.0.0.3","Alpha",true,6,null]',
     })
     expect(true, false, 2177335513, {
-        row("10.0.0.1", true, 6, 2, {'["visit-907",1,1,0]'}, {}),
-        row("10.0.0.2", true, 6, 2, {'["visit-382",1,1,0]'}, {}),
-        row("10.0.0.3", true, 6, 2, {'["visit-636",1,1,0]'}, {}),
+        row("10.0.0.1", true, 6, 2, {plain_file("visit-907", 1, 0)}, {}),
+        row("10.0.0.2", true, 6, 2, {plain_file("visit-382", 1, 0)}, {}),
+        row("10.0.0.3", true, 6, 2, {plain_file("visit-636", 1, 0)}, {}),
     }, result)
     return nil
 end
@@ -115,12 +122,43 @@ end
 local function missing_log_bank()
     local result = sweep({'["20.0.0.2","Computer",true,6,null,false]'})
     expect(true, false, 3022830308, {
-        row("20.0.0.2", true, 6, 2, {'["log-bank-unavailable",1,1,0]'}, {}),
+        row("20.0.0.2", true, 6, 2, {plain_file("log-bank-unavailable", 1, 0)}, {}),
     }, result)
     return nil
 end
 
 local function invalid_log_rolls_back_prior_append()
+    for count = 2, 5 do
+        local inputs, expected = {}, {}
+        for i = 1, count do
+            local address = "10.0.0." .. i
+            inputs[i] = string.format('["%s","Computer%d",true,6,null]', address, i)
+            expected[i] = row(address, true, 6, 1, {}, {})
+        end
+        expect(false, true, seed, expected, sweep(inputs))
+    end
+    return nil
+end
+
+local function custom_file_fields()
+    local result = sweep({'["20.0.0.2","Computer",true,6,"fixture-data"]'})
+    expect(true, false, 3022830308, {
+        row("20.0.0.2", true, 6, 3, {fixture_file, '["backup-tool",2,3,1,4,5,2.25,6]'}, {}),
+    }, result)
+    return nil
+end
+
+local function custom_file_no_fit()
+    local result = sweep({'["20.0.0.2","Computer",true,2,"fixture-data"]'})
+    expect(true, false, 3022830308, {
+        row("20.0.0.2", true, 2, 2, {fixture_file}, {
+            '[100,"20.0.0.2"," ",1,0,"Accessed File",true]',
+        }),
+    }, result)
+    return nil
+end
+
+local function invalid_file_rolls_back_prior_insert()
     for count = 2, 5 do
         local inputs, expected = {}, {}
         for i = 1, count do
@@ -142,4 +180,7 @@ return {
     custom_log_fields = custom_log_fields,
     missing_log_bank = missing_log_bank,
     invalid_log_rolls_back_prior_append = invalid_log_rolls_back_prior_append,
+    custom_file_fields = custom_file_fields,
+    custom_file_no_fit = custom_file_no_fit,
+    invalid_file_rolls_back_prior_insert = invalid_file_rolls_back_prior_insert,
 }

@@ -7069,8 +7069,8 @@ that both gates and the size in `0x08109de0`, the suffix in
 `GetRandomLocation` at `0x08154e50` use the [bounded scaler](#bounded-draw-arithmetic-across-builds).
 The bundled rule applies it to the portable stream. The
 [Lua activity fixture](../../tests/lua/game/world/computer_activity_test.lua)
-checks the exact suffix, size, paired non-computer source and RNG state
-with room for a new file and with a full bank.
+checks the exact filename, file metadata, paired non-computer log source
+and RNG state with room for a new file and with a full bank.
 
 The activity rule also supports timed local shutdown,
 bank clearing and disconnection. The native infection branch can
