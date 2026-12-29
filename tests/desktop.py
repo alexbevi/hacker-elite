@@ -395,6 +395,34 @@ return {{open = empty, compose = empty, handle = handle}}
 """, encoding="utf-8")
 
 
+def gateway_tutorial_fixtures(root, base):
+    from view_fixture import view_pack
+
+    version = json.loads((base / "manifest.json").read_text(encoding="utf-8"))["version"]
+    for name, action in (
+        ("tutorial-skip", 'host.command("saved-links", "")'),
+        ("tutorial-rejected", 'host.command("form", "gateway.unregistered")'),
+    ):
+        pack = view_pack(root, version, name, "gateway-tutorial-destination")
+        (pack / "layout.lua").write_text(f"""
+local function empty() return "" end
+local function handle(source, requested, connected)
+    assert(source == "gateway.setup" and requested == "gateway.links" and not connected)
+    {action}
+    return source
+end
+return {{open = empty, compose = empty, handle = handle}}
+""", encoding="utf-8")
+
+    pack = view_pack(root, version, "tutorial-task-rejected", "task-window-presenter")
+    (pack / "layout.lua").write_text("""
+return {select = function(_, phase, _, kind)
+    if phase == "launch" and kind == "tutorial" then return "invalid" end
+    return kind
+end}
+""", encoding="utf-8")
+
+
 def request_order_fixtures(root, base):
     from view_fixture import view_pack
 
@@ -851,6 +879,7 @@ if __name__ == "__main__":
                                cwd=temp, check=True, timeout=120)
             if "--core" not in sys.argv:
                 gateway_open_fixtures(Path(temp), Path(base))
+                gateway_tutorial_fixtures(Path(temp), Path(base))
                 reload_fixture(Path(temp), "prompt")
                 subprocess.run([*args, temp, tests / "lua/scenarios/gateway_dialogs.lua"],
                                cwd=temp, check=True, timeout=120)

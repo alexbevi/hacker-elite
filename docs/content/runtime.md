@@ -2981,7 +2981,7 @@ one command.
 | --- | --- |
 | `host.command("dialog", operation)` | While disconnected, resolve another registered form with no data source or parent. Supply a nonempty operation of at most 128 bytes. |
 | `host.command("open", operation)` | Resolve the requested operation through the Gateway open policy. |
-| `host.command("tutorial", "gateway.links")` | While disconnected, prepare Links and start Tutorial before replacing the dialog. |
+| `host.command("tutorial", operation)` | While disconnected, resolve the requested operation through the Gateway Tutorial policy. |
 
 The [Gateway open policy](../../packs/hacker-elite/src/app/desktop/gateway_open_destination.lua)
 receives `handle(source, requested, connected)`. The first argument is the
@@ -2995,6 +2995,14 @@ current form operation. Return it after issuing one of these commands.
 
 The default routes `gateway.links` to saved Links and `public-server.menu`
 to the public server. An empty result rejects the open request.
+
+The [Gateway Tutorial policy](../../packs/hacker-elite/src/app/desktop/gateway_tutorial_destination.lua)
+has the same arguments and destination commands. It can also issue
+`host.command("saved-links", "tutorial")` to prepare Links and start the
+Tutorial together. The default does this for `gateway.links`. The host
+checks the disconnected session and stages the new page and map controls
+before task startup. If either preparation fails, the old page, map, and
+task list remain available.
 
 The first frame must succeed before boot or restore is published. A failed
 transition keeps the previous controls, reports an error and stops navigation.

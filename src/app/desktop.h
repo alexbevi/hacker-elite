@@ -219,7 +219,7 @@ private:
     void dispatch(const NavigationRequest &navigation, std::uint32_t now);
     void handleAction(Entry entry, FailureRoute &failure);
     void handleAction(const ViewForm::Event &event, FailureRoute &failure);
-    void openGatewayDestination(std::string_view source, std::string_view requested, FailureRoute &failure);
+    void openGatewayDestination(std::string_view source, const ViewCommand &request, FailureRoute &failure);
     void installGatewayDialog(const std::string &operation);
     void handleAction(const PublicNavigation &action, FailureRoute &failure);
     void handleAction(CompactMapAction action, FailureRoute &failure);
@@ -250,7 +250,7 @@ private:
     void prepareHighSecurity(HighSecurityPage::Request action);
     void openHighSecurityChild(const HighSecurityPage &parent, HighSecurityPage::Request action);
     void prepareAccountRegistration(HostedForm &registration, const ViewCommand &command);
-    void installLinks(bool runTutorial, std::string_view notice = {});
+    void installLinks(std::string_view notice, const std::function<void()> &prepareTask = {});
     struct DialogText {
         CatalogSelection title;
         CatalogSelection body;

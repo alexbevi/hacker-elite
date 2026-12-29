@@ -491,12 +491,12 @@ void Desktop::handleAction(const ViewForm::Event &event, FailureRoute &failure) 
     const auto result = gateway->form.handle(event, {state.speed != 0, state.connected});
     if (!result.command) return;
     const auto &command = *result.command;
-    if (command.name == "open") {
-        openGatewayDestination(gateway->form.operation(), command.argument, failure);
+    if (command.name == "open" || command.name == "tutorial") {
+        openGatewayDestination(gateway->form.operation(), command, failure);
         return;
     }
     if (state.connected)
-        throw std::runtime_error("Gateway dialogs and tutorial launch require a disconnected session");
+        throw std::runtime_error("Gateway dialogs require a disconnected session");
     if (command.name == "pack.form.open") {
         failure = FailureRoute::Desktop;
         if (command.argument.empty() || command.argument.size() > 128 || command.argument.find(':') != std::string::npos)
@@ -523,10 +523,6 @@ void Desktop::handleAction(const ViewForm::Event &event, FailureRoute &failure) 
         runViewPackAction(gateway->form.provider(), command.argument);
         return;
     }
-    if (command.name == "tutorial" && command.argument == LinkSource::saved) {
-        installLinks(true);
-        return;
-    }
     if (command.name == "dialog") {
         installGatewayDialog(command.argument);
         return;
@@ -534,15 +530,21 @@ void Desktop::handleAction(const ViewForm::Event &event, FailureRoute &failure) 
     throw std::runtime_error("Invalid gateway destination");
 }
 
-void Desktop::openGatewayDestination(std::string_view source, std::string_view requested, FailureRoute &failure) {
-    const std::array<ScriptValue, 3> args{
-        std::string(source), std::string(requested), _session->state()->connected,
-    };
-    const auto choice = handleView(*_shared->content, "hacker-elite:gateway-open-destination", args).command;
+void Desktop::openGatewayDestination(std::string_view source, const ViewCommand &request, FailureRoute &failure) {
+    const bool connected = _session->state()->connected;
+    const bool tutorial = request.name == "tutorial";
+    if (tutorial && connected)
+        throw std::runtime_error("Tutorial launch requires a disconnected session");
+
+    const auto target = tutorial ? "hacker-elite:gateway-tutorial-destination" : "hacker-elite:gateway-open-destination";
+    const std::array<ScriptValue, 3> args{std::string(source), request.argument, connected};
+    const auto choice = handleView(*_shared->content, target, args).command;
     if (!choice) throw std::runtime_error("Invalid gateway destination");
 
     if (choice->name == "saved-links" && choice->argument.empty()) {
-        installLinks(false, source);
+        installLinks(source);
+    } else if (tutorial && choice->name == "saved-links" && choice->argument == "tutorial") {
+        installLinks({}, [this] { startTutorial(_now); });
     } else if (choice->name == "public-server" && PublicServerForm::acceptsPage(source, choice->argument)) {
         handleAction(PublicServerForm::Route{choice->argument}, failure);
     } else if (choice->name == "form") {
@@ -700,31 +702,6 @@ std::unique_ptr<FilteredList> Desktop::prepareLinks(const SessionState &state, s
         768, _shared->localized, {}, operation, views ? views : selectedView(operation), previous);
     list->draw();
     return list;
-}
-void Desktop::installLinks(bool runTutorial, std::string_view notice) {
-    if (linksPage())
-        throw std::runtime_error("Links is already active");
-    bool collapse = _expandedActive;
-    if (collapse && !notice.empty()) {
-        const std::array<ScriptValue, 1> facts{std::string(notice)};
-        const auto choice = _shared->content->invokeView("hacker-elite:gateway-notice-map-handoff", "handle", facts, {});
-        if (choice != "keep" && choice != "collapse")
-            throw std::runtime_error("Invalid gateway notice map handoff");
-        collapse = choice == "collapse";
-    }
-    auto next = prepareLinks(*_session->state());
-    prepareNavigationPublication();
-    if (collapse) {
-        installMap(false);
-    } else if (_expandedActive) {
-        _buttons.sendGroupToBack(next->registrations());
-    }
-    if (runTutorial)
-        startTutorial(_now);
-    clearRemote();
-    auto &links = _remotePage.install(std::move(next));
-    if (_started) links.start();
-    remotePagePublished();
 }
 Desktop::Disconnection Desktop::prepareDisconnect(const SessionState *preview, std::span<const std::string> lostLogins,
                                 std::optional<SessionConnectionChange> prepared) {
@@ -2602,6 +2579,26 @@ private:
     bool _collapse;
     ButtonManager::Replacement _controls;
 };
+
+void Desktop::installLinks(std::string_view notice, const std::function<void()> &prepareTask) {
+    if (linksPage())
+        throw std::runtime_error("Links is already active");
+
+    auto map = ExpandedMapHandoff::Collapse;
+    if (_expandedActive && !notice.empty()) {
+        const std::array<ScriptValue, 1> facts{std::string(notice)};
+        const auto choice = _shared->content->invokeView("hacker-elite:gateway-notice-map-handoff", "handle", facts, {});
+        if (choice == "keep") map = ExpandedMapHandoff::Keep;
+        else if (choice != "collapse") throw std::runtime_error("Invalid gateway notice map handoff");
+    }
+
+    prepareNavigationPublication();
+    RemotePageReplacement replacement(*this, RemotePageReplacement::SourceControls::Replace, map);
+    auto next = prepareLinks(*_session->state());
+    replacement.layerPage(*next);
+    if (prepareTask) prepareTask();
+    replacement.publish(std::move(next));
+}
 
 void Desktop::installPublicService(std::uint32_t now) {
     installPublicService(now, {});

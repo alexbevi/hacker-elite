@@ -18,6 +18,9 @@ local function cases()
     for _, name in ipairs({"open-redirect", "open-public-server", "open-unavailable", "open-unregistered"}) do
         host.scenario(name, "en", name, "", "", 12345, false)
     end
+    for _, name in ipairs({"tutorial-skip", "tutorial-rejected", "tutorial-task-rejected"}) do
+        host.scenario(name, "en", name, "", "", 12345, false)
+    end
     return nil
 end
 
@@ -93,6 +96,33 @@ local function check_open(name)
     assert(host.record() == world, "Gateway navigation changed the live session")
 end
 
+local function check_tutorial_policy(name)
+    local previous, expanded = host.control(yes)
+    if name == "tutorial-task-rejected" then
+        click("worldmap_smallmap")
+        assert(host.exists("worldmap_largemap") and not host.exists("worldmap_smallmap"))
+        expanded = host.control("worldmap_largemap")
+    end
+    local world = host.record()
+    host.activate(yes)
+    host.tick(1)
+    assert(host.fact("tasks") == 0 and not host.exists("svb_priority 0"))
+    if name == "tutorial-skip" then
+        assert(host.exists(links) and not host.exists(yes))
+        assert(not host.modal() and host.diagnostic() == "")
+    else
+        local expected = name == "tutorial-task-rejected" and "Unavailable task window presenter"
+            or "The requested view is no longer registered"
+        local diagnostic = host.diagnostic()
+        assert(host.modal() and host.contains(diagnostic, expected), diagnostic)
+        assert(host.control(yes) == previous and not host.exists(links))
+        if expanded then
+            assert(host.control("worldmap_largemap") == expanded and not host.exists("worldmap_smallmap"))
+        end
+    end
+    assert(host.record() == world, "Tutorial routing changed the live session")
+end
+
 local function run(name)
     local disk = host.disk()
     if name:sub(1, 5) == "open-" then
@@ -132,7 +162,11 @@ local function run(name)
         assert(host.tooltip(yes) == "Run the tutorial")
         assert(host.tooltip(no) == "Skip the tutorial and return to the main screen")
         host.capture("setup")
-        if name == "preview" then
+        if name:sub(1, 9) == "tutorial-" then
+            check_tutorial_policy(name)
+            assert(host.disk() == disk)
+            return nil
+        elseif name == "preview" then
             preview()
         else
             click(name == "tutorial" and yes or no)
