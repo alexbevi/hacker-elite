@@ -47,7 +47,26 @@ TerminalScreen::TerminalScreen(SDL_Renderer &renderer, const CatalogLoginData &s
       _kind(kind),
       _quicksaves(renderer, shared, buttons, messages, QuicksaveBar::Placement::Recovery) {}
 
+bool TerminalScreen::showLiveRecovery(const ContentSet &content, std::string_view operation, bool eligible) {
+    const std::array<ScriptValue, 2> facts{std::string(operation), std::string(eligible ? "eligible" : "unavailable")};
+    const auto controls = content.invokeView("hacker-elite:live-ending-recovery", "handle", facts, {});
+    if (controls == "hide") return false;
+    if (controls == "show" && eligible) return true;
+    throw std::runtime_error("Invalid live ending recovery controls");
+}
+
+void TerminalScreen::setLiveRecoverySlots(QuicksaveSlots slots, bool show) {
+    _liveRecoverySlots = std::move(slots);
+    if (show) _quicksaves.setSlots(*_liveRecoverySlots);
+}
+
 void TerminalScreen::reload(const ContentSet &content, std::uint32_t now) {
-    _quicksaves.reload(content, now, [&] { FormScreen::reload(content, now); });
+    const auto reloadForm = [&] { FormScreen::reload(content, now); };
+    if (_kind == Kind::SavedReport) {
+        _quicksaves.reload(content, now, reloadForm);
+        return;
+    }
+    const bool show = showLiveRecovery(content, form.operation(), _liveRecoverySlots.has_value());
+    _quicksaves.reloadWithSlots(content, now, show ? &*_liveRecoverySlots : nullptr, reloadForm);
 }
 } // namespace HackerElite

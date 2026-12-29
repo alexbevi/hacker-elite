@@ -37,6 +37,13 @@ end}
         recovery = view_pack(root, model['version'], 'hidden-ending-recovery', 'live-ending-recovery')
         shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/hidden_ending_recovery.lua",
                         recovery / "layout.lua")
+        broken_ending = view_pack(root, model['version'], 'broken-ending', 'ending')
+        (broken_ending / 'layout.lua').write_text("""return {
+  open = function() return "waiting" end,
+  handle = function() return "" end,
+  compose = function() error("Broken ending layout") end
+}
+""", encoding="utf-8")
         for name, handlers in {
             'seizure-handler-legacy': {
                 'events.gateway-seizure-warning': 'assert(host.reschedule == nil); host.apply()',

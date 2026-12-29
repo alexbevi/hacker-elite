@@ -48,13 +48,26 @@ std::span<const std::shared_ptr<Button>> QuicksaveBar::registrations() const {
 }
 
 void QuicksaveBar::reload(const ContentSet &content, std::uint32_t now, const std::function<void()> &reloadPage) {
+    reloadWithSlots(content, now, _display ? &_display->slots : nullptr, reloadPage);
+}
+
+void QuicksaveBar::reloadWithSlots(const ContentSet &content, std::uint32_t now, const QuicksaveSlots *slots,
+                                  const std::function<void()> &reloadPage) {
+    using Replacement = ButtonManager::Replacement;
+    if (_display && (!_display->action.empty() || _display->pending))
+        throw std::runtime_error("Quicksave widget has a pending action");
+    if (slots) {
+        replace(content, *slots, now, reloadPage);
+        return;
+    }
     if (!_display) {
         if (reloadPage) reloadPage();
         return;
     }
-    if (!_display->action.empty() || _display->pending)
-        throw std::runtime_error("Quicksave widget has a pending action");
-    replace(content, _display->slots, now, reloadPage);
+    Replacement replacement(_buttons, registrations());
+    if (reloadPage) reloadPage();
+    _display.reset();
+    replacement.commit(Replacement::Interaction::Retain);
 }
 
 void QuicksaveBar::replace(const ContentSet &content, const QuicksaveSlots &slots, std::uint32_t now,

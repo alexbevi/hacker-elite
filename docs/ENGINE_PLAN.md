@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload live ending recovery policy with the layout.** Allow F5 to show
-or hide recovery controls on an eligible ending using the new pack selection.
-Preserve the accepted form and controls when either preparation fails.
-Verify that a retired control cannot act and enabling controls uses the
-same checked save and slot identities.
+**Move gateway-loss overlay retirement into Lua.** When the host keeps
+Desktop open after gateway replacement, let the pack choose which open
+overlays can survive. Preserve the default retirement of the old gateway
+layout and software launcher. Check overlay validity, callback retirement
+and rollback before publishing the replacement gateway.
 
 ## Desktop and core simulation priorities
 

@@ -1479,20 +1479,16 @@ void Frontend::bindTerminalPublication(Desktop &desktop) {
         auto operation = std::get<std::string>(route->invoke("handle", args));
         if (operation.empty() || operation.size() > 256)
             throw std::runtime_error("Invalid live ending destination");
-        const std::array<ScriptValue, 2> recoveryFacts{operation, std::string(fatal ? "eligible" : "unavailable")};
-        const auto controls = _shared->content->invokeView("hacker-elite:live-ending-recovery", "handle", recoveryFacts, {});
-        const bool showRecovery = controls == "show" && fatal;
-        if (controls != "hide" && !showRecovery)
-            throw std::runtime_error("Invalid live ending recovery controls");
+        const bool showRecovery = TerminalScreen::showLiveRecovery(*_shared->content, operation, fatal);
         const bool released = fatal && revelationReleased(*_shared->content, after);
         auto model = TerminalScreen::liveEnding(*_shared, std::move(operation), reason, released, now);
         const auto screen = fatal ? TerminalScreen::Kind::FatalEnding : TerminalScreen::Kind::GatewayLoss;
         auto next = std::make_unique<TerminalScreen>(*_renderer, *_shared, screen, std::move(model));
         std::optional<TerminalRecovery> recovery;
-        if (showRecovery) {
+        if (fatal) {
             recovery.emplace(TerminalRecovery{after.profile, 0});
             try {
-                next->setQuicksaves(readQuicksaves(after.profile));
+                next->setLiveRecoverySlots(readQuicksaves(after.profile), showRecovery);
             } catch (...) {
                 reportSessionFailure("Quicksaves", "prepare ending controls", std::current_exception());
             }

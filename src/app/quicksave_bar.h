@@ -34,6 +34,8 @@ public:
     bool composed() const { return bool(_display); }
     std::span<const std::shared_ptr<Button>> registrations() const;
     void reload(const ContentSet &content, std::uint32_t now, const std::function<void()> &reloadPage = {});
+    void reloadWithSlots(const ContentSet &content, std::uint32_t now, const QuicksaveSlots *slots,
+                         const std::function<void()> &reloadPage);
     std::optional<unsigned> takeRequest();
     void select(unsigned slot, const std::optional<QuicksaveInfo> &info, std::uint32_t now);
     std::optional<Request> takeOperation();

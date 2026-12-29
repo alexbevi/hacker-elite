@@ -561,10 +561,12 @@ with `handle(operation, eligibility)`. The operation is the selected form.
 Eligibility is `eligible` for an ordinary fatal ending and `unavailable` for
 gateway loss. Return `show` to mount the recovery controls for an eligible
 ending or `hide` to omit them. The default shows controls for eligible endings.
-The decision is made before the save and retained while the page is open.
-A missing route, invalid recovery decision or failed first frame rejects
-publication. Recovery still checks the selected slot and the current saved
-ending before restoring an agent.
+The first decision is made before the save. A missing route, invalid
+recovery decision or failed first frame rejects publication. F5 reruns the
+policy with the candidate layout and retains both current views if either
+preparation fails. Showing the widget again uses the slot identities
+captured when the ending was prepared. Recovery checks the selected slot
+and the current saved ending before restoring an agent.
 
 The default destination selects `ending` or `gateway.loss`, and the entry routes both to
 [hacker-elite:ending](../../packs/hacker-elite/src/ui/screens/ending.lua).
@@ -2367,9 +2369,10 @@ and the saved report share this view. Connection Lost has no recovery slots.
   a readable header for [recovery](sessions.md#quicksaves). The default
   recovery view leaves the footer empty until a header is readable.
 - The default footer occupies (892, 736), 83 × 15. Terminal pages reserve
-  the `recovery_quicksave ` control prefix. F5 replaces the page and widget
-  together using the captured headers. Failure leaves both views active
-  with their original controls. See the [replacement fixture](../../tests/fixtures/view-packs/moved-slots/src/ui/widgets/quicksaves.lua).
+  the `recovery_quicksave ` control prefix. F5 prepares the page and widget
+  together using the captured headers. The live ending policy can mount
+  or remove the widget as part of that replacement. Failure preserves the
+  current form and controls. See the [replacement fixture](../../tests/fixtures/view-packs/moved-slots/src/ui/widgets/quicksaves.lua).
 
 On the desktop, [Ctrl+Shift+Alt+F5](#development-reload) replaces the widget
 using the displayed slot headers and keeps its control layer. Later header

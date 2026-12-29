@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduled_event_fixture.h"
+#include "desktop_input.h"
 #include "app/frontend.h"
 #include "game/bank_robbery_admission.h"
 #include "game/session_creation.h"
@@ -659,8 +660,9 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                     &event.button.x, &event.button.y), "Could not map terminal recovery control");
                 front.event(event, 101);
             };
-            const auto reload = [&](Frontend &front, const char *pack) {
+            const auto reload = [&](Frontend &front, std::string_view pack, std::string_view extra = {}) {
                 shared->developmentPacks = {base, root / pack};
+                if (!extra.empty()) shared->developmentPacks.push_back(root / extra);
                 SDL_Event event{};
                 event.type = SDL_EVENT_KEY_DOWN;
                 event.key.windowID = SDL_GetWindowID(window.get());
@@ -727,6 +729,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 storage.save(*pendingSeizure, content);
             }
             std::optional<StoredSession> defaultEnding;
+            storage.saveQuicksave(4, {}, *recoverySnapshot, content);
             {
                 Frontend front(*window, *renderer, *shared, 0);
                 login(front);
@@ -735,12 +738,54 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 defaultEnding = storage.load(profile, content);
                 require(defaultEnding.has_value(), "Missing reference live ending");
                 const auto terminal = defaultEnding->state.generation;
-                reload(front, "brief-ending");
-                front.update(175);
-                front.update(300);
-                require(front.disavowed() && front.disavowed()->buttons.get("leave"),
-                        "Live ending reload missed its new deadline");
-                click(front, front.disavowed()->buttons, "recovery_quicksave 0");
+                const auto current = storage.quicksaves(profile);
+                using enum ScriptKind;
+                using Args = std::span<const ScriptValue>;
+                Test::Scenario::Snapshots<std::shared_ptr<Button>> controls;
+                auto &terminalScreen = *front.disavowed();
+                ScriptProgram suite(std::string(script.begin(), script.end()), "ending.lua", {
+                    {"control", {String}, Integer, [&](Args a) {
+                        const auto button = terminalScreen.buttons.get(std::get<std::string>(a[0]));
+                        return button ? controls.capture(button) : std::int64_t(0);
+                    }},
+                    {"reload", {String, String}, Nil, [&](Args a) -> ScriptValue {
+                        reload(front, std::get<std::string>(a[0]), std::get<std::string>(a[1]));
+                        return {};
+                    }},
+                    {"click", {String}, Nil, [&](Args a) -> ScriptValue {
+                        click(front, terminalScreen.buttons, std::get<std::string>(a[0]));
+                        return {};
+                    }},
+                    {"update", {Integer}, Nil, [&](Args a) -> ScriptValue {
+                        front.update(std::uint32_t(std::get<std::int64_t>(a[0])));
+                        return {};
+                    }},
+                    {"activate_retired", {Integer}, Nil, [&](Args a) -> ScriptValue {
+                        const std::array selected{controls.at(std::get<std::int64_t>(a[0]))};
+                        require(!terminalScreen.buttons.contains(selected.front()), "Recovery control is still registered");
+                        ButtonManager detached;
+                        ButtonManager::Replacement attachment(detached, {});
+                        attachment.attach(selected);
+                        attachment.commit();
+                        detached.activate(selected.front()->id());
+                        return {};
+                    }},
+                    {"modal", {}, Boolean, [&](Args) { return terminalScreen.messages.visible(); }},
+                    {"recovery_error", {}, Boolean, [&](Args) {
+                        return !terminalScreen.messages.errorReference().empty();
+                    }},
+                    {"ended", {}, Boolean, [&](Args) { return front.disavowed() && !front.session(); }},
+                    {"delete_quicksave", {Integer}, Nil, [&](Args a) -> ScriptValue {
+                        const auto slot = std::uint32_t(std::get<std::int64_t>(a[0]));
+                        storage.deleteQuicksave(slot, current.at(slot).value(), profile, content);
+                        return {};
+                    }},
+                    {"same_primary", {}, Boolean, [&](Args) {
+                        const auto saved = storage.load(profile, content);
+                        return saved && saved->record == defaultEnding->record;
+                    }},
+                });
+                suite.invoke("reload_recovery", {});
                 checkRecovered(front, terminal);
             }
             pendingSeizure->generation = defaultEnding->state.generation;
@@ -773,6 +818,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                     }},
                 });
                 suite.invoke("hidden_recovery", {});
+                require(saved.has_value(), "Missing hidden live ending");
+                reload(front, "brief-ending");
+                click(front, front.disavowed()->buttons, "recovery_quicksave 0");
+                checkRecovered(front, saved->state.generation);
             }
         }
     }

@@ -97,6 +97,39 @@ local function reject_speed(error_message)
   return nil
 end
 
+local function reload_recovery()
+  local slot, stale = "recovery_quicksave 0", "recovery_quicksave 4"
+  local original, body = host.control(slot), host.control("disavowed")
+  assert(original ~= 0 and body ~= 0)
+
+  host.reload("hidden-ending-recovery", "broken-ending")
+  assert(host.modal() and host.control(slot) == original and host.control("disavowed") == body)
+  host.click("msgbox_close")
+
+  host.reload("hidden-ending-recovery", "")
+  assert(host.control(slot) == 0 and host.control("disavowed") ~= body and not host.modal())
+  host.activate_retired(original)
+  host.update(101)
+  assert(host.ended() and not host.modal() and host.same_primary())
+  host.delete_quicksave(4)
+
+  local hidden = host.control("disavowed")
+  host.reload("broken-slots", "")
+  assert(host.modal() and host.control(slot) == 0 and host.control("disavowed") == hidden)
+  host.click("msgbox_close")
+
+  host.reload("brief-ending", "")
+  assert(host.control(slot) ~= original and host.control(slot) ~= 0)
+  host.update(175)
+  host.update(300)
+  assert(host.control("leave") ~= 0)
+  host.click(stale)
+  assert(host.ended() and host.recovery_error() and host.same_primary())
+  host.click("msgbox_close")
+  host.click(slot)
+  return nil
+end
+
 local function hidden_recovery()
   assert(host.ended(), "Hiding recovery controls interrupted the live ending")
   for slot = 0, 4 do
@@ -111,4 +144,7 @@ local function hidden_recovery()
   return nil
 end
 
-return { run = run, check_speed = check_speed, reject_speed = reject_speed, hidden_recovery = hidden_recovery }
+return {
+  run = run, check_speed = check_speed, reject_speed = reject_speed,
+  hidden_recovery = hidden_recovery, reload_recovery = reload_recovery,
+}
