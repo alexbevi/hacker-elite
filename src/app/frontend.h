@@ -91,6 +91,8 @@ private:
     void prepareForegroundOrder();
     Screen activeScreen() const;
     std::string_view screenOperation(Screen screen) const;
+    InputRoute evaluateInputRoute(ScriptProgram &view, InputKind kind, Screen screen,
+                                  std::string_view key = {}, bool repeated = false) const;
     InputRoute selectInputRoute(InputKind kind, Screen screen, std::string_view key, bool repeated);
     void reportInputFailure();
     void deliverInput(Screen screen, const SDL_Event &event, std::uint32_t now);
@@ -109,7 +111,7 @@ private:
     void applyAudioPreferences(const AudioPreferences &settings);
     const ContentSet &menuViews(std::string_view operation) const;
     bool developmentInput(FormScreen &screen, const SDL_Event &event, std::uint32_t now);
-    bool reloadLogin(const SDL_Event &event, std::uint32_t now);
+    void reloadLogin(std::uint32_t now);
     std::unique_ptr<const ContentSet> prepareDevelopmentViews() const;
     void showReloadFailure(MessageBox &messages, std::uint32_t now) const;
     const ContentSet &loginViews() const;

@@ -2853,12 +2853,17 @@ recomposes the active directory without replaying entry. Desktop prepares the in
 controls before retiring old callbacks. It discards a release from a retired
 button and leaves unrelated gestures and modal dialogs alone.
 
-At Login, F5 replaces the layout and catalog selection after preparing both
-editable fields and drawing the candidate. It keeps their draft values and
-restores focus. A highlighted roster entry follows its profile name when
-the list changes. Reload restarts the help reveal and discards a held release
-from the retired controls. Finish text composition, roster caption animation
-or a modal dialog before reloading.
+At Login, the host reserves F5 for development reload. It prepares the
+layout, catalogs and [frontend input view](#frontend-input-routing) together.
+Disposable VM instances check the candidate's Login routes for ordinary input,
+platform close, and both press and repeat for F1 through F24. A close response
+ends that instance's probe. The frontend publishes a fresh VM with the prepared screen. A rejected candidate leaves
+the current screen and input policy active.
+
+Reload keeps draft field values and restores focus. A highlighted roster
+entry follows its profile name when the list changes. The help reveal
+restarts and the host discards held releases from retired controls. Finish
+text composition, roster caption animation or a modal dialog before reloading.
 
 With [Status](#status-pane), [Hardware](#hardware-pane),
 [Connection Analysis](#connection-analysis-pane),

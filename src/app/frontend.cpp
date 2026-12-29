@@ -26,6 +26,17 @@ namespace HackerElite {
 namespace {
 constexpr std::string_view connectionFlowView = "hacker-elite:gateway-connection-flow";
 constexpr std::string_view bootFlowView = "hacker-elite:gateway-boot-flow";
+constexpr std::array functionKeyRanges{
+    std::pair{SDLK_F1, SDLK_F12}, std::pair{SDLK_F13, SDLK_F24},
+};
+
+std::unique_ptr<ScriptProgram> activateInputView(const ContentSet &content) {
+    auto view = content.activateView("hacker-elite:frontend-input");
+    static const std::array<std::string, 1> exports{"handle"};
+    view->requireExports(exports);
+    return view;
+}
+
 
 std::optional<PlaySound> selectPressCue(const ContentSet &content) {
     std::optional<PlaySound> cue;
@@ -170,9 +181,7 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData 
     prepareForegroundOrder();
     chooseStartup(now);
     try {
-        _inputView = shared.content->activateView("hacker-elite:frontend-input");
-        static const std::array<std::string, 1> exports{"handle"};
-        _inputView->requireExports(exports);
+        _inputView = activateInputView(*shared.content);
     } catch (const std::exception &) {
         reportInputFailure();
     }
@@ -360,22 +369,35 @@ const ContentSet &Frontend::loginViews() const {
     return _loginViews ? *_loginViews : *_shared->content;
 }
 
-bool Frontend::reloadLogin(const SDL_Event &event, std::uint32_t now) {
-    if (_shared->developmentPacks.empty()) return false;
-    const auto action = _login->reloadInput.input(event, SDL_GetWindowID(_window));
-    if (action == ViewReload::Action::Discard) return true;
-    if (action != ViewReload::Action::Reload || _login->controls.messages.visible() ||
-        _login->input.composing() || _login->roster.animating()) return false;
+void Frontend::reloadLogin(std::uint32_t now) {
+    if (_login->controls.messages.visible() || _login->input.composing() || _login->roster.animating())
+        return;
     try {
         auto candidate = prepareDevelopmentViews();
+        {
+            auto probe = activateInputView(*candidate);
+            evaluateInputRoute(*probe, InputKind::Event, Screen::Login);
+            for (const auto &[first, last] : functionKeyRanges) {
+                for (auto code = first; code <= last; ++code) {
+                    for (const bool repeated : {false, true}) {
+                        const auto route = evaluateInputRoute(*probe, InputKind::FunctionKey, Screen::Login,
+                                                              SDL_GetKeyName(code), repeated);
+                        if (route == InputRoute::Close)
+                            probe = activateInputView(*candidate);
+                    }
+                }
+            }
+            evaluateInputRoute(*probe, InputKind::CloseRequest, Screen::Login);
+        }
+        auto input = activateInputView(*candidate);
         auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, *_shared->assets, *candidate, now);
         next->prepareReplacement(*_login);
         _login = std::move(next);
+        _inputView = std::move(input);
         _loginViews = std::move(candidate);
     } catch (const std::exception &) {
         showReloadFailure(_login->controls.messages, now);
     }
-    return true;
 }
 
 bool Frontend::developmentInput(FormScreen &screen, const SDL_Event &event, std::uint32_t now) {
@@ -1967,32 +1989,43 @@ void Frontend::reportInputFailure() {
     std::fputs("Hacker Elite: Frontend input policy failed; using native recovery routing\n", stderr);
 }
 
-Frontend::InputRoute Frontend::selectInputRoute(InputKind kind, Screen screen, std::string_view key, bool repeated) {
+Frontend::InputRoute Frontend::evaluateInputRoute(ScriptProgram &view, InputKind kind, Screen screen,
+                                                  std::string_view key, bool repeated) const {
     using enum InputKind;
     using enum InputRoute;
+    static constexpr std::array<std::string_view, 3> kinds{"event", "close-request", "function-key"};
+    const auto owner = screenName(screen);
+    const std::array<ScriptValue, 5> args{
+        std::string(kinds[static_cast<std::size_t>(kind)]), std::string(owner),
+        std::string(screenOperation(screen)), std::string(key), repeated,
+    };
+    const auto route = std::get<std::string>(view.invoke("handle", args));
+    if (route == "close" && (kind == CloseRequest || (kind == FunctionKey && !repeated))) return Close;
+    if (kind != CloseRequest && route == "ignore") return Ignore;
+    if (kind != CloseRequest && route == owner) return Deliver;
+    throw std::runtime_error("Invalid frontend input destination");
+}
+
+Frontend::InputRoute Frontend::selectInputRoute(InputKind kind, Screen screen, std::string_view key, bool repeated) {
     if (_inputView) {
-        static constexpr std::array<std::string_view, 3> kinds{"event", "close-request", "function-key"};
         try {
-            const auto owner = screenName(screen);
-            const std::array<ScriptValue, 5> args{
-                std::string(kinds[static_cast<std::size_t>(kind)]), std::string(owner),
-                std::string(screenOperation(screen)), std::string(key), repeated,
-            };
-            const auto route = std::get<std::string>(_inputView->invoke("handle", args));
-            if (route == "close" && (kind == CloseRequest || (kind == FunctionKey && !repeated))) return Close;
-            if (kind != CloseRequest && route == "ignore") return Ignore;
-            if (kind != CloseRequest && route == owner) return Deliver;
-            throw std::runtime_error("Invalid frontend input destination");
+            return evaluateInputRoute(*_inputView, kind, screen, key, repeated);
         } catch (const std::exception &) {
             reportInputFailure();
         }
     }
-    return kind == CloseRequest ? Close : Deliver;
+    return kind == InputKind::CloseRequest ? InputRoute::Close : InputRoute::Deliver;
 }
 
 void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     if (_close) return;
     const auto window = SDL_GetWindowID(_window);
+    const auto screen = activeScreen();
+    if (screen == Screen::Login && !_shared->developmentPacks.empty() && ViewReload::isShortcut(event, window)) {
+        reloadLogin(now);
+        return;
+    }
+
     auto kind = InputKind::Event;
     std::string_view key;
     bool repeated = false;
@@ -2001,14 +2034,15 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
         kind = InputKind::CloseRequest;
     } else if (event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == window) {
         const auto code = event.key.key;
-        if ((code >= SDLK_F1 && code <= SDLK_F12) || (code >= SDLK_F13 && code <= SDLK_F24)) {
+        if (std::ranges::any_of(functionKeyRanges, [code](const auto &range) {
+                return code >= range.first && code <= range.second;
+            })) {
             kind = InputKind::FunctionKey;
             key = SDL_GetKeyName(code);
             repeated = event.key.repeat;
         }
     }
 
-    const auto screen = activeScreen();
     switch (selectInputRoute(kind, screen, key, repeated)) {
     case InputRoute::Close:
         requestClose(now);
@@ -2057,7 +2091,8 @@ void Frontend::deliverInput(Screen screen, const SDL_Event &event, std::uint32_t
         if (_loading->takeReturnRequest()) leaveSequence(*_loading, SequenceExit::Return, now);
         break;
     case Screen::Login:
-        if (reloadLogin(event, now)) return;
+        if (!_shared->developmentPacks.empty() &&
+            _login->reloadInput.discardRetiredRelease(event, SDL_GetWindowID(_window))) return;
         deliverLoginInput(event, now);
         break;
     }

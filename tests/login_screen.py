@@ -46,6 +46,26 @@ if __name__ == "__main__":
         catalog = json.loads((Path(base) / "locales/en.json").read_text(encoding="utf-8"))
         catalog["messages"]["login.roster.agent-tooltip"] = "Reloaded roster tip"
         (root / "reload-catalog.json").write_text(json.dumps(catalog), encoding="utf-8")
+        (root / "reload-input.lua").write_text("""
+local closed = false
+return {handle = function(event, screen, _, key, repeated)
+    assert(not closed, "Input after accepted close")
+    if event == "close-request" or (event == "function-key" and key == "F8" and not repeated) then
+        closed = true
+        return "close"
+    end
+    if event == "function-key" and key == "F5" then return "ignore" end
+    return screen
+end}
+""", encoding="utf-8")
+        (root / "reject-input.lua").write_text("""
+return {handle = function(event, screen, _, key, repeated)
+    if event == "close-request" then return "close" end
+    if event == "function-key" and key == "F8" and not repeated then return "desktop" end
+    if event == "function-key" and key == "F9" and not repeated then return "close" end
+    return screen
+end}
+""", encoding="utf-8")
         shutil.copytree(base, root / "bad")
         for path in (root / "bad/locales").glob("*.json"):
             catalog = json.loads(path.read_text())

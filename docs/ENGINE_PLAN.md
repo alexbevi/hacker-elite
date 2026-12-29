@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the frontend input policy with Login.** Prepare the input view
-alongside the replacement Login screen. Verify that a changed shortcut takes
-effect after F5, and that a rejected replacement preserves the current input
-policy and Login draft.
+**Reload frontend timing policies with Login.** Prepare the update, wake
+and redraw views alongside the candidate screen. Verify that F5 applies a
+changed wait interval and frame order, and that a rejected policy preserves
+the working timing and input views.
 
 ## Desktop and core simulation priorities
 

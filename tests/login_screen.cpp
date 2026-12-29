@@ -171,6 +171,7 @@ void frontendJourney(const fs::path &root, SDL_Window &window, SDL_Renderer &ren
                      const char *entry) {
     const auto pack = root / "login-dev";
     const auto source = pack / "src/ui/screens/login.lua";
+    const auto policy = pack / "src/app/frontend/input.lua";
     Frontend frontend(window, renderer, startup, 0);
     const auto windowId = SDL_GetWindowID(&window);
     std::uint32_t now = 0;
@@ -236,6 +237,7 @@ void frontendJourney(const fs::path &root, SDL_Window &window, SDL_Renderer &ren
         {"edit", {}, Nil, [&](Args) -> ScriptValue {
             fs::copy_file(root / "reload-layout.lua", source, fs::copy_options::overwrite_existing);
             fs::copy_file(root / "reload-catalog.json", pack / "locales/en.json", fs::copy_options::overwrite_existing);
+            fs::copy_file(root / "reload-input.lua", policy, fs::copy_options::overwrite_existing);
             return {};
         }},
         {"add_profile", {}, Nil, [&](Args) -> ScriptValue {
@@ -250,6 +252,11 @@ void frontendJourney(const fs::path &root, SDL_Window &window, SDL_Renderer &ren
         }},
         {"break_layout", {}, Nil, [&](Args) -> ScriptValue {
             fs::copy_file(root / "reject-style.lua", source, fs::copy_options::overwrite_existing);
+            return {};
+        }},
+        {"break_input", {}, Nil, [&](Args) -> ScriptValue {
+            fs::copy_file(root / "reload-layout.lua", source, fs::copy_options::overwrite_existing);
+            fs::copy_file(root / "reject-input.lua", policy, fs::copy_options::overwrite_existing);
             return {};
         }},
     });
