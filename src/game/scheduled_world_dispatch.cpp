@@ -19,6 +19,7 @@
 #include "game/membership_fee.h"
 #include "game/npc_mission_attempt.h"
 #include "game/obituary.h"
+#include "engine/legacy_recurring_event.h"
 #include "game/pack_simulation.h"
 #include "game/schedule_policy.h"
 #include "game/person_legal.h"

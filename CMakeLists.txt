@@ -136,7 +136,8 @@ target_link_libraries(hacker-elite-scripts PRIVATE he-lua hacker-elite-math hack
 set_target_properties(hacker-elite-scripts PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
 add_executable(hacker-elite-pack-probe tools/pack_probe.cpp)
 add_library(pack-content-runtime STATIC src/content/content_set.cpp
-    src/engine/event_cadence.cpp src/engine/pack_rule.cpp src/engine/queue_flow.cpp src/engine/queue_order.cpp
+    src/engine/event_cadence.cpp src/engine/legacy_recurring_event.cpp src/engine/pack_rule.cpp
+    src/engine/queue_flow.cpp src/engine/queue_order.cpp
     src/engine/queue_position.cpp src/engine/queue_reservations.cpp src/engine/stateless_event.cpp)
 target_link_libraries(pack-content-runtime PUBLIC pack-content-reader PRIVATE hacker-elite-scripts nlohmann_json::nlohmann_json hacker-elite-debug)
 add_library(hacker-elite-content-runtime STATIC src/game/content_selection.cpp src/content/mission_offer.cpp)

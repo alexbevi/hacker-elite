@@ -35,17 +35,6 @@ private:
     std::set<std::string, std::less<>> _seeded;
 };
 
-struct LegacyRecurringOperations {
-    const char *effectName;
-    const char *deadlineName;
-    std::function<void()> apply;
-    std::function<bool()> started;
-    std::function<std::uint32_t(std::uint32_t)> deadline;
-};
-
-void bindLegacyRecurringEvent(std::vector<ScriptHostFunction> &actions, LegacyRecurringOperations operations,
-                             std::optional<std::uint32_t> recordedDeadline);
-
 void dispatchPackBatches(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
                          const PackSchedulerRules &rules, const ScriptCancellation &cancellation,
                          const std::function<void(const WorldEvent &)> &dispatchEvent);

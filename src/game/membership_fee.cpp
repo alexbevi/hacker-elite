@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/membership_fee.h"
 #include "game/incoming_mail.h"
-#include "game/pack_simulation.h"
+#include "engine/legacy_recurring_event.h"
+#include "engine/pack_rule.h"
 #include "game/player_balance_change.h"
 #include "game/world_name_index.h"
 #include "game/world_schedule.h"

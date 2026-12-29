@@ -2842,9 +2842,10 @@ The same signatures supply cadence during [opening registration](mission-schedul
 #### Legacy recurring handlers
 
 Older handlers can call the named combined effect and cadence operations
-documented for their event. The original event identity additionally
-exposes `host.apply()` and `host.next_deadline()`. Those aliases use the
-same preparation state as the named operations. The original deadline
+documented for their event. The game supplies those operations to the
+[engine's binding](../../src/engine/legacy_recurring_event.cpp). For the
+original event identity, the binding also exposes `host.apply()` and
+`host.next_deadline()`. Both aliases use the game's preparation state. The original deadline
 query requires a started effect and uses the event's saved date. The
 named deadline query can run independently for a handler that defers its
 effect. A handler can start the effect once through either the combined

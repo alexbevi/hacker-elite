@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/world_name_index.h"
 #include "game/mission_generation.h"
-#include "game/pack_simulation.h"
+#include "engine/legacy_recurring_event.h"
+#include "engine/pack_rule.h"
 #include "game/mission_generation_version.h"
 #include "game/all_file_generation.h"
 #include "game/bank_transfer.h"

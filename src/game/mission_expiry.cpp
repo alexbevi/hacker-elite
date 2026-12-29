@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/mission_expiry.h"
-#include "game/pack_simulation.h"
+#include "engine/legacy_recurring_event.h"
+#include "engine/pack_rule.h"
 #include <algorithm>
 #include <array>
 

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Extract legacy recurring event sequencing into the engine.**
-Share the effect and deadline bindings used by older handlers. Let the game
-supply the effect, the pending event date and the checked operation that
-computes a successor. Verify one effect per dispatch, rollback and restore.
+**Extract invocation of opening seeders and pack actions into the engine.**
+Validate the selected Lua export and offer a checked scheduling callback.
+Let the game admit event identities and payloads and own queue publication.
+Verify replacement opening events, saved actions and rollback.
 
 ## Desktop and core simulation priorities
 
