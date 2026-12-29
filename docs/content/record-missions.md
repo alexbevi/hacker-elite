@@ -56,9 +56,11 @@ C++ activates a fresh selected provider for every query. receiver is the capture
 name for TraceTransfer and the empty string for numeric modes. Hosts available
 only during evaluate are account_known() -> boolean, balance()/loan() -> integer,
 contains(value, needle: string) -> boolean and ascii_contains(value, needle: string)
--> boolean. Values are signed-32 observations of the source account captured by
-SessionMail at delivery. Unknown/empty financial worlds and absent bank/account
-references supply account_known=false; balance/loan reject without known values.
+-> boolean. The first account host called during evaluation resolves the assigned
+bank and account in the private delivery candidate. All account hosts share that
+invocation's signed-32 balance and loan values. Unknown financial worlds and
+absent accounts supply account_known=false. Balance and loan reads require a
+known account. A known zero balance or loan is a valid value.
 contains uses literal byte substrings. ascii_contains first folds only ASCII A..Z
 in both strings; non-ASCII bytes are unchanged. Both validate UTF-8, exclude NUL
 and limit each input to 32768 bytes. The provider has no other accounts, mutable

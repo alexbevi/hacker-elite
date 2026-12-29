@@ -401,7 +401,7 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
              require(claim != draft.claims.end());
              constexpr std::array outcomes{"unmatched", "inaccurate", "completed", "rejected", "unsupported", "not-responsible"};
              return std::string(outcomes[static_cast<unsigned>(evaluateFinancialMission(
-                 *_content, facts.mission, draft, *claim, facts.financialAccount, _cancellation))]);
+                 *_content, facts.mission, draft, *claim, _input->financialAccount, _cancellation))]);
          }});
     hosts.push_back(
         {"rating", {ScriptKind::String}, ScriptKind::Integer, [this](std::span<const ScriptValue> a) -> ScriptValue {

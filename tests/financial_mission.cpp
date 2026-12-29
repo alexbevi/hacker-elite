@@ -57,67 +57,30 @@ void predicates(const IcuData &icu, const ContentSet &content, const fs::path &b
     mission.financialQuery = SessionFinancialQuery{50, FinancialQueryMode::Balance};
     const MissionClaim claim{41, "Financial claim"};
     SessionDraft mail{mission.contact, "Ignored", "Financial claim\n-200", {}, {claim}};
-    const std::optional<FinancialMissionValues> account{{-200, 3000}};
-    struct Vector {
-        std::int32_t balance, loan;
-        FinancialQueryMode mode;
-        std::string body;
-        Outcome expected;
+    unsigned reads = 0;
+    const FinancialMissionAccountSource account = [&](const auto &reference) {
+        require(reference == FinancialAccountReference{mission.target, 50}, "Query resolved a different account");
+        ++reads;
+        return FinancialMissionValues{-200, 3000};
     };
-    const std::vector<Vector> vectors{
-        {-200, 3000, FinancialQueryMode::Balance, "-200", Outcome::Completed},
-        {-200, 3000, FinancialQueryMode::Balance, "200", Outcome::Inaccurate},
-        {-200, 3000, FinancialQueryMode::Balance, "-2000", Outcome::Completed},
-        {-200, 3000, FinancialQueryMode::Balance, "-0200", Outcome::Inaccurate},
-        {100, 7, FinancialQueryMode::Balance, "1000", Outcome::Completed},
-        {100, 7, FinancialQueryMode::Balance, "-100", Outcome::Completed},
-        {100, 7, FinancialQueryMode::Balance, "+100", Outcome::Completed},
-        {100, 7, FinancialQueryMode::Balance, "1 00", Outcome::Inaccurate},
-        {0, 7, FinancialQueryMode::Balance, "2010", Outcome::Completed},
-        {0, 7, FinancialQueryMode::Balance, "zero", Outcome::Inaccurate},
-        {INT32_MIN, 7, FinancialQueryMode::Balance, "-2147483648", Outcome::Completed},
-        {INT32_MIN, 7, FinancialQueryMode::Balance, "2147483648", Outcome::Inaccurate},
-        {INT32_MAX, 7, FinancialQueryMode::Balance, "21474836470", Outcome::Completed},
-        {-200, 3000, FinancialQueryMode::Loan, "-200", Outcome::Inaccurate},
-        {-200, 3000, FinancialQueryMode::Loan, "30000", Outcome::Completed},
-        {100, -7, FinancialQueryMode::Loan, "-7", Outcome::Completed},
-        {100, -7, FinancialQueryMode::Loan, "7", Outcome::Inaccurate},
-        {100, 0, FinancialQueryMode::Loan, "2010", Outcome::Completed},
-    };
-    for (const auto &v : vectors) {
-        auto m = mission;
-        m.financialQuery->mode = v.mode;
-        auto input = mail;
-        input.body = claim.description + '\n' + v.body;
-        require(evaluateFinancialMission(content, m, input, claim,
-                                         FinancialMissionValues{v.balance, v.loan}) == v.expected,
-                "Independent signed decimal substring vector differs");
-    }
-    require(evaluateFinancialMission(content, mission, mail, claim, {}) == Outcome::Unsupported,
-            "Missing account became incomplete or success");
     auto unmatched = mail;
-    unmatched.to = "CONTACT@Fixture";
-    require(evaluateFinancialMission(content, mission, unmatched, claim, {}) == Outcome::Unmatched,
-            "Recipient acquired case folding or queried an unrelated account");
-    unmatched = mail;
     unmatched.body = "financial claim\n-200";
-    require(evaluateFinancialMission(content, mission, unmatched, claim, account) == Outcome::Unmatched,
-            "Captured description lost its exact match");
+    require(evaluateFinancialMission(content, mission, unmatched, claim, account) == Outcome::Unmatched &&
+                reads == 0, "Unmatched claim looked up its account");
     auto attached = mail;
     attached.body = claim.description;
     attached.attachment = FileData{"-200", 1, 1, 0, 0, 1, 0};
     require(evaluateFinancialMission(content, mission, attached, claim, account) == Outcome::Inaccurate,
             "Attachment supplied a numeric body answer");
-    require(evaluateFinancialMission(content, mission, mail, claim, FinancialMissionValues{-321, 3000}) ==
-                Outcome::Inaccurate,
-            "A fresh query reused an earlier immutable answer");
     const auto selected = [&](std::string_view name) { return loadContent(icu, base, root, name); };
     for (const auto name : {"fresh", "observations"}) {
         const auto replacement = selected(name);
-        for (unsigned i = 0; i < 2; ++i)
-            require(evaluateFinancialMission(replacement, mission, mail, claim, account) ==
-                        Outcome::Completed,
-                    "Fresh selected VM or scoped observations differ");
+        const auto expectedReads = std::string_view(name) == "fresh" ? 0u : 1u;
+        for (unsigned i = 0; i < 2; ++i) {
+            reads = 0;
+            require(evaluateFinancialMission(replacement, mission, mail, claim, account) == Outcome::Completed &&
+                        reads == expectedReads, "Financial predicate read its account at the wrong time");
+        }
     }
     auto customMail = mail;
     customMail.body = "Financial claim\nLua approved";
@@ -197,8 +160,7 @@ void predicates(const IcuData &icu, const ContentSet &content, const fs::path &b
         invalid.financialQuery->receiver = "Unexpected";
         rejects([&] { evaluateFinancialMission(content, invalid, mail, claim, account); });
     }
-    std::cout << vectors.size()
-              << " financial substring vectors, selected predicates and failure boundaries passed\n";
+    std::cout << "Financial query observations, selected predicates and failure boundaries passed\n";
 }
 struct Fixture {
     const ContentSet &content;

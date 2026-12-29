@@ -92,6 +92,11 @@ MailInput mailInput(const ContentSet &content, SessionState &after, MailSubmissi
             return entry && entry->data.title == title;
         });
     };
+    input.financialAccount = [&after](const FinancialAccountReference &reference) -> std::optional<FinancialMissionValues> {
+        const auto account = after.financialAccount(reference);
+        if (!account) return std::nullopt;
+        return FinancialMissionValues{account->balance, account->loan};
+    };
     if (after.news) {
         input.news.emplace();
         for (const auto &item : *after.news) input.news->push_back({item.type, item.data1, item.data2});
@@ -105,10 +110,6 @@ MailInput mailInput(const ContentSet &content, SessionState &after, MailSubmissi
             if (mission.type == 4)
                 if (const auto *computer = after.findComputer(mission.target))
                     input.recordBanks.try_emplace(mission.target, computer->records);
-            if (mission.type == 3 && mission.financialQuery)
-                if (const auto account =
-                        after.financialAccount({mission.target, mission.financialQuery->account}))
-                    facts.financialAccount = FinancialMissionValues{account->balance, account->loan};
             if (mission.type == 20 && mission.fine)
                 facts.fineSource = [&after] { return finePaymentSource(after); };
             if (mission.type == 7 && mission.accountChange)

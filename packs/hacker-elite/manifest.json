@@ -3203,7 +3203,7 @@
       "state_schema": null
     },
     "missions.financial-query": {
-      "script": "src/financial_mission.lua",
+      "script": "src/game/missions/financial_query.lua",
       "exports": {
         "evaluate": {
           "function": "evaluate",

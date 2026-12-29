@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Read financial claim facts on demand.** Remove eager recipient-mail
-observation of balances and loans for every financial query mission. Let the
-selected mission predicate request the assigned account's values when it
-evaluates a matched report. Preserve the distinction among an unavailable
-account, a valid zero balance or loan, and an inaccurate report.
+**Read record-change claim facts on demand.** Remove the eager record-bank
+copies from recipient mail preparation. Let the selected record-change
+predicate request the assigned target's records when it evaluates a matching
+report. Preserve unavailable banks, exact record selection and saved retry
+behavior.
 
 ## Desktop and core simulation priorities
 

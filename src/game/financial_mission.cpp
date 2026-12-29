@@ -19,7 +19,7 @@ void text(std::string_view value, std::size_t limit) {
 } // namespace
 FinancialMissionOutcome evaluateFinancialMission(const ContentSet &content, const SessionMission &mission,
                                                  const SessionDraft &mail, const MissionClaim &claim,
-                                                 const std::optional<FinancialMissionValues> &account,
+                                                 const FinancialMissionAccountSource &accountSource,
                                                  ScriptCancellation cancellation) {
     require(mission.id && mission.id == claim.mission && mission.type == 3 && mission.financialQuery &&
             !mission.recordChange && !mission.target.empty() && mission.data.empty() &&
@@ -49,29 +49,38 @@ FinancialMissionOutcome evaluateFinancialMission(const ContentSet &content, cons
             stopped();
             require(invoking);
         };
+        bool accountRead = false;
+        std::optional<FinancialMissionValues> account;
+        const auto observeAccount = [&]() -> const std::optional<FinancialMissionValues> & {
+            active();
+            if (!accountRead) {
+                if (accountSource) account = accountSource({mission.target, query.account});
+                accountRead = true;
+            }
+            return account;
+        };
         auto instance = content.activate(financialMissionTarget,
                                          {{"account_known",
                                            {},
                                            ScriptKind::Boolean,
                                            [&](std::span<const ScriptValue>) -> ScriptValue {
-                                               active();
-                                               return account.has_value();
+                                               return observeAccount().has_value();
                                            }},
                                           {"balance",
                                            {},
                                            ScriptKind::Integer,
                                            [&](std::span<const ScriptValue>) -> ScriptValue {
-                                               active();
-                                               require(account.has_value());
-                                               return std::int64_t(account->balance);
+                                               const auto &value = observeAccount();
+                                               require(value.has_value());
+                                               return std::int64_t(value->balance);
                                            }},
                                           {"loan",
                                            {},
                                            ScriptKind::Integer,
                                            [&](std::span<const ScriptValue>) -> ScriptValue {
-                                               active();
-                                               require(account.has_value());
-                                               return std::int64_t(account->loan);
+                                               const auto &value = observeAccount();
+                                               require(value.has_value());
+                                               return std::int64_t(value->loan);
                                            }},
                                           {"contains",
                                            {ScriptKind::String, ScriptKind::String},
