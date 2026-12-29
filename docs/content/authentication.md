@@ -1777,8 +1777,16 @@ actions are `none`, `alert`, `follow`,
 each publish one `wait_for(milliseconds)` in 0 through INT32_MAX. The host exposes
 the session `random31` draw and extended arithmetic with binary32 stores.
 
-The alert can start on a main server, a dedicated log server or a saved
-File Server. At the alert deadline the administrator
+The selected [LAN alert behavior](../../packs/hacker-elite/src/game/world/lan_alert.lua)
+exports `run(node_kind, previous_phase, highlighted) -> nil`. It receives
+the same node IDs as the LAN view and an empty string when no node is active.
+It can query `host.owns_upgrade(id)` and must call
+`host.stage_alert(sensitive, alarm, highlight)` once. The result controls
+node sensitivity, the alert cue, and the LAN View highlight for this tick.
+The host publishes these with the accepted world update.
+
+The bundled policy treats a main server, a dedicated log server and a saved
+File Server as sensitive. At the alert deadline the administrator
 enters at the beginning of the staged path and starts an active trace. At
 successive deadlines the administrator advances one node or returns to the
 alert phase if the current path has no next node. A meeting is checked before
@@ -1786,9 +1794,10 @@ the next deadline. The following update catches the Player and prepares the
 [trace-user investigation](fines-and-investigations.md#lan-catch-investigation) and disconnect
 together. A LAN catch resets pursuit. A disconnect clears the path and
 highlight, and the next dial resets the monitor. The first admitted connected
-update after the wake highlights an installed LAN View button and plays
-the alert cue. Once the button is highlighted, later ticks keep it highlighted
-without another cue. This announcement also runs on a public connection after
+update after the wake plays the alert cue and highlights an installed
+LAN View button. Once highlighted, the button stays lit without another cue.
+Without the upgrade, each admitted tick with an active pursuit can request the
+cue again. This announcement also runs on a public connection after
 [LAN Force](tasks.md#lan-force) wakes the inactive monitor. While open, LAN View
 marks the administrator's visible node and shows a caption for alert, active pursuit or arrival at the
 Player's node. A discovered wire highlights as part of the staged route

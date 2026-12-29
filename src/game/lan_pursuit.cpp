@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/lan_pursuit.h"
+#include "game/lan_script_facts.h"
 #include "game/session_random.h"
 #include "scripts/extended_math.h"
 #include <algorithm>
@@ -61,8 +62,7 @@ LanPursuitStep advanceLanPursuit(const ContentSet &content, const LanPursuit &be
         return {before, random};
     const auto at = before.administrator ? std::ranges::find(path, *before.administrator) : path.end();
     const bool canAdvance = at != path.end() && at + 1 != path.end();
-    constexpr std::array phases{"dormant", "alert", "following", "caught"};
-    const std::array<ScriptValue, 6> args{std::string(phases.at(static_cast<unsigned>(before.phase))),
+    const std::array<ScriptValue, 6> args{std::string(lanPursuitPhaseName(before.phase)),
         std::int64_t(elapsed), std::int64_t(before.delay), sensitive, meeting, canAdvance};
     std::optional<std::uint32_t> wait;
     bool advancing = false;

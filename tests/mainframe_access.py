@@ -620,6 +620,13 @@ end}}
             replacement(root, base, 'lan-pursuit-consequence-error', [
                 ('world.lan-catch', 'lan-pursuit-v1', catch.replace('  host.disconnect()\n', '')),
             ])
+            alert = behavior_script(base, 'world.lan-alert').read_text()
+            replacement(root, base, 'lan-pursuit-quiet', [
+                ('world.lan-alert', 'lan-pursuit-v1', alert.replace('local alarm = awake and not highlighted', 'local alarm = false')),
+            ])
+            replacement(root, base, 'lan-pursuit-insensitive', [
+                ('world.lan-alert', 'lan-pursuit-v1', alert.replace('  ["main-server"] = true,\n', '')),
+            ])
             for mode in ('lan-pursuit', 'lan-pursuit-restore'):
                 result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
                                         text=True, capture_output=True, timeout=90)
@@ -627,7 +634,7 @@ end}}
                 print(result.stdout, end='')
                 if mode == 'lan-pursuit':
                     saved = {path: (path.read_bytes(), path.stat().st_mtime_ns)
-                             for name in ('default', 'custom', 'monitor', 'queued')
+                             for name in ('default', 'custom', 'monitor', 'queued', 'quiet')
                              for path in (root / f'lan-pursuit-{name}-profiles').iterdir() if path.is_file()}
             assert saved and {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in saved} == saved
             sys.exit(0)

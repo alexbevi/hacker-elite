@@ -2063,18 +2063,23 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         require(progress.phase == LanPursuitPhase::Dormant && game.state()->randomSeed == seed,
                 "LAN pursuit advanced at the world-update deadline");
     }
-    admittedTick();
-    require(progress.phase == LanPursuitPhase::Alert && progress.delay > 0 && !progress.administrator &&
-            !game.security()->progress.tracing, "Main server did not start the alert countdown");
-    const auto sirens = [&] {
-        return std::ranges::count_if(t.desktop.takeSoundCommands(), [](const auto &command) {
-            const auto *sound = std::get_if<PlaySound>(&command);
-            return sound && sound->resource == "sounds/siren.wav";
+    const bool insensitive = f.name.ends_with("-insensitive");
+    {
+        using enum ScriptKind;
+        lanScenario(t, "lan_pursuit.lua", "alert_timing", {
+            {"admitted_tick", {Integer}, Nil, [&](auto args) -> ScriptValue {
+                admittedTick(static_cast<unsigned>(std::get<std::int64_t>(args[0])));
+                return {};
+            }},
+            {"alert_delay", {}, Integer, [&](auto) { return std::int64_t(progress.delay); }},
+            {"has_administrator", {}, Boolean, [&](auto) { return progress.administrator.has_value(); }},
+            {"tracing", {}, Boolean, [&](auto) { return game.security()->progress.tracing; }},
+            {"hud_highlighted", {}, Boolean, [&](auto) { return progress.hudHighlighted; }},
+            {"sensitive", {}, Boolean, [&](auto) { return !insensitive; }},
+            {"quiet", {}, Boolean, [&](auto) { return f.name.ends_with("-quiet"); }},
         });
-    };
-    require(!progress.hudHighlighted && sirens() == 0, "Entering a sensitive node announced the alert on the wake tick");
-    admittedTick(1);
-    require(progress.hudHighlighted && sirens() == 1, "The update after waking the administrator did not announce the alert");
+    }
+    if (insensitive) return;
     if (custom) require(progress.delay == 250, "Selected pursuit did not choose its own delay");
     else require(progress.delay >= 5000 && progress.delay <= 15000 && progress.delay % 1000 == 0,
                  "Default pursuit did not use integral native seconds");
@@ -5526,8 +5531,9 @@ int main(int argc,char **argv) {
             const bool resuming = mode == "lan-pursuit-restore";
             for (const auto name : {"lan-pursuit-default", "lan-pursuit-custom", "lan-pursuit-monitor",
                                     "lan-pursuit-queued", "lan-pursuit-error", "lan-pursuit-sequence-error",
-                                    "lan-pursuit-consequence-error"}) {
-                if (resuming && std::string_view(name).ends_with("-error")) continue;
+                                    "lan-pursuit-consequence-error", "lan-pursuit-quiet", "lan-pursuit-insensitive"}) {
+                const std::string_view variant(name);
+                if (resuming && (variant.ends_with("-error") || variant.ends_with("-insensitive"))) continue;
                 Fixture f(argv[3], argv[1], argv[2], argv[4], name, resuming);
                 lanPursuitJourney(f, *renderer, resuming);
             }

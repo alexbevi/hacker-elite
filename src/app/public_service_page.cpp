@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/public_service_page.h"
+#include "game/lan_script_facts.h"
 #include "app/view_list.h"
 #include "app/view_arguments.h"
 #include "game/high_security.h"
@@ -18,25 +19,6 @@
 namespace HackerElite {
 namespace {
 void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
-std::string lanViewKind(LanNodeKind kind) {
-    switch (kind) {
-    case LanNodeKind::Router: return "router";
-    case LanNodeKind::Hub: return "hub";
-    case LanNodeKind::MainServer: return "main-server";
-    case LanNodeKind::Modem: return "modem";
-    case LanNodeKind::Terminal: return "terminal";
-    case LanNodeKind::Authentication: return "authentication";
-    case LanNodeKind::Lock: return "lock";
-    case LanNodeKind::IsolationBridge: return "bridge";
-    case LanNodeKind::RadioTransmitter: return "transmitter";
-    case LanNodeKind::RadioReceiver: return "receiver";
-    case LanNodeKind::LogServer: return "log-server";
-    case LanNodeKind::FaxPrinter: return "fax-printer";
-    case LanNodeKind::SessionKeyServer: return "session-key-server";
-    case LanNodeKind::FileServer: return "file-server";
-    }
-    throw std::logic_error("Unknown LAN node");
-}
 RemoteText positioned(RemoteText value, SDL_Rect bounds) {
     const int dx=bounds.x-value.bounds.x,dy=bounds.y-value.bounds.y;
     value.bounds=bounds;
@@ -962,7 +944,7 @@ struct PublicServicePage::State {
         return page;
     }
     Arrival chooseArrival(const GameEntry::Form &form, const LanNode &node, bool reset) const {
-        const std::array<ScriptValue, 4> args{form.page, std::string("arrive"), reset, lanViewKind(node.kind)};
+        const std::array<ScriptValue, 4> args{form.page, std::string("arrive"), reset, lanNodeScriptKind(node.kind)};
         const auto result = form.submit(args);
         if (!result.command || !result.command->argument.empty())
             throw std::runtime_error("Expected a LAN arrival command");
@@ -974,10 +956,10 @@ struct PublicServicePage::State {
             if (name == "password" && node.kind == LanNodeKind::Modem && node.passwordChallenge)
                 return Arrival::Password;
         }
-        throw std::runtime_error("Invalid LAN arrival command for " + lanViewKind(node.kind));
+        throw std::runtime_error("Invalid LAN arrival command for " + lanNodeScriptKind(node.kind));
     }
     void prepareAdmission(EntryPages &pages, LanNodeKind kind, Admission admission) {
-        const auto name = lanViewKind(kind);
+        const auto name = lanNodeScriptKind(kind);
         constexpr std::array phases{"open", "pending", "granted"};
         const auto &form = *pages.form;
         const std::array<ScriptValue, 4> args{
@@ -1005,7 +987,7 @@ struct PublicServicePage::State {
             const auto &location = *snapshot.findHost(route.back());
             const LanNode *entry = nullptr;
             if (topology) entry = dialUpEntry ? topology->find(location.lanDialUp->node) : &topology->entry();
-            pages.nodes.emplace(0, composeEntry(pages, route.back(), entry ? lanViewKind(entry->kind) : "router", entry));
+            pages.nodes.emplace(0, composeEntry(pages, route.back(), entry ? lanNodeScriptKind(entry->kind) : "router", entry));
         } else {
             const auto owner = snapshot.computerAddressAt(route.back());
             std::map<std::uint32_t, std::string> numbers;
@@ -1017,7 +999,7 @@ struct PublicServicePage::State {
             }
             for (const auto &node : lan->topology.nodes) {
                 if (node.kind == LanNodeKind::Modem || node.kind == LanNodeKind::FileServer) continue;
-                pages.nodes.emplace(node.id, composeEntry(pages, route.back(), lanViewKind(node.kind), &node,
+                pages.nodes.emplace(node.id, composeEntry(pages, route.back(), lanNodeScriptKind(node.kind), &node,
                     node.terminalDialUp ? numbers.at(*node.terminalDialUp) : ""));
             }
             for (const auto &node : lan->topology.nodes) {
@@ -1394,7 +1376,7 @@ struct PublicServicePage::State {
         const auto &form = *lan->layout.form;
         const std::array<ScriptValue, 6> args{
             form.page, std::string(hit ? "node" : "open-node"), lan->fullSize,
-            lanViewKind(node.kind), std::int64_t(level), std::ranges::find(path, node.id) != path.end()
+            lanNodeScriptKind(node.kind), std::int64_t(level), std::ranges::find(path, node.id) != path.end()
         };
         const auto result = form.submit(args);
         if (!result.command) return;
@@ -1504,7 +1486,7 @@ struct PublicServicePage::State {
         model.layout = ViewList::Layout::Form;
         model.value = [&](int index, std::string_view field, int) {
             if (field != "kind") throw std::invalid_argument("Unknown LAN preview field");
-            return lanViewKind(variants.at(index - 1).kind);
+            return lanNodeScriptKind(variants.at(index - 1).kind);
         };
         model.number = [&](int index, std::string_view field) {
             if (field != "subnet") throw std::invalid_argument("Unknown LAN preview flag");
@@ -1914,7 +1896,7 @@ std::pair<CatalogSelection, CatalogSelection> PublicServicePage::lockConfirmatio
     const auto &s = *_state;
     const auto &form = *s.entries.form;
     const std::array<ScriptValue, 4> args{
-        form.page, std::string("lock-confirmation"), enable, lanViewKind(s.session.currentLanNode()->kind)
+        form.page, std::string("lock-confirmation"), enable, lanNodeScriptKind(s.session.currentLanNode()->kind)
     };
     const auto result = form.submit(args);
     if (!result.command || result.command->name != "confirm" || result.command->argument.empty())

@@ -89,6 +89,24 @@ local function retract(development)
   return nil
 end
 
+local function alert_timing()
+  local siren = "sounds/siren.wav"
+  host.admitted_tick(110)
+  if not host.sensitive() then
+    assert(host.pursuit() == "dormant" and not host.hud_highlighted() and host.sounds(siren, -1) == 0,
+           "Replacement did not keep the main server dormant")
+    return nil
+  end
+
+  assert(host.pursuit() == "alert" and host.alert_delay() > 0 and not host.has_administrator() and not host.tracing(),
+         "Sensitive node did not start the alert countdown")
+  assert(not host.hud_highlighted() and host.sounds(siren, -1) == 0, "The wake tick announced the alert")
+  host.admitted_tick(1)
+  assert(host.hud_highlighted() and host.sounds(siren, -1) == (host.quiet() and 0 or 1),
+         "The first alert tick did not follow the selected sound and HUD policy")
+  return nil
+end
+
 local function rejected_catch(expected)
   assert(host.pursuit() == "caught")
   local lan = host.control("hud_lanview")
@@ -122,6 +140,7 @@ end
 
 return {
   retract = retract,
+  alert_timing = alert_timing,
   published_catch = published_catch,
   rejected_consequences = function() return rejected_catch("LAN catch omitted a required consequence") end,
   rejected_catch = function() return rejected_catch() end,

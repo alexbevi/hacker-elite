@@ -2,6 +2,7 @@
 #include "game/session_security.h"
 #include "game/world_dispatch_timing.h"
 #include "game/session_start_date.h"
+#include "game/lan_script_facts.h"
 #include "game/player_financial.h"
 #include "game/plot.h"
 #include "engine/pack_rule.h"
@@ -2275,17 +2276,34 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     const auto advancePursuit = [&] {
         const auto *lanNode = currentLanNode();
         const auto path = lanPath();
+        struct Alert {
+            bool sensitive, alarm, highlight;
+        };
+        std::optional<Alert> alert;
+        using enum ScriptKind;
+        const std::array<ScriptValue, 3> facts{
+            lanNode ? lanNodeScriptKind(lanNode->kind) : std::string{},
+            std::string(lanPursuitPhaseName(_lanPursuit.phase)), _lanPursuit.hudHighlighted,
+        };
+        runCheckedWorldFlow(*owner->_content, "hacker-elite:world.lan-alert", owner->_cancellation, {
+            {"owns_upgrade", {String}, Boolean, [&](auto args) {
+                const auto &upgrades = source.gateway.upgrades;
+                return std::ranges::find(upgrades, std::get<std::string>(args[0])) != upgrades.end();
+            }},
+            {"stage_alert", {Boolean, Boolean, Boolean}, Nil, [&](auto args) -> ScriptValue {
+                if (alert) throw std::runtime_error("LAN alert already staged");
+                alert.emplace(std::get<bool>(args[0]), std::get<bool>(args[1]), std::get<bool>(args[2]));
+                return {};
+            }},
+        }, facts);
+        if (!alert) throw std::runtime_error("LAN alert policy did not stage a result");
+
         auto step = lanNode ? advanceLanPursuit(*owner->_content, _lanPursuit, *now, lanNode->id,
-            lanNode->kind == LanNodeKind::MainServer || lanNode->kind == LanNodeKind::LogServer ||
-                lanNode->kind == LanNodeKind::FileServer, path, random, owner->_cancellation)
-            : LanPursuitStep{_lanPursuit, random};
-        // The monitor announces the phase that was active at the start of this update.
-        const bool awake = _lanPursuit.phase != LanPursuitPhase::Dormant;
-        const auto &upgrades = source.gateway.upgrades;
-        const bool alarm = awake && !_lanPursuit.hudHighlighted;
-        step.state.hudHighlighted = awake && std::ranges::find(upgrades, "HUD_LANView") != upgrades.end();
-        if (step.state != _lanPursuit || alarm || step.caught || step.random != random)
-            data->lan.emplace(SessionSecurityChange::Data::LanChange{{path.begin(), path.end()}, _lanPursuit, step, alarm});
+            alert->sensitive, path, random, owner->_cancellation) : LanPursuitStep{_lanPursuit, random};
+        step.state.hudHighlighted = alert->highlight;
+        if (step.state != _lanPursuit || alert->alarm || step.caught || step.random != random)
+            data->lan.emplace(SessionSecurityChange::Data::LanChange{
+                {path.begin(), path.end()}, _lanPursuit, step, alert->alarm});
         random = step.random;
         return step;
     };

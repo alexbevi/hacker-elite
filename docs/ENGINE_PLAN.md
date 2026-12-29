@@ -189,9 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN alert and HUD highlight policy into Lua.** Let the pack
-classify node sensitivity and select when an alert cue or highlight is due.
-Preserve the wake tick, the first announced alert, and HUD upgrade behavior.
+**Move Desktop toolbar upgrade selection into Lua.** Use the pack to
+select toolbar parts from owned upgrades on entry, purchase and reload.
+Verify that a rejected layout leaves both the purchase and live controls
+intact.
 
 ## Desktop and core simulation priorities
 

@@ -2150,6 +2150,13 @@
       },
       "state_schema": null
     },
+    "world.lan-alert": {
+      "script": "src/game/world/lan_alert.lua",
+      "state_schema": null,
+      "exports": {
+        "run": { "function": "run", "arguments": ["string", "string", "boolean"], "result": "nil" }
+      }
+    },
     "world.lan-catch": {
       "script": "src/game/world/lan_catch.lua",
       "state_schema": null,
