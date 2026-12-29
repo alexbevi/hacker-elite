@@ -4,7 +4,7 @@ local function handle(event)
   if event == "revelation-release" then
     host.play("revelation.wav", 60)
   else
-    host.play("faith.wav", 50)
+    host.play(event == "faith-purged" and "close.wav" or "faith.wav", 50)
     if event == "faith-absent" then
       host.notice("campaign-feedback:title", "campaign-feedback:absent")
     elseif event == "faith-purged" then

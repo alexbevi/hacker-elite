@@ -539,7 +539,8 @@ struct RevelationReleaseBatch {
     std::optional<std::string> launchError;
     bool dispatchFailed = false;
 };
-struct DeferredCampaignCallbacks {
+struct CampaignTaskServices {
+    const ContentSet &content;
     std::function<bool()> worldPending;
     std::function<void(SessionSecurityChange &)> publishGatewayLoss;
     std::function<void(const CampaignTaskResult &)> present;
@@ -638,9 +639,7 @@ public:
     const GatewayDeviceState *gatewayDevice(TaskHandle handle) const;
     void setGatewayDeviceVisible(TaskHandle handle, bool visible);
     std::optional<SessionSecurityChange> prepareGatewayDestruction(TaskHandle handle, const ContentSet &content);
-    void dispatchDeferredCampaignTasks(const ContentSet &content, const DeferredCampaignCallbacks &callbacks);
-    CampaignTaskResult dispatchCampaignTask(TaskHandle handle, const ContentSet &content, bool worldPending,
-        bool afterTick, const std::function<void(SessionSecurityChange &)> &publishGatewayLoss);
+    void dispatchDeferredCampaignTasks(const CampaignTaskServices &services);
     const TraceTrackerState *traceTracker(TaskHandle handle) const;
     void attachTraceTracker(TaskHandle handle, std::shared_ptr<TaskPanelPresentation> view);
     void setTraceTrackerAudio(TaskHandle handle, bool enabled);
@@ -691,7 +690,7 @@ public:
     // UI intents only. Tick is reserved for shared CPU dispatch.
     void tutorialEvent(TaskHandle handle, TutorialEvent event, TutorialObservation observation = {});
     void updateTasks(const TaskClock &clock, TutorialObservation observation = {},
-                     const TaskTickCompletion &afterTick = {});
+                     const CampaignTaskServices *campaign = nullptr);
     // Borrowed until the next task operation/update or session replacement.
     const PasswordTaskSnapshot *passwordBreaker(TaskHandle handle) const;
     // Views are weakly retained. No live view means native hidden-task behavior.
@@ -935,6 +934,10 @@ private:
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
     void startRevelationRelease(const ContentSet &content, std::uint32_t now);
     enum class CampaignTaskKind { None, Revelation, Faith };
+    enum class CampaignTaskTrigger { Deferred, AfterTick };
+    void serviceCampaignTask(TaskHandle handle, const CampaignTaskServices &services, CampaignTaskTrigger trigger);
+    CampaignTaskResult dispatchCampaignTask(TaskHandle handle, const CampaignTaskServices &services,
+                                            CampaignTaskTrigger trigger);
     static CampaignTaskKind pendingCampaignTaskKind(const Task &task);
     std::optional<SessionSecurityChange> prepareRevelationDestruction(TaskHandle handle, const ContentSet &content);
     std::optional<FaithOutcome> applyFaithTick(TaskHandle handle);

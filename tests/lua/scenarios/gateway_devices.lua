@@ -248,8 +248,14 @@ local function faith_purge(custom, old_file, programs)
   local notice = custom and "Local release retired." or "Faith purged the local Revelation task."
   local selected = custom and next_release or first_release
   local surviving = custom and first_release or next_release
+  if custom then
+    local cues = host.played_sounds("sounds/faith.wav", "sounds/close.wav")
+    assert(cues == "sounds/faith.wav\nsounds/close.wav", "Faith feedback did not follow CPU task order")
+  else
+    assert(faith_cues(false) == 2, "Both Faith outcomes should play a cue")
+  end
   assert(not host.task_live(faith) and not host.task_live(selected) and host.task_live(surviving)
-         and host.task_live(old_faith) and faith_cues(custom) == 2 and host.gateway_snapshot() == gateway
+         and host.task_live(old_faith) and host.gateway_snapshot() == gateway
          and host.modal() and host.notice() == notice,
          "Faith did not purge the selected Revelation at the selected version boundary")
   host.remove_task(surviving)

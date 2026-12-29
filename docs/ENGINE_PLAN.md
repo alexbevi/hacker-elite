@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move campaign completion after a CPU tick into GameSession.** Dispatch
-pending effects at the existing task boundary. Deliver publication and
-feedback callbacks to Desktop. Verify that a task retired during dispatch
-gets no further work and that cue order stays stable.
+**Move installed task startup policy into gameplay.** Let a Lua rule choose
+the post-launch selection and verified task startup effect. Preserve window
+preflight and rollback of the candidate task, controls and cues. Verify the
+default Agent Directory startup and a replacement.
 
 ## Desktop and core simulation priorities
 

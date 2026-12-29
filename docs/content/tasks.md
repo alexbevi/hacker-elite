@@ -428,8 +428,8 @@ captured binary32 task versions supplied as numbers. A target version of
 zero means no Revelation was available. The result is `wait`, `absent`
 or `purge`. C++ checks that `absent` has no target and `purge` has a
 live target. The task registry prepares both CPU reallocations
-before removing a pair. Desktop applies each Faith or Revelation result
-before the scheduler visits the next live task index. A task shifted behind
+before removing a pair. GameSession services each Faith or Revelation result
+after its CPU work and before the scheduler visits the next live task index. A task shifted behind
 that index waits until the next cycle. The [campaign task router](#campaign-task-routing)
 handles deferred work. The [campaign feedback view](#campaign-task-feedback)
 chooses Faith's cue and catalog notice. Both tasks are transient.
@@ -444,7 +444,10 @@ behavior requires `campaign-task-routing-v2` and has no persistent schema.
 checked task kind (`faith` or `revelation`), the background world gate, the
 terminal flag and whether the call follows a CPU tick. The
 [deferred pass](#deferred-campaign-task-order) offers pending observations
-before CPU dispatch.
+before CPU dispatch. During the CPU pass, GameSession calls the router
+at the task completion boundary and sends each outcome to Desktop in
+dispatch order. Callers can run CPU updates without campaign publication
+services, leaving any campaign observations pending.
 
 Return an empty string to retain the observation, `apply-faith` to resolve
 Faith's pending work, or `replace-gateway` to prepare Revelation's pending

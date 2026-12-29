@@ -380,7 +380,7 @@ private:
     void serviceSecurity();
     void serviceRevelationRelease();
     void serviceDeferredCampaignTasks();
-    void serviceCampaignTask(TaskHandle task, bool afterTick);
+    CampaignTaskServices campaignTaskServices();
     void presentCampaignTask(const CampaignTaskResult &result);
     std::optional<HudNotifications::Change> prepareWorldPresentation(const SessionState &after);
     void sendMail(SessionDraft draft);

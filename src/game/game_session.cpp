@@ -1893,7 +1893,7 @@ GameSession::CampaignTaskKind GameSession::pendingCampaignTaskKind(const Task &t
         return CampaignTaskKind::Faith;
     return CampaignTaskKind::None;
 }
-void GameSession::dispatchDeferredCampaignTasks(const ContentSet &content, const DeferredCampaignCallbacks &callbacks) {
+void GameSession::dispatchDeferredCampaignTasks(const CampaignTaskServices &services) {
     const auto revision = _revision;
     const auto tasks = _tasks;
     if (_failedDeferredCampaignRevision == revision || !tasks || !_state || !_state->bootComplete)
@@ -1914,6 +1914,7 @@ void GameSession::dispatchDeferredCampaignTasks(const ContentSet &content, const
 
     using enum ScriptKind;
     constexpr auto target = "hacker-elite:tasks.campaign-deferred";
+    const auto &content = services.content;
     std::vector<TaskHandle> ordered;
     ordered.reserve(pending.size());
     try {
@@ -1942,20 +1943,24 @@ void GameSession::dispatchDeferredCampaignTasks(const ContentSet &content, const
             throw std::runtime_error("Incomplete deferred campaign task order");
     } catch (const std::exception &) {
         _failedDeferredCampaignRevision = revision;
-        callbacks.present(CampaignTaskFailure{CampaignTaskStage::DeferredOrder, "Deferred campaign task dispatch failed", {}});
+        services.present(CampaignTaskFailure{CampaignTaskStage::DeferredOrder, "Deferred campaign task dispatch failed", {}});
         return;
     }
 
     for (auto handle : ordered) {
         if (_revision != revision || !tasks->active())
             break;
-        const auto result = dispatchCampaignTask(handle, content, callbacks.worldPending(), false, callbacks.publishGatewayLoss);
-        if (!std::holds_alternative<std::monostate>(result))
-            callbacks.present(result);
+        serviceCampaignTask(handle, services, CampaignTaskTrigger::Deferred);
     }
 }
-CampaignTaskResult GameSession::dispatchCampaignTask(TaskHandle handle, const ContentSet &content, bool worldPending,
-    bool afterTick, const std::function<void(SessionSecurityChange &)> &publishGatewayLoss) {
+void GameSession::serviceCampaignTask(TaskHandle handle, const CampaignTaskServices &services, CampaignTaskTrigger trigger) {
+    const auto result = dispatchCampaignTask(handle, services, trigger);
+    if (!std::holds_alternative<std::monostate>(result))
+        services.present(result);
+}
+
+CampaignTaskResult GameSession::dispatchCampaignTask(TaskHandle handle, const CampaignTaskServices &services,
+                                                     CampaignTaskTrigger trigger) {
     const auto tasks = _tasks;
     const auto entry = tasks ? tasks->find(handle) : nullptr;
     if (!entry || !_state)
@@ -1964,11 +1969,13 @@ CampaignTaskResult GameSession::dispatchCampaignTask(TaskHandle handle, const Co
     if (kind == CampaignTaskKind::None || !tasks->active())
         return {};
 
+    const auto &content = services.content;
+    const bool worldPending = services.worldPending();
     const bool terminal = bool(_state->obituary);
     const auto revision = _revision;
     const bool faith = kind == CampaignTaskKind::Faith;
     const std::array<ScriptValue, 4> args{
-        std::string(faith ? "faith" : "revelation"), worldPending, terminal, afterTick,
+        std::string(faith ? "faith" : "revelation"), worldPending, terminal, trigger == CampaignTaskTrigger::AfterTick,
     };
 
     auto stage = CampaignTaskStage::Routing;
@@ -2000,7 +2007,7 @@ CampaignTaskResult GameSession::dispatchCampaignTask(TaskHandle handle, const Co
         } else {
             stage = CampaignTaskStage::GatewayLoss;
             if (auto change = prepareRevelationDestruction(handle, content)) {
-                publishGatewayLoss(*change);
+                services.publishGatewayLoss(*change);
                 if (_revision == revision && tasks->active())
                     tasks->remove(handle, TaskRetirement::Finished);
             }
@@ -2061,7 +2068,7 @@ void GameSession::tutorialEvent(TaskHandle handle, TutorialEvent event, Tutorial
     catch (...) { if (_tasks->active()) _tasks->remove(handle, TaskRetirement::Failed); else task->cancel(); throw; }
 }
 void GameSession::updateTasks(const TaskClock &clock, TutorialObservation observation,
-                              const TaskTickCompletion &afterTick) {
+                              const CampaignTaskServices *campaign) {
     if (!_state || _state->obituary || !_state->bootComplete || !_tasks) return;
     if (_taskDispatchClock) throw std::logic_error("Task dispatch cannot be reentered");
     _taskDispatchClock = &clock;
@@ -2075,6 +2082,14 @@ void GameSession::updateTasks(const TaskClock &clock, TutorialObservation observ
     if (speed > INT32_MAX) throw std::invalid_argument("Gateway CPU total exceeds task range");
     _taskObservation = observation;
     const auto tasks = _tasks;
+    const auto revision = _revision;
+    TaskTickCompletion afterTick;
+    if (campaign) {
+        afterTick = [this, campaign, revision](const TaskRecord &task) {
+            if (_revision == revision)
+                serviceCampaignTask(task.handle, *campaign, CampaignTaskTrigger::AfterTick);
+        };
+    }
     tasks->update(static_cast<std::int32_t>(speed), _state->speed, clock, afterTick);
 }
 std::int32_t GameSession::bankLoanRate(std::int32_t loan) {

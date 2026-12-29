@@ -4719,9 +4719,9 @@ void Desktop::update(std::uint32_t now) {
 
 void Desktop::tickTasks() {
     try {
-        const TaskTickCompletion afterTick = [this](const TaskRecord &task) { serviceCampaignTask(task.handle, true); };
-        if (_taskClock) _session->updateTasks(_taskClock, tutorialObservation(), afterTick);
-        else _session->updateTasks([this] { return _now; }, tutorialObservation(), afterTick);
+        const auto campaign = campaignTaskServices();
+        if (_taskClock) _session->updateTasks(_taskClock, tutorialObservation(), &campaign);
+        else _session->updateTasks([this] { return _now; }, tutorialObservation(), &campaign);
     } catch (Debug::DiagnosticError &error) {
         error.report.frames.emplace_back("Desktop task update");
         error.report.log();
@@ -4799,18 +4799,17 @@ void Desktop::serviceRevelationRelease() {
 }
 
 void Desktop::serviceDeferredCampaignTasks() {
-    if (!live()) return;
-    _session->dispatchDeferredCampaignTasks(*_shared->content, {
+    if (live())
+        _session->dispatchDeferredCampaignTasks(campaignTaskServices());
+}
+
+CampaignTaskServices Desktop::campaignTaskServices() {
+    return {
+        *_shared->content,
         [this] { return _worldUpdates.backgroundPending(); },
         [this](SessionSecurityChange &change) { publishGatewayDestruction(change); },
         [this](const CampaignTaskResult &result) { presentCampaignTask(result); },
-    });
-}
-void Desktop::serviceCampaignTask(TaskHandle task, bool afterTick) {
-    if (!live()) return;
-    const auto result = _session->dispatchCampaignTask(task, *_shared->content, _worldUpdates.backgroundPending(),
-        afterTick, [this](SessionSecurityChange &change) { publishGatewayDestruction(change); });
-    presentCampaignTask(result);
+    };
 }
 
 void Desktop::presentCampaignTask(const CampaignTaskResult &result) {
