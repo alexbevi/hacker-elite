@@ -2899,14 +2899,22 @@ any successor publish with the world update.
 
 #### Event board housekeeping
 
-A stateless handler declaring `pack-board-housekeeping-v1` can call
-`host.apply_board_housekeeping(behavior)` once. The name uses the same
+A stateless handler declaring `pack-board-housekeeping-v2` can call
+`host.prepare_board_housekeeping(behavior)` once. The name uses the same
 pack scope as recurring cadence. The selected [expiry behavior](mission-scheduling.md#offer-ageing-and-expiry)
 reads captured offer dates and identities and requests removals. A behavior
-with housekeeping access may also set log and news retention. The host
-applies the validated requests to the private world candidate in log,
-news and offer order. Those effects and a successor publish together with
-the world update.
+with housekeeping access may also set log and news retention.
+
+After preparing, call `host.prune_offer_expiry_logs()`,
+`host.prune_offer_expiry_news()`, and `host.remove_expired_offers()` once
+each in the handler's chosen order to apply the requests to the private
+world candidate. Duplicate or incomplete housekeeping rejects the world update.
+A handler can defer all housekeeping by rescheduling without preparing.
+The completed effects and any successor publish together.
+
+Handlers declaring `pack-board-housekeeping-v1` can still call
+`host.apply_board_housekeeping(behavior)` to prepare and apply the effects
+in log, news and offer order.
 
 #### Event mission offer generation
 

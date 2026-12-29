@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move board housekeeping sequencing into Lua.** Let the selected
-[offer-expiry handler](content/mission-scheduling.md#offer-ageing-and-expiry)
-prepare the chosen rule and request log, news and offer updates in order.
-Keep checked operations and atomic publication in the host. Compare ordered
-effects and the next deadline after reopening a checkpoint.
+**Move scheduled offer preparation and Contact selection into Lua.** Let the
+[generation handler](content/sessions.md#event-mission-offer-generation)
+choose the generation and Contact facts rules before requesting a successor.
+Keep candidate validation and atomic publication in the host. Check that
+default and replacement Contact terms survive reopening a saved offer.
 
 ## Desktop and core simulation priorities
 

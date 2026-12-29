@@ -105,7 +105,13 @@ def fixtures(root, base):
         write_deadline_event(folder, manifest, dispatch)
         write_json(folder / "manifest.json", manifest)
 
+    staged = 'host.prepare_board_housekeeping("missions.expire"); '
     for name, body in {
+        "offer-handler-packed-v1": 'host.apply_board_housekeeping("missions.expire"); '
+                                   'host.reschedule(host.event_deadline("missions.expire"))',
+        "offer-handler-staged-partial": staged + 'host.remove_expired_offers(); '
+                                                 'host.reschedule(host.event_deadline("missions.expire"))',
+        "offer-handler-staged-duplicate": staged + 'host.prune_offer_expiry_news(); host.prune_offer_expiry_news()',
         "offer-handler-legacy": "host.apply(); host.reschedule(host.next_deadline())",
         "offer-handler-defer": "host.reschedule(host.offer_expiry_deadline(deadline) + 45)",
         "offer-handler-error": "host.expire_offers(); host.reschedule(deadline)",
@@ -121,6 +127,11 @@ def fixtures(root, base):
         manifest["dependencies"] = {"hacker-elite": model["version"]}
         if name in {"offer-handler-partial", "offer-handler-reordered", "offer-handler-mixed"}:
             manifest["requires"].extend(["mission-expiry-v1", "offer-expiry-effects-v1"])
+        if name.startswith("offer-handler-staged-"):
+            manifest["requires"].extend(["mission-expiry-v1", "world-event-handlers-v1",
+                                         "pack-board-housekeeping-v2", "pack-event-cadence-v1"])
+        if name == "offer-handler-packed-v1":
+            manifest["requires"].extend(["pack-board-housekeeping-v1", "pack-event-cadence-v1"])
         event = "events.offer-expiry"
         manifest["behaviors"] = {"event": dict(model["behaviors"][event], script="scripts/flow.lua")}
         manifest["replacements"] = {f"hacker-elite:{event}": "event"}
@@ -187,14 +198,17 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
             requires.append('world-housekeeping-v1')
         if name == 'custom':
             event = 'events.offer-expiry'
-            requires.extend(['pack-board-housekeeping-v1', 'pack-event-cadence-v1'])
+            requires.extend(['world-event-handlers-v1', 'pack-board-housekeeping-v2', 'pack-event-cadence-v1'])
             behaviors['event'] = dict(model['behaviors'][event], script='scripts/event.lua')
             replacements['hacker-elite:' + event] = 'event'
             (folder / 'scripts/event.lua').write_text("""
 return {
     accepts = function(payload) return payload == "" end,
     dispatch = function()
-        host.apply_board_housekeeping("org.example.expiry:expiry")
+        host.prepare_board_housekeeping("org.example.expiry:expiry")
+        host.remove_expired_offers()
+        host.prune_offer_expiry_news()
+        host.prune_offer_expiry_logs()
         host.reschedule(host.event_deadline("missions.expire"))
         return nil
     end,
@@ -244,8 +258,9 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='hacker élite expiry ') as temporary:
         root = Path(temporary)
         fixtures(root, base)
-        scenario = Path(__file__).parent / "lua/scenarios/assignment_deadline.lua"
-        (root / "assignment_deadline.lua").write_bytes(scenario.read_bytes())
+        scenarios = Path(__file__).parent / "lua/scenarios"
+        for name in ["assignment_deadline.lua", "board_housekeeping.lua"]:
+            (root / name).write_bytes((scenarios / name).read_bytes())
         modes = [['--prepare']] + [['--resume', name, str(stage)] for stage in [1, 2] for name in ['default', 'custom']]
         for mode in modes:
             result = subprocess.run([str(binary), str(data), str(base), str(root), *mode], capture_output=True,

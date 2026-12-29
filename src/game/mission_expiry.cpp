@@ -107,18 +107,18 @@ MissionExpiryPlan MissionExpiry::prepare(const SessionState &state, std::string_
 }
 
 bool MissionExpiryPlan::pruneLogs(SessionState &state) {
-    require(_step == Step::Logs, "Offer expiry log housekeeping is out of order");
+    require(!_logsPruned, "Duplicate log pruning");
     bool changed = false;
     if (_logCutoff && state.companyWorld) {
         for (auto &computer : state.companyWorld->computers)
             if (computer.logs) changed |= computer.logs->compactBefore(*_logCutoff);
     }
-    _step = Step::News;
+    _logsPruned = true;
     return changed;
 }
 
 void MissionExpiryPlan::pruneNews(SessionState &state) {
-    require(_step == Step::News, "Offer expiry news housekeeping is out of order");
+    require(!_newsPruned, "Duplicate news pruning");
     if (_newsRetention && state.news && !state.news->empty()) {
         auto &news = *state.news;
         const auto first = news.begin() + _newsRetention->keepFirst;
@@ -126,16 +126,16 @@ void MissionExpiryPlan::pruneNews(SessionState &state) {
             return story.date < _newsRetention->cutoff;
         }), news.end());
     }
-    _step = Step::Offers;
+    _newsPruned = true;
 }
 
 void MissionExpiryPlan::removeOffers(SessionState &state) {
-    require(_step == Step::Offers && state.missionBoard, "Offer expiry removal is out of order or missing its board");
+    require(!_offersRemoved && state.missionBoard, "Duplicate offer removal or missing board");
     const auto removed = std::erase_if(state.missionBoard->offers, [&](const auto &value) {
         return _removals.contains(value.mission.id);
     });
     require(removed == _removals.size(), "Prepared offer expiry no longer matches its board");
-    _step = Step::Done;
+    _offersRemoved = true;
 }
 
 bool MissionExpiry::apply(MissionExpiryPlan &plan, SessionState &candidate) {
@@ -164,47 +164,60 @@ void MissionExpiry::bindEvent(std::vector<ScriptHostFunction> &actions, std::opt
         require(!plan, "Duplicate board housekeeping preparation");
         plan.emplace(prepare(candidate, target));
     };
-    const auto settle = [this, &plan, &candidate, &logsChanged, preparePlan](std::string_view target) -> ScriptValue {
-        preparePlan(target);
-        logsChanged |= apply(*plan, candidate);
-        return {};
-    };
-    if (handler.requirements.contains("pack-board-housekeeping-v1")) {
-        actions.push_back(packRuleOperation("apply_board_housekeeping", Nil, event.pack->owner, handler,
-                                           "Unavailable board housekeeping provider", settle));
-        return;
-    }
-
-    const bool legacy = isStatelessPackEvent(event, "hacker-elite", "offer-expiry");
-    if (!legacy && !handler.requirements.contains("mission-expiry-v1")) return;
-    bindLegacyRecurringEvent(actions,
-        {"expire_offers", "offer_expiry_deadline",
-         [settle] { settle(missionExpiryTarget); },
-         [&plan] { return plan.has_value(); },
-         [this](auto date) { return nextDeadline(date); }},
-        legacy ? std::optional{event.date} : std::nullopt);
-    if (handler.requirements.contains("offer-expiry-effects-v1")) {
-        const auto prepared = [&plan]() -> MissionExpiryPlan & {
-            require(plan.has_value(), "Offer expiry effects require preparation");
-            return *plan;
+    const bool scriptedOrder = handler.requirements.contains("pack-board-housekeeping-v2");
+    if (scriptedOrder) {
+        actions.push_back(packRuleOperation("prepare_board_housekeeping", Nil, event.pack->owner, handler,
+            "Unavailable board housekeeping provider", [preparePlan](std::string_view target) -> ScriptValue {
+                preparePlan(target);
+                return {};
+            }));
+    } else {
+        const auto settle = [this, &plan, &candidate, &logsChanged, preparePlan](std::string_view target) -> ScriptValue {
+            preparePlan(target);
+            logsChanged |= apply(*plan, candidate);
+            return {};
         };
+        if (handler.requirements.contains("pack-board-housekeeping-v1")) {
+            actions.push_back(packRuleOperation("apply_board_housekeeping", Nil, event.pack->owner, handler,
+                                               "Unavailable board housekeeping provider", settle));
+            return;
+        }
+
+        const bool legacy = isStatelessPackEvent(event, "hacker-elite", "offer-expiry");
+        if (!legacy && !handler.requirements.contains("mission-expiry-v1")) return;
+        bindLegacyRecurringEvent(actions,
+            {"expire_offers", "offer_expiry_deadline",
+             [settle] { settle(missionExpiryTarget); },
+             [&plan] { return plan.has_value(); },
+             [this](auto date) { return nextDeadline(date); }},
+            legacy ? std::optional{event.date} : std::nullopt);
+        if (!handler.requirements.contains("offer-expiry-effects-v1")) return;
         actions.push_back({"prepare_offer_expiry", {}, Nil, [preparePlan](auto) -> ScriptValue {
             preparePlan(missionExpiryTarget);
             return {};
         }});
-        actions.push_back({"prune_offer_expiry_logs", {}, Nil, [&logsChanged, &candidate, prepared](auto) -> ScriptValue {
-            logsChanged |= prepared().pruneLogs(candidate);
-            return {};
-        }});
-        actions.push_back({"prune_offer_expiry_news", {}, Nil, [&candidate, prepared](auto) -> ScriptValue {
-            prepared().pruneNews(candidate);
-            return {};
-        }});
-        actions.push_back({"remove_expired_offers", {}, Nil, [this, &candidate, prepared](auto) -> ScriptValue {
-            prepared().removeOffers(candidate);
-            candidate.validate(*_content);
-            return {};
-        }});
     }
+
+    const auto prepared = [&plan]() -> MissionExpiryPlan & {
+        require(plan.has_value(), "Offer expiry effects require preparation");
+        return *plan;
+    };
+    actions.push_back({"prune_offer_expiry_logs", {}, Nil, [&logsChanged, &candidate, prepared](auto) -> ScriptValue {
+        logsChanged |= prepared().pruneLogs(candidate);
+        return {};
+    }});
+    actions.push_back({"prune_offer_expiry_news", {}, Nil, [&candidate, prepared, scriptedOrder](auto) -> ScriptValue {
+        auto &effects = prepared();
+        require(scriptedOrder || effects._logsPruned, "Offer expiry news housekeeping requires pruned logs");
+        effects.pruneNews(candidate);
+        return {};
+    }});
+    actions.push_back({"remove_expired_offers", {}, Nil, [this, &candidate, prepared, scriptedOrder](auto) -> ScriptValue {
+        auto &effects = prepared();
+        require(scriptedOrder || effects._newsPruned, "Offer expiry removal requires pruned news");
+        effects.removeOffers(candidate);
+        candidate.validate(*_content);
+        return {};
+    }});
 }
 } // namespace HackerElite

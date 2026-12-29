@@ -5,8 +5,12 @@ local function accepts(payload)
 end
 
 local function dispatch()
-  host.apply_board_housekeeping("missions.expire")
-  host.reschedule(host.event_deadline("missions.expire"))
+  local rule = "missions.expire"
+  host.prepare_board_housekeeping(rule)
+  host.prune_offer_expiry_logs()
+  host.prune_offer_expiry_news()
+  host.remove_expired_offers()
+  host.reschedule(host.event_deadline(rule))
   return nil
 end
 

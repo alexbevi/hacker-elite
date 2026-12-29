@@ -61,20 +61,34 @@ void seedHousekeeping(SessionState &state, std::uint32_t now, bool custom = fals
         report(now - newsAge, "Report at age limit"),
         report(now - 60, "Current report")};
 }
-void verifyHousekeeping(const SessionState &state, bool custom, bool first) {
+void verifyHousekeeping(const fs::path &root, const SessionState &state, bool custom, bool first) {
+    const auto source = Detail::readFile(root / "board_housekeeping.lua", 65536);
     const auto &entries = logComputer(state).logs->entries();
-    require(entries.size() == (first ? 2 : 1) && entries.back().visible->owner == "Current log" &&
-                entries.back().visible == entries.back().original &&
-                (!first || (entries.front().visible->owner == "Log at age limit" &&
-                            entries.front().original->owner == "Old log")),
-            "Computer log age, pair compaction or original retention differs");
-    std::vector<std::string> headlines;
-    for (const auto &story : *state.news) headlines.push_back(std::get<std::string>(story.headline));
-    std::vector<std::string> expected;
-    if (!custom) expected.push_back("First report");
-    if (first) expected.push_back("Report at age limit");
-    expected.push_back("Current report");
-    require(headlines == expected, "News age, first-entry exception or list order differs");
+    const auto &news = *state.news;
+    using enum ScriptKind;
+    using Args = std::span<const ScriptValue>;
+    const auto index = [](Args args) { return static_cast<std::size_t>(std::get<std::int64_t>(args[0])) - 1; };
+    ScriptProgram suite(std::string(source.begin(), source.end()), "board_housekeeping.lua", {
+        {"log_count", {}, Integer, [&](Args) -> std::int64_t { return entries.size(); }},
+        {"visible_owner", {Integer}, String, [&](Args args) {
+            const auto &entry = entries.at(index(args)).visible;
+            return entry ? entry->owner : std::string{};
+        }},
+        {"original_owner", {Integer}, String, [&](Args args) {
+            const auto &entry = entries.at(index(args)).original;
+            return entry ? entry->owner : std::string{};
+        }},
+        {"matching_log_pair", {Integer}, Boolean, [&](Args args) {
+            const auto &row = entries.at(index(args));
+            return row.visible == row.original;
+        }},
+        {"news_count", {}, Integer, [&](Args) -> std::int64_t { return news.size(); }},
+        {"headline", {Integer}, String, [&](Args args) {
+            return std::get<std::string>(news.at(index(args)).headline);
+        }},
+    });
+    const std::array<ScriptValue, 2> args{custom, first};
+    std::get<std::monostate>(suite.invoke("verify", args));
 }
 SessionState world(const ContentSet &content, const OnboardingProfile &profile) {
     auto state = createSession(content, profile, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
@@ -272,7 +286,7 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
     seedHousekeeping(aged, aged.date);
     const auto agedBefore = encodeSessionRecord(aged, content);
     const auto agedResult = rule.expire(aged);
-    verifyHousekeeping(agedResult.state, false, true);
+    verifyHousekeeping(root, agedResult.state, false, true);
     require(agedResult.logsChanged && agedResult.state.randomSeed == aged.randomSeed &&
                 !agedResult.state.findComputer(Test::companyPublic)->logs &&
                 encodeSessionRecord(aged, content) == agedBefore, "Housekeeping inferred a bank or changed live facts");
@@ -377,7 +391,7 @@ void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
             continue;
         }
         auto pending = session.prepareWorldUpdate();
-        verifyHousekeeping(pending.state(), false, true);
+        verifyHousekeeping(root, pending.state(), false, true);
         require(ids(pending.state()) == std::vector<std::uint32_t>{7} && pending.state().missions.empty() &&
                     pending.state().missionBoard->offers.front().mission.payment == 779 &&
                     pending.state().missionBoard->nextMissionId == 8 && pending.state().account.loan == 3050 &&
@@ -391,7 +405,7 @@ void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
         auto stale = session.prepareWorldUpdate();
         const auto *owner = &*logComputer(state).logs;
         session.commitSecurity(pending);
-        verifyHousekeeping(state, false, true);
+        verifyHousekeeping(root, state, false, true);
         require(owner == &*logComputer(state).logs, "Housekeeping moved a live computer log bank");
         rejects([&] { session.commitSecurity(stale); });
     }
@@ -455,11 +469,13 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
         return *session.state();
     };
     const auto reference = replay(content);
-    verifyHousekeeping(reference, false, true);
+    verifyHousekeeping(root, reference, false, true);
     require(reference.account.loan == 3050 && ids(reference) == std::vector<std::uint32_t>{2, 3, 5},
             "The saved tie lost expiry or interest");
-    const auto legacy = ContentSet::load({base, root / "offer-handler-legacy"}, &data);
-    require(replay(legacy).sameWorld(reference), "Legacy handler diverged on the saved tie");
+    for (const auto *name : {"offer-handler-legacy", "offer-handler-packed-v1"}) {
+        const auto legacy = ContentSet::load({base, root / name}, &data);
+        require(replay(legacy).sameWorld(reference), "Legacy handler diverged on the saved tie");
+    }
     const auto defer = ContentSet::load({base, root / "offer-handler-defer"}, &data);
     const auto deferred = replay(defer);
     auto deferredQueue = *reference.worldSchedule;
@@ -472,7 +488,8 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
                 deferred.news == tied.news && logComputer(deferred).logs == logComputer(tied).logs,
             "Deferring expiry lost the tied interest or ran housekeeping");
     for (const auto handler : {"offer-handler-error", "offer-handler-partial", "offer-handler-reordered",
-                               "offer-handler-duplicate", "offer-handler-mixed", "offer-handler-early-deadline"})
+                               "offer-handler-duplicate", "offer-handler-mixed", "offer-handler-early-deadline",
+                               "offer-handler-staged-partial", "offer-handler-staged-duplicate"})
         (void)replay(ContentSet::load({base, root / handler}, &data), true);
 
     initial.generation = tied.generation;
@@ -500,7 +517,7 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
         advance(due + (first ? 1 : 2));
         expected.events[0] = expected.events[1];
         expected.events[1] = expectedExpiry(due + week + (first ? 0 : 1), expected.nextSequence++);
-        verifyHousekeeping(state, false, first);
+        verifyHousekeeping(root, state, false, first);
         require(state.worldSchedule == expected && state.randomSeed == rng &&
                     ids(state) == (first ? std::vector<std::uint32_t>{2, 3, 5} : std::vector<std::uint32_t>{2, 5}),
                 "Paired housekeeping lost a retention effect or successor");
@@ -510,7 +527,7 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
     require(restored && restored->state.worldSchedule == expected && restored->state.randomSeed == rng &&
                 ids(restored->state) == std::vector<std::uint32_t>{2, 5},
             "Paired housekeeping successors changed on reload");
-    verifyHousekeeping(restored->state, false, false);
+    verifyHousekeeping(root, restored->state, false, false);
 }
 
 void process(const IcuData &data, const fs::path &base, const fs::path &root, std::string name, unsigned stage) {
@@ -595,11 +612,11 @@ void process(const IcuData &data, const fs::path &base, const fs::path &root, st
             require(saved && saved->record == checkpointRecord, "Changing the expiry provider wrote the save implicitly");
         }
         auto pending = session.prepareWorldUpdate(); session.commitSecurity(pending);
-        verifyHousekeeping(state, name == "custom", true);
+        verifyHousekeeping(root, state, name == "custom", true);
         addOldOffer();
         write(uninterrupted(1), normalized());
         nextBoundary(100151);
-        verifyHousekeeping(state, name == "custom", false);
+        verifyHousekeeping(root, state, name == "custom", false);
         write(uninterrupted(2), normalized());
         return;
     }
@@ -614,7 +631,7 @@ void process(const IcuData &data, const fs::path &base, const fs::path &root, st
         session.commitSecurity(pending);
     } else nextBoundary(0);
     auto &state = *session.state();
-    verifyHousekeeping(state, name == "custom", stage == 1);
+    verifyHousekeeping(root, state, name == "custom", stage == 1);
     const auto event = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::OfferExpiry));
     require(event != state.worldSchedule->events.end() && event->date == first + stage * (period + 1) &&
                 ids(state) == (name == "custom" ? std::vector<std::uint32_t>{} : std::vector<std::uint32_t>{2}) &&

@@ -388,10 +388,11 @@ Selected `hacker-elite:missions.expire` requires `mission-expiry-v1`,
 [stateless pack event](sessions.md#stateless-pack-events) `offer-expiry`
 uses its [Lua handler](../../packs/hacker-elite/src/game/missions/expiry_event.lua).
 The bundled handler selects its rule through
-[`host.apply_board_housekeeping("missions.expire")`](sessions.md#event-board-housekeeping)
-and reads its successor through the [shared cadence operation](sessions.md#recurring-cadence)
-with `host.event_deadline("missions.expire")`. The housekeeping operation
-validates the rule's requests and stages log, news and offer changes together.
+[`host.prepare_board_housekeeping("missions.expire")`](sessions.md#event-board-housekeeping),
+then applies log pruning, news pruning and offer removal in the recorded
+native order. It reads its successor through the
+[shared cadence operation](sessions.md#recurring-cadence) with
+`host.event_deadline("missions.expire")`.
 
 Older handlers declaring `offer-expiry-effects-v1` can still call
 `host.prepare_offer_expiry()` followed by

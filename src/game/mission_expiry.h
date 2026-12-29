@@ -16,7 +16,7 @@ public:
     bool pruneLogs(SessionState &state);
     void pruneNews(SessionState &state);
     void removeOffers(SessionState &state);
-    bool finished() const { return _step == Step::Done; }
+    bool finished() const { return _logsPruned && _newsPruned && _offersRemoved; }
 
 private:
     friend class MissionExpiry;
@@ -26,12 +26,13 @@ private:
         std::int64_t cutoff;
         bool keepFirst;
     };
-    enum class Step { Logs, News, Offers, Done };
 
     std::set<std::uint32_t> _removals;
     std::optional<std::int64_t> _logCutoff;
     std::optional<NewsRetention> _newsRetention;
-    Step _step = Step::Logs;
+    bool _logsPruned = false;
+    bool _newsPruned = false;
+    bool _offersRemoved = false;
 };
 
 // Content outlives this owner. Commands use fresh VMs and stage world changes;
