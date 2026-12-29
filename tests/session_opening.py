@@ -48,6 +48,59 @@ def opening_mode_packs(root):
         write_json(folder / "manifest.json", pack)
 
 
+def starting_body(profiles, mask):
+    output = json.loads(subprocess.check_output(
+        [str(PROBE), "--create", str(profiles), "Agent", str(mask), "12345", str(DATA), str(BASE)],
+        encoding="utf-8",
+    ))
+    return records.starting_body(output, json.loads((profiles / "Agent.tmp").read_bytes()[8:-4]))
+
+
+def interest_opening_fixtures(root, profiles):
+    base = json.loads((BASE / "manifest.json").read_text())
+    target = "bank.loan-interest-opening"
+    for name in ("selected-interest-opening", "failed-interest-opening"):
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack["id"] = name
+        pack["dependencies"] = {"hacker-elite": base["version"]}
+        pack["requires"] += ["bank-loan-interest-opening-v1", "bank-loan-interest-v3"]
+        pack["behaviors"] = {
+            "opening": dict(base["behaviors"][target], script="scripts/flow.lua"),
+            "deadline": dict(base["behaviors"]["bank.loan-interest"], script="scripts/deadline.lua"),
+        }
+        pack["replacements"] = {f"hacker-elite:{target}": "opening"}
+        write_json(folder / "manifest.json", pack)
+        selector = (
+            'return {select = function() host.bind("selected-interest-opening:deadline"); return nil end}'
+            if name == "selected-interest-opening" else 'error("selected interest opening failed")'
+        )
+        (folder / "scripts/flow.lua").write_text(selector, encoding="utf-8")
+        (folder / "scripts/deadline.lua").write_text("""
+            return {
+              initialize = function(now) return now + 60 end,
+              evaluate = function() error("opening rule evaluated recurring interest") end
+            }
+        """, encoding="utf-8")
+
+    mask = root / "interest-mask.tif"
+    fixture.mask(mask)
+    body = records.version7(starting_body(profiles, mask))
+    body["version"] = 8
+    body["state"]["mission_board"] = None
+    for name in ("legacy-interest", "known-interest"):
+        directory = root / name
+        directory.mkdir()
+        fixture.checkpoint(directory, [BASE])
+        if name == "known-interest":
+            body["version"] = 9
+            body["state"]["loan_interest_next"] = body["state"]["date"] - 1
+        (directory / "Agent.state0").write_bytes(records.record(body))
+    (root / "interest_opening.lua").write_bytes(
+        (Path(__file__).parent / "lua/scenarios/interest_opening.lua").read_bytes()
+    )
+
+
 class SessionOpening(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="hacker élite opening ")
@@ -58,24 +111,7 @@ class SessionOpening(unittest.TestCase):
         self.mask = self.root / "mask.tif"
         fixture.mask(self.mask)
         fixture.checkpoint(self.profiles, [BASE])
-        output = json.loads(
-            subprocess.check_output(
-                [
-                    str(PROBE),
-                    "--create",
-                    str(self.profiles),
-                    "Agent",
-                    str(self.mask),
-                    "12345",
-                    str(DATA),
-                    str(BASE),
-                ],
-                encoding="utf-8",
-            )
-        )
-        self.body = records.starting_body(
-            output, json.loads((self.profiles / "Agent.tmp").read_bytes()[8:-4])
-        )
+        self.body = starting_body(self.profiles, self.mask)
 
     def invoke(
         self,
@@ -412,6 +448,7 @@ if __name__ == "__main__":
             for path in [live, new]:
                 fixture.checkpoint(path, [BASE])
             opening_mode_packs(root)
+            interest_opening_fixtures(root, live)
             before = {
                 p: p.read_bytes()
                 for directory in [live, new]

@@ -4,6 +4,7 @@
 #include "game/session_creation.h"
 #include "content/content_set.h"
 #include "debug/log.h"
+#include "resources/detail.h"
 #include "seizure_state_fixture.h"
 #include "financial_world_fixture.h"
 #include "npc_world_fixture.h"
@@ -73,6 +74,46 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
                        std::string_view::npos;
     }
     require(modeRejected && !storage.load(profile, content), "Unavailable warm-up published a new save");
+
+    {
+        const auto selection = ContentSet::load({base, root / "date-only-mode", root / "selected-interest-opening"}, &data);
+        const auto failed = ContentSet::load({base, root / "failed-interest-opening"}, &data);
+        const auto script = Detail::readFile(root / "interest_opening.lua", maxScriptSourceBytes);
+        ScriptProgram scenario(std::string(script.begin(), script.end()), "interest_opening.lua", {});
+        const auto checkDeadline = [&](const SessionState &state, bool known) {
+            const std::array<ScriptValue, 4> args{std::int64_t(state.date), std::int64_t(state.loanInterestNext.value()),
+                std::int64_t(state.worldSchedule->firstLoanInterestDeadline().value()), known};
+            scenario.invoke("check_deadline", args);
+        };
+        auto created = openingWith(selection);
+        checkDeadline(*created.state(), false);
+        GameSession cancelledSession;
+        auto cancelled = std::make_shared<std::atomic_bool>(true);
+        rejects([&] { cancelledSession.publish(created, selection, cancelled); });
+        require(created.state() && !cancelledSession.state() && !fs::exists(liveRoot / "Agent.state0"),
+                "Cancelled opening published a new save");
+
+        const auto legacyRoot = root / "legacy-interest";
+        const auto knownRoot = root / "known-interest";
+        const auto beforeLegacy = bytes(legacyRoot / "Agent.state0");
+        const auto beforeKnown = bytes(knownRoot / "Agent.state0");
+        const NewSessionFactory noFactory = [](ScriptCancellation) -> SessionState {
+            throw std::runtime_error("A saved interest deadline called the new-game factory");
+        };
+        const SessionStorage legacy(legacyRoot), known(knownRoot);
+        bool selectorRejected = false;
+        try {
+            (void)prepareSession(legacy, failed, profile, noFactory);
+        } catch (const ScriptError &error) {
+            selectorRejected = std::string_view(error.what()).find("selected interest opening failed") != std::string_view::npos;
+        }
+        require(selectorRejected, "Missing deadline bypassed the failed selector");
+        checkDeadline(*prepareSession(legacy, selection, profile, noFactory).state(), false);
+        checkDeadline(*prepareSession(known, failed, profile, noFactory).state(), true);
+        require(bytes(legacyRoot / "Agent.state0") == beforeLegacy && bytes(knownRoot / "Agent.state0") == beforeKnown &&
+                    !fs::exists(legacyRoot / "Agent.state1") && !fs::exists(knownRoot / "Agent.state1"),
+                "Interest opening rewrote saved state");
+    }
 
     unsigned calls = 0;
     const auto makeNew = [&](ScriptCancellation cancellation) {

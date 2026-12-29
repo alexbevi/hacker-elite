@@ -87,6 +87,7 @@
     "faith-target-v1",
     "security-bypass-v1",
     "bank-loan-interest-v3",
+    "bank-loan-interest-opening-v1",
     "bank-loan-interest-staged-v1",
     "pack-loan-interest-rule-v1",
     "bank-loan-interest-notice-v1",
@@ -1977,6 +1978,13 @@
         "instructions": 1000000,
         "heap_bytes": 8388608
       }
+    },
+    "bank.loan-interest-opening": {
+      "script": "src/game/bank/loan_interest_opening.lua",
+      "exports": {
+        "select": {"function": "select", "arguments": [], "result": "nil"}
+      },
+      "state_schema": null
     },
     "bank.loan-interest": {
       "script": "src/game/bank/loan_interest.lua",

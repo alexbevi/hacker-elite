@@ -8,10 +8,10 @@
 
 An interest rule requires `behaviors-v1`, `bank-loan-interest-v3`, a null
 state schema and two exports, `initialize(now: integer) -> integer` and
-`evaluate(deadline: integer) -> nil`. Opening uses
-`hacker-elite:bank.loan-interest` to initialize missing deadlines. The
+`evaluate(deadline: integer) -> nil`. The bundled
+[opening selector](#persisted-loan-interest-schedule) and
 [live handler](../../packs/hacker-elite/src/game/bank/loan_interest_event.lua)
-for `loan-interest` selects the same target for settlement.
+both choose `hacker-elite:bank.loan-interest`.
 
 A [stateless handler](sessions.md#stateless-pack-events) declaring
 `pack-loan-interest-rule-v1` and `bank-loan-interest-staged-v1` calls
@@ -127,13 +127,21 @@ Bodies 1..8 decode with an unknown deadline. Decoding and storage inspection run
 no Lua, charges, clock advance or file writes. Encoding requires selected schedule
 preparation. A restored known deadline is preserved even after provider selection changes.
 
-prepareLoanInterestSchedule validates the v3 declaration and activates host-free
-initialize only when the deadline is missing. Its integer result must be at or
-after the supplied game date, nonzero and within uint32. Failure preserves input
-and files. The default seeds midnight on the next native monthly 24th at or after
-now, using thirty-day months. Exactly midnight stays pending; one second later
-selects the next month. This is the explicit standalone new/legacy adaptation;
-interactive native registration timing remains unmeasured. No past charges are guessed.
+For a missing deadline, new-session and restore preparation activate
+[`hacker-elite:bank.loan-interest-opening`](../../packs/hacker-elite/src/game/bank/loan_interest_opening.lua).
+The selector requires `bank-loan-interest-opening-v1` and exports stateless
+`select() -> nil`. It calls `host.bind(rule)` once. A bare rule ID resolves in
+the selector target's pack. A qualified ID can also name a rule in the
+selector provider's pack. The host validates the selected rule and invokes
+its host-free `initialize(now)` export. A known deadline skips both
+activations.
+
+The result must be nonzero, fit uint32 and be at or after the supplied game
+date. Cancellation or failure discards the private candidate. The bundled
+rule seeds midnight on the next native monthly 24th at or after now, using
+thirty-day months. Exactly midnight stays pending. One second later selects
+the next month. This is the standalone adaptation for new and legacy
+profiles. Interactive native registration timing remains unmeasured.
 
 createSession and restored opening prepare missing state privately. Opening
 retains exact original record bytes for its stale-publication check. Ordinary
@@ -147,8 +155,8 @@ remains read-only. Storage requires a quiescent directory.
 
 SessionSecurity retains the same selected terms used by bank pages and one
 BankLoanInterest borrower. Reset/replacement cancels both; retained commands keep
-these owners alive. Opening activates the live rule even when a known deadline
-skips initialize. Invalid modules fail before replacing the old session.
+these owners alive. The live rule activates when the event first selects it.
+A rule failure rejects the enclosing world candidate.
 
 The shared dispatcher admits strictly due events after computer and recipient
 mail work. Each pass detaches the due prefix; the existing conditional second

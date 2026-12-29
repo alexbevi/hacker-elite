@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/bank_loan_interest.h"
+#include "engine/pack_rule.h"
 #include "game/incoming_mail.h"
 #include "game/session_creation.h"
 #include <algorithm>
@@ -59,10 +60,14 @@ SessionState prepareLoanInterestSchedule(const ContentSet &content, const Sessio
     };
     stopped();
     state.validate(content);
-    interestRule(content, loanInterestTarget);
-    if (state.loanInterestNext)
-        return state;
-    auto instance = content.activate(loanInterestTarget, {}, cancellation);
+    if (state.loanInterestNext) return state;
+
+    std::array<std::string, 1> targets;
+    selectPackPolicyTargets(content, "hacker-elite:bank.loan-interest-opening",
+                            "bank-loan-interest-opening-v1", targets, cancellation);
+    const auto &target = targets.front();
+    interestRule(content, target);
+    auto instance = content.activate(target, {}, cancellation);
     const std::array<ScriptValue, 1> args{std::int64_t(state.date)};
     const auto next = std::get<std::int64_t>(instance->invoke("initialize", args, cancellation));
     stopped();

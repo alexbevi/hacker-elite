@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let the pack choose the initial loan-interest deadline rule.** Move rule
-selection into the Lua opening flow. Preserve the exact deadline already
-present in a save. Verify new sessions, restored legacy records with a missing
-deadline and cancellation before publication.
+**Let Lua sequence restored session preparation.** Give the pack a restore
+flow that orders preparation of actors, services, contacts and the saved
+schedule through checked host steps. Verify restore does not regenerate a
+world or rewrite the saved snapshot and that a failed step leaves the active
+session intact.
 
 ## Desktop and core simulation priorities
 
