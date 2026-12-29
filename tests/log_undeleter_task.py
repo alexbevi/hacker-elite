@@ -15,6 +15,25 @@ def fixtures(root, base):
     copytree(Path(__file__).parent / "fixtures/rule-packs/log-tool-reselection",
              root / "reselection")
     model=json.loads((base/'manifest.json').read_text())
+    target = 'tasks.log-tool-reselect'
+    folder = root / 'ineligible-pickup'
+    invalid = gameplay_pack(folder)
+    invalid['requires'].extend(['log-tool-reselect-v1', 'log-tool-reselect-v2'])
+    invalid['dependencies'] = {'hacker-elite': model['version']}
+    declaration = copy.deepcopy(model['behaviors'][target])
+    declaration['script'] = 'scripts/pickup.lua'
+    del declaration['exports']['select_pickup']['optional']
+    invalid['behaviors'] = {'pickup': declaration}
+    invalid['replacements'] = {f'hacker-elite:{target}': 'pickup'}
+    write_json(folder / 'manifest.json', invalid)
+    (folder / 'scripts/pickup.lua').write_text("""
+        return {
+            pickup = function() error("legacy export was called") end,
+            select_pickup = function(_, finished, resetting, retired, eligible)
+                return (finished or resetting) and not retired and not eligible
+            end
+        }
+    """)
     opening=gameplay_pack(root/'no-offers');opening['id']='org.example.log-task-opening'
     opening['requires'].append('mission-generation-v17')
     opening['dependencies']={'hacker-elite':model['version']}

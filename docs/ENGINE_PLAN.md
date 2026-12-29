@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move log-tool pickup policy into the pack.** Give the selected Log Deleter
-and Log Undeleter reselection rule the completed work facts, retirement, and
-last-target eligibility. Preserve checked task selection and bank publication.
-Verify pickup, retirement, and replacement behavior.
+**Move Decrypter task transitions into the pack.** Give the selected
+rule the phase, source availability, and connection and pickup facts. Keep the
+existing work calculation and checked publication of file metadata. Verify
+source loss, disconnection, completion, and pickup.
 
 ## Desktop and core simulation priorities
 

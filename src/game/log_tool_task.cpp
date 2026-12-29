@@ -15,18 +15,49 @@ void require(bool value, const char *why) {
     if (!value)
         throw std::runtime_error(why);
 }
-std::unique_ptr<BehaviorInstance> activateReselection(const ContentSet &content, ScriptCancellation token) {
-    const auto selected = content.behavior(reselectionTarget);
-    const auto &exports = selected.declaration.exports;
-    const auto pickup = exports.find("pickup");
-    using enum ScriptKind;
-    require(selected.requirements.contains("log-tool-reselect-v1") && !selected.declaration.stateSchema &&
-                exports.size() == 1 && pickup != exports.end() &&
-                pickup->second.arguments == std::vector{Boolean, Boolean, Boolean} &&
-                pickup->second.result == Boolean,
-            "Invalid log tool reselection contract");
-    return content.activate(reselectionTarget, {}, token);
-}
+class LogToolReselection {
+  public:
+    LogToolReselection(const ContentSet &content, const ScriptCancellation &token) {
+        const auto selected = content.behavior(reselectionTarget);
+        const auto &exports = selected.declaration.exports;
+        const auto pickup = exports.find("pickup");
+        const auto select = exports.find("select_pickup");
+        _modern = select != exports.end();
+
+        using enum ScriptKind;
+        require(selected.requirements.contains("log-tool-reselect-v1") && !selected.declaration.stateSchema &&
+                    exports.size() == (_modern ? 2u : 1u) && pickup != exports.end() &&
+                    pickup->second.arguments == std::vector{Boolean, Boolean, Boolean} &&
+                    pickup->second.result == Boolean,
+                "Invalid log tool reselection contract");
+        if (_modern) {
+            require(selected.requirements.contains("log-tool-reselect-v2") &&
+                        select->second.arguments == std::vector{Boolean, Boolean, Boolean, Boolean, Boolean} &&
+                        select->second.result == Boolean,
+                    "Invalid log tool pickup selection contract");
+        }
+        _rule = content.activate(reselectionTarget, {}, token);
+    }
+
+    struct Facts {
+        bool sourceBound, finished, resetting, retired, eligible;
+    };
+
+    bool requestsPickup(const Facts &work, const ScriptCancellation &token) {
+        const bool canPublish = !work.retired && work.eligible;
+        if (!_modern && !canPublish) return false;
+        const std::array<ScriptValue, 5> facts{work.sourceBound, work.finished, work.resetting, work.retired, work.eligible};
+        const auto result = _modern ? _rule->invoke("select_pickup", facts, token)
+                                    : _rule->invoke("pickup", std::span(facts).first<3>(), token);
+        const bool pickup = std::get<bool>(result);
+        require(!pickup || canPublish, "Log tool requested pickup without a live eligible target");
+        return pickup;
+    }
+
+  private:
+    std::unique_ptr<BehaviorInstance> _rule;
+    bool _modern = false;
+};
 
 struct TargetCommit final : LogToolTargetCommit {
     bool result;
@@ -138,7 +169,7 @@ template <class Tool> class GameSession::LogToolTask final : public Task {
     LogToolTask(GameSession &session, const ContentSet &content, float version)
         : _session(session), _content(content), _registry(session._tasks), _revision(session._revision),
           _token(std::make_shared<std::atomic_bool>(false)), _rule(content, _token),
-          _reselection(activateReselection(content, _token)), _version(version) {}
+          _reselection(content, _token), _version(version) {}
     void bind(TaskHandle handle) noexcept { _handle = handle; }
     void cancel() noexcept override {
         if (!_reportedRetirement)
@@ -309,8 +340,10 @@ template <class Tool> class GameSession::LogToolTask final : public Task {
             }
         }
         _stage = "reselection";
-        const std::array<ScriptValue, 3> facts{_source.has_value(), next.phase == Phase::Finished, clear};
-        const bool pickup = !retired && eligible && std::get<bool>(_reselection->invoke("pickup", facts, _token));
+        const bool pickup = _reselection.requestsPickup(
+            {.sourceBound = _source.has_value(), .finished = next.phase == Phase::Finished,
+             .resetting = clear, .retired = retired, .eligible = eligible},
+            _token);
         _stage = "presentation-preflight";
         auto presentation =
             view->prepare({_state, next, outcome, _version, extent, {}, pickup, retired, samples});
@@ -386,7 +419,7 @@ template <class Tool> class GameSession::LogToolTask final : public Task {
     std::uint64_t _revision, _serial = 0;
     std::shared_ptr<std::atomic_bool> _token;
     typename Tool::Rule _rule;
-    std::unique_ptr<BehaviorInstance> _reselection;
+    LogToolReselection _reselection;
     float _version;
     TaskHandle _handle;
     Work _state;

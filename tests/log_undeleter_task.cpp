@@ -198,10 +198,10 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     }
     for (const auto name :
          {"proxy", "no-monitor", "dropped", "stale", "target-error", "world-error", "changed-world",
-          "disconnect", "other-selected", "closed", "lost-slot", "source-captured", "rule-error"}) {
+          "disconnect", "other-selected", "closed", "lost-slot", "source-captured", "rule-error", "ineligible-pickup"}) {
         scenario = name;
-        const auto selected = scenario == "rule-error"
-                                  ? ContentSet::load({base, root / "no-offers", root / "rule-error"}, &icu)
+        const auto selected = scenario == "rule-error" || scenario == "ineligible-pickup"
+                                  ? ContentSet::load({base, root / "no-offers", root / scenario}, &icu)
                                   : content;
         Test::LogTaskFixture f(selected, root / scenario,
                                scenario == "proxy"        ? Domain::Proxy
@@ -248,8 +248,9 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         s.commitLogTarget(target);
         if (scenario == "no-monitor")
             require(!s.security()->progress.tracing, "Recovery without Monitor began trace");
-        if (scenario == "other-selected")
-            (void)f.launch();
+        TaskHandle laterSelection;
+        if (scenario == "other-selected" || scenario == "ineligible-pickup")
+            laterSelection = f.launch();
         if (scenario == "closed") {
             s.tasks()->remove(task);
             f.step();
@@ -269,12 +270,15 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
             view->world = [] { throw std::runtime_error("recovery-private-marker"); };
         if (scenario == "changed-world")
             view->world = [&] { ++s.state()->account.balance; };
-        if (scenario == "world-error" || scenario == "changed-world" || scenario == "rule-error") {
+        if (scenario == "world-error" || scenario == "changed-world" ||
+            scenario == "rule-error" || scenario == "ineligible-pickup") {
             rejects([&] { finish(f, task); });
             require(!s.logUndeleter(task) && f.bank() == original,
                     "Failed recovery published private restoration");
             if (scenario != "changed-world")
                 require(f.record() == before, "Failed recovery changed world or RNG");
+            if (scenario == "ineligible-pickup")
+                require(s.tasks()->selected() == laterSelection, "Invalid pickup displaced another task");
             continue;
         }
         if (scenario == "lost-slot") {
@@ -295,7 +299,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                     f.bank().entries()[0].original == original.entries()[0].original,
                 "Recovery lost captured source/original");
         if (scenario == "other-selected")
-            require(s.tasks()->selected() != task, "Recovery stole later selection");
+            require(s.tasks()->selected() == laterSelection, "Recovery stole later selection");
     }
     std::cout << "Recovery live publication, scoped banks and rollback passed\n";
 }
