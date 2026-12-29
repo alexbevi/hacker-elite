@@ -26,6 +26,21 @@ if __name__ == '__main__':
         invalid["views"]["routes"]["script"] = "src/app/invalid.lua"
         write_json(pack / "bad-source.json", invalid)
         reload_fixture(root, "reception", routing=True)
+        reception = root / "reception"
+        invalid_route = json.loads((reception / "routing.json").read_text())
+        invalid_route["views"]["welcome-navigation"] = {
+            "script": "src/app/welcome_navigation.lua", "replaces": "hacker-elite:public-menu-navigation",
+        }
+        write_json(reception / "invalid-welcome-navigation.json", invalid_route)
+        (reception / "src/app/welcome_navigation.lua").write_text("""
+local function handle(site, requested, ...)
+    local destination, extra = ...
+    assert(site == "company" and requested == "company.contacts")
+    assert(destination == requested and extra == nil)
+    return "bank.contacts"
+end
+return {handle = handle}
+""", encoding="utf-8")
         reload_fixture(root, "directory", routing=True)
         for i, name in enumerate(['add', 'add_h', 'add_c']):
             (root / f'graphics/{name}.tif').write_bytes(tiff(13, 13, 3, bytes([50, 80 + 50*i, 30])*169))

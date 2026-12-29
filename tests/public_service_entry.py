@@ -654,6 +654,7 @@ local function handle(site, requested, ...)
     local offered = {}
     for _, operation in ipairs({...}) do offered[operation] = true end
     assert(offered[requested] and not offered["records.read"])
+    if requested == "internic.public-menu" then return requested end
     if requested == "internic.directory" then
         assert(offered["internic.password"] and not offered["logs.read"])
         return "internic.password"
@@ -929,7 +930,12 @@ local function handle(site, requested, ...)
         assert(not offered["stock-market.registration"])
         return "{bank}"
     end
-    assert(site == "stock-market" and requested == "stock-market.registration")
+    assert(site == "stock-market")
+    if requested == "stock-market.public-menu" then
+        assert(offered[requested] and not offered["stock-market.registration"])
+        return requested
+    end
+    assert(requested == "stock-market.registration")
     assert(offered[requested] and offered["stock-market.public-welcome"] and not offered["bank.registration"])
     return "{market}"
 end

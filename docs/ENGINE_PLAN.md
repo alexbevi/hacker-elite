@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Unify public welcome and menu routing.** Use one Lua policy contract for
-the public welcome screens and menus. Replace the separate native welcome
-command branches with a shared table of checked page adapters. Verify
-welcome navigation for ordinary companies, InterNIC, Stock Market and
-service topics, including failure with the source view still open.
+**Move service-topic navigation into Lua.** Route topic index selection,
+return to the index and exercise launch through checked page capabilities.
+Keep the current connection, authenticated topic scope and exercise state
+validated by the host. Verify a replacement redirect and rollback from a
+topic across one public and one authenticated service.
 
 ## Desktop and core simulation priorities
 

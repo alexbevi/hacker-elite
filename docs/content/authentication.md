@@ -1231,9 +1231,12 @@ The [shared welcome widget](../../packs/hacker-elite/src/ui/widgets/welcome.lua)
 reveals the body over two seconds of UI time, including while paused.
 Introversion and Andromeda use measured text. `handle(state, action, running, site)`
 accepts `ok` immediately and `return` while running. The adapter requires an
-empty argument and checks the command against the current site. No welcome
-grants access. F5 preserves elapsed reveal time. A failed reload or destination
-setup keeps the connected welcome and its controls.
+empty argument and checks the command against the current site before calling
+the [shared navigation policy](#public-service-menus). InterNIC passes
+`internic.public-menu` to that policy even when the view sends `menu`.
+Navigation from a welcome preserves the existing grant. F5 preserves elapsed
+reveal time. A failed reload or destination setup keeps the connected
+welcome and its controls.
 
 Invalid welcome text leaves Links and the disconnected world intact. The
 [native mapping](../evidence/voice-identification.md#ordinary-company-public-entry)
@@ -1331,8 +1334,8 @@ opening either form. Bank About requires a canonical company. Manage requires a 
 checks that the bank can open another account. InterNIC Admin needs a known
 password challenge. A failed transition keeps the current menu and connection.
 
-The Bank, InterNIC and Stock Market public menus and the Bank and InterNIC
-administrator menus call the
+Public welcome screens, ordinary public menus and public administrator
+menus call the
 [public navigation policy](../../packs/hacker-elite/src/app/public_menu_navigation.lua)
 after validating the view command. `handle(site, requested, ...)` receives
 the canonical requested operation, or `unavailable`, and the available
