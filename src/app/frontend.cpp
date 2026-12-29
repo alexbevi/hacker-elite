@@ -187,7 +187,12 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData 
       _writeAutosave(std::move(autosaveWriter)),
       _openingRandom(std::move(openingRandom)),
       _login(std::make_unique<LoginScreen>(window, renderer, shared, now)) {
-    prepareForegroundOrder();
+    try {
+        _foregroundOrder = selectForegroundOrder(*shared.content);
+    } catch (const std::exception &) {
+        _failed = true;
+        std::fputs("Hacker Elite: Frontend foreground policy failed; using native recovery order\n", stderr);
+    }
     chooseStartup(now);
     try {
         _inputView = activatePolicy(*shared.content, inputPolicy);
@@ -392,6 +397,7 @@ void Frontend::reloadLogin(std::uint32_t now) {
             }
             evaluateInputRoute(*probe, InputKind::CloseRequest, Screen::Login);
         }
+        const auto foreground = selectForegroundOrder(*candidate);
         validateLoginTiming(*candidate, now);
         auto input = activatePolicy(*candidate, inputPolicy);
         auto update = activatePolicy(*candidate, updatePolicy);
@@ -404,6 +410,7 @@ void Frontend::reloadLogin(std::uint32_t now) {
         _updateView = std::move(update);
         _wakeView = std::move(wake);
         _redrawView = std::move(redraw);
+        _foregroundOrder = foreground;
         _plannedScreen.reset();
         _loginViews = std::move(candidate);
     } catch (const std::exception &) {
@@ -1959,25 +1966,20 @@ std::string_view Frontend::screenName(Screen screen) {
     return names[static_cast<std::size_t>(screen)];
 }
 
-void Frontend::prepareForegroundOrder() {
-    try {
-        const auto view = _shared->content->activateView("hacker-elite:frontend-foreground");
-        std::istringstream order(std::get<std::string>(view->invoke("order", {})));
-        ScreenOrder candidate{};
-        auto next = candidate.begin();
-        for (std::string name; order >> name;) {
-            const auto screen = std::ranges::find(recoveryScreenOrder, name, screenName);
-            if (screen == recoveryScreenOrder.end() || next == candidate.end() ||
-                std::ranges::find(candidate.begin(), next, *screen) != next)
-                throw std::runtime_error("Invalid frontend foreground order");
-            *next++ = *screen;
-        }
-        if (next != candidate.end()) throw std::runtime_error("Incomplete frontend foreground order");
-        _foregroundOrder = candidate;
-    } catch (const std::exception &) {
-        _failed = true;
-        std::fputs("Hacker Elite: Frontend foreground policy failed; using native recovery order\n", stderr);
+Frontend::ScreenOrder Frontend::selectForegroundOrder(const ContentSet &content) {
+    const auto view = content.activateView("hacker-elite:frontend-foreground");
+    std::istringstream order(std::get<std::string>(view->invoke("order", {})));
+    ScreenOrder candidate{};
+    auto next = candidate.begin();
+    for (std::string name; order >> name;) {
+        const auto screen = std::ranges::find(recoveryScreenOrder, name, screenName);
+        if (screen == recoveryScreenOrder.end() || next == candidate.end() ||
+            std::ranges::find(candidate.begin(), next, *screen) != next)
+            throw std::runtime_error("Invalid frontend foreground order");
+        *next++ = *screen;
     }
+    if (next != candidate.end()) throw std::runtime_error("Incomplete frontend foreground order");
+    return candidate;
 }
 
 Frontend::Screen Frontend::activeScreen() const {

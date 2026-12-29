@@ -1496,7 +1496,8 @@ Frontend shares one visible screen owner for input, updates, drawing and
 frame policies. The [foreground view](../../packs/hacker-elite/src/app/frontend/foreground.lua)
 exports `order()`, a whitespace-separated permutation of `menu`, `terminal`,
 `desktop`, `boot`, `connection`, `login`, `loading` and `public`. The host
-validates the order at startup and takes the first live owner on each use.
+validates the order at startup and during Login reload, then takes the first
+live owner on each use.
 The bundled order puts Options (`menu`) ahead of its retained Login screen.
 A prepared destination participates after publication. Startup uses the native
 recovery order if the view is invalid.
@@ -2854,7 +2855,8 @@ controls before retiring old callbacks. It discards a release from a retired
 button and leaves unrelated gestures and modal dialogs alone.
 
 At Login, the host reserves F5 for development reload. It prepares the
-layout, catalogs, [input](#frontend-input-routing),
+layout, catalogs, [foreground order](#frontend-screen-identity),
+[input](#frontend-input-routing),
 [update](#frontend-update-order), [wake](#frontend-wake-policy), and
 [redraw](#frontend-redraw-policy) policies together. Disposable VMs check
 the Login input routes, update order, and wake and redraw results with and

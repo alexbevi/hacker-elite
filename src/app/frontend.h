@@ -88,7 +88,7 @@ private:
         UpdatePhase::Screen, UpdatePhase::Music, UpdatePhase::Autosave, UpdatePhase::Preferences,
     };
     static std::string_view screenName(Screen screen);
-    void prepareForegroundOrder();
+    static ScreenOrder selectForegroundOrder(const ContentSet &content);
     Screen activeScreen() const;
     std::string_view screenOperation(Screen screen) const;
     InputRoute evaluateInputRoute(ScriptProgram &view, InputKind kind, Screen screen,

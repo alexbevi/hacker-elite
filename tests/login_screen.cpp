@@ -170,7 +170,7 @@ void journey(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, c
 
 void frontendJourney(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData &startup,
                      const char *entry) {
-    const auto pack = root / "login-dev";
+    const auto &pack = startup.developmentPacks.back();
     const auto source = pack / "src/ui/screens/login.lua";
     const auto frontendScripts = pack / "src/app/frontend";
     const auto policy = frontendScripts / "input.lua";
@@ -273,6 +273,11 @@ void frontendJourney(const fs::path &root, SDL_Window &window, SDL_Renderer &ren
             fs::copy_file(root / "reject-input.lua", policy, fs::copy_options::overwrite_existing);
             return {};
         }},
+        {"edit_foreground", {String}, Nil, [&](Args a) -> ScriptValue {
+            std::ofstream script(frontendScripts / "foreground.lua");
+            require(bool(script << text(a)), "Could not write the foreground fixture");
+            return {};
+        }},
         {"break_timing", {}, Nil, [&](Args) -> ScriptValue {
             fs::copy_file(root / "alternate-input.lua", policy, fs::copy_options::overwrite_existing);
             fs::copy_file(root / "alternate-wake.lua", frontendScripts / "wake.lua", fs::copy_options::overwrite_existing);
@@ -371,6 +376,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     startup->content = std::make_unique<ContentSet>(ContentSet::load({base}, &startup->data));
     startup->developmentPacks = {base, root / "lobby"};
     frontendJourney(root, *window, *renderer, *startup, "standalone");
+    startup->developmentPacks = {root / "foreground-dev"};
+    frontendJourney(root, *window, *renderer, *startup, "foreground_reload");
     startup->developmentPacks = {root / "login-dev"};
     frontendJourney(root, *window, *renderer, *startup, "reload");
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';

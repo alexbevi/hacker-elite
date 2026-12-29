@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the frontend foreground order with Login.** Prepare the selected
-screen order with the candidate and validate all screen categories before
-publication. Verify that a new order takes effect across a Login-to-Options
-transition and that a rejected order preserves the previous routing.
+**Reload the frontend music request policy with Login.** Prepare the selected
+transition policy with the Login candidate. Preserve the last observed
+screen and current playback. Verify that the next screen transition uses
+the accepted policy and that an invalid candidate keeps the previous policy.
 
 ## Desktop and core simulation priorities
 
