@@ -143,6 +143,51 @@ class SessionOpening(unittest.TestCase):
         self.assertEqual(len(restored["messages"]), 1)
         self.assertEqual(len(restored["missions"]), 1)
 
+    def test_candidate_finalization_replacement_and_restore(self):
+        custom = self.root / "candidate-finalization"
+        base = json.loads((BASE / "manifest.json").read_text())
+        target = "session.candidate-finalization"
+        pack = gameplay_pack(custom)
+        pack["id"] = "candidate-finalization"
+        pack["dependencies"] = {"hacker-elite": base["version"]}
+        pack["requires"].append("session-finalization-v1")
+        pack["behaviors"] = {
+            "finalization": dict(base["behaviors"][target], script="scripts/finalization.lua")
+        }
+        pack["replacements"] = {f"hacker-elite:{target}": "finalization"}
+        write_json(custom / "manifest.json", pack)
+        script = custom / "scripts/finalization.lua"
+        operations = """host.prepare_interest()
+            host.prepare_files()
+            host.prepare_mail()
+            host.prepare_board()
+            host.prepare_contacts()"""
+
+        def set_body(body):
+            script.write_text(f"return {{finalize = function(files, contacts)\n"
+                              f"assert(files and contacts)\n{body}\nreturn nil end}}\n")
+
+        for body, error in (
+            (operations.replace("host.prepare_interest()", ""), "flow omitted required steps"),
+            ("host.prepare_contacts()\n" + operations, "step is unavailable"),
+            (operations + "\nhost.prepare_mail()", "step is unavailable"),
+        ):
+            with self.subTest(error=error):
+                set_body(body)
+                fixture.checkpoint(self.profiles, [BASE, custom])
+                self.invoke(packs=[BASE, custom], error=error)
+
+        set_body(operations)
+        fixture.checkpoint(self.profiles, [BASE, custom])
+        created = self.invoke(packs=[BASE, custom])
+        self.assertEqual(created["opening"]["origin"], "created")
+        self.assertEqual(created["generation"], 1)
+        script.write_text('error("restore invoked candidate finalization")\n')
+        restored = self.invoke(mask=self.root / "unavailable", packs=[BASE, custom], readonly=True)
+        self.assertEqual(restored["opening"]["origin"], "restored")
+        self.assertEqual({k: v for k, v in restored.items() if k != "opening"},
+                         {k: v for k, v in created.items() if k != "opening"})
+
     def test_new_game_appends_authored_offers_once(self):
         from mission_board import mission_pack
 

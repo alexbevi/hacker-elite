@@ -186,10 +186,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move session candidate finalization order into Lua.** Let the session
-pack compose remote files, mail, mission board, interest and starter Contact
-facts through checked operations. Verify first-save construction, date-only
-opening and restore with a replacement provider.
+**Move message box layout into Lua.** Let the pack compose panel, text and
+action bounds for notice, confirmation and choice dialogs. Keep modal capture,
+text metrics and checked callback delivery native. Verify ordinary and error
+messages, translated text and a rejected replacement layout.
 
 ## Desktop and core simulation priorities
 

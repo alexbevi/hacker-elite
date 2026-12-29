@@ -13,6 +13,7 @@
     "gateway-locations-v1",
     "opening-localhost-v1",
     "session-initialize-v6",
+    "session-finalization-v1",
     "opening-delivery-v1",
     "opening-registration-v1",
     "opening-registration-flow-v1",
@@ -719,6 +720,13 @@
         }
       },
       "state_schema": null
+    },
+    "session.candidate-finalization": {
+      "script": "src/game/session/candidate_finalization.lua",
+      "state_schema": null,
+      "exports": {
+        "finalize": {"function": "finalize", "arguments": ["boolean", "boolean"], "result": "nil"}
+      }
     },
     "session.initialize": {
       "script": "src/game/session/initialize.lua",

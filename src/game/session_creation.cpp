@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "game/session_creation.h"
+#include "game/opening_steps.h"
 #include "game/mission_board.h"
 #include "game/mission_contact_facts.h"
 #include "content/content_set.h"
@@ -212,6 +213,35 @@ Image loadSessionMask(const Resources::Reader &resources, bool defcon) {
     return scaled;
 }
 
+static SessionState finalizeSessionCandidate(const ContentSet &content, SessionState state, bool prepareFiles,
+                                             bool prepareContacts, const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:session.candidate-finalization";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto finalize = exports.find("finalize");
+    if (!selected.requirements.contains("session-finalization-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || finalize == exports.end() || finalize->second.result != Nil ||
+        !std::ranges::equal(finalize->second.arguments, std::array{Boolean, Boolean}))
+        throw std::runtime_error("Invalid session candidate finalization contract");
+
+    constexpr unsigned files = 1u << 0, mail = 1u << 1, board = 1u << 2, interest = 1u << 3, contacts = 1u << 4;
+    const unsigned required = mail | board | interest | (prepareFiles ? files : 0) | (prepareContacts ? contacts : 0);
+    OpeningSteps steps("Session candidate finalization", required, cancellation);
+    auto rule = content.activate(target, {
+        steps.bind("prepare_files", files, 0, [&] { state = prepareRemoteFiles(content, state, cancellation); }),
+        steps.bind("prepare_mail", mail, 0, [&] { state = prepareMailState(content, state, cancellation); }),
+        steps.bind("prepare_board", board, 0, [&] { state = prepareMissionBoard(content, state, cancellation); }),
+        steps.bind("prepare_interest", interest, 0, [&] { state = prepareLoanInterestSchedule(content, state, cancellation); }),
+        steps.bind("prepare_contacts", contacts, board, [&] {
+            state = prepareMissionContactFacts(content, std::move(state), cancellation);
+        }),
+    }, cancellation);
+    const std::array<ScriptValue, 2> args{prepareFiles, prepareContacts};
+    steps.invoke(*rule, "finalize", args);
+    return state;
+}
+
 static SessionState createSessionCandidate(const ContentSet &content, const OnboardingProfile &profile,
                           const Image &mask, SessionRandom random, ScriptCancellation cancellation,
                           SessionCreationFacts facts, std::optional<GameDate> openingDate) {
@@ -362,11 +392,13 @@ static SessionState createSessionCandidate(const ContentSet &content, const Onbo
         random = date.random;
     }
     if (!openingDate || !defersOpeningDelivery(content)) invoke("deliver", Phase::Deliver);
-    stopped();state.randomSeed=random.state();state.route={"127.0.0.1"};state.validate(content);stopped();
-    if (!orderedLocations) state = prepareRemoteFiles(content, state, cancellation);
-    auto candidate = prepareMissionBoard(content, prepareMailState(content, state, cancellation), cancellation);
-    candidate = prepareLoanInterestSchedule(content, candidate, cancellation);
-    return facts == SessionCreationFacts::Starter ? prepareMissionContactFacts(content, candidate, cancellation) : candidate;
+    stopped();
+    state.randomSeed = random.state();
+    state.route = {"127.0.0.1"};
+    state.validate(content);
+    stopped();
+    return finalizeSessionCandidate(content, std::move(state), !orderedLocations,
+                                    facts == SessionCreationFacts::Starter, cancellation);
 }
 
 SessionState createSession(const ContentSet &content, const OnboardingProfile &profile,

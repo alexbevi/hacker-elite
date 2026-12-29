@@ -5,6 +5,7 @@
 #include "game/game_session.h"
 #include "game/access_log_rule.h"
 #include "game/session_creation.h"
+#include "game/opening_steps.h"
 #include "game/terminal_session.h"
 #include "game/high_security.h"
 #include "game/player_runtime.h"
@@ -47,9 +48,6 @@ bool bankAdministrationOperation(const SessionState &state, RemoteOperation oper
     return computer && computer->security.type==8 &&
         (operation==RemoteOperation::ReadLogs || operation==RemoteOperation::ReadRecords ||
          operation==RemoteOperation::AdministerHost);
-}
-void checkCancellation(const ScriptCancellation &cancellation) {
-    if (cancellation && cancellation->load()) throw std::runtime_error("Session opening cancelled");
 }
 // Canonical vectors have bounded saved sizes. Reserve before any view borrows
 // their elements so later checked births can append without moving old owners.
@@ -102,54 +100,6 @@ GatewayRestore restoreGateway(const ContentSet &content, SessionState &state, Se
     }
     throw std::runtime_error("Gateway restore selected an unavailable transition");
 }
-
-class OpeningSteps {
-public:
-    OpeningSteps(std::string_view name, unsigned required, const ScriptCancellation &cancellation)
-        : _name(name), _required(required), _cancellation(cancellation) {}
-
-    ScriptHostFunction bind(std::string name, unsigned operation, unsigned prerequisites, auto apply) {
-        return {std::move(name), {}, ScriptKind::Nil,
-            [this, operation, prerequisites, apply](auto) -> ScriptValue {
-                if (_failure) std::rethrow_exception(_failure);
-                try {
-                    checkCancellation(_cancellation);
-                    if (!_invoking || !(_required & operation) || (_completed & operation) ||
-                        (_completed & prerequisites) != prerequisites)
-                        throw std::runtime_error(std::string(_name) + " step is unavailable");
-                    apply();
-                    _completed |= operation;
-                    return {};
-                } catch (...) {
-                    _failure = std::current_exception();
-                    throw;
-                }
-            }};
-    }
-
-    void invoke(BehaviorInstance &rule, std::string_view entry, std::span<const ScriptValue> args = {}) {
-        _invoking = true;
-        try {
-            rule.invoke(entry, args, _cancellation);
-        } catch (...) {
-            _invoking = false;
-            if (_failure) std::rethrow_exception(_failure);
-            throw;
-        }
-        _invoking = false;
-        if (_failure) std::rethrow_exception(_failure);
-        checkCancellation(_cancellation);
-        if (_completed != _required) throw std::runtime_error(std::string(_name) + " flow omitted required steps");
-    }
-
-private:
-    std::string_view _name;
-    unsigned _required;
-    const ScriptCancellation &_cancellation;
-    unsigned _completed = 0;
-    bool _invoking = false;
-    std::exception_ptr _failure;
-};
 
 SessionState completeOpeningRegistration(const ContentSet &content, SessionState state,
                                          std::int32_t rank, const ScriptCancellation &cancellation) {
@@ -811,7 +761,7 @@ void SessionOpening::finishOpeningMenus(const OnboardingProfile &profile, const 
 SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &content,
     const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation,
     const CompanyWorldSource *worldSource, Resources::Reader runtimeResources) {
-    checkCancellation(cancellation);
+    checkOpeningCancellation(cancellation);
     return prepareLoadedSession(storage, content, profile, storage.load(profile, content), makeNew,
                           std::move(cancellation), worldSource, std::move(runtimeResources));
 }
@@ -819,7 +769,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     const OnboardingProfile &profile, std::optional<StoredSession> stored, const NewSessionFactory &makeNew,
     ScriptCancellation cancellation, const CompanyWorldSource *worldSource, Resources::Reader runtimeResources,
     const InitialOfferObserver &beforeInitialOffers) {
-    checkCancellation(cancellation);
+    checkOpeningCancellation(cancellation);
     const auto started = std::chrono::steady_clock::now();
     auto state = std::make_unique<SessionState>();
     auto origin = SessionOrigin::Restored;
@@ -950,7 +900,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     auto market = std::make_unique<SoftwareMarket>(content, cancellation);
     auto security = std::make_shared<SessionSecurity>(content, *state, cancellation, std::move(runtimeResources));
     auto board = std::make_unique<MissionBoardRule>(content, cancellation);
-    checkCancellation(cancellation);
+    checkOpeningCancellation(cancellation);
     HE_DEBUG(2, Debug::Component::World, "Session runtime prepared elapsed-us=%lld",
              static_cast<long long>(std::chrono::duration_cast<std::chrono::microseconds>(
                  std::chrono::steady_clock::now() - runtimeStarted).count()));
@@ -978,7 +928,7 @@ SessionOpenResult GameSession::recoverQuicksave(SessionOpening &opening, const T
 }
 SessionOpenResult GameSession::publishOpening(SessionOpening &opening, const ContentSet &content,
                                              ScriptCancellation cancellation, const TerminalSessionOpening *terminal) {
-    checkCancellation(cancellation);
+    checkOpeningCancellation(cancellation);
     if (!opening._state) throw std::logic_error("Session preparation was already consumed");
     if (opening.runningInMenus() || opening._pendingRegisteredRank)
         throw std::logic_error("Session preparation is still in the opening menus");
@@ -1003,9 +953,9 @@ SessionOpenResult GameSession::publishOpening(SessionOpening &opening, const Con
         result.recovered = opening._storage.verifyCurrent(opening._state->profile, content, *opening._stored);
         if (terminal)
             opening._storage.verifyCurrent(opening._state->profile, content, terminal->_stored);
-        checkCancellation(cancellation);
+        checkOpeningCancellation(cancellation);
     } else {
-        checkCancellation(cancellation);
+        checkOpeningCancellation(cancellation);
         result.cleanup = opening._storage.save(*opening._state, content).cleanup;
     }
     // State allocation and destination preparation precede storage. Ownership
@@ -1909,7 +1859,7 @@ std::int32_t GameSession::softwarePrice(const SoftwareProduct &product, const So
 }
 SessionSoftwarePurchase GameSession::prepareSoftwarePurchase(std::string_view offer, std::int32_t version,
     const ContentSet &content, ScriptCancellation cancellation) {
-    checkCancellation(cancellation);
+    checkOpeningCancellation(cancellation);
     if (!_state || !_state->bootComplete || !usesGameplay(content) || !_market ||
         !permitsRemote(RemoteOperation::PurchaseSoftware))
         throw std::logic_error("Software purchase requires current remote authorization");
@@ -1917,21 +1867,21 @@ SessionSoftwarePurchase GameSession::prepareSoftwarePurchase(std::string_view of
     auto after = std::make_unique<SessionState>(*before);
     const auto receipt = _market->checkout(content, *after, offer, version, cancellation);
     after->validate(content);
-    checkCancellation(cancellation);
+    checkOpeningCancellation(cancellation);
     return SessionSoftwarePurchase(this, _revision, _accessEpoch, std::move(before), std::move(after),
                                    receipt.outcome, receipt.file);
 }
 void GameSession::commitSoftwarePurchase(SessionSoftwarePurchase &purchase, const ContentSet &content,
                                         ScriptCancellation cancellation) {
     const auto owner = std::exchange(purchase._owner, nullptr);
-    checkCancellation(cancellation);
+    checkOpeningCancellation(cancellation);
     if (owner != this || !_state || !_state->bootComplete || purchase._revision != _revision ||
         purchase._epoch != _accessEpoch || !usesGameplay(content) || !_market || !_market->checkActive() ||
         !purchase._before || !purchase._after || !purchase._before->sameWorld(*_state) ||
         !permitsRemote(RemoteOperation::PurchaseSoftware))
         throw std::runtime_error("Software purchase preparation is stale, consumed or unauthorized");
     purchase._after->validate(content);
-    checkCancellation(cancellation);
+    checkOpeningCancellation(cancellation);
     using std::swap;
     static_assert(std::is_nothrow_swappable_v<SessionGateway> && std::is_nothrow_swappable_v<SessionAccount> &&
                   std::is_nothrow_swappable_v<decltype(_state->missionBoard)>);
@@ -1947,7 +1897,7 @@ void GameSession::commitSoftwarePurchase(SessionSoftwarePurchase &purchase, cons
 }
 SessionPublication GameSession::complete(SessionCompletion &completion, const SessionStorage &storage,
                                           const ContentSet &content, ScriptCancellation cancellation) {
-    checkCancellation(cancellation);
+    checkOpeningCancellation(cancellation);
     if (!completion._state || !_state || _revision != completion._revision)
         throw SessionStorageError(SessionStorageCode::Stale);
     // Local saves advance transport generation while the prepared destination waits.
@@ -1974,7 +1924,7 @@ void GameSession::acknowledgeAutosave(std::uint32_t generation) {
 }
 SessionPublication GameSession::logoff(const SessionStorage &storage, const ContentSet &content,
                                         ScriptCancellation cancellation) {
-    checkCancellation(cancellation);
+    checkOpeningCancellation(cancellation);
     if (!_state || !_state->bootComplete)
         throw std::logic_error("Logoff requires a completed live session");
     auto candidate = *_state;
@@ -1983,7 +1933,7 @@ SessionPublication GameSession::logoff(const SessionStorage &storage, const Cont
         candidate = *connection.state();
     }
     disconnect(candidate);
-    checkCancellation(cancellation);
+    checkOpeningCancellation(cancellation);
     const auto result = storage.save(candidate, content);
     reset();
     return result;

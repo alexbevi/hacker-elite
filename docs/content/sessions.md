@@ -1825,6 +1825,22 @@ generation-zero and empty-draft lifecycle values. Rules supply all player/hardwa
 account defaults explicitly. Limits/ranges/counts are engine integrity constraints,
 not replaceable defaults.
 
+After initialization, the selected
+[`hacker-elite:session.candidate-finalization`](../../packs/hacker-elite/src/game/session/candidate_finalization.lua)
+rule composes the private candidate. It requires `session-finalization-v1`,
+a null state schema and a single export
+`finalize(prepare_remote_files: boolean, prepare_starter_contacts: boolean) -> nil`.
+
+The bundled rule calls `host.prepare_files()` when file banks are needed now,
+then `host.prepare_mail()`, `host.prepare_board()` and `host.prepare_interest()`.
+It calls `host.prepare_contacts()` for a starter candidate. Every enabled
+operation is required once. Contact preparation requires the mission board so
+it can see both assigned missions and offers. Ordered world opening prepares
+remote files later, and PendingWorld creation leaves Contact facts to the
+opening pipeline. A failed, repeated, unavailable or missing operation rejects
+the private candidate. Saved sessions with known prepared facts bypass the
+new-session finalizer.
+
 | Host | Phase and contract |
 | --- | --- |
 | `random(minimum, maximum: integer) -> integer` | Both callbacks; M9a2 inclusive int32 sequence. No reseeding or global Lua RNG. |
