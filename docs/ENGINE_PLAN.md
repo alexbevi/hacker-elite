@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Read record-change claim facts on demand.** Remove the eager record-bank
-copies from recipient mail preparation. Let the selected record-change
-predicate request the assigned target's records when it evaluates a matching
-report. Preserve unavailable banks, exact record selection and saved retry
-behavior.
+**Select the page for desktop reload in Lua.** Give the selected reload
+policy distinct candidates for the active remote page and the LAN overlay.
+Move page precedence out of the C++ candidate builder. Verify that reload
+targets the LAN overlay when open, returns to the underlying page after
+closing, and respects held controls and expanded-map visibility.
 
 ## Desktop and core simulation priorities
 

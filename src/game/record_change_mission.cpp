@@ -16,7 +16,7 @@ void text(std::string_view value, std::size_t limit) {
 }
 RecordChangeOutcome evaluateRecordChange(const ContentSet &content, const SessionMission &mission,
                                         const SessionDraft &mail, const MissionClaim &claim,
-                                        const std::optional<RecordBank> &bank, ScriptCancellation cancellation) {
+                                        const RecordChangeBankSource &bankSource, ScriptCancellation cancellation) {
     require(mission.id && mission.id == claim.mission && mission.type == 4 && mission.recordChange &&
             !mission.target.empty() && mission.data.empty() && mission.displayFile.empty());
     const auto &change = *mission.recordChange;
@@ -24,7 +24,6 @@ RecordChangeOutcome evaluateRecordChange(const ContentSet &content, const Sessio
     for (const auto *value : {&mission.target, &change.record, &change.field, &change.firstFragment, &change.secondFragment})
         text(*value, 63);
     text(mail.to, 127); text(mail.body, 32768); text(mission.contact, 127); text(claim.description, 32768);
-    if (bank) bank->validate();
     const auto selected = content.behavior(recordChangeMissionTarget);
     const auto operation = selected.declaration.exports.find("evaluate");
     require(selected.requirements.contains("record-change-mission-v1") && !selected.declaration.stateSchema &&
@@ -34,14 +33,27 @@ RecordChangeOutcome evaluateRecordChange(const ContentSet &content, const Sessio
         const auto stopped = [&] { if (cancellation && cancellation->load()) throw std::runtime_error("Record-change query cancelled"); };
         bool invoking = false;
         const auto active = [&] { stopped(); require(invoking); };
+        bool bankRead = false;
+        const RecordBank *bank = nullptr;
+        const auto observeBank = [&] {
+            if (!bankRead) {
+                if (bankSource) bank = bankSource(mission.target);
+                if (bank) bank->validate();
+                bankRead = true;
+            }
+            return bank;
+        };
         const auto record = [&](const ScriptValue &value) -> const DataRecord * {
             active();
-            const auto &name = std::get<std::string>(value); text(name, 63);
-            return bank ? bank->first("Name", name) : nullptr;
+            const auto &name = std::get<std::string>(value);
+            text(name, 63);
+            const auto *known = observeBank();
+            return known ? known->first("Name", name) : nullptr;
         };
         auto instance = content.activate(recordChangeMissionTarget, {
             {"computer_known", {}, ScriptKind::Boolean, [&](std::span<const ScriptValue>) -> ScriptValue {
-                active(); return bank.has_value();
+                active();
+                return observeBank() != nullptr;
             }},
             {"record_exists", {ScriptKind::String}, ScriptKind::Boolean, [&](std::span<const ScriptValue> a) -> ScriptValue {
                 return record(a[0]) != nullptr;

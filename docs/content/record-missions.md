@@ -335,15 +335,16 @@ evaluate(recipient, body, contact, description, record, field, first, second: st
 
 The C++ [evaluateRecordChange](../../src/game/record_change_mission.h) function
 requires a type-4 mission/objective and matching captured claim ID. It activates
-the selected provider through ContentSet::activate for each query. The supplied
-optional RecordBank is a captured computer observation: absent means unavailable;
-present and empty means a known empty bank. C++ validates input/field bounds and
-scopes reads to that bank and the objective's exact field name. It implements no
-name correction, claim matching, casing or required-fragment policy.
+the selected provider through ContentSet::activate for each query. The first
+record observer borrows the assigned computer's bank from the private delivery
+candidate for that invocation. An absent bank means unavailable. A present,
+empty bank is known. C++ validates inputs and scopes reads to that bank and the
+objective's exact field name. Lua owns name correction, claim matching, casing
+and required fragments.
 
 | Host | Contract during evaluate |
 | --- | --- |
-| computer_known() -> boolean | Whether the captured bank is present. |
+| computer_known() -> boolean | Whether the assigned computer has a bank. |
 | record_exists(name: string) -> boolean | Exact Name lookup, returning the first bank-order duplicate. No correction or trimming. Missing bank/record returns false. |
 | field_present(name: string) -> boolean | Whether that first record has the objective's exact field key. Missing and empty remain distinct. |
 | field_value(name: string) -> string | Read that field, up to 32768 bytes. Missing bank/record/field rejects the query. No other computer or field argument is accepted. |
@@ -359,7 +360,7 @@ Results are unmatched, unchanged, completed, rejected or unsupported. They are
 semantic candidates only. Errors, invalid results/features/signatures, non-null
 schemas, exhausted budgets and cancellation reject without a default fallback.
 The explicit custom provider may change the predicate, including accepting an
-unavailable bank. It uses the same activation path and cannot mutate the snapshot.
+unavailable bank through the same read-only activation path.
 
 The default Lua rule first checks exact recipient/contact and a case-sensitive
 captured description substring in the body. It replaces semicolons with periods
@@ -371,11 +372,8 @@ of order, adjacency or overlap. Empty fragments retain native substring semantic
 Names and field keys are not folded or trimmed; UTF-8 receives no Unicode case
 folding or normalization. This policy lives only in the selected Lua provider.
 
-This query changes no record body, English catalog, numeric patch or UI. Runtime
-v144 introduced this VM host set; current v145 retains it unchanged. Body 17
-retains its existing fields and saved gameplay fingerprints remain diagnostic.
-MS8c4b2 below connects Lua authoring, deferred observations, incomplete replies,
-rewards and checked removal. Generation follows in MS8c5. See [the evidence](../evidence/academic-records.md#ms8c4b1-selected-record-predicate).
+Runtime v1100 resolves the target bank on demand through the existing VM host
+set. See [the native evidence](../evidence/academic-records.md#ms8c4b1-selected-record-predicate).
 
 ### Authored and delivered record missions
 
@@ -444,12 +442,9 @@ and the next weekly expiry sweep. After reopening, the expired ID is unavailable
 to Accept and the surviving offer remains admissible.
 
 world.mail gains record_result(index: integer) -> string during process. It
-requires a remaining type-4 assignment and captured claim. C++ snapshots canonical
-record banks once per completion address when preparing recipient delivery,
-preserving a known empty bank separately from an unavailable computer. The
-selected missions.record-change evaluator sees these captured facts. Send does
-not inspect the record or promise completion. Accepted edits made between Send
-and delivery are therefore observed at delivery.
+requires a remaining type-4 assignment and captured claim. The selected
+missions.record-change evaluator reads the current canonical bank during
+delivery. Accepted edits between Send and delivery are visible to the query.
 
 The default handles unchanged with mail.incomplete.not-changed and retains the
 assignment for retry, consuming only the processed queued message. Completed

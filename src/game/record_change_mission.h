@@ -3,15 +3,16 @@
 #include "content/content_set.h"
 #include "game/mission_claim.h"
 #include "game/session_state.h"
+#include <functional>
 
 namespace HackerElite {
 inline constexpr std::string_view recordChangeMissionTarget = "hacker-elite:missions.record-change";
 enum class RecordChangeOutcome { Unmatched, Unchanged, Completed, Rejected, Unsupported };
 
-// A fresh, read-only query over the captured computer bank. No result publishes
-// payment, messages, record edits or assignment removal. The bank is borrowed
-// only for this synchronous query.
+// The source may lend a bank for the duration of the synchronous evaluation.
+using RecordChangeBankSource = std::function<const RecordBank *(std::string_view)>;
+
 RecordChangeOutcome evaluateRecordChange(const ContentSet &content, const SessionMission &mission,
                                         const SessionDraft &mail, const MissionClaim &claim,
-                                        const std::optional<RecordBank> &bank, ScriptCancellation cancellation = {});
+                                        const RecordChangeBankSource &bankSource, ScriptCancellation cancellation = {});
 } // namespace HackerElite

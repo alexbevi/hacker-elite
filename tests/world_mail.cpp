@@ -257,7 +257,9 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
         m.type = 4; m.target = "Academic"; m.data.clear(); m.difficulty = 2; m.payment = 101;
         m.recordChange = SessionRecordChange{"Person","University","Physics","Class 1"};
         in.submission.draft.attachment.reset();
-        in.recordBanks[m.target].append({{"Name","Person"},{"University","Physics, Class 1"}});
+        RecordBank bank;
+        bank.append({{"Name","Person"},{"University","Physics, Class 1"}});
+        in.recordBank = [&](std::string_view address) { return address == m.target ? &bank : nullptr; };
         MailRule records(content);
         struct Score { std::int32_t before, after; std::uint32_t rank; };
         for (const auto v : std::array{Score{INT32_MIN,INT32_MAX-4,10}, Score{-1020,-1025,0},

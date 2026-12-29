@@ -840,7 +840,7 @@ GetRecordFromName 0x0811d8f0, MakeSafeField 0x0811ca20, LowerCaseString 0x0804fe
 and Person::Update 0x08163a20 recovered in MS8c4a. No native execution or Ghidra
 mutation was performed.
 
-The new [missions.record-change provider](../../packs/hacker-elite/src/record_change_mission.lua)
+The new [missions.record-change provider](../../packs/hacker-elite/src/game/missions/record_change.lua)
 owns exact recipient/contact admission, the case-sensitive captured-description
 substring, semicolon-to-period correction and ASCII-only field/fragment folding.
 It requires both substrings without imposing order, adjacency or non-overlap.

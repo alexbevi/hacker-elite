@@ -57,12 +57,11 @@ struct MailInput {
     std::size_t messageCount = 0, logCount = 0;
     MailSubmission submission;
     std::vector<MailMission> missions;
-    // One owned snapshot per completion computer, captured at delivery.
-    std::map<std::string, RecordBank, std::less<>> recordBanks{};
     std::optional<std::vector<MissionNews>> news{};
     // Resolve an exact title in the private world at the time of the claim.
     std::function<std::optional<bool>(std::string_view, std::string_view)> filePresence{};
     FinancialMissionAccountSource financialAccount{};
+    RecordChangeBankSource recordBank{};
     // Invocation-local legal request composition for the captured fine amount.
     std::function<void(std::int32_t, std::string_view)> refuseFine{};
     // Synchronous mechanisms over the private parent candidate, borrowed only

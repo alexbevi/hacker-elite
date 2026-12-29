@@ -2555,7 +2555,7 @@
       "state_schema": null
     },
     "missions.record-change": {
-      "script": "src/record_change_mission.lua",
+      "script": "src/game/missions/record_change.lua",
       "exports": {
         "evaluate": {
           "function": "evaluate",

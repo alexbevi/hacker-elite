@@ -384,11 +384,8 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
             const auto &draft = _input->submission.draft;
             const auto claim = std::ranges::find(draft.claims, m.id, &MissionClaim::mission);
             require(claim != draft.claims.end());
-            std::optional<RecordBank> bank;
-            const auto found = _input->recordBanks.find(m.target);
-            if (found != _input->recordBanks.end()) bank = found->second;
             return std::string(recordOutcomes[static_cast<unsigned>(
-                evaluateRecordChange(*_content, m, draft, *claim, bank, _cancellation))]);
+                evaluateRecordChange(*_content, m, draft, *claim, _input->recordBank, _cancellation))]);
         }});
     hosts.push_back(
         {"financial_result",
@@ -718,7 +715,7 @@ std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput
     ratings(input.ratings);
     require(event != MailEvent::Abandon || (input.missions.size() == 1 && draft.claims.empty() && !draft.attachment));
     require((event == MailEvent::GatewayEscape) == input.ratingDelta.has_value());
-    require(event != MailEvent::GatewayEscape || (input.missions.empty() && input.recordBanks.empty() &&
+    require(event != MailEvent::GatewayEscape || (input.missions.empty() &&
             draft.claims.empty() && !draft.attachment && input.submission.sender.empty() &&
             input.submission.mailbox.empty() && draft.to.empty() && draft.subject.empty() && draft.body.empty()));
     std::set<std::uint32_t> ids;
@@ -727,10 +724,6 @@ std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput
         text(c.description, 32768);
     }
     ids.clear();
-    require(input.recordBanks.size() <= 256);
-    for (const auto &[address, bank] : input.recordBanks) {
-        text(address, 63); require(!address.empty()); bank.validate();
-    }
     for (const auto &value : input.missions) {
         const auto &m = value.mission;
         require(m.id && ids.emplace(m.id).second && m.difficulty <= 65535 && value.targetableLinks.size() <= 256);

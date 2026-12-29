@@ -97,6 +97,10 @@ MailInput mailInput(const ContentSet &content, SessionState &after, MailSubmissi
         if (!account) return std::nullopt;
         return FinancialMissionValues{account->balance, account->loan};
     };
+    input.recordBank = [&after](std::string_view address) -> const RecordBank * {
+        const auto *computer = after.findComputer(address);
+        return computer ? &computer->records : nullptr;
+    };
     if (after.news) {
         input.news.emplace();
         for (const auto &item : *after.news) input.news->push_back({item.type, item.data1, item.data2});
@@ -107,9 +111,6 @@ MailInput mailInput(const ContentSet &content, SessionState &after, MailSubmissi
             facts.targetKnown = after.findHost(mission.target) != nullptr;
             if (mission.type == 8)
                 facts.targetKnown = after.computerAt(mission.data) != nullptr;
-            if (mission.type == 4)
-                if (const auto *computer = after.findComputer(mission.target))
-                    input.recordBanks.try_emplace(mission.target, computer->records);
             if (mission.type == 20 && mission.fine)
                 facts.fineSource = [&after] { return finePaymentSource(after); };
             if (mission.type == 7 && mission.accountChange)
