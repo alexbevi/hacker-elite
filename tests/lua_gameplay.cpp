@@ -232,6 +232,9 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"desktop_cpu_request", {String, String, Boolean}, String, [&](Args args) {
             return callRetainedView("handle", args);
         }},
+        {"desktop_cpu_service", {String, Boolean}, String, [&](Args args) {
+            return callRetainedView("order", args);
+        }},
         {"desktop_task_attachment_admit", {String, Integer}, Boolean, [&](Args args) {
             return content.activateView(test.target)->invoke("admit", args);
         }},

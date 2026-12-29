@@ -1964,10 +1964,30 @@ sequence.
 
 The default services gateway devices and other task windows before the CPU
 panel. This lets the CPU rows reflect any tasks retired during the same pass.
-The CPU phase also delivers checked requests to change priority or open a
-window, and attaches windows after a page handoff. The stacking phase runs
-afterward. C++ stops the pass when Desktop retires and keeps modal controls
-above the task windows.
+The stacking phase runs afterward. C++ stops the pass when Desktop retires
+and keeps modal controls above the task windows.
+
+#### CPU panel service
+
+The [CPU service view](../../packs/hacker-elite/src/app/desktop/cpu_service.lua)
+supplies `order(request, attachment_pending)`. The request is `none`, `show`,
+`increase` or `decrease` after admission by the [HUD CPU](#hud-cpu).
+The second argument reports a pending attachment. Return a whitespace-separated
+list of unique steps. Desktop validates and caches a plan for every input
+pair when it opens. An invalid plan reports a diagnostic and refreshes rows
+without delivering requests or attaching windows.
+
+| Step | Effect |
+| --- | --- |
+| `request` | Apply the checked priority change or reopen the requested task window. Requires an admitted request. |
+| `sync` | Refresh CPU rows from the live task snapshot. |
+| `attach` | Offer the pending attachment to the [lifecycle policy](#desktop-task-view-attachment) and attach eligible tasks if admitted. |
+| `sync-after-presentation` | Refresh rows if this pass delivered a reopen or admitted an attachment. |
+
+The bundled view changes priority before syncing rows, then attaches windows
+before handling a reopen. It refreshes rows again after presentation.
+Omitting `attach` leaves the request pending. An omitted CPU click is consumed
+without taking effect. Task handles and mutations remain checked by the host.
 
 ### Desktop error notice order
 

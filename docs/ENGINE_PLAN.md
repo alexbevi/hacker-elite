@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Desktop CPU panel service sequencing into Lua.** Let the pack decide
-when to refresh CPU rows and attach or reopen task windows after a request.
-Keep the task snapshot, handle validation and priority mutations native.
-Verify the default order, a replacement, and rejection of stale task handles.
+**Move campaign task effect dispatch out of Desktop.** Let the pack select
+a checked session operation for a pending campaign task. Publish semantic
+outcomes for the view to present. Verify when the effect is deferred and how
+it retires a task or session.
 
 ## Desktop and core simulation priorities
 

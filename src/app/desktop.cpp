@@ -336,6 +336,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     prepareShellRequests(content);
     prepareRequestOrder(content);
     prepareTaskViewServices(content);
+    prepareCpuPanelService(content);
     prepareTaskViewAttachment(content);
     _attachTaskViews = admitTaskViewAttachment("entry");
 }
@@ -6329,34 +6330,100 @@ void Desktop::refreshTutorialWindows(std::uint32_t now) {
     _taskWindows.removeInactive<TutorialDaemon>();
 }
 
-void Desktop::serviceCpuPanel(std::uint32_t now) {
-    if (auto *tasks = _session->tasks()) {
-        try {
-            using Action = HudCpu::TaskRequest::Action;
-            const auto request = _cpu->takeTaskRequest([&](TaskHandle task) {
-                return !_messages.visible() && tasks->active() && tasks->record(task).has_value();
-            });
-            if (request && request->action != Action::Show) {
-                const auto change = request->action == Action::DecreasePriority
-                    ? TaskPriorityChange::Decrease : TaskPriorityChange::Increase;
-                tasks->changePriority(request->task, change);
+namespace {
+using CpuAction = HudCpu::TaskRequest::Action;
+struct CpuRequestKind {
+    std::optional<CpuAction> action;
+    std::string_view name;
+};
+constexpr std::array cpuRequestKinds{
+    CpuRequestKind{std::nullopt, "none"},
+    CpuRequestKind{CpuAction::Show, "show"},
+    CpuRequestKind{CpuAction::IncreasePriority, "increase"},
+    CpuRequestKind{CpuAction::DecreasePriority, "decrease"},
+};
+}
+
+void Desktop::prepareCpuPanelService(const ContentSet &content) {
+    using enum CpuPanelStep;
+    static constexpr DesktopOperation<CpuPanelStep> operations[]{
+        {"request", Request},
+        {"sync", Synchronize},
+        {"attach", Attach},
+        {"sync-after-presentation", SynchronizeAfterPresentation},
+    };
+    constexpr auto target = "hacker-elite:desktop-cpu-service";
+    try {
+        auto view = content.activateView(target);
+        decltype(_cpuPanelPlans) plans;
+        for (std::size_t kind = 0; kind < cpuRequestKinds.size(); ++kind) {
+            for (std::size_t pending = 0; pending < plans[kind].size(); ++pending) {
+                const auto &request = cpuRequestKinds[kind];
+                const std::array<ScriptValue, 2> facts{std::string(request.name), bool(pending)};
+                auto result = view->invoke("order", facts);
+                auto plan = desktopSelection(std::get<std::string>(std::move(result)), operations);
+                if ((!request.action && std::ranges::find(plan, Request) != plan.end()) ||
+                    (!pending && std::ranges::find(plan, Attach) != plan.end()))
+                    throw std::runtime_error("CPU service selected an unavailable operation");
+                plans[kind][pending] = std::move(plan);
             }
-            const auto records = tasks->snapshot();
-            _cpu->synchronize(records, now);
-            const bool attach = _attachTaskViews && admitTaskViewAttachment("service", records.size());
-            if (attach) {
+        }
+        _cpuPanelPlans = std::move(plans);
+    } catch (const std::exception &) {
+        for (auto &plans : _cpuPanelPlans)
+            for (auto &plan : plans)
+                plan = {Synchronize};
+        record(target, "Invalid Desktop CPU service order; refreshing rows only");
+    }
+}
+
+void Desktop::serviceCpuPanel(std::uint32_t now) {
+    auto *tasks = _session->tasks();
+    if (!tasks)
+        return;
+
+    try {
+        const auto request = _cpu->takeTaskRequest([&](TaskHandle task) {
+            return !_messages.visible() && tasks->active() && tasks->contains(task);
+        });
+        const auto action = request ? std::optional(request->action) : std::nullopt;
+        const auto kind = std::ranges::find(cpuRequestKinds, action, &CpuRequestKind::action);
+        const auto &plan = _cpuPanelPlans.at(kind - cpuRequestKinds.begin())[_attachTaskViews];
+        bool presented = false;
+        for (const auto step : plan) {
+            using enum CpuPanelStep;
+            switch (step) {
+            case Request:
+                if (request->action == CpuAction::Show) {
+                    presentTaskWindow(request->task, now, TaskWindowEntry::Reopen);
+                    presented = true;
+                } else {
+                    const auto change = request->action == CpuAction::DecreasePriority
+                        ? TaskPriorityChange::Decrease : TaskPriorityChange::Increase;
+                    tasks->changePriority(request->task, change);
+                }
+                break;
+            case Synchronize:
+                _cpu->synchronize(tasks->snapshot(), now);
+                break;
+            case Attach: {
+                const auto records = tasks->snapshot();
+                if (!admitTaskViewAttachment("service", records.size()))
+                    break;
                 _attachTaskViews = false;
                 for (const auto &task : records)
                     presentTaskWindow(task.handle, now, TaskWindowEntry::Attach);
+                presented = true;
+                break;
             }
-            if (request && request->action == Action::Show)
-                presentTaskWindow(request->task, now, TaskWindowEntry::Reopen);
-            if (attach || (request && request->action == Action::Show))
-                _cpu->synchronize(tasks->snapshot(), now);
-        } catch (const std::exception &error) {
-            record("desktop.cpu", error.what());
-            _taskFailure = true;
+            case SynchronizeAfterPresentation:
+                if (presented) _cpu->synchronize(tasks->snapshot(), now);
+                break;
+            }
         }
+    } catch (const std::exception &error) {
+        record("desktop.cpu", error.what());
+        _taskFailure = true;
     }
 }
 

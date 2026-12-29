@@ -460,6 +460,7 @@ private:
     void commitRemotePage(ButtonManager::Replacement &controls, std::string_view handoff = "navigation");
     void remotePagePublished(std::string_view handoff = "navigation");
     void refreshTutorialWindows(std::uint32_t now);
+    void prepareCpuPanelService(const ContentSet &content);
     void serviceCpuPanel(std::uint32_t now);
     void serviceTaskStacking(TaskHandle selected);
     SDL_Renderer *_renderer;
@@ -716,6 +717,8 @@ private:
     std::vector<RequestDelivery> _shellRequests;
     std::vector<RequestDelivery> _requestOrder;
     std::vector<RequestDelivery> _taskViewServices;
+    enum class CpuPanelStep { Request, Synchronize, Attach, SynchronizeAfterPresentation };
+    std::array<std::array<std::vector<CpuPanelStep>, 2>, 4> _cpuPanelPlans;
     std::unique_ptr<ScriptProgram> _taskViewAttachment;
     std::unique_ptr<ScriptProgram> _taskAttachmentLifecycle;
     std::unique_ptr<ScriptProgram> _formInputView;

@@ -4,10 +4,13 @@ local function cases()
   host.scenario("task_services_default", "en", "", "", "", 12345, false)
   host.scenario("task_services_cpu_first", "en", "task-services-cpu-first", "", "", 12345, false)
   host.scenario("task_services_invalid", "en", "task-services-invalid", "", "", 12345, false)
+  host.scenario("cpu_service_default", "en", "", "", "", 12345, false)
+  host.scenario("cpu_service_no_reopen", "en", "cpu-service-no-reopen", "", "", 12345, false)
+  host.scenario("cpu_service_invalid", "en", "cpu-service-invalid", "", "", 12345, false)
   return nil
 end
 
-local function run(name)
+local function taskServices(name)
   local diagnostic = host.diagnostic()
   if name == "task_services_invalid" then
     assert(host.contains(diagnostic, "Invalid Desktop task view service order"), diagnostic)
@@ -42,6 +45,43 @@ local function run(name)
   host.point_at("hud_sendmail")
   assert(not host.exists(row) and host.exists("linksscreen_link 0") and host.diagnostic() == "")
   return nil
+end
+
+local function cpuService(name)
+  local diagnostic = host.diagnostic()
+  if name == "cpu_service_invalid" then
+    assert(host.contains(diagnostic, "Invalid Desktop CPU service order"), diagnostic)
+  else
+    assert(diagnostic == "", diagnostic)
+  end
+
+  local program, row = "Motion_Sensor", "svb_priority 0"
+  host.tick(1)
+  host.install_gateway_device("Gateway Motion Sensor")
+  host.install(program, 2)
+  local initial = host.run_software(program, 1)
+  assert(initial > 0)
+  host.tick(1)
+  assert(host.exists(row) and not host.exists("motionsensor_main " .. initial))
+
+  host.activate(row)
+  host.remove_task(program)
+  local replacement = host.run_software(program, 1)
+  assert(replacement > 0 and replacement ~= initial)
+  local sensor = "motionsensor_main " .. replacement
+  host.point_at("hud_sendmail")
+  assert(host.exists(row) and not host.exists(sensor), "Stale CPU request opened a replacement task")
+
+  host.activate(row)
+  host.point_at("hud_sendmail")
+  assert(host.exists(sensor) == (name == "cpu_service_default"), "Wrong reopen action")
+  assert(host.instance(program) == replacement and host.diagnostic() == "" and not host.modal())
+  return nil
+end
+
+local function run(name)
+  if name:sub(1, 12) == "cpu_service_" then return cpuService(name) end
+  return taskServices(name)
 end
 
 return {cases = cases, run = run}

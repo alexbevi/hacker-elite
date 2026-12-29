@@ -5,6 +5,7 @@ local function cases()
   host.test("rows", "hacker-elite:hud-cpu", "")
   host.test("actions", "hacker-elite:hud-cpu", "")
   host.test("request", "hacker-elite:desktop-cpu-request", "")
+  host.test("service", "hacker-elite:desktop-cpu-service", "")
   host.test("replacement", "hacker-elite:hud-cpu", "compact-cpu")
   return nil
 end
@@ -70,7 +71,20 @@ local function request()
   return nil
 end
 
+local function service()
+  local order = host.desktop_cpu_service
+  assert(order("none", false) == "sync")
+  assert(order("none", true) == "sync attach sync-after-presentation")
+  assert(order("show", false) == "sync request sync-after-presentation")
+  assert(order("show", true) == "sync attach request sync-after-presentation")
+  for _, change in ipairs({"increase", "decrease"}) do
+    assert(order(change, false) == "request sync")
+    assert(order(change, true) == "request sync attach sync-after-presentation")
+  end
+  return nil
+end
+
 return {
   cases = cases, route = route, scale = scale, rows = rows, actions = actions,
-  replacement = replacement, request = request,
+  replacement = replacement, request = request, service = service,
 }
