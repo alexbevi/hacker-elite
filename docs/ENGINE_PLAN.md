@@ -189,10 +189,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the frontend music request policy with Login.** Prepare the selected
-transition policy with the Login candidate. Preserve the last observed
-screen and current playback. Verify that the next screen transition uses
-the accepted policy and that an invalid candidate keeps the previous policy.
+**Reload the frontend press feedback cue with Login.** Stage the selected
+cue before publishing the Login candidate. Verify that a valid edit applies
+to the next press and that a rejected cue leaves the previous feedback active.
 
 ## Desktop and core simulation priorities
 

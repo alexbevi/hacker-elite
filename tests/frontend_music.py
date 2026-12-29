@@ -63,6 +63,8 @@ return {request = function(previous, current)
   return previous == "login" and current == "loading"
 end}
 """, encoding="utf-8")
+        reload = view_pack(root, "0.1.0", "reload-music", "frontend-music-request")
+        (reload / "layout.lua").write_text("return {request = function() return false end}", encoding="utf-8")
         tests = Path(__file__).parent
         shutil.copytree(tests / "fixtures/view-packs/startup-form", root / "startup-form")
         shutil.copyfile(tests / "lua/scenarios/frontend_music.lua", root / "frontend_music.lua")

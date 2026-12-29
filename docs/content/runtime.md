@@ -1612,8 +1612,12 @@ screen.
 Return a boolean to request the playlist. The default policy applies its
 category transitions. Packs can distinguish two forms in the same category by
 operation. Failed preparations leave the previous screen active and produce
-no new observation. If this policy fails, the frontend retires it and
-continues servicing audio already requested.
+no new observation. Login reload requires the new policy to export
+`request`. The accepted policy takes effect at the next observed screen
+change, with the previous screen identity, playlist cursor and audio stream
+still in place. Each request is checked when that transition occurs. If the
+policy fails at runtime, the frontend retires it and continues servicing audio
+already requested.
 
 The [`hacker-elite:menu-music` view](../../packs/hacker-elite/src/app/menu_music.lua)
 chooses the next track when enabled music has been requested and no stream is
@@ -2857,10 +2861,10 @@ button and leaves unrelated gestures and modal dialogs alone.
 At Login, the host reserves F5 for development reload. It prepares the
 layout, catalogs, [foreground order](#frontend-screen-identity),
 [input](#frontend-input-routing),
-[update](#frontend-update-order), [wake](#frontend-wake-policy), and
-[redraw](#frontend-redraw-policy) policies together. Disposable VMs check
-the Login input routes, update order, and wake and redraw results with and
-without animation. A close response ends that input VM's probe. The frontend
+[update](#frontend-update-order), [wake](#frontend-wake-policy),
+[redraw](#frontend-redraw-policy), and [music requests](#menu-music) together.
+Disposable VMs check the Login input routes, update order, and wake and redraw
+results with and without animation. A close response ends that input VM's probe. The frontend
 publishes fresh VMs with the prepared screen and computes a fresh update
 plan on the next frame. A rejected candidate leaves the current screen and
 policies active.

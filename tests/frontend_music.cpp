@@ -157,6 +157,67 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
                     f.audioOutput().musicFinished(),
                 "Recovery Login placeholder requested music after rejected startup");
     }
+    const auto journey = [&](Frontend &frontend, const CatalogLoginData &custom, const char *entry) {
+        const auto bytes = Detail::readFile(root / "frontend_music.lua", 65536);
+        using enum ScriptKind;
+        using Args = std::span<const ScriptValue>;
+        ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "frontend_music.lua", {
+            {"screen", {}, String, [&](Args) -> std::string {
+                if (frontend.menu()) return std::string(frontend.menu()->form.operation());
+                if (frontend.loading()) return "loading";
+                return frontend.login() ? "login" : "";
+            }},
+            {"playing", {}, Boolean, [&](Args) {
+                return frontend.menuMusic().selection().has_value() && !frontend.audioOutput().musicFinished();
+            }},
+            {"failed", {}, Boolean, [&](Args) { return frontend.failed(); }},
+            {"dialog", {}, Boolean, [&](Args) {
+                if (frontend.menu()) return frontend.menu()->messages.visible();
+                return frontend.login() && frontend.login()->controls.messages.visible();
+            }},
+            {"wait_timeout", {Integer}, Integer, [&](Args args) -> std::int64_t {
+                return frontend.waitTimeout(static_cast<std::uint32_t>(std::get<std::int64_t>(args[0]))).value_or(-1);
+            }},
+            {"wait_with_effect", {Integer}, Integer, [&](Args args) -> std::int64_t {
+                auto &output = frontend.audioOutput();
+                output.loadEffect("test-tone", custom.resources->read("music-packs/game/sounds/tone.wav"));
+                const auto voice = output.playEffect("test-tone");
+                require(voice.has_value(), "Could not start the cadence test effect");
+                const auto timeout = frontend.waitTimeout(static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
+                output.stopEffect(*voice);
+                return timeout.value_or(-1);
+            }},
+            {"click", {String, Integer}, Nil, [&](Args args) -> ScriptValue {
+                const auto &buttons = [&]() -> const ButtonManager & {
+                    if (frontend.menu()) return frontend.menu()->buttons;
+                    if (frontend.loading()) return frontend.loading()->buttons;
+                    require(frontend.login(), "No music fixture screen");
+                    return frontend.login()->controls.buttons;
+                }();
+                click(frontend, buttons, std::get<std::string>(args[0]).c_str(),
+                      static_cast<std::uint32_t>(std::get<std::int64_t>(args[1])));
+                return {};
+            }},
+            {"edit_request", {String}, Nil, [&](Args args) -> ScriptValue {
+                std::ofstream script(root / "reload-music/layout.lua");
+                require(bool(script << std::get<std::string>(args[0])), "Could not write music policy fixture");
+                return {};
+            }},
+            {"reload", {Integer}, Nil, [&](Args args) -> ScriptValue {
+                SDL_Event event{};
+                event.type = SDL_EVENT_KEY_DOWN;
+                event.key.windowID = SDL_GetWindowID(window.get());
+                event.key.key = SDLK_F5;
+                frontend.event(event, static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
+                return {};
+            }},
+            {"update", {Integer}, Nil, [&](Args args) -> ScriptValue {
+                frontend.update(static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
+                return {};
+            }},
+        });
+        std::get<std::monostate>(suite.invoke(entry));
+    };
     for (const bool returning : {false, true}) {
         auto custom = shared({"startup-form", "operation-music", "operation-wake"});
         const auto preferences = root / (returning ? "notice-preferences" : "welcome-preferences");
@@ -165,42 +226,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
         if (returning) custom->preferences->setFirstTime(false);
 
         Frontend frontend(*window, *renderer, *custom, 0);
-        const auto bytes = Detail::readFile(root / "frontend_music.lua", 65536);
-        using enum ScriptKind;
-        using Args = std::span<const ScriptValue>;
-        ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "frontend_music.lua", {
-            {"screen", {}, String, [&](Args) -> std::string {
-                return frontend.menu() ? std::string(frontend.menu()->form.operation()) : "";
-            }},
-            {"playing", {}, Boolean, [&](Args) {
-                return frontend.menuMusic().selection().has_value() && !frontend.audioOutput().musicFinished();
-            }},
-            {"failed", {}, Boolean, [&](Args) { return frontend.failed(); }},
-            {"dialog", {}, Boolean, [&](Args) { return frontend.menu() && frontend.menu()->messages.visible(); }},
-            {"wait_timeout", {Integer}, Integer, [&](Args args) -> std::int64_t {
-                return frontend.waitTimeout(static_cast<std::uint32_t>(std::get<std::int64_t>(args[0]))).value_or(-1);
-            }},
-            {"wait_with_effect", {Integer}, Integer, [&](Args args) -> std::int64_t {
-                auto &output = frontend.audioOutput();
-                output.loadEffect("test-tone", custom->resources->read("music-packs/game/sounds/tone.wav"));
-                const auto voice = output.playEffect("test-tone");
-                require(voice.has_value(), "Could not start the cadence test effect");
-                const auto timeout = frontend.waitTimeout(static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
-                output.stopEffect(*voice);
-                return timeout.value_or(-1);
-            }},
-            {"click", {String, Integer}, Nil, [&](Args args) -> ScriptValue {
-                require(frontend.menu(), "No music fixture form");
-                click(frontend, frontend.menu()->buttons, std::get<std::string>(args[0]).c_str(),
-                      static_cast<std::uint32_t>(std::get<std::int64_t>(args[1])));
-                return {};
-            }},
-            {"update", {Integer}, Nil, [&](Args args) -> ScriptValue {
-                frontend.update(static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
-                return {};
-            }},
-        });
-        std::get<std::monostate>(suite.invoke(returning ? "notice" : "welcome"));
+        journey(frontend, *custom, returning ? "notice" : "welcome");
+    }
+    {
+        auto custom = shared({"reload-music"});
+        custom->developmentPacks = {base, root / "quiet-help", root / "reload-music"};
+        Frontend frontend(*window, *renderer, *custom, 0);
+        journey(frontend, *custom, "reload");
     }
     const auto song = root / "music/bluevalley.uni", parked = root / "music/bluevalley.parked";
     const auto bytes = shared()->resources->read("music/bluevalley.uni");

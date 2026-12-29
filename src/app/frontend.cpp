@@ -38,6 +38,7 @@ constexpr FrontendPolicy inputPolicy{"hacker-elite:frontend-input", "handle"};
 constexpr FrontendPolicy updatePolicy{"hacker-elite:frontend-update", "update"};
 constexpr FrontendPolicy wakePolicy{"hacker-elite:frontend-wake", "wake"};
 constexpr FrontendPolicy redrawPolicy{"hacker-elite:frontend-redraw", "redraw"};
+constexpr FrontendPolicy musicRequestPolicy{"hacker-elite:frontend-music-request", "request"};
 constexpr int serviceDelay = 16;
 
 std::unique_ptr<ScriptProgram> activatePolicy(const ContentSet &content, FrontendPolicy policy) {
@@ -215,9 +216,7 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData 
         reportRedrawFailure();
     }
     try {
-        _musicRequestView = shared.content->activateView("hacker-elite:frontend-music-request");
-        static const std::array<std::string, 1> exports{"request"};
-        _musicRequestView->requireExports(exports);
+        _musicRequestView = activatePolicy(*shared.content, musicRequestPolicy);
     } catch (const std::exception &) {
         reportMusicRequestFailure();
     }
@@ -268,7 +267,7 @@ void Frontend::serviceMusic() {
                 _musicScreen ? _musicScreen->operation : std::string{},
                 current.operation,
             };
-            request = std::get<bool>(_musicRequestView->invoke("request", args));
+            request = std::get<bool>(_musicRequestView->invoke(musicRequestPolicy.entry, args));
             _musicScreen = std::move(current);
         } catch (const std::exception &) {
             reportMusicRequestFailure();
@@ -403,6 +402,7 @@ void Frontend::reloadLogin(std::uint32_t now) {
         auto update = activatePolicy(*candidate, updatePolicy);
         auto wake = activatePolicy(*candidate, wakePolicy);
         auto redraw = activatePolicy(*candidate, redrawPolicy);
+        auto musicRequest = activatePolicy(*candidate, musicRequestPolicy);
         auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, *_shared->assets, *candidate, now);
         next->prepareReplacement(*_login);
         _login = std::move(next);
@@ -410,6 +410,7 @@ void Frontend::reloadLogin(std::uint32_t now) {
         _updateView = std::move(update);
         _wakeView = std::move(wake);
         _redrawView = std::move(redraw);
+        _musicRequestView = std::move(musicRequest);
         _foregroundOrder = foreground;
         _plannedScreen.reset();
         _loginViews = std::move(candidate);
