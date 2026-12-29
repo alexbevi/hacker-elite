@@ -990,6 +990,15 @@ with a zero-based first line in range. Back sends `back` in the reader and
 `menu` in the list, both with an empty argument. Either Return key performs
 the same action while running.
 
+The [Mail Settings action policy](../../packs/hacker-elite/src/app/personal_mail_actions.lua)
+receives `handle(reading, action, argument)` from the accepted view pack. It
+calls one of `host.view(id)`, `host.cancel(id)`, `host.parent()` or
+`host.scroll(first)` and returns nil. IDs and line offsets are strings. The
+host checks visit membership and queue status for view and cancel, and the
+current text window for scroll. It applies the staged choice only after the
+policy returns successfully with one operation. Cancellation still uses the
+checked session publication path.
+
 F5 keeps the visit's IDs and clamps the first line to the new layout.
 Delivery of a different row leaves the reader in place. Delivery of the open
 message returns to the list. New rows and remaining copies appear on the

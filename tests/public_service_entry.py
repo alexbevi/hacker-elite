@@ -886,6 +886,25 @@ local function handle(site, phase, topic, action, argument, launch_ready)
 end
 return {handle = handle}
 """, encoding="utf-8")
+        mail_actions = json.loads((reception / "original.json").read_text())
+        mail_actions["views"]["mail-actions"] = {
+            "script": "src/app/mail_actions.lua", "replaces": "hacker-elite:personal-mail-actions",
+        }
+        write_json(reception / "mail-actions.json", mail_actions)
+        (reception / "src/app/mail_actions.lua").write_text("""
+local function handle(reading, action, argument)
+    assert(not reading)
+    if action == "view" then
+        assert(argument == "10")
+        host.view("20")
+    elseif action == "cancel" then
+        host.cancel(argument)
+        host.parent()
+    end
+    return nil
+end
+return {handle = handle}
+""", encoding="utf-8")
         for scenario in ("service_topics.lua", "signal_exercise.lua", "personal_mail.lua", "lan_router.lua"):
             shutil.copyfile(Path(__file__).parent / "lua/scenarios" / scenario, root / scenario)
         alternate_topic_forms(root, base)

@@ -534,30 +534,64 @@ struct PublicServicePage::State {
         };
     }
     void mailAction(const ViewCommand &command) {
-        const auto &[name, argument] = command;
+        using enum PublicServiceRequest;
+        using enum ScriptKind;
         const bool reading = topicAccess->personalMessage.has_value();
-        if (argument.empty() && name == (reading ? "back" : "menu")) {
-            request = reading ? PublicServiceRequest::BackToPersonalMail : PublicServiceRequest::Menu;
-            return;
-        }
-        if (reading && name == "line") {
-            int first = 0;
-            const auto end = argument.data() + argument.size();
-            const auto parsed = std::from_chars(argument.data(), end, first);
-            if (parsed.ec != std::errc{} || parsed.ptr != end) throw std::runtime_error("Invalid text offset");
-            view->showLines(first);
-            return;
-        }
-        if (!reading && (name == "view" || name == "cancel")) {
-            for (const auto &message : session.state()->personalMail) {
-                if (pendingPersonalMail(message) && std::to_string(message.id) == argument) {
-                    requestedPersonalMessage = message.id;
-                    request = name == "view" ? PublicServiceRequest::ViewPersonalMail : PublicServiceRequest::CancelPersonalMail;
-                    return;
+        std::optional<Request> selected;
+        std::optional<std::uint32_t> message;
+        std::optional<int> line;
+        const auto requireNewAction = [&] {
+            if (selected || line) throw std::runtime_error("Repeated personal mail action");
+        };
+        const auto selectMessage = [&](PublicServiceRequest action, const std::string &id) -> ScriptValue {
+            requireNewAction();
+            if (!reading) {
+                for (const auto &row : session.state()->personalMail) {
+                    if (pendingPersonalMail(row) && std::to_string(row.id) == id) {
+                        message = row.id;
+                        selected.emplace(action);
+                        return {};
+                    }
                 }
             }
+            throw std::runtime_error("Invalid personal mail command");
+        };
+
+        const auto policy = form->content.activateView("hacker-elite:personal-mail-actions", {
+            {"view", {String}, Nil, [&](auto args) {
+                return selectMessage(ViewPersonalMail, std::get<std::string>(args[0]));
+            }},
+            {"cancel", {String}, Nil, [&](auto args) {
+                return selectMessage(CancelPersonalMail, std::get<std::string>(args[0]));
+            }},
+            {"parent", {}, Nil, [&](auto) -> ScriptValue {
+                requireNewAction();
+                selected.emplace(reading ? BackToPersonalMail : Menu);
+                return {};
+            }},
+            {"scroll", {String}, Nil, [&](auto args) -> ScriptValue {
+                requireNewAction();
+                if (!reading) throw std::runtime_error("Invalid personal mail command");
+                const auto &offset = std::get<std::string>(args[0]);
+                int first = 0;
+                const auto end = offset.data() + offset.size();
+                const auto parsed = std::from_chars(offset.data(), end, first);
+                if (parsed.ec != std::errc{} || parsed.ptr != end)
+                    throw std::runtime_error("Invalid text offset");
+                line = first;
+                return {};
+            }},
+        });
+        const std::array<ScriptValue, 3> args{reading, command.name, command.argument};
+        if (!std::holds_alternative<std::monostate>(policy->invoke("handle", args)) || (!selected && !line))
+            throw std::runtime_error("Invalid personal mail command");
+
+        if (line) {
+            view->showLines(*line);
+        } else {
+            requestedPersonalMessage = message;
+            request = std::move(selected);
         }
-        throw std::runtime_error("Invalid personal mail command");
     }
     std::string viewSite() const {
         if (kind == PublicServiceKind::AccessTerminal) return "access-terminal";

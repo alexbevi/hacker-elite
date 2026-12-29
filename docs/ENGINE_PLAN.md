@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Mail Settings actions into Lua.** Route list and reader commands
-through checked open, cancel, return and text window operations. Keep
-pending-message identity, live access and save publication in the host.
-Use the existing personal mail journey to verify that a replacement can
-change a route and that a stale message leaves the list and save intact.
+**Move Mail Settings delivery presentation into Lua.** Pass the effect of
+a staged delivery on the current visit to the pack. Let Lua select whether
+to retain the reader or rebuild the list. Keep message retirement, expired
+reader checks and atomic world publication in the host. Verify delivery
+of a different row and of the open row, including presentation failure.
 
 ## Desktop and core simulation priorities
 
