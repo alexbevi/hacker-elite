@@ -71,7 +71,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     const auto id = SDL_GetWindowID(window.get());
     unsigned serial = 0;
-    const auto sharedData = [&] {
+    const auto sharedData = [&](std::string_view overlay = {}) {
         const auto directory = root / ("exit-active-" + std::to_string(++serial));
         fs::create_directory(directory);
         std::vector<std::string> args{"test",     "--login",    "macos",         utf8(root),   utf8(data),
@@ -80,8 +80,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         for (auto &s : args)
             argv.push_back(s.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
-        shared->content = std::make_unique<const ContentSet>(
-            ContentSet::load({base}, &shared->data));
+        if (!overlay.empty())
+            shared->content = std::make_unique<const ContentSet>(
+                ContentSet::load({base, root / overlay}, &shared->data));
         return std::pair{std::move(shared), directory};
     };
     const auto put = [&](const CatalogLoginData &shared, bool booted = true) {
@@ -178,6 +179,42 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(snapshot(directory) == once, "Accepted close allowed another save or update");
         }
         require(control.expired(), "Closed frontend retained live control ownership");
+    }
+    for (const std::string_view overlay : {"", "save-retained-draft", "reject-unsafe-exit"}) {
+        auto [shared, directory] = sharedData(overlay);
+        const auto profile = put(*shared);
+        Frontend frontend(*window, *renderer, *shared, 0);
+        open(frontend);
+        require(frontend.desktop() != nullptr, "Exit plan fixture did not reach Desktop");
+        auto &desktop = *frontend.desktop();
+        desktop.messages().close();
+        desktop.buttons().activate("hud_sendmail");
+        frontend.update(1001);
+        auto field = desktop.buttons().get("sendmail_body box");
+        require(bool(field), "Exit plan fixture did not open the draft editor");
+        desktop.buttons().highlight(field);
+        SDL_Event typed{};
+        typed.type = SDL_EVENT_TEXT_INPUT;
+        typed.text.windowID = id;
+        typed.text.text = " changed";
+        frontend.event(typed, 1002);
+        const auto draft = desktop.quicksaveSnapshot().draft.body;
+        require(draft != "Exit draft" && frontend.session()->draft.body == "Exit draft",
+                "Exit plan fixture did not create an unpublished editor draft");
+
+        const auto before = snapshot(directory);
+        quit(frontend);
+        if (overlay == "reject-unsafe-exit") {
+            require(!frontend.closeRequested() && frontend.desktop() == &desktop && frontend.failed()
+                        && snapshot(directory) == before && frontend.session()->generation == 1
+                        && desktop.messages().visible() && desktop.quicksaveSnapshot().draft.body == draft,
+                    "Invalid exit plan closed, saved or discarded the session");
+            continue;
+        }
+        const auto saved = shared->sessions->load(profile, *shared->content);
+        require(frontend.closeRequested() && saved && saved->state.generation == 2
+                    && saved->state.draft.body == (overlay.empty() ? draft : "Exit draft"),
+                "Selected exit plan did not control draft capture before saving");
     }
     for (const auto trigger : {SDL_EVENT_QUIT, SDL_EVENT_KEY_DOWN}) {
         auto [shared, directory] = sharedData();

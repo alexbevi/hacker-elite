@@ -186,10 +186,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the session exit sequence into Lua.** Let the pack coordinate desktop
-state capture and session save on close. Keep save serialization, pending
-write ownership and process teardown native. Verify that a successful close
-flushes the session once and a failed save keeps the current screen usable.
+**Move session save feedback selection into Lua.** Let the pack choose the
+pending exit or autosave notice and its catalog entries. Keep the native
+failure reference, modal ownership and acknowledgement after publication.
+Verify deferred feedback, precedence and cleanup after a successful retry.
 
 ## Desktop and core simulation priorities
 

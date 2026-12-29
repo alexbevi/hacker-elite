@@ -4,12 +4,22 @@ import sys
 import tempfile
 from pathlib import Path
 
+from links import scroll_images
 from session_autosave import fixtures
+from view_fixture import view_pack
 
 if __name__ == "__main__":
     contract, data, base = [str(Path(x).resolve()) for x in sys.argv[1:4]]
     with tempfile.TemporaryDirectory(prefix="hacker élite checked exit ") as temp:
-        fixtures(Path(temp), Path(base))
+        root = Path(temp)
+        fixtures(root, Path(base))
+        scroll_images(root)
+        for name, choice in (("save-retained-draft", "save"), ("reject-unsafe-exit", "close")):
+            pack = view_pack(root, "0.1.0", name, "session-exit")
+            (pack / "layout.lua").write_text(
+                'return { handle = function(desktop) assert(desktop); return "' + choice + '" end }\n',
+                encoding="utf-8",
+            )
         result = subprocess.run(
             [
                 contract,

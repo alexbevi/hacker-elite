@@ -49,6 +49,17 @@ SessionDestination selectSessionDestination(const ContentSet &content, bool boot
     throw std::runtime_error("Invalid destination for prepared session");
 }
 
+enum class SessionExit { Save, CaptureDraftAndSave };
+
+SessionExit selectSessionExit(const ContentSet &content, bool hasDesktop) {
+    const auto view = content.activateView("hacker-elite:session-exit");
+    const std::array<ScriptValue, 1> facts{hasDesktop};
+    const auto plan = std::get<std::string>(view->invoke("handle", facts));
+    if (plan == "save") return SessionExit::Save;
+    if (plan == "capture-draft-and-save" && hasDesktop) return SessionExit::CaptureDraftAndSave;
+    throw std::runtime_error("Invalid session exit plan");
+}
+
 enum class TerminalDestination { Report, RecoverableReport, Stay };
 
 TerminalDestination selectTerminalDestination(const ContentSet &content, bool mayRecover, bool retrying) {
@@ -1717,15 +1728,21 @@ void Frontend::serviceSaveNotices(std::uint32_t now) {
 void Frontend::requestClose(std::uint32_t now) {
     if (_close)
         return;
-    const char *stage = "collect pending save";
+    const char *stage = "select session exit";
     try {
+        std::optional<SessionExit> plan;
+        if (_session.state()) plan = selectSessionExit(*_shared->content, bool(_desktop));
+
+        stage = "collect pending save";
         finishAutosave();
-        if (_session.state()) {
+        if (plan) {
             stage = "select session storage";
             if (!_shared->sessions)
                 throw std::runtime_error("Exit requires session storage");
-            stage = "capture desktop state";
-            if (_desktop) _desktop->storeState();
+            if (*plan == SessionExit::CaptureDraftAndSave) {
+                stage = "capture desktop state";
+                _desktop->storeState();
+            }
             stage = "save session";
             const auto result = _session.save(*_shared->sessions, *_shared->content);
             if (result.cleanup)

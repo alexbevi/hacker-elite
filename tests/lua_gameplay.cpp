@@ -298,6 +298,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"dialler_completion", {String, Boolean, Boolean}, String, [&](Args args) {
             return callRetainedView("handle", args);
         }},
+        {"session_exit", {Boolean}, String, [&](Args args) { return callRetainedView("handle", args); }},
         {"session_destination", {Boolean, Boolean, Boolean}, String, [&](Args args) {
             return callRetainedView("handle", args);
         }},

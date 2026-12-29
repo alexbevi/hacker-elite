@@ -34,10 +34,12 @@ foreign-window events do not save or close. Selected login Exit calls the same
 requestClose consumer. With no published session it performs no storage operation;
 an unpublished prepared candidate is not a live session.
 
-A live session is saved through GameSession::save. Success advances generation
-while preserving fields, connection/route, semantic revision and unfinished-boot
-status. Close acceptance stops later dispatch/updates; owners remain valid until
-normal application teardown. The bare asset-free shell still closes directly.
+The [selected exit view](../content/runtime.md#session-exit) chooses whether
+to capture the Desktop editor draft before saving through GameSession::save.
+Success advances the save generation while preserving the connection, route,
+semantic revision and unfinished-boot status. Once close is accepted, the frontend
+stops dispatch and updates. Owners remain valid until normal application teardown.
+The bare asset-free shell still closes directly.
 
 Failure retains the world, screen and selected files. Engine-owned catalog key
 `hacker-elite:session.exit.failed` explains that quit was canceled. It waits
@@ -54,7 +56,9 @@ The synthetic session-exit contract covers all three triggers with/without a
 session, modal independence, ignored releases/repeats/foreign windows, save-before-
 close, retained control ownership, no post-close writes, blocked/partial-write
 failure, deferred feedback, explicit retry, unfinished boot, unpublished restore
-candidates and preserved connection/route. POSIX partial-write injection uses a
+candidates and preserved connection/route. A replacement can save the session
+draft without capturing the open editor. An invalid replacement leaves the
+editor and saved files intact. POSIX partial-write injection uses a
 bounded file-size limit; Windows configures the portable blocked-path checks.
 
 Debug, Release and AddressSanitizer each run the focused lifecycle/storage/UI suite.

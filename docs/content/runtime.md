@@ -1523,7 +1523,24 @@ only the current owner as a delivery target. It passes the original SDL
 event to that owner's existing focus, capture and command handlers. Lua sees
 no raw input or credentials. An invalid result retires the input view and
 routes that event once through native recovery. All accepted close requests
-use the checked save-before-close operation.
+use the [session exit operation](#session-exit).
+
+### Session exit
+
+When an agent session is published, the selected
+[`hacker-elite:session-exit`](../../packs/hacker-elite/src/app/session_exit.lua)
+view receives `handle(has_desktop)`. The default returns
+`"capture-draft-and-save"` on Desktop and `"save"` during boot. A replacement
+may return `"save"` on Desktop to save the draft currently in the session
+without first capturing the open editor. The view receives only a Boolean.
+The host rejects a draft-capture request without Desktop and rejects any
+other result before starting the exit write.
+
+The frontend collects any pending autosave before saving the live session.
+It accepts close after successful publication. A rejected plan or failed write
+leaves the current screen active and queues the existing exit diagnostic.
+With no published session, close needs no plan and performs no session write.
+See the [checked exit behavior](../evidence/session-exit.md#standalone-contract).
 
 ### Frontend update order
 
