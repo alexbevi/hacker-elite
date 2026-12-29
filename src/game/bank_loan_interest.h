@@ -60,16 +60,19 @@ public:
         LoanInterestAccounts _accounts;
     };
 
-    Settlement stageEvent(const SessionState &state, std::uint32_t deadline, LoanInterestAccounts accounts);
+    Settlement stageEvent(const SessionState &state, std::uint32_t deadline, LoanInterestAccounts accounts,
+                          std::string_view target = loanInterestTarget);
     // Apply only to the event's private world candidate after rechecking its accounts.
     void settleEvent(SessionState &candidate, Settlement settlement);
     bool checkActive();
     void cancel() noexcept { fail(); }
 
 private:
+    LoanInterestEvaluation evaluate(const LoanInterestInput &input, std::string_view target);
+    void selectRule(std::string_view target);
     void addNoticeBindings(std::vector<ScriptHostFunction> &hosts, bool selectSender);
     LoanInterestCharge &stageCharge(std::int64_t index, std::int64_t amount);
-    static void setNotice(LoanInterestCharge &charge, const std::string &subject, const std::string &body);
+    void setNotice(LoanInterestCharge &charge, const std::string &subject, const std::string &body);
     void validateNotice(const LoanInterestCharge &charge) const;
     void active() const;
     const LoanInterestAccount &account(std::int64_t index) const;
@@ -80,6 +83,7 @@ private:
     ScriptCancellation _cancellation;
     ScriptExtendedMath _math;
     std::unique_ptr<BehaviorInstance> _instance;
+    std::string _target;
     const LoanInterestInput *_input = nullptr;
     std::optional<LoanInterestEvaluation> _pending;
     bool _failed = false;

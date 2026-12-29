@@ -25,7 +25,7 @@ def run(home, mode, *packs, reject=False, base_pack=base):
     assert result.returncode == (1 if reject else 0), (mode, packs, result.stderr)
     if reject and mode == "new":
         assert not list(home.glob("Agent.state*")), "Failed opening published a session slot"
-    elif reject or mode in ("inspect", "open", "check-dispatch-policy") or mode.startswith("reject"):
+    elif reject or mode in ("inspect", "open") or mode.startswith(("check-", "reject")):
         assert snapshot() == before, f"{mode} wrote the profile"
 
 
@@ -941,6 +941,46 @@ def interest_events(root):
         assert last["to"] == "PLAYER" and last["sender"] == "Uplink International Bank"
         assert last["date"] == custom["date"] + 1 and last["subject"]["key"] == "hacker-elite:loan-interest.subject"
         before, custom = state, successor
+
+    fixture = delivery.parent / "org.example.loan-interest"
+    chosen = root / "chosen-interest-rule"
+    shutil.copytree(fixture, chosen)
+    chosen_manifest = json.loads((chosen / "manifest.json").read_text())
+    chosen_manifest["requires"] += ["bank-loan-interest-staged-v1", "pack-loan-interest-rule-v1"]
+    chosen_manifest["dependencies"][owner] = manifest["version"]
+    chosen_manifest["behaviors"]["pulse"] = dict(
+        manifest["behaviors"]["events.pulse"], script="scripts/pulse.lua"
+    )
+    chosen_manifest["replacements"] = {f"{owner}:events.pulse": "pulse"}
+    (chosen / "manifest.json").write_text(json.dumps(chosen_manifest))
+    (chosen / "scripts/pulse.lua").write_text("""
+        return {
+          accepts = function(payload) return payload == "repeat" end,
+          dispatch = function()
+            local next_date = host.select_loan_interest("org.example.loan-interest:interest")
+            host.settle_loan_interest()
+            host.reschedule(next_date)
+            return nil
+          end
+        }
+    """)
+    invalid = root / "invalid-interest-rule"
+    shutil.copytree(chosen, invalid)
+    (invalid / "scripts/interest.lua").write_text("""
+        return {
+          initialize = function(now) return now end,
+          evaluate = function(deadline)
+            host.charge(0, 5, "org.example.loan-interest:interest.subject", "org.example.loan-interest:interest.body")
+            host.schedule(deadline)
+            return nil
+          end
+        }
+    """)
+    run(home, "reject", pack, invalid)
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/selected_loan_interest.lua",
+                    home / "selected_loan_interest.lua")
+    run(home, "advance", pack, chosen)
+    run(home, "check-interest-rule", pack, chosen)
 
 
 def captured_event_admission(root):

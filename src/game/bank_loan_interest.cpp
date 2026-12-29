@@ -20,8 +20,8 @@ void text(std::string_view value, std::size_t maximum) {
     require(!value.empty() && value.size() <= maximum && value.find('\0') == value.npos);
     (void)nlohmann::json(value).dump();
 }
-void contract(const ContentSet &content) {
-    const auto selected = content.behavior(loanInterestTarget);
+ResolvedBehavior interestRule(const ContentSet &content, std::string_view target) {
+    auto selected = content.behavior(target);
     const auto evaluate = selected.declaration.exports.find("evaluate");
     const auto initialize = selected.declaration.exports.find("initialize");
     require(selected.requirements.contains("bank-loan-interest-v3") && !selected.declaration.stateSchema &&
@@ -30,6 +30,7 @@ void contract(const ContentSet &content) {
             initialize->second.result == ScriptKind::Integer && evaluate != selected.declaration.exports.end() &&
             evaluate->second.arguments == std::vector{ScriptKind::Integer} &&
             evaluate->second.result == ScriptKind::Nil);
+    return selected;
 }
 LoanInterestInput captureAccounts(const SessionState &state, std::uint32_t deadline, LoanInterestAccounts accounts) {
     LoanInterestInput input{deadline, {}};
@@ -58,7 +59,7 @@ SessionState prepareLoanInterestSchedule(const ContentSet &content, const Sessio
     };
     stopped();
     state.validate(content);
-    contract(content);
+    interestRule(content, loanInterestTarget);
     if (state.loanInterestNext)
         return state;
     auto instance = content.activate(loanInterestTarget, {}, cancellation);
@@ -72,7 +73,14 @@ SessionState prepareLoanInterestSchedule(const ContentSet &content, const Sessio
 }
 BankLoanInterest::BankLoanInterest(const ContentSet &content, BankLoanTerms &terms, ScriptCancellation cancellation)
     : _content(&content), _terms(&terms), _cancellation(std::move(cancellation)) {
-    contract(content);
+    if (_cancellation && _cancellation->load())
+        throw std::runtime_error("Loan-interest preparation cancelled");
+}
+
+void BankLoanInterest::selectRule(std::string_view target) {
+    if (_instance && _target == target) return;
+
+    const auto selected = interestRule(*_content, target);
     auto hosts = _math.bindings();
     hosts.push_back({"account_count", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {
                          active();
@@ -105,7 +113,6 @@ BankLoanInterest::BankLoanInterest(const ContentSet &content, BankLoanTerms &ter
                          _pending->nextDeadline = static_cast<std::uint32_t>(next);
                          return {};
                      }});
-    const auto selected = content.behavior(loanInterestTarget);
     if (selected.requirements.contains("bank-loan-interest-notice-v1"))
         addNoticeBindings(hosts, selected.requirements.contains("bank-loan-interest-sender-v1"));
     else
@@ -125,7 +132,8 @@ BankLoanInterest::BankLoanInterest(const ContentSet &content, BankLoanTerms &ter
                              charge.body.references.emplace("bank", captured.bank);
                              return {};
                          }});
-    _instance = content.activate(loanInterestTarget, std::move(hosts), _cancellation);
+    _instance = _content->activate(target, std::move(hosts), _cancellation);
+    _target = target;
 }
 LoanInterestCharge &BankLoanInterest::stageCharge(std::int64_t index, std::int64_t amount) {
     const auto &captured = account(index);
@@ -142,8 +150,8 @@ void BankLoanInterest::setNotice(LoanInterestCharge &charge, const std::string &
     require(charge.subject.key.empty());
     text(subject, 255);
     text(body, 255);
-    charge.subject = {std::string(loanInterestTarget), subject, {}};
-    charge.body = {std::string(loanInterestTarget), body, {}};
+    charge.subject = {_target, subject, {}};
+    charge.body = {_target, body, {}};
 }
 void BankLoanInterest::validateNotice(const LoanInterestCharge &charge) const {
     require(!charge.subject.key.empty() && formatSessionText(*_content, "en", charge.subject).size() <= 127 &&
@@ -215,12 +223,12 @@ void BankLoanInterest::addNoticeBindings(std::vector<ScriptHostFunction> &hosts,
                      }});
 }
 BankLoanInterest::Settlement BankLoanInterest::stageEvent(const SessionState &state, std::uint32_t deadline,
-                                                           LoanInterestAccounts accounts) {
+                                                           LoanInterestAccounts accounts, std::string_view target) {
     state.validate(*_content);
     require(!state.worldSchedule && deadline && state.mail && checkActive());
     try {
         auto input = captureAccounts(state, deadline, accounts);
-        auto result = evaluate(input);
+        auto result = evaluate(input, target);
         return Settlement(std::move(input), std::move(result), accounts);
     } catch (...) {
         fail();
@@ -292,6 +300,10 @@ bool BankLoanInterest::checkActive() {
     return !_failed;
 }
 LoanInterestEvaluation BankLoanInterest::evaluate(const LoanInterestInput &input) {
+    return evaluate(input, loanInterestTarget);
+}
+
+LoanInterestEvaluation BankLoanInterest::evaluate(const LoanInterestInput &input, std::string_view target) {
     require(!_input && input.deadline && input.accounts.size() <= 256);
     std::set<std::pair<std::string, std::int32_t>> references;
     for (const auto &captured : input.accounts) {
@@ -302,6 +314,12 @@ LoanInterestEvaluation BankLoanInterest::evaluate(const LoanInterestInput &input
     }
     if (!checkActive())
         throw std::runtime_error("Loan-interest rule is inactive");
+    try {
+        selectRule(target);
+    } catch (...) {
+        fail();
+        throw;
+    }
     try {
         _input = &input;
         _pending = LoanInterestEvaluation{};

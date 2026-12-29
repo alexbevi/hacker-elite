@@ -33,6 +33,27 @@ void checkDispatchPolicy(const WorldSchedule &schedule, const fs::path &file) {
     require(std::holds_alternative<std::monostate>(scenario.invoke("check")));
 }
 
+void checkInterestRule(const SessionState &state, const fs::path &file) {
+    const auto bytes = Detail::readFile(file, maxScriptSourceBytes);
+    ScriptProgram scenario(std::string(bytes.begin(), bytes.end()), "selected_loan_interest.lua", {
+        {"event_date", {ScriptKind::String, ScriptKind::String}, ScriptKind::Integer, [&](auto args) -> ScriptValue {
+            const auto &owner = std::get<std::string>(args[0]);
+            const auto &name = std::get<std::string>(args[1]);
+            const auto &events = state.worldSchedule->events;
+            const auto event = std::ranges::find_if(events, [&](const auto &entry) {
+                return entry.pack && entry.pack->owner == owner && entry.pack->name == name;
+            });
+            require(event != events.end());
+            return std::int64_t(event->date);
+        }},
+    });
+    require(!state.messages.empty());
+    const auto &notice = state.messages.back();
+    const std::array<ScriptValue, 4> args{std::int64_t(state.account.loan), notice.subject.behavior,
+                                          notice.subject.key, std::int64_t(notice.date)};
+    require(std::holds_alternative<std::monostate>(scenario.invoke("check", args)));
+}
+
 bool rejectsLater(const fs::path &mode) {
     return mode == "reject-order" || mode == "reject-insertion" || mode == "reject-flow";
 }
@@ -114,6 +135,10 @@ int main(int argc, char *argv[]) {
         if (mode == "open") return 0;
         if (mode == "check-dispatch-policy") {
             checkDispatchPolicy(*session.state()->worldSchedule, home / "world_dispatch_policy.lua");
+            return 0;
+        }
+        if (mode == "check-interest-rule") {
+            checkInterestRule(*session.state(), home / "selected_loan_interest.lua");
             return 0;
         }
         if (mode == "new") {

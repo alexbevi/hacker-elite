@@ -6,30 +6,36 @@
 
 ## Loan-interest candidates
 
-Target `hacker-elite:bank.loan-interest` requires behaviors-v1 and
-bank-loan-interest-v3, null state_schema, exactly
-`initialize(now: integer) -> integer` and `evaluate(deadline: integer) -> nil`.
-BankLoanInterest activates the selected provider through ContentSet::activate;
-its borrowed ContentSet and selected BankLoanTerms must outlive it. One evaluate
-call handles one admitted event, including an empty captured account list.
-The [stateless pack event](sessions.md#stateless-pack-events) `loan-interest`
-uses its [Lua handler](../../packs/hacker-elite/src/game/bank/loan_interest_event.lua).
-A stateless handler declaring `bank-loan-interest-staged-v1` and
-`bank-loan-interest-v3` may call `host.prepare_loan_interest()` once per event.
-It evaluates the selected rule at the event's saved deadline, returning the
-proposed successor without changing loans or the inbox. The handler calls
-`host.settle_loan_interest()` once to apply the charges and ordered notices.
-C++ rechecks the captured accounts before applying them. Unsettled preparation
-rejects the event. The charges, notices and any `host.reschedule(date)` request
-publish together.
+An interest rule requires `behaviors-v1`, `bank-loan-interest-v3`, a null
+state schema and two exports, `initialize(now: integer) -> integer` and
+`evaluate(deadline: integer) -> nil`. Opening uses
+`hacker-elite:bank.loan-interest` to initialize missing deadlines. The
+[live handler](../../packs/hacker-elite/src/game/bank/loan_interest_event.lua)
+for `loan-interest` selects the same target for settlement.
+
+A [stateless handler](sessions.md#stateless-pack-events) declaring
+`pack-loan-interest-rule-v1` and `bank-loan-interest-staged-v1` calls
+`host.select_loan_interest(rule)` once to prepare settlement. Bare rule IDs
+resolve in the event's owning pack. Qualified IDs can also name rules in
+the handler provider's pack. The host activates a rule on its first use
+and when the target changes. It evaluates the rule at the saved event
+deadline, including when the captured account list is empty. The resulting
+notice recipes carry the selected rule target's catalog authority.
+
+Preparation returns the proposed successor without changing loans or the
+inbox. The handler calls `host.settle_loan_interest()` once to apply the
+charges and ordered notices. C++ rechecks the captured accounts before
+applying them. Unsettled preparation rejects the event. The charges,
+notices and any `host.reschedule(date)` request publish together.
 
 A pack's own event retains its owner, name and payload. Collecting on that
 event leaves the built-in monthly event and its first pending deadline intact.
 The completed queue requires at least one pending built-in interest event.
-Handlers declaring only `bank-loan-interest-v3` retain
-`host.charge_loan_interest()`, which prepares and settles in one call.
-Existing handlers for the built-in event can still use `host.apply()` and
-`host.next_deadline()` without declaring either capability.
+Older staged handlers call `host.prepare_loan_interest()` with the bundled
+target. Handlers declaring only `bank-loan-interest-v3` retain
+`host.charge_loan_interest()`, which prepares and settles that target in one
+call. Existing handlers for the built-in event can still use `host.apply()`
+and `host.next_deadline()` without declaring either capability.
 
 C++ captures up to 256 distinct Player account references in saved list order.
 Each has a signed-int32 loan and account number, a nonempty UTF-8 address of at

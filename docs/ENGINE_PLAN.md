@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let the loan-interest event select its settlement rule.** Move the choice
-of calculation provider into the Lua event handler. Keep account identity,
-amount validation and atomic settlement in the host. Verify bundled and
-replacement charges across a restored deadline, including a rejected result.
+**Let the pack choose the initial loan-interest deadline rule.** Move rule
+selection into the Lua opening flow. Preserve the exact deadline already
+present in a save. Verify new sessions, restored legacy records with a missing
+deadline and cancellation before publication.
 
 ## Desktop and core simulation priorities
 

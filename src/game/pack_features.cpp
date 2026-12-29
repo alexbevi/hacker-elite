@@ -181,6 +181,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "academic-record-v1",
     "bank-loan-interest-v3",
     "bank-loan-interest-staged-v1",
+    "pack-loan-interest-rule-v1",
     "bank-loan-interest-notice-v1",
     "bank-loan-interest-sender-v1",
     "world-event-handlers-v1",
@@ -699,6 +700,8 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         fail(context, "pack-recent-hack-effects-v1 requires recent-hacks-v1 and pack-event-cadence-v1");
     if (features.contains("recent-hack-event-counters-v1") && !features.contains("recent-hacks-v1"))
         fail(context, "recent-hack-event-counters-v1 requires recent-hacks-v1");
+    if (features.contains("pack-loan-interest-rule-v1") && !features.contains("bank-loan-interest-staged-v1"))
+        fail(context, "pack-loan-interest-rule-v1 requires bank-loan-interest-staged-v1");
     if (features.contains("bank-loan-interest-staged-v1") && !features.contains("bank-loan-interest-v3"))
         fail(context, "bank-loan-interest-staged-v1 requires bank-loan-interest-v3");
     if (features.contains("bank-loan-interest-notice-v1") && !features.contains("bank-loan-interest-v3"))
@@ -901,7 +904,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"starter-missions-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1019";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1020";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

@@ -416,6 +416,10 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
         {"stub_boolean", {String, Boolean}, Nil, stub},
         {"stub_text", {String, String}, Nil, stub},
         {"expect_call", {String}, Nil, expect},
+        {"expect_string_count", {String, String, Integer}, Nil, [&](Args args) -> ScriptValue {
+            calls.expected.push_back({std::get<std::string>(args[0]), {args[1]}, args[2]});
+            return {};
+        }},
         {"expect_count", {String, Integer}, Nil, [&](Args args) -> ScriptValue {
             calls.expected.push_back({std::get<std::string>(args[0]), {}, args[1]});
             return {};

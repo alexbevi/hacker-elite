@@ -6,7 +6,7 @@ local function cases()
 end
 
 local function prepare_settle_and_reschedule()
-  host.expect_count("prepare_loan_interest", 3192100)
+  host.expect_string_count("select_loan_interest", "bank.loan-interest", 3192100)
   host.expect_call("settle_loan_interest")
   host.expect_integer("reschedule", 3192100)
   host.dispatch("", 100, 110)
