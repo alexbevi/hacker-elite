@@ -368,6 +368,33 @@ return {update = update}
     write_json(pack / "manifest.json", manifest)
 
 
+def gateway_open_fixtures(root, base):
+    from view_fixture import view_pack
+
+    version = json.loads((base / "manifest.json").read_text(encoding="utf-8"))["version"]
+    for name, action in (
+        ("open-redirect", 'host.command("form", "gateway.setup")'),
+        ("open-public-server", 'assert(connected); host.command("public-server", "public-server.menu")'),
+        ("open-unavailable", 'host.command("public-server", "public-server.menu")'),
+        ("open-unregistered", 'host.command("form", "gateway.unregistered")'),
+    ):
+        pack = view_pack(root, version, name, "gateway-open-destination")
+        (pack / "layout.lua").write_text(f"""
+local function empty() return "" end
+local function handle(source, requested, connected)
+    assert(requested == "gateway.links")
+    if source == "gateway.setup" then
+        host.command("saved-links", "")
+    else
+        assert(source == "gateway.restore")
+        {action}
+    end
+    return source
+end
+return {{open = empty, compose = empty, handle = handle}}
+""", encoding="utf-8")
+
+
 def request_order_fixtures(root, base):
     from view_fixture import view_pack
 
@@ -823,6 +850,7 @@ if __name__ == "__main__":
                 subprocess.run([*args, temp, tests / "lua/scenarios/desktop_task_window_input.lua"],
                                cwd=temp, check=True, timeout=120)
             if "--core" not in sys.argv:
+                gateway_open_fixtures(Path(temp), Path(base))
                 reload_fixture(Path(temp), "prompt")
                 subprocess.run([*args, temp, tests / "lua/scenarios/gateway_dialogs.lua"],
                                cwd=temp, check=True, timeout=120)

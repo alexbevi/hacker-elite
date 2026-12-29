@@ -219,6 +219,8 @@ private:
     void dispatch(const NavigationRequest &navigation, std::uint32_t now);
     void handleAction(Entry entry, FailureRoute &failure);
     void handleAction(const ViewForm::Event &event, FailureRoute &failure);
+    void openGatewayDestination(std::string_view source, std::string_view requested, FailureRoute &failure);
+    void installGatewayDialog(const std::string &operation);
     void handleAction(const PublicNavigation &action, FailureRoute &failure);
     void handleAction(CompactMapAction action, FailureRoute &failure);
     void handleAction(ExpandedMapAction action, FailureRoute &failure);

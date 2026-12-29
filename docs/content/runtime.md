@@ -2980,8 +2980,21 @@ one command.
 | Command | Host behavior |
 | --- | --- |
 | `host.command("dialog", operation)` | While disconnected, resolve another registered form with no data source or parent. Supply a nonempty operation of at most 128 bytes. |
-| `host.command("open", "gateway.links")` | Show saved Links without changing the current route. |
+| `host.command("open", operation)` | Resolve the requested operation through the Gateway open policy. |
 | `host.command("tutorial", "gateway.links")` | While disconnected, prepare Links and start Tutorial before replacing the dialog. |
+
+The [Gateway open policy](../../packs/hacker-elite/src/app/desktop/gateway_open_destination.lua)
+receives `handle(source, requested, connected)`. The first argument is the
+current form operation. Return it after issuing one of these commands.
+
+| Policy command | Checked destination |
+| --- | --- |
+| `host.command("saved-links", "")` | Saved Links with the current session's saved addresses and current route. |
+| `host.command("public-server", operation)` | A registered public-server page on a current public-server connection. |
+| `host.command("form", operation)` | A registered standalone form while disconnected, with the same checks as `dialog`. |
+
+The default routes `gateway.links` to saved Links and `public-server.menu`
+to the public server. An empty result rejects the open request.
 
 The first frame must succeed before boot or restore is published. A failed
 transition keeps the previous controls, reports an error and stops navigation.

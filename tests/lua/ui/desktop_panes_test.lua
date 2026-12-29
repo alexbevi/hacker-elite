@@ -12,6 +12,7 @@ local function cases()
     host.test("map_forms", "hacker-elite:desktop-map-form", "")
     host.test("map_requests", "hacker-elite:desktop-map-requests", "")
     host.test("lan_view_request", "hacker-elite:desktop-lan-view-request", "")
+    host.test("gateway_open", "hacker-elite:gateway-open-destination", "")
     return nil
 end
 
@@ -149,8 +150,18 @@ local function lan_view_request()
     return nil
 end
 
+local function gateway_open()
+    local state = "gateway.restore"
+    assert(host.handle(state, "gateway.links", false) == state)
+    assert(host.command() == "saved-links" and host.argument() == "")
+    assert(host.handle(state, "public-server.menu", true) == state)
+    assert(host.command() == "public-server" and host.argument() == "public-server.menu")
+    assert(host.handle(state, "unknown", false) == "" and host.command() == "")
+    return nil
+end
+
 return {
     cases = cases, entry = entry, navigation = navigation, overlays = overlays,
     replacement = replacement, pane_forms = pane_forms, pane_phases = pane_phases, overlay_forms = overlay_forms,
-    lan_view_request = lan_view_request, reader_forms = reader_forms, map_forms = map_forms, map_requests = map_requests, gateway_loss_pane = gateway_loss_pane,
+    gateway_open = gateway_open, lan_view_request = lan_view_request, reader_forms = reader_forms, map_forms = map_forms, map_requests = map_requests, gateway_loss_pane = gateway_loss_pane,
 }

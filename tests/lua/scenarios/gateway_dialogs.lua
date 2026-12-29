@@ -15,6 +15,9 @@ local function cases()
         host.scenario(name, "en", "desktop-" .. name, "", "", 12345, false)
     end
     host.scenario("preview", "en", "", "", "prompt", 12345, false)
+    for _, name in ipairs({"open-redirect", "open-public-server", "open-unavailable", "open-unregistered"}) do
+        host.scenario(name, "en", name, "", "", 12345, false)
+    end
     return nil
 end
 
@@ -69,8 +72,35 @@ local function preview()
     click("finish")
 end
 
+local function check_open(name)
+    if name == "open-public-server" then
+        host.connect("127.0.0.1", "234.773.0.666")
+    end
+    local world, previous = host.record(), host.control(login)
+    click(login)
+    if name == "open-redirect" then
+        assert(host.exists(no) and not host.exists(links) and not host.exists(login))
+        click(no)
+        assert(host.exists(links) and not host.modal() and host.diagnostic() == "")
+    elseif name == "open-public-server" then
+        assert(host.exists("publicserver_option0") and not host.exists(links) and not host.exists(login))
+        assert(not host.modal() and host.diagnostic() == "")
+    else
+        local diagnostic = host.diagnostic()
+        assert(host.modal() and diagnostic ~= "", diagnostic)
+        assert(host.control(login) == previous and not host.exists(links) and not host.exists("publicserver_option0"))
+    end
+    assert(host.record() == world, "Gateway navigation changed the live session")
+end
+
 local function run(name)
     local disk = host.disk()
+    if name:sub(1, 5) == "open-" then
+        host.set("speed", 0)
+        check_open(name)
+        assert(host.disk() == disk)
+        return nil
+    end
     if name ~= "login" then host.boot_desktop() end
     host.set("speed", 0)
     if name == "login" then

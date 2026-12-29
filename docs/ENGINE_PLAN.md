@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Gateway open destination routing into Lua.** Let the selected pack
-choose which registered view responds to a Gateway open command. Keep
-session checks and atomic view publication in C++. Verify the public server
-and saved links routes, replacement selection, and rejected destinations.
+**Move Gateway tutorial launch routing into Lua.** Let the pack select the
+destination and start the Tutorial through checked operations. Preserve
+atomic publication of Links and task controls. Verify skip, launch, and
+rollback when a selected destination or task cannot be prepared.
 
 ## Desktop and core simulation priorities
 
