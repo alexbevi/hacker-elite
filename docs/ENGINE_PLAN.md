@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Expose a checked installed-software row query to Lua.** Let the menu's
-inventory policy validate the row already bound to a file before requesting
-launch. Preserve the default silent close for unavailable rows and native
-validation for replacement views. Verify stale rows and launch feedback.
+**Move unavailable software launch feedback into Lua.** Publish a checked
+launch outcome to the Software menu. Let the view choose the notice from that
+outcome while keeping task registration and cue publication atomic.
+Verify the default unsupported notice and a replacement.
 
 ## Desktop and core simulation priorities
 

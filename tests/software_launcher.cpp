@@ -378,15 +378,16 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             }},
         });
     }
-    for (const bool rounded : {false, true}) {
-        auto shared = sharedData();
+    for (const std::string_view mode : {"exact", "rounded", "quick"}) {
+        const bool custom = mode == "quick";
+        auto shared = sharedData(custom ? "quick" : "");
         GameSession session;
         prepare(*shared, session);
         auto &state = *session.state();
         auto &bank = state.gateway.files;
         const FileData program{"File_Copier", 2, 1, 0, 0, 2.f, 1};
         bank = Test::placedFiles(state.gateway.memory, {{program, 40}});
-        if (rounded)
+        if (mode == "rounded")
             require(bank.insert({"File_Copier", 2, 1, 0, 0, 2.04f, 1}, 50).has_value(),
                     "Cannot install rounded launcher fixture");
         const auto selected = bank.atMemory(40)->id;
@@ -394,7 +395,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         open(desktop);
         using enum ScriptKind;
         using Test::Scenario::Args;
-        scenario("stale_identity", desktop, *shared, 1001, {
+        scenario(custom ? "replacement_stale_identity" : "stale_identity", desktop, *shared, 1001, {
             {"replace_program", {}, Nil, [&](Args) -> ScriptValue {
                 require(bank.erase(selected), "Selected software file was missing");
                 const auto replacement = bank.insert(program, 40);

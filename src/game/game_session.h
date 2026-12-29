@@ -633,6 +633,7 @@ public:
     std::size_t pendingRevelationReleases() const { return _revelationReleases; }
     RevelationReleaseBatch dispatchRevelationReleases(const ContentSet &content, const TaskClock &clock);
     // Tasks that need gateway definitions retain their own copy.
+    bool hasInstalledSoftware(InstalledSoftwareSelection selection) const;
     std::optional<TaskHandle> runInstalledSoftware(InstalledSoftwareSelection selection, const ContentSet &content,
                                                    std::string locale, const GatewayDefinitions *gateways = nullptr,
                                                    const TaskClock &launchClock = {},
@@ -943,7 +944,8 @@ private:
     TaskHandle addVoiceAnalyserTask(const ContentSet &content, const FileData &program, const GatewayDefinitions &gateways);
     std::unique_ptr<FileTaskTargetCommit> prepareVoiceAnalyserTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
-    const FileBank &installedSoftwareBank();
+    void requireSoftwareLaunch();
+    const FileInstance *installedSoftwareFile(InstalledSoftwareSelection selection) const;
     std::optional<TaskHandle> startInstalledSoftware(const FileData &program, const ContentSet &content,
                                                      std::string locale, const GatewayDefinitions *gateways,
                                                      const TaskClock &launchClock, Resources::Reader resources);

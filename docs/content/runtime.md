@@ -2201,6 +2201,7 @@ the first menu and return `"menu"`. Each invocation sees the current
 | `host.size(level)`, `host.selected(level)` | Read the published row count and retained ID, or zero and an empty string for an absent column. |
 | `host.retain(level, id, highlight, delay, action)` | Retain an existing row in an unchanged column. Brighten its text and optionally highlight its background. Empty ID clears focus. A nonempty action schedules one callback after the delay in UI milliseconds. Pause defers delivery. Replacing the focus or column cancels it. |
 | `host.play(sample, percent)` | Stage a WAV below `sounds/` at 0–100 percent gain. Menu sounds publish with the controls. Launch sounds publish with a successful task. |
+| `host.row_installed()` | Check that the current row's bound file ID, type, title and version are still present. Returns false without a program row. |
 | `host.launch(titleKey, bodyKey)` | Request the program bound to the released row and return `"close"`. An unsupported task uses these error keys with `program` and `version` in the body. |
 
 `handle(state, count, action, id, x, y, width, title, version, current)` receives
@@ -2213,9 +2214,9 @@ The [replacement](../../tests/fixtures/view-packs/quick-launch/src/ui/widgets/la
 launches a utility directly without category or version submenus. A row binds
 the installed file ID when composed. If one-decimal rounding selects another
 installed version, the row binds that exact copy from the current inventory.
-At launch the session validates the bound ID, title and version before the
-[software launch rule](software.md#installed-software-launch-rule) chooses the
-gameplay capability.
+The bundled view checks the bound row before staging launch cues and closes
+silently if the file is gone. The session validates the file again before
+consulting the [software launch rule](software.md#installed-software-launch-rule).
 
 During [development reload](#development-reload), the candidate rebuilds
 the open path at its settled positions through the new view's hover and timer

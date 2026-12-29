@@ -37,12 +37,4 @@ function inventory.copies(count, title)
   return matches
 end
 
-function inventory.installed(count, title, version)
-  local copies = inventory.copies(count, title)
-  for i = 1, #copies do
-    if host.version(copies[i]) == version then return true end
-  end
-  return false
-end
-
 return inventory

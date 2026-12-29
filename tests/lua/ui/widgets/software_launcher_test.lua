@@ -10,16 +10,8 @@ local function click(title, version)
   return host.menu_event("handle", host.open(), 3, "launch", "row", 30, 100, 140, title, version, false)
 end
 
-local function installed()
-  host.stub_index_integer("file_type", 1, 1)
-  host.stub_index_integer("file_type", 2, -1)
-  host.stub_index_integer("file_type", 3, 2)
-  host.stub_index_text("title", 3, "Revelation")
-  host.stub_index_number("version", 3, 1.0)
-end
-
 local function live_selection()
-  installed()
+  host.expect_service("row_installed", true)
   host.expect_string_integer("play", "revelation.wav", 25)
   host.expect_string_integer("play", "runsoftware.wav", 100)
   host.expect_strings("launch", "hacker-elite:desktop.software.unavailable.title",
@@ -29,9 +21,8 @@ local function live_selection()
 end
 
 local function stale_selection()
-  installed()
-  assert(click("File_Copier", 1.0) == "close")
-  assert(click("Revelation", 2.0) == "close")
+  host.expect_service("row_installed", false)
+  assert(click("Revelation", 1.0) == "close")
   return nil
 end
 

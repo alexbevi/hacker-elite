@@ -123,17 +123,25 @@ local function stale_identity()
   assert(host.caption(copier) == "File_Copier v2.0")
   host.replace_program()
   click(copier)
-  assert(host.modal() and host.contains(host.diagnostic(), "Software selection is stale"))
+  assert(not host.exists(files) and not host.modal() and host.diagnostic() == "")
   assert(not host.exists("svb_priority 0") and host.silent(), "A stale row launched the replacement file")
 
-  host.dismiss()
-  click("hud_software")
   click("hud_software")
   settle()
   browse()
   click(copier)
   assert(not host.modal() and host.exists("filecopier_progress 1"))
   host.expect_sound("sounds/runsoftware.wav", 100)
+  return nil
+end
+
+local function replacement_stale_identity()
+  host.tick(100)
+  assert(host.caption("quick_copy") == "File_Copier v2.0")
+  host.replace_program()
+  click("quick_copy")
+  assert(host.modal() and host.contains(host.diagnostic(), "Software selection is stale"))
+  assert(not host.exists("svb_priority 0") and host.silent(), "A replacement view launched a different file")
   return nil
 end
 
@@ -309,4 +317,5 @@ local function reload_routing()
 end
 
 return { grouping = grouping, deadline = deadline, stale = stale, stale_identity = stale_identity, rescan = rescan, siblings = siblings,
-         full = full, replacement = replacement, rollback = rollback, missing = missing, reload = reload, reload_routing = reload_routing }
+         full = full, replacement = replacement, replacement_stale_identity = replacement_stale_identity,
+         rollback = rollback, missing = missing, reload = reload, reload_routing = reload_routing }

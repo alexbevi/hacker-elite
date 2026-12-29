@@ -65,7 +65,7 @@ end
 local function handle(state, count, action, id, x, y, width, title, version, current)
   if action == "outside" then return "close" end
   if action == "launch" then
-    if inventory.installed(count, title, version) then
+    if host.row_installed() then
       if title == "Revelation" then host.play("revelation.wav", 25) end
       host.play("runsoftware.wav", 100)
       host.launch(key .. "unavailable.title", key .. "unavailable.body")

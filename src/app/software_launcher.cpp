@@ -22,6 +22,10 @@ float displayedVersion(const Message &format, float value) {
     }
     return static_cast<float>(double(tenths) / 10.0);
 }
+
+InstalledSoftwareSelection boundProgram(const ViewMenu::Row &row) {
+    return {row.itemIdentity, row.tag, float(row.value)};
+}
 } // namespace
 
 SoftwareLauncher::SoftwareLauncher(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
@@ -155,7 +159,7 @@ void SoftwareLauncher::bindInventory(std::vector<ScriptHostFunction> &host, View
 }
 
 void SoftwareLauncher::launch(const ViewMenu::Row &row, const NoticeKeys &notice, std::vector<PlaySound> cues) {
-    const Selection selection{{row.itemIdentity, row.tag, float(row.value)}, std::move(cues)};
+    const Selection selection{boundProgram(row), std::move(cues)};
     if (_launch && _launch(selection)) return;
     const auto title = _menu.text(notice.title);
     const auto body = _menu.text(notice.body, {{"program", row.label.text}, {"version", row.value}});
@@ -180,6 +184,9 @@ void SoftwareLauncher::invoke(const std::string &action, const ViewMenu::Row *ro
         if (cues.size() >= maxSoundCommandsPerInvocation) throw std::runtime_error("Too many menu sounds");
         cues.push_back({ViewAudio::sample(a[0]), number(a[1], 0, 100) / 100.f});
         return {};
+    }});
+    host.push_back({"row_installed", {}, Boolean, [this, row](Args) -> ScriptValue {
+        return row && row->suffix && _session.hasInstalledSoftware(boundProgram(*row));
     }});
     host.push_back({"launch", {String, String}, Nil, [&](Args a) -> ScriptValue {
         if (notice || event != ViewMenu::Event::Release || !row || !row->suffix)

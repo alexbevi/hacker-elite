@@ -1788,18 +1788,29 @@ void GameSession::startRevelationRelease(const ContentSet &content, std::uint32_
 
     _tasks->add(std::move(launch->title), launch->version, std::make_unique<RevelationReleaseTask>(content, *this, now));
 }
-const FileBank &GameSession::installedSoftwareBank() {
+void GameSession::requireSoftwareLaunch() {
     if (!_state || _state->obituary || !_state->bootComplete || !_tasks)
         throw std::logic_error("Software launch requires an active booted session");
     if (!_tasks->active()) throw std::runtime_error("Task registry is inactive");
-    return _state->gateway.files;
+}
+
+const FileInstance *GameSession::installedSoftwareFile(InstalledSoftwareSelection selection) const {
+    const auto *file = _state ? _state->gateway.files.find(selection.id) : nullptr;
+    if (!file || file->data.type != 2 || file->data.title != selection.title || file->data.version != selection.version)
+        return nullptr;
+    return file;
+}
+
+bool GameSession::hasInstalledSoftware(InstalledSoftwareSelection selection) const {
+    return installedSoftwareFile(selection) != nullptr;
 }
 
 std::optional<TaskHandle> GameSession::runInstalledSoftware(InstalledSoftwareSelection selection, const ContentSet &content,
                                                             std::string locale, const GatewayDefinitions *gateways,
                                                             const TaskClock &launchClock, Resources::Reader resources) {
-    const auto *file = installedSoftwareBank().find(selection.id);
-    if (!file || file->data.type != 2 || file->data.title != selection.title || file->data.version != selection.version)
+    requireSoftwareLaunch();
+    const auto *file = installedSoftwareFile(selection);
+    if (!file)
         throw std::runtime_error("Software selection is stale");
     if (!std::isfinite(selection.version) || selection.version <= 0 || selection.version > 1000)
         return {};
@@ -1811,7 +1822,8 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
                                                             const GatewayDefinitions *gateways,
                                                             const TaskClock &launchClock,
                                                             Resources::Reader resources) {
-    const auto &files = installedSoftwareBank().entries();
+    requireSoftwareLaunch();
+    const auto &files = _state->gateway.files.entries();
     if (!std::isfinite(version) || version <= 0 || version > 1000) return {};
     const auto found = std::ranges::find_if(files, [&](const auto &software) {
         return software && software->data.type == 2 && software->data.title == title && software->data.version == version;
