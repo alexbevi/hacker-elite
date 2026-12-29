@@ -33,6 +33,15 @@ return {{open = empty, compose = empty, handle = function(source)
     return "{choice}"
 end}}
 """, encoding="utf-8")
+    for mode, choice in (("keep", "keep"), ("invalid", "unknown")):
+        view = view_pack(root, "0.1.0", "map-handoff-notice-map-" + mode, "gateway-notice-map-handoff")
+        (view / "layout.lua").write_text(f"""
+local function empty() return "" end
+return {{open = empty, compose = empty, handle = function(operation)
+    assert(operation == "gateway.disconnected", "Expected the active disconnect notice")
+    return "{choice}"
+end}}
+""", encoding="utf-8")
     (root / "data").mkdir(exist_ok=True)
     (root / "data/wordlist.txt").write_text("amber birch cedar dawn ember")
     from navigation_fixture import translations

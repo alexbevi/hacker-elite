@@ -230,6 +230,18 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             Test::noticeScenario(*renderer, desktop, *shared, session, root, 1000,
                                  std::string("manual-map-") + mode);
         }
+        for (const auto mode : {"keep", "invalid", "links-conflict"}) {
+            auto shared = sharedData(mode == std::string_view("links-conflict") ? "notice-map-keep"
+                                                                              : "notice-map-" + std::string(mode));
+            GameSession session;
+            prepare(*shared, session);
+            Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+            enter(desktop);
+            const auto files = snapshot(root / "active");
+            Test::noticeScenario(*renderer, desktop, *shared, session, root, 1000,
+                                 std::string("ack-map-") + mode);
+            require(snapshot(root / "active") == files, "Acknowledgement wrote the save");
+        }
         for (const auto name : {"custom", "routed", "bad-body", "bad-tip", "conflict", "ack-conflict"}) {
             const bool plain = name == std::string_view("conflict") || name == std::string_view("ack-conflict");
             auto shared = sharedData(plain ? std::string{} : "disconnect-" + std::string(name));

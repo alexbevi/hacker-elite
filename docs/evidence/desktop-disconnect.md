@@ -48,8 +48,9 @@ freezes its reveals.
 The default [Lua map policy](../content/security.md#disconnection-notice)
 matches the native handoff. The standalone retains the expanded map's camera
 and controls on manual disconnection, refreshes the localhost geometry and
-clears its status. Native recreates the large map. Acknowledgement collapses
-it silently. The notice adds no saved state or disconnect sound.
+clears its status. Native recreates the large map. The default Lua
+acknowledgement policy collapses it silently when opening Links. The notice
+adds no saved state or disconnect sound.
 
 ## Checks and remaining boundaries
 

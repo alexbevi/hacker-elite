@@ -128,8 +128,44 @@ local function map_handoff(scenario)
     return nil
 end
 
+local function acknowledgement_map(scenario)
+    click("worldmap_smallmap")
+    click("worldmap_zoomin")
+    local map = host.control("worldmap_largemap")
+    local toggle = host.control("worldmap_connect")
+    click("worldmap_connect")
+    assert(not host.connected() and host.exists(ok))
+    host.silent()
+    local world, notice = host.record(), host.control(ok)
+    local caption = host.caption(message)
+    if scenario == "ack-map-links-conflict" then host.add_control("linksscreen_subtitle") end
+    host.key("Return", false)
+    local diagnostic = host.diagnostic()
+    assert(host.control("worldmap_largemap") == map and host.control("worldmap_connect") == toggle
+           and not host.exists("worldmap_smallmap") and host.silent(), "Acknowledgement changed the expanded map")
+    assert(host.record() == world)
+    if scenario == "ack-map-keep" then
+        assert(not host.exists(ok) and host.exists("linksscreen_link 0") and diagnostic == "" and not host.modal(),
+               diagnostic)
+        local link = host.control("linksscreen_link 0")
+        host.activate_retired(notice)
+        click("worldmap_close")
+        assert(host.exists("worldmap_smallmap") and host.control("linksscreen_link 0") == link)
+    else
+        local expected = scenario == "ack-map-invalid" and "Invalid gateway notice map handoff"
+                         or "List heading already registered"
+        assert(host.contains(diagnostic, expected) and host.modal(), diagnostic)
+        assert(host.control(ok) == notice and not host.exists("linksscreen_link 0"))
+        host.tick(1000)
+        assert(host.caption(message) == caption, "Rejected acknowledgement restarted the notice reveal")
+    end
+    return nil
+end
+
 local function run(scenario)
-    if host.contains(scenario, "-map-") then
+    if scenario:sub(1, #"ack-map-") == "ack-map-" then
+        return acknowledgement_map(scenario)
+    elseif host.contains(scenario, "-map-") then
         return map_handoff(scenario)
     elseif scenario == "routed" then
         local world = host.record()

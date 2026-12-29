@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move gateway notice acknowledgement map handoff into Lua.** Let the
-pack choose whether opening Links from a gateway notice retains the expanded
-map or restores the compact map. Preserve the silent default collapse and
-the accepted notice and map if acknowledgement preparation fails.
+**Move remote Links map handoff into Lua.** Let the pack choose whether
+opening Directory or company links retains the expanded map or restores
+the compact map. Preserve the default collapse and validate the destination
+and controls before replacing the source page.
 
 ## Desktop and core simulation priorities
 

@@ -249,7 +249,7 @@ private:
     void prepareHighSecurity(HighSecurityPage::Request action);
     void openHighSecurityChild(const HighSecurityPage &parent, HighSecurityPage::Request action);
     void prepareAccountRegistration(HostedForm &registration, const ViewCommand &command);
-    void installLinks(bool runTutorial);
+    void installLinks(bool runTutorial, std::string_view notice = {});
     struct DialogText {
         CatalogSelection title;
         CatalogSelection body;

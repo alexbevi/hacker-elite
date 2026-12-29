@@ -1672,7 +1672,7 @@ commits the disconnect. The default [form](../../packs/hacker-elite/src/ui/scree
 `compose(page, address, initial, count, selected, changed, remote, lost)`
 and returns `"form"`. The address is the gateway and the selection flags are
 false. The view chooses the gateway or remote-host message and starts its
-2000 ms reveal. Remote termination collapses an expanded map.
+2000 ms reveal.
 
 `lost` means the disconnect captured revoked logins. `count` counts the
 resolved names in capture order. For a nonempty list, `host.item(index)`
@@ -1689,6 +1689,14 @@ also handles [rejected dials](authentication.md#connection-admission) and
 paused, or Return or keypad Enter while running. Disconnected notices request
 `host.command("open", "gateway.links")`. Only recovery can leave the public
 server connected when the player dismisses a notice.
+
+When that command opens Links with the expanded map active, the selected
+[gateway notice map policy](../../packs/hacker-elite/src/app/desktop/gateway_notice_map_handoff.lua)
+receives `handle(operation)` with the active notice's operation. Return
+`keep` to put Links beneath the expanded map or `collapse` to restore the
+compact map. The default collapses silently. A rejected decision or Links
+preparation preserves the accepted notice and map. Tutorial launch
+continues to use its existing entry flow.
 
 F5 reuses the selected operation, captured names, termination source and original start time.
 Rejection leaves the existing notice active. Neither reload nor dismissal

@@ -488,7 +488,7 @@ void Desktop::handleAction(const ViewForm::Event &event, FailureRoute &failure) 
         return;
     }
     if (command.name == "open" && command.argument == LinkSource::saved) {
-        installLinks(false);
+        installLinks(false, gateway->form.operation());
         return;
     }
     if (state.connected)
@@ -668,12 +668,26 @@ std::unique_ptr<FilteredList> Desktop::prepareLinks(const SessionState &state, s
     list->draw();
     return list;
 }
-void Desktop::installLinks(bool runTutorial) {
+void Desktop::installLinks(bool runTutorial, std::string_view notice) {
     if (linksPage())
         throw std::runtime_error("Links is already active");
+    bool collapse = _expandedActive;
+    if (collapse && !notice.empty()) {
+        const std::array<ScriptValue, 1> facts{std::string(notice)};
+        const auto choice = _shared->content->invokeView("hacker-elite:gateway-notice-map-handoff", "handle", facts, {});
+        if (choice != "keep" && choice != "collapse")
+            throw std::runtime_error("Invalid gateway notice map handoff");
+        collapse = choice == "collapse";
+    }
     auto next = prepareLinks(*_session->state());
     prepareNavigationPublication();
-    installMap(false);
+    if (collapse) {
+        installMap(false);
+    } else if (_expandedActive) {
+        const auto controls = next->registrations();
+        for (const auto &control : controls | std::views::reverse)
+            _buttons.sendToBack(control->id());
+    }
     if (runTutorial)
         startTutorial(_now);
     clearRemote();
