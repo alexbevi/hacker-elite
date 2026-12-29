@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move pending-save redraw policy into Lua.** Supply the selected redraw
-view with save and completion facts. Verify that the bundled policy presents
-the final save frame and that a replacement can suppress intermediate redraws
-while the native save still completes.
+**Reload the Desktop layer policy in a running session.** Recompose the
+current frame with the selected layer order and visibility from Lua. Reject
+an invalid policy while keeping the previous composition, active pane and
+session. Verify a source-only edit through the rendered layer order.
 
 ## Desktop and core simulation priorities
 

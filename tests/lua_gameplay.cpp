@@ -211,7 +211,8 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"frontend_poll_wake", {}, Integer, [&](Args args) {
             return content.activateView(test.target, {})->invoke("wake", args);
         }},
-        {"frontend_redraw", {String, Boolean, Boolean, Boolean, Boolean, Boolean, Boolean, String}, Boolean, [&](Args args) {
+        {"frontend_redraw", {String, Boolean, Boolean, Boolean, Boolean, Boolean, Boolean, String, Boolean, Boolean},
+         Boolean, [&](Args args) {
             return content.activateView(test.target, {})->invoke("redraw", args);
         }},
         {"world_worker_eligible", {Integer, Boolean, Boolean, Boolean}, Boolean, [&](Args args) {

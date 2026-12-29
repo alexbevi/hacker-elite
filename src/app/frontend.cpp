@@ -1737,8 +1737,10 @@ void Frontend::consumeDesktop(std::uint32_t now) {
 
 void Frontend::serviceAutosave(std::uint32_t now) {
     if (autosavePending()) {
-        if (_autosave.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+        if (_autosave.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
             finishAutosave();
+            _autosaveCompleted = true;
+        }
         serviceSaveNotices(now);
         return;
     }
@@ -1974,12 +1976,12 @@ void Frontend::reportRedrawFailure() {
     std::fputs("Hacker Elite: Frontend redraw policy failed; using native recovery redraws\n", stderr);
 }
 
-bool Frontend::evaluateRedraw(ScriptProgram &view, Screen screen, bool animation,
-                              const Desktop::FrameActivity &activity) const {
-    const std::array<ScriptValue, 8> args{
+bool Frontend::evaluateRedraw(ScriptProgram &view, Screen screen, bool animation, const Desktop::FrameActivity &activity,
+                              bool savePending, bool saveCompleted) const {
+    const std::array<ScriptValue, 10> args{
         std::string(screenName(screen)), animation, activity.live, activity.connected,
         activity.remoteOnDemand, activity.inspection, activity.taskWindows,
-        std::string(screenOperation(screen)),
+        std::string(screenOperation(screen)), savePending, saveCompleted,
     };
     return std::get<bool>(view.invoke(redrawPolicy.entry, args));
 }
@@ -1993,31 +1995,37 @@ void Frontend::validateLoginTiming(const ContentSet &content, std::uint32_t now)
     const auto redraw = activatePolicy(content, redrawPolicy);
     for (const bool animation : {false, true}) {
         evaluateWake(*wake, Screen::Login, now, wakeState(animation));
-        evaluateRedraw(*redraw, Screen::Login, animation, {});
+        evaluateRedraw(*redraw, Screen::Login, animation, {}, false, false);
     }
 }
 
 bool Frontend::redrawOnTimeout() {
-    if (autosavePending()) return true;
+    return selectRedraw(autosavePending(), false);
+}
 
+bool Frontend::selectRedraw(bool savePending, bool saveCompleted) {
     const auto screen = activeScreen();
     const bool animation = animating();
     const auto activity = screen == Screen::Desktop ? _desktop->frameActivity() : Desktop::FrameActivity{};
     if (_redrawView) {
         try {
-            return evaluateRedraw(*_redrawView, screen, animation, activity);
+            return evaluateRedraw(*_redrawView, screen, animation, activity, savePending, saveCompleted);
         } catch (const std::exception &) {
             reportRedrawFailure();
         }
     }
 
+    if (savePending || saveCompleted) return true;
     if (screen != Screen::Desktop) return screen != Screen::Login || animation;
     return !activity.live || (activity.connected && !activity.remoteOnDemand) ||
            activity.inspection || activity.taskWindows || animation;
 }
 
 bool Frontend::takeRedrawRequest() {
-    return _desktop && _desktop->takeRedrawRequest();
+    const bool pane = _desktop && _desktop->takeRedrawRequest();
+    const bool saveCompleted = std::exchange(_autosaveCompleted, false);
+    const bool save = saveCompleted && selectRedraw(autosavePending(), true);
+    return pane || save;
 }
 
 std::string_view Frontend::screenName(Screen screen) {

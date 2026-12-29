@@ -27,6 +27,14 @@ def fixtures(root, base):
         if delay is not None:
             manifest["views"]["save-wake"] = {"script": "save.lua", "replaces": "hacker-elite:frontend-save-wake"}
             (pack / "save.lua").write_text(f'return {{ wake = function() return {delay} end }}\n', encoding="utf-8")
+        if name == "replacement":
+            manifest["views"]["redraw"] = {"script": "redraw.lua", "replaces": "hacker-elite:frontend-redraw"}
+            (pack / "redraw.lua").write_text("""
+return { redraw = function(_, _, _, _, _, _, _, _, save_pending, save_completed)
+    assert(not (save_pending and save_completed))
+    return save_completed
+end }
+""", encoding="utf-8")
         write_json(pack / "manifest.json", manifest)
     pack = view_pack(root, "0.1.0", "autosave-first", "frontend-update")
     (pack / "layout.lua").write_text("""local previous

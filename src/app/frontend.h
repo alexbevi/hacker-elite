@@ -105,7 +105,9 @@ private:
     };
     WakeState wakeState(bool animation) const;
     std::optional<int> evaluateWake(ScriptProgram &view, Screen screen, std::uint32_t now, const WakeState &state) const;
-    bool evaluateRedraw(ScriptProgram &view, Screen screen, bool animation, const Desktop::FrameActivity &activity) const;
+    bool evaluateRedraw(ScriptProgram &view, Screen screen, bool animation, const Desktop::FrameActivity &activity,
+                        bool savePending, bool saveCompleted) const;
+    bool selectRedraw(bool savePending, bool saveCompleted);
     void validateLoginTiming(const ContentSet &content, std::uint32_t now) const;
     void reportUpdateFailure(std::uint32_t now);
     void reportWakeFailure();
@@ -228,6 +230,7 @@ private:
     OpeningRandom _openingRandom;
     // The async future joins on destruction, before the caller releases shared storage and content.
     std::future<AutosaveResult> _autosave;
+    bool _autosaveCompleted = false;
     std::optional<PreferenceUpdate> _pendingPreference;
     bool _preferenceNotice = false, _startupNotice = false, _retryPreference = false, _retryStartup = false;
     enum class AutosaveNoticeKind { Failed, Stopped };

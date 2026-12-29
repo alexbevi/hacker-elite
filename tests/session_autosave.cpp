@@ -173,7 +173,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             });
         const auto entered = open(frontend);
         require(frontend.desktop(), "Paused autosave wake fixture did not restore Desktop");
-        frontend.update(entered + 1);
+        frontend.update(entered + 59000);
         frontend.audioOutput().stopEffects();
 
         bool released = false;
@@ -192,6 +192,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             }},
             {"pending", {}, Boolean, [&](auto) { return frontend.autosavePending(); }},
             {"failed", {}, Boolean, [&](auto) { return frontend.failed(); }},
+            {"redraw_on_timeout", {}, Boolean, [&](auto) { return frontend.redrawOnTimeout(); }},
+            {"take_redraw_request", {}, Boolean, [&](auto) { return frontend.takeRedrawRequest(); }},
             {"wake_delay", {}, Integer, [&](auto) {
                 return std::int64_t(frontend.waitTimeout(entered + 62000).value_or(0));
             }},
@@ -303,7 +305,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         click.type = SDL_EVENT_MOUSE_BUTTON_UP;
         restarted.event(click, resumed + 124001);
         require(restarted.session()->speed == 1, "Input did not update the live state during autosave");
-        require(restarted.redrawOnTimeout(), "Pending autosave stopped drawing");
         release.set_value();
         restarted.requestClose(resumed + 124002);
         const auto final = shared->sessions->load(profile, *shared->content);

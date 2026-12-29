@@ -5,15 +5,19 @@ local function run(variant)
   local invalid = variant == "invalid"
   assert(host.pause_speed() == 0 and host.generation() == 1 and not host.pending())
   assert(host.wake_delay() == 500 and not host.failed(), "Idle frontend polled a save")
+  assert(not host.redraw_on_timeout() and not host.take_redraw_request(), "Idle frontend requested a save frame")
   host.dispatch_save()
   assert(host.pending() and host.generation() == 1 and host.stored_generation() == 1)
   local observed = host.wake_delay()
   assert(observed == interval and host.failed() == invalid,
          variant .. ": expected pending save delay " .. interval .. ", got " .. observed)
   assert(host.wake_delay() == interval, "Pending save changed its wake interval")
+  assert(host.redraw_on_timeout() == (variant ~= "replacement"), "Pending save bypassed the redraw policy")
   host.complete_save()
   assert(not host.pending() and host.pause_speed() == 0)
   assert(host.generation() == 2 and host.stored_generation() == 2, "Paused save did not publish")
+  assert(host.take_redraw_request(), "Completing the save did not request a final frame")
+  assert(not host.take_redraw_request() and not host.redraw_on_timeout(), "Completed save kept requesting frames")
   assert(host.wake_delay() == 500, "Completed save retained its wake deadline")
   return nil
 end
