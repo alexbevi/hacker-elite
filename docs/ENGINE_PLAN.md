@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload frontend timing policies with Login.** Prepare the update, wake
-and redraw views alongside the candidate screen. Verify that F5 applies a
-changed wait interval and frame order, and that a rejected policy preserves
-the working timing and input views.
+**Reload the frontend foreground order with Login.** Prepare the selected
+screen order with the candidate and validate all screen categories before
+publication. Verify that a new order takes effect across a Login-to-Options
+transition and that a rejected order preserves the previous routing.
 
 ## Desktop and core simulation priorities
 

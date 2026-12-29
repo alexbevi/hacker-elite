@@ -98,6 +98,15 @@ private:
     void deliverInput(Screen screen, const SDL_Event &event, std::uint32_t now);
     void deliverLoginInput(const SDL_Event &event, std::uint32_t now);
     void selectUpdateOrder(Screen screen, std::uint32_t now);
+    std::vector<UpdatePhase> evaluateUpdateOrder(ScriptProgram &view, Screen screen) const;
+    struct WakeState {
+        bool animation, openingClock, music, audio, saving, autosave, worldHeld;
+        bool servicePoll() const { return audio || saving || worldHeld; }
+    };
+    WakeState wakeState(bool animation) const;
+    std::optional<int> evaluateWake(ScriptProgram &view, Screen screen, std::uint32_t now, const WakeState &state) const;
+    bool evaluateRedraw(ScriptProgram &view, Screen screen, bool animation, const Desktop::FrameActivity &activity) const;
+    void validateLoginTiming(const ContentSet &content, std::uint32_t now) const;
     void reportUpdateFailure(std::uint32_t now);
     void reportWakeFailure();
     void reportRedrawFailure();

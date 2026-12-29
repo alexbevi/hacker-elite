@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app/frontend.h"
+#include "debug/log.h"
 #include "resources/detail.h"
 
 #include <SDL3/SDL_main.h>
@@ -171,7 +172,8 @@ void frontendJourney(const fs::path &root, SDL_Window &window, SDL_Renderer &ren
                      const char *entry) {
     const auto pack = root / "login-dev";
     const auto source = pack / "src/ui/screens/login.lua";
-    const auto policy = pack / "src/app/frontend/input.lua";
+    const auto frontendScripts = pack / "src/app/frontend";
+    const auto policy = frontendScripts / "input.lua";
     Frontend frontend(window, renderer, startup, 0);
     const auto windowId = SDL_GetWindowID(&window);
     std::uint32_t now = 0;
@@ -234,10 +236,22 @@ void frontendJourney(const fs::path &root, SDL_Window &window, SDL_Renderer &ren
             if (frontend.menu()) return std::string(frontend.menu()->form.operation());
             return frontend.login() ? "login" : "";
         }},
+        {"wait_timeout", {}, Integer, [&](Args) -> ScriptValue {
+            return std::int64_t(frontend.waitTimeout(now).value_or(-1));
+        }},
+        {"redraw", {}, Boolean, [&](Args) { return frontend.redrawOnTimeout(); }},
+        {"tick", {}, Nil, [&](Args) -> ScriptValue {
+            std::cerr << "Login fixture tick begin\n";
+            frontend.update(++now);
+            std::cerr << "Login fixture tick end\n";
+            return {};
+        }},
         {"edit", {}, Nil, [&](Args) -> ScriptValue {
             fs::copy_file(root / "reload-layout.lua", source, fs::copy_options::overwrite_existing);
             fs::copy_file(root / "reload-catalog.json", pack / "locales/en.json", fs::copy_options::overwrite_existing);
             fs::copy_file(root / "reload-input.lua", policy, fs::copy_options::overwrite_existing);
+            for (const std::string name : {"update.lua", "wake.lua", "redraw.lua"})
+                fs::copy_file(root / ("reload-" + name), frontendScripts / name, fs::copy_options::overwrite_existing);
             return {};
         }},
         {"add_profile", {}, Nil, [&](Args) -> ScriptValue {
@@ -257,6 +271,12 @@ void frontendJourney(const fs::path &root, SDL_Window &window, SDL_Renderer &ren
         {"break_input", {}, Nil, [&](Args) -> ScriptValue {
             fs::copy_file(root / "reload-layout.lua", source, fs::copy_options::overwrite_existing);
             fs::copy_file(root / "reject-input.lua", policy, fs::copy_options::overwrite_existing);
+            return {};
+        }},
+        {"break_timing", {}, Nil, [&](Args) -> ScriptValue {
+            fs::copy_file(root / "alternate-input.lua", policy, fs::copy_options::overwrite_existing);
+            fs::copy_file(root / "alternate-wake.lua", frontendScripts / "wake.lua", fs::copy_options::overwrite_existing);
+            fs::copy_file(root / "reject-redraw.lua", frontendScripts / "redraw.lua", fs::copy_options::overwrite_existing);
             return {};
         }},
     });
@@ -360,6 +380,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
 int main(int argc, char *argv[]) {
     try {
         if (argc != 5) return 2;
+        Debug::configure({1, std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Scripts)});
         const auto path = [](const char *v) { const std::string_view text(v); return fs::path(std::u8string(text.begin(), text.end())); };
         run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4])); return 0;
     } catch (const std::exception &error) { std::cerr << "Login screen: " << error.what() << '\n'; return 1; }

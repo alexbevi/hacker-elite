@@ -66,14 +66,36 @@ return {handle = function(event, screen, _, key, repeated)
     return screen
 end}
 """, encoding="utf-8")
+        (root / "reload-update.lua").write_text("""
+return {update = function()
+    local order = "preferences startup screen music autosave"
+    host.debug("scripts", 1, "fixture update " .. order)
+    return order
+end}
+""", encoding="utf-8")
+        (root / "reload-wake.lua").write_text("return {wake = function() return 7 end}", encoding="utf-8")
+        (root / "reload-redraw.lua").write_text("return {redraw = function() return false end}", encoding="utf-8")
+        (root / "alternate-wake.lua").write_text("return {wake = function() return 11 end}", encoding="utf-8")
+        (root / "reject-redraw.lua").write_text('return {redraw = function() return "invalid" end}', encoding="utf-8")
+        (root / "alternate-input.lua").write_text(
+            (root / "reload-input.lua").read_text(encoding="utf-8").replace('"F8"', '"F9"'),
+            encoding="utf-8",
+        )
         shutil.copytree(base, root / "bad")
         for path in (root / "bad/locales").glob("*.json"):
             catalog = json.loads(path.read_text())
             catalog["messages"].pop("ui.action.failed.title", None)
             path.write_text(json.dumps(catalog), encoding="utf-8")
-        subprocess.run(
+        result = subprocess.run(
             [contract, str(root), data, base, fallback],
             cwd=root,
             timeout=60,
-            check=True,
+            capture_output=True,
+            text=True,
         )
+        print(result.stdout, end="")
+        assert result.returncode == 0, result.stderr
+        ticks = [part.split("Login fixture tick end", 1)[0]
+                 for part in result.stderr.split("Login fixture tick begin")[1:]]
+        marker = "message=fixture update preferences startup screen music autosave"
+        assert [marker in tick for tick in ticks] == [False, True, True, False], result.stderr

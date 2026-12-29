@@ -2854,11 +2854,14 @@ controls before retiring old callbacks. It discards a release from a retired
 button and leaves unrelated gestures and modal dialogs alone.
 
 At Login, the host reserves F5 for development reload. It prepares the
-layout, catalogs and [frontend input view](#frontend-input-routing) together.
-Disposable VM instances check the candidate's Login routes for ordinary input,
-platform close, and both press and repeat for F1 through F24. A close response
-ends that instance's probe. The frontend publishes a fresh VM with the prepared screen. A rejected candidate leaves
-the current screen and input policy active.
+layout, catalogs, [input](#frontend-input-routing),
+[update](#frontend-update-order), [wake](#frontend-wake-policy), and
+[redraw](#frontend-redraw-policy) policies together. Disposable VMs check
+the Login input routes, update order, and wake and redraw results with and
+without animation. A close response ends that input VM's probe. The frontend
+publishes fresh VMs with the prepared screen and computes a fresh update
+plan on the next frame. A rejected candidate leaves the current screen and
+policies active.
 
 Reload keeps draft field values and restores focus. A highlighted roster
 entry follows its profile name when the list changes. The help reveal

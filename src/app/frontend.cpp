@@ -30,13 +30,22 @@ constexpr std::array functionKeyRanges{
     std::pair{SDLK_F1, SDLK_F12}, std::pair{SDLK_F13, SDLK_F24},
 };
 
-std::unique_ptr<ScriptProgram> activateInputView(const ContentSet &content) {
-    auto view = content.activateView("hacker-elite:frontend-input");
-    static const std::array<std::string, 1> exports{"handle"};
+struct FrontendPolicy {
+    std::string_view target;
+    std::string_view entry;
+};
+constexpr FrontendPolicy inputPolicy{"hacker-elite:frontend-input", "handle"};
+constexpr FrontendPolicy updatePolicy{"hacker-elite:frontend-update", "update"};
+constexpr FrontendPolicy wakePolicy{"hacker-elite:frontend-wake", "wake"};
+constexpr FrontendPolicy redrawPolicy{"hacker-elite:frontend-redraw", "redraw"};
+constexpr int serviceDelay = 16;
+
+std::unique_ptr<ScriptProgram> activatePolicy(const ContentSet &content, FrontendPolicy policy) {
+    auto view = content.activateView(policy.target);
+    const std::array<std::string, 1> exports{std::string(policy.entry)};
     view->requireExports(exports);
     return view;
 }
-
 
 std::optional<PlaySound> selectPressCue(const ContentSet &content) {
     std::optional<PlaySound> cue;
@@ -181,28 +190,22 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData 
     prepareForegroundOrder();
     chooseStartup(now);
     try {
-        _inputView = activateInputView(*shared.content);
+        _inputView = activatePolicy(*shared.content, inputPolicy);
     } catch (const std::exception &) {
         reportInputFailure();
     }
     try {
-        _updateView = shared.content->activateView("hacker-elite:frontend-update");
-        static const std::array<std::string, 1> exports{"update"};
-        _updateView->requireExports(exports);
+        _updateView = activatePolicy(*shared.content, updatePolicy);
     } catch (const std::exception &) {
         reportUpdateFailure(now);
     }
     try {
-        _wakeView = shared.content->activateView("hacker-elite:frontend-wake");
-        static const std::array<std::string, 1> exports{"wake"};
-        _wakeView->requireExports(exports);
+        _wakeView = activatePolicy(*shared.content, wakePolicy);
     } catch (const std::exception &) {
         reportWakeFailure();
     }
     try {
-        _redrawView = shared.content->activateView("hacker-elite:frontend-redraw");
-        static const std::array<std::string, 1> exports{"redraw"};
-        _redrawView->requireExports(exports);
+        _redrawView = activatePolicy(*shared.content, redrawPolicy);
     } catch (const std::exception &) {
         reportRedrawFailure();
     }
@@ -375,7 +378,7 @@ void Frontend::reloadLogin(std::uint32_t now) {
     try {
         auto candidate = prepareDevelopmentViews();
         {
-            auto probe = activateInputView(*candidate);
+            auto probe = activatePolicy(*candidate, inputPolicy);
             evaluateInputRoute(*probe, InputKind::Event, Screen::Login);
             for (const auto &[first, last] : functionKeyRanges) {
                 for (auto code = first; code <= last; ++code) {
@@ -383,17 +386,25 @@ void Frontend::reloadLogin(std::uint32_t now) {
                         const auto route = evaluateInputRoute(*probe, InputKind::FunctionKey, Screen::Login,
                                                               SDL_GetKeyName(code), repeated);
                         if (route == InputRoute::Close)
-                            probe = activateInputView(*candidate);
+                            probe = activatePolicy(*candidate, inputPolicy);
                     }
                 }
             }
             evaluateInputRoute(*probe, InputKind::CloseRequest, Screen::Login);
         }
-        auto input = activateInputView(*candidate);
+        validateLoginTiming(*candidate, now);
+        auto input = activatePolicy(*candidate, inputPolicy);
+        auto update = activatePolicy(*candidate, updatePolicy);
+        auto wake = activatePolicy(*candidate, wakePolicy);
+        auto redraw = activatePolicy(*candidate, redrawPolicy);
         auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, *_shared->assets, *candidate, now);
         next->prepareReplacement(*_login);
         _login = std::move(next);
         _inputView = std::move(input);
+        _updateView = std::move(update);
+        _wakeView = std::move(wake);
+        _redrawView = std::move(redraw);
+        _plannedScreen.reset();
         _loginViews = std::move(candidate);
     } catch (const std::exception &) {
         showReloadFailure(_login->controls.messages, now);
@@ -1843,42 +1854,47 @@ void Frontend::reportWakeFailure() {
     std::fputs("Hacker Elite: Frontend wake policy failed; using native recovery timing\n", stderr);
 }
 
-std::optional<int> Frontend::waitTimeout(std::uint32_t now) {
-    constexpr int serviceDelay = 16;
-    const bool animation = animating();
+Frontend::WakeState Frontend::wakeState(bool animation) const {
     const bool openingClock = _opening && _opening->runningInMenus() && _opening->state()->speed;
     const bool music = _audioPreferencesReady && _music.needsService();
     const bool audio = _audioPreferencesReady && (music || pendingMusicScreen() || _audio.needsService());
-    const bool saving = autosavePending();
-    const bool autosave = _session.autosaveRunning();
-    const bool worldHeld = _desktop && _desktop->worldClockHeld();
-    const bool servicePoll = audio || saving || worldHeld;
+    return {animation, openingClock, music, audio, autosavePending(),
+            _session.autosaveRunning(), _desktop && _desktop->worldClockHeld()};
+}
+
+std::optional<int> Frontend::evaluateWake(ScriptProgram &view, Screen screen, std::uint32_t now,
+                                           const WakeState &state) const {
+    const std::array<ScriptValue, 10> args{
+        std::int64_t(now), state.animation, state.openingClock, state.music, state.saving, state.autosave,
+        state.worldHeld, std::int64_t(state.audio ? serviceDelay : 0),
+        std::string(screenName(screen)), std::string(screenOperation(screen)),
+    };
+    const auto request = view.invoke(wakePolicy.entry, args);
+    if (!std::holds_alternative<std::monostate>(request))
+        return ViewArguments::number(request, 1, std::numeric_limits<int>::max());
+    if (!state.servicePoll() && (state.animation || state.openingClock || state.autosave))
+        throw std::runtime_error("Frontend wake policy omitted an active deadline");
+    return {};
+}
+
+std::optional<int> Frontend::waitTimeout(std::uint32_t now) {
+    const auto state = wakeState(animating());
     std::optional<int> timeout;
     if (_wakeView) {
         try {
-            const auto screen = activeScreen();
-            const std::array<ScriptValue, 10> args{
-                std::int64_t(now), animation, openingClock, music, saving, autosave, worldHeld,
-                std::int64_t(audio ? serviceDelay : 0),
-                std::string(screenName(screen)), std::string(screenOperation(screen)),
-            };
-            const auto request = _wakeView->invoke("wake", args);
-            if (!std::holds_alternative<std::monostate>(request))
-                timeout = ViewArguments::number(request, 1, std::numeric_limits<int>::max());
-            else if (!servicePoll && (animation || openingClock || autosave))
-                throw std::runtime_error("Frontend wake policy omitted an active deadline");
+            timeout = evaluateWake(*_wakeView, activeScreen(), now, state);
         } catch (const std::exception &) {
             reportWakeFailure();
         }
     }
     if (!_wakeView) {
-        if (servicePoll || animation || openingClock)
+        if (state.servicePoll() || state.animation || state.openingClock)
             timeout = serviceDelay;
-        else if (autosave)
+        else if (state.autosave)
             timeout = static_cast<int>(1000 - now % 1000);
     }
 
-    if (servicePoll) timeout = std::min(serviceDelay, timeout.value_or(serviceDelay));
+    if (state.servicePoll()) timeout = std::min(serviceDelay, timeout.value_or(serviceDelay));
     if (_desktop) {
         if (const auto delay = _desktop->nextWakeDelay())
             return std::min(*delay, timeout.value_or(*delay));
@@ -1892,6 +1908,27 @@ void Frontend::reportRedrawFailure() {
     std::fputs("Hacker Elite: Frontend redraw policy failed; using native recovery redraws\n", stderr);
 }
 
+bool Frontend::evaluateRedraw(ScriptProgram &view, Screen screen, bool animation,
+                              const Desktop::FrameActivity &activity) const {
+    const std::array<ScriptValue, 8> args{
+        std::string(screenName(screen)), animation, activity.live, activity.connected,
+        activity.phone, activity.inspection, activity.taskWindows,
+        std::string(screenOperation(screen)),
+    };
+    return std::get<bool>(view.invoke(redrawPolicy.entry, args));
+}
+
+void Frontend::validateLoginTiming(const ContentSet &content, std::uint32_t now) const {
+    const auto update = activatePolicy(content, updatePolicy);
+    evaluateUpdateOrder(*update, Screen::Login);
+    const auto wake = activatePolicy(content, wakePolicy);
+    const auto redraw = activatePolicy(content, redrawPolicy);
+    for (const bool animation : {false, true}) {
+        evaluateWake(*wake, Screen::Login, now, wakeState(animation));
+        evaluateRedraw(*redraw, Screen::Login, animation, {});
+    }
+}
+
 bool Frontend::redrawOnTimeout() {
     if (autosavePending()) return true;
 
@@ -1900,12 +1937,7 @@ bool Frontend::redrawOnTimeout() {
     const auto activity = screen == Screen::Desktop ? _desktop->frameActivity() : Desktop::FrameActivity{};
     if (_redrawView) {
         try {
-            const std::array<ScriptValue, 8> args{
-                std::string(screenName(screen)), animation, activity.live, activity.connected,
-                activity.phone, activity.inspection, activity.taskWindows,
-                std::string(screenOperation(screen)),
-            };
-            return std::get<bool>(_redrawView->invoke("redraw", args));
+            return evaluateRedraw(*_redrawView, screen, animation, activity);
         } catch (const std::exception &) {
             reportRedrawFailure();
         }
@@ -1999,7 +2031,7 @@ Frontend::InputRoute Frontend::evaluateInputRoute(ScriptProgram &view, InputKind
         std::string(kinds[static_cast<std::size_t>(kind)]), std::string(owner),
         std::string(screenOperation(screen)), std::string(key), repeated,
     };
-    const auto route = std::get<std::string>(view.invoke("handle", args));
+    const auto route = std::get<std::string>(view.invoke(inputPolicy.entry, args));
     if (route == "close" && (kind == CloseRequest || (kind == FunctionKey && !repeated))) return Close;
     if (kind != CloseRequest && route == "ignore") return Ignore;
     if (kind != CloseRequest && route == owner) return Deliver;
@@ -2160,44 +2192,48 @@ void Frontend::reportUpdateFailure(std::uint32_t now) {
     }
 }
 
-void Frontend::selectUpdateOrder(Screen screen, std::uint32_t now) {
-    if (!_updateView) return;
-    const auto operation = screenOperation(screen);
-    if (_plannedScreen && _plannedScreen->matches(screen, operation)) return;
+std::vector<Frontend::UpdatePhase> Frontend::evaluateUpdateOrder(ScriptProgram &view, Screen screen) const {
     using enum UpdatePhase;
     static constexpr std::array<std::string_view, recoveryUpdateOrder.size()> names{
         "startup", "opening-clock", "session-clock", "screen", "music", "autosave", "preferences",
     };
     static constexpr std::array required{Startup, Screen, Music, Autosave, Preferences};
+    const std::array<ScriptValue, 2> args{std::string(screenName(screen)), std::string(screenOperation(screen))};
+    const auto result = std::get<std::string>(view.invoke(updatePolicy.entry, args));
+    std::string_view remaining(result);
+    std::array<bool, names.size()> used{};
+    std::vector<UpdatePhase> candidate;
+    candidate.reserve(names.size());
+    const auto append = [&](UpdatePhase phase) {
+        if (std::exchange(used[static_cast<std::size_t>(phase)], true))
+            throw std::runtime_error("Duplicate frontend update phase");
+        candidate.push_back(phase);
+    };
+    while (!remaining.empty()) {
+        const auto separator = remaining.find(' ');
+        const auto name = remaining.substr(0, separator);
+        if (name == "clock") {
+            append(OpeningClock);
+            append(SessionClock);
+        } else {
+            const auto match = std::ranges::find(names, name);
+            if (match == names.end()) throw std::runtime_error("Unknown frontend update phase");
+            append(recoveryUpdateOrder[match - names.begin()]);
+        }
+        remaining = separator == remaining.npos ? std::string_view{} : remaining.substr(separator + 1);
+    }
+    if (!std::ranges::all_of(required, [&](UpdatePhase phase) { return used[static_cast<std::size_t>(phase)]; }))
+        throw std::runtime_error("Missing frontend update phase");
+    return candidate;
+}
+
+void Frontend::selectUpdateOrder(Screen screen, std::uint32_t now) {
+    if (!_updateView) return;
+    const auto operation = screenOperation(screen);
+    if (_plannedScreen && _plannedScreen->matches(screen, operation)) return;
     try {
         ScreenIdentity current{screen, std::string(operation)};
-        const std::array<ScriptValue, 2> args{std::string(screenName(screen)), current.operation};
-        const auto result = std::get<std::string>(_updateView->invoke("update", args));
-        std::string_view remaining(result);
-        std::array<bool, names.size()> used{};
-        std::vector<UpdatePhase> candidate;
-        candidate.reserve(names.size());
-        const auto append = [&](UpdatePhase phase) {
-            if (std::exchange(used[static_cast<std::size_t>(phase)], true))
-                throw std::runtime_error("Duplicate frontend update phase");
-            candidate.push_back(phase);
-        };
-        while (!remaining.empty()) {
-            const auto separator = remaining.find(' ');
-            const auto name = remaining.substr(0, separator);
-            if (name == "clock") {
-                append(OpeningClock);
-                append(SessionClock);
-            } else {
-                const auto match = std::ranges::find(names, name);
-                if (match == names.end()) throw std::runtime_error("Unknown frontend update phase");
-                append(recoveryUpdateOrder[match - names.begin()]);
-            }
-            remaining = separator == remaining.npos ? std::string_view{} : remaining.substr(separator + 1);
-        }
-        if (!std::ranges::all_of(required, [&](UpdatePhase phase) { return used[static_cast<std::size_t>(phase)]; }))
-            throw std::runtime_error("Missing frontend update phase");
-        _updateOrder = std::move(candidate);
+        _updateOrder = evaluateUpdateOrder(*_updateView, screen);
         _plannedScreen = std::move(current);
     } catch (const std::exception &) {
         reportUpdateFailure(now);
