@@ -1,22 +1,38 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "app/caption_cues.h"
-#include "app/game_entry.h"
-#include "game/game_session.h"
 #include "ui/pane_presentation.h"
 
 namespace HackerElite {
 class TimedRemoteForm final : public OnDemandPanePresentation {
 public:
+    class Lifetime {
+    public:
+        virtual ~Lifetime() = default;
+        virtual void start() noexcept = 0;
+        virtual bool current() const noexcept = 0;
+    };
+
     struct Inputs {
         std::string snapshot;
         std::vector<ScriptValue> compose, start;
         std::function<void(std::span<const CaptionCues::Step>)> validate;
     };
 
-    TimedRemoteForm(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                    MessageBox &messages, const GameSession &session, std::vector<std::string> route,
-                    std::string_view operation, Inputs inputs, const ContentSet &views, CaptionCues::Clock clock = {});
+    struct View {
+        std::string target, page, observation;
+    };
+
+    struct Binding {
+        std::string operation, address;
+        Inputs inputs;
+        std::function<View(const ContentSet &, std::string_view operation, std::string_view snapshot)> select;
+        CatalogSelection failureTitle, failureBody;
+    };
+
+    TimedRemoteForm(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
+                    MessageBox &messages, Binding binding, std::unique_ptr<Lifetime> lifetime,
+                    CaptionCues::Clock clock = {});
     ~TimedRemoteForm() override;
     void start() noexcept;
     std::string_view operation() const;
@@ -30,7 +46,7 @@ public:
     bool animating() const override;
     std::optional<int> nextWakeDelay() const override;
     bool takeRedrawRequest() override;
-    TutorialRemotePage observation() const;
+    std::string_view observation() const;
     std::vector<std::shared_ptr<Button>> registrations() const override;
     std::vector<SoundCommand> takeSoundCommands() override;
 

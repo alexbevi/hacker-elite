@@ -7,42 +7,44 @@
 namespace HackerElite {
 struct TimedRemoteForm::State {
     struct Display {
-        Display(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages,
-                std::string_view operation, std::string_view snapshot)
-            : form(source.content, operation, "", "Timed form", "form", snapshot),
-              view(renderer, source, buttons, messages, form.target, [](const std::string &, int) {}) {}
-        GameEntry::Form form;
+        Display(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages, View form)
+            : form(std::move(form)),
+              view(renderer, source, buttons, messages, this->form.target, [](const std::string &, int) {}) {}
+        View form;
         ViewList view;
     };
     SDL_Renderer &renderer;
-    const CatalogLoginData &shared;
-    const GameSession &session;
     ButtonManager &buttons;
     MessageBox &messages;
-    const std::string operation;
-    const Inputs inputs;
-    const std::vector<std::string> route;
-    std::uint64_t revision, connectionEpoch;
+    const IcuData &data;
+    const ViewSource::Assets assets;
+    const Resources &resources;
+    const std::string locale;
+    const bool localized;
+    const Binding binding;
+    std::unique_ptr<Lifetime> lifetime;
     std::unique_ptr<Display> display;
     CaptionCues cues;
     bool started = false;
-    State(SDL_Renderer &renderer, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, const GameSession &g,
-          std::vector<std::string> route, std::string_view operation, Inputs inputs, CaptionCues::Clock clock)
-        : renderer(renderer), shared(s), session(g), buttons(b), messages(m), operation(operation),
-          inputs(std::move(inputs)), route(std::move(route)), revision(g.revision()),
-          connectionEpoch(g.remoteAccessEpoch()), cues(std::move(clock)) {
-        if (this->route.size() < 2)
-            throw std::invalid_argument("Timed remote form requires a destination");
+    State(SDL_Renderer &renderer, const ViewSource &source, ButtonManager &buttons, MessageBox &messages,
+          Binding binding, std::unique_ptr<Lifetime> lifetime, CaptionCues::Clock clock)
+        : renderer(renderer), buttons(buttons), messages(messages), data(source.data), assets(source.assets),
+          resources(source.resources), locale(source.locale), localized(source.localized), binding(std::move(binding)),
+          lifetime(std::move(lifetime)), cues(std::move(clock)) {
+        if (!this->lifetime || !this->binding.select)
+            throw std::invalid_argument("Timed form requires a lifetime and a view selector");
     }
     void build(const ContentSet &content, std::uint32_t now) {
-        const ViewSource source(shared, content);
-        auto next = std::make_unique<Display>(renderer, source, buttons, messages, operation, inputs.snapshot);
+        const ViewSource source(data, content, assets, resources, locale, localized);
+        auto selection = binding.select(content, binding.operation, binding.inputs.snapshot);
+        auto next = std::make_unique<Display>(renderer, source, buttons, messages, std::move(selection));
+        const auto &inputs = binding.inputs;
         ViewList::Model model{0, false, false, {}, {}};
         model.layout = ViewList::Layout::Form;
         model.extra = inputs.compose;
         std::optional<std::size_t> captionIndex;
         model.bindings.push_back(next->view.captionRegionBinding(captionIndex));
-        next->view.compose(next->form.page, route.back(), model, now);
+        next->view.compose(next->form.page, binding.address, model, now);
         if (!captionIndex) throw std::runtime_error("Missing timed form caption region");
         const auto &form = next->form;
         std::vector<ScriptValue> args{form.page, std::string("start")};
@@ -57,27 +59,24 @@ struct TimedRemoteForm::State {
                                    [&](const auto &b) { return buttons.contains(b); });
     }
     bool current() const {
-        const auto *s = session.state();
-        return started && session.revision() == revision && session.remoteAccessEpoch() == connectionEpoch &&
-               s && s->bootComplete && s->connected && s->route == route && registered();
+        return started && lifetime->current() && registered();
     }
 };
-TimedRemoteForm::TimedRemoteForm(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m,
-                                 const GameSession &g, std::vector<std::string> route, std::string_view operation,
-                                 Inputs inputs, const ContentSet &views, CaptionCues::Clock clock)
-    : _state(std::make_unique<State>(r, s, b, m, g, std::move(route), operation, std::move(inputs), std::move(clock))) {
+TimedRemoteForm::TimedRemoteForm(SDL_Renderer &r, ViewSource source, ButtonManager &b, MessageBox &m,
+                                 Binding binding, std::unique_ptr<Lifetime> lifetime, CaptionCues::Clock clock)
+    : _state(std::make_unique<State>(r, source, b, m, std::move(binding), std::move(lifetime), std::move(clock))) {
     ButtonManager::Replacement replacement(b, {});
-    _state->build(views, SDL_GetTicks());
+    _state->build(source.content, SDL_GetTicks());
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 TimedRemoteForm::~TimedRemoteForm() = default;
 void TimedRemoteForm::start() noexcept {
     if (_state->started)
         return;
-    _state->connectionEpoch = _state->session.remoteAccessEpoch();
+    _state->lifetime->start();
     _state->started = true;
 }
-std::string_view TimedRemoteForm::operation() const { return _state->operation; }
+std::string_view TimedRemoteForm::operation() const { return _state->binding.operation; }
 void TimedRemoteForm::reload(const ContentSet &content, std::uint32_t now) {
     auto &s = *_state;
     if (!s.current() || s.messages.visible()) throw std::logic_error("Timed form reload requires an active page");
@@ -92,9 +91,7 @@ void TimedRemoteForm::update(std::uint32_t now) {
     try {
         s.cues.update();
     } catch (const std::exception &) {
-        const auto &catalogs = s.shared.content->catalogs();
-        s.display->view.showError(catalogs.lookup(s.shared.locale, "hacker-elite:ui.action.failed.title"),
-                                  catalogs.lookup(s.shared.locale, "hacker-elite:ui.action.failed.body"), now);
+        s.display->view.showError(s.binding.failureTitle, s.binding.failureBody, now);
     }
 }
 void TimedRemoteForm::draw() {
@@ -112,11 +109,11 @@ std::optional<int> TimedRemoteForm::nextWakeDelay() const {
 bool TimedRemoteForm::takeRedrawRequest() {
     return _state->cues.takeRedrawRequest() && _state->current();
 }
-std::string_view TimedRemoteForm::snapshot() const { return _state->inputs.snapshot; }
-std::string_view TimedRemoteForm::address() const { return _state->route.back(); }
+std::string_view TimedRemoteForm::snapshot() const { return _state->binding.inputs.snapshot; }
+std::string_view TimedRemoteForm::address() const { return _state->binding.address; }
 std::string_view TimedRemoteForm::tag() const { return _state->cues.tag(); }
 bool TimedRemoteForm::current() const { return _state->current(); }
-TutorialRemotePage TimedRemoteForm::observation() const { return _state->display->form.observation; }
+std::string_view TimedRemoteForm::observation() const { return _state->display->form.observation; }
 std::vector<std::shared_ptr<Button>> TimedRemoteForm::registrations() const {
     return _state->display->view.registrations();
 }

@@ -3326,8 +3326,12 @@ and deadline together. Invalid timing stops the sequence at the accepted cue.
 
 Reload can replace captions, sounds and layout while preserving tags and
 intervals. The host keeps the accepted cursor, deadline and pending sound
-commands. A new sequence is required to change tags or intervals. The adapter
-checks that the form is still current before exposing cues or wake requests.
+commands. A new sequence is required to change tags or intervals. The
+[shared timed form](../../src/app/timed_remote_form.h) receives read-only inputs,
+a view selector and a lifetime. It checks the lifetime and current controls
+before exposing cues or wake requests. The [session adapter](../../src/app/timed_form_session.cpp)
+captures the connection epoch after commit. Replacing the connection retires
+the old presentation even when the route matches.
 
 ### Editable forms
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/phone_presentation.h"
+#include "app/timed_form_session.h"
 #include "app/desktop.h"
 #include "app/voice_analysis_page.h"
 #include "company_world_fixture.h"
@@ -221,8 +222,9 @@ void ui(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool custom) {
     double now = .75;
     const auto &route = f.game.state()->route;
     const auto facts = prepareVoicePhone(*shared.content, *f.game.state(), route.back());
-    auto phone = std::make_unique<TimedRemoteForm>(renderer, shared, buttons, messages, f.game, route,
-        "phone.call", PhonePresentation::inputs(facts, 1), *shared.content, [&] { return now; });
+    auto binding = TimedFormSession::bind(shared, "phone.call", facts.address, PhonePresentation::inputs(facts, 1));
+    auto phone = std::make_unique<TimedRemoteForm>(renderer, ViewSource(shared, *shared.content), buttons, messages,
+        std::move(binding), TimedFormSession::lifetime(f.game, route), [&] { return now; });
     phone->start(); const auto h=f.launch(); std::vector<SoundCommand> audio;
     auto window=std::make_unique<VoiceAnalyserWindow>(renderer,shared,buttons,messages,f.game,h,audio,0,TaskWindowActionHandler{},[&]{return PhonePresentation::observe(phone.get());},[&]{return now;});
     const auto id=[&](const char *name){return std::string(name)+" "+std::to_string(h.instance);};

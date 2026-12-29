@@ -3,6 +3,7 @@
 #include "app/caption_cues.h"
 #include "app/frontend.h"
 #include "app/phone_presentation.h"
+#include "app/timed_form_session.h"
 #include "app/view_list.h"
 #include "game/company_world.h"
 #include "company_world_fixture.h"
@@ -169,8 +170,10 @@ void calls(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &
             now = std::get<double>(a[2]);
             const auto facts = prepareVoicePhone(*shared.content, *session.state(), session.state()->route.back());
             answered = facts.answered;
-            page = std::make_unique<TimedRemoteForm>(renderer, shared, buttons, messages, session, session.state()->route,
-                "phone.call", PhonePresentation::inputs(facts, number(a[0])), *shared.content, [&] { return now; });
+            auto binding = TimedFormSession::bind(shared, "phone.call", facts.address,
+                PhonePresentation::inputs(facts, number(a[0])));
+            page = std::make_unique<TimedRemoteForm>(renderer, ViewSource(shared, *shared.content), buttons, messages,
+                std::move(binding), TimedFormSession::lifetime(session, session.state()->route), [&] { return now; });
             checkDrawing(renderer, *page);
             return {};
         }},
@@ -351,57 +354,84 @@ void captionCues(SDL_Renderer &renderer, const CatalogLoginData &shared) {
     constexpr auto target = "caption-cues:window";
     const ViewSource source(shared, *shared.content);
     double now = 0;
-    std::unique_ptr<ViewList> view;
-    CaptionCues cues([&] { return now; });
-    const auto install = [&](const std::string &state) {
-        ButtonManager::Replacement controls(buttons, view ? view->registrations() : std::vector<std::shared_ptr<Button>>{});
-        auto candidate = std::make_unique<ViewList>(renderer, source, buttons, messages, target,
-                                                   [](const std::string &, int) {});
-        ViewList::Model model{0, false, false, {}, {}};
-        model.layout = ViewList::Layout::Form;
-        std::optional<std::size_t> region;
-        model.bindings.push_back(candidate->captionRegionBinding(region));
-        candidate->compose(state, "", model, 0);
-        require(region.has_value(), "Synthetic form did not bind its caption");
-        const std::array<ScriptValue, 1> args{state};
-        cues.install(CaptionCues::prepare(*candidate, *region, source, target, state, args));
-        view = std::move(candidate);
-        controls.commit();
+    std::string variant = "original";
+    bool live = true;
+    int starts = 0;
+    class SyntheticLifetime final : public TimedRemoteForm::Lifetime {
+    public:
+        SyntheticLifetime(const bool &live, int &starts) : _live(live), _starts(starts) {}
+        void start() noexcept override { ++_starts; }
+        bool current() const noexcept override { return _live; }
+
+    private:
+        const bool &_live;
+        int &_starts;
+    };
+    const auto newForm = [&] {
+        const auto ready = shared.content->catalogs().lookup("en", "caption-cues:ready");
+        TimedRemoteForm::Binding binding{"status", "example", {},
+            [&](const ContentSet &, std::string_view operation, std::string_view snapshot) {
+                require(operation == "status" && snapshot.empty(), "Unexpected synthetic view input");
+                return TimedRemoteForm::View{target, variant, "status"};
+            }, ready, ready};
+        return std::make_unique<TimedRemoteForm>(renderer, source, buttons, messages, std::move(binding),
+            std::make_unique<SyntheticLifetime>(live, starts), [&] { return now; });
     };
     const auto caption = [&] {
         const auto button = buttons.get("status");
         require(bool(button), "Synthetic caption control was retired unexpectedly");
         return button->caption;
     };
-    install("original");
-    require(caption() == "Waiting" && cues.tag() == "ready" && cues.nextWakeDelay() == 10,
-            "Initial cue did not publish its localized caption and deadline");
+    auto form = newForm();
+    require(caption() == "Waiting" && form->tag() == "ready" && !form->nextWakeDelay(),
+            "Prepared form exposed a deadline before publication");
+    form->start();
+    form->start();
+    require(starts == 1 && form->nextWakeDelay() == 10, "Publication did not activate the scope exactly once");
     now = 10;
-    cues.update();
-    require(caption() == "Waiting" && !cues.takeRedrawRequest(), "Cue advanced at exact equality");
+    form->update();
+    require(caption() == "Waiting" && !form->takeRedrawRequest(), "Cue advanced at exact equality");
     now = 11;
-    cues.update();
-    require(caption() == "Working" && cues.tag() == "busy" && cues.nextWakeDelay() == 10,
+    form->update();
+    require(caption() == "Working" && form->tag() == "busy" && form->nextWakeDelay() == 10,
             "Due cue did not publish the next state once");
 
-    rejects([&] { install("incompatible"); });
-    require(caption() == "Working" && cues.nextWakeDelay() == 10, "Rejected reload changed the accepted cue");
-    install("replacement");
-    require(caption() == "Working again" && cues.nextWakeDelay() == 10 && cues.takeRedrawRequest(),
+    variant = "incompatible";
+    rejects([&] { form->reload(*shared.content, 11); });
+    require(caption() == "Working" && form->nextWakeDelay() == 10, "Rejected reload changed the accepted cue");
+    variant = "replacement";
+    form->reload(*shared.content, 11);
+    require(caption() == "Working again" && form->nextWakeDelay() == 10 && form->takeRedrawRequest(),
             "Reload did not preserve the accepted cue, deadline and redraw");
-    auto sounds = cues.takeSoundCommands();
+    auto sounds = form->takeSoundCommands();
     require(sounds.size() == 1 && std::get<PlaySound>(sounds.front()).resource == "sounds/fixture.wav" &&
-                cues.takeSoundCommands().empty(), "Reload replayed or lost the queued sample");
+                form->takeSoundCommands().empty(), "Reload replayed or lost the queued sample");
 
     now = 99;
-    rejects([&] { cues.update(); });
-    require(caption() == "Working again" && cues.tag() == "busy" && !cues.nextWakeDelay() &&
-                cues.takeRedrawRequest() && cues.takeSoundCommands().empty(), "Invalid advance leaked presentation work");
-    install("replacement");
+    form->update();
+    require(messages.visible() && caption() == "Working again" && form->tag() == "busy" && !form->nextWakeDelay() &&
+                form->takeRedrawRequest() && form->takeSoundCommands().empty(), "Invalid advance leaked presentation work");
+    messages.close();
+    form->reload(*shared.content, 99);
     ++now;
-    cues.update();
-    require(caption() == "Finished" && cues.tag() == "done" && !cues.nextWakeDelay() &&
-                cues.takeRedrawRequest() && cues.takeSoundCommands().empty(), "Silent terminal cue did not complete");
+    form->update();
+    require(caption() == "Finished" && form->tag() == "done" && !form->nextWakeDelay() &&
+                form->takeRedrawRequest() && form->takeSoundCommands().empty(), "Silent terminal cue did not complete");
+
+    form.reset();
+    now = 0;
+    variant = "original";
+    form = newForm();
+    form->start();
+    now = 11;
+    form->update();
+    require(caption() == "Working", "Retirement fixture did not reach the queued cue");
+    live = false;
+    now = 22;
+    form->update();
+    require(!form->current() && form->tag() == "busy" && !form->nextWakeDelay() &&
+                !form->takeRedrawRequest() && form->takeSoundCommands().empty(), "Inactive scope published a cue");
+    rejects([&] { form->reload(*shared.content, 22); });
 }
 
 void frontendWake(SDL_Renderer &renderer, SDL_Window &window, CatalogLoginData &shared,

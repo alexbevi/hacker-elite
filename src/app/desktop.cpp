@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/phone_presentation.h"
+#include "app/timed_form_session.h"
 #include "app/view_tooltip.h"
 #include "app/desktop.h"
 #include "app/agent_directory_window.h"
@@ -2206,8 +2207,8 @@ std::array<std::string_view, 2> Desktop::ActiveRemotePage::tutorialFacts() const
                 return {route, tutorialRemotePageTag(page.form.observation())};
             else if constexpr (std::is_same_v<Page, FilteredList>)
                 return {route, tutorialRemotePageTag(page.form().observation)};
-            else
-                return {route, tutorialRemotePageTag(page.observation())};
+            else if constexpr (std::is_same_v<Page, TimedRemoteForm>) return {route, page.observation()};
+            else return {route, tutorialRemotePageTag(page.observation())};
         }
     }, _page);
 }
@@ -2722,8 +2723,10 @@ void Desktop::installTimedRemoteForm(Connection &connection, std::string_view op
     }
 
     RemotePageReplacement replacement(*this);
-    auto next = std::make_unique<TimedRemoteForm>(*_renderer, *_shared, _buttons, _messages, *_session,
-        connection.candidate.route, operation, std::move(inputs), views);
+    auto binding = TimedFormSession::bind(*_shared, operation, connection.candidate.route.back(), std::move(inputs));
+    auto lifetime = TimedFormSession::lifetime(*_session, connection.candidate.route);
+    auto next = std::make_unique<TimedRemoteForm>(*_renderer, ViewSource(*_shared, views), _buttons, _messages,
+        std::move(binding), std::move(lifetime));
     next->draw();
     _session->commitConnection(connection.change);
     _header->publishLocation(std::move(connection.location));

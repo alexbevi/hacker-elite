@@ -125,10 +125,10 @@ local function retire_queued_cue()
     host.start()
     observe(1001.0)
     assert(host.caption(transcript) == " \nRinging..." and host.wake_delay() > 0)
-    for _, connected in ipairs({false, true}) do
+    for index, connected in ipairs({true, false, true}) do
         host.connect(connected)
         assert(host.wake_delay() == -1 and not host.redraw_requested() and host.sounds() == "")
-        observe(connected and 300000.0 or 200000.0)
+        observe(100000.0 * index)
         assert(host.sounds() == "" and not host.animating() and host.recording() == "absent")
     end
     host.close()

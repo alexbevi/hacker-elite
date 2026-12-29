@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Remove the live-session dependency from timed presentation.** Pass the
-shared form a checked lifetime scope and read-only inputs. Keep session leases
-and recorder observations at the game boundary. Exercise the standalone view
-with a synthetic scope and verify retirement during connection replacement.
+**Select world queue policies from the pack.** Replace the native table
+of reservation, event insertion and retained-scene insertion targets with
+pack-owned configuration. Keep checked queue operations and saved order in
+the host. Verify a replacement selection on both a new world and a reopened
+save, including tied dates and reserved capacity.
 
 ## Desktop and core simulation priorities
 
