@@ -1440,6 +1440,13 @@
         "prepare": { "function": "prepare", "arguments": ["boolean"], "result": "nil" }
       }
     },
+    "world.connected-pursuit": {
+      "script": "src/game/world/connected_pursuit.lua",
+      "state_schema": null,
+      "exports": {
+        "run": { "function": "run", "arguments": ["boolean"], "result": "nil" }
+      }
+    },
     "world.connected-sweep": {
       "script": "src/game/world/sweep.lua",
       "state_schema": null,

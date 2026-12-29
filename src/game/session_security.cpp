@@ -2247,14 +2247,8 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     previous.nextUpdate = source.worldNextUpdate;
     auto random = data->after ? data->after->randomSeed : data->progress->random;
     std::optional<SessionSecuritySnapshot> afterMonitor;
-    if (updateLanMonitor && (!worldDeadline || *worldDeadline != previous.nextUpdate)) {
+    const auto advancePursuit = [&] {
         const auto *lanNode = currentLanNode();
-        if (worldDeadline) {
-            const auto monitor = owner->_rule.evaluate(SecurityEvent::MonitorUpdate, context, previous, SessionRandom(random));
-            previous = monitor.state;
-            random = monitor.random.state();
-            afterMonitor = SessionSecuritySnapshot{monitor.state, monitor.remaining};
-        }
         const auto path = lanPath();
         auto step = lanNode ? advanceLanPursuit(*owner->_content, _lanPursuit, *now, lanNode->id,
             lanNode->kind == LanNodeKind::MainServer || lanNode->kind == LanNodeKind::LogServer ||
@@ -2268,17 +2262,89 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         if (step.state != _lanPursuit || alarm || step.caught || step.random != random)
             data->lan.emplace(SessionSecurityChange::Data::LanChange{{path.begin(), path.end()}, _lanPursuit, step, alarm});
         random = step.random;
-        if (step.beginTrace) {
-            const auto started = owner->_rule.evaluate(SecurityEvent::TraceRequest, context, previous,
-                                                       SessionRandom(random));
-            if (started.caught) throw std::runtime_error("LAN pursuit cannot catch during trace start");
-            if (!previous.tracing && started.state.tracing) data->traceTrigger = SecurityEvent::TraceRequest;
-            previous = started.state;
-            random = started.random.state();
+        return step;
+    };
+    const auto evaluatePlayer = [&] {
+        const auto finalEvent = afterMonitor ? SecurityEvent::TraceUpdate : event;
+        return owner->_rule.evaluate(finalEvent, context, previous, SessionRandom(random));
+    };
+
+    std::optional<SecurityEvaluation> player;
+    if (updateLanMonitor && (!worldDeadline || *worldDeadline != previous.nextUpdate)) {
+        enum class Phase { Monitor, Pursuit, BeginTrace, Player, Caught, Complete };
+        auto phase = worldDeadline ? Phase::Monitor : Phase::Pursuit;
+        const auto expect = [&](Phase required) {
+            if (phase != required) throw std::runtime_error("Invalid connected pursuit phase");
+        };
+        std::exception_ptr phaseFailure;
+        const auto checked = [&](auto action) {
+            return [&, action](auto) -> ScriptValue {
+                try {
+                    return action();
+                } catch (...) {
+                    phaseFailure = std::current_exception();
+                    throw;
+                }
+            };
+        };
+        using enum ScriptKind;
+        const auto flow = owner->_content->activate("hacker-elite:world.connected-pursuit", {
+            {"update_monitor", {}, Nil, checked([&]() -> ScriptValue {
+                expect(Phase::Monitor);
+                const auto monitor = owner->_rule.evaluate(SecurityEvent::MonitorUpdate, context, previous, SessionRandom(random));
+                previous = monitor.state;
+                random = monitor.random.state();
+                afterMonitor = SessionSecuritySnapshot{monitor.state, monitor.remaining};
+                phase = Phase::Pursuit;
+                return {};
+            })},
+            {"advance_pursuit", {}, String, checked([&]() -> ScriptValue {
+                expect(Phase::Pursuit);
+                const auto step = advancePursuit();
+                if (step.caught) {
+                    phase = Phase::Caught;
+                    return std::string("caught");
+                }
+                if (step.beginTrace) {
+                    phase = Phase::BeginTrace;
+                    return std::string("begin-trace");
+                }
+                phase = Phase::Player;
+                return std::string("continue");
+            })},
+            {"begin_trace", {}, Nil, checked([&]() -> ScriptValue {
+                expect(Phase::BeginTrace);
+                const auto started = owner->_rule.evaluate(SecurityEvent::TraceRequest, context, previous, SessionRandom(random));
+                if (started.caught) throw std::runtime_error("LAN pursuit cannot catch during trace start");
+                if (!previous.tracing && started.state.tracing) data->traceTrigger = SecurityEvent::TraceRequest;
+                previous = started.state;
+                random = started.random.state();
+                phase = Phase::Player;
+                return {};
+            })},
+            {"update_player", {}, Nil, checked([&]() -> ScriptValue {
+                expect(Phase::Player);
+                if (data->lan && data->lan->alarm) snapshot();
+                player.emplace(evaluatePlayer());
+                phase = Phase::Complete;
+                return {};
+            })},
+        }, owner->_cancellation);
+        const std::array<ScriptValue, 1> args{worldDeadline.has_value()};
+        try {
+            flow->invoke("run", args, owner->_cancellation);
+        } catch (...) {
+            if (phaseFailure) std::rethrow_exception(phaseFailure);
+            throw;
         }
-        if (alarm) snapshot();
+        if (phaseFailure) std::rethrow_exception(phaseFailure);
+        if (phase != Phase::Complete && phase != Phase::Caught)
+            throw std::runtime_error("Connected pursuit omitted a required phase");
+    } else {
+        player.emplace(evaluatePlayer());
     }
-    if (data->lan && data->lan->step.caught) {
+
+    if (!player) {
         auto &lan = *data->lan;
         snapshot();
         auto &after = *data->after;
@@ -2317,8 +2383,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         finishConnectedSweep();
         return finish();
     }
-    const auto finalEvent = afterMonitor ? SecurityEvent::TraceUpdate : event;
-    auto result = owner->_rule.evaluate(finalEvent, context, previous, SessionRandom(random));
+    auto &result = *player;
     if (deliveredBeforePlayer && result.state.nextUpdate == source.worldNextUpdate)
         throw std::runtime_error("Selected security update declined a staged recipient sweep");
     data->caught = result.caught;

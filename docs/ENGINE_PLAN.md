@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move connected monitor and trace sequencing into Lua.** Let the pack
-sequence the prepared monitor, LAN pursuit and Player trace operations.
-Preserve the shared random stream and stop before the Player trace when
-an earlier phase disconnects the route.
+**Move LAN catch consequence sequencing into Lua.** Let the pack request
+investigator selection, assignment creation, the scheduled attempt and
+disconnection on the private candidate. Verify event ordering and rollback
+before publishing the world and retiring the route.
 
 ## Desktop and core simulation priorities
 

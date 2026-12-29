@@ -89,4 +89,20 @@ local function retract(development)
   return nil
 end
 
-return {retract = retract}
+local function rejected_catch(expected)
+  assert(host.pursuit() == "caught")
+  local lan = host.control("hud_lanview")
+  host.tick_catch()
+  local diagnostic = host.diagnostic()
+  assert(diagnostic ~= "", "Invalid LAN catch was accepted")
+  if expected then assert(host.contains(diagnostic, expected), diagnostic) end
+  assert(host.same_world() and host.connected() and host.same_pursuit(), "Rejected catch published world changes")
+  assert(host.control("hud_lanview") == lan, "Rejected catch replaced the live LAN control")
+  return nil
+end
+
+return {
+  retract = retract,
+  rejected_catch = function() return rejected_catch() end,
+  rejected_sequence = function() return rejected_catch("Invalid connected pursuit phase") end,
+}

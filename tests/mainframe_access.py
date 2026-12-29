@@ -610,6 +610,12 @@ end}}
                 ('world.lan-pursuit', 'lan-pursuit-v1', script.replace(
                     'return date + truncate(normal(30, 10))', 'error("fixture investigation refused")')),
             ])
+            sequence = behavior_script(base, 'world.connected-pursuit').read_text()
+            replacement(root, base, 'lan-pursuit-sequence-error', [
+                ('world.connected-pursuit', 'world-security-v11',
+                 sequence.replace('if outcome == "caught" then return nil end',
+                                  'if outcome == "caught" then host.update_player() end')),
+            ])
             for mode in ('lan-pursuit', 'lan-pursuit-restore'):
                 result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
                                         text=True, capture_output=True, timeout=90)

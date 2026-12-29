@@ -1916,7 +1916,8 @@ void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     std::cout << "LAN log-server entry, password, log scope and pursuit passed\n";
 }
 
-void lanScenario(Tour &tour, const char *script, std::string_view entry) {
+void lanScenario(Tour &tour, const char *script, std::string_view entry,
+                 std::vector<ScriptHostFunction> extra = {}) {
     using namespace Test::Scenario;
     auto &f = tour.f;
     const auto root = f.home.parent_path();
@@ -1927,6 +1928,7 @@ void lanScenario(Tour &tour, const char *script, std::string_view entry) {
     host.push_back({"milliseconds", {}, Integer, [&](Args) { return std::int64_t(f.now); }});
     host.push_back({"can_operate_locks", {}, Boolean, [&](Args) { return f.session.canOperateLanLocks(); }});
     host.push_back({"same_pursuit", {}, Boolean, [&](Args) { return f.session.lanPursuit() == pursuit; }});
+    host.insert(host.end(), extra.begin(), extra.end());
     const auto bytes = Detail::readFile(root / script, maxScriptSourceBytes);
     ScriptProgram suite(std::string(bytes.begin(), bytes.end()), script, std::move(host));
     const std::array<ScriptValue, 1> args{f.developmentViews()};
@@ -2165,10 +2167,16 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     }
     const auto before = f.record();
     if (failure) {
-        t.frame(false, 1);
-        require(t.desktop.takeError().has_value() && f.record() == before && game.state()->connected &&
-                progress.phase == LanPursuitPhase::Caught && t.desktop.buttons().get("hud_lanview"),
-                "A failed attempt-date rule partially committed the LAN catch");
+        using enum ScriptKind;
+        const auto scenario = f.name.ends_with("-sequence-error") ? "rejected_sequence" : "rejected_catch";
+        lanScenario(t, "lan_pursuit.lua", scenario, {
+            {"tick_catch", {}, Nil, [&](auto) -> ScriptValue {
+                t.frame(false, 1);
+                return {};
+            }},
+            {"same_world", {}, Boolean, [&](auto) { return f.record() == before; }},
+            {"connected", {}, Boolean, [&](auto) { return game.state()->connected; }},
+        });
         return;
     }
     auto pending = game.prepareWorldUpdate(f.now + 1);
@@ -5497,7 +5505,7 @@ int main(int argc,char **argv) {
         if (mode.starts_with("lan-pursuit")) {
             const bool resuming = mode == "lan-pursuit-restore";
             for (const auto name : {"lan-pursuit-default", "lan-pursuit-custom", "lan-pursuit-monitor",
-                                    "lan-pursuit-queued", "lan-pursuit-error"}) {
+                                    "lan-pursuit-queued", "lan-pursuit-error", "lan-pursuit-sequence-error"}) {
                 if (resuming && std::string_view(name).ends_with("-error")) continue;
                 Fixture f(argv[3], argv[1], argv[2], argv[4], name, resuming);
                 lanPursuitJourney(f, *renderer, resuming);

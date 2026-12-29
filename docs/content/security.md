@@ -664,14 +664,23 @@ For connected world updates, v11 uses `idle(now, next_update)` to check the
 selected world-update gate before computer activity, mail that precedes the
 Player, or timed LAN pursuit. Earlier mail can change the account or system
 facts for the trace. The subsequent connected update must advance the gate
-when earlier mail was staged. On an admitted LAN tick the session supplies
-`monitor-update` before
-administrator pursuit and `trace-update` if the Player remains connected. `monitor-update`
-can start tracing at cursor zero and update monitor state. It preserves the
-physical trace deadline and world-update gate and cannot report a catch.
-`trace-update` preserves the resulting monitor state and can advance the
-physical trace and world-update gate. Both use the same candidate and RNG.
-Other updates and v10 replacements use the combined `update` event.
+when earlier mail was staged. The selected
+[`world.connected-pursuit`](../../packs/hacker-elite/src/game/world/connected_pursuit.lua)
+behavior sequences eligible LAN ticks using `run(monitor_due) -> nil`.
+Call `host.update_monitor()` first when offered, then
+`host.advance_pursuit()` once. The result is `caught`, `begin-trace`, or
+`continue`. A catch ends the sequence. A trace request takes
+`host.begin_trace()` before `host.update_player()`. Otherwise call
+`host.update_player()` directly. The host rejects missing, duplicate,
+or out-of-order phases before publishing.
+
+The monitor runs `monitor-update`. It can start tracing at cursor zero and
+update monitor state while preserving the physical trace deadline and
+world-update gate. It cannot report a catch. The Player phase then uses
+`trace-update` to preserve the resulting monitor state and advance the
+physical trace and world-update gate. The phases share one candidate and
+RNG stream. Legacy v10 replacements receive no monitor phase and keep
+the combined `update` event. Other updates also use `update`.
 The session prepares login only for a validated authentication outcome and target
 only for validated Password Breaker or admitted Log Deleter setup. The default
 log permission rejects an enabled, unbypassed Proxy (type 1), while file permission
