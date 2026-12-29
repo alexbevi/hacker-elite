@@ -37,10 +37,15 @@ checks reservations and capacity against the event identities the game supplies.
 
 The decoder and detached queue enforce structural limits, including the hard
 capacity. Session preparation validates and converts older typed rows in
-place before binding the Lua policies. The [game boundary](../../src/game/schedule_policy.h)
-supplies the reservation, active insertion and retained-scene insertion rule
-IDs. The queue preserves payloads, dates and insertion sequences, and rejects
-a binding when the queue exceeds the selected capacity. The recent-hack check
+place before binding the Lua policies. The [queue policy selector](../../packs/hacker-elite/src/game/world/queue_policy.lua)
+`hacker-elite:world.queue-policy` requires `world-queue-policy-v1` and exports
+stateless `select() -> nil`. It calls `host.bind(reservations, activeInsertion,
+retainedInsertion)` once. Bare behavior IDs use the selector target's pack.
+Qualified IDs can use that pack or the selected provider's pack. The host
+resolves each rule through the active content selection and rejects invalid
+contracts or a queue that exceeds the selected capacity. A failed selection
+leaves the previous binding and queue intact. Reopening selects policies again
+and preserves saved payloads, dates and insertion sequences. The recent-hack check
 requires known canonical computers. The membership fee requires known actor
 and financial domains and mail. Growth requires known company stock histories.
 A complete queue has at least one interest event. Separate reset events retain

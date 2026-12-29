@@ -1,0 +1,53 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local function capacity(date)
+  while host.count() < 257 do
+    assert(host.insert("security-reset", date))
+  end
+  local next_sequence = host.next_sequence()
+  assert(not host.insert("security-reset", date))
+  assert(host.count() == 257 and host.next_sequence() == next_sequence)
+end
+
+local function run()
+  local deadline = host.date() + 60
+  local first = host.next_sequence()
+  assert(host.scene(deadline, 9, 1))
+  assert(host.scene(deadline, 1, 2))
+  assert(host.scene(deadline, 9, 2))
+  local retained = string.format("9:2:%d 1:2:%d 9:1:%d", first + 2, first + 1, first)
+  assert(host.retained(deadline) == retained)
+  assert(host.insert("security-reset", deadline))
+  assert(host.insert("offer-expiry", deadline))
+  local active = string.format("offer-expiry:%d security-reset:%d", first + 4, first + 3)
+  assert(host.active(deadline) == active)
+  host.save()
+  capacity(deadline + 60)
+
+  local promoted = "plot-scene:" .. (first + 1)
+  local remaining = string.format("9:2:%d 9:1:%d", first + 2, first)
+  host.restore("replacement")
+  assert(host.active(deadline) == promoted .. " " .. active and host.retained(deadline) == remaining)
+  local sequence = host.next_sequence()
+  assert(host.insert("security-reset", deadline))
+  assert(host.active(deadline) == "security-reset:" .. sequence .. " " .. promoted .. " " .. active)
+  sequence = host.next_sequence()
+  assert(host.scene(deadline, 9, 3) and host.retained(deadline) == "9:3:" .. sequence .. " " .. remaining)
+  capacity(deadline + 60)
+  assert(host.storage_unchanged())
+
+  host.restore("bundled")
+  local later = "security-reset:" .. (first + 5)
+  assert(host.retained(deadline) == remaining)
+  assert(host.active(deadline) == promoted .. " " .. active and host.next_sequence() == first + 5)
+  assert(host.insert("security-reset", deadline) and host.active(deadline):sub(-#later) == later)
+  assert(host.storage_unchanged())
+
+  host.invalid_retained_policy()
+  local before = host.retained(deadline)
+  sequence = host.next_sequence()
+  assert(not host.scene(deadline + 60, 9, 3))
+  assert(host.retained(deadline) == before and host.next_sequence() == sequence)
+  return nil
+end
+
+return {run = run}

@@ -91,7 +91,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         for (unsigned i = 0; i < 256; ++i)
             full.insertPack(400, Test::basePackEvent("security-reset"));
         auto bundled = full;
-        bundled.selectInsertion(content, hackerEliteSchedulePolicies);
+        bundled.selectInsertion(content, worldQueuePolicy);
         for (const auto kind : {WorldEventKind::RecentHackCheck, WorldEventKind::MembershipFee,
                                WorldEventKind::CompanyGrowth})
             bundled.insertPack(400, Test::basePackEvent(worldEventKindName(kind)));
@@ -108,22 +108,22 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         detached.insertPack(400, notice);
         detached.validate();
 
-        full.selectInsertion(selected, hackerEliteSchedulePolicies);
-        auto unreserved = hackerEliteSchedulePolicies;
-        unreserved.reservations = "org.example.reservations:unreserved";
-        full.selectInsertion(selected, unreserved);
+        full.selectInsertion(selected, worldQueuePolicy);
+        const auto unreserved = ContentSet::load({base, root / "unreserved-event"}, &data);
+        full.selectInsertion(unreserved, worldQueuePolicy);
         rejects([&] { full.insertPack(400, notice); });
-        full.selectInsertion(selected, hackerEliteSchedulePolicies);
+        full.selectInsertion(selected, worldQueuePolicy);
         full.insertPack(400, notice);
-        rejects([&] { full.selectInsertion(selected, unreserved); });
+        rejects([&] { full.selectInsertion(unreserved, worldQueuePolicy); });
         full.validate();
         require(full.events.size() == 257 && full.events.back().pack == notice && full == detached,
                 "Detached and selected queues disagreed on valid reserved entries");
         rejects([&] { full.insertPack(400, notice); });
         rejects([&] { full.insertPack(400, Test::basePackEvent("membership-fee")); });
-        for (const auto name : {"duplicate-reservation", "excess-reservations"}) {
-            const auto invalid = ContentSet::load({base, root / name}, &data);
-            rejects([&] { full.selectInsertion(invalid, hackerEliteSchedulePolicies); });
+        for (const auto name : {"duplicate-reservation", "excess-reservations", "missing-queue-policy",
+                                "duplicate-queue-policy", "foreign-queue-policy"}) {
+            const auto invalid = ContentSet::load({base, root / name, root / "unrelated-queue"}, &data);
+            rejects([&] { full.selectInsertion(invalid, worldQueuePolicy); });
             full.validate();
         }
 
@@ -131,8 +131,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         const auto wire = scheduleJson(full);
         auto restored = scheduleValue(wire, statelessEventRecordVersion);
         require(restored == full, "Reservation-dependent queue changed while decoding");
-        rejects([&] { restored.selectInsertion(content, hackerEliteSchedulePolicies); });
-        restored.selectInsertion(selected, hackerEliteSchedulePolicies);
+        rejects([&] { restored.selectInsertion(content, worldQueuePolicy); });
+        restored.selectInsertion(selected, worldQueuePolicy);
         require(restored.detachDue(400).empty(), "Restored event ran at its deadline");
         const auto due = restored.detachDue(401);
         require(due == full.events && restored.nextSequence == full.nextSequence,
@@ -349,35 +349,76 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         game.publish(opening, selected);
         auto &state = *game.state();
         state.setCampaignProgramVersion("revelation", 0.1f);
-        auto &queue = *state.worldSchedule;
-        const auto deadline = state.date + 60;
-        const auto sequence = queue.nextSequence;
-        queue.retainPlotScene(deadline, 9, 1);
-        queue.insertPlotScene(deadline, {1, 2});
-        queue.insertPlotScene(deadline, {9, 2});
-        const std::vector pending{PlotSceneEvent{deadline, sequence + 2, 9, 2},
-                                  PlotSceneEvent{deadline, sequence + 1, 1, 2},
-                                  PlotSceneEvent{deadline, sequence, 9, 1}};
-        require(queue.pendingPlots == pending && queue.nextSequence == sequence + 3,
-                "Replacement retained-scene insertion did not change the tie order");
-        game.save(storage, selected);
-        const auto saved = snapshot(sceneHome);
-
-        auto reopened = prepareSession(storage, content, profile, {});
-        const auto &promoted = *reopened.state()->worldSchedule;
-        const auto active = std::ranges::find_if(promoted.events, [](const auto &event) {
-            return event.plotScene() == PlotScene{1, 2};
-        });
-        require(active != promoted.events.end() && active->date == deadline && active->sequence == sequence + 1 &&
-                    promoted.pendingPlots == std::vector{pending.front(), pending.back()} &&
-                    promoted.nextSequence == sequence + 3 && snapshot(sceneHome) == saved,
-                "Restoring under the bundled rule reordered retained scenes or changed the promoted scene identity");
-
-        const auto invalid = ContentSet::load({base, root / "retained-invalid-position"}, &data);
-        auto rejected = queue;
-        rejected.selectInsertion(invalid, hackerEliteSchedulePolicies);
-        rejects([&] { rejected.insertPlotScene(deadline + 60, {9, 3}); });
-        require(rejected == queue, "Invalid retained-scene position changed the queue");
+        auto queue = *state.worldSchedule;
+        Files saved;
+        using enum ScriptKind;
+        using Args = std::span<const ScriptValue>;
+        const auto accepted = [](auto operation) {
+            try {
+                operation();
+                return true;
+            } catch (const std::exception &) {
+                return false;
+            }
+        };
+        const auto argument = [](Args args, std::size_t index) { return std::get<std::int64_t>(args[index]); };
+        const auto file = root / "world_queue.lua";
+        const auto source = Detail::readFile(file, maxScriptSourceBytes);
+        ScriptProgram scenario(std::string_view(reinterpret_cast<const char *>(source.data()), source.size()),
+                               "world queue selection", {
+            {"date", {}, Integer, [&](Args) { return std::int64_t(state.date); }},
+            {"next_sequence", {}, Integer, [&](Args) { return std::int64_t(queue.nextSequence); }},
+            {"count", {}, Integer, [&](Args) { return std::int64_t(queue.events.size() + queue.pendingPlots.size()); }},
+            {"insert", {String, Integer}, Boolean, [&](Args args) {
+                return accepted([&] { queue.insertPack(argument(args, 1), Test::basePackEvent(std::get<std::string>(args[0]))); });
+            }},
+            {"scene", {Integer, Integer, Integer}, Boolean, [&](Args args) {
+                const auto date = static_cast<std::uint32_t>(argument(args, 0));
+                const PlotScene scene{static_cast<std::uint32_t>(argument(args, 1)),
+                                      static_cast<std::uint32_t>(argument(args, 2))};
+                return accepted([&] {
+                    if (queue.pendingPlots.empty()) queue.retainPlotScene(date, scene.act, scene.scene);
+                    else queue.insertPlotScene(date, scene);
+                });
+            }},
+            {"active", {Integer}, String, [&](Args args) {
+                std::string rows;
+                for (const auto &event : queue.events) {
+                    if (event.date != argument(args, 0)) continue;
+                    if (!rows.empty()) rows += ' ';
+                    rows += event.pack->name + ":" + std::to_string(event.sequence);
+                }
+                return rows;
+            }},
+            {"retained", {Integer}, String, [&](Args args) {
+                std::string rows;
+                for (const auto &scene : queue.pendingPlots) {
+                    if (scene.date != argument(args, 0)) continue;
+                    if (!rows.empty()) rows += ' ';
+                    rows += std::to_string(scene.act) + ":" + std::to_string(scene.scene) + ":" + std::to_string(scene.sequence);
+                }
+                return rows;
+            }},
+            {"save", {}, Nil, [&](Args) -> ScriptValue {
+                state.worldSchedule = queue;
+                game.save(storage, selected);
+                saved = snapshot(sceneHome);
+                return {};
+            }},
+            {"restore", {String}, Nil, [&](Args args) -> ScriptValue {
+                const auto &id = std::get<std::string>(args[0]);
+                auto reopened = prepareSession(storage, id == "bundled" ? content : selected, profile, {});
+                queue = *reopened.state()->worldSchedule;
+                return {};
+            }},
+            {"storage_unchanged", {}, Boolean, [&](Args) { return snapshot(sceneHome) == saved; }},
+            {"invalid_retained_policy", {}, Nil, [&](Args) -> ScriptValue {
+                const auto invalid = ContentSet::load({base, root / "retained-invalid-position"}, &data);
+                queue.selectInsertion(invalid, worldQueuePolicy);
+                return {};
+            }},
+        }, {.hostCalls = 4096});
+        scenario.invoke("run");
     }
     const auto home = root / "active";
     for (const auto variant : {"scene", "scene-error"}) {

@@ -143,7 +143,7 @@ SessionState prepareFineExpiry(const ContentSet &content, const SessionState &st
     auto detached = state;
     auto schedule = std::move(*detached.worldSchedule);
     detached.worldSchedule.reset();
-    schedule.selectInsertion(content, hackerEliteSchedulePolicies);
+    schedule.selectInsertion(content, worldQueuePolicy);
     stageFineExpiry(content, detached, schedule, cancellation);
     detached.worldSchedule = std::move(schedule);
     detached.validate(content); return detached;

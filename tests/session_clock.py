@@ -23,6 +23,7 @@ def fixtures(root, base):
 
     admission = Path(__file__).with_name("fixtures") / "campaign-scene-admission.txt"
     (root / admission.name).write_bytes(admission.read_bytes())
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/world_queue.lua", root / "world_queue.lua")
 
     sources = {
         "custom": "return {advance=function(speed,elapsed) if elapsed<=10 then return nil end; host.step(7,false,false); return nil end}",
@@ -96,32 +97,50 @@ def fixtures(root, base):
         (pack / 'scripts/flow.lua').write_text(scene.replace('FINISH', finish), encoding='utf-8')
 
     model = json.loads((base / 'manifest.json').read_text(encoding='utf-8'))
-    for name, reserve in (
-        ("reserved-event", 'host.reserve_event("org.example.reservations", "notice")'),
+    reserve_notice = 'host.reserve_event("org.example.reservations", "notice")'
+    bind = ('host.bind("org.example.reservations:reserve", '
+            '"world.scheduler-insertion", "world.retained-scene-insertion")')
+    for name, reserve, selection in (
+        ("reserved-event", reserve_notice, bind),
+        ("unreserved-event", "do end", bind),
         ("duplicate-reservation", 'host.reserve_event("org.example.reservations", "notice"); '
-                                  'host.reserve_event("org.example.reservations", "notice")'),
+                                  'host.reserve_event("org.example.reservations", "notice")', bind),
         ("excess-reservations", 'for _, name in ipairs({"recent-hack-check", "membership-fee", '
                                 '"company-growth", "plot-scene", "loan-interest"}) do '
-                                'host.reserve_event("hacker-elite", name) end'),
+                                'host.reserve_event("hacker-elite", name) end', bind),
+        ("missing-queue-policy", reserve_notice, ""),
+        ("duplicate-queue-policy", reserve_notice, bind + "; " + bind),
+        ("foreign-queue-policy", reserve_notice, bind.replace("org.example.reservations:", "org.other.pack:")),
     ):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["id"] = "org.example.reservations"
         manifest["dependencies"] = {"hacker-elite": model["version"]}
         target = "world.scheduler-reservations"
+        manifest["requires"].append("world-queue-policy-v1")
         manifest["behaviors"] = {
             "reserve": dict(model["behaviors"][target], script="scripts/flow.lua"),
-            "unreserved": dict(model["behaviors"][target], script="scripts/unreserved.lua"),
+            "policy": dict(model["behaviors"]["world.queue-policy"], script="scripts/policy.lua"),
             "events.notice": dict(model["behaviors"]["events.membership-fee"], script="scripts/notice.lua"),
         }
-        manifest["replacements"] = {f"hacker-elite:{target}": "reserve"}
+        manifest["replacements"] = {"hacker-elite:world.queue-policy": "policy"}
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(f"return {{reserve = function() {reserve}; return nil end}}", encoding="utf-8")
-        (folder / "scripts/unreserved.lua").write_text(
-            "return {reserve = function() return nil end}", encoding="utf-8")
+        (folder / "scripts/policy.lua").write_text(
+            f"return {{select = function() {selection}\nreturn nil end}}", encoding="utf-8")
         (folder / "scripts/notice.lua").write_text(
             'return {accepts = function(payload) return payload == "" end, dispatch = function() return nil end}',
             encoding="utf-8")
+
+    folder = root / "unrelated-queue"
+    manifest = gameplay_pack(folder)
+    manifest["id"] = "org.other.pack"
+    manifest["behaviors"] = {
+        "reserve": dict(model["behaviors"]["world.scheduler-reservations"], script="scripts/flow.lua"),
+    }
+    write_json(folder / "manifest.json", manifest)
+    (folder / "scripts/flow.lua").write_text(
+        f"return {{reserve = function() {reserve_notice}; return nil end}}", encoding="utf-8")
 
     target = "world.retained-scene-insertion"
     for name, source in (
@@ -142,6 +161,19 @@ end}
         manifest["replacements"] = {f"hacker-elite:{target}": "position"}
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(source, encoding="utf-8")
+        if name == "retained-first-on-tie":
+            manifest["id"] = "org.example.queue"
+            manifest["requires"].append("world-queue-policy-v1")
+            manifest["behaviors"]["policy"] = dict(model["behaviors"]["world.queue-policy"], script="scripts/policy.lua")
+            manifest["behaviors"]["reserve"] = dict(model["behaviors"]["world.scheduler-reservations"],
+                                                     script="scripts/reserve.lua")
+            manifest["replacements"] = {"hacker-elite:world.queue-policy": "policy"}
+            write_json(folder / "manifest.json", manifest)
+            (folder / "scripts/policy.lua").write_text(
+                'return {select = function() host.bind("org.example.queue:reserve", '
+                '"org.example.queue:position", "org.example.queue:position"); return nil end}', encoding="utf-8")
+            (folder / "scripts/reserve.lua").write_text(
+                'return {reserve = function() host.reserve_event("hacker-elite", "plot-scene"); return nil end}', encoding="utf-8")
 
     play = 'host.run_plot_scene(host.plot_act(), host.plot_scene())'
     for name, body in {

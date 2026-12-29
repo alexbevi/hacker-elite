@@ -2,6 +2,7 @@
 #include "game/world_schedule.h"
 #include "game/session_record_codec.h"
 #include "engine/event_queue.h"
+#include "engine/pack_rule.h"
 #include "engine/queue_position.h"
 #include "engine/queue_reservations.h"
 #include "engine/state_key.h"
@@ -348,24 +349,57 @@ void GatewayExchange::validate() const {
                 snapshot->security.size() == maxSecurity);
 }
 
+namespace {
+struct QueuePolicyTargets {
+    std::string reservations, active, retained;
+};
+
+QueuePolicyTargets selectQueuePolicies(const ContentSet &content, std::string_view selector) {
+    using enum ScriptKind;
+    const auto selected = content.behavior(selector);
+    const auto &exports = selected.declaration.exports;
+    const auto select = exports.find("select");
+    if (!selected.requirements.contains("world-queue-policy-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || select == exports.end() || !select->second.arguments.empty() ||
+        select->second.result != Nil)
+        throw std::runtime_error("Invalid world queue policy selector");
+
+    const auto owner = selector.substr(0, selector.find(':'));
+    std::optional<QueuePolicyTargets> targets;
+    auto rule = content.activate(selector, {{"bind", {String, String, String}, Nil, [&](auto args) -> ScriptValue {
+        if (targets) throw std::runtime_error("World queue policies already selected");
+        const auto resolve = [&](const ScriptValue &arg) {
+            return requirePackBehavior(std::get<std::string>(arg), owner, selected.provider,
+                                       "World queue policy must belong to the owner or selected provider");
+        };
+        targets = QueuePolicyTargets{resolve(args[0]), resolve(args[1]), resolve(args[2])};
+        return {};
+    }}});
+    rule->invoke("select", {});
+    if (!targets) throw std::runtime_error("World queue policies are missing");
+    return std::move(*targets);
+}
+} // namespace
+
 struct WorldSchedule::InsertionRule {
     std::shared_ptr<const void> selection;
-    WorldSchedulePolicies policies;
+    std::string selector;
     ContentSet::BehaviorActivator active, retained;
     std::vector<QueueReservation> reservations;
 };
 
-void WorldSchedule::selectInsertion(const ContentSet &content, const WorldSchedulePolicies &policies) {
+void WorldSchedule::selectInsertion(const ContentSet &content, std::string_view selector) {
     auto selection = content.selectionIdentity();
-    if (_insertion && _insertion->selection == selection && _insertion->policies == policies) return;
+    if (_insertion && _insertion->selection == selection && _insertion->selector == selector) return;
     require(std::ranges::all_of(events, [](const WorldEvent &event) { return event.pack.has_value(); }));
 
-    auto reservations = loadQueueReservations(content, policies.reservations, queueCapacity.reserved, retainedPlot);
+    const auto targets = selectQueuePolicies(content, selector);
+    auto reservations = loadQueueReservations(content, targets.reservations, queueCapacity.reserved, retainedPlot);
     const auto total = events.size() + pendingPlots.size();
     require(allowsQueueSize(*this, total, reservations));
     _insertion = std::make_shared<const InsertionRule>(InsertionRule{
-        std::move(selection), policies, retainQueuePosition(content, policies.activeInsertion),
-        retainQueuePosition(content, policies.retainedInsertion), std::move(reservations)});
+        std::move(selection), std::string(selector), retainQueuePosition(content, targets.active),
+        retainQueuePosition(content, targets.retained), std::move(reservations)});
 }
 
 bool WorldSchedule::operator==(const WorldSchedule &other) const {

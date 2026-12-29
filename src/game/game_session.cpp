@@ -793,7 +793,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     if (state->obituary) throw std::runtime_error("Terminal session presentation is unavailable");
     if (state->worldSchedule) {
         state->worldSchedule->migrateLegacyPackEvents();
-        state->worldSchedule->selectInsertion(content, hackerEliteSchedulePolicies);
+        state->worldSchedule->selectInsertion(content, worldQueuePolicy);
     }
     const auto fine = [](const SessionMission &mission) { return mission.type == 20; };
     if ((state->missionBoard && std::ranges::any_of(state->missionBoard->offers,

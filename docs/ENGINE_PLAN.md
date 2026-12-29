@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select world queue policies from the pack.** Replace the native table
-of reservation, event insertion and retained-scene insertion targets with
-pack-owned configuration. Keep checked queue operations and saved order in
-the host. Verify a replacement selection on both a new world and a reopened
-save, including tied dates and reserved capacity.
+**Select task CPU policies from the pack.** Let the pack choose the rules
+for a CPU cycle, task traversal and automatic selection. Keep the registry's
+live-handle and retirement checks. Verify a replacement changes task order
+through the normal session path and preserves the checks for tasks retired
+during dispatch.
 
 ## Desktop and core simulation priorities
 
