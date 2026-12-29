@@ -7,11 +7,11 @@ local function cases()
 end
 
 local function shortcuts()
-  local targets = "quicksaves task cpu page compact-map notices header toolbar"
+  local targets = "quicksaves task cpu page compact-map notices header toolbar layers"
   assert(host.reload_target(true, true, true, targets) == "quicksaves")
   assert(host.reload_target(true, true, false, targets) == "cpu")
   assert(host.reload_target(false, true, true, targets) == "toolbar")
-  assert(host.reload_target(true, false, true, targets) == "header")
+  assert(host.reload_target(true, false, true, targets) == "layers")
   assert(host.reload_target(true, false, false, targets) == "header")
   assert(host.reload_target(false, true, false, targets) == "compact-map")
   assert(host.reload_target(false, false, true, targets) == "notices")

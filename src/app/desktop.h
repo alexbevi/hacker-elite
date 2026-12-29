@@ -697,7 +697,9 @@ private:
         bool operator==(const DrawLayerFacts &) const = default;
     };
     static std::vector<DrawLayer> selectDrawLayers(std::optional<std::string> names, bool complete = false);
-    void prepareDrawLayers(const ContentSet &content);
+    static std::vector<DrawLayer> evaluateDrawLayers(ScriptProgram &policy, const DrawLayerFacts &facts);
+    DrawLayerFacts drawLayerFacts() const;
+    void prepareDrawLayers(const ContentSet &content, std::optional<DrawLayerFacts> facts = {});
     void refreshDrawLayers();
     void recoverDrawLayers();
     std::unique_ptr<ScriptProgram> _drawLayerPolicy;

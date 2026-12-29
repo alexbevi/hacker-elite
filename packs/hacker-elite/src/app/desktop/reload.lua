@@ -7,7 +7,7 @@ local function shortcut(shift, control, alt)
     if control then
       return alt and "quicksaves" or "cpu"
     end
-    return "header"
+    return alt and "layers" or "header"
   end
   if control then
     return alt and "toolbar" or "compact-map"

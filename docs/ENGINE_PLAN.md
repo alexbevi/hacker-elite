@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the Desktop layer policy in a running session.** Recompose the
-current frame with the selected layer order and visibility from Lua. Reject
-an invalid policy while keeping the previous composition, active pane and
-session. Verify a source-only edit through the rendered layer order.
+**Move Desktop refresh selection after world dispatch into Lua.** Let the
+presentation policy select which open panes refresh from the prepared update.
+Verify that the same world update publishes with either refresh choice and
+that a failed refresh leaves the prior world and controls active.
 
 ## Desktop and core simulation priorities
 

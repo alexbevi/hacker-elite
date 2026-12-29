@@ -137,6 +137,15 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         reopen();
         auto host = input.bindings(shared->assets->theme, root, test.development);
         host.insert(host.end(), {
+            {"write_lua_source", {String, String}, Nil, [&](Args args) -> ScriptValue {
+                require(!test.development.empty(), "No development pack");
+                const auto path = root / leaf(test.development) / (leaf(text(args[0])) + ".lua");
+                std::ofstream out(path, std::ios::binary);
+                out << text(args[1]);
+                out.close();
+                require(!out.fail(), "Cannot edit development Lua source");
+                return {};
+            }},
             {"move_pointer", {Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
                 input.point(static_cast<float>(number(args[0])), static_cast<float>(number(args[1])), false);
                 return {};

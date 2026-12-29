@@ -1792,7 +1792,10 @@ is `"none"`, `"page"` or `"simulation"`. All other arguments are booleans.
 Return a whitespace-separated list of unique registered layer IDs, in
 back-to-front order. Omit a layer to hide it. Desktop calls the view on the
 first draw and when the inputs change, then reuses the validated list.
-Relaunch after editing the policy.
+[Shift+Alt+F5](#development-reload) reloads the policy in development mode.
+Desktop checks the candidate against the current layer facts before replacing
+the active policy. A rejected candidate leaves the current composition,
+controls and session active.
 
 Existing views can return a string from `order()` containing every registered
 layer exactly once. Desktop retains that order with the legacy visibility rules.
@@ -1800,8 +1803,9 @@ The default Lua view hides Compact Map under the gateway layout and selects
 the remote layer for the current kind. The host checks draw target lifetime
 and type, clears the renderer and restores clip and blend state. The lists
 affect drawing. Pointer capture, control visibility and task-window stacking
-have separate owners. If a view fails or returns an invalid list, Desktop
-reports the error and uses its recovery order and visibility rules until it closes.
+have separate owners. If the active view fails or returns an invalid list,
+Desktop reports the error and uses its recovery order and visibility rules
+until a successful reload or the end of the session.
 
 ### Desktop frame order
 
@@ -2969,7 +2973,7 @@ Agent Rankings and the campaign version report.
 The shortcut runs on the SDL thread between input events. The running
 [reload policy](../../packs/hacker-elite/src/app/desktop/reload.lua) receives
 `handle(shift, control, alt, ...)` with the available target IDs. It returns one
-offered ID or an empty string to leave the view alone. IDs cover `quicksaves`,
+offered ID or an empty string to leave the view alone. IDs cover `layers`, `quicksaves`,
 `cpu`, `header`, `toolbar`, `notices`, `compact-map`, the pointed `task`,
 `launcher`, `gateway`, `inspection`, `pane`, `expanded-map`, and the active
 `page`. The active remote page offers its own route and replacement operation.
@@ -3035,6 +3039,8 @@ Press **Shift+F5** on the desktop to replace the HUD header independently.
 It uses the current date, location and selected speed. A successful reload
 discards a held release from the retired header. Reload is available after
 a modal closes and leaves an unrelated held gesture alone.
+Press **Shift+Alt+F5** to replace the [Desktop layer policy](#desktop-layer-order)
+when no pointer press is held.
 Press **Alt+F5** to reload the [HUD notification strips](#hud-notifications)
 or **Ctrl+F5** to reload the visible [compact map](#compact-map).
 Press **Ctrl+Shift+F5** to reload the [CPU HUD](#hud-cpu) or **Ctrl+Alt+F5**

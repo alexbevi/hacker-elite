@@ -383,7 +383,7 @@ return {open = empty, compose = empty, handle = handle}
         (pack / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
 
 
-def layer_fixtures(root):
+def layer_fixtures(root, base):
     from view_fixture import view_pack
 
     order = ("button-flash compact-map toolbar header cpu quicksaves notices remote-page "
@@ -409,6 +409,9 @@ local function visible(_, expanded_map)
 end
 return {{order = function() return nil end, visible = visible}}
 """, encoding="utf-8")
+
+    pack = view_pack(root, "0.1.0", "layer-development", "desktop-layers")
+    (pack / "layout.lua").write_bytes((base / "src/app/desktop/layers.lua").read_bytes())
 
 
 def early_input_fixtures(root):
@@ -680,7 +683,7 @@ if __name__ == "__main__":
                 reload_fixture(Path(temp), "compact-header")
                 subprocess.run([*args, temp, tests / "lua/scenarios/hud_header_reload.lua"],
                                cwd=temp, check=True, timeout=120)
-                layer_fixtures(Path(temp))
+                layer_fixtures(Path(temp), Path(base))
                 subprocess.run([*args, temp, tests / "lua/scenarios/desktop_layers.lua"],
                                cwd=temp, check=True, timeout=120)
                 early_input_fixtures(Path(temp))

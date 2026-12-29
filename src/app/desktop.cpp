@@ -327,7 +327,11 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     prepareServiceUpdate(content);
     prepareFrameUpdate(content);
     prepareFrameActivity(content);
-    prepareDrawLayers(content);
+    try {
+        prepareDrawLayers(content);
+    } catch (const std::exception &) {
+        recoverDrawLayers();
+    }
     prepareEarlyInput(content);
     prepareFormInput(content);
     prepareFallbackInput(content);
@@ -3041,6 +3045,11 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         if (available) targets.push_back(std::move(target));
     };
 
+    offer(true, {"layers", [] { return false; }, [&] {
+        const auto candidate = reloadViews();
+        prepareDrawLayers(*candidate, drawLayerFacts());
+        return true;
+    }});
     offer(_quicksaves.composed(), {"quicksaves", [&] { return ownsPress(_quicksaves); },
         [&] { return reload(_quicksaves, QuicksaveBar::operation); }});
     offer(bool(_cpu), {"cpu", [&] { return ownsPress(*_cpu); }, [&] {
@@ -5503,23 +5512,33 @@ std::vector<Desktop::DrawLayer> Desktop::selectDrawLayers(std::optional<std::str
     return recovery;
 }
 
-void Desktop::prepareDrawLayers(const ContentSet &content) {
-    try {
-        auto view = content.activateView("hacker-elite:desktop-layers");
-        auto order = view->invoke("order", {});
-        if (std::holds_alternative<std::monostate>(order))
-            _drawLayerPolicy = std::move(view);
-        else
-            _drawLayers = selectDrawLayers(std::get<std::string>(std::move(order)), true);
-    } catch (const std::exception &) {
-        recoverDrawLayers();
+void Desktop::prepareDrawLayers(const ContentSet &content, std::optional<DrawLayerFacts> facts) {
+    auto policy = content.activateView("hacker-elite:desktop-layers");
+    auto order = policy->invoke("order", {});
+    std::vector<DrawLayer> layers;
+    if (std::holds_alternative<std::monostate>(order)) {
+        if (facts) layers = evaluateDrawLayers(*policy, *facts);
+    } else {
+        layers = selectDrawLayers(std::get<std::string>(std::move(order)), true);
+        policy.reset();
+        facts.reset();
     }
+
+    _drawLayerPolicy = std::move(policy);
+    _drawLayerFacts = facts;
+    _drawLayers = std::move(layers);
 }
 
-void Desktop::refreshDrawLayers() {
-    if (!_drawLayerPolicy)
-        return;
+std::vector<Desktop::DrawLayer> Desktop::evaluateDrawLayers(ScriptProgram &policy, const DrawLayerFacts &facts) {
+    const std::array<ScriptValue, 8> args{
+        facts.gatewayLayout, facts.expandedMap, std::string(facts.remoteKind), facts.lanNavigation,
+        facts.localPane, facts.launcher, facts.dialler, facts.taskWindows,
+    };
+    auto selected = policy.invoke("visible", args);
+    return selectDrawLayers(std::get<std::string>(std::move(selected)));
+}
 
+Desktop::DrawLayerFacts Desktop::drawLayerFacts() const {
     const auto *service = publicService();
     std::string_view remoteKind = "none";
     if (service && service->isSimulation())
@@ -5527,20 +5546,20 @@ void Desktop::refreshDrawLayers() {
     else if (_remotePage)
         remoteKind = "page";
 
-    const DrawLayerFacts facts{
-        bool(_layout), _expandedActive, remoteKind, bool(_lanNavigation),
-        bool(_localPane), bool(_software), bool(_dialler), !_taskWindows.empty(),
-    };
+    return {bool(_layout), _expandedActive, remoteKind, bool(_lanNavigation),
+            bool(_localPane), bool(_software), bool(_dialler), !_taskWindows.empty()};
+}
+
+void Desktop::refreshDrawLayers() {
+    if (!_drawLayerPolicy)
+        return;
+
+    const auto facts = drawLayerFacts();
     if (facts == _drawLayerFacts)
         return;
 
     try {
-        const std::array<ScriptValue, 8> args{
-            facts.gatewayLayout, facts.expandedMap, std::string(facts.remoteKind), facts.lanNavigation,
-            facts.localPane, facts.launcher, facts.dialler, facts.taskWindows,
-        };
-        auto selected = _drawLayerPolicy->invoke("visible", args);
-        _drawLayers = selectDrawLayers(std::get<std::string>(std::move(selected)));
+        _drawLayers = evaluateDrawLayers(*_drawLayerPolicy, facts);
         _drawLayerFacts = facts;
     } catch (const std::exception &) {
         recoverDrawLayers();
