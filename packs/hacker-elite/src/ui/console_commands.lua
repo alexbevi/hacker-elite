@@ -169,11 +169,17 @@ local function lookup(name)
   end
 end
 
-local function run(directory, name)
-  if directory ~= "usr" then return message("invalid-directory") end
+local function program_slot(directory, name)
+  if directory ~= "usr" then return nil, "invalid-directory" end
   local slot = lookup(name)
-  if not slot then return message("run.missing") end
-  if host.file_type(slot) ~= 2 then return message("run.not-executable") end
+  if not slot then return nil, "run.missing" end
+  if host.file_type(slot) ~= 2 then return nil, "run.not-executable" end
+  return slot
+end
+
+local function run(directory, name)
+  local slot, refusal = program_slot(directory, name)
+  if not slot then return message(refusal) end
 
   host.string_arg("name", host.file_name(slot))
   message("run.start")
@@ -181,8 +187,7 @@ local function run(directory, name)
   host.enqueue("execute", name, 1000)
 end
 
-local function execute()
-  local result = host.apply()
+local function program_feedback(result)
   if result == "tracer-installed" then
     message("tracer.concealing", 1000)
     message("tracer.installed")
@@ -195,6 +200,12 @@ local function execute()
     message("faith.failure")
     message("faith.active")
   end
+end
+
+local function execute(directory, name)
+  if not host.run_file then return program_feedback(host.apply()) end
+  local slot = program_slot(directory, name)
+  if slot then program_feedback(host.run_file(slot)) end
 end
 
 local function handle(directory, action, value, deleted)
@@ -226,7 +237,7 @@ local function handle(directory, action, value, deleted)
   elseif action == "run" then
     run(directory, value)
   elseif action == "execute" then
-    execute()
+    execute(directory, value)
   elseif action == "exit" or action == "disconnect" then
     host.navigate(action)
   else

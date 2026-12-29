@@ -7001,9 +7001,9 @@ sparse extent on both phases. The first checks USR and executable type 2
 before queuing two captions and the 1,000 ms continuation. The continuation
 resolves the first case-folded filename again and dispatches by name. On the
 Revelation branch it reads the file version at `+0x54` and calls `RunRevelation`
-`0x0814e470` with the computer address. Standalone rechecks type 2 at dispatch
-and uses original launch captions. The selected program rule gets the live
-file and trace facts on this checked world candidate.
+`0x0814e470` with the computer address. The bundled Console uses the same Lua
+lookup on both phases and rechecks type 2. The selected program rule gets the
+live file and trace facts on this checked world candidate.
 
 For a clean target, `RunRevelation` `0x0814e470` computes exposure 1 when
 all systems run, 2 when some run and 3 when none run and at least one exists.

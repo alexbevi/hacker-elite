@@ -58,8 +58,13 @@ if __name__ == '__main__':
         write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
             'headline': 'Field instruments calibrated', 'details': 'The station recorded a fresh reading.'}})
         (folder / program['script']).write_text('''return {execute=function(date, address, title, version, trace)
-    assert(address == "10.20.30.41" and version == 1.25 and trace == 0)
-    assert(title == "Calibration Probe" or title == "Broken Sensor" or title == "Silent Probe")
+    assert(address == "10.20.30.41" and trace == 0)
+    if title == "CaLiBrAtIoN PrObE" then
+        assert(version == 2.5)
+    else
+        assert(title == "Calibration Probe" or title == "Broken Sensor" or title == "Silent Probe")
+        assert(version == 1.25)
+    end
     local kind = host.random(100, 999)
     host.news(kind, "org.example.flow:headline", "org.example.flow:details")
     if title == "Broken Sensor" then error("synthetic program failure") end

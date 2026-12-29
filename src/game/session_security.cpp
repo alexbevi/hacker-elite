@@ -1595,7 +1595,11 @@ SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptC
     if (request.action == ConsoleAction::Enter) data->prepareLogs(AccessLogEvent::Console);
     else if (request.action == ConsoleAction::Run) {
         outcome = ConsoleOutcome::Declined;
-        const auto *file = request.directory == ConsoleDirectory::User ? findConsoleFile(*host->files, request.program) : nullptr;
+        const FileInstance *file = nullptr;
+        if (request.directory == ConsoleDirectory::User) {
+            file = request.programFile ? host->files->find(*request.programFile)
+                                       : findConsoleFile(*host->files, request.program);
+        }
         if (file && file->data.type == 2) {
             const auto &progress = data->connection->snapshot.progress;
             const PlotSecurityContext context{progress.tracing, progress.cursor, data->connection->route.size() - 1,

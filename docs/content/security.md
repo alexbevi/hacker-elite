@@ -1978,7 +1978,12 @@ The adapter owns input, authority checks and cancellation.
   files. Read occupied files with `file_name`, `file_size` and `file_type`.
   Occupied logs expose the [shared fields](logs.md#remote-computer-logs).
   DIR and DELETE allow 65,536 calls and one million instructions per batch.
-  RUN allows 1,024 calls to search up to 256 slots.
+  RUN and its delayed callback allow 1,024 calls to search up to 256 slots.
+  Runtime v1079 adds `host.run_file(slot)` for the delayed callback. It stages
+  execution of the current file in that physical slot and returns the same
+  outcome as `host.apply()`. The host binds the candidate to that file's ID
+  in the current authorized bank and checks USR and executable type. Older
+  views can still call `host.apply()` to stage execution by the queued name.
 - `host.apply()` stages the current delete, erase, shutdown or program callback
   once. For a successful program that stays connected, it returns the selected
   [feedback token](#selected-console-programs). The view maps that token to
@@ -2031,9 +2036,11 @@ software-rendered pixels.
 
 `RUN` looks up the first matching filename in the sparse `usr` bank using
 ASCII case folding. A type-2 file queues the launch captions and a callback
-with a 1,000 ms UI delay. The callback resolves the name again on the current
-authorized computer and checks that the file is still executable. The queue
-owns the callback until it fires or the console closes. Runtime v486
+with a 1,000 ms UI delay. The bundled Lua view uses the same lookup at dispatch
+against the current authorized computer. It silently skips a missing file or a
+non-executable first match. A same-name executable replacement can run using
+its own current version. The queue owns the callback until it fires or the
+console closes. Runtime v486
 permits program effects on a stopped computer while that Console authority
 is still current. The connection rules still govern a new dial.
 [Native NPC shutdown and Console dispatch](../evidence/ordinary-missions.md#console-programs-after-an-npc-shutdown)

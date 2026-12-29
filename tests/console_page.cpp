@@ -359,6 +359,9 @@ void pageScenario(Fixture &f, SDL_Renderer &renderer, const fs::path &root, cons
             return bank().erase(file->id);
         }},
         {"restore_file", {}, Boolean, [&](Args) { return bank().insert(removed.value()).has_value(); }},
+        {"insert_file", {String, Integer, Number}, Boolean, [&](Args a) {
+            return bank().insert({text(a[0]), std::int32_t(number(a[1])), 2, 0, 0, float(std::get<double>(a[2]))}).has_value();
+        }},
         {"expected_news", {}, Integer, [&](Args) -> std::int64_t {
             SessionRandom random(world.randomSeed);
             return random.draw(100, 999);

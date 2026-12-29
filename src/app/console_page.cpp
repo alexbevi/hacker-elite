@@ -216,6 +216,11 @@ struct ConsolePage::State {
                 throw std::runtime_error("Invalid Console message argument");
             return {};
         };
+        const auto prepareOutcome = [&](ConsoleRequest request) {
+            if (change || nextViewState) throw std::runtime_error("Repeated Console effect");
+            change.emplace(prepare(request));
+            return change->feedback().empty() ? outcomeName(change->outcome()) : change->feedback();
+        };
         auto host = sources();
         host.insert(host.end(), {
             {"string_arg", {String, String}, Nil, [&](Args a) { return argument(string(a[0]), string(a[1])); }},
@@ -235,18 +240,24 @@ struct ConsolePage::State {
                 stageState(std::get<bool>(a[0]));
                 return {};
             }},
+            {"run_file", {Integer}, String, [&](Args a) -> std::string {
+                if (action != "execute") throw std::runtime_error("Unexpected Console program callback");
+                const auto slot = number(a[0], 1, FileBank::maxFiles) - 1;
+                const auto *file = files().at(slot);
+                if (!file) throw std::runtime_error("Console program slot is empty");
+                return prepareOutcome({.action = ConsoleAction::Run, .directory = directory,
+                    .program = value, .programFile = file->id});
+            }},
             {"apply", {}, String, [&](Args) -> std::string {
-                if (change || nextViewState) throw std::runtime_error("Repeated Console effect");
-                if (action == "delete") change.emplace(prepare({ConsoleAction::Delete, directory}));
-                else if (action == "shutdown") change.emplace(prepare({ConsoleAction::Shutdown, directory, viewState}));
-                else if (action == "execute") change.emplace(prepare({ConsoleAction::Run, directory, false, value}));
-                else if (action == "erase" && value == "sys") {
+                if (action == "delete") return prepareOutcome({ConsoleAction::Delete, directory});
+                if (action == "shutdown") return prepareOutcome({ConsoleAction::Shutdown, directory, viewState});
+                if (action == "execute") return prepareOutcome({ConsoleAction::Run, directory, false, value});
+                if (action == "erase" && value == "sys") {
                     stageState(true);
                     return "applied";
-                } else if (action == "erase") change.emplace(prepare({ConsoleAction::Erase, directoryFor(value)}));
-                else throw std::runtime_error("Unexpected Console effect");
-                if (!change->feedback().empty()) return change->feedback();
-                return outcomeName(change->outcome());
+                }
+                if (action == "erase") return prepareOutcome({ConsoleAction::Erase, directoryFor(value)});
+                throw std::runtime_error("Unexpected Console effect");
             }},
             {"enqueue", {String, String, Integer}, Nil, [&](Args a) -> ScriptValue {
                 const auto &event = string(a[0]), &payload = string(a[1]);
@@ -286,7 +297,7 @@ struct ConsolePage::State {
         });
         const std::array<ScriptValue, 4> args{std::string(consoleDirectoryName(directory)), action, value, viewState};
         ScriptLimits limits;
-        if (action == "run") limits.hostCalls = 1024;
+        if (action == "run" || action == "execute") limits.hostCalls = 1024;
         if (action == "dir" || action == "delete") {
             limits.hostCalls = 65536;
             limits.instructions = 1000000;

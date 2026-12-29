@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Console program admission into the pack.** Use the same Lua lookup for
-the initial RUN and its delayed callback. Keep the native command bound to the
-selected file and current session authority. Verify sparse duplicate names,
-removed or changed files, and cancellation before execution.
+**Move connected recipient sweep readiness into Lua.** Pass the captured
+connection and recipient-queue facts to the connected sweep rule. Keep checked
+recipient delivery and candidate publication in C++. Verify mail-only ticks,
+pre-Player ordering, and an activity sweep that disconnects the Player.
 
 ## Desktop and core simulation priorities
 

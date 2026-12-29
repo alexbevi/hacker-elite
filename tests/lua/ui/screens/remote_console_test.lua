@@ -2,7 +2,7 @@
 local key = "hacker-elite:remote.console."
 
 local function cases()
-  for _, name in ipairs({ "parser", "directory", "system", "shutdown", "program_feedback" }) do
+  for _, name in ipairs({ "parser", "directory", "system", "shutdown", "program_admission", "program_feedback" }) do
     host.test(name, "hacker-elite:remote-console", "")
   end
   return nil
@@ -85,6 +85,22 @@ local function shutdown()
   return nil
 end
 
+local function program_admission()
+  host.stub_key_count("extent", "files", 4)
+  host.stub_key_index_flag("present", "files", 1, false)
+  host.stub_key_index_flag("present", "files", 2, true)
+  host.stub_key_index_flag("present", "files", 3, true)
+  host.stub_key_index_flag("present", "files", 4, true)
+  host.stub_index_text("file_name", 2, "different")
+  host.stub_index_text("file_name", 3, "FiXtUrE")
+  host.stub_index_text("file_name", 4, "fixture")
+  host.stub_index_integer("file_type", 3, 2)
+  host.stub_index_integer("file_type", 4, 2)
+  host.expect_index_text_result("run_file", 3, "applied")
+  assert(host.dispatch("usr", "execute", "fixture", false) == "usr")
+  return nil
+end
+
 local function program_feedback()
   host.expect_effect("faith-succeeded")
   message("faith.success")
@@ -112,5 +128,5 @@ end
 
 return {
   cases = cases, parser = parser, directory = directory, system = system,
-  shutdown = shutdown, program_feedback = program_feedback,
+  shutdown = shutdown, program_admission = program_admission, program_feedback = program_feedback,
 }

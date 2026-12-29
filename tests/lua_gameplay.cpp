@@ -330,6 +330,12 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"stub_index_flag", {String, Integer, Boolean}, Nil, cues.stub()},
         {"stub_index_text", {String, Integer, String}, Nil, cues.stub()},
         {"stub_index_number", {String, Integer, Number}, Nil, cues.stub()},
+        {"stub_key_count", {String, String, Integer}, Nil, cues.stub()},
+        {"stub_key_index_flag", {String, String, Integer, Boolean}, Nil, cues.stub()},
+        {"expect_index_text_result", {String, Integer, String}, Nil, [&](Args args) -> ScriptValue {
+            cues.expected.push_back({std::get<std::string>(args[0]), {args[1]}, args[2]});
+            return {};
+        }},
         {"software_launch_feedback", {String, String, Number}, Nil, [&](Args args) {
             auto result = content.activateView(test.target, cues.bindings())->invoke("launch_feedback", args);
             cues.verify();

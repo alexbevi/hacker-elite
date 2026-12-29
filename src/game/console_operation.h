@@ -23,6 +23,7 @@ struct ConsoleRequest {
     ConsoleDirectory directory = ConsoleDirectory::Root;
     bool systemFilesDeleted = false;
     std::string_view program{};
+    std::optional<FileId> programFile{};
 };
 struct ConsoleInput {
     // Borrowed for one synchronous rule invocation.

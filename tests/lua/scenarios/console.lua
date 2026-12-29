@@ -8,6 +8,7 @@ local function cases()
     host.scenario("proxy", false, "", "proxy")
     host.scenario("program", false, "selected", "programs")
     host.scenario("program-cancelled", false, "selected", "programs")
+    host.scenario("program-changed", false, "selected", "programs")
     host.scenario("program-feedback-failure", false, "selected", "programs")
     host.scenario("desktop", true, "", "")
     host.scenario("desktop-custom", true, "selected", "")
@@ -236,6 +237,27 @@ local function cancelled_program()
     assert(host.same_world() and host.news_count() == 0)
 end
 
+local function changed_program()
+    command("cd usr")
+    launch_probe()
+    assert(host.remove_file("calibration probe"))
+    assert(host.insert_file("CALIBRATION PROBE", 1, 1.25))
+    assert(host.insert_file("Calibration Probe", 2, 1.25))
+    assert(host.remove_file("fixture data"))
+    host.snapshot()
+    drain()
+    assert(host.same_world() and host.news_count() == 0)
+
+    command("run calibration probe")
+    assert(host.row(0) == "This file is not executable.")
+    assert(host.remove_file("calibration probe"))
+    launch_probe()
+    assert(host.remove_file("calibration probe"))
+    assert(host.insert_file("CaLiBrAtIoN PrObE", 2, 2.5))
+    drain()
+    assert(host.news_count() == 1 and host.scene_count() == 1)
+end
+
 local function click(id)
     host.mouse(id, true)
     host.mouse(id, false)
@@ -433,7 +455,8 @@ end
 
 local pages = {
     parser = parser, timed = timed, rejected = rejected, cancel = cancel, stale = cancel, proxy = proxy,
-    program = program, ["program-cancelled"] = cancelled_program, ["program-feedback-failure"] = failed_feedback,
+    program = program, ["program-cancelled"] = cancelled_program, ["program-changed"] = changed_program,
+    ["program-feedback-failure"] = failed_feedback,
 }
 
 local function run(name)
