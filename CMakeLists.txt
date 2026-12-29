@@ -2526,7 +2526,7 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${base_pack_source}")
     set_tests_properties(login-exit-window PROPERTIES TIMEOUT 180 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME tooltip-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_pointer.py"
-        "$<TARGET_FILE:tooltip-contract>" "${icu_data_file}" "${base_pack_source}")
+        "$<TARGET_FILE:tooltip-contract>" "${icu_data_file}" "${base_pack_source}" --tooltip)
     set_tests_properties(tooltip-contract PROPERTIES TIMEOUT 90 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME configured-input-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_pointer.py"
         "$<TARGET_FILE:configured-input-contract>" "${icu_data_file}" "${base_pack_source}")

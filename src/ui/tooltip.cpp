@@ -13,34 +13,37 @@ void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
 }
 
 Tooltip::Tooltip(ButtonManager &buttons, const IcuData &data, const FontSet &fonts,
-                 std::string locale, int height, bool referenceEnglish)
+                 std::string locale, TooltipLayout layout, bool referenceEnglish)
     : _buttons(&buttons), _data(data), _fonts(&fonts), _locale(std::move(locale)),
-      _height(height), _reference(referenceEnglish), _caption(data) {
-    if (height < 15) throw std::invalid_argument("Tooltip requires a screen at least 15 pixels high");
+      _layout(layout), _reference(referenceEnglish), _caption(data) {
     _full = _shown = prepare("");
 }
 
 Tooltip::Presentation Tooltip::prepare(std::string text) const {
     if (text.size() > 65536) throw std::runtime_error("Tooltip exceeds the 65536-byte rendering limit");
     const TextBuffer validated(_data, text);
-    Presentation result{{0, _height - 15, 500, 15}, {}, {}};
+    Presentation result{_layout.bounds, {}, {}};
     if (text.empty() || text == " ") return result;
     if (_reference && std::all_of(text.begin(), text.end(), [](unsigned char c) { return c < 128; })) {
         const auto &font = _fonts->get(FontRole::Small);
-        result.legacy = wrapLegacyText(text, 500, font);
+        result.legacy = wrapLegacyText(text, result.bounds.w, font);
         for (const auto &line : result.legacy) {
             font.shapeRun(line, {TextDirection::LeftToRight, "Latn", "en"});
             font.layoutLegacy(line);
         }
     } else {
+        const int bottom = result.bounds.y + result.bounds.h;
+        const int x = result.bounds.x + _layout.horizontalPadding;
+        const int width = result.bounds.w - 2 * _layout.horizontalPadding;
+        const int padding = _layout.verticalPadding;
         auto box = prepareTextBox(_data, std::move(text), _locale, "tooltip", *_fonts,
-                                  {10, 0, 480, _height}, FontRole::Small, TextAlignment::Start);
+                                  {x, 0, width, bottom}, FontRole::Small, TextAlignment::Start);
         const auto needed = std::int64_t{box.above} + box.below
-            + static_cast<std::int64_t>(box.lines.size() - 1) * box.lineHeight + 4;
-        if (needed > _height || !textFits(box)) throw std::runtime_error("Tooltip text/ink does not fit the screen");
-        const int height = std::max(15, static_cast<int>(needed));
-        result.bounds = {0, _height - height, 500, height};
-        box.bounds = {10, result.bounds.y + 2, 480, height - 4};
+            + static_cast<std::int64_t>(box.lines.size() - 1) * box.lineHeight + 2 * padding;
+        if (needed > bottom || !textFits(box)) throw std::runtime_error("Tooltip text/ink does not fit the screen");
+        result.bounds.h = std::max(result.bounds.h, static_cast<int>(needed));
+        result.bounds.y = bottom - result.bounds.h;
+        box.bounds = {x, result.bounds.y + padding, width, result.bounds.h - 2 * padding};
         box.baseline = box.bounds.y + box.above;
         result.shaped = std::move(box);
     }
@@ -48,7 +51,7 @@ Tooltip::Presentation Tooltip::prepare(std::string text) const {
 }
 
 Tooltip::Presentation Tooltip::prefix(const Presentation &full, std::string text) const {
-    if (!full.shaped) return {full.bounds, wrapLegacyText(text, 500, _fonts->get(FontRole::Small)), {}};
+    if (!full.shaped) return {full.bounds, wrapLegacyText(text, full.bounds.w, _fonts->get(FontRole::Small)), {}};
     auto box = prepareTextBox(_data, std::move(text), _locale, "tooltip", *_fonts,
                               full.shaped->bounds, FontRole::Small, TextAlignment::Start);
     box.baseline = full.shaped->baseline;
@@ -61,7 +64,7 @@ void Tooltip::request(std::string text, std::uint32_t now) {
         reset();
         _button = _buttons->get("tooltip");
         if (!_button) {
-            _button = _buttons->add("tooltip", {0, _height - 15, 500, 15});
+            _button = _buttons->add("tooltip", _layout.bounds);
             for (auto action : {PointerAction::Up, PointerAction::Down, PointerAction::Move}) _button->on(action, {});
             std::rotate(_buttons->_buttons.begin(), std::prev(_buttons->_buttons.end()), _buttons->_buttons.end());
         }
@@ -78,7 +81,7 @@ void Tooltip::request(std::string text, std::uint32_t now) {
         _button->bounds = _shown.bounds;
         _newTarget = false;
     } else {
-        _caption.start(text, now, static_cast<std::uint32_t>(validated.graphemes() * 50));
+        _caption.start(text, now, static_cast<std::uint32_t>(validated.graphemes() * _layout.millisecondsPerGrapheme));
         _start = now;
         _newTarget = !text.empty();
         if (staged) _full = std::move(*staged);
@@ -134,10 +137,10 @@ void TooltipView::draw(const ButtonManager &buttons) {
             baseline += box.lineHeight;
         }
     } else {
-        int baseline = b.y + 10;
+        int baseline = b.y + bar->_layout.legacyBaseline;
         for (const auto &line : bar->_shown.legacy) {
-            _text.drawLegacy(line, b.x + 10, baseline, _foreground);
-            baseline += 15;
+            _text.drawLegacy(line, b.x + bar->_layout.horizontalPadding, baseline, _foreground);
+            baseline += bar->_layout.legacySpacing;
         }
     }
 }

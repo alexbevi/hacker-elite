@@ -180,9 +180,9 @@ bool ButtonManager::cursorVisible(std::int64_t now) {
 }
 
 void ButtonManager::enableTooltips(const IcuData &data, const FontSet &fonts, std::string locale,
-                                  int height, bool referenceEnglish) {
+                                  const TooltipLayout &layout, bool referenceEnglish) {
     if (_tooltipBar) throw std::logic_error("Tooltips are already configured");
-    _tooltipBar = std::make_unique<Tooltip>(*this, data, fonts, std::move(locale), height, referenceEnglish);
+    _tooltipBar = std::make_unique<Tooltip>(*this, data, fonts, std::move(locale), layout, referenceEnglish);
 }
 void ButtonManager::requestTooltip(std::string text, std::uint32_t now) {
     auto requested = text == " " ? std::string{} : text;

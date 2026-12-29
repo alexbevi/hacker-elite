@@ -186,10 +186,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move tooltip layout and reveal timing into Lua.** Let the pack supply
-bounds, padding and reveal cadence for Login and Desktop. Keep shaping,
-grapheme-safe reveal and capture lifetime in native primitives. Verify paused
-updates, localized bounds and tooltip retirement when a screen closes.
+**Move session candidate finalization order into Lua.** Let the session
+pack compose remote files, mail, mission board, interest and starter Contact
+facts through checked operations. Verify first-save construction, date-only
+opening and restore with a replacement provider.
 
 ## Desktop and core simulation priorities
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/view_tooltip.h"
 #include "app/expanded_map.h"
 #include "app/compact_map.h"
 #include "ui/map_route.h"
@@ -186,7 +187,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             model.route = originalRoute;
 
             ButtonManager buttons;
-            buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
+            buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
+                                  selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
             MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024,
                                 768);
             auto map = make(*shared, session, buttons, messages);
@@ -544,7 +546,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         GameSession session;
         prepare(*shared, session, defcon);
         ButtonManager buttons;
-        buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
+        buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
+                              selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         auto sibling = buttons.add("sibling", {1, 700, 5, 5});
         const std::string expired = "123.45.67.89";
@@ -745,7 +748,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             auto shared = sharedData(variant);
             GameSession session;
             prepare(*shared, session);
-            buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, false);
+            buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
+                                  selectTooltipLayout(*shared->content, "desktop", 1024, 768), false);
             MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
             auto map = make(*shared, session, buttons, messages);
         });
@@ -765,7 +769,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto route = model.route;
         const auto files = snapshot(root / "active");
         ButtonManager buttons;
-        buttons.enableTooltips(shared->data, shared->assets->fonts, locale, 768, false);
+        buttons.enableTooltips(shared->data, shared->assets->fonts, locale,
+                              selectTooltipLayout(*shared->content, "desktop", 1024, 768), false);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), locale, 1024, 768);
         auto map = make(*shared, session, buttons, messages);
         map->start();

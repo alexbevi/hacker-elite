@@ -1597,6 +1597,25 @@ decides separately whether a timeout needs a frame. On wake policy failure,
 the frontend retires the policy and uses native timing. SDL owns the wait
 and handles input in order.
 
+### Tooltip layout
+
+The selected [tooltip view](../../packs/hacker-elite/src/ui/widgets/tooltip.lua)
+composes once when a screen prepares its tooltip owner. Its
+`compose(screen, width, height)` receives the logical canvas and one of
+`login`, `desktop`, `form` or `loading`. Return `"form"` after one declaration:
+
+```text
+host.bar(x, y, width, height, horizontal_padding, vertical_padding,
+         legacy_baseline, legacy_line_spacing, milliseconds_per_grapheme)
+```
+
+The rectangle must fit the canvas and padding must leave a drawable area.
+The legacy baseline is relative to the top of the bar. Reveal pace is 1–30,000
+milliseconds per grapheme. The declared rectangle is the minimum size. Shaped
+text can expand upward from its bottom edge. The host measures the full target
+before revealing its prefix and retains clipping, text metrics and control
+lifetime across requests. A bad declaration rejects the prepared screen.
+
 ### Desktop frame activity
 
 The [Desktop activity view](../../packs/hacker-elite/src/app/desktop_frame_activity.lua)

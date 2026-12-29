@@ -18,6 +18,7 @@ namespace HackerElite {
 class IcuData;
 class FontSet;
 class Tooltip;
+struct TooltipLayout;
 class TooltipView;
 
 enum class PointerRouting { Dispatch, TrackOnly };
@@ -129,7 +130,7 @@ public:
     bool cursorVisible(std::int64_t now);
     // Fonts outlive the manager. Configuration survives clear(); the bar is lazy.
     void enableTooltips(const IcuData &data, const FontSet &fonts, std::string locale,
-                        int screenHeight, bool referenceEnglish);
+                        const TooltipLayout &layout, bool referenceEnglish);
     void requestTooltip(std::string text, std::uint32_t now);
     // Check a staged caption without registering a bar or starting its animation.
     void validateTooltip(std::string_view text) const;

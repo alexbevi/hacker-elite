@@ -80,6 +80,15 @@ end }
         (view / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
     quiet_frames = view_pack(root, manifest["version"], "quiet-frames", "desktop-frame-activity")
     (quiet_frames / "layout.lua").write_text('return { sources = function() return "" end }\n')
+    frame_manifest = json.loads((quiet_frames / "manifest.json").read_text())
+    frame_manifest["views"]["tooltip"] = {"script": "tooltip.lua", "replaces": "hacker-elite:tooltip"}
+    write_json(quiet_frames / "manifest.json", frame_manifest)
+    (quiet_frames / "tooltip.lua").write_text("""return { compose = function(screen, width, height)
+        assert(screen == "desktop")
+        host.bar(40, height - 20, 300, 20, 8, 3, 12, 20, 25)
+        return "form"
+    end }
+    """)
     for name, decision in (("worker-speed", "speed == 2 and mail"), ("worker-invalid", '"invalid"')):
         view = view_pack(root, manifest["version"], name, "world-worker-eligibility")
         (view / "layout.lua").write_text(

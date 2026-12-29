@@ -3,6 +3,7 @@
 #include "ui/loading_sequence.h"
 #include "ui/profile_feedback.h"
 #include "app/view_arguments.h"
+#include "app/view_tooltip.h"
 #include "ui/sequence_panel.h"
 #include "app/view_audio.h"
 #include "app/game_entry.h"
@@ -314,7 +315,7 @@ LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content,
     }
     _state = std::make_shared<State>(data, content, fonts, locale, force, buttons, messages, std::move(cancellation),
                                      resources, variant, operation, now);
-    buttons.enableTooltips(data, fonts, locale, 768, _state->reference);
+    buttons.enableTooltips(data, fonts, locale, selectTooltipLayout(content, "loading", 1024, 768), _state->reference);
     _state->controlsView = GameEntry::formTarget(content, "loading.controls", "", "Loading controls");
     _state->back = _state->prepareControl("open", operation);
     if (kind == LoadingSequenceKind::Gateway) {

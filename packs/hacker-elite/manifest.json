@@ -323,6 +323,7 @@
   },
   "views": {
     "login": { "script": "src/ui/screens/login.lua" },
+    "tooltip": { "script": "src/ui/widgets/tooltip.lua" },
     "options": { "script": "src/ui/screens/options.lua" },
     "obituary": { "script": "src/ui/screens/obituary.lua", "imports": ["terminal", "agent_labels"] },
     "map-route-animation": { "script": "src/ui/widgets/map_route_animation.lua" },

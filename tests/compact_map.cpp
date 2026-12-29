@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/view_tooltip.h"
 #include "app/compact_map.h"
 #include "app/catalog_login_options.h"
 #include "game/session_creation.h"
@@ -231,7 +232,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         initial.connected = false;
         const auto files = snapshot(root / "active");
         ButtonManager buttons;
-        buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
+        buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
+                              selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         CompactMap map(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session, initial,
                        *shared->resources, 1024, compactForm);
@@ -297,7 +299,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         GameSession session;
         prepare(*shared, session);
         ButtonManager buttons;
-        buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
+        buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
+                              selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         const auto invalid = ContentSet::load({base, root / "map-invalid"}, &shared->data);
         {
@@ -327,7 +330,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         prepare(*shared, session);
         const auto files = snapshot(root / "active");
         ButtonManager buttons;
-        buttons.enableTooltips(shared->data, shared->assets->fonts, locale, 768, false);
+        buttons.enableTooltips(shared->data, shared->assets->fonts, locale,
+                              selectTooltipLayout(*shared->content, "desktop", 1024, 768), false);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), locale,
                             1024, 768);
         const auto token = std::make_shared<std::atomic_bool>(false);
@@ -371,7 +375,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         GameSession session;
         prepare(*shared, session);
         ButtonManager buttons;
-        buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, false);
+        buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
+                              selectTooltipLayout(*shared->content, "desktop", 1024, 768), false);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         const auto retained = buttons.add("retained", {0, 0, 1, 1});
         rejects([&] {

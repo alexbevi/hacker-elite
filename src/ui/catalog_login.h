@@ -9,6 +9,7 @@
 namespace HackerElite {
 class ButtonManager;
 class TooltipView;
+struct TooltipLayout;
 
 struct LoginRows {
     SDL_Rect first;
@@ -52,6 +53,7 @@ public:
     const std::string &helpText() const { return _help.message.text; }
     std::uint32_t pace() const { return _pace; }
     bool referenceEnglish() const { return _referenceEnglish; }
+    TooltipLayout tooltipLayout() const;
     const std::vector<TextBox> &boxes() const { return _boxes; }
     const std::vector<Area> &areas() const { return _areas; }
     std::string mapAction(const std::string &action) const;

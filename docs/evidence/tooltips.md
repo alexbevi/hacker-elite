@@ -37,8 +37,8 @@ target or clearing the manager cancels it without completion work.
 ## Standalone ownership and presentation
 
 ButtonManager owns optional CPU [Tooltip](../../src/ui/tooltip.h) state configured
-with retained ICU data, borrowed fonts, locale and logical screen height. The
-fonts outlive the manager. Live login enables the service; ordinary offscreen
+with retained ICU data, borrowed fonts, locale and a checked layout. The
+fonts outlive the manager. Live screens enable the service; ordinary offscreen
 managers remain disabled. Configuration survives clear, while the actual passive
 `tooltip` control is created only on the first request and placed first in drawing
 order. Target removal cancels by identity; stale owners cannot remove a replacement.
@@ -79,12 +79,10 @@ reverse dependency.
 ## Pack mapping
 
 Control labels/tooltips still come from the existing selected base/translation
-catalogs. This is a reusable UI mechanism, so the default 50-ms reveal pace lives
-with the shared caption service. It is not a second implementation of a gameplay
-rule. Initial help still runs through its selected `login.help` provider. No Lua
-feature, runtime tag, pack version, gameplay fingerprint input or saved schema
-changes. Future actions and explicit tooltip clearing must use the shared manager
-request path, not replace its internal control caption/cache directly.
+catalogs. The [tooltip view](../content/runtime.md#tooltip-layout) owns the
+bar dimensions, text insets and default 50-ms reveal pace. Initial help uses
+its selected `login.help` provider. Tooltip requests and explicit clearing go
+through the shared manager so the bar's caption, cache and reveal stay in sync.
 
 ## Validation boundary
 

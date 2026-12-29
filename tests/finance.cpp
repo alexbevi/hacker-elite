@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/view_tooltip.h"
 #include "desktop_arrival_sounds.h"
 #include "inspection_scenario.h"
 #include "game/session_creation.h"
@@ -616,7 +617,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         GameSession session;
         prepare(*shared, session);
         ButtonManager buttons;
-        buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
+        buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
+                              selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         const auto makePane = [&](ScriptCancellation cancellation = {}) {
             return LocalFormPane(*renderer, *shared, *shared->content, buttons, messages,

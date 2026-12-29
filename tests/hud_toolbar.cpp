@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/view_tooltip.h"
 #include "app/hud_toolbar.h"
 #include "inspection_scenario.h"
 #include "game/session_creation.h"
@@ -111,7 +112,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     {
         auto shared = sharedData();
         ButtonManager buttons;
-        buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
+        buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
+                              selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         HudToolbar toolbar(*renderer, *shared, buttons, messages, 768, 100);
         const HudHeaderState initial{1, 1, "127.0.0.1"};
@@ -297,7 +299,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (french)
             fs::remove_all(root / "toolbar-french");
         ButtonManager buttons;
-        buttons.enableTooltips(shared->data, shared->assets->fonts, locale, 768, false);
+        buttons.enableTooltips(shared->data, shared->assets->fonts, locale,
+                              selectTooltipLayout(*shared->content, "desktop", 1024, 768), false);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), locale,
                             1024, 768);
         HudToolbar toolbar(*renderer, *shared, buttons, messages, 768, 100);
@@ -319,7 +322,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     for (const auto variant : {"bad-tip", "bad-lan", "undeclared"}) {
         auto shared = sharedData(variant);
         ButtonManager buttons;
-        buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, false);
+        buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
+                              selectTooltipLayout(*shared->content, "desktop", 1024, 768), false);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         auto retained = buttons.add("retained", {0, 0, 1, 1});
         rejects([&] { HudToolbar t(*renderer, *shared, buttons, messages, 768, 100); });

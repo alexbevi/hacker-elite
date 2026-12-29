@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/view_tooltip.h"
 #include "desktop_arrival_sounds.h"
 #include "app/desktop.h"
 #include "game/session_creation.h"
@@ -671,7 +672,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         ButtonManager controls;
         MessageBox messages(shared->data, controls, shared->assets->fonts, shared->content->catalogs(), "en", 1024,
                             768);
-        controls.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
+        controls.enableTooltips(shared->data, shared->assets->fonts, "en",
+                              selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
         auto sibling = controls.add("onboarding_return", {900, 10, 100, 20});
         sibling->caption = "Foreign";
         const auto title = shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),

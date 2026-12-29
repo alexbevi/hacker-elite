@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/view_tooltip.h"
 #include "app/hud_notifications.h"
 #include "app/catalog_login_options.h"
 #include "game/game_session.h"
@@ -180,7 +181,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         model.missions.back().id = 2;
         const auto files = snapshot(root / "active");
         ButtonManager buttons;
-        buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
+        buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
+                              selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         HudHeader header(*renderer, *shared, buttons, messages, [](unsigned) {}, sessionHudHeader(model));
         HudNotifications hud(*shared->content, "en", buttons, messages, sessionHudNotifications(model), *shared->resources, 1024, 768,
@@ -289,7 +291,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         GameSession session;
         prepare(*shared, session);
         ButtonManager buttons;
-        buttons.enableTooltips(shared->data, shared->assets->fonts, locale, 768, false);
+        buttons.enableTooltips(shared->data, shared->assets->fonts, locale,
+                              selectTooltipLayout(*shared->content, "desktop", 1024, 768), false);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), locale,
                             1024, 768);
         const auto token = std::make_shared<std::atomic_bool>(false);
@@ -357,7 +360,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         GameSession session;
         prepare(*shared, session);
         ButtonManager buttons;
-        buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, false);
+        buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
+                              selectTooltipLayout(*shared->content, "desktop", 1024, 768), false);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         const auto retained = buttons.add("retained", {0, 0, 1, 1});
         rejects([&] {

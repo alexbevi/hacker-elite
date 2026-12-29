@@ -1022,6 +1022,14 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         desktop.buttons().requestTooltip("Frame activity", 2001);
         require(desktop.buttons().tooltipAnimating() && desktop.animating() == (name == "default-frames"),
                 "Desktop did not use the selected tooltip activity policy");
+        if (name == "quiet-frames") {
+            const auto tooltip = desktop.buttons().get("tooltip");
+            require(tooltip && tooltip->bounds.x == 40 && tooltip->bounds.w == 300,
+                    "Desktop ignored the selected tooltip bounds");
+            desktop.update(2027);
+            require(tooltip->caption == "F" && desktop.buttons().tooltipAnimating(),
+                    "Paused Desktop ignored the selected tooltip cadence");
+        }
         desktop.update(4000);
         require(!desktop.buttons().tooltipAnimating() && !desktop.animating(), "Finished tooltip retained animation");
     }

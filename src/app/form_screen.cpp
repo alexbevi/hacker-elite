@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/form_screen.h"
+#include "app/view_tooltip.h"
 
 namespace HackerElite {
 namespace {
-ButtonManager &prepareButtons(PublicServerControls &controls, const CatalogLoginData &shared) {
+ButtonManager &prepareButtons(PublicServerControls &controls, const CatalogLoginData &shared, const ContentSet &content) {
     if (!controls.embedded())
-        controls.buttons().enableTooltips(shared.data, shared.assets->fonts, shared.locale, 768,
+        controls.buttons().enableTooltips(shared.data, shared.assets->fonts, shared.locale,
+                                         selectTooltipLayout(content, "form", 1024, 768),
                                          !shared.localized && shared.locale == "en");
     return controls.buttons();
 }
@@ -16,7 +18,7 @@ FormScreen::FormScreen(SDL_Renderer &renderer, const CatalogLoginData &shared, c
     : _renderer(renderer), _background(background), _shared(shared),
       _controls(shared.data, shared.content->catalogs(), shared.assets->fonts, shared.locale,
                 shared.localized, host),
-      buttons(prepareButtons(_controls, shared)), messages(_controls.messages()),
+      buttons(prepareButtons(_controls, shared, content)), messages(_controls.messages()),
       form(renderer, shared, content, buttons, messages, std::move(model),
            [this](ViewForm::Event event) { _event = std::move(event); }) {
     if (!_controls.embedded()) {

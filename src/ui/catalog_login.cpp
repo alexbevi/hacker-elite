@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/catalog_login.h"
+#include "app/view_tooltip.h"
 #include "ui/tooltip.h"
 #include "ui/button_manager.h"
 #include "ui/view_image.h"
@@ -61,6 +62,10 @@ void CatalogLogin::setHelpPrefix(std::string_view prefix) {
         old = std::move(partial);
     }
     _shownHelp = std::move(shown);
+}
+
+TooltipLayout CatalogLogin::tooltipLayout() const {
+    return selectTooltipLayout(_content, "login", 1024, 768);
 }
 
 CatalogLoginPreview::CatalogLoginPreview(SDL_Renderer &renderer, const LoginAssets &assets, const CatalogLogin &scene)

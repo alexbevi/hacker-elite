@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/view_tooltip.h"
 #include "app/desktop.h"
 #include "app/agent_directory_window.h"
 #include "app/ip_lookup_window.h"
@@ -284,7 +285,8 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
         throw std::runtime_error("Desktop requires a completed candidate and selected resources");
     const auto &content = *shared.content;
     const auto &fonts = shared.assets->fonts;
-    _buttons.enableTooltips(shared.data, fonts, shared.locale, 768, !shared.localized && shared.locale == "en");
+    _buttons.enableTooltips(shared.data, fonts, shared.locale, selectTooltipLayout(content, "desktop", 1024, 768),
+                            !shared.localized && shared.locale == "en");
     const auto mapOperation = selectDesktopForm("hacker-elite:desktop-map-form", "compact",
                                                 initial.connected ? "connected" : "disconnected");
     _map = std::make_unique<CompactMap>(shared.data, content, shared.locale, fonts, _buttons, _messages, session,

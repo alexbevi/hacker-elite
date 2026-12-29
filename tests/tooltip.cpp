@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "app/view_tooltip.h"
 #include "ui/login_controls.h"
 #include "ui/tooltip.h"
 #include "resources/detail.h"
@@ -144,16 +145,32 @@ void localized(const IcuData &data, const ContentSet &content, const LoginAssets
     require(bar->caption == closeTip, "Message-box teardown cancelled its copied tooltip");
 }
 
-void run(const std::filesystem::path &root, const IcuData &data, const ContentSet &content, const std::filesystem::path &fallback) {
+void replacement(const IcuData &data, const ContentSet &content, const LoginAssets &assets) {
+    const CatalogLogin scene(data, content, "fr", assets.fonts);
+    LoginControls controls(data, assets.fonts, content.catalogs(), "fr", scene);
+    auto &buttons = controls.buttons;
+    buttons.requestTooltip("A\u0301V", 0);
+    const auto bar = buttons.get("tooltip");
+    require(bar && bar->bounds.x == 40 && bar->bounds.w == 300, "Login ignored the selected tooltip bounds");
+    buttons.updateTooltip(26);
+    require(bar->caption == "A\u0301" && buttons.tooltipAnimating(), "Selected cadence split a grapheme or missed a step");
+    buttons.updateTooltip(50);
+    require(bar->caption == "A\u0301V" && !buttons.tooltipAnimating(), "Selected cadence did not complete the caption");
+    rejects([&] { selectTooltipLayout(content, "invalid", 1024, 768); });
+}
+
+void run(const std::filesystem::path &root, const IcuData &data, const ContentSet &content,
+         const ContentSet &custom, const std::filesystem::path &fallback) {
     Resources resources; resources.load(root, ResourceVariant::MacOS);
     LoginAssets assets(resources, {Detail::readFile(fallback, Detail::maxResourceBytes)});
     const SdlLifetime sdl; check(SDL_Init(SDL_INIT_VIDEO));
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Hacker Elite tooltip contract", 1024, 768, 0), SDL_DestroyWindow); check(bool(window));
     std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer); check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    ButtonManager buttons; buttons.enableTooltips(data, assets.fonts, "en", 768, true);
+    ButtonManager buttons; buttons.enableTooltips(data, assets.fonts, "en", selectTooltipLayout(content, "login", 1024, 768), true);
     native(buttons, assets.fonts, *renderer, assets.theme);
     localized(data, content, assets, *renderer);
+    replacement(data, custom, assets);
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
     std::cout << "Tooltip timing/cache, lifetime, native pixels, localization and stacking passed\n";
 }
@@ -163,6 +180,7 @@ int main(int argc, char *argv[]) {
         if (argc != 5) return 2;
         const auto path = [](const char *v) { const std::string_view s(v); return std::filesystem::path(std::u8string(s.begin(), s.end())); };
         const IcuData data(path(argv[2])); const auto content = ContentSet::load({path(argv[3])}, &data);
-        run(path(argv[1]), data, content, path(argv[4])); return 0;
+        const auto custom = ContentSet::load({path(argv[3]), path(argv[1]) / "tooltip-layout"}, &data);
+        run(path(argv[1]), data, content, custom, path(argv[4])); return 0;
     } catch (const std::exception &error) { std::cerr << "Tooltip: " << error.what() << '\n'; return 1; }
 }

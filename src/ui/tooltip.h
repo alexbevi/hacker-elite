@@ -7,6 +7,7 @@
 #include "ui/text_box.h"
 #include "ui/text_renderer.h"
 #include "ui/theme.h"
+#include "ui/tooltip_layout.h"
 
 namespace HackerElite {
 
@@ -14,7 +15,7 @@ namespace HackerElite {
 class Tooltip {
 public:
     Tooltip(ButtonManager &buttons, const IcuData &data, const FontSet &fonts,
-            std::string locale, int height, bool referenceEnglish);
+            std::string locale, TooltipLayout layout, bool referenceEnglish);
     Tooltip(const Tooltip &) = delete;
     Tooltip &operator=(const Tooltip &) = delete;
 
@@ -36,7 +37,7 @@ private:
     IcuData _data;
     const FontSet *_fonts;
     std::string _locale;
-    int _height;
+    TooltipLayout _layout;
     bool _reference;
     std::shared_ptr<Button> _button;
     CaptionReveal _caption;

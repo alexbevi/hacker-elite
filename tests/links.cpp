@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/view_tooltip.h"
 #include "app/link_source.h"
 #include <algorithm>
 #include <array>
@@ -204,7 +205,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(restored.state()->links == model.links, "Restore lost expired bookmark");
 
         ButtonManager buttons;
-        buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 480, true);
+        buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
+                              selectTooltipLayout(*shared->content, "desktop", 1024, 480), true);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         auto linksList = browser(*shared, buttons, messages, restored, *restored.state(), 480);
         auto &links = *linksList;
@@ -364,7 +366,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             model.validate(*shared->content);
             const auto files = snapshot(root / "active");
             ButtonManager buttons;
-            buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
+            buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
+                                  selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
             MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024,
                                 768);
             auto linksList = browser(*shared, buttons, messages, session, model);
@@ -557,7 +560,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         candidate.links.erase(candidate.links.begin());
         const auto files = snapshot(root / "active");
         ButtonManager buttons;
-        buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
+        buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
+                              selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         auto linksList = browser(*shared, buttons, messages, session, candidate);
         auto &links = *linksList;
@@ -693,7 +697,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         GameSession session;
         prepare(*shared, session);
         ButtonManager buttons;
-        buttons.enableTooltips(shared->data, shared->assets->fonts, "fr", 768, false);
+        buttons.enableTooltips(shared->data, shared->assets->fonts, "fr",
+                              selectTooltipLayout(*shared->content, "desktop", 1024, 768), false);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "fr", 1024, 768);
         auto token = std::make_shared<std::atomic_bool>(false);
         auto linksList = browser(*shared, buttons, messages, session, *session.state(), 768, token);

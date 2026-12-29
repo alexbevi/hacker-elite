@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "app/view_tooltip.h"
 #include "app/frontend.h"
 #include "initial_loading_fixture.h"
 #include "resources/detail.h"
@@ -89,7 +90,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     {
         ButtonManager controls;
         MessageBox messages(startup->data,controls,startup->assets->fonts,defaults.catalogs(),"en",1024,768);
-        controls.enableTooltips(startup->data,startup->assets->fonts,"en",768,true);
+        controls.enableTooltips(startup->data, startup->assets->fonts, "en",
+                              selectTooltipLayout(*startup->content, "form", 1024, 768), true);
         auto sibling=controls.add("onboarding_return",{900,10,100,20});sibling->caption="Foreign";
         messages.show(defaults.catalogs().lookup("en","hacker-elite:ui.action.failed.title"),
                       defaults.catalogs().lookup("en","hacker-elite:ui.action.failed.body"),0);
