@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/event_scheduling.h"
 #include "content/content_set.h"
+#include "engine/event_queue.h"
 #include <array>
 #include <stdexcept>
 #include <vector>
@@ -22,7 +23,7 @@ void invokePackScheduling(const ContentSet &content, PackSchedulingBehavior beha
     bool running = false;
     auto rule = content.activate(behavior.target, {{"schedule", {String, String, Integer}, Nil, [&](auto args) -> ScriptValue {
         const auto date = std::get<std::int64_t>(args[2]);
-        if (!running || date < now || date > UINT32_MAX)
+        if (!running || !validEventDeadline(date, now))
             throw std::runtime_error("Invalid pack scheduling request");
         schedule({std::get<std::string>(args[0]), std::get<std::string>(args[1]), static_cast<std::uint32_t>(date)});
         return {};

@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Share scheduling date checks between the engine and Hacker Elite.**
-Use one native check for nonzero deadlines within the saved clock range
-and require the earliest date supplied by the current operation. Keep
-capacity and payload admission with the queue owner. Verify date bounds
-for initial scheduling and follow-up requests.
+**Move map route animation decisions into Lua.** Share the policy across
+compact and expanded maps while the host supplies elapsed time and draws the
+selected phase. Verify the pause and exact timing boundary, phase continuity
+across expansion and collapse, and live replacement.
 
 ## Desktop and core simulation priorities
 

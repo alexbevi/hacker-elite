@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/stateful_event.h"
 #include "content/content_set.h"
+#include "engine/event_queue.h"
 #include "engine/record_bindings.h"
 #include <array>
 #include <stdexcept>
@@ -37,7 +38,7 @@ StatefulPackHandler::StatefulPackHandler(const ContentSet &content, std::string_
     : _record(record), _cancellation(std::move(cancellation)) {
     auto host = recordBindings(_record, _writing,
         [this, schedule = std::move(schedule)](std::string name, std::string payload, std::int64_t date) {
-            require(date >= _earliest && date <= UINT32_MAX);
+            require(validEventDeadline(date, _earliest));
             schedule(std::move(name), std::move(payload), static_cast<std::uint32_t>(date));
         });
     _rule = content.activate(target, std::move(host), _cancellation);

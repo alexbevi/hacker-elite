@@ -39,7 +39,7 @@ void validate(const Pack &pack, const World &world) {
 void apply(const Pack &pack, World &world, const char *entry, Args args, std::int64_t earliest) {
     bool writing = true;
     auto host = recordBindings(world.record, writing, [&](std::string name, std::string payload, std::int64_t date) {
-        require(date > 0 && date >= earliest && date <= UINT32_MAX && world.events.size() < World::maxEvents &&
+        require(validEventDeadline(date, earliest) && world.events.size() < World::maxEvents &&
                 payload.size() <= PackRecord::maxTextBytes, "Invalid event or full queue");
         auto after = std::ranges::upper_bound(world.events, date, {}, &Event::deadline);
         world.events.insert(after, {std::move(name), std::move(payload), static_cast<std::uint32_t>(date)});

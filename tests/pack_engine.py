@@ -43,6 +43,22 @@ with tempfile.TemporaryDirectory(prefix="pack café ") as folder:
         assert run.returncode == 0, run.stderr
         return json.loads(record.read_bytes()), run.stdout.splitlines()
 
+    # The fresh clock is zero, but only nonzero uint32 dates can enter the queue.
+    garden = pack / config["simulation"]["script"]
+    source = garden.read_text()
+    request = 'host.schedule("water", seed, now + 1)'
+    boundary = root / "boundary.json"
+    plant = ("key Space", "click 8 9", "quit")
+    for deadline in (0, 4294967296):
+        garden.write_text(source.replace(request, f'host.schedule("water", seed, {deadline})'))
+        _, error = launch(*plant, record=boundary, rejected=True)
+        assert "Pack script failed" in error
+    garden.write_text(source.replace(request, 'host.schedule("water", seed, 4294967295)'))
+    maximum, _ = launch(*plant, record=boundary)
+    assert maximum["events"][-1] == {"name": "water", "payload": "bean", "deadline": 4294967295}
+    assert launch("quit", record=boundary)[0] == maximum
+    garden.write_text(source)
+
     # Exercise the real blocking SDL pump and a timer-driven close without replay.
     timer = pack / "src/app/timer.lua"
     timer.write_text("""

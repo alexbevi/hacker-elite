@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/event_cadence.h"
 #include "content/content_set.h"
+#include "engine/event_queue.h"
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -34,8 +35,10 @@ std::uint32_t packEventCadence(const ContentSet &content, std::string_view targe
         ? cadence->invoke(exportName, calendar->deadlineInputs(date, initial), cancellation)
         : cadence->invoke(exportName, inputs, cancellation);
     const auto next = std::get<std::int64_t>(result);
-    const bool invalidCadence = next == 0 || next < date || ((!initial || usesCalendar) && next == date);
-    if (next < 0 || next > UINT32_MAX || (!initializesPhase && invalidCadence))
+    if (initializesPhase && next == 0) return 0;
+    const bool mustAdvance = !initial || usesCalendar;
+    const auto earliest = initializesPhase ? 1 : std::int64_t(date) + mustAdvance;
+    if (!validEventDeadline(next, earliest))
         throw std::runtime_error("Invalid event deadline");
     return static_cast<std::uint32_t>(next);
 }

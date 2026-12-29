@@ -2759,8 +2759,10 @@ typed read fails. Only migration and dispatch may call `host.set_integer(key, va
 `host.set_text(key, value)`, `host.remove(key)` or
 `host.schedule(name, payload, date)`. A migration may schedule at or after
 `now`. A handler schedules strictly after its own deadline. Dates are nonzero
-unsigned 32-bit game seconds. The [world queue](mission-scheduling.md#dispatch)
-supplies insertion order, capacity limits and the shared two-pass gate.
+unsigned 32-bit game seconds. Both runtimes use the same
+[deadline check](../../src/engine/event_queue.h) with the earliest date for the
+current operation. The [world queue](mission-scheduling.md#dispatch) supplies
+insertion order, capacity limits and the shared two-pass gate.
 
 Opening visits active simulation targets in qualified ID order after built-in
 registration. Migrations and handlers use fresh instances. A separate instance

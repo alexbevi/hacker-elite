@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/legacy_recurring_event.h"
+#include "engine/event_queue.h"
 #include <stdexcept>
 #include <utility>
 
@@ -14,7 +15,7 @@ void bindLegacyRecurringEvent(std::vector<ScriptHostFunction> &actions, LegacyRe
         return {};
     };
     const auto next = [deadline = std::move(operations.deadline)](std::int64_t date) -> ScriptValue {
-        if (date <= 0 || date > UINT32_MAX) throw std::runtime_error("Invalid recurring event date");
+        if (!validEventDeadline(date)) throw std::runtime_error("Invalid recurring event date");
         return std::int64_t(deadline(static_cast<std::uint32_t>(date)));
     };
     actions.push_back({operations.effectName, {}, Nil, effect});

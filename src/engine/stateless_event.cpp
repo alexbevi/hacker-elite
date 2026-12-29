@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/stateless_event.h"
 #include "content/content_set.h"
+#include "engine/event_queue.h"
 #include <array>
 #include <exception>
 #include <stdexcept>
@@ -60,7 +61,7 @@ std::optional<std::uint32_t> invokeStatelessEvent(const ContentSet &content, Sta
         if (!content.oneShotEvent(event.target)) {
             actions.push_back({"reschedule", {Integer}, Nil, [&](auto args) -> ScriptValue {
                 const auto date = std::get<std::int64_t>(args[0]);
-                if (successor || date <= event.deadline || date > UINT32_MAX)
+                if (successor || !validEventDeadline(date, std::int64_t(event.deadline) + 1))
                     throw std::runtime_error("Invalid stateless event successor");
                 successor = static_cast<std::uint32_t>(date);
                 return {};
