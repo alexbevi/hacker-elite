@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move background access-log composition into Lua.** Let the computer
-activity rule supply the entry's owner, kind and catalog key. Keep log-bank
-capacity, date capture, address checks and paired history in C++. Preserve
-the default source draw and saved log contents. Verify custom composition
-and rejection before publishing the sweep.
+**Reload Desktop overlay stacking with the draw layers.** Validate both
+policies from the candidate pack selection before accepting either. Use the
+existing layer reload shortcut and preserve live controls, modal priority and
+the session. Verify that an accepted edit changes overlap behavior and a
+rejected edit keeps the previous draw and input order.
 
 ## Desktop and core simulation priorities
 

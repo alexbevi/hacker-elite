@@ -92,6 +92,7 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
+    const bool composesLog = selected.requirements.contains("computer-activity-log-fields-v1");
     const bool selectsOrder = selected.requirements.contains("computer-activity-order-v1");
     const bool scriptedShutdown = selected.requirements.contains("computer-activity-v4");
     const bool transmissions = scriptedShutdown || selected.requirements.contains("computer-activity-v3");
@@ -182,22 +183,35 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
                 if (!bank.insert(std::move(data))) return false;
                 update.files.emplace(std::move(bank));
                 return true;
-            }},
-            {"add_log", {Integer, Integer, String}, Boolean, [&](auto a) -> ScriptValue {
-                auto &update = entry(a[0]);
-                require(computers[update.computer].running && !std::exchange(update.logRequested, true), "Invalid background log request");
-                result._requested = true;
-                const auto &hosts = current().hosts;
-                if (locations.size() != hosts.size())
-                    locations = namePreorder(hosts.size(), [&](auto i) -> std::string_view { return hosts[i].address; });
-                const auto &source = hosts[locations[index(a[1], locations.size())]].address;
-                const auto caption = content.lookupOwnerDefaultText(target, std::get<std::string>(a[2]));
-                const auto &before = current().companyWorld->computers[update.computer].logs;
-                if (!before || before->entries().size() == AccessLogBank::maxSlots) return false;
-                update.logs = *before;
-                update.logs->append({state.date, source, " ", 1, 0, {caption, {}, {}}});
-                return true;
             }}};
+        const auto logArguments = composesLog
+            ? std::vector{Integer, Integer, String, String, Integer, Integer}
+            : std::vector{Integer, Integer, String};
+        hosts.push_back({"add_log", logArguments, Boolean, [&](auto a) -> ScriptValue {
+            auto &update = entry(a[0]);
+            require(computers[update.computer].running && !std::exchange(update.logRequested, true),
+                    "Invalid background log request");
+            result._requested = true;
+            const auto &hosts = current().hosts;
+            if (locations.size() != hosts.size())
+                locations = namePreorder(hosts.size(), [&](auto i) -> std::string_view { return hosts[i].address; });
+            const auto &source = hosts[locations[index(a[1], locations.size())]].address;
+            auto caption = content.lookupOwnerDefaultText(target, std::get<std::string>(a[2]));
+            AccessLog log{state.date, source, " ", 1, 0, {std::move(caption), {}, {}}};
+            if (composesLog) {
+                log.owner = std::get<std::string>(a[3]);
+                log.type = integer(a[4]);
+                log.suspicious = integer(a[5]);
+            }
+            const auto &before = current().companyWorld->computers[update.computer].logs;
+            if (!before || before->entries().size() == AccessLogBank::maxSlots) {
+                if (composesLog) log.validate();
+                return false;
+            }
+            update.logs = *before;
+            update.logs->append(std::move(log));
+            return true;
+        }});
         if (selectsOrder) {
             hosts.push_back({"visit_computer", {Integer, String}, Integer, [&](auto a) -> ScriptValue {
                 auto i = index(a[0], updates.size());

@@ -10,6 +10,9 @@ local function cases()
     host.test("legacy_provider", target, "org.example.activity-custom")
     host.test("reverse_storage_order", target, "org.example.computer-order")
     host.test("invalid_visits_roll_back", target, "org.example.computer-order-rejected")
+    host.test("custom_log_fields", target, "org.example.activity-log-fields")
+    host.test("missing_log_bank", target, "org.example.activity-log-fields")
+    host.test("invalid_log_rolls_back_prior_append", target, "org.example.activity-log-fields")
     return nil
 end
 
@@ -96,10 +99,47 @@ local function invalid_visits_roll_back()
     return nil
 end
 
+local function custom_log_fields()
+    local result = sweep({
+        '["20.0.0.2","Computer",true,6,null]',
+        '["15.0.0.2",null]',
+    })
+    expect(true, false, 3022830308, {
+        row("20.0.0.2", true, 6, 1, {}, {
+            '[100,"15.0.0.2","Night Shift",7,2,"Sweep observation",true]',
+        }),
+    }, result)
+    return nil
+end
+
+local function missing_log_bank()
+    local result = sweep({'["20.0.0.2","Computer",true,6,null,false]'})
+    expect(true, false, 3022830308, {
+        row("20.0.0.2", true, 6, 2, {'["log-bank-unavailable",1,1,0]'}, {}),
+    }, result)
+    return nil
+end
+
+local function invalid_log_rolls_back_prior_append()
+    for count = 2, 5 do
+        local inputs, expected = {}, {}
+        for i = 1, count do
+            local address = "10.0.0." .. i
+            inputs[i] = string.format('["%s","Computer%d",true,6,null]', address, i)
+            expected[i] = row(address, true, 6, 1, {}, {})
+        end
+        expect(false, true, seed, expected, sweep(inputs))
+    end
+    return nil
+end
+
 return {
     cases = cases,
     default_draw_order = default_draw_order,
     legacy_provider = legacy_provider,
     reverse_storage_order = reverse_storage_order,
     invalid_visits_roll_back = invalid_visits_roll_back,
+    custom_log_fields = custom_log_fields,
+    missing_log_bank = missing_log_bank,
+    invalid_log_rolls_back_prior_append = invalid_log_rolls_back_prior_append,
 }

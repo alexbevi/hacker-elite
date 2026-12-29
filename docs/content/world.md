@@ -431,7 +431,18 @@ computer has a live file. The log gate still runs if the file attempt fails.
 | `has_files(computer: integer) -> boolean` | Report whether a known file bank has a live entry. |
 | `random(minimum, maximum: integer) -> integer` | Draw inclusively from the world candidate's RNG. |
 | `add_file(computer: integer, title: string, size: integer) -> boolean` | Request one ordinary data file on a running computer. Use first-free placement. Return false if the bank is absent or lacks space, an entry slot or an identity. |
-| `add_log(computer, source: integer, caption: string) -> boolean` | Append a paired current-date file-access log on a running computer. Resolve the caption key from the owner's default catalog and use the selected source location. Return false for an absent or full log bank. |
+| `add_log(computer, source: integer, caption: string) -> boolean` | Legacy log operation. Append a paired current-date file-access entry with a single-space owner, kind 1 and suspicion 0. Return false for an absent or full log bank. |
+
+With `computer-activity-log-fields-v1`, use
+`add_log(computer, source: integer, caption, owner: string, kind, suspicion: integer) -> boolean`.
+A running computer accepts one log request per sweep. Lua supplies the raw
+owner, signed-32 kind and suspicion, and a qualified catalog key for data[0].
+The host resolves text from the catalog owner's default locale. It captures
+the date, checks the selected source and log fields, and appends identical
+visible and original entries. The other data fields stay null. An absent or full bank returns false. Invalid fields or an
+unauthorized catalog key reject the sweep and discard earlier staged writes
+and draws. The bundled provider supplies the same fields as the legacy
+operation.
 
 `computer-activity-v2` adds three hosts. `infection_version(computer)`
 returns the captured version or zero if it is unknown. `infection_age(computer)`

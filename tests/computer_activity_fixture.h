@@ -29,7 +29,7 @@ inline SessionState world(const Json &input) {
         computer.address = address;
         computer.name = row.at(1).get<std::string>();
         computer.running = row.at(2).get<bool>();
-        computer.logs.emplace();
+        if (row.size() == 5 || row.at(5).get<bool>()) computer.logs.emplace();
     }
     return state;
 }
@@ -54,10 +54,12 @@ inline std::string sweep(const ContentSet &content, const std::string &source) {
             }
         }
         auto logs = Json::array();
-        for (const auto &pair : computer.logs->entries()) {
-            const auto &log = pair.visible.value();
-            logs.push_back({log.date, log.source, log.owner, log.type, log.suspicious,
-                            log.data[0].value_or(""), pair.original == pair.visible});
+        if (computer.logs) {
+            for (const auto &pair : computer.logs->entries()) {
+                const auto &log = pair.visible.value();
+                logs.push_back({log.date, log.source, log.owner, log.type, log.suspicious,
+                                log.data[0].value_or(""), pair.original == pair.visible});
+            }
         }
         rows.push_back({computer.address, computer.running, bank.memory().size(), bank.nextId(), files, logs});
     }

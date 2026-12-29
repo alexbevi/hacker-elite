@@ -7067,7 +7067,8 @@ generated filename. Linux x86 revision `1792877132011:0c9fe5fc:4` confirms
 that both gates and the size in `0x08109de0`, the suffix in
 `NameGenerator::GenerateDataName` at `0x0813fae0` and the source in
 `GetRandomLocation` at `0x08154e50` use the [bounded scaler](#bounded-draw-arithmetic-across-builds).
-The bundled rule applies it to the portable stream. The startup fixture
+The bundled rule applies it to the portable stream. The
+[Lua activity fixture](../../tests/lua/game/world/computer_activity_test.lua)
 checks the exact suffix, size, paired non-computer source and RNG state
 with room for a new file and with a full bank.
 
