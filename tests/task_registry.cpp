@@ -3,6 +3,7 @@
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
 #include <cmath>
 #include <iostream>
 
@@ -124,22 +125,6 @@ void targetingContracts(const ContentSet &content) {
             "Inactive completion published target ownership");
 }
 void traversalContracts(const fs::path &base, const fs::path &fixtures, const IcuData &data) {
-    const auto reverse = ContentSet::load({base, fixtures / "reverse"}, &data);
-    TaskRegistry live(reverse);
-    std::vector<std::string> order;
-    live.add("A", 1, task(std::make_shared<Calls>(), [&] { order.push_back("A"); }));
-    const auto removed = live.add("B", 1, task(std::make_shared<Calls>(), [&] { order.push_back("B"); }));
-    live.add("C", 1, task(std::make_shared<Calls>(), [&] {
-        order.push_back("C");
-        if (live.remove(removed))
-            live.add("D", 1, task(std::make_shared<Calls>(), [&] { order.push_back("D"); }));
-    }));
-    dispatch(live, 100, 120);
-    require(order == std::vector<std::string>{"C", "D", "A"}, "Reverse traversal missed a live mutation");
-    order.clear();
-    dispatch(live, 200, 120);
-    require(order == std::vector<std::string>{"D", "C", "A"}, "The next cycle retained visited state");
-
     for (const bool repeated : {false, true}) {
         const auto invalid = ContentSet::load({base, fixtures / (repeated ? "repeated" : "out-of-range")}, &data);
         TaskRegistry frozen(invalid);
@@ -378,6 +363,41 @@ struct Fixture {
         session.state()->speed = 1;
     }
 };
+void selectedRegistryPolicies(const fs::path &base, const fs::path &root, const IcuData &data) {
+    const auto content = ContentSet::load({base, root / "traversal/reverse"}, &data);
+    Fixture f(content, root / "registry-policy-session");
+    f.session.state()->gateway.cpus = {120};
+    auto &registry = *f.session.tasks();
+    std::string order;
+    const auto first = registry.add("A", 1, task(std::make_shared<Calls>(), [&] { order += 'A'; }));
+    const auto retired = std::make_shared<Calls>();
+    const auto removed = registry.add("B", 1, task(retired, [&] { order += 'B'; }));
+    registry.add("C", 1, task(std::make_shared<Calls>(), [&] {
+        order += 'C';
+        if (registry.remove(removed))
+            registry.add("D", 1, task(std::make_shared<Calls>(), [&] { order += 'D'; }));
+    }));
+
+    using enum ScriptKind;
+    using Args = std::span<const ScriptValue>;
+    const auto source = Detail::readFile(root / "task_registry_policy.lua", maxScriptSourceBytes);
+    ScriptProgram scenario(std::string_view(reinterpret_cast<const char *>(source.data()), source.size()),
+                           "session task registry policies", {
+        {"selected_first", {}, Boolean, [&](Args) { return registry.selected() == first; }},
+        {"dispatch", {Integer}, String, [&](Args args) {
+            const auto tick = static_cast<std::uint32_t>(std::get<std::int64_t>(args[0]));
+            order.clear();
+            f.session.updateTasks([=] { return tick; });
+            return order;
+        }},
+        {"retired", {}, Boolean, [&](Args) {
+            return !registry.record(removed) && retired->cancelled == 1 && retired->destroyed &&
+                   !retired->destroyedDuringTick;
+        }},
+    });
+    scenario.invoke("run");
+}
+
 bool at(const GameSession &session, TaskHandle handle, std::string_view id) {
     const auto *snapshot = session.tutorial(handle);
     return snapshot && snapshot->lesson && snapshot->lesson->id == "hacker-elite:tutorial." + std::string(id);
@@ -501,6 +521,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root,
     const auto custom = ContentSet::load({base, cpuExample, tutorialExample}, &data);
     registryContracts(content, custom, base, root, data);
     cycleFlowContracts(base, root, data);
+    selectedRegistryPolicies(base, root, data);
     sessionContracts(content, custom, root, base, data);
     std::cout << "Shared task ownership/dispatch, live mutations, clocks, selected tutorial/CPU, session save/restore and cancellation passed\n";
 }

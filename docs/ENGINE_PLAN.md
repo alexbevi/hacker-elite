@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select task CPU policies from the pack.** Let the pack choose the rules
-for a CPU cycle, task traversal and automatic selection. Keep the registry's
-live-handle and retirement checks. Verify a replacement changes task order
-through the normal session path and preserves the checks for tasks retired
-during dispatch.
+**Let the pack select task CPU work rules.** Extend registry configuration
+to select the allocation, work and cadence provider. Keep numeric and state
+validation in the host. Verify that a replacement can change the work budget
+through normal task dispatch while preserving cancellation and failure handling.
 
 ## Desktop and core simulation priorities
 

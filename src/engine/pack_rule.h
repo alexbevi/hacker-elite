@@ -2,6 +2,7 @@
 #pragma once
 
 #include "scripts/program.h"
+#include <array>
 #include <functional>
 #include <optional>
 #include <string>
@@ -9,6 +10,7 @@
 
 namespace HackerElite {
 
+class ContentSet;
 struct ResolvedBehavior;
 
 struct PackBehaviorId {
@@ -19,6 +21,8 @@ std::optional<PackBehaviorId> resolvePackBehavior(std::string_view id, std::stri
                                                  std::string_view provider);
 std::string requirePackBehavior(std::string_view id, std::string_view owner, std::string_view provider,
                                 const char *unavailable);
+std::array<std::string, 3> selectPackPolicyTargets(const ContentSet &content, std::string_view selector,
+                                                   std::string_view feature, ScriptCancellation cancellation = {});
 ScriptHostFunction packRuleOperation(std::string name, ScriptKind result, std::string_view owner,
                                      const ResolvedBehavior &handler, const char *unavailable,
                                      std::function<ScriptValue(std::string_view)> apply);

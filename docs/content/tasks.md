@@ -857,6 +857,17 @@ remainder only if the same task still exists. This API does not invoke callbacks
 or determine list mutation order. A custom policy may grant a different count;
 there is no C++ permission or fallback calculation hiding behind this host.
 
+### Task registry policy selection
+
+The [pack selector](../../packs/hacker-elite/src/game/software/registry_policy.lua)
+`hacker-elite:tasks.registry-policy` requires `task-registry-policy-v1` and
+exports stateless `select() -> nil`. Call
+`host.bind(cycleFlow, traversal, selection)` once. Bare rule IDs refer to the
+selector target’s pack. Qualified IDs can refer to that pack or the selected
+provider’s pack. The registry resolves and validates all three rule contracts
+before publishing a session. The default names the rules below, so existing
+replacements of those rules still apply.
+
 ### Automatic task selection
 
 The [selection behavior](../../packs/hacker-elite/src/game/software/task_selection.lua)

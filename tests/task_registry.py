@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Exercise actual registry dispatch and session-owned selected Tutorial tasks."""
 import json
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -32,6 +33,36 @@ def traversal_fixtures(root, base):
         manifest["requires"].append("task-cpu-policy-v1")
         manifest["behaviors"] = {"traversal": declaration}
         manifest["replacements"] = {f"hacker-elite:{target}": "traversal"}
+        if name == "reverse":
+            manifest["requires"].append("task-registry-policy-v1")
+            manifest["replacements"] = {"hacker-elite:tasks.registry-policy": "registry"}
+            for key, rule in (("registry", "tasks.registry-policy"), ("cycle", "tasks.cpu-cycle-flow"),
+                                ("selection", "tasks.selection")):
+                manifest["behaviors"][key] = dict(model["behaviors"][rule], script=f"scripts/{key}.lua")
+            (folder / "scripts/registry.lua").write_text("""
+return {select = function()
+  host.bind("org.example.flow:cycle", "org.example.flow:traversal", "org.example.flow:selection")
+  return nil
+end}
+""", encoding="utf-8")
+            (folder / "scripts/cycle.lua").write_text("""
+local cycles = 0
+return {run = function(limit)
+  cycles = cycles + 1
+  local visits = cycles == 1 and 2 or limit
+  local index = 0
+  for _ = 1, visits do
+    index = host.dispatch_next(index)
+    if index == 0 then break end
+  end
+  return nil
+end}
+""", encoding="utf-8")
+            (folder / "scripts/selection.lua").write_text("""
+return {choose = function(event, title)
+  return event == "launch" and title == "A"
+end}
+""", encoding="utf-8")
         (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
         (folder / declaration["script"]).write_text(
             "local function next_task(previous, count)\n" + body + "end\n"
@@ -92,6 +123,7 @@ if __name__ == "__main__":
         faulty_work.write_text(faulty_work.read_text().replace("host.publish_cycle(false,0)", "host.publish_cycle(true,2)"))
         tutorial_fixtures(root / "tutorial", base)
         traversal_fixtures(root / "traversal", base)
+        shutil.copyfile(Path(__file__).parent / "lua/scenarios/task_registry_policy.lua", root / "task_registry_policy.lua")
         selection_fixture(root / "selection", base)
         cycle_flow_fixtures(root, base)
         result = subprocess.run([str(contract), str(data), str(base), directory,

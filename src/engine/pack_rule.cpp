@@ -24,6 +24,33 @@ std::string requirePackBehavior(std::string_view id, std::string_view owner, std
     return target->qualified();
 }
 
+std::array<std::string, 3> selectPackPolicyTargets(const ContentSet &content, std::string_view selector,
+                                                   std::string_view feature, ScriptCancellation cancellation) {
+    using enum ScriptKind;
+    const auto selected = content.behavior(selector);
+    const auto &exports = selected.declaration.exports;
+    const auto select = exports.find("select");
+    if (!selected.requirements.contains(std::string(feature)) || selected.declaration.stateSchema ||
+        exports.size() != 1 || select == exports.end() || !select->second.arguments.empty() ||
+        select->second.result != Nil)
+        throw std::runtime_error("Invalid pack policy selector");
+
+    const auto owner = selector.substr(0, selector.find(':'));
+    std::optional<std::array<std::string, 3>> targets;
+    auto rule = content.activate(selector, {{"bind", {String, String, String}, Nil, [&](auto args) -> ScriptValue {
+        if (targets) throw std::runtime_error("Pack policies already selected");
+        const auto resolve = [&](const ScriptValue &arg) {
+            return requirePackBehavior(std::get<std::string>(arg), owner, selected.provider,
+                                       "Pack policy must belong to the owner or selected provider");
+        };
+        targets = std::array{resolve(args[0]), resolve(args[1]), resolve(args[2])};
+        return {};
+    }}}, cancellation);
+    rule->invoke("select", {}, std::move(cancellation));
+    if (!targets) throw std::runtime_error("Pack policies are missing");
+    return std::move(*targets);
+}
+
 ScriptHostFunction packRuleOperation(std::string name, ScriptKind result, std::string_view owner,
                                      const ResolvedBehavior &handler, const char *unavailable,
                                      std::function<ScriptValue(std::string_view)> apply) {

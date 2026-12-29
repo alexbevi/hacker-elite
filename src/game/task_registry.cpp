@@ -3,6 +3,7 @@
 #include "game/file_task_target.h"
 #include "game/log_tool_task.h"
 #include "debug/log.h"
+#include "engine/pack_rule.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -15,10 +16,6 @@ FileTargetBinding Task::fileTargetBinding() const noexcept { return {}; }
 LogTargetBinding Task::logTargetBinding() const noexcept { return {}; }
 
 namespace {
-constexpr std::string_view cycleFlowTarget = "hacker-elite:tasks.cpu-cycle-flow";
-constexpr std::string_view traversalTarget = "hacker-elite:tasks.cpu-traversal";
-constexpr std::string_view selectionTarget = "hacker-elite:tasks.selection";
-
 void validateRule(const ContentSet &content, std::string_view target, std::string_view operation,
                   std::vector<ScriptKind> arguments, ScriptKind result) {
     const auto selected = content.behavior(target);
@@ -56,6 +53,8 @@ const char *retirementReason(TaskRetirement reason) {
 TaskRegistry::TaskRegistry(const ContentSet &content, ScriptCancellation cancellation)
     : _policy(content, cancellation), _cancellation(std::move(cancellation)), _owner(nextOwner()) {
     using enum ScriptKind;
+    const auto [cycleFlowTarget, traversalTarget, selectionTarget] =
+        selectPackPolicyTargets(content, "hacker-elite:tasks.registry-policy", "task-registry-policy-v1", _cancellation);
     validateRule(content, cycleFlowTarget, "run", {Integer}, Nil);
     validateRule(content, traversalTarget, "next_task", {Integer, Integer}, Integer);
     validateRule(content, selectionTarget, "choose", {String, String, Number}, Boolean);
