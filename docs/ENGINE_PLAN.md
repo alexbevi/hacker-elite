@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload Desktop overlay stacking with the draw layers.** Validate both
-policies from the candidate pack selection before accepting either. Use the
-existing layer reload shortcut and preserve live controls, modal priority and
-the session. Verify that an accepted edit changes overlap behavior and a
-rejected edit keeps the previous draw and input order.
+**Move ambient data-file composition into Lua.** Supply the file metadata
+from the computer activity rule while C++ checks capacity, placement, identity
+and field bounds. Preserve the default RNG draws and generated files.
+Verify custom metadata and rollback in the same sweep used by opening and
+live world updates.
 
 ## Desktop and core simulation priorities
 

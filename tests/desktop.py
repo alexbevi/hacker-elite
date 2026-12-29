@@ -434,6 +434,13 @@ return {{order = function() return nil end, visible = visible}}
     pack = view_pack(root, "0.1.0", "layer-development", "desktop-layers")
     (pack / "layout.lua").write_bytes((base / "src/app/desktop/layers.lua").read_bytes())
 
+    pack = view_pack(root, "0.1.0", "stacking-development", "desktop-layers")
+    (pack / "layout.lua").write_bytes((base / "src/app/desktop/layers.lua").read_bytes())
+    (pack / "stacking.lua").write_bytes((base / "src/app/desktop/overlay_stacking.lua").read_bytes())
+    manifest_path = pack / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["views"]["stacking"] = {"script": "stacking.lua", "replaces": "hacker-elite:desktop-overlay-stacking"}
+    write_json(manifest_path, manifest)
 
     layout = view_pack(root, "0.1.0", "stacking-layout", "gateway-layout")
     (layout / "layout.lua").write_text("""

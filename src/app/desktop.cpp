@@ -3067,7 +3067,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
 
     offer(true, {"layers", [] { return false; }, [&] {
         const auto candidate = reloadViews();
-        prepareDrawLayers(*candidate, drawLayerFacts());
+        reloadDesktopLayers(*candidate);
         return true;
     }});
     offer(_quicksaves.composed(), {"quicksaves", [&] { return ownsPress(_quicksaves); },
@@ -3955,7 +3955,7 @@ void Desktop::consume(std::uint32_t now) {
         deliver(*this, now);
 }
 
-void Desktop::prepareOverlayStacking(const ContentSet &content) {
+Desktop::OverlayStacking Desktop::selectOverlayStacking(const ContentSet *content) {
     static constexpr DesktopOperation<OverlayRaise> groups[]{
         {"gateway-layout", [](Desktop &d) { if (d._layout) d._layout->raise(); }},
         {"launcher", [](Desktop &d) { if (d._software) d._software->raise(); }},
@@ -3966,30 +3966,41 @@ void Desktop::prepareOverlayStacking(const ContentSet &content) {
         "navigation", "launcher-requests", "gateway", "tasks",
     };
     static_assert(phases.size() == static_cast<std::size_t>(OverlayStackPhase::Count));
-    constexpr auto target = "hacker-elite:desktop-overlay-stacking";
-    try {
-        const auto policy = content.activateView(target);
-        decltype(_overlayStacking) candidate;
-        for (std::size_t i = 0; i < phases.size(); ++i) {
-            const std::array<ScriptValue, 1> args{std::string(phases[i])};
-            candidate[i] = desktopSelection(std::get<std::string>(policy->invoke("order", args)), groups);
-        }
-        _overlayStacking = std::move(candidate);
-    } catch (const std::exception &) {
-        record(target, "Invalid Desktop overlay stacking order; using recovery order");
-        _overlayStacking = {{
+    if (!content) {
+        return {{
             desktopSelection("gateway-layout launcher dialler", groups),
             desktopSelection("launcher dialler", groups),
             desktopSelection("gateway-layout launcher", groups),
             desktopSelection("task-windows", groups),
         }};
     }
+
+    const auto policy = content->activateView("hacker-elite:desktop-overlay-stacking");
+    OverlayStacking candidate;
+    for (std::size_t i = 0; i < phases.size(); ++i) {
+        const std::array<ScriptValue, 1> args{std::string(phases[i])};
+        candidate[i] = desktopSelection(std::get<std::string>(policy->invoke("order", args)), groups);
+    }
+    return candidate;
+}
+
+void Desktop::prepareOverlayStacking(const ContentSet &content) {
+    try {
+        _overlayStacking = selectOverlayStacking(&content);
+    } catch (const std::exception &) {
+        record("hacker-elite:desktop-overlay-stacking", "Invalid Desktop overlay stacking order; using recovery order");
+        _overlayStacking = selectOverlayStacking(nullptr);
+    }
+}
+
+void Desktop::raiseOverlays(std::span<const OverlayRaise> order) {
+    for (const auto raise : order)
+        raise(*this);
+    _messages.raise();
 }
 
 void Desktop::raiseOverlays(OverlayStackPhase phase) {
-    for (const auto raise : _overlayStacking[static_cast<std::size_t>(phase)])
-        raise(*this);
-    _messages.raise();
+    raiseOverlays(_overlayStacking[static_cast<std::size_t>(phase)]);
 }
 
 void Desktop::prepareRequestOrder(const ContentSet &content) {
@@ -5594,6 +5605,21 @@ void Desktop::prepareDrawLayers(const ContentSet &content, std::optional<DrawLay
     _drawLayerPolicy = std::move(policy);
     _drawLayerFacts = facts;
     _drawLayers = std::move(layers);
+}
+
+void Desktop::reloadDesktopLayers(const ContentSet &content) {
+    auto stacking = selectOverlayStacking(&content);
+    ButtonManager::Replacement controls(_buttons, {});
+    const auto raise = [&](OverlayStackPhase phase) {
+        raiseOverlays(stacking[static_cast<std::size_t>(phase)]);
+    };
+    raise(OverlayStackPhase::Navigation);
+    if (_software)
+        raise(OverlayStackPhase::LauncherRequests);
+    raise(OverlayStackPhase::Tasks);
+    prepareDrawLayers(content, drawLayerFacts());
+    _overlayStacking = std::move(stacking);
+    controls.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 
 std::vector<Desktop::DrawLayer> Desktop::evaluateDrawLayers(ScriptProgram &policy, const DrawLayerFacts &facts) {

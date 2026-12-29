@@ -908,9 +908,11 @@ The named groups rise from first to last.
 | `gateway` | Gateway layout, launcher |
 | `tasks` | Task windows |
 
-Desktop validates all four orders before accepting them. A rejected policy
-reports one diagnostic and uses the recovery order. Each raise resolves the
-current owner and its live registrations. Modal controls retain priority.
+Desktop validates all four orders before accepting them. A rejected startup
+policy reports one diagnostic and uses the recovery order. Each raise resolves
+the current owner and its live registrations. Modal controls retain priority.
+The [layer reload shortcut](#development-reload) updates stacking together
+with the draw policy.
 This policy orders pointer controls. The [draw order](#desktop-layer-order)
 controls their presentation.
 
@@ -1854,10 +1856,12 @@ is `"none"`, `"page"` or `"simulation"`. All other arguments are booleans.
 Return a whitespace-separated list of unique registered layer IDs, in
 back-to-front order. Omit a layer to hide it. Desktop calls the view on the
 first draw and when the inputs change, then reuses the validated list.
-[Shift+Alt+F5](#development-reload) reloads the policy in development mode.
-Desktop checks the candidate against the current layer facts before replacing
-the active policy. A rejected candidate leaves the current composition,
-controls and session active.
+[Shift+Alt+F5](#development-reload) reloads draw order and
+[overlay control stacking](#desktop-overlay-control-stacking) together.
+Desktop checks the candidate draw policy against the current layer facts and
+validates all stacking phases. A successful reload reorders existing controls
+immediately. If either policy fails, the accepted draw and pointer order,
+control identities and session remain active.
 
 Existing views can return a string from `order()` containing every registered
 layer exactly once. Desktop retains that order with the legacy visibility rules.
@@ -3123,7 +3127,7 @@ Press **Shift+F5** on the desktop to replace the HUD header independently.
 It uses the current date, location and selected speed. A successful reload
 discards a held release from the retired header. Reload is available after
 a modal closes and leaves an unrelated held gesture alone.
-Press **Shift+Alt+F5** to replace the [Desktop layer policy](#desktop-layer-order)
+Press **Shift+Alt+F5** to reload [Desktop drawing and overlay stacking](#desktop-layer-order)
 when no pointer press is held.
 Press **Alt+F5** to reload the [HUD notification strips](#hud-notifications)
 or **Ctrl+F5** to reload the visible [compact map](#compact-map).

@@ -11,6 +11,7 @@ local function cases()
   host.scenario("stacking_default", "en", "stacking-layout", "", "", 12345, false)
   host.scenario("stacking_replacement", "en", "stacking-layout", "stacking-layout-first", "", 12345, false)
   host.scenario("stacking_invalid", "en", "stacking-layout", "stacking-invalid", "", 12345, false)
+  host.scenario("stacking_reload", "en", "stacking-layout", "", "stacking-development", 12345, false)
   return nil
 end
 
@@ -24,8 +25,9 @@ local function messageVisible()
   return with_message ~= host.rgb(x, y)
 end
 
+local shortcut = "Shift+Alt+F5"
+
 local function reload_layers()
-  local shortcut = "Shift+Alt+F5"
   host.mouse("worldmap_smallmap", false)
   local map = host.control("worldmap_largemap")
   local state = host.record()
@@ -65,6 +67,41 @@ end }
   return nil
 end
 
+local category, close = "hud_swmenu 1", "stacking_close"
+
+local function click(id) host.mouse(id, false) end
+
+local function open_layout()
+  host.activate("hud_hardware")
+  host.point_at("hud_hardware")
+  assert(host.exists("hw_showgateway"), "Hardware pane unavailable: " .. host.diagnostic())
+  click("hw_showgateway")
+  assert(host.exists(close))
+end
+
+local function assert_overlap(a, b)
+  for _, axis in ipairs({"x", "y"}) do
+    assert(host.bounds(a, axis) == host.bounds(b, axis), "Expected overlapping controls")
+  end
+end
+
+local function open_overlaps()
+  host.install("File_Copier", 1)
+  open_layout()
+  click("hud_software")
+  host.tick(600)
+  assert_overlap(category, close)
+end
+
+local function dismiss_overlapping_modal()
+  assert(host.show_message("hacker-elite:login.retire.title", "hacker-elite:ui.retirement.unavailable.body"))
+  local modal = "msgbox_close"
+  assert_overlap(modal, "stacking_modal_overlap")
+  host.point_at(modal)
+  click(modal)
+  assert(not host.modal())
+end
+
 local function stacking(name)
   local diagnostic = host.diagnostic()
   if name == "stacking_invalid" then
@@ -73,34 +110,10 @@ local function stacking(name)
     assert(diagnostic == "", diagnostic)
   end
 
-  local category, close = "hud_swmenu 1", "stacking_close"
-  local function click(id) host.mouse(id, false) end
-  local function open_layout()
-    host.activate("hud_hardware")
-    host.point_at("hud_hardware")
-    assert(host.exists("hw_showgateway"), "Hardware pane unavailable: " .. host.diagnostic())
-    click("hw_showgateway")
-    assert(host.exists(close))
-  end
-  local function assert_overlap(a, b)
-    for _, axis in ipairs({"x", "y"}) do
-      assert(host.bounds(a, axis) == host.bounds(b, axis), "Expected overlapping controls")
-    end
-  end
-
-  host.install("File_Copier", 1)
-  open_layout()
+  open_overlaps()
   local old = host.control(close)
-  click("hud_software")
-  host.tick(600)
-  assert_overlap(category, close)
-
-  assert(host.show_message("hacker-elite:login.retire.title", "hacker-elite:ui.retirement.unavailable.body"))
-  local modal = "msgbox_close"
-  assert_overlap(modal, "stacking_modal_overlap")
-  host.point_at(modal)
-  click(modal)
-  assert(not host.modal() and host.control(close) == old)
+  dismiss_overlapping_modal()
+  assert(host.control(close) == old)
 
   host.point_at(category)
   if name == "stacking_replacement" then
@@ -121,7 +134,75 @@ local function stacking(name)
   return nil
 end
 
+local function reload_stacking()
+  open_overlaps()
+  local layout, launcher, record = host.control(close), host.control(category), host.record()
+  local function pixel()
+    return host.rgb(host.bounds("stacking_modal_overlap", "x") + 2,
+                    host.bounds("stacking_modal_overlap", "y") + 2)
+  end
+  local original = pixel()
+  local layout_first = [[
+    local foreground = "launcher gateway-layout"
+    return {order = function(phase)
+      if phase == "tasks" then return "task-windows" end
+      return foreground
+    end}
+  ]]
+  local launcher_first = [[
+    return {order = function(phase)
+      if phase == "tasks" then return "task-windows" end
+      return "gateway-layout launcher"
+    end}
+  ]]
+  local function draw(layers)
+    host.write_lua_source("layout", 'return {order = function() return nil end, visible = function() return "'
+                          .. layers .. '" end}')
+  end
+  local function assert_controls()
+    assert(host.control(close) == layout and host.control(category) == launcher and host.record() == record)
+  end
+  local function assert_rejected(accepted_pixel)
+    host.key(shortcut, false)
+    local diagnostic = host.diagnostic()
+    assert(host.modal() and host.contains(diagnostic, "desktop.reload"), diagnostic)
+    host.dismiss()
+    assert(pixel() == accepted_pixel, "Rejected reload changed the draw order")
+    assert_controls()
+    host.point_at(category)
+    assert(not host.exists("hud_software 0"), "Rejected reload changed pointer priority")
+  end
+
+  draw("launcher messages")
+  host.write_lua_source("stacking", layout_first)
+  assert(pixel() == original, "Edited files changed the active draw order before reload")
+  host.key(shortcut, false)
+  local accepted = pixel()
+  assert(host.diagnostic() == "" and accepted ~= original, "Valid reload did not change the draw order")
+  assert_controls()
+  host.point_at(category)
+  assert(not host.exists("hud_software 0"), "Valid reload did not change pointer priority")
+
+  draw("gateway-layout launcher messages")
+  host.write_lua_source("stacking", [[return {order = function(phase)
+    if phase == "tasks" then return "launcher launcher" end
+    return "gateway-layout launcher"
+  end}]])
+  assert_rejected(accepted)
+
+  draw("gateway-layout gateway-layout")
+  host.write_lua_source("stacking", launcher_first)
+  assert_rejected(accepted)
+
+  dismiss_overlapping_modal()
+  assert_controls()
+  click(category)
+  assert(not host.exists(close) and host.control(category) == launcher and host.record() == record)
+  return nil
+end
+
 local function layers(name)
+  if name == "stacking_reload" then return reload_stacking() end
   if name:sub(1, 9) == "stacking_" then return stacking(name) end
   if name == "layers_reload" then return reload_layers() end
   local invalid = name == "layers_duplicate" or name == "layers_omitted"

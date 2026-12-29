@@ -171,7 +171,11 @@ private:
     void prepareShellRequests(const ContentSet &content);
     void prepareRequestOrder(const ContentSet &content);
     enum class OverlayStackPhase { Navigation, LauncherRequests, Gateway, Tasks, Count };
+    using OverlayRaise = void (*)(Desktop &);
+    using OverlayStacking = std::array<std::vector<OverlayRaise>, static_cast<std::size_t>(OverlayStackPhase::Count)>;
+    static OverlayStacking selectOverlayStacking(const ContentSet *content);
     void prepareOverlayStacking(const ContentSet &content);
+    void raiseOverlays(std::span<const OverlayRaise> order);
     void raiseOverlays(OverlayStackPhase phase);
     void consumePublicService(PublicServicePage &page, std::uint32_t now);
     void prepareRemoteRequestOrder(const ContentSet &content);
@@ -710,6 +714,7 @@ private:
     static std::vector<DrawLayer> evaluateDrawLayers(ScriptProgram &policy, const DrawLayerFacts &facts);
     DrawLayerFacts drawLayerFacts() const;
     void prepareDrawLayers(const ContentSet &content, std::optional<DrawLayerFacts> facts = {});
+    void reloadDesktopLayers(const ContentSet &content);
     void refreshDrawLayers();
     void recoverDrawLayers();
     std::unique_ptr<ScriptProgram> _drawLayerPolicy;
@@ -727,8 +732,7 @@ private:
     std::vector<RequestDelivery> _remoteRequests;
     std::vector<RequestDelivery> _shellRequests;
     std::vector<RequestDelivery> _requestOrder;
-    using OverlayRaise = void (*)(Desktop &);
-    std::array<std::vector<OverlayRaise>, static_cast<std::size_t>(OverlayStackPhase::Count)> _overlayStacking;
+    OverlayStacking _overlayStacking;
     std::vector<RequestDelivery> _taskViewServices;
     enum class CpuPanelStep { Request, Synchronize, Attach, SynchronizeAfterPresentation };
     std::array<std::array<std::vector<CpuPanelStep>, 2>, 4> _cpuPanelPlans;
