@@ -3056,6 +3056,13 @@ account dials. An invalid choice reports an error before replacing the
 previous map, remote page or pending keypad. Desktop prepares and
 publishes the dial and its controls.
 
+At launch, the [dialler handoff selector](../../packs/hacker-elite/src/app/desktop/dialler_handoff.lua)
+receives `select(source, expanded)`. It calls `host.bind(completion, arrival)`
+once with qualified view IDs from its pack or a direct dependency, then returns
+nil. Desktop checks both references before replacing the current dial or map
+controls. Each dial keeps its launch selection through completion. The bundled
+selector uses the two views below, including their direct replacements.
+
 The selected
 [`hacker-elite:desktop-dialler-completion`](../../packs/hacker-elite/src/app/desktop/dialler_completion.lua)
 view receives `handle(status, running, modal)` when the keypad has a ready

@@ -1818,7 +1818,7 @@ void Desktop::handleAction(DialCompletion, FailureRoute &failure) {
     auto kind = Destination::Unavailable;
     if (!account) kind = savedLink ? destination(_dialTarget) : destination();
     const bool available = account ? accountAvailable() : kind != Destination::Unavailable;
-    constexpr auto target = "hacker-elite:desktop-dialler-arrival";
+    const auto &target = _dialHandoff.arrival;
     const auto &content = *_shared->content;
     std::optional<DialogText> notice;
     try {
@@ -3489,6 +3489,28 @@ void Desktop::installDial(const LinkRequest *link, std::optional<AccountIdentity
         throw std::runtime_error("Dial form selection failed");
     }
 
+    std::optional<DialHandoff> handoff;
+    try {
+        using enum ScriptKind;
+        constexpr auto key = "hacker-elite:desktop-dialler-handoff";
+        const auto selector = content.activateView(key, {{
+            "bind", {String, String}, Nil, [&](auto views) -> ScriptValue {
+                if (handoff) throw std::runtime_error("Dial handoff already selected");
+                const auto &completion = std::get<std::string>(views[0]);
+                const auto &arrival = std::get<std::string>(views[1]);
+                if (!content.canReferenceView(key, completion) || !content.canReferenceView(key, arrival))
+                    throw std::runtime_error("Dial handoff view is unavailable");
+                handoff.emplace(DialHandoff{completion, arrival});
+                return {};
+            },
+        }});
+        if (!std::holds_alternative<std::monostate>(selector->invoke("select", args)) || !handoff)
+            throw std::runtime_error("Dial handoff requires completion and arrival views");
+    } catch (const std::exception &) {
+        failure = FailureRoute::Desktop;
+        throw std::runtime_error("Dial handoff selection failed");
+    }
+
     std::vector<std::shared_ptr<Button>> removed =
         _dialler ? _dialler->registrations() : std::vector<std::shared_ptr<Button>>{};
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
@@ -3510,6 +3532,7 @@ void Desktop::installDial(const LinkRequest *link, std::optional<AccountIdentity
         _session->commitConnection(connection->change);
     _dialler.reset();
     _dialler = std::move(next);
+    _dialHandoff = std::move(*handoff);
     _dialTarget = std::move(target);
     _dialMode = mode;
     _dialAccount = std::move(account);
@@ -3529,6 +3552,7 @@ void Desktop::installDial(const LinkRequest *link, std::optional<AccountIdentity
 }
 void Desktop::retireDialler() noexcept {
     _dialler.reset();
+    _dialHandoff = {};
     _dialTarget.clear();
     _dialAccount.reset();
     _dialMode = DialMode::Map;
@@ -3543,7 +3567,7 @@ void Desktop::updateDialler(std::uint32_t now) {
     const auto error = _dialler->takeError();
     if (!pending && !error) return;
 
-    constexpr auto target = "hacker-elite:desktop-dialler-completion";
+    const auto &target = _dialHandoff.completion;
     const std::array<ScriptValue, 3> args{
         std::string(error ? "failed" : "ready"), running, _messages.visible(),
     };

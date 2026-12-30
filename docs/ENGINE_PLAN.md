@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Give Lua control of the Desktop dialler's ready-state handoff.**
-Bind completion and arrival views at launch from the active pack. Keep the
-selection with the pending dial through completion and verify that a rejected
-handoff leaves the accepted map and route intact.
+**Let the pack select the opening schedule registration flow.**
+Use the selected registration for new worlds and restored worlds with
+unknown phase history. Preserve saved deadlines, insertion identities and
+known disabled phases. Check a named flow and rejection before publication.
 
 ## Desktop and core simulation priorities
 

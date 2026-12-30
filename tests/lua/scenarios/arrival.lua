@@ -39,6 +39,8 @@ local function cases()
   host.scenario("cross-site-userid", "en", "cross-site-userid", "", "", 12345, false)
   host.scenario("selected-dial-form", "en", "selected-dial-form", "", "", 12345, false)
   host.scenario("rejected-dial-form", "en", "rejected-dial-form", "", "", 12345, false)
+  host.scenario("selected-dial-handoff", "en", "selected-dial-handoff", "", "", 12345, false)
+  host.scenario("missing-dial-handoff", "en", "missing-dial-handoff", "", "", 12345, false)
   host.scenario("dialler-ownership", "en", "", "", "", 12345, false)
   return nil
 end
@@ -67,7 +69,8 @@ local function await_retirement(control)
 end
 
 local function check_dial_form(name)
-  local rejected = name == "rejected-dial-form"
+  local missing_handoff = name == "missing-dial-handoff"
+  local rejected = missing_handoff or name == "rejected-dial-form"
   if rejected then
     click("linksscreen_link " .. host.link(server))
     click("worldmap_smallmap")
@@ -83,7 +86,8 @@ local function check_dial_form(name)
   click("worldmap_connect")
   if rejected then
     local diagnostic = host.diagnostic()
-    assert(host.modal() and host.contains(diagnostic, "Dial form selection failed"), diagnostic)
+    local expected = missing_handoff and "Dial handoff selection failed" or "Dial form selection failed"
+    assert(host.modal() and host.contains(diagnostic, expected), diagnostic)
     assert(pending ~= 0 and host.control(dialler) == pending)
     assert(expanded ~= 0 and host.control("worldmap_largemap") == expanded)
     assert(host.record() == world and host.control(links) == previous)
@@ -99,6 +103,28 @@ local function check_dial_form(name)
   end
   assert(host.destination() == server and not host.modal() and host.disk() == disk)
   assert(host.diagnostic() == "")
+  return nil
+end
+
+local function check_selected_handoff()
+  local previous, disk = host.control(links), host.disk()
+  click("linksscreen_link " .. host.link(server))
+  local saved_link_dial = host.control(dialler)
+  for _ = 1, 20 do host.tick(110) end
+  assert(host.control(dialler) == saved_link_dial and host.caption(dialler) == server)
+  assert(host.fact("connected") == 0 and not host.modal() and host.diagnostic() == "")
+
+  click("worldmap_smallmap")
+  host.advance(1000)
+  click("worldmap " .. server)
+  assert(host.hop(1) == server)
+  local planned = host.record()
+  click("worldmap_connect")
+  assert(host.control(dialler) ~= saved_link_dial and not host.exists("worldmap_largemap"))
+  await_retirement(dialler)
+  assert(host.modal() and host.caption("msgbox_title") == "Dial held at arrival", host.diagnostic())
+  assert(host.fact("connected") == 0 and host.record() == planned and host.control(links) == previous)
+  assert(host.disk() == disk and host.diagnostic() == "")
   return nil
 end
 
@@ -152,7 +178,10 @@ local function run(name)
   host.reopen()
   click("okbutton 0 0 127.0.0.1")
   host.advance(1000)
-  if name == "selected-dial-form" or name == "rejected-dial-form" then return check_dial_form(name) end
+  if name == "selected-dial-handoff" then return check_selected_handoff() end
+  if name == "selected-dial-form" or name == "rejected-dial-form" or name == "missing-dial-handoff" then
+    return check_dial_form(name)
+  end
   if not quick_links[name] then plan(name) end
   local previous, world, disk = host.control(links), host.record(), host.disk()
   local foreign

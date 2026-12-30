@@ -122,6 +122,39 @@ return {{handle = handle}}
       return source == "saved-link" and "desktop.dial" or "desktop.missing-dial"
     end}
     """, encoding="utf-8")
+    handoff = view_pack(root, "0.1.0", "selected-dial-handoff", "desktop-dialler-handoff", {
+        "title": "Dial held at arrival",
+        "body": "The selected route is ready for review.",
+    })
+    handoff_manifest = handoff / "manifest.json"
+    manifest = json.loads(handoff_manifest.read_text())
+    manifest["views"]["hold"] = {"script": "hold.lua"}
+    manifest["views"]["review"] = {"script": "review.lua"}
+    handoff_manifest.write_text(json.dumps(manifest), encoding="utf-8")
+    (handoff / "layout.lua").write_text("""local function select(source, expanded)
+      local completion, arrival = "hacker-elite:desktop-dialler-completion", "hacker-elite:desktop-dialler-arrival"
+      if source == "saved-link" then completion = "selected-dial-handoff:hold" end
+      if source == "map" and expanded then arrival = "selected-dial-handoff:review" end
+      host.bind(completion, arrival)
+      return nil
+    end
+    return {select = select}
+    """, encoding="utf-8")
+    (handoff / "hold.lua").write_text('return {handle = function() return "wait" end}', encoding="utf-8")
+    (handoff / "review.lua").write_text("""return {handle = function(source, available)
+      assert(source == "map" and available)
+      host.notice("selected-dial-handoff:title", "selected-dial-handoff:body")
+      return "notice"
+    end}
+    """, encoding="utf-8")
+
+    missing = view_pack(root, "0.1.0", "missing-dial-handoff", "desktop-dialler-handoff")
+    (missing / "layout.lua").write_text("""return {select = function(source)
+      local arrival = source == "map" and "missing-dial-handoff:absent" or "hacker-elite:desktop-dialler-arrival"
+      host.bind("hacker-elite:desktop-dialler-completion", arrival)
+      return nil
+    end}
+    """, encoding="utf-8")
     held = view_pack(root, "0.1.0", "held-arrival", "desktop-dialler-arrival", {
         "title": "Route held",
         "body": "Review the destination before connecting.",

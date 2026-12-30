@@ -614,6 +614,10 @@ private:
     std::shared_ptr<BankCustomerAccess> _bankCustomer;
     DialMode _dialMode = DialMode::Map;
     std::unique_ptr<DesktopDialler> _dialler;
+    struct DialHandoff {
+        std::string completion, arrival;
+    };
+    DialHandoff _dialHandoff;
     std::string _dialTarget;
     bool _finishingDial = false;
     bool _expandedActive = false;
