@@ -1,19 +1,23 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Debug options must not interfere with bounded startup or require retail assets."""
-import subprocess
+import os
 import re
+import subprocess
 import sys
 
 binary = sys.argv[1]
 
 
-def run(*arguments, code=0):
-    result = subprocess.run([binary, *arguments], capture_output=True, text=True, timeout=20)
+def run(*arguments, code=0, env=None):
+    result = subprocess.run([binary, *arguments], capture_output=True, text=True, timeout=20, env=env)
     assert result.returncode == code, result.stderr
     return result
 
 
 assert not run("--smoke-test").stderr
+no_video = os.environ | {"SDL_VIDEO_DRIVER": "invalid-window-driver"}
+rejected = run("--smoke-test", code=1, env=no_video)
+assert "Initialize video:" in rejected.stderr and not rejected.stdout
 run("-vv", "--debug", "graphics,sound", "--smoke-test")
 run("--smoke-test", "--debug")
 general = run("-vv", "--debug=general", "--smoke-test").stderr.splitlines()

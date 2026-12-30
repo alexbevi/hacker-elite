@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/application.h"
 #include "engine/event_pump.h"
+#include "engine/sdl_display.h"
 #include "content/sha256.h"
 #include "scripts/program.h"
 #include <SDL3/SDL.h>
@@ -77,36 +78,29 @@ Input replay(const Application &app, std::uint64_t &ticks) {
 }
 
 void run(const Pack &pack, SaveFile &save, bool scripted) {
-    struct Lifetime {
-        ~Lifetime() { SDL_Quit(); }
-    } lifetime;
-    check(SDL_Init(SDL_INIT_VIDEO));
-    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
-        SDL_CreateWindow(pack.id.c_str(), pack.width, pack.height, scripted ? SDL_WINDOW_HIDDEN : 0), SDL_DestroyWindow);
-    check(bool(window));
-    std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(
-        SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer);
-    check(bool(renderer));
-    check(SDL_SetRenderLogicalPresentation(renderer.get(), pack.width, pack.height, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    const SdlDisplay display(pack.id.c_str(), pack.width, pack.height, scripted ? SDL_WINDOW_HIDDEN : 0,
+                             SdlDisplay::Canvas{pack.width, pack.height});
+    auto *window = display.window();
+    auto *renderer = display.renderer();
 
     std::uint64_t ticks = scripted ? 0 : SDL_GetTicks();
     auto app = open(pack, save.restore(pack), ticks);
     const auto present = [&] {
-        if (scripted) std::cout << frameDigest(renderer.get()) << std::endl;
-        check(SDL_RenderPresent(renderer.get()));
+        if (scripted) std::cout << frameDigest(renderer) << std::endl;
+        check(SDL_RenderPresent(renderer));
     };
-    draw(renderer.get(), app.frame);
+    draw(renderer, app.frame);
     present();
     const auto dispatch = [&](const Input &input) {
         auto next = prepare(pack, app, input, ticks);
-        draw(renderer.get(), next.frame);
+        draw(renderer, next.frame);
         if (next.closing) {
             try {
                 save.commit(pack, next.world);
             } catch (const std::exception &) {
                 if (scripted) throw;
-                SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Save failed", "Could not save. The application is still open.", window.get());
-                draw(renderer.get(), app.frame);
+                SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Save failed", "Could not save. The application is still open.", window);
+                draw(renderer, app.frame);
                 present();
                 return;
             }
@@ -130,11 +124,11 @@ void run(const Pack &pack, SaveFile &save, bool scripted) {
             dispatchPendingEvents(event, [&](SDL_Event &next) {
                 ticks = SDL_GetTicks();
                 if (next.type == SDL_EVENT_WINDOW_EXPOSED) {
-                    draw(renderer.get(), app.frame);
+                    draw(renderer, app.frame);
                     present();
                 }
                 if (next.type == SDL_EVENT_MOUSE_BUTTON_UP)
-                    check(SDL_ConvertEventToRenderCoordinates(renderer.get(), &next));
+                    check(SDL_ConvertEventToRenderCoordinates(renderer, &next));
                 if (const auto input = normalize(next)) dispatch(*input);
                 return !app.closing;
             });

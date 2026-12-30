@@ -7,6 +7,7 @@
 #include "debug/log.h"
 #include "debug/session_encoding.h"
 #include "engine/event_pump.h"
+#include "engine/sdl_display.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -23,10 +24,6 @@
 #include <string_view>
 
 namespace {
-
-struct SdlLifetime {
-    ~SdlLifetime() { SDL_Quit(); }
-};
 
 // Measure active work only. Idle SDL waits are outside these scopes.
 class FramePhase {
@@ -137,34 +134,25 @@ int runApp(int argc, char *argv[]) {
     std::unique_ptr<HackerElite::CatalogLoginData> login;
     if (loginMode) login = HackerElite::loadCatalogLogin(argc, argv, first, true);
     const auto windowDefaults = windowSpec(login.get());
-    const SdlLifetime sdl;
     if (loginMode && !SDL_SetHintWithPriority(SDL_HINT_IME_IMPLEMENTED_UI, "composition", SDL_HINT_OVERRIDE))
         return fail("Set IME composition rendering");
-    if (!SDL_Init(SDL_INIT_VIDEO))
-        return fail("Initialize video");
-
-    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
-        SDL_CreateWindow(windowDefaults.title.c_str(), windowDefaults.width, windowDefaults.height,
-                         SDL_WINDOW_RESIZABLE), SDL_DestroyWindow);
-    if (!window)
-        return fail("Create window");
+    using HackerElite::Engine::SdlDisplay;
+    const auto canvas = login ? std::optional{SdlDisplay::Canvas{canvasWidth, canvasHeight}} : std::nullopt;
+    const SdlDisplay display(windowDefaults.title.c_str(), windowDefaults.width, windowDefaults.height,
+                             SDL_WINDOW_RESIZABLE, canvas);
+    auto *window = display.window();
+    auto *renderer = display.renderer();
     if (HackerElite::Debug::enabled(HackerElite::Debug::Component::Graphics, 2)) {
         int width = 0, height = 0;
-        const auto *title = SDL_GetWindowTitle(window.get());
-        if (title && SDL_GetWindowSize(window.get(), &width, &height))
+        const auto *title = SDL_GetWindowTitle(window);
+        if (title && SDL_GetWindowSize(window, &width, &height))
             HE_DEBUG(2, HackerElite::Debug::Component::Graphics, "Window title=%s size=%dx%d", title, width, height);
     }
 
-    std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(
-        SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer);
-    if (!renderer)
-        return fail("Create renderer");
     HE_DEBUG(1, HackerElite::Debug::Component::Graphics, "Runtime video=%s renderer=%s",
-             SDL_GetCurrentVideoDriver(), SDL_GetRendererName(renderer.get()));
+             SDL_GetCurrentVideoDriver(), SDL_GetRendererName(renderer));
     std::unique_ptr<HackerElite::Frontend> frontend;
     if (login) {
-        if (!SDL_SetRenderLogicalPresentation(renderer.get(), canvasWidth, canvasHeight, SDL_LOGICAL_PRESENTATION_LETTERBOX))
-            return fail("Set game canvas");
         HE_DEBUG(2, HackerElite::Debug::Component::Graphics, "Logical canvas=%dx%d presentation=letterbox",
                  canvasWidth, canvasHeight);
         frontend = std::make_unique<HackerElite::Frontend>(*window, *renderer, *login,
@@ -181,9 +169,9 @@ int runApp(int argc, char *argv[]) {
         const auto loginScreen = frontend ? frontend->login() : nullptr;
         if (redraw) {
             if (frontend) draw.run([&] { frontend->draw(static_cast<std::int64_t>(std::time(nullptr))); });
-            else if (!SDL_SetRenderDrawColor(renderer.get(), 12, 18, 28, 255) || !SDL_RenderClear(renderer.get()))
+            else if (!SDL_SetRenderDrawColor(renderer, 12, 18, 28, 255) || !SDL_RenderClear(renderer))
                 return fail("Clear frame");
-            if (!present.run([&] { return SDL_RenderPresent(renderer.get()); }))
+            if (!present.run([&] { return SDL_RenderPresent(renderer); }))
                 return fail("Present frame");
         }
 
@@ -192,8 +180,8 @@ int runApp(int argc, char *argv[]) {
             const auto releases = [&](const char *control, int count) {
                 const auto &bounds = loginScreen->controls.buttons.get(control)->bounds;
                 SDL_Event release{}; release.type = SDL_EVENT_MOUSE_BUTTON_UP;
-                release.button.windowID = SDL_GetWindowID(window.get()); release.button.button = SDL_BUTTON_LEFT;
-                if (!SDL_RenderCoordinatesToWindow(renderer.get(), bounds.x + bounds.w / 2.0f, bounds.y + bounds.h / 2.0f,
+                release.button.windowID = SDL_GetWindowID(window); release.button.button = SDL_BUTTON_LEFT;
+                if (!SDL_RenderCoordinatesToWindow(renderer, bounds.x + bounds.w / 2.0f, bounds.y + bounds.h / 2.0f,
                                                    &release.button.x, &release.button.y)) return false;
                 for (int i = 0; i < count; ++i) if (!SDL_PushEvent(&release)) return false;
                 return true;
@@ -207,7 +195,7 @@ int runApp(int argc, char *argv[]) {
                 smokeExitSent = true;
             } else {
                 SDL_Event close{}; close.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
-                close.window.windowID = SDL_GetWindowID(window.get());
+                close.window.windowID = SDL_GetWindowID(window);
                 if (!SDL_PushEvent(&close)) return fail("Queue close event");
                 closeRequested = true;
             }
@@ -226,13 +214,13 @@ int runApp(int argc, char *argv[]) {
         redraw = received || !frontend || frontend->redrawOnTimeout();
         if (received) input.run([&] {
             HackerElite::Engine::dispatchPendingEvents(event, [&](const SDL_Event &next) {
-                if (next.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED && next.window.windowID == SDL_GetWindowID(window.get()))
+                if (next.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED && next.window.windowID == SDL_GetWindowID(window))
                     HE_DEBUG(2, HackerElite::Debug::Component::Graphics, "Window pixel size=%dx%d", next.window.data1, next.window.data2);
                 if (frontend)
                     frontend->event(next, static_cast<std::uint32_t>(SDL_GetTicks()));
                 else if (next.type == SDL_EVENT_QUIT
                     || (next.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED
-                        && next.window.windowID == SDL_GetWindowID(window.get())))
+                        && next.window.windowID == SDL_GetWindowID(window)))
                     running = false;
                 if (frontend && frontend->closeRequested()) running = false;
                 return running;
@@ -280,6 +268,9 @@ static int launchApp(int argc, char *argv[]) {
             return runApp(static_cast<int>(command.size()), command.data());
         }
         return runApp(argc, argv);
+    } catch (const HackerElite::Engine::SdlDisplayError &error) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "%s", error.what());
+        return 1;
     } catch (const std::exception &error) {
         std::fprintf(stderr, "Hacker Elite: %s\n", error.what());
         return play ? HackerElite::showStartupError(error.what()) : 1;

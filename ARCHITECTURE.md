@@ -33,8 +33,8 @@ The [standalone entry point](docs/content/runtime.md#standalone-applications)
 runs a single application pack. Configure `-DPACK_ENGINE_ONLY=ON` to build
 [pack-engine](cmake/PackEngine.cmake) with SDL, the restricted Lua VM, JSON
 and hashing. The host needs no game target, retail data or game-specific debug
-registry. Both applications use the same bounded VM,
-[view calls, input and command binding](src/engine/view.h) and
+registry. Both applications share [SDL display ownership](src/engine/sdl_display.h),
+the bounded VM, [view calls, input and command binding](src/engine/view.h) and
 [record operations](src/engine/record_bindings.cpp). The game pack reader
 and selection runtime take a
 [caller-supplied pack contract](docs/content/manifest.md#manifest-and-plain-catalogs)

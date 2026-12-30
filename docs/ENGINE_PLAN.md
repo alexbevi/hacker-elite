@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Share SDL window creation between the two executables.**
-Use one engine primitive to create the window and renderer and configure the
-logical canvas. Preserve the game’s resizable window, the engine replay
-window and startup error reporting. Verify both launch paths.
+**Share window-close classification before Lua dispatch.**
+Use the engine to identify process quits and close requests for the active
+window. Keep the decision to accept close or save and retry in the application.
+Verify dispatch stops after an accepted close and ignores another window's
+close request.
 
 ## Desktop and core simulation priorities
 

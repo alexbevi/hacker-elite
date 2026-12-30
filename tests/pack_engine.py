@@ -3,6 +3,7 @@
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -42,6 +43,12 @@ with tempfile.TemporaryDirectory(prefix="pack café ") as folder:
             return run.stdout.splitlines(), run.stderr
         assert run.returncode == 0, run.stderr
         return json.loads(record.read_bytes()), run.stdout.splitlines()
+
+    no_video = os.environ | {"SDL_VIDEO_DRIVER": "invalid-window-driver"}
+    failed_display = subprocess.run([binary, pack, save, "--replay"], cwd=root, input="quit\n",
+                                    env=no_video, capture_output=True, text=True, timeout=10)
+    assert failed_display.returncode == 1 and "Initialize video:" in failed_display.stderr
+    assert not failed_display.stdout and not save.exists()
 
     # The fresh clock is zero, but only nonzero uint32 dates can enter the queue.
     garden = pack / config["simulation"]["script"]
