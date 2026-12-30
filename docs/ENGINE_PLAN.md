@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN tool progress and caption decisions into Lua.**
-Reuse the progress panel's checked presentation boundary. Preserve the width
-during terminal placement, the two-part probe bar and the completion cue.
-Exercise scanner and node-tool updates through the existing LAN contracts.
+**Move Decypher's progress and landing presentation into Lua.**
+Keep native grid identity and checked work publication. Move the bar scale,
+working caption and landing duration to the pack while preserving native
+sampling. Verify live replacement and rollback through the Decypher contract.
 
 ## Desktop and core simulation priorities
 

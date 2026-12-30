@@ -2,7 +2,7 @@
 #include "ui/progress_tool_window.h"
 #include "ui/panel_motion.h"
 #include "ui/task_progress_view.h"
-#include "app/view_arguments.h"
+#include "app/view_audio.h"
 #include "scripts/extended_math.h"
 #include <algorithm>
 
@@ -25,6 +25,19 @@ std::string phaseId(SecurityDisablePhase phase) {
     }
     throw std::logic_error("Unknown Security Disable phase");
 }
+
+std::string phaseId(LanDiscoveryPhase phase) {
+    switch (phase) {
+    case LanDiscoveryPhase::Idle: return "idle";
+    case LanDiscoveryPhase::Targeted: return "targeted";
+    case LanDiscoveryPhase::Scanning: return "scanning";
+    case LanDiscoveryPhase::ScanningLinks: return "links";
+    case LanDiscoveryPhase::Finished: return "finished";
+    case LanDiscoveryPhase::Unavailable: return "unavailable";
+    case LanDiscoveryPhase::Failed: return "failed";
+    }
+    throw std::logic_error("Unknown LAN tool phase");
+}
 }
 struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscoveryPresentation, std::enable_shared_from_this<State> {
     const ContentSet &base;
@@ -38,14 +51,18 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
     std::uint64_t revision;
     std::uint32_t now;
     bool alive = true, go = false, closeRequested = false;
-    bool lanScan = false, lanProbe = false, lanNode = false;
+    bool lanScan = false, lanNode = false;
     std::vector<SoundCommand> *sounds = nullptr;
     std::optional<PanelMotion> movement;
     bool positioned = false;
     std::function<void(const SessionState &, const std::function<void()> &)> world;
     TaskWindowActionHandler routeAction;
     ScriptExtendedMath progressMath;
-    std::optional<int> stagedWidth;
+    struct ProgressUpdate {
+        std::optional<int> width, duration;
+        std::optional<PlaySound> cue;
+        std::shared_ptr<std::unique_ptr<TaskProgressView::Caption>> caption;
+    } staged;
     std::unique_ptr<ScriptProgram> progressPolicy;
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string l, const FontSet &f,
         const Resources &assets, ButtonManager &b, GameSession &s, TaskHandle h, std::uint32_t time,
@@ -73,17 +90,45 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
             });
     }
     std::unique_ptr<ScriptProgram> activateProgressPolicy(const ContentSet &selection) {
-        if (isLanTool()) return {};
-        auto bindings = progressMath.bindings();
+        const bool lan = isLanTool();
+        auto bindings = lan ? std::vector<ScriptHostFunction>{} : progressMath.bindings();
         bindings.push_back({"set_width", {ScriptKind::Integer}, ScriptKind::Nil, [this](auto args) -> ScriptValue {
-            if (stagedWidth) throw std::runtime_error("Progress width was already supplied");
-            stagedWidth = ViewArguments::number(args[0], INT32_MIN, INT32_MAX);
+            if (staged.width) throw std::runtime_error("Progress width was already supplied");
+            staged.width = ViewArguments::number(args[0], INT32_MIN, INT32_MAX);
             return {};
         }});
-        auto policy = selection.activateView("hacker-elite:security-disable-progress", std::move(bindings));
+        if (lan) {
+            bindings.push_back(ViewAudio::cue("play", staged.cue));
+            bindings.push_back({"move_in", {ScriptKind::Integer}, ScriptKind::Nil, [this](auto args) -> ScriptValue {
+                if (staged.duration) throw std::runtime_error("Progress movement duration was already supplied");
+                staged.duration = ViewArguments::number(args[0], 0, 10000);
+                return {};
+            }});
+        }
+        auto policy = selection.activateView(lan ? "hacker-elite:lan-tool-progress" : "hacker-elite:security-disable-progress",
+                                             std::move(bindings));
         const std::array<std::string, 1> exports{"handle"};
         policy->requireExports(exports);
         return policy;
+    }
+    ProgressUpdate prepareProgress(std::span<const ScriptValue> args) {
+        staged = {};
+        progressMath.begin();
+        struct EndMath {
+            ScriptExtendedMath &math;
+            ~EndMath() { math.end(); }
+        } endMath{progressMath};
+        const auto result = progressPolicy->invoke("handle", args);
+        const auto &caption = ViewArguments::string(result);
+        if (!caption.empty())
+            staged.caption = std::make_shared<std::unique_ptr<TaskProgressView::Caption>>(panel->prepareCaption(caption, now));
+        if (staged.cue && sounds) sounds->reserve(sounds->size() + 1);
+        return std::exchange(staged, {});
+    }
+    void publishProgress(ProgressUpdate &update) noexcept {
+        if (update.width) panel->controls()[Progress]->bounds.w = *update.width;
+        if (update.caption) panel->acceptCaption(std::move(*update.caption));
+        if (update.cue && sounds) sounds->emplace_back(std::move(*update.cue));
     }
     bool targetsLanNode() const { return lanNode; }
     bool isLanTool() const { return lanScan || lanNode; }
@@ -98,68 +143,45 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
     }
     std::unique_ptr<SecurityDisableCommit> prepare(const SecurityDisableChange &change) override {
         if (!active()) throw std::runtime_error("Security Disable view is inactive");
-        auto next = std::make_shared<std::unique_ptr<TaskProgressView::Caption>>();
-        auto width = panel->controls()[Progress]->bounds.w;
+        ProgressUpdate update;
         if (change.work) {
             const auto &work = *change.work;
             const std::array<ScriptValue, 5> args{phaseId(change.before.phase), phaseId(change.after.phase),
                 std::string(work.stage == SecurityDisableStage::Analyze ? "analyze" : "disable"),
                 std::int64_t(work.required), std::int64_t(work.completed)};
-            stagedWidth.reset();
-            progressMath.begin();
-            struct EndMath {
-                ScriptExtendedMath &math;
-                ~EndMath() { math.end(); }
-            } endMath{progressMath};
-            const auto result = progressPolicy->invoke("handle", args);
-            const auto &caption = ViewArguments::string(result);
-            if (!stagedWidth) throw std::runtime_error("Progress width was not supplied");
-            width = *stagedWidth;
-            if (!caption.empty()) *next = panel->prepareCaption(caption, now);
+            update = prepareProgress(args);
+            if (!update.width) throw std::runtime_error("Progress width was not supplied");
         }
-        return std::make_unique<Commit<SecurityDisableCommit>>([self = shared_from_this(), next, width, retired = change.retired]() mutable {
-            self->panel->controls()[Progress]->bounds.w = width;
-            if (*next) self->panel->acceptCaption(std::move(*next));
-            if (retired) self->retire();
-        });
+        return std::make_unique<Commit<SecurityDisableCommit>>(
+            [self = shared_from_this(), update = std::move(update), retired = change.retired]() mutable {
+                self->publishProgress(update);
+                if (retired) self->retire();
+            });
     }
     std::unique_ptr<LanDiscoveryCommit> prepare(const LanDiscoveryState &after, LanDiscoveryCue sound,
                                                std::optional<LanProbePlacement> placement,
                                                std::optional<LanDiscoveryState> finalSystemWork) override {
         if (!active()) throw std::runtime_error("LAN discovery view is inactive");
-        const bool links = after.phase == LanDiscoveryPhase::ScanningLinks;
-        const bool finished = after.phase == LanDiscoveryPhase::Finished;
-        const auto width = [&] {
-            if (placement && (finished || after.phase == LanDiscoveryPhase::Failed)) return panel->controls()[Progress]->bounds.w;
-            const auto &displayed = finalSystemWork ? *finalSystemWork : after;
-            if (!displayed.required) return 0;
-            const int work = int(std::int64_t(displayed.completed) * (lanProbe ? 60 : 120) / displayed.required);
-            return work + (displayed.phase == LanDiscoveryPhase::ScanningLinks || (lanProbe && finished) ? 60 : 0);
-        }();
-        auto next = std::make_shared<std::unique_ptr<TaskProgressView::Caption>>();
-        if (after.phase != LanDiscoveryPhase::Targeted && after.phase != session.lanDiscovery(handle)->phase) {
-            const auto key = after.phase == LanDiscoveryPhase::Scanning ? "scanning" :
-                             links ? "links" :
-                             after.phase == LanDiscoveryPhase::Finished ? "finished" :
-                             after.phase == LanDiscoveryPhase::Failed ? "failed" : "unavailable";
-            *next = panel->prepareCaption(key, now);
+        const auto &displayed = finalSystemWork ? *finalSystemWork : after;
+        const std::array<ScriptValue, 8> args{layoutKey, phaseId(session.lanDiscovery(handle)->phase), phaseId(after.phase),
+            phaseId(displayed.phase), std::int64_t(displayed.required), std::int64_t(displayed.completed),
+            bool(placement), sound == LanDiscoveryCue::Discovery};
+        auto update = prepareProgress(args);
+        std::optional<PanelMotion> motion;
+        if (update.duration) {
+            if (!placement) throw std::runtime_error("Progress movement requires a destination");
+            const auto origin = panel->controls()[Title]->bounds;
+            motion.emplace(SDL_Point{origin.x, origin.y}, SDL_Point{placement->x, placement->y},
+                           now, static_cast<std::uint32_t>(*update.duration), PanelMotion::Sampling::Absolute);
         }
-        std::optional<SoundCommand> cue;
-        if (sound == LanDiscoveryCue::Discovery && sounds) {
-            cue.emplace(PlaySound{"sounds/done.wav", 1});
-            sounds->reserve(sounds->size() + 1);
-        }
-        return std::make_unique<Commit<LanDiscoveryCommit>>([self = shared_from_this(), next, width, placement, cue = std::move(cue)]() mutable {
-            self->panel->controls()[Progress]->bounds.w = width;
-            if (*next) self->panel->acceptCaption(std::move(*next));
-            if (cue && self->sounds) self->sounds->push_back(std::move(*cue));
-            if (placement) {
-                self->positioned = true;
-                const auto origin = self->panel->controls()[Title]->bounds;
-                self->movement.emplace(SDL_Point{origin.x, origin.y}, SDL_Point{placement->x, placement->y},
-                                       self->now, 300, PanelMotion::Sampling::Absolute);
-            }
-        });
+        return std::make_unique<Commit<LanDiscoveryCommit>>(
+            [self = shared_from_this(), update = std::move(update), motion]() mutable {
+                self->publishProgress(update);
+                if (motion) {
+                    self->positioned = true;
+                    self->movement = motion;
+                }
+            });
     }
     void advanceMovement() {
         if (!movement) return;
@@ -189,7 +211,6 @@ ProgressToolWindow::ProgressToolWindow(SDL_Renderer &renderer, const IcuData &da
 
     const auto lan = session.lanDiscoveryKind(task);
     s.lanScan = lan == LanDiscoveryKind::Scan;
-    s.lanProbe = lan == LanDiscoveryKind::Probe;
     s.lanNode = lan.has_value() && !s.lanScan;
     auto &layoutKey = s.layoutKey;
     if (lan) {

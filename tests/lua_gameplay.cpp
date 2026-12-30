@@ -408,6 +408,9 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
             const auto &entry = std::get<std::string>(args[1]);
             return std::get<bool>(instance->invoke(entry, entry == "compose" ? args.subspan(2) : Args{}));
         }},
+        {"step_lan_progress", {String, String, String, String, Integer, Integer, Boolean, Boolean}, String, [&](Args args) {
+            return callRetainedView("handle", args);
+        }},
         {"step_extended_progress", {String, String, String, Integer, Integer}, String, [&](Args args) {
             ScriptExtendedMath math;
             auto bindings = cues.bindings();

@@ -307,6 +307,19 @@ def lan_tool_entry(command, root, base, tool):
         manifest['requires'].append(f'lan-{tool}-v1')
         manifest['behaviors'] = {'rule': declaration}
         manifest['replacements'] = {target: 'rule'}
+        if tool == 'scan' and variant == 'custom':
+            manifest['requires'].append('views-v1')
+            manifest['views'] = {
+                'progress': {'script': 'scripts/progress.lua', 'replaces': 'hacker-elite:lan-tool-progress'},
+            }
+            (folder / 'scripts/progress.lua').write_text('''
+return { handle = function(program, before, after, displayed, required, completed)
+  assert(program == "LAN_Scan")
+  local width = required > 0 and completed * 120 // required or 0
+  host.set_width(after == "finished" and 77 or width)
+  return before == after and "" or after
+end }
+''', encoding='utf-8')
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(f'''return {{
             required = {required},
@@ -315,6 +328,16 @@ def lan_tool_entry(command, root, base, tool):
                 return math.min(required, completed + units)
             end
         }}''')
+
+    if tool == 'scan':
+        invalid = view_pack(root, model['version'], 'lan-scan-progress-error', 'lan-tool-progress')
+        (invalid / 'layout.lua').write_text('''
+return { handle = function(_, before, after, _, _, _, _, discovered)
+  host.set_width(0)
+  if discovered then host.move_in(300) end
+  return before == after and "" or after
+end }
+''', encoding='utf-8')
 
     def run(mode):
         result = subprocess.run([*command, mode], cwd=root, capture_output=True, text=True, timeout=90)

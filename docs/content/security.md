@@ -1530,6 +1530,17 @@ The default uses extended division and truncation. Zero required work and
 conversion overflow use the native integer-indefinite width. The renderer
 clips the fill to the viewport.
 
+For a LAN tool, [the progress policy](../../packs/hacker-elite/src/ui/tasks/lan_tool_progress.lua)
+receives `handle(program, before, after, displayed, required, completed, placing, discovered)`.
+`displayed` and its counters describe the work to paint. On the tick that
+starts Probe's link stage, these still report the preceding system work. The
+policy can omit `host.set_width(width)` to retain the current width and return
+an empty string to retain the caption. The bundled policy uses both when a
+finished node tool accepts another placement. `host.play(sample, volume)`
+stages one WAV cue with volume from 0 to 100. `host.move_in(ms)` stages movement
+to the checked target in 0 to 10000 ms and requires `placing`. The bundled
+policy plays the discovery cue when `discovered` is true and moves in 300 ms.
+
 The adapter preflights the policy result and any new caption before publishing
 work. Reload validates the replacement policy's entry point and retains the
 current width and reveal. The next work result uses the accepted policy.

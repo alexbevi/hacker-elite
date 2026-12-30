@@ -990,8 +990,11 @@ TaskHandle launchLanTool(Tour &t, std::string_view title) {
 
 void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                     const fs::path &base, const fs::path &font, bool restore) {
-    for (const std::string_view name : {"lan-scan-default", "lan-scan-custom", "lan-scan-partial", "lan-scan-error", "lan-scan-missing"}) {
-        if (restore && (name == "lan-scan-error" || name == "lan-scan-missing")) continue;
+    for (const std::string_view name : {"lan-scan-default", "lan-scan-custom", "lan-scan-partial",
+                                        "lan-scan-error", "lan-scan-progress-error", "lan-scan-missing"}) {
+        const bool badPresentation = name == "lan-scan-progress-error";
+        const bool failing = badPresentation || name == "lan-scan-error";
+        if (restore && (failing || name == "lan-scan-missing")) continue;
         Fixture f(root, data, base, font, std::string(name), {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
         Tour t(renderer, f);
         const auto visibility = [&](std::uint32_t id) {
@@ -1019,9 +1022,7 @@ void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path
             t.frame();
             require(progress() && progress()->phase == LanDiscoveryPhase::Finished && progress()->completed == 0,
                     "The second gateway scan tick did not finish at zero work");
-            const auto bar = t.button("lanscan_progress" + suffix);
-            require(bar->caption == "Finished" && bar->bounds.w == 0,
-                    "The gateway scan did not display completion with an empty bar");
+            publicScenario(t, root, "scan_progress", "gateway", "lanscan_progress" + suffix, "lan_router.lua");
             require(visibility(7) == 0 && visibility(20) == 0 && visibility(31) == 0,
                     "Scanning the gateway revealed nodes in an unrelated LAN");
             t.connect(lanAddress);
@@ -1042,13 +1043,16 @@ void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path
             f.session.save(*f.shared->sessions, *f.shared->content);
             continue;
         }
-        if (name == "lan-scan-error") {
-            bool failure = false;
+        if (failing) {
+            std::optional<std::string> failure;
             for (unsigned i = 0; i < 8 && !failure; ++i) {
                 t.desktop.update(f.now += 110);
-                failure = t.desktop.takeError().has_value();
+                failure = t.desktop.takeError();
             }
             require(failure && !progress() && visibility(7) == 0, "Failed selected scan published a staged reveal");
+            if (badPresentation)
+                require(failure->find("Progress movement requires a destination") != std::string::npos,
+                        "Scan did not reject invalid presentation after staging a discovery");
             continue;
         }
         t.frame();
@@ -1069,7 +1073,8 @@ void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path
         require(progress() && progress()->phase == LanDiscoveryPhase::Finished && visibility(20) == (custom ? 0 : 2) &&
                 visibility(31) == (custom ? 2 : 1) && visibility(17) == 0 && visibility(49) == 0,
                 "Finished scan did not preserve visibility tiers and version eligibility");
-        require(t.button("lanscan_progress" + suffix)->caption == "Finished", "Missing scan completion caption");
+        publicScenario(t, root, "scan_progress", custom ? "replacement" : "default",
+                       "lanscan_progress" + suffix, "lan_router.lua");
         if (name == "lan-scan-default") desktopCapture(renderer, t, root / "lan-scan-entry-finished.bmp");
         t.click("lanscan_close" + suffix); t.frame();
         require(!progress(), "Closing a finished scan left its task registered");
@@ -1174,8 +1179,8 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
                     "Probe used the far endpoint to reach the target and read missing link parameters");
             offerTarget(3);
             require(progress()->phase == LanDiscoveryPhase::Finished && progress()->completed == 0 &&
-                    t.button("lanprobe_progress" + suffix)->bounds.w == 120,
-                    "Retargeting finished Probe cleared the displayed result");
+                    progress()->required == 70, "Retargeting finished Probe did not reset the work budget");
+            publicScenario(t, root, "probe_progress", "retarget", "lanprobe_progress" + suffix, "lan_router.lua");
             t.frame();
             require(progress()->phase == LanDiscoveryPhase::Idle && link(0) == 0,
                     "Finished Probe did not discard its replacement target");
@@ -1199,16 +1204,15 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
             continue;
         }
         if (name == "lan-probe-default") {
-            const auto bar = t.button("lanprobe_progress" + suffix);
             t.frame();
             t.frame();
             require(progress() && progress()->phase == LanDiscoveryPhase::ScanningLinks &&
-                        progress()->completed == 0 && bar->bounds.w == 8 && link(0) == 0,
-                    "Probe replaced the system work on the tick that started its link stage");
+                        progress()->completed == 0 && link(0) == 0, "Probe did link work on the transition tick");
+            publicScenario(t, root, "probe_progress", "transition", "lanprobe_progress" + suffix, "lan_router.lua");
             desktopCapture(renderer, t, root / "lan-probe-stage-transition.bmp");
             t.frame();
-            require(progress()->completed == 10 && bar->bounds.w == 66,
-                    "Probe did not switch the strip to link work on the next tick");
+            require(progress()->completed == 10, "Probe did not start link work on the next tick");
+            publicScenario(t, root, "probe_progress", "link", "lanprobe_progress" + suffix, "lan_router.lua");
             desktopCapture(renderer, t, root / "lan-probe-link-work.bmp");
         }
         for (unsigned i = 0; i < 12 && progress() &&

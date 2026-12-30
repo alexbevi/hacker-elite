@@ -266,6 +266,19 @@ local function hubs(capture, full)
   assert(host.caption(subtitle) == router and open() and host.record() == saved)
 end
 
+local function scan_progress(kind, bar)
+  local widths = { gateway = 0, replacement = 77, default = 120 }
+  assert(host.caption(bar) == "Finished")
+  assert(host.bounds(bar, "w") == widths[kind], "Unexpected scan completion width")
+  return nil
+end
+
+local function probe_progress(stage, bar)
+  local widths = { transition = 8, link = 66, retarget = 120 }
+  assert(host.bounds(bar, "w") == widths[stage], "Unexpected probe width for " .. stage)
+  return nil
+end
+
 local function probe(name)
   local far = name == "lan-probe-custom" and "lansystem 17" or "lansystem 7"
   assert(host.caption(far) == "Unknown")
@@ -311,6 +324,8 @@ return {
   visit = function(name, address) return visit(name, address, true) end,
   restore = function(name, address) return visit(name, address, false) end,
   probe = probe,
+  scan_progress = scan_progress,
+  probe_progress = probe_progress,
   zoom = zoom,
   panned = panned,
   remap = remap,
