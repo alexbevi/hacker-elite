@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/frontend.h"
+#include "game/hardware_market.h"
 #include "game/session_creation.h"
 #include "inspection_scenario.h"
 #include "scheduled_event_fixture.h"
@@ -701,6 +702,13 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
             advance(2000);
             require(details->caption == "309 GHz CPU\n\nFits a free slot or replaces the slowest installed processor.",
                     "A replacement catalogue model had no description fallback");
+            const auto beforeInterruptedOrder = encodeSessionRecord(state, content);
+            click("hardware_market_order");
+            const auto failure = desktop.takeError().value_or("no diagnostic");
+            require(failure.find("Hardware order interrupted after scheduling") != failure.npos &&
+                        desktop.messages().visible() && encodeSessionRecord(state, content) == beforeInterruptedOrder,
+                    "Interrupted hardware order published a debit or delivery");
+            click("msgbox_close");
             click("hardware_market_scroll_up");
             require(!desktop.buttons().get("hardware_market_cpu_309"), "Scrolling up did not move one row");
         }
@@ -794,6 +802,17 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         };
         if (!custom) state.account.balance = expected = 50000;
         const auto oldCpus = state.gateway.cpus;
+        if (!custom) {
+            const auto legacy = ContentSet::load({base, root / "legacy-order"}, &shared->data);
+            auto candidate = state;
+            const auto outcome = prepareHardwareOrder(legacy, candidate, {HardwareKind::Cpu, 60, 1000},
+                                                      shared->resources->reader(), {});
+            const auto events = hardwareEvents(candidate);
+            require(outcome == HardwarePurchaseOutcome::Ordered && candidate.account.balance == expected - 1000 &&
+                        events.size() == 2 && events[0].date == state.date + warningDelay &&
+                        events[1].date == state.date + installDelay && events[0].sequence < events[1].sequence,
+                    "Legacy hardware order lost its debit, deadlines or delivery order");
+        }
         order("cpu", "hardware_market_cpu_60", custom ? 777 : 1000);
         if (!custom) {
             auto stale = session.prepareHardwarePurchase(HardwareKind::Cpu, 80, content);

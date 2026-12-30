@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move hardware purchase effects into Lua.**
-Have the rule request the debit and stage the paired warning and install
-events through checked commands. Preserve queue order, deadlines and the
-captured hardware order. Verify stock checkout and rollback of a
-replacement that fails after staging payment or delivery.
+**Move hardware delivery refund settlement into Lua.**
+Let the selected delivery rule request the refund when installation no
+longer fits. Validate the amount against the captured paid price. Check
+that refund, delivery notice and queue consumption publish together and
+can retry after a failed delivery.
 
 ## Desktop and core simulation priorities
 

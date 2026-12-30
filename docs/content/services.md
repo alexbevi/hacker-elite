@@ -310,7 +310,7 @@ Invocations accept these arguments in order.
 | Export | Arguments | Result |
 | --- | --- | --- |
 | `catalogue` | None | Nil. Calls `offer(category, amount, price)` in display order within each category. |
-| `order` | Category, amount, price, Player balance, installed memory, memory capacity, bandwidth capacity, current date | `ordered`, `credits`, `capacity` or `denied`. An accepted order calls `schedule(warningDate, installDate)` once. |
+| `order` | Category, amount, price, Player balance, installed memory, memory capacity, bandwidth capacity, current date | `ordered`, `credits`, `capacity` or `denied`. Version 2 also supports the security refusals below. |
 | `deliver` | Category, amount, installed CPU count, CPU capacity, installed memory, memory capacity, warning flag, proximity | Nil. Calls `complete(action, cpuSlot, proximity)` once. May read existing CPU speeds via `cpu_speed(slot)` for a CPU install. |
 
 Categories `cpu`, `memory` and `modem` take a positive integer speed, Gq
@@ -322,6 +322,16 @@ free slot. Other actions use slot zero. The warning phase requires `warning`.
 Installation accepts a category-matching `cpu`, `memory` or `modem` action,
 or `refund`. A memory expansion must fit the current definition. Proximity is
 a signed 32-bit result. An older unknown observation stays unknown.
+
+With `hardware-order-effects-v1`, an accepted order calls
+`host.charge_hardware_order(description_key)` once with a qualified catalog
+key available to the provider. Then it calls `host.schedule(warning_date,
+install_date)` once and returns `ordered`. The host binds the debit and both
+events to the selected offer. It stages the warning first and publishes both
+events with the debit after validation. A refusal returns before staging
+effects. An error discards the entire candidate. Earlier providers call
+`schedule` to declare deadlines and the host applies the effects after they
+return `ordered`.
 
 The default rejects insufficient credit before capacity. It charges immediately
 and schedules a warning at +810 minutes and installation at +840 minutes.

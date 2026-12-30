@@ -30,6 +30,7 @@ local function order(category, amount, price, balance, memory, memory_limit, ban
             return "driver-space"
         end
     end
+    host.charge_hardware_order("hacker-elite:hardware.market.charge")
     host.schedule(date + 810 * 60, date + 840 * 60)
     return "ordered"
 end

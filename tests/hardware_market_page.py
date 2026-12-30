@@ -229,7 +229,8 @@ end}}
     custom = root / "custom"
     manifest = gameplay_pack(custom)
     manifest["id"] = "org.example.hardware-market"
-    manifest["requires"].extend(("hardware-market-v2", "gateway-devices-v1", "gateway-revelation-v1",
+    manifest["requires"].extend(("hardware-market-v2", "hardware-order-effects-v1",
+                                 "gateway-devices-v1", "gateway-revelation-v1",
                                  "faith-local-v1", "faith-target-v1", "software-launch-v1", "hardware-warning-notice-v1",
                                  "hardware-install-notice-v1", "revelation-clock-v1"))
     manifest["dependencies"] = {"hacker-elite": "0.1.0"}
@@ -263,14 +264,29 @@ end}}
                     behavior_script(custom, "drivers"))
     shutil.copyfile(Path(__file__).parent / "fixtures/rule-packs/campaign_program_launch.lua",
                     behavior_script(custom, "campaign"))
-    script = behavior_script(base, "hardware.market").read_text()
-    script = script.replace("{60, 1000}", "{60, 777}")
+    stock_market = behavior_script(base, "hardware.market").read_text()
+    legacy = root / "legacy-order"
+    older = gameplay_pack(legacy)
+    older["requires"].append("hardware-market-v2")
+    older["dependencies"] = {"hacker-elite": base_manifest["version"]}
+    older["behaviors"] = {"market": dict(manifest["behaviors"]["market"])}
+    older["replacements"] = {"hacker-elite:hardware.market": "market"}
+    write_json(legacy / "manifest.json", older)
+    charge = '    host.charge_hardware_order("hacker-elite:hardware.market.charge")\n'
+    assert stock_market.count(charge) == 1
+    (legacy / older["behaviors"]["market"]["script"]).write_text(stock_market.replace(charge, ""))
+
+    script = stock_market.replace("{60, 1000}", "{60, 777}")
     script = script.replace("date + 810 * 60, date + 840 * 60", "date + 60, date + 90")
     script = script.replace(
         "    return nil\nend\n\nlocal function order",
         '    for i = 301, 309 do host.offer("cpu", i, 100) end\n'
         "    return nil\nend\n\nlocal function order",
     )
+    ordered = '    return "ordered"'
+    assert script.count(ordered) == 1
+    script = script.replace(ordered,
+        '    if category == "cpu" and amount == 309 then error("Hardware order interrupted after scheduling") end\n' + ordered)
     behavior_script(custom, "market").write_text(script)
     custom_catalog = custom / "locales/en.json"
     catalog = json.loads(custom_catalog.read_text())

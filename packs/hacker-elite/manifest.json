@@ -91,6 +91,7 @@
     "gateway-removal-notice-v1",
     "gateway-restore-v1",
     "hardware-market-v2",
+    "hardware-order-effects-v1",
     "hardware-warning-notice-v1",
     "hardware-install-notice-v1",
     "hardware-delivery-effects-v1",
