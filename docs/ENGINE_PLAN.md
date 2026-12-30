@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move contextual Desktop reload registration into Lua.**
-Extend the pack-owned reload registry to panes, task windows and remote
-pages. Match the chosen registration to a live owner and keep its replacement
-transaction native. Verify that custom aliases and omitted targets preserve
-overlapping controls and route identity during reload.
+**Let queued hardware events select their delivery rule.**
+Use the Lua handler's selected rule to prepare the warning, installation or
+refund from the saved order. Keep checked hardware, account, mail and queue
+publication native. Verify distinct rule selection and rollback from a saved
+pending order.
 
 ## Desktop and core simulation priorities
 

@@ -3253,10 +3253,19 @@ offered ID or an empty string to leave the view alone. IDs cover `layers`, `quic
 receives `register(...)` with the live owners among `quicksaves`, `hud.cpu`,
 `hud.header`, `hud.toolbar`, `hud.notifications` and `compact-map`. Call
 `host.register(owner, id)` at most once for each offered owner and return
-`nil`. Use a unique ID in pack ID format. Non-HUD IDs are reserved even when
-their controls are unavailable. Owners left unregistered are omitted from
-shortcut selection. Changing an ID also requires a shortcut policy that
-can select it.
+`nil`. Use a unique ID in pack ID format. The built-in layer ID and default
+contextual IDs are reserved for their respective policies. Shortcut selection
+omits unregistered owners. Changing an ID also requires a shortcut policy
+that can select it.
+
+[Contextual reload registration](../../packs/hacker-elite/src/app/desktop/context_reload_registration.lua)
+receives `resolve(owner, operation, snapshot)` once per live contextual owner.
+Owners are `task`, `launcher`, `gateway`, `pane`, `expanded-map`, `lan-overlay`
+and `page`. The operation identifies the live route or pointed task layout.
+The pane owner supplies its snapshot kind. Other owners pass an empty
+snapshot. Return a unique ID in pack ID format or `""` to omit the owner.
+The bundled registry maps the Status and Hardware pane snapshots to
+`inspection` and otherwise uses the owner as the ID.
 
 Each page candidate supplies its own route and replacement operation.
 The default Lua policy chooses
@@ -3265,9 +3274,9 @@ either ID explicitly. Reloading the lower page keeps its controls in their
 previous layer. An expanded map suppresses both page candidates. During a held
 press, only the chosen target that owns the pressed control can reload.
 The active shortcut policy selects the
-`layers` reload. Desktop validates the candidate registration against the
+`layers` reload. Desktop validates the candidate registrations against the
 live owners, then probes the candidate shortcut policy with all eight
-modifier combinations and its resulting targets. Both policies publish
+modifier combinations and its resulting targets. The policies publish
 with the layers. The next shortcut uses the accepted policies and that
 event's live owners.
 

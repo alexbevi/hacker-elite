@@ -236,6 +236,27 @@ local function reload_page_handoff()
     assert(host.bounds("lan_scale", "w") > 0 and host.hit_target(finish) == hit_before,
         "Reloading the lower page changed its overlay's hit priority")
     assert(host.record() == before)
+
+    local retained_map = host.control("lan_scale")
+    local function reload_lower(previous)
+        host.key("F5", false)
+        assert(not host.modal() and host.control(finish) ~= previous, host.diagnostic())
+        assert(host.control("lan_scale") == retained_map and host.hit_target(finish) == hit_before)
+        assert(host.record() == before and host.fact("lanNode") == 15 and host.principal() == "")
+    end
+
+    host.manifest("page-alias")
+    host.key("Shift+Alt+F5", false)
+    assert(not host.modal(), host.diagnostic())
+    reload_lower(host.control(finish))
+    local accepted = host.control(finish)
+    host.manifest("page-conflict")
+    host.key("Shift+Alt+F5", false)
+    local diagnostic = host.diagnostic()
+    assert(host.modal() and host.contains(diagnostic, "Invalid or duplicate contextual reload registration"), diagnostic)
+    host.dismiss()
+    assert(host.control(finish) == accepted and host.control("lan_scale") == retained_map)
+    reload_lower(accepted)
     host.manifest("original")
 end
 

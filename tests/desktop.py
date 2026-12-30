@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import copy
 import json
 import struct
 import subprocess
@@ -769,9 +770,40 @@ return { open = function() return "sensor" end, compose = compose, handle = hand
             (pack / "sensor.lua").write_text(sensor, encoding="utf-8")
             if name == "presenter-reopen":
                 (pack / "sensor_reload.lua").write_text(sensor.replace("303, 24", "312, 24"), encoding="utf-8")
-                manifest["views"]["sensor"]["script"] = "sensor_reload.lua"
-                write_json(pack / "reload.json", manifest)
-                manifest["views"]["sensor"]["script"] = "sensor.lua"
+                reload_manifest = copy.deepcopy(manifest)
+                reload_manifest["views"]["sensor"]["script"] = "sensor_reload.lua"
+                reload_manifest["views"]["reload-registration"] = {
+                    "script": "reload_registration.lua", "replaces": "hacker-elite:context-reload-registration",
+                }
+                reload_manifest["views"]["reload-shortcuts"] = {
+                    "script": "reload_shortcuts.lua", "replaces": "hacker-elite:desktop-reload",
+                }
+                (pack / "reload_registration.lua").write_text("""
+return {resolve = function(owner, operation, snapshot)
+    if owner == "task" then
+        assert(operation == "presenter-reopen:sensor" and snapshot == "")
+        return "device-window"
+    end
+    if owner == "pane" then
+        assert(operation ~= "" and snapshot == "gateway-hardware")
+        return "device-pane"
+    end
+    return owner
+end}
+""", encoding="utf-8")
+                (pack / "reload_shortcuts.lua").write_text("""
+local function empty() return "" end
+local function handle(shift, control, alt, ...)
+    if shift and alt and not control then return "layers" end
+    local target = control and "device-pane" or "device-window"
+    for _, id in ipairs({...}) do
+        if id == target then return target end
+    end
+    return ""
+end
+return {open = empty, compose = empty, handle = handle}
+""", encoding="utf-8")
+                write_json(pack / "reload.json", reload_manifest)
         write_json(manifest_path, manifest)
         (pack / "attachment.lua").write_text(
             'return {attach = function(kind) return kind == "links" and "attach" or "keep" end}',

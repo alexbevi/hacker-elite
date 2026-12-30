@@ -395,6 +395,7 @@
     "desktop-entry": {"script": "src/app/desktop/entry.lua"},
     "desktop-reload": {"script": "src/app/desktop/reload.lua"},
     "hud-reload-registration": {"script": "src/app/desktop/hud_reload_registration.lua"},
+    "context-reload-registration": {"script": "src/app/desktop/context_reload_registration.lua"},
     "desktop-input": {"script": "src/app/desktop/input.lua"},
     "desktop-pointer-capture": {"script": "src/app/desktop/pointer_capture.lua"},
     "desktop-early-input": {"script": "src/app/desktop/early_input.lua"},

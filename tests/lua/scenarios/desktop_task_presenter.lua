@@ -65,12 +65,22 @@ local function run(name)
   reopen()
   assert(host.control(control) == window and host.diagnostic() == "" and not host.modal())
   if name == "presenter_reopen" then
-    host.select_manifest("presenter-reopen", "reload")
+    host.activate("hud_hardware")
     host.point_at(control)
+    local pane = host.control("hw_title")
+    host.select_manifest("presenter-reopen", "reload")
+    host.key("Shift+Alt+F5", false)
+    assert(not host.modal() and host.control(control) == window and host.control("hw_title") == pane, host.diagnostic())
+    host.point_at(control)
+    assert(host.hit_target(control) == control)
     host.key("F5", false)
     assert(host.bounds(control, "x") == 312 and host.control(control) ~= window,
       "Registered view did not reload: " .. host.diagnostic())
     assert(host.instance(program) == task and host.diagnostic() == "" and not host.modal())
+    window = host.control(control)
+    assert(host.control("hw_title") == pane)
+    host.key("Ctrl+F5", false)
+    assert(host.control("hw_title") ~= pane and host.control(control) == window and not host.modal(), host.diagnostic())
   end
   return nil
 end

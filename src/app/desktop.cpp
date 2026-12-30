@@ -3142,7 +3142,6 @@ bool Desktop::deliverDevelopmentShortcut(Desktop &desktop, const SDL_Event &even
 
 bool Desktop::reloadView(SDL_Keymod modifiers) {
     auto *formPane = localFormPane();
-    const bool inspection = formPane && formPane->isInspection();
     ReloadableTaskWindow *taskWindow = nullptr;
     std::shared_ptr<Button> taskControl;
     if (const auto pointer = _buttons.pointerPosition()) {
@@ -3170,12 +3169,15 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         return std::ranges::any_of(owner.registrations(), pressed);
     };
 
+    enum class Registration { Fixed, Hud, Context };
     struct ReloadTarget {
         std::string_view owner;
         std::function<bool()> ownsPress;
         std::function<bool()> replace;
         bool available = false;
-        bool hud = false;
+        Registration registration = Registration::Fixed;
+        std::string_view operation{};
+        std::string_view snapshot{};
     };
     std::vector<ReloadTarget> targets;
     const auto offer = [&](bool available, ReloadTarget target) {
@@ -3183,8 +3185,14 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         targets.push_back(std::move(target));
     };
     const auto offerHud = [&](bool available, ReloadTarget target) {
-        target.hud = true;
+        target.registration = Registration::Hud;
         offer(available, std::move(target));
+    };
+    const auto offerContext = [&](std::string_view operation, ReloadTarget target, std::string_view snapshot = {}) {
+        target.registration = Registration::Context;
+        target.operation = operation;
+        target.snapshot = snapshot;
+        offer(!operation.empty(), std::move(target));
     };
 
     constexpr std::string_view reloadPolicy = "hacker-elite:desktop-reload";
@@ -3196,9 +3204,12 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         using enum ScriptKind;
         std::vector<ScriptValue> liveHud;
         std::set<std::string, std::less<>> ids;
+        std::set<std::string_view> reservedForContext{"inspection"};
         for (const auto &target : targets) {
-            if (!target.hud) ids.emplace(target.owner);
-            else if (target.available) liveHud.emplace_back(std::string(target.owner));
+            if (target.registration == Registration::Fixed) ids.emplace(target.owner);
+            if (target.registration == Registration::Context) reservedForContext.emplace(target.owner);
+            if (target.registration == Registration::Hud && target.available)
+                liveHud.emplace_back(std::string(target.owner));
         }
         std::map<std::string, std::string, std::less<>> registrations;
         auto registry = content.activateView("hacker-elite:hud-reload-registration", {{
@@ -3207,7 +3218,8 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
                 const auto &id = std::get<std::string>(args[1]);
                 if (std::ranges::find(liveHud, args[0]) == liveHud.end())
                     throw std::runtime_error("HUD reload owner is unavailable");
-                if (!validContentPackId(id) || !ids.insert(id).second || !registrations.emplace(owner, id).second)
+                if (!validContentPackId(id) || reservedForContext.contains(id) ||
+                    !ids.insert(id).second || !registrations.emplace(owner, id).second)
                     throw std::runtime_error("Invalid or duplicate HUD reload registration");
                 return {};
             }
@@ -3215,12 +3227,24 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         if (!std::holds_alternative<std::monostate>(registry->invoke("register", liveHud)))
             throw std::runtime_error("Unexpected HUD reload registration result");
 
+        auto context = content.activateView("hacker-elite:context-reload-registration");
         std::vector<OfferedReload> offered;
         for (const auto &target : targets) {
             if (!target.available) continue;
-            if (!target.hud) offered.push_back({std::string(target.owner), &target});
-            else if (const auto registered = registrations.find(target.owner); registered != registrations.end())
-                offered.push_back({registered->second, &target});
+            if (target.registration == Registration::Fixed) {
+                offered.push_back({std::string(target.owner), &target});
+            } else if (target.registration == Registration::Hud) {
+                if (const auto registered = registrations.find(target.owner); registered != registrations.end())
+                    offered.push_back({registered->second, &target});
+            } else {
+                const std::array<ScriptValue, 3> args{
+                    std::string(target.owner), std::string(target.operation), std::string(target.snapshot)};
+                auto result = context->invoke("resolve", args);
+                auto *id = std::get_if<std::string>(&result);
+                if (!id || (!id->empty() && (!validContentPackId(*id) || !ids.insert(*id).second)))
+                    throw std::runtime_error("Invalid or duplicate contextual reload registration");
+                if (!id->empty()) offered.push_back({std::move(*id), &target});
+            }
         }
         return offered;
     };
@@ -3288,30 +3312,31 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             _mapView = _map->reload(*_renderer, ViewSource(*_shared, *candidate), 1024, _now);
         });
     }});
-    offer(taskWindow != nullptr, {"task", [&] { return pressed(taskControl); }, [&] {
+    offerContext(taskWindow ? taskWindow->layoutView() : std::string_view{},
+                 {"task", [&] { return pressed(taskControl); }, [&] {
         return publish(taskWindow->layoutView(), [&](const auto &candidate) { taskWindow->reload(candidate, _now); });
     }});
-    offer(_software && _software->visible(), {"launcher", [&] { return ownsPress(*_software); }, [&] {
+    offerContext(_software && _software->visible() ? _software->routeName() : std::string_view{},
+                 {"launcher", [&] { return ownsPress(*_software); }, [&] {
         return publish(_software->routeName(), [&](const auto &candidate) {
             SoftwareLauncher::reload(_software, ViewSource(*_shared, *candidate), _now);
         });
     }});
-    offer(bool(_layout), {"gateway", [&] { return ownsPress(*_layout); },
+    offerContext(_layout ? _layout->operation() : std::string_view{}, {"gateway", [&] { return ownsPress(*_layout); },
         [&] { return reload(*_layout, _layout->operation()); }});
-    offer(inspection, {"inspection", [&] { return ownsPress(*formPane); },
-        [&] { return reload(*formPane, formPane->operation()); }});
-    offer(formPane && !inspection, {"pane", [&] { return ownsPress(_localPane); }, [&] {
+    offerContext(formPane ? formPane->operation() : std::string_view{}, {"pane", [&] { return ownsPress(_localPane); }, [&] {
         reload(*formPane, formPane->operation());
         if (formPane->isComposer()) formPane->synchronizeInput();
         return true;
-    }});
-    offer(_expandedActive && bool(_expanded), {"expanded-map", [&] { return ownsPress(*_expanded); }, [&] {
+    }}, formPane ? formPane->snapshot() : std::string_view{});
+    offerContext(_expandedActive && _expanded ? _expanded->routeName() : std::string_view{},
+                 {"expanded-map", [&] { return ownsPress(*_expanded); }, [&] {
         return publish(_expanded->routeName(), [&](const auto &candidate) {
             _expanded->reload(*candidate, _shared->assets->theme, *_shared->resources, _now);
         });
     }});
     const auto offerPage = [&](std::string_view id, const std::optional<PageReload> &page) {
-        offer(page.has_value(), {id, [&ownsPress, &page] { return ownsPress(page->owner); },
+        offerContext(page ? page->operation : std::string_view{}, {id, [&ownsPress, &page] { return ownsPress(page->owner); },
             [&publish, &page] {
                 return publish(page->operation, [&](const auto &candidate) { page->apply(*candidate); });
             }});

@@ -900,6 +900,44 @@ end
 return {open = empty, compose = empty, handle = handle}
 """, encoding="utf-8")
     write_json(pack / "page-first.json", original)
+    aliases = copy.deepcopy(original)
+    aliases["views"]["page-first"]["script"] = "page_alias.lua"
+    aliases["views"]["context"] = {
+        "script": "context_reload.lua",
+        "replaces": "hacker-elite:context-reload-registration",
+    }
+    (pack / "page_alias.lua").write_text("""
+local function empty() return "" end
+local function handle(shift, control, alt, ...)
+    if shift and alt and not control then return "layers" end
+    if shift or control or alt then return "" end
+    local chosen = ""
+    for _, id in ipairs({...}) do
+        assert(id ~= "lan-overlay" and id ~= "page")
+        if id == "challenge-layer" then chosen = id end
+    end
+    return chosen
+end
+return {open = empty, compose = empty, handle = handle}
+""", encoding="utf-8")
+    (pack / "context_reload.lua").write_text("""
+return {resolve = function(owner, operation)
+    if owner == "lan-overlay" then
+        assert(operation == "lan.preview")
+        return ""
+    end
+    if owner == "page" then
+        assert(operation == "lan-main-server.challenges", operation)
+        return "challenge-layer"
+    end
+    return owner
+end}
+""", encoding="utf-8")
+    write_json(pack / "page-alias.json", aliases)
+    aliases["views"]["context"]["script"] = "context_reload_conflict.lua"
+    (pack / "context_reload_conflict.lua").write_text(
+        'return {resolve = function() return "layers" end}', encoding="utf-8")
+    write_json(pack / "page-conflict.json", aliases)
 
 
 if __name__ == '__main__':
