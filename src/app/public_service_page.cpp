@@ -1674,18 +1674,17 @@ struct PublicServicePage::State {
         editMap(args, nullptr);
     }
     struct NodeEdit {
-        bool select, extend, offerTool;
+        bool select, extend;
+        std::optional<LanProbePlacement> placement;
     };
     void publishNodeEdit(const LanView::NodeControl &control, const NodeEdit &edit,
                          std::span<const std::uint32_t> path) {
         const auto id = control.node->id;
         LanView::Preview preview(shared, lan->layout, control.row, now, now);
         const auto offerTool = [&] {
-            if (!edit.offerTool) return;
-            if (const auto *tasks = session.tasks(); tasks && tasks->selected()) {
-                const auto &hit = control.bounds;
-                session.targetLanTool(tasks->selected(), id, {hit.x - 20, hit.y + hit.h + 5});
-            }
+            if (!edit.placement) return;
+            if (const auto *tasks = session.tasks(); tasks && tasks->selected())
+                session.targetLanTool(tasks->selected(), id, *edit.placement);
         };
         bool publishedTool = false;
         if (edit.extend && std::ranges::find(path, id) == path.end()) {
@@ -1719,12 +1718,19 @@ struct PublicServicePage::State {
         };
         using enum ScriptKind;
         const auto result = form.content.invokeView(form.target, "handle", args, {
-            {"node_edit", {Boolean, Boolean, Boolean}, Nil, [&](auto a) -> ScriptValue {
+            {"node_edit", {Boolean, Boolean, Boolean, Integer, Integer}, Nil, [&](auto a) -> ScriptValue {
                 requireUnplanned();
                 const bool select = std::get<bool>(a[0]), extend = std::get<bool>(a[1]);
                 if (!node || (select && lan->visibility(*node->node) != 2) || (extend && !select))
                     throw std::runtime_error("Invalid LAN node edit");
-                edit.emplace<NodeEdit>(select, extend, std::get<bool>(a[2]));
+                const int dx = ViewArguments::number(a[3], -1024, 1024);
+                const int dy = ViewArguments::number(a[4], -768, 768);
+                std::optional<LanProbePlacement> placement;
+                if (std::get<bool>(a[2])) {
+                    const auto &bounds = node->bounds;
+                    placement = LanProbePlacement{bounds.x + dx, bounds.y + bounds.h + dy};
+                }
+                edit.emplace<NodeEdit>(select, extend, placement);
                 return {};
             }},
             {"viewport", {Boolean, Integer, Integer, Integer}, Nil, [&](auto a) -> ScriptValue {

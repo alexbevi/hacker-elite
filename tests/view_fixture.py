@@ -130,10 +130,12 @@ def lan_preview_fixture(root):
     (screens / "connect_hub.lua").write_text(destination)
     (screens / "invalid_connect_hub.lua").write_text(destination.replace(
         "host.connect_path(2)", 'host.connect_path(2)\n      error("Fixture rejected LAN destination")'))
-    node_edit = "    host.node_edit(selects, selects and not in_path, false)"
+    node_edit = "    host.node_edit(selects, selects and not in_path, false, 0, 0)"
     assert source.count(node_edit) == 1
+    probe_placement = "    host.node_edit(selects, selects and not in_path, true, 45, 6)"
+    (screens / "probe_placement.lua").write_text(source.replace(node_edit, probe_placement))
     (screens / "invalid_node_edit.lua").write_text(source.replace(
-        node_edit, '    host.node_edit(selects, selects and not in_path, true)\n    error("Fixture rejected node edit")'))
+        node_edit, probe_placement + '\n    error("Fixture rejected node edit")'))
     palette = source.replace("0x74808a", "0xcc8844").replace("0x7b949f", "0x3cb4d2")
     palette = palette.replace("0x5cd394", "0x44bb88").replace("0xe14b3b", "0xaa44cc")
     palette = palette.replace("administrator = 0xaa44cc", "administrator = 0xf1a049")
@@ -145,7 +147,7 @@ def lan_preview_fixture(root):
         ("pursuit-notices", "pursuit_notices"), ("bad-notice", "invalid_notice"),
         ("front-links", "front_links"), ("duplicate-layer", "duplicate_layer"),
         ("node-styles", "node_styles"), ("bad-node-styles", "invalid_node_styles"),
-        ("bad-node-edit", "invalid_node_edit"),
+        ("probe-placement", "probe_placement"), ("bad-node-edit", "invalid_node_edit"),
         ("connect-hub", "connect_hub"), ("bad-connect-hub", "invalid_connect_hub"),
         ("route-selection", "route_selection"), ("route-retraction", "route_retraction"),
         ("bad-route-retraction", "invalid_route_retraction"),

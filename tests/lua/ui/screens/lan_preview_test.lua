@@ -34,7 +34,7 @@ end
 local function selection()
   local state = host.open()
   local function expect(visibility, in_path, select, extend)
-    host.expect_node_edit("node_edit", select, extend, true)
+    host.expect_node_edit("node_edit", select, extend, true, -20, 5)
     assert(host.item_action(state, "node", false, "hub", visibility, in_path) == state)
     assert(host.command() == "")
   end

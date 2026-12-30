@@ -527,9 +527,20 @@ local function probe_node_edit(suffix)
   host.frames(2)
   partial(detail, hub_detail)
   assert(host.lan_path() == "3" and not host.last_task_target("LAN_Probe"))
-  reload("original")
-  host.click("lansystem 3")
+  reload("probe-placement")
+  assert(not host.modal(), host.diagnostic())
+  local router = "lansystem 3"
+  local target_x = host.bounds(router, "x") + 45
+  local target_y = host.bounds(router, "y") + host.bounds(router, "h") + 6
+  host.click(router)
   assert(host.last_task_target("LAN_Probe"), "Node edit discarded the selected Probe")
+  host.frames(4)
+  assert(host.bounds(title, "x") == target_x and host.bounds(title, "y") == target_y,
+    "Probe did not move to the Lua-selected placement")
+  reload("original")
+  assert(not host.modal(), host.diagnostic())
+  assert(host.bounds(title, "x") == target_x and host.bounds(title, "y") == target_y,
+    "Reload moved the pending Probe")
   host.pause(false)
   return nil
 end

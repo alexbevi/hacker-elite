@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN tool target window placement into Lua.**
-Let the pack choose where a selected tool window moves when a LAN node is
-targeted. Preserve target admission, pending work and native window bounds.
-Verify an alternate placement and a rejected target while Probe remains
-selected.
+**Move LAN map framing policy into Lua.**
+Let the pack choose which nodes contribute to the fitted map bounds. Keep
+projection and clipping in C++. Preserve the default framing and discovery
+rules. Verify alternate framing on a synthetic LAN without exposing hidden
+nodes or changing the active route.
 
 ## Desktop and core simulation priorities
 

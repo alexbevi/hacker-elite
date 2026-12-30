@@ -25,7 +25,7 @@ local function handle(state, action, full_size, ...)
     local _, visibility, in_path = ...
     if visibility == 0 then return "" end
     local known = visibility == 2
-    host.node_edit(known, known and not in_path, true)
+    host.node_edit(known, known and not in_path, true, -20, 5)
     return state
   end
 

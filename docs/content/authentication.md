@@ -1708,7 +1708,7 @@ On a click the form receives
 `handle(state, "node", full_size, kind, visibility, in_path)`.
 The kind uses the [preview names](#lan-view-labels-and-previews).
 Hidden nodes receive no input. Call
-`host.node_edit(select, extend, offer_tool)` once and return `state`. The
+`host.node_edit(select, extend, offer_tool, dx, dy)` once and return `state`. The
 clicked node is the inspection target.
 `select` requires an identified node and `extend` also requires selection.
 The default inspects unidentified nodes and selects identified nodes.
@@ -1716,6 +1716,10 @@ It requests a hop only when the node is absent from the staged path.
 A refused hop preserves the path while the clicked node stays selected.
 
 Set `offer_tool` to offer the clicked node to the currently selected tool.
+The signed logical-pixel offsets `dx` and `dy` place the tool title relative
+to the bottom-left corner of the projected node before clipping. Their
+ranges are −1024 through 1024 and −768 through 768. The offsets affect
+placement only when the edit offers a target. The default uses −20 and 5.
 The tool's checked target admission governs whether that offer starts work.
 An omitted edit leaves the selection, inspection, path and tool alone.
 The host prepares the preview and checks the Lua result before publishing

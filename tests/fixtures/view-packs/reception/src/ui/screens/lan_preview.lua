@@ -137,7 +137,7 @@ local function handle(state, action, full_size, ...)
     local kind, visibility, in_path = ...
     if visibility == 1 then return "" end
     local selects = not full_size or kind ~= "hub"
-    host.node_edit(selects, selects and not in_path, false)
+    host.node_edit(selects, selects and not in_path, false, 0, 0)
   elseif action == "restart" then
     local _, _, _, _, path_length = ...
     if path_length > 1 then host.reset_path() end
