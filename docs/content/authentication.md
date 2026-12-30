@@ -2685,11 +2685,18 @@ stays open and reports that the page is unavailable. Otherwise, the
 [menu child policy](../../packs/hacker-elite/src/app/remote_menu_child.lua)
 receives the same signature with the filtered names. The default opens the
 selected operation and prefers a registered `host.admin` view when offered.
-A replacement can choose another offered destination. The host rechecks its
-authorization before preparing the page and publishing entry effects. A
-retained LAN menu must supply a choice for the target operation. Logs and
-Records use the same checked opening paths as service entry.
-A failed selection leaves the menu and game state in place.
+A replacement can choose another offered destination. For Files and Logs
+it can return the offered name and a registered operation separated by
+one space, such as `files.list files.list.compact`. A custom operation starts
+with the adapter name and a period, is at most 128 bytes, and declares that
+adapter with [`host.adapter`](runtime.md#game-entry). Returning the offered name
+alone opens its default operation.
+
+The host rechecks authorization for the offered adapter and binds the data
+from the current connection. A retained LAN menu must supply a choice for
+the target operation. Reload keeps the published operation and rejects a
+changed adapter or data source. An invalid selection leaves the current
+page and game state in place.
 
 With the expanded map active, the
 [child map policy](../../packs/hacker-elite/src/app/desktop/remote_child_map_handoff.lua)

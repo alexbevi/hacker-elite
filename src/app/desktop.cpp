@@ -1372,22 +1372,16 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
 
     struct Adapter {
         RemoteOperation operation;
-        void (*open)(Desktop &, const RetainedLanMenuChoice *, ExpandedMapHandoff);
+        void (*open)(Desktop &, ExpandedMapHandoff);
     };
     static constexpr std::array adapters{
-        Adapter{ListFiles, [](Desktop &desktop, const RetainedLanMenuChoice *lan, ExpandedMapHandoff map) {
-            desktop.installFiles({}, lan, map);
-        }},
-        Adapter{ReadLogs, [](Desktop &desktop, const RetainedLanMenuChoice *lan, ExpandedMapHandoff map) {
-            desktop.installLogs(nullptr, lan, {}, map);
-        }},
-        Adapter{ReadRecords, [](Desktop &desktop, const RetainedLanMenuChoice *, ExpandedMapHandoff map) {
+        Adapter{ReadRecords, [](Desktop &desktop, ExpandedMapHandoff map) {
             desktop.installRecords({}, map);
         }},
-        Adapter{ListLinks, [](Desktop &desktop, const RetainedLanMenuChoice *, ExpandedMapHandoff) {
+        Adapter{ListLinks, [](Desktop &desktop, ExpandedMapHandoff) {
             desktop.installRemoteLinks();
         }},
-        Adapter{BrowseStocks, [](Desktop &desktop, const RetainedLanMenuChoice *, ExpandedMapHandoff map) {
+        Adapter{BrowseStocks, [](Desktop &desktop, ExpandedMapHandoff map) {
             desktop.installStockQuotes(map);
         }},
     };
@@ -1417,8 +1411,8 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
                 offer(child, "administration-menu");
             if (company || site == Destination::Criminal || (admin && site == Destination::InternalServices))
                 offer(child, "security");
-        } else if (internalMain || child == OpenConsole ||
-                   (adapterFor(child) != adapters.end() && (child != ReadLogs || (computer && computer->logs)))) {
+        } else if (internalMain || child == OpenConsole || child == ListFiles ||
+                   (child == ReadLogs && computer && computer->logs) || adapterFor(child) != adapters.end()) {
             offer(child);
         }
     }
@@ -1446,8 +1440,11 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
     }
 
     auto policy = content.activateView("hacker-elite:remote-menu-child");
-    const auto selected = std::get<std::string>(policy->invoke("handle", args));
-    const auto child = std::ranges::find_if(offered, [&selected](const Child *entry) { return entry->name == selected; });
+    const auto result = std::get<std::string>(policy->invoke("handle", args));
+    const std::string_view selection = result;
+    const auto separator = selection.find(' ');
+    const auto selected = selection.substr(0, separator);
+    const auto child = std::ranges::find_if(offered, [selected](const Child *entry) { return entry->name == selected; });
     if (child == offered.end())
         throw std::runtime_error("Unsupported remote menu child");
 
@@ -1456,9 +1453,27 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
     if (!authorized(target, retained))
         throw std::logic_error("Remote menu child requires current access");
 
+    const bool list = target == ListFiles || target == ReadLogs;
+    RemoteBranch branch;
+    const ContentSet *routeSource = nullptr;
+    if (separator != selection.npos) {
+        const auto name = selection.substr(separator + 1);
+        if (!list || name.empty() || name.size() > 128 || name.find_first_of(" \t\r\n") != name.npos ||
+            name.find('\0') != name.npos)
+            throw std::runtime_error("Invalid remote menu destination name");
+        if (name != selected) {
+            if (!name.starts_with(selected) || name.size() <= selected.size() + 1 || name[selected.size()] != '.')
+                throw std::runtime_error("Invalid remote menu destination name");
+            branch.name = name;
+            branch.namedAdapter = true;
+            routeSource = selectedView(view.routeName());
+        }
+    }
+
+    const auto *lan = retained ? &*retained : nullptr;
     auto map = ExpandedMapHandoff::Select;
     if (_expandedActive && (target != ListLinks || internalMain)) {
-        const std::array<ScriptValue, 3> inputs{remoteSiteName(*kind), admin, selected};
+        const std::array<ScriptValue, 3> inputs{remoteSiteName(*kind), admin, std::string(selected)};
         const auto mapPolicy = content.activateView("hacker-elite:remote-child-map-handoff");
         const auto handoff = std::get<std::string>(mapPolicy->invoke("handle", inputs));
         if (handoff != "keep" && handoff != "collapse")
@@ -1472,14 +1487,21 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
         installComputerMenu(RemoteMenu::Administration, {}, map);
     } else if (selected == "security") {
         installRemoteView({.destination = target, .branch = RemoteBranch::devices(*_session), .map = map});
+    } else if (list) {
+        if (!installRemoteView({.destination = target, .branch = std::move(branch), .retainedChoice = lan,
+                                .map = map, .routeSource = routeSource})) {
+            if (!internalMain)
+                throw std::runtime_error(target == ListFiles ? "No File Server view registered" : "No Logs view registered");
+            report(NavigationNotice::RemoteUnavailable, target);
+        }
     } else if (internalMain || target == OpenConsole) {
-        if (!installRemoteView({.destination = target, .retainedChoice = retained ? &*retained : nullptr, .map = map}))
+        if (!installRemoteView({.destination = target, .retainedChoice = lan, .map = map}))
             report(NavigationNotice::RemoteUnavailable, target);
     } else {
         const auto adapter = adapterFor(target);
         if (adapter == adapters.end())
             throw std::logic_error("Unknown remote menu child");
-        adapter->open(*this, retained ? &*retained : nullptr, map);
+        adapter->open(*this, map);
     }
 }
 void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
@@ -3028,7 +3050,7 @@ RemoteActions Desktop::remoteActions() {
 }
 
 bool Desktop::installRemoteView(RemoteEntry entry) {
-    auto &[target, reload, login, transition, branch, choice, map] = entry;
+    auto &[target, reload, login, transition, branch, choice, map, routeSource] = entry;
     auto *previous = reload ? &reload->page : nullptr;
     const bool menu = std::holds_alternative<RemoteMenu>(target);
     if (previous) {
@@ -3037,8 +3059,11 @@ bool Desktop::installRemoteView(RemoteEntry entry) {
     }
     if (transition) branch = transition->branch;
     const auto *selection = reload ? &reload->content : selectedView(RemoteView::routeName(target, branch.name));
+    if (!selection) selection = routeSource;
     const auto &content = selection ? *selection : *_shared->content;
     auto route = RemoteView::lookup(content, target, branch.name);
+    if (branch.namedAdapter && route.adapter != remoteOperationName(std::get<RemoteOperation>(target)))
+        throw std::runtime_error("Remote menu destination does not match its adapter");
     if (route.target.empty()) {
         if (menu || branch.open || previous || transition) throw std::runtime_error("The requested view is no longer registered");
         return false;

@@ -373,6 +373,7 @@ private:
         RemoteBranch branch{};
         const RetainedLanMenuChoice *retainedChoice = nullptr;
         ExpandedMapHandoff map = ExpandedMapHandoff::Select;
+        const ContentSet *routeSource = nullptr;
     };
     bool installRemoteView(RemoteEntry entry);
     bool reloadView(SDL_Keymod modifiers);

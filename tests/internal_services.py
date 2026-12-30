@@ -354,6 +354,57 @@ return {handle = handle}
         shutil.copyfile(Path(__file__).parent / "lua/scenarios/trace_tracker_reload.lua",
                         root / "trace_tracker_reload.lua")
     reload_fixture(root, "shortcuts", routing=True)
+    if test_machine:
+        child = view_pack(root, model["version"], "menu-list-routes", "remote-menu-child")
+        (child / "layout.lua").write_text("""
+local function handle(site, admin, operation, ...)
+    assert(site == "test" and not admin)
+    local offered = {}
+    for _, adapter in ipairs({...}) do offered[adapter] = true end
+    local adapter = offered["logs.read"] and operation or "logs.read"
+    return adapter .. " " .. adapter .. ".fixture"
+end
+return {handle = handle}
+""", encoding="utf-8")
+        preview = root / "shortcuts"
+        manifest = json.loads((preview / "routing.json").read_text())
+        entry = Path(manifest["views"]["routes"]["script"])
+        manifest["view_modules"]["menu_entry"] = {"script": entry.as_posix()}
+        manifest["views"]["routes"]["imports"] = ["menu_entry"]
+        routes = """
+local menu = (...).menu_entry
+
+local lists = {
+    ["files.list.fixture"] = {"files.list", "files", "remote-files", "file-server"},
+    ["logs.read.fixture"] = {"logs.read", "logs", "remote-logs", "other"},
+}
+return {
+    open = function(operation)
+        local route = lists[operation]
+        if not route then return menu.open(operation) end
+        host.adapter(route[1])
+        host.collection(route[2])
+        return "hacker-elite:" .. route[3]
+    end,
+    handle = function(operation, kind, key)
+        if kind == "action" then return key end
+        if not lists[operation] then return menu.handle(operation, kind, key) end
+        return kind == "key" and key == "F9" and "escape" or ""
+    end,
+    compose = function(operation, role)
+        local route = lists[operation]
+        return route and route[4] or menu.compose(operation, role)
+    end,
+}
+"""
+        for variant, layout in (
+            ("lists", routes),
+            ("wrong-list-adapter", routes.replace('{"files.list", "files"', '{"logs.read", "files"')),
+        ):
+            script = entry.with_name(variant + ".lua")
+            (preview / script).write_text(layout, encoding="utf-8")
+            manifest["views"]["routes"]["script"] = script.as_posix()
+            write_json(preview / (variant + ".json"), manifest)
     if not test_machine:
         bad, _ = translation_fixture(root / "rankings-bad-caption", namespace="hacker-elite", locale="en",
             messages={"remote.internal.rankings.title": message("\U0010ffff")}, replaces=["remote.internal.rankings.title"])

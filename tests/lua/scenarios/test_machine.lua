@@ -38,6 +38,9 @@ local function cases(synthetic)
         add("welcome-missing", "shop")
         add("form-failure")
         add("menu-reload", "", "shortcuts")
+        add("menu-list-routes", "menu-list-routes", "shortcuts")
+        host.scenario("menu-list-denied", "en", "org.example.authentication", "menu-list-routes",
+                      "shortcuts", 12345, false)
     end
     for _, name in ipairs({"translated", "menu-failure", "permission-error", "welcome-failure",
                             "authentication-cue", "authentication-bad-cue"}) do add(name, name) end
@@ -86,6 +89,7 @@ local saved_code = {
 
 local function dial(name)
     local bounced = name == "map" or name == "connection-bounced"
+    if name == "menu-list-routes" or name == "menu-list-denied" then host.fixed_sites() end
     for _, site in ipairs(connections) do
         if site.name == name then host.private_site("128.185.0.8", address, site.running) end
     end
@@ -293,6 +297,10 @@ local function input(user, password)
     host.text_input(password)
 end
 
+local function custom_access(name)
+    return name == "custom" or name == "menu-list-denied"
+end
+
 local function credentials(name, feedback)
     if name == "default" then
         local text = "a"
@@ -324,7 +332,7 @@ local function credentials(name, feedback)
     else
         assert(not host.exists("useridscreen_codestitle"))
     end
-    if name == "custom" then input("tester", "practice") else input("admin", "rosebud") end
+    if custom_access(name) then input("tester", "practice") else input("admin", "rosebud") end
 end
 
 local function arrivals()
@@ -359,6 +367,49 @@ local function replace_menu()
     key("Space")
     assert(host.exists(files) and not host.exists(close) and host.sounds(cue, -1) == 0)
     host.tick(1000)
+end
+
+local function list_routes(denied, epoch, disk)
+    host.set("speed", 0)
+    reload("lists")
+    assert(not host.modal(), host.diagnostic())
+    host.tick(1000)
+    local world, menu, principal = host.record(), host.control(files), host.principal()
+    local function same_access()
+        assert(host.fact("access") == epoch and host.principal() == principal and host.destination() == address)
+        assert(host.record() == world and host.disk() == disk)
+    end
+    local log_count = host.log_count()
+    click(files)
+    if denied then
+        assert(not host.permitted("logs.read") and not host.exists("logscreen_close"))
+        reject("Unsupported remote menu child", files, menu)
+        same_access()
+        return
+    end
+
+    assert(host.exists(close) and not host.exists(files),
+           "Files did not replace menu: " .. tostring(host.exists(files)) .. " " .. tostring(host.modal()) .. " " ..
+           host.diagnostic())
+    assert(host.log_count() == log_count + 1, "Files did not record its entry")
+    world = host.record()
+    local fileControl = host.control(close)
+    reload("wrong-list-adapter")
+    reject("Remote menu destination does not match its adapter", close, fileControl)
+    same_access()
+    reload("lists")
+    assert(host.control(close) ~= fileControl)
+    key("F9")
+    assert(host.exists(files) and not host.exists(close))
+    same_access()
+
+    host.tick(1000)
+    click(logs)
+    assert(host.exists("logscreen_close") and not host.exists(logs), host.diagnostic())
+    assert(host.caption("logscreen_maintitle") == "Uplink Test Machine")
+    key("F9")
+    assert(host.exists(logs) and not host.exists("logscreen_close"))
+    same_access()
 end
 
 local function run(name)
@@ -408,7 +459,7 @@ local function run(name)
         assert(host.record() == world and host.disk() == disk)
         return nil
     end
-    local custom = name == "custom"
+    local custom = custom_access(name)
     assert(host.principal() == (custom and "tester" or "admin") and host.fact("security") == (custom and 7 or 1))
     assert(not host.exists(account) and host.tracing() == (not custom))
     assert(host.sounds(feedback, replacement and 40 or 25) == 1)
@@ -417,6 +468,11 @@ local function run(name)
     arrivals()
     if name == "default" then host.capture("uplink-test-menu") end
     if name == "menu-reload" then replace_menu() end
+    if name == "menu-list-routes" or name == "menu-list-denied" then
+        list_routes(name == "menu-list-denied", epoch, disk)
+        host.manifest("original")
+        return nil
+    end
     local row = host.control(files)
     if name == "stale" then
         assert(host.authenticate("admin", "rosebud") and host.fact("access") ~= epoch)

@@ -28,6 +28,7 @@ struct RemoteBranch {
     std::string name;
     std::function<std::unique_ptr<RemoteRows>(const ViewSource &, const ViewRoute &)> open;
     std::uint32_t *recordScanClock = nullptr;
+    bool namedAdapter = false;
 };
 
 struct RemoteTransition {
