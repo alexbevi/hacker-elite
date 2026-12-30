@@ -8,6 +8,8 @@ end
 local function handle(state, action, running, value, count, selected)
   if action == "select" then
     host.command("inspect", "23:1")
+  elseif action == "requote" then
+    return state
   elseif action == "reject" then
     return "reject"
   elseif action == "return" and selected == 23 then

@@ -55,7 +55,11 @@ public:
     }
 
     Update update() const override {
-        return inputs->matches(*session.state()) ? Update::None : Update::Redraw;
+        return inputs->matches(*session.state()) ? Update::None : Update::Refresh;
+    }
+
+    void rejectRefresh(const ViewList &) override {
+        inputs.emplace(*session.state());
     }
 
     void compose(ViewList &list, std::string &state, const std::string &address, std::uint32_t now,

@@ -350,8 +350,11 @@ Use the [table API](runtime.md#table-views) with these extensions.
   or zero without a selection. Version indices follow declaration order.
   Keys send `escape` or `return`. Command `inspect` accepts `"index:version"`
   for a visible offer or the retained selection. Commands `purchase` and
-  `close` take empty arguments. A changed price sends `requote` for a state
-  refresh without a command or debit.
+  `close` take empty arguments. Changes to funds, storage or installed upgrades
+  send `refresh`. The bundled view returns its current state to redraw.
+  Returning an empty string defers the redraw. Checkout still validates the
+  displayed quote. A changed price sends `requote` for a state refresh without
+  a command or debit.
 - `compose(state, address, initial, count, selected, changed, balance, outcome)`
   receives the list flags, total balance and an empty string or pending purchase
   outcome. Text fields are `name` and `description`. Integer fields are

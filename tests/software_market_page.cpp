@@ -68,6 +68,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             arguments.insert(arguments.end(), {"--pack", utf8(root / "shop"), "--dev-pack", utf8(base)});
         if (test == "discount")
             arguments.insert(arguments.end(), {"--pack", utf8(examples / "reserved-slot")});
+        if (test == "shop") arguments.insert(arguments.end(), {"--pack", utf8(root / "discount")});
         if (test == "custom")
             arguments.insert(arguments.end(), {"--pack", utf8(examples / "org.example.software-market")});
         if (test == "translated" || test == "bad-entry" || test == "bad-feedback" || test == "rule-error" || test == "discount" ||
@@ -226,10 +227,21 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             click("offer_0");
             key(SDLK_RETURN);
             require(snapshot() == beforeEntry, "Reload retained the previous checkout key");
+            session.state()->gateway.upgrades.push_back("HUD_MapShowTrace");
+            advance(1);
+            advance(1);
+            require(button("offer_0")->caption.starts_with("1500c") && !desktop.messages().visible(),
+                    "Replacement did not defer the software quote refresh");
+            const auto beforeRequote = snapshot();
+            desktop.takeSoundCommands();
             key(SDLK_SPACE);
-            require(session.state()->account.balance == 1500 && session.state()->account.logs.size() == 1 &&
+            require(button("offer_0")->caption.starts_with("700c") && !desktop.messages().visible() &&
+                        desktop.takeSoundCommands().empty() && snapshot() == beforeRequote && diskSnapshot(home) == disk,
+                    "A stale software quote charged or installed the offer instead of refreshing");
+            key(SDLK_SPACE);
+            require(session.state()->account.balance == 2300 && session.state()->account.logs.size() == 1 &&
                         button("details")->caption == "Item purchased" && !desktop.takeError() && diskSnapshot(home) == disk,
-                    "Edited keyboard routing did not buy exactly once");
+                    "Confirming the refreshed software quote did not buy exactly once");
             key(SDLK_ESCAPE);
             require(desktop.buttons().get(menu->id()) && !desktop.buttons().get("details"),
                     "Replacement did not return to the menu");
@@ -485,7 +497,18 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             };
             require(button("SWsale 22")->caption.find("1500") != std::string::npos &&
                     rowUses(shared->assets->theme.color("DimmedText").rgb()), "Unaffordable list price missing");
-            session.state()->gateway.upgrades.push_back("HUD_MapShowTrace");
+            auto &upgrades = session.state()->gateway.upgrades;
+            upgrades.push_back("HUD_MapShowTrace");
+            advance(1);
+            require(button("SWsale 22")->caption.find("700") != std::string::npos &&
+                        rowUses(shared->assets->theme.color("DefaultText").rgb()),
+                    "Stock software view did not refresh the discounted offer");
+            upgrades.pop_back();
+            advance(1);
+            require(button("SWsale 22")->caption.find("1500") != std::string::npos &&
+                        rowUses(shared->assets->theme.color("DimmedText").rgb()),
+                    "Stock software view did not restore the listed price");
+            upgrades.push_back("HUD_MapShowTrace");
             require(!session.state()->gateway.files.atMemory(12) &&
                         !session.state()->gateway.files.atMemory(13), "Reserved placement must start empty");
             const auto beforeRefresh = snapshot();

@@ -17,6 +17,8 @@ local function handle(state, action, running, value, count, selected, version, v
   local offset = tonumber(state)
   if action == "escape" or action == "exit" then
     host.command("close", "")
+  elseif action == "refresh" then
+    return state
   elseif action == "scroll" then
     return tostring(math.max(0, math.min(value, count - capacity)))
   elseif action == "choose" then
