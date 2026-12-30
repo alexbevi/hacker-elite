@@ -22,6 +22,8 @@ local function handle(state, action, running, value, count, selected, offset, qu
     else
       return ""
     end
+  elseif action == "refresh" then
+    return state
   elseif action == "scroll" then
     return tostring(math.max(0, math.min(value, count - capacity)))
   elseif action == "select" and value >= 1 and value <= capacity then

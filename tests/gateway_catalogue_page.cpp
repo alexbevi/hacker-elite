@@ -446,6 +446,16 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         advance(1500);
         session.state()->account.balance = 30000;
         click(menu->id());
+        const auto repriceTradeIn = [&] {
+            GatewayDefinitions definitions;
+            definitions.load(*shared->resources);
+            auto &gateway = session.state()->gateway;
+            const auto *installed = gateway.resolveDefinition(definitions);
+            require(installed, "Missing installed gateway for quote check");
+            gateway.snapshot = *installed;
+            gateway.snapshot->cost += 1000;
+            gateway.definitionValue = gateway.snapshot->cost;
+        };
         if (reload) {
             const auto replace = [&](const char *manifest) {
                 std::filesystem::copy_file(root / manifest, root / "exchange/manifest.json",
@@ -453,7 +463,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 key(SDLK_F5, SDL_GetWindowID(window.get()));
             };
             const auto original = button("changegateway_title 1");
-            const auto beforeReload = snapshot();
+            const auto installedGateway = session.state()->gateway;
             const auto queueBeforeReview = session.state()->worldSchedule;
             const auto queueWhileReviewing = [&] {
                 auto &world = *session.state();
@@ -466,6 +476,25 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                         button("model_0")->caption.find("8750") != std::string::npos,
                     "Gateway reload did not select the replacement window and price column");
             click("model_0");
+            repriceTradeIn();
+            advance(1);
+            advance(1);
+            require(button("model_0")->caption.find("8750") != std::string::npos && !desktop.messages().visible(),
+                    "Replacement did not defer the live trade-in refresh");
+            const auto repriced = snapshot();
+            click("review");
+            const auto stale = desktop.takeError().value_or("no diagnostic");
+            require(stale.find("Gateway quote is no longer available") != stale.npos &&
+                        desktop.messages().visible() && !desktop.buttons().get("submit") &&
+                        snapshot() == repriced && diskSnapshot(home) == disk,
+                    "Review accepted the deferred stale quote or changed the session");
+            click("msgbox_close");
+            click("model_0");
+            require(button("model_0")->caption.find("8000") != std::string::npos,
+                    "Explicit selection did not refresh the deferred quote");
+            session.state()->gateway = installedGateway;
+            click("model_0");
+            const auto beforeCheckout = snapshot();
             click("review");
             const auto submit = button("submit");
             click("submit");
@@ -473,7 +502,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             if (error.find("rejected exchange preview") == error.npos)
                 throw std::runtime_error("Unexpected exchange error: " + error);
             require(desktop.messages().visible() && desktop.buttons().contains(submit) &&
-                        snapshot() == beforeReload && diskSnapshot(home) == disk,
+                        snapshot() == beforeCheckout && diskSnapshot(home) == disk,
                     "Rejected exchange committed state or lost the confirmation");
             click("msgbox_close");
             const auto competingOrder = queueWhileReviewing();
@@ -540,14 +569,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 "Cancel changed the order or failed to return to the catalogue");
         if (reload) {
             click("changegateway_buy");
-            GatewayDefinitions definitions;
-            definitions.load(*shared->resources);
-            auto &gateway = session.state()->gateway;
-            const auto *installed = gateway.resolveDefinition(definitions);
-            require(installed, "Missing installed gateway for quote check");
-            gateway.snapshot = *installed;
-            gateway.snapshot->cost += 1000;
-            gateway.definitionValue = gateway.snapshot->cost;
+            repriceTradeIn();
             const auto repriced = snapshot();
             click("changegateway_buy");
             require(desktop.messages().visible() && button("changegateway_buy")->caption == "Upgrade" &&

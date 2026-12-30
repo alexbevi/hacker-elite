@@ -624,6 +624,12 @@ flags are booleans. The installed model matches by raw name including padding.
 `previous` is the process-local row offset, retained across visits and
 session replacement. Scrolling leaves the selected gateway unchanged.
 
+The host sends `refresh` when the visible catalogue's account data or
+installed gateway changes. The bundled view returns its current state to
+recompose the list. Return an empty string to keep the current presentation
+until an interaction or a later change. The host records a deferred change
+and checks the live quote before opening a purchase review.
+
 Use `cell` for `name` and `description` and `number` for `quote`, `cpus`,
 `memory`, `security` and `bandwidth`. Index zero reads the selection or the
 `pending` name. Memory slots each represent eight Gq. Pictures use `first`

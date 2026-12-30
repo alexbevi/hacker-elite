@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move gateway catalogue refresh decisions into Lua.**
-Let the view request a redraw when the account or installed gateway
-changes. Have the host report changes once and validate the quote at
-checkout. Verify default updates and a replacement that keeps its
-current presentation until the next catalogue action.
+**Move the initial gateway catalogue selection into Lua.**
+Expose the installed model's catalogue position as a fact. Let the view
+choose an available row or an empty selection before composing controls.
+Verify the default and a replacement that highlights a different offer
+while preserving the installed gateway.
 
 ## Desktop and core simulation priorities
 

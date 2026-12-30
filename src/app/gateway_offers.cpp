@@ -95,10 +95,18 @@ public:
 
     Update update() const override {
         const auto &world = *session.state();
+        const auto &observed = deferredTradeIn ? deferredTradeIn : tradeIn;
         if (panel.empty() && (account != world.account.balance || financial != world.financial ||
-                              !tradeIn || !tradeIn->matches(world.gateway)))
-            return Update::Redraw;
+                              !observed || !observed->matches(world.gateway)))
+            return Update::Refresh;
         return Update::None;
+    }
+
+    void rejectRefresh(const ViewList &) override {
+        const auto &world = *session.state();
+        deferredTradeIn.emplace(world.gateway);
+        financial = world.financial;
+        account = world.account.balance;
     }
 
     void compose(ViewList &list, std::string &state, const std::string &address, std::uint32_t now,
@@ -145,7 +153,7 @@ private:
     GatewayCatalogue catalogue;
     std::vector<Entry> entries;
     std::vector<int> quotes;
-    std::optional<TradeIn> tradeIn;
+    std::optional<TradeIn> tradeIn, deferredTradeIn;
     std::optional<SessionFinancialWorld> financial;
     int account = 0, selected = 0, offset = 0;
     std::string panel;
@@ -222,6 +230,7 @@ private:
                 quotes.swap(updated);
             }
             offset = dest.offset();
+            deferredTradeIn.reset();
             financial = std::move(snapshot);
             account = funds;
         }

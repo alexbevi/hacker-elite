@@ -35,6 +35,8 @@ local function confirmation()
   local function act(action, mode, quote, pending)
     return host.review(page, action, true, 0, 10, 1, 0, quote, 3000, mode, pending == true)
   end
+  assert(act("refresh", "", 3000) == page and host.command() == "")
+  assert(act("refresh", "review", 3000) == "" and host.command() == "")
   assert(act("upgrade", "", 3001) == "")
   assert(act("proceed", "", 3000) == "")
   for _, price in ipairs({3000, 0, -1000}) do
