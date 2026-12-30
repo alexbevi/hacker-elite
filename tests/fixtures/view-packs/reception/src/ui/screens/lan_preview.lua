@@ -136,11 +136,8 @@ local function handle(state, action, full_size, ...)
   if action == "node" then
     local kind, visibility, in_path = ...
     if visibility == 1 then return "" end
-    if full_size and kind == "hub" then
-      host.command("inspect", "")
-    else
-      host.command(in_path and "select" or "extend", "")
-    end
+    local selects = not full_size or kind ~= "hub"
+    host.node_edit(selects, selects and not in_path, false)
   elseif action == "restart" then
     host.command("reset", "")
   elseif action == "connect" then

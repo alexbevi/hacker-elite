@@ -503,6 +503,37 @@ local function scan_progress(kind, bar)
   return nil
 end
 
+local function probe_node_edit(suffix)
+  local title = "lanprobe_title" .. suffix
+  host.pause(true)
+  reload("bad-node-edit")
+  assert(not host.modal(), host.diagnostic())
+  host.frames(2)
+  local before = partial(detail, router_detail)
+  local x, y = host.bounds(title, "x"), host.bounds(title, "y")
+  host.click("lanprobe_border" .. suffix)
+  host.click("lansystem 20")
+  host.advance(1)
+  local diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "LAN view action failed"), diagnostic)
+  host.dismiss()
+  assert(host.lan_path() == "3" and #partial(detail, router_detail) >= #before)
+  assert(not host.last_task_target("LAN_Probe"))
+  assert(host.bounds(title, "x") == x and host.bounds(title, "y") == y)
+
+  reload("preview")
+  assert(not host.modal(), host.diagnostic())
+  host.click("lansystem 20")
+  host.frames(2)
+  partial(detail, hub_detail)
+  assert(host.lan_path() == "3" and not host.last_task_target("LAN_Probe"))
+  reload("original")
+  host.click("lansystem 3")
+  assert(host.last_task_target("LAN_Probe"), "Node edit discarded the selected Probe")
+  host.pause(false)
+  return nil
+end
+
 local function probe_retarget(suffix)
   local title = "lanprobe_title" .. suffix
   local border = "lanprobe_border" .. suffix
@@ -593,6 +624,7 @@ return {
   probe_progress = probe_progress,
   probe_delayed_transition = probe_delayed_transition,
   probe_retarget = probe_retarget,
+  probe_node_edit = probe_node_edit,
   zoom = zoom,
   panned = panned,
   remap = remap,

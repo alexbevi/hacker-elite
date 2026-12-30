@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Unify LAN node clicks with the checked map action path.**
-Let Lua propose inspection, destination selection, and a hop for a clicked
-node. Use the same preparation and publication path as other map actions.
-Verify rejected hops and selected tools, including partial discovery and
-repeated radio nodes.
+**Use checked map actions for Close and Reset.**
+Let Lua request overlay retirement or a prepared route reset through the
+same action path as pan, inspection and Connect. Remove the LAN map's
+remaining string command dispatch. Verify cancellation and modem reset
+while a remote page is retained.
 
 ## Desktop and core simulation priorities
 

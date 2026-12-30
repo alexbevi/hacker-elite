@@ -6,11 +6,6 @@ local pan = {
 }
 local commands = {close = true, reset = true}
 
-local function node_action(visibility, in_path)
-  if visibility == 1 then return "inspect" end
-  if visibility == 2 then return in_path and "select" or "extend" end
-end
-
 local function open_map(current, selected)
   local known = host.node_visibility(current) == 2
   host.open_map(current, known and current or selected, current, known and not host.node_in_path(current))
@@ -29,9 +24,9 @@ local function handle(state, action, full_size, ...)
   end
   if action == "node" then
     local _, visibility, in_path = ...
-    local command = node_action(visibility, in_path)
-    if not command then return "" end
-    host.command(command, "target")
+    if visibility == 0 then return "" end
+    local known = visibility == 2
+    host.node_edit(known, known and not in_path, true)
     return state
   end
 

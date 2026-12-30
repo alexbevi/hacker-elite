@@ -10,7 +10,7 @@ end
 local function pan()
   local state = host.open()
   local function handle(action, full_size)
-    return host.map_action(state, action, full_size, 7, 15, 3, 3, 3)
+    return host.choice(state, action, full_size, 7, 15, 3, 3, 3)
   end
   local function expect(direction, dx, dy)
     local action = "pan-" .. direction
@@ -32,23 +32,25 @@ end
 
 local function selection()
   local state = host.open()
-  local function expect(action, visibility, in_path, command, target)
-    assert(host.item_action(state, action, false, "hub", visibility, in_path) == state)
-    assert(host.command() == command and host.argument() == target)
+  local function expect(visibility, in_path, select, extend)
+    host.expect_node_edit("node_edit", select, extend, true)
+    assert(host.item_action(state, "node", false, "hub", visibility, in_path) == state)
+    assert(host.command() == "")
   end
 
-  expect("node", 1, false, "inspect", "target")
-  expect("node", 2, false, "extend", "target")
-  expect("node", 2, true, "select", "target")
+  assert(host.item_action(state, "node", false, "hub", 0, false) == "")
+  expect(1, false, false, false)
+  expect(2, false, true, true)
+  expect(2, true, true, false)
   return nil
 end
 
 local function retraction()
   local state = host.open()
-  assert(host.map_action(state, "back", false, 15, 15, 15, 3, 1) == "")
+  assert(host.choice(state, "back", false, 15, 15, 15, 3, 1) == "")
   host.stub_index_integer("path_node", 2, 7)
   host.expect_integers("retract_path", 2, 7)
-  assert(host.map_action(state, "back", false, 15, 15, 15, 3, 3) == state)
+  assert(host.choice(state, "back", false, 15, 15, 15, 3, 3) == state)
   assert(host.command() == "")
   return nil
 end
@@ -56,7 +58,7 @@ end
 local function connect()
   local state = host.open()
   local function choose(selected)
-    return host.map_action(state, "connect", false, 6, selected, selected, 0, 7)
+    return host.choice(state, "connect", false, 6, selected, selected, 0, 7)
   end
   host.stub_path_index("path_index", 5, true, 6)
   host.stub_path_index("path_index", 4, true, 0)

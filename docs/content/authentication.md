@@ -1705,20 +1705,20 @@ and pursuit state.
 On a click the form receives
 `handle(state, "node", full_size, kind, visibility, in_path)`.
 The kind uses the [preview names](#lan-view-labels-and-previews).
-Hidden nodes receive no input. Omit a command to leave the selection,
-inspection and path alone. Otherwise return `state` and issue one
-`host.command(name, argument)` for that node.
+Hidden nodes receive no input. Call
+`host.node_edit(select, extend, offer_tool)` once and return `state` without
+a command or another map edit. The clicked node is the inspection target.
+`select` requires an identified node and `extend` also requires selection.
+The default inspects unidentified nodes and selects identified nodes.
+It requests a hop only when the node is absent from the staged path.
+A refused hop preserves the path while the clicked node stays selected.
 
-| Command | Effect |
-| --- | --- |
-| `inspect` | Restart the preview without changing the selected destination. |
-| `select` | Inspect and select a known node without changing the path. |
-| `extend` | Inspect and select a known node and request a new hop. A refused hop leaves it selected. |
-
-Use an empty argument or `"target"` to offer the node to
-the selected tool after navigation. The default widget inspects at visibility
-1 and selects at visibility 2. It requests a hop only when the node is
-absent from the staged path.
+Set `offer_tool` to offer the clicked node to the currently selected tool.
+The tool's checked target admission governs whether that offer starts work.
+An omitted edit leaves the selection, inspection, path and tool alone.
+The host prepares the preview and checks the Lua result before publishing
+any effects. When an offered tool errors during a new hop, the staged path
+and inspection stay intact.
 
 Opening or reopening the map sends
 `handle(state, "open-map", full_size, current, selected, inspected, entry, tail, resetting)`.

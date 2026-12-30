@@ -1574,37 +1574,6 @@ struct PublicServicePage::State {
         // The miss caption resets the sequence after the due callbacks finish.
         if (radio.current == Radio::Miss) radio.waits = 0;
     }
-    void selectLanNode(const LanNode &node, const SDL_Rect &hit) {
-        const auto level = lan->visibility(node);
-        if (!level) return;
-        const auto path = session.lanPath();
-        const auto &form = *lan->layout.form;
-        const std::array<ScriptValue, 6> args{
-            form.page, std::string("node"), lan->fullSize,
-            lanNodeScriptKind(node.kind), std::int64_t(level), std::ranges::find(path, node.id) != path.end()
-        };
-        const auto result = form.submit(args);
-        if (!result.command) return;
-        const auto &[name, argument] = *result.command;
-        if (!argument.empty() && argument != "target")
-            throw std::runtime_error("Invalid LAN node target");
-        if (name != "inspect") {
-            if (level != 2 || (name != "select" && name != "extend"))
-                throw std::runtime_error("Invalid LAN node selection");
-            if (name == "extend") {
-                std::vector<std::uint32_t> candidate(path.begin(), path.end());
-                candidate.push_back(node.id);
-                session.stageLanPath(candidate);
-            }
-            lan->selected = node.id;
-        }
-        lan->inspected = node.id;
-        lan->preview.reset();
-        if (argument == "target") {
-            if (const auto *tasks = session.tasks(); tasks && tasks->selected())
-                session.targetLanTool(tasks->selected(), node.id, {hit.x - 20, hit.y + hit.h + 5});
-        }
-    }
     struct MapOpening {
         std::uint32_t inspected, selected;
         SDL_Point center;
@@ -1682,9 +1651,54 @@ struct PublicServicePage::State {
         publishMapOpening(std::move(next));
         setLanControls();
     }
+    void nodeAction(const LanView::NodeControl &node) {
+        const auto level = lan->visibility(*node.node);
+        if (!lan->open || !level) return;
+        const auto path = session.lanPath();
+        const auto &form = *lan->layout.form;
+        const std::array<ScriptValue, 6> args{
+            form.page, std::string("node"), lan->fullSize, lanNodeScriptKind(node.node->kind),
+            std::int64_t(level), std::ranges::find(path, node.node->id) != path.end()
+        };
+        editMap(args, &node);
+    }
     void mapAction(const std::string &id) {
         const auto *control = lan->layout.find(id);
         if (!lan->open || !control || !control->visible) return;
+        const auto &form = *lan->layout.form;
+        const std::array<ScriptValue, 8> args{
+            form.page, control->visible->action, lan->fullSize, std::int64_t(lan->current),
+            std::int64_t(lan->selected), std::int64_t(lan->inspected), std::int64_t(lan->root),
+            std::int64_t(session.lanPath().size())
+        };
+        editMap(args, nullptr);
+    }
+    struct NodeEdit {
+        bool select, extend, offerTool;
+    };
+    void publishNodeEdit(const LanView::NodeControl &control, const NodeEdit &edit,
+                         std::span<const std::uint32_t> path) {
+        const auto id = control.node->id;
+        LanView::Preview preview(shared, lan->layout, control.row, now, now);
+        const auto offerTool = [&] {
+            if (!edit.offerTool) return;
+            if (const auto *tasks = session.tasks(); tasks && tasks->selected()) {
+                const auto &hit = control.bounds;
+                session.targetLanTool(tasks->selected(), id, {hit.x - 20, hit.y + hit.h + 5});
+            }
+        };
+        bool publishedTool = false;
+        if (edit.extend && std::ranges::find(path, id) == path.end()) {
+            std::vector<std::uint32_t> candidate(path.begin(), path.end());
+            candidate.push_back(id);
+            publishedTool = session.stageLanPath(candidate, *session.state(), offerTool);
+        }
+        if (!publishedTool) offerTool();
+        if (edit.select) lan->selected = id;
+        lan->inspected = id;
+        lan->preview = std::move(preview);
+    }
+    void editMap(std::span<const ScriptValue> args, const LanView::NodeControl *node) {
         const auto &form = *lan->layout.form;
         struct Viewport {
             bool fullSize;
@@ -1697,18 +1711,21 @@ struct PublicServicePage::State {
         struct Connect {
             std::size_t position;
         };
-        std::variant<std::monostate, Viewport, Retraction, Connect> edit;
+        std::variant<std::monostate, Viewport, Retraction, Connect, NodeEdit> edit;
         const auto path = session.lanPath();
-        const std::array<ScriptValue, 8> args{
-            form.page, control->visible->action, lan->fullSize, std::int64_t(lan->current),
-            std::int64_t(lan->selected), std::int64_t(lan->inspected), std::int64_t(lan->root),
-            std::int64_t(path.size())
-        };
         const auto requireUnplanned = [&] {
             if (edit.index() != 0) throw std::runtime_error("LAN map edit already selected");
         };
         using enum ScriptKind;
         const auto result = form.submit(args, {
+            {"node_edit", {Boolean, Boolean, Boolean}, Nil, [&](auto a) -> ScriptValue {
+                requireUnplanned();
+                const bool select = std::get<bool>(a[0]), extend = std::get<bool>(a[1]);
+                if (!node || (select && lan->visibility(*node->node) != 2) || (extend && !select))
+                    throw std::runtime_error("Invalid LAN node edit");
+                edit.emplace<NodeEdit>(select, extend, std::get<bool>(a[2]));
+                return {};
+            }},
             {"viewport", {Boolean, Integer, Integer, Integer}, Nil, [&](auto a) -> ScriptValue {
                 requireUnplanned();
                 const bool full = std::get<bool>(a[0]);
@@ -1753,6 +1770,16 @@ struct PublicServicePage::State {
                 return {};
             }},
         });
+        if (node) {
+            if (result.command ||
+                (edit.index() != 0 && (!std::holds_alternative<NodeEdit>(edit) || result.state != form.page)))
+                throw std::runtime_error("Invalid LAN node action");
+            if (const auto *selection = std::get_if<NodeEdit>(&edit)) {
+                publishNodeEdit(*node, *selection, path);
+                setLanControls();
+            }
+            return;
+        }
         if (edit.index() != 0) {
             if (result.command || result.state != form.page)
                 throw std::runtime_error("Invalid LAN map edit");
@@ -2072,9 +2099,7 @@ struct PublicServicePage::State {
             if (row == lan->variants.size()) lan->variants.push_back(variant);
             auto button = controls.add("lansystem " + std::to_string(node.id), LanView::hiddenBounds);
             lanAction(button, [index = lan->nodes.size()](State &s) {
-                const auto &control = s.lan->nodes[index];
-                s.selectLanNode(*control.node, control.bounds);
-                s.setLanControls();
+                s.nodeAction(s.lan->nodes[index]);
             });
             lan->nodes.push_back({&node, std::move(button), row});
         }

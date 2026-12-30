@@ -94,6 +94,7 @@ struct Fixture {
         if ((!restore && (name == "stock-default" || name == "stock-trading")) ||
             (restore && name == "stock-trading-custom"))
             development = "ticker";
+        if (!restore && name == "lan-probe-default") development = "reception";
         if (!development.empty())
             args.insert(args.end(), {"--pack", path(root / development), "--dev-pack", path(base)});
         else if (restore && restore->customTopics)
@@ -1172,7 +1173,9 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
             continue;
         }
         if (name == "lan-probe-default" && !restore) {
-            target(3, 70);
+            publicScenario(t, root, "probe_node_edit", suffix, lanAddress, "lan_router.lua");
+            require(progress() && progress()->phase == LanDiscoveryPhase::Targeted && progress()->required == 70,
+                    "Probe was not staged after the node edit replays");
             const auto beforePending = topology();
             t.click("worldmap_connect");
             require(!f.session.state()->connected, "The pending Probe fixture did not disconnect");
