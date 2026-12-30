@@ -240,13 +240,12 @@ struct PublicServicePage::State {
                 std::size_t slot;
                 ViewList::Label label;
             };
-            struct Row {
-                RemoteText known;
-                std::vector<Region> regions;
-            };
+            using CaptionCase = std::array<int, 3>;
+            std::map<CaptionCase, std::size_t> nodeCaptions;
+            std::vector<RemoteText> nodeLabels;
             std::unique_ptr<GameEntry::Form> form;
             std::vector<Control> controls;
-            std::vector<Row> rows;
+            std::vector<std::vector<Region>> previews;
             std::vector<Layer> layers;
             std::vector<NodeLayer> nodeLayers;
             std::array<std::optional<Rgb>, inkNames.size()> palette;
@@ -255,24 +254,23 @@ struct PublicServicePage::State {
                 const auto &rgb = *palette[static_cast<std::size_t>(ink)];
                 check(SDL_SetRenderDrawColor(&renderer, rgb.r, rgb.g, rgb.b, 255));
             }
-            SDL_Rect overview, full, fitted, viewport;
+            SDL_Rect overview, full, fitted, viewport, nodeBounds;
             std::map<std::string, std::vector<Region>, std::less<>> pursuit;
             std::size_t firstPursuitSlot = 0;
-            RemoteText unknown;
-            std::optional<std::array<RemoteText, 3>> bridge;
 
             Control *find(const std::string &id) {
                 const auto it = std::ranges::find(controls, id, &Control::id);
                 return it == controls.end() ? nullptr : &*it;
             }
-            const RemoteText *bridgeLabel(const LanNode &node, const std::optional<LanIsolationBridge> &inspected) const {
-                if (!inspected || !bridge || !node.lock) return nullptr;
-                const bool first = inspected->locks[0] == node.id;
-                const bool second = inspected->locks[1] == node.id;
-                if (!first && !second) return nullptr;
-                return &(*bridge)[first && second ? 2 : first ? 0 : 1];
+            const RemoteText *nodeCaption(std::size_t row, int level, int bridgeSlots) const {
+                const auto found = nodeCaptions.find({level == 2 ? int(row) + 1 : 0, level, bridgeSlots});
+                return found == nodeCaptions.end() ? nullptr : &nodeLabels[found->second];
             }
         };
+        static int bridgeSlots(const LanNode &node, const std::optional<LanIsolationBridge> &bridge) {
+            if (!bridge || !node.lock) return 0;
+            return int(bridge->locks[0] == node.id) + 2 * int(bridge->locks[1] == node.id);
+        }
         std::vector<Variant> variants;
         Layout layout;
         LanView(LanTopology captured, std::uint32_t entry)
@@ -290,7 +288,7 @@ struct PublicServicePage::State {
             Preview(const CatalogLoginData &shared, const Layout &layout, std::size_t index,
                     std::uint32_t start, std::uint32_t now)
                 : row(index), started(start) {
-                for (const auto &region : layout.rows[row].regions)
+                for (const auto &region : layout.previews[row])
                     regions.emplace_back(region.slot, region.label).start(shared, started, now);
             }
             bool animating() const { return std::ranges::any_of(regions, &TextRegion::animating); }
@@ -339,8 +337,8 @@ struct PublicServicePage::State {
         }
         void project(NodeControl &control) const {
             const auto &node = *control.node;
-            const auto w = layout.unknown.bounds.w;
-            const auto h = layout.unknown.bounds.h;
+            const auto w = layout.nodeBounds.w;
+            const auto h = layout.nodeBounds.h;
             if (fullSize) {
                 const auto &area = layout.viewport;
                 control.x = area.x + (area.w - w) / 2 + (std::int64_t{node.x} - center.x);
@@ -1212,14 +1210,13 @@ struct PublicServicePage::State {
         for (auto &node : lan->nodes) {
             const auto level = lan->visibility(*node.node);
             const bool visible = lan->open && level;
-            const auto *role = lan->open ? lan->layout.bridgeLabel(*node.node, bridge) : nullptr;
-            const auto &label = level == 2 ? lan->layout.rows[node.row].known : lan->layout.unknown;
-            const auto *caption = role ? role : &label;
+            const auto slots = lan->open ? LanView::bridgeSlots(*node.node, bridge) : 0;
+            const auto *caption = lan->layout.nodeCaption(node.row, level, slots);
             if (lan->open) lan->project(node);
             const auto &area = node.bounds;
-            if (visible || role) node.caption = positioned(*caption, area);
+            if (lan->open && caption) node.caption = positioned(*caption, area);
             else node.caption.reset();
-            if (level) node.button->caption = caption->text;
+            if (level && caption) node.button->caption = caption->text;
             else node.button->caption.clear();
             auto bounds = area;
             bool hittable = visible;
@@ -1655,6 +1652,7 @@ struct PublicServicePage::State {
             });
         using RegionSources = std::vector<std::pair<std::string, std::string>>;
         std::vector<RegionSources> previews(variants.size());
+        std::map<LanView::Layout::CaptionCase, std::string> nodeSources;
         std::map<std::string, RegionSources, std::less<>> notices;
         using enum LanPursuitPhase;
         for (const auto phase : {Dormant, Alert, Following, Caught}) notices.try_emplace(std::string(lanPursuitPhaseName(phase)));
@@ -1665,6 +1663,18 @@ struct PublicServicePage::State {
             regions.emplace_back(id, std::get<std::string>(args[2]));
         };
         using enum ScriptKind;
+        model.bindings.push_back({"node_caption", {Integer, Integer, Integer, String}, Nil, [&](auto args) -> ScriptValue {
+            const auto row = std::get<std::int64_t>(args[0]);
+            const auto level = std::get<std::int64_t>(args[1]);
+            const auto slots = std::get<std::int64_t>(args[2]);
+            if (level < 0 || level > 2 || (level == 2 ? row < 1 || row > model.count : row != 0) ||
+                slots < 0 || slots > (hasBridge ? 3 : 0) || (!level && !slots))
+                throw std::runtime_error("Invalid LAN node caption case");
+            if (!nodeSources.emplace(LanView::Layout::CaptionCase{int(row), int(level), int(slots)},
+                                     std::get<std::string>(args[3])).second)
+                throw std::runtime_error("Duplicate LAN node caption case");
+            return {};
+        }});
         model.bindings.push_back({"preview_text", {Integer, String, String}, Nil, [&](auto args) -> ScriptValue {
             const auto row = std::get<std::int64_t>(args[0]);
             if (row < 1 || row > model.count) throw std::runtime_error("Invalid LAN preview row");
@@ -1725,20 +1735,26 @@ struct PublicServicePage::State {
             if (label.duration) throw std::runtime_error("Unexpected LAN reveal for " + id);
             return std::move(label.text);
         };
-        layout.unknown = fixed("unknown");
-        const auto &bounds = layout.unknown.bounds;
-        if (bounds.x || bounds.y || bounds.w <= 8 || bounds.h <= 4)
-            throw std::runtime_error("Invalid LAN node dimensions");
-        const auto node = [&](const std::string &id) {
-            auto label = fixed(id);
-            if (!SDL_RectsEqual(&label.bounds, &bounds)) throw std::runtime_error("Mismatched LAN label " + id);
-            return label;
-        };
         const auto region = [&](const char *id) {
             if (!canvas.inputRegion(id)) throw std::runtime_error(std::string("Missing LAN region ") + id);
             consumed.insert(id);
             return staging.get(id)->bounds;
         };
+        layout.nodeBounds = region("node");
+        const auto &bounds = layout.nodeBounds;
+        if (bounds.x || bounds.y || bounds.w <= 8 || bounds.h <= 4)
+            throw std::runtime_error("Invalid LAN node dimensions");
+        std::map<std::string, std::size_t> labelIndices;
+        for (const auto &[key, source] : nodeSources) {
+            const auto [label, inserted] = labelIndices.try_emplace(source, layout.nodeLabels.size());
+            if (inserted) {
+                auto text = fixed(source);
+                if (!SDL_RectsEqual(&text.bounds, &bounds))
+                    throw std::runtime_error("Mismatched LAN label " + source);
+                layout.nodeLabels.push_back(std::move(text));
+            }
+            layout.nodeCaptions.emplace(key, label->second);
+        }
         layout.overview = region("overview");
         layout.full = region("full");
         layout.fitted = region("fitted");
@@ -1751,8 +1767,6 @@ struct PublicServicePage::State {
         };
         checkArea(layout.overview, layout.fitted);
         checkArea(layout.full, layout.viewport);
-        if (hasBridge)
-            layout.bridge = std::array{node("lock-a"), node("lock-b"), node("lock-both")};
         if (!actions.empty() && layout.controls.empty())
             throw std::runtime_error("Missing LAN button visibility");
         for (const auto &[id, command] : actions)
@@ -1772,8 +1786,8 @@ struct PublicServicePage::State {
             return regions;
         };
         const auto firstPreviewSlot = layout.controls.size();
-        for (int i = 1; i <= model.count; ++i)
-            layout.rows.push_back({node("node " + std::to_string(i)), readRegions(previews[i - 1], firstPreviewSlot, true)});
+        for (const auto &sources : previews)
+            layout.previews.push_back(readRegions(sources, firstPreviewSlot, true));
         layout.firstPursuitSlot = layout.controls.size();
         for (const auto &[phase, sources] : notices)
             layout.pursuit.emplace(phase, readRegions(sources, layout.firstPursuitSlot, false));
@@ -1883,7 +1897,7 @@ void PublicServicePage::State::LanView::drawLinks(SDL_Renderer &renderer, SDL_Re
         };
         const auto from = findControl(link.from), to = findControl(link.to);
         const auto endpoint = [&](const LanView::NodeControl &node, bool first) {
-            const auto &size = layout.unknown.bounds;
+            const auto &size = layout.nodeBounds;
             if (link.anchors) {
                 const auto &offset = first ? link.anchors->from : link.anchors->to;
                 return SDL_FPoint{float(node.x + double(size.w) * offset.x),
@@ -1944,8 +1958,7 @@ void PublicServicePage::State::LanView::drawNodes(SDL_Renderer &renderer, Button
             (controlsLock(node.node->authentication) || controlsLock(node.node->isolationBridge));
         const auto id = node.node->id;
         const bool guard = guards && std::ranges::find(*guards, id) != guards->end();
-        const auto *bridgeLabel = layout.bridgeLabel(*node.node, inspectedNode.isolationBridge);
-        const bool related = controller || guard || authLock == id || bridgeLabel;
+        const bool related = controller || guard || authLock == id || bridgeSlots(*node.node, inspectedNode.isolationBridge);
         const bool subnet = std::ranges::find(inspectedNode.validSubnets, id) != inspectedNode.validSubnets.end();
         if (!level && !related && !subnet) continue;
         const auto &bounds = node.bounds;

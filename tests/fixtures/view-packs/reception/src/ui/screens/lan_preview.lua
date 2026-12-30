@@ -14,6 +14,7 @@ local palette = {
 local function compose(state, address, initial, count, selected, changed, bridge)
   assert((count == 2 or count == 3) and not bridge)
   local width, height = 89, 31
+  host.region("node", 0, 0, width, height, "", "")
   host.region("overview", 58, 75, 425, 386, "", "")
   host.region("full", 58, 75, 425, 420, "", "")
   host.region("fitted", 71, 127, 392, 242, "", "")
@@ -25,10 +26,12 @@ local function compose(state, address, initial, count, selected, changed, bridge
     host.pursuit_text(phase, "lan_pursuit_status", phase)
   end
   host.text("unknown", prefix .. "unknown", "center", 0, 0, width, height, "", "")
+  host.node_caption(0, 1, 0, "unknown")
   for i = 1, count do
     local kind = host.value(i, "kind", 0)
     assert(host.number(i, "subnet") == 0)
     host.text("node " .. i, prefix .. "terminal", "center", 0, 0, width, height, "", "")
+    host.node_caption(i, 2, 0, "node " .. i)
     host.text("heading " .. i, prefix .. "receiver", "center", 64, 370, 393, 19, "", "")
     host.text("detail " .. i, prefix .. "detail." .. kind, "clipped-body", 64, 389, 393, 30, "", "")
     host.reveal(1000)

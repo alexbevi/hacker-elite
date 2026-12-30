@@ -4838,6 +4838,23 @@ void lanSharedBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     };
     const auto ink = t.pixelCount(enable->bounds, bridgeText);
     require(ink > 0, "The fixture bridge did not draw its command");
+    t.click("hud_lanview");
+    {
+        using enum ScriptKind;
+        lanScenario(t, "lan_locks.lua", "bridge_captions", {
+            {"shared_lock", {}, Integer, [&](auto) { return std::int64_t(lock); }},
+            {"discovery", {Integer}, Nil, [&](auto args) -> ScriptValue {
+                auto &hosts = game.state()->companyWorld->computers;
+                auto &computer = *std::ranges::find(hosts, f.address, &SessionComputer::address);
+                auto &nodes = computer.lanTopology->nodes;
+                std::ranges::find(nodes, lock, &LanNode::id)->visibility = std::get<std::int64_t>(args[0]);
+                t.frame(true, 0);
+                return {};
+            }},
+        });
+    }
+    t.click("lan_title");
+
     const auto pageLess = std::ranges::find(network().nodes, LanNodeKind::FileServer, &LanNode::kind)->id;
     t.click("hud_lanview");
     t.click("lansystem " + std::to_string(pageLess));

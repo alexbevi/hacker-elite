@@ -3,6 +3,7 @@ local navigation = (...).lan_navigation
 local prefix = "hacker-elite:public-service.lan-router.view."
 
 local function map()
+  host.region("node", 0, 0, 85, 27, "", "")
   host.region("overview", 48, 75, 415, 386, "", "")
   host.region("full", 48, 75, 415, 417, "", "")
   host.region("fitted", 61, 125, 388, 238, "", "")
@@ -41,15 +42,22 @@ local function compose(state, address, initial, count, selected, changed, bridge
   pursuit()
   navigation.compose(prefix)
   node("unknown", "unknown")
-  if bridge then
-    node("lock-a", "bridge-lock-a")
-    node("lock-b", "bridge-lock-b")
-    node("lock-both", "bridge-lock-both")
+  host.node_caption(0, 1, 0, "unknown")
+  local relationships = bridge and {"lock-a", "lock-b", "lock-both"} or {}
+  for slots, id in ipairs(relationships) do
+    node(id, "bridge-" .. id)
+    host.node_caption(0, 0, slots, id)
+    host.node_caption(0, 1, slots, id)
   end
   for i = 1, count do
     local kind = host.value(i, "kind", 0)
     local title = heading(prefix .. kind, host.number(i, "subnet") == 1)
-    node("node " .. i, kind)
+    local label = "node " .. i
+    node(label, kind)
+    host.node_caption(i, 2, 0, label)
+    for slots, id in ipairs(relationships) do
+      host.node_caption(i, 2, slots, id)
+    end
     host.text("heading " .. i, title, "center", 54, 370, 403, 19, "", "")
     host.text("detail " .. i, prefix .. "detail." .. kind, "clipped-body", 54, 389, 403, 30, "", "")
     host.reveal(2000)

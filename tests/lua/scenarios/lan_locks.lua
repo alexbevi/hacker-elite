@@ -17,11 +17,15 @@ local function controls(dialog, authorized)
   assert(host.can_operate_locks() == authorized and not host.permits("files.list"))
 end
 
-local function reload(name)
+local function reload_layout(name)
   local path = host.lan_path()
   host.manifest(name)
   host.key("F5", false)
   assert(host.lan_path() == path)
+end
+
+local function reload(name)
+  reload_layout(name)
   local errors = {
     ["bad-access"] = "Expected a static label",
     ["bad-entry-button"] = "Expected a stationary LAN entry button",
@@ -182,6 +186,30 @@ local function bad_confirmation()
   return nil
 end
 
+local function bridge_captions()
+  local lock = "lansystem " .. host.shared_lock()
+  local path, node = host.lan_path(), host.lan_node()
+  local identity, x, width = host.control(lock), host.bounds(lock, "x"), host.bounds(lock, "w")
+  assert(host.caption(lock) == "Locks A and B" and width > 0)
+  reload_layout("bridge-captions")
+  assert(not host.modal() and host.caption(lock) == "Lock", host.diagnostic())
+  host.discovery(1)
+  assert(host.caption(lock) == "Locks A and B" and visible(lock))
+  host.discovery(0)
+  assert(host.caption(lock) == "" and not visible(lock))
+  host.discovery(2)
+  assert(host.caption(lock) == "Lock" and host.control(lock) == identity)
+  reload_layout("bad-bridge-captions")
+  assert(host.modal() and host.contains(host.diagnostic(), "Invalid LAN node caption case"))
+  assert(host.caption(lock) == "Lock" and host.control(lock) == identity)
+  host.dismiss()
+  reload_layout("original")
+  assert(not host.modal() and host.caption(lock) == "Locks A and B")
+  assert(host.control(lock) == identity and host.bounds(lock, "x") == x and host.bounds(lock, "w") == width)
+  assert(host.lan_path() == path and host.lan_node() == node)
+  return nil
+end
+
 local function apply_bridge(id)
   reload("access")
   assert(host.bounds(id, "w") > 0)
@@ -196,6 +224,7 @@ end
 
 return {
   bad_confirmation = bad_confirmation,
+  bridge_captions = bridge_captions,
   enable_bridge = function() return apply_bridge(custom_enable) end,
   disable_bridge = function() return apply_bridge(custom_disable) end,
   welcome = welcome, authenticate_with_extra_control = authenticate_with_extra_control,

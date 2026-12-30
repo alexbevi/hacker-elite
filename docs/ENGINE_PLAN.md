@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN map relationship captions into Lua.**
-Let the pack choose labels using the inspected node's relationship and the
-target node's discovery level. Remove the fixed bridge caption slots.
-Preserve node hit areas and the information available at each discovery level.
-Verify the default and a replacement above a live bridge.
+**Move LAN node marker and background choices into Lua.**
+Let the pack choose drawing styles from projected selection, route,
+administrator and relationship facts. Keep native geometry and hit testing.
+Verify overlapping markers and selected-route styles under F5.
 
 ## Desktop and core simulation priorities
 

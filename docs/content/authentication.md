@@ -1556,12 +1556,13 @@ represents a distinct combination of `host.value(i, "kind", 0)` and
 plus `authentication`, `bridge`, `file-server`, `terminal` and `transmitter`.
 A subnet value of 1 requests a heading that explains the underlined nodes.
 
-Return `"form"` with four passive `host.region(id, x, y, w, h, "", "")`
-rectangles, the `host.text` labels below and the [navigation controls](#lan-view-navigation).
-Use `overview` and `full` for the two panel bounds. Inside `overview`, `fitted`
-encloses the projected node rectangles from the first origin to the last
-node's far edge. Inside `full`, `viewport` clips nodes and wires. Each
-inner area must fit a whole node. Replace `i` with the row number.
+Return `"form"` with five passive `host.region(id, x, y, w, h, "", "")`
+rectangles, the label declarations below and the [navigation controls](#lan-view-navigation).
+Use `node` for the common node size at (0, 0). Allow at least 9 × 5 pixels
+for the subnet underline. Use `overview` and `full` for the two panel bounds.
+Inside `overview`, `fitted` encloses the projected node rectangles from the
+first origin to the last node's far edge. Inside `full`, `viewport` clips
+nodes and wires. Each inner area must fit a whole node.
 
 Call `host.layer(name)` once for each map layer. The default order is
 `panel`, `pursuit`, `links`, `nodes`, `preview` and `controls`.
@@ -1587,11 +1588,17 @@ Call `host.ink(role, rgb)` once for each role. The value is an opaque
 The host derives the role from topology, discovery, path and pursuit state.
 Changing a color leaves visibility and hit areas intact.
 
-| Label IDs | Placement |
-| --- | --- |
-| `unknown` | Set the common node size at (0, 0). Allow at least 9 × 5 pixels for the subnet underline. |
-| `node i` | Match the `unknown` rectangle. The map positions it on the node. |
-| `lock-a`, `lock-b`, `lock-both` | Match the same rectangle. Supply these only when the bridge flag is set. |
+Register a stationary passive caption with
+`host.node_caption(row, discovery, slots, label_id)`. The declared label
+matches the `node` rectangle and the host positions it over its target.
+Use discovery 0 for hidden, 1 for unidentified and 2 for identified.
+The first two levels use row 0, so their captions cannot vary with the
+concealed kind. Identified nodes use their one-based kind and subnet row.
+The slot mask is 0 for no relationship, 1 for the first lock of the
+inspected bridge, 2 for the second and 3 for both. A nonzero mask requires
+the bridge flag. Hidden nodes can have a caption only for a nonzero mask,
+and their hit area stays inactive. Omit a case to draw no caption, or reuse
+a label ID for multiple cases.
 
 For each row, declare passive captions with `host.text` in canvas
 coordinates and assign them in draw order with
@@ -2177,10 +2184,10 @@ The selected `hacker-elite:world.lan-isolation` provider uses
 lan-isolation-v1, behaviors-v1, API 1 and null state_schema. Its `apply(enable)`
 operation shares the [lock hosts](#captured-lan-authentication-servers-and-locks).
 Only slots 0 and 1 are available, and the only writable field is `enabled`.
-Each slot is a nullable lock node reference on the same computer. Inspecting
-the bridge in LAN View marks the assigned nodes as Lock A and Lock B. If both
-slots point to one node, it receives one combined marker. Inspecting the bridge
-does not discover the locks or change their state.
+Each slot is a nullable lock node reference on the same computer. The default
+[LAN View](#lan-view-labels-and-previews) captions the assigned locks as
+Lock A and Lock B, or combines the captions when both slots point to one lock.
+Inspecting the bridge does not discover the locks or change their state.
 
 The default Enable closes the first lock and opens the second. Disable opens
 the first and closes the second. The provider tests staged path membership

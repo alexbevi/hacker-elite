@@ -427,6 +427,27 @@ end}}
             manifest = json.loads((pack / "access.json").read_text())
             manifest["views"]["replacement"]["script"] = "src/ui/screens/invalid_confirmation.lua"
             write_json(pack / "bad-confirmation.json", manifest)
+            model = json.loads((base / "manifest.json").read_text())
+            view = model["views"]["lan-preview"]
+            layout = (base / view["script"]).read_text(encoding="utf-8")
+            known_bridge_caption = '    host.node_caption(i, 2, slots, id)'
+            assert layout.count(known_bridge_caption) == 1
+            layout = layout.replace(known_bridge_caption, '    host.node_caption(i, 2, slots, label)')
+            manifest = json.loads((pack / "original.json").read_text())
+            manifest["view_modules"] = {key: model["view_modules"][key] for key in view["imports"]}
+            for module in manifest["view_modules"].values():
+                target = pack / module["script"]
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(base / module["script"], target)
+            for name, code in (
+                ("bridge-captions", layout),
+                ("bad-bridge-captions", layout.replace("host.node_caption(0, 1, slots, id)",
+                                                       "host.node_caption(1, 1, slots, id)")),
+            ):
+                script = f"src/ui/screens/{name}.lua"
+                (pack / script).write_text(code, encoding="utf-8")
+                manifest["views"]["replacement"] = {**view, "script": script, "replaces": "hacker-elite:lan-preview"}
+                write_json(pack / f"{name}.json", manifest)
         if '--lan-radio' in sys.argv:
             factory = """
                 return {lan_computer=function(company)

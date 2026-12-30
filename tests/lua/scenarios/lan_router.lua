@@ -110,7 +110,7 @@ local function replace_preview(full_size)
   assert(#current >= #before * 2 and #current <= #before * 2 + 2)
 
   reload("bad-preview")
-  assert(host.modal() and host.contains(host.diagnostic(), "Expected a static label"))
+  assert(host.modal() and host.contains(host.diagnostic(), "Missing LAN region node"))
   assert(not host.exists("gap") and host.caption(detail) == current and host.bounds(heading, "x") == 64 and host.caption(note) == second)
   host.dismiss()
   assert(host.control("lan_scale") == scale and host.bounds("lan_title", "x") == 68)
