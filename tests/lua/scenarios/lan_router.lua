@@ -284,6 +284,26 @@ local function scan_progress(kind, bar)
   return nil
 end
 
+local function probe_retarget(suffix)
+  local title = "lanprobe_title" .. suffix
+  local border = "lanprobe_border" .. suffix
+  host.pause(true)
+  host.click(border)
+  host.click("lansystem 3")
+  assert(host.last_task_target("LAN_Probe"))
+  host.frames(4)
+  local x, y = host.bounds(title, "x"), host.bounds(title, "y")
+
+  host.click(border)
+  host.click("lansystem 20")
+  assert(host.last_task_target("LAN_Probe"), "A visible target refusal did not consume the selection")
+  host.frames(4)
+  assert(host.bounds(title, "x") == x and host.bounds(title, "y") == y,
+    "A refused target moved the pending probe")
+  host.pause(false)
+  return nil
+end
+
 local function probe_progress(stage, bar)
   local widths = { transition = 8, link = 66, retarget = 120 }
   assert(host.bounds(bar, "w") == widths[stage], "Unexpected probe width for " .. stage)
@@ -338,6 +358,7 @@ return {
   scan_progress = scan_progress,
   scan_disconnected = scan_disconnected,
   probe_progress = probe_progress,
+  probe_retarget = probe_retarget,
   zoom = zoom,
   panned = panned,
   remap = remap,

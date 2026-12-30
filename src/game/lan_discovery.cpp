@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/lan_discovery.h"
 #include "game/game_session.h"
+#include "game/lan_script_facts.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <initializer_list>
 #include <string>
 #include <utility>
 
@@ -30,15 +32,21 @@ std::string_view probeStage(LanDiscoveryPhase phase) {
 }
 bool incident(const LanLink &link, std::uint32_t node) { return link.from == node || link.to == node; }
 
-std::unique_ptr<BehaviorInstance> activateAdmission(const ContentSet &content, const ScriptCancellation &cancel) {
-    constexpr std::string_view target = "hacker-elite:tasks.lan-discovery-admission";
+std::string kindId(LanDiscoveryKind kind) {
+    constexpr std::array kinds{"scan", "probe", "spoof", "force"};
+    return kinds.at(static_cast<std::size_t>(kind));
+}
+
+std::unique_ptr<BehaviorInstance> activateAdmission(const ContentSet &content, std::string_view target,
+                                                   std::string_view feature, std::initializer_list<ScriptKind> args,
+                                                   const ScriptCancellation &cancel) {
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto choose = exports.find("choose");
     using enum ScriptKind;
-    require(selected.requirements.contains("lan-discovery-admission-v1") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains(std::string(feature)) && !selected.declaration.stateSchema &&
             exports.size() == 1 && choose != exports.end() &&
-            choose->second.arguments == std::vector{String, String, Boolean, Boolean, Boolean, Integer, Integer} &&
+            std::ranges::equal(choose->second.arguments, args) &&
             choose->second.result == String);
     return content.activate(target, {}, cancel);
 }
@@ -53,7 +61,14 @@ public:
                     kind == LanDiscoveryKind::Spoof ? "hacker-elite:tasks.lan-spoof" :
                     kind == LanDiscoveryKind::Probe ? "hacker-elite:tasks.lan-probe" : "hacker-elite:tasks.lan-scan"),
           _kind(kind), _probe(kind == LanDiscoveryKind::Probe), _spoof(kind == LanDiscoveryKind::Spoof),
-          _force(kind == LanDiscoveryKind::Force), _admission(activateAdmission(content, _cancel)) {
+          _force(kind == LanDiscoveryKind::Force) {
+        using enum ScriptKind;
+        _admission = activateAdmission(content, "hacker-elite:tasks.lan-discovery-admission", "lan-discovery-admission-v1",
+            {String, String, Boolean, Boolean, Boolean, Integer, Integer}, _cancel);
+        if (kind != LanDiscoveryKind::Scan) {
+            _targetAdmission = activateAdmission(content, "hacker-elite:tasks.lan-target-admission", "lan-target-admission-v1",
+                {String, String, String, Integer, Integer, Boolean, Boolean}, _cancel);
+        }
         const auto selected = content.behavior(_behavior);
         const auto &exports = selected.declaration.exports;
         const auto matches = [&](std::string_view name, std::vector<ScriptKind> arguments, ScriptKind result) {
@@ -89,27 +104,39 @@ public:
     void go() { require(!_probe && !_spoof && !_force); execute(0, true); }
     void tick(std::int32_t units) override { execute(units, false); }
     bool target(const LanNode &system, LanProbePlacement placement) {
-        if ((!_probe && !_spoof && !_force) || !current() || _busy) return false;
+        if (!_targetAdmission || !current() || _busy) return false;
         const auto view = _view.lock();
         if (!view || !view->active()) return false;
-        if (scanning() || (_spoof && !system.scan)) return false;
-        if (_force && (system.kind != LanNodeKind::Lock || !system.lock)) {
-            if (_state.phase == LanDiscoveryPhase::Targeted) clearTarget();
-            return false;
-        }
         _busy = true;
         struct Leave { bool &busy; ~Leave() { busy = false; } } leave{_busy};
-        const auto node = system.id;
+        const bool lockTarget = system.kind == LanNodeKind::Lock && system.lock.has_value();
+        const std::array<ScriptValue, 7> facts{kindId(_kind), lanDiscoveryPhaseId(_state.phase), lanNodeScriptKind(system.kind),
+            std::int64_t(system.id), std::int64_t(system.visibility), bool(system.scan), lockTarget};
+        const auto action = std::get<std::string>(_targetAdmission->invoke("choose", facts, _cancel));
+        if (action == "ignore") return false;
+        if (action == "clear" && _state.phase == LanDiscoveryPhase::Targeted) {
+            clearTarget();
+            return false;
+        }
+        const bool retainResult = action == "retain-result" &&
+            (_state.phase == LanDiscoveryPhase::Finished || _state.phase == LanDiscoveryPhase::Failed);
+        if (scanning() || (_spoof && !system.scan) || (_force && !lockTarget) || (action != "place" && !retainResult))
+            throw std::runtime_error("Invalid LAN target admission action");
+
+        const auto before = system;
+        const auto registry = _registry.lock();
         const auto access = _session.lanConnectionEpoch();
         const auto &world = *_session._state;
         auto computer = std::string(world.computerAddressAt(world.route.back()));
-        const bool retainResult = _state.phase == LanDiscoveryPhase::Finished ||
-                                  (_spoof && _state.phase == LanDiscoveryPhase::Failed);
         const auto phase = retainResult ? _state.phase : LanDiscoveryPhase::Targeted;
         const LanDiscoveryState next{phase, required(LanDiscoveryPhase::Scanning), 0};
         const auto presentation = view->prepare(next, LanDiscoveryCue::None, placement);
-        require(presentation && current() && view->active() && _view.lock() == view && _session.lanConnectionEpoch() == access);
-        _node = node;
+        require(presentation && current() && view->active() && _view.lock() == view &&
+                registry->selected() == _handle && _session.lanConnectionEpoch() == access);
+        const auto *lan = _session.connectedLan();
+        const auto *node = lan ? lan->find(before.id) : nullptr;
+        require(node && *node == before);
+        _node = before.id;
         _state = next;
         _targetComputer = std::move(computer);
         presentation->publish();
@@ -345,8 +372,7 @@ private:
             (!scan || world.route.back() == _scanEndpoint) &&
             (!(_probe || _spoof) || capturedNode) &&
             (!_probe || _probeUsesMonitor || (access && world.computerAddressAt(world.route.back()) == _targetComputer));
-        constexpr std::array kinds{"scan", "probe", "spoof", "force"};
-        const std::array<ScriptValue, 7> facts{std::string(kinds.at(static_cast<std::size_t>(_kind))),
+        const std::array<ScriptValue, 7> facts{kindId(_kind),
             lanDiscoveryPhaseId(_state.phase), start, connected, !_targetComputer.empty(),
             std::int64_t(_state.completed), std::int64_t(units)};
         require(!_busy && units >= 0);
@@ -470,7 +496,7 @@ private:
     LanDiscoveryKind _kind;
     bool _probe, _spoof, _force;
     bool _probeUsesMonitor = false;
-    std::unique_ptr<BehaviorInstance> _admission;
+    std::unique_ptr<BehaviorInstance> _admission, _targetAdmission;
     TaskHandle _handle;
     LanDiscoveryState _state;
     bool _scanCompleting = false;

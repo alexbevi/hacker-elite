@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN tool target admission into Lua.**
-Let the pack choose when a visible node is accepted or a pending target is
-cleared. Preserve selection consumption, active work and checked movement.
-Verify replacement admission and pending retargeting in the Probe and Force
-contracts.
+**Move LAN Scan start and completion policy into Lua.**
+Let the pack choose how Scan starts, reports unavailability and completes at
+LAN and non-LAN endpoints. Preserve capture, published observations and the
+gateway's two-tick zero-work completion. Verify the default and a replacement
+through the Scan contract.
 
 ## Desktop and core simulation priorities
 

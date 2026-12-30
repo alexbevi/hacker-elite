@@ -141,6 +141,7 @@
     "proxy-disable-v1",
     "firewall-disable-v1",
     "lan-discovery-admission-v1",
+    "lan-target-admission-v1",
     "lan-scan-v1",
     "lan-probe-v2",
     "lan-spoof-v1",
@@ -4281,6 +4282,17 @@
         "choose": {
           "function": "choose",
           "arguments": ["string", "string", "boolean", "boolean", "boolean", "integer", "integer"],
+          "result": "string"
+        }
+      },
+      "state_schema": null
+    },
+    "tasks.lan-target-admission": {
+      "script": "src/game/lan/target_admission.lua",
+      "exports": {
+        "choose": {
+          "function": "choose",
+          "arguments": ["string", "string", "string", "integer", "integer", "boolean", "boolean"],
           "result": "string"
         }
       },

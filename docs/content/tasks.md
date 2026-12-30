@@ -657,6 +657,34 @@ C++ checks each instruction against the live task and keeps the existing
 topology, access and panel publication guards. An invalid action fails the
 dispatch before it accepts work.
 
+## LAN tool target admission
+
+The selected [target rule](../../packs/hacker-elite/src/game/lan/target_admission.lua)
+requires `lan-target-admission-v1` and has no saved schema. A visible Probe,
+Spoof or Force task receives
+`choose(tool, phase, node_kind, node_id, visibility, has_scan, lock_target)`
+when the selected task is offered a visible node. `node_id` is the sparse ID
+on the connected LAN. `has_scan` reports captured scan parameters and
+`lock_target` identifies a node with lock state.
+
+| Result | Checked effect |
+| --- | --- |
+| `ignore` | Keep the current target and work. |
+| `clear` | Clear a pending target and return the task to idle. |
+| `place` | Capture the offered node, reset its work and place the panel. |
+| `retain-result` | Capture and place the panel while keeping its terminal phase. |
+
+A visible node consumes the selection even if the rule declines it or the
+selected tool expects a different kind of object. Hidden nodes leave the
+selection in place. C++ rejects placement during active work and enforces the
+scan data required by Spoof and lock data required by Force. It rechecks the
+selection, connection and node after preparing the panel.
+
+In the default pack, reselecting a tool before its first work tick can replace
+the pending target. Offering a non-lock to a pending Force clears it. A finished
+Probe or Force can accept another placement with its old result visible. The
+next visible tick resets the task and discards that target.
+
 ## LAN Scan
 
 An installed `LAN_Scan` and `HUD_LANView` open the scan through the LAN software
@@ -715,14 +743,8 @@ revealing any wire. The next visible tick after completion resets the probe
 for reuse.
 [Probe across a subnet reset](../evidence/ordinary-missions.md#probe-across-a-subnet-reset)
 
-A click on a visible node consumes the current tool selection even when the
-tool declines the target. File Copier receives neither a source nor a
-destination from a LAN node. A hidden node leaves the selection in place.
-Reselect a LAN tool to replace its pending target before the first work tick.
-Once work starts, it continues on the accepted target. A visible non-lock
-clears a pending Force target.
-If Probe or Force receives a target before its completion resets, the strip
-moves with the old result and the reset discards the new target.
+[Target selection](#lan-tool-target-admission) is shared by the LAN node tools.
+File Copier receives neither a source nor a destination from a LAN node.
 
 The selected `hacker-elite:tasks.lan-probe` requires `lan-probe-v2`,
 `behaviors-v1`, API 1, Lua 5.5 and a null state schema. It exports

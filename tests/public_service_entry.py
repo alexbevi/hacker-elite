@@ -360,6 +360,22 @@ return { handle = function(_, before, after, _, _, _, _, discovered)
 end }
 ''', encoding='utf-8')
 
+    if tool == 'probe':
+        folder = root / 'lan-probe-target-admission'
+        manifest = gameplay_pack(folder)
+        name = 'tasks.lan-target-admission'
+        manifest['dependencies'] = {'hacker-elite': model['version']}
+        manifest['requires'].append('lan-target-admission-v1')
+        manifest['behaviors'] = {'admission': dict(model['behaviors'][name], script='scripts/admission.lua')}
+        manifest['replacements'] = {'hacker-elite:' + name: 'admission'}
+        (folder / 'scripts/admission.lua').write_text('''return { choose = function(tool, phase, kind, node)
+  assert(tool == "probe")
+  if phase == "targeted" and kind == "hub" and node == 20 then return "ignore" end
+  return "place"
+end }
+''', encoding='utf-8')
+        write_json(folder / 'manifest.json', manifest)
+
     def run(mode):
         result = subprocess.run([*command, mode], cwd=root, capture_output=True, text=True, timeout=90)
         print(result.stdout, end='', flush=True)

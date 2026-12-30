@@ -548,6 +548,11 @@ void publicScenario(Tour &tour, const fs::path &root, std::string_view entry, co
     TaskHandle inputProbe{};
     std::weak_ptr<Button> watched;
     host.insert(host.end(), {
+        {"last_task_target", {String}, Boolean, [&](Args a) {
+            auto *tasks = game.tasks();
+            const auto task = tasks ? tasks->first(text(a[0])) : TaskHandle{};
+            return task && tasks->isLastTarget(task);
+        }},
         {"connect", {String, Boolean}, Nil, [&](Args a) -> ScriptValue {
             tour.connect(text(a[0]), std::get<bool>(a[1]));
             return {};
@@ -1093,10 +1098,12 @@ void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path
 void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                      const fs::path &base, const fs::path &font, bool restore) {
     for (const std::string_view name : {"lan-probe-default", "lan-probe-custom", "lan-probe-partial",
-                                        "lan-probe-error", "lan-probe-blocked", "lan-probe-missing"}) {
+                                        "lan-probe-target-admission", "lan-probe-error",
+                                        "lan-probe-blocked", "lan-probe-missing"}) {
+        const bool replacementTarget = name == "lan-probe-target-admission";
         const bool blocked = name == "lan-probe-blocked";
         const bool failing = blocked || name == "lan-probe-error", missing = name == "lan-probe-missing";
-        if (restore && (failing || missing)) continue;
+        if (restore && (failing || missing || replacementTarget)) continue;
         Fixture f(root, data, base, font, std::string(name), {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
         Tour t(renderer, f);
         const auto topology = [&]() -> const LanTopology & { return *f.session.state()->findComputer(lanAddress)->lanTopology; };
@@ -1148,6 +1155,12 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
             for (unsigned i = 0; i < 40 && progress() && progress()->phase != LanDiscoveryPhase::Finished; ++i) t.frame();
             require(progress() && progress()->phase == LanDiscoveryPhase::Finished, "Probe did not finish both work stages");
         };
+        if (replacementTarget) {
+            publicScenario(t, root, "probe_retarget", suffix, lanAddress, "lan_router.lua");
+            finish();
+            require(link(0) == 3 && link(4) == 0, "Declined retargeting changed the captured Probe node");
+            continue;
+        }
         if (name == "lan-probe-default" && !restore) {
             target(3, 70);
             const auto beforePending = topology();
