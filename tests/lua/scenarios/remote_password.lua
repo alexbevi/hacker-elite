@@ -22,6 +22,8 @@ local function cases(synthetic)
         host.scenario("password-map-failed-view", "en", "password-map-keep", "password-entry-failure", "", 12345, false)
         add("password-empty")
         add("password-tool", "", "passcode")
+        add("password-submit", "", "passcode")
+        add("password-submit-tool", "", "passcode")
         add("password-denied", "", "password-denied")
         add("password-direct-logs", "password-direct-logs")
         add("password-legacy-logs", "password-legacy-logs")
@@ -62,7 +64,7 @@ end
 local function connect(name)
     local code = secret
     if name == "password-empty" then code = "" end
-    if name == "password-tool" then code = "r" end
+    if name == "password-tool" or name == "password-submit-tool" then code = "r" end
     host.fixed_sites()
     host.password_site(address, code, 70)
     host.codes(address, saved)
@@ -249,9 +251,54 @@ local function replace(before)
         host.tick(110)
     end
     assert(host.instance(tool) == 0)
+    host.manifest("original")
+end
+
+local function managed_submission(name, before)
+    reload("bad-submit")
+    local input = "passcode_entry"
+    assert(host.exists(input) and not host.modal(), host.diagnostic())
+    host.tick(1)
+    host.tick(1)
+    local diagnostic = host.diagnostic()
+    assert(host.modal() and host.contains(diagnostic, "Password submission policy failed"), diagnostic)
+    assert(host.exists(input) and host.principal() == "" and host.record() == before)
+    host.dismiss()
+
+    local rejected = host.control(input)
+    reload("manual")
+    assert(not host.modal() and host.control(input) ~= rejected, host.diagnostic())
+    if name == "password-submit-tool" then
+        target(input)
+        for _ = 1, 200 do
+            if host.instance(tool) == 0 and host.caption(input) == "r" then break end
+            host.tick(110)
+        end
+        assert(host.instance(tool) == 0 and host.caption(input) == "r" and host.principal() == "")
+    else
+        click(input)
+        host.text_input(secret)
+        host.tick(110)
+        assert(host.caption(input) == secret and host.principal() == "" and host.record() == before)
+    end
+
+    host.set("speed", 0)
+    click("passcode_skip")
+    host.tick(1)
+    host.set("speed", 1)
+    host.tick(1)
+    assert(host.exists(input) and host.principal() == "", "Paused submit was carried into a later frame")
+    click("passcode_skip")
+    host.tick(1)
+    assert(host.principal() == "Admin" and not host.exists(input), host.diagnostic())
+    host.manifest("original")
+    return true
 end
 
 local function authenticate(name, before)
+    if name == "password-submit" or name == "password-submit-tool" then
+        return managed_submission(name, before)
+    end
     if name == "password-empty" then
         host.tick(110)
         return true

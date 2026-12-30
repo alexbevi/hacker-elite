@@ -42,8 +42,14 @@ local function open()
 end
 
 local function handle(state, action, running)
-  if not running or (action ~= "target" and action ~= "prefill") then return "" end
-  host.command(action, "")
+  if not running then return "" end
+  if action == "poll" then
+    host.command("submit", "")
+  elseif action == "target" or action == "prefill" then
+    host.command(action, "")
+  else
+    return ""
+  end
   return state
 end
 
@@ -56,6 +62,7 @@ local function compose(state, address, initial, count, selected, changed, site, 
   host.text("passwordscreen_maintitle", title, "title", 150, 120, 350, 25, "", "")
   host.text("passwordscreen_subtitle", subtitle, "subtitle", 150, 140, 350, 20, "", "")
   panel(measured)
+  host.password_submission()
   if count > 0 then shortcut() end
   return "form"
 end

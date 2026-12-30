@@ -633,6 +633,35 @@ return {
 }
 """)
 
+    submission = json.loads((pack / "replacement.json").read_text())
+    original = Path(submission["views"]["passcode"]["script"])
+    submission["view_modules"] = {"password_layout": {"script": original.as_posix()}}
+    submission["views"]["passcode"]["imports"] = ["password_layout"]
+    for variant, poll in (("manual", 'return ""'),
+                          ("bad-submit", 'host.command("submit", "unexpected"); return state')):
+        script = original.with_name(variant + ".lua")
+        (pack / script).write_text(f"""
+local layout = (...).password_layout
+
+local function compose(...)
+    local result = layout.compose(...)
+    host.password_submission()
+    return result
+end
+
+local function handle(state, action, running, elapsed)
+    if action == "poll" then
+        assert(running and type(elapsed) == "number" and elapsed >= 0)
+        {poll}
+    end
+    return layout.handle(state, action, running)
+end
+
+return {{open = layout.open, compose = compose, handle = handle}}
+""", encoding="utf-8")
+        submission["views"]["passcode"]["script"] = script.as_posix()
+        write_json(pack / (variant + ".json"), submission)
+
     model = json.loads((base / "manifest.json").read_text())
     for name, choice in (("password-map-keep", "keep"), ("password-map-invalid", "unknown")):
         policy = view_pack(root, model["version"], name, "remote-page-map-handoff")

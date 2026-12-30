@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Password form submission timing into Lua.**
-Let the form request evaluation of the active password field. Keep text
-input, the captured challenge and proof publication checked in C++.
-Verify typing, tool-driven field reveal, reload and return through the Lua
-password journeys.
+**Move UserID Return-to-submit policy into Lua.**
+Let the pack choose the Return action after text input and IME handling.
+Keep the active fields, credential evaluation and proof publication checked
+in C++. Verify keyboard and pointer submission, retired controls and
+reload in the Lua sign-in journeys.
 
 ## Desktop and core simulation priorities
 

@@ -48,8 +48,11 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
     std::optional<std::uint32_t> lanPasswordNodeId;
     std::uint64_t revision, access = 0;
     std::optional<std::uint64_t> lanConnection;
-    std::uint32_t now;
+    std::uint32_t opened, now;
     bool started = false, failed = false, poll = false;
+    bool managesSubmission = false, submissionFailed = false, submitRequested = false;
+    std::optional<ViewCommand> submissionCommand;
+    std::unique_ptr<ScriptProgram> submissionPolicy;
     std::unique_ptr<LoginInput> input;
     std::optional<PasswordTarget> taskTarget;
     std::optional<std::string> known, error;
@@ -58,7 +61,7 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
           const SessionState &snapshot, std::uint32_t time, Entry entry, const GameEntry::SelectView &select,
           std::string_view operation)
         : renderer(r), shared(s), buttons(b), session(game), messages(m),
-          route(snapshot.route), roles(snapshot.initializedWorld), revision(game.revision()), now(time) {
+          route(snapshot.route), roles(snapshot.initializedWorld), revision(game.revision()), opened(time), now(time) {
         const auto *computer = route.empty() ? nullptr : snapshot.computerAt(route.back());
         const auto *modem = std::get_if<PreparedModem>(&entry);
         const auto *mode = std::get_if<PasswordScreenPage::Source>(&entry);
@@ -187,9 +190,33 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
             if (!command->argument.empty()) throw std::runtime_error("Unexpected password argument");
             if (command->name == "target") return targetSelected();
             if (command->name == "prefill") return prefill();
+            if (command->name == "submit" && submissionPolicy && !submissionFailed) {
+                submitRequested = true;
+                return;
+            }
             throw std::runtime_error("Invalid password action");
         } catch (...) {
             error = "Password action failed";
+        }
+    }
+    bool shouldSubmit() {
+        if (!submissionPolicy) return true;
+        if (submissionFailed) return false;
+        if (std::exchange(submitRequested, false)) return true;
+
+        const std::array<ScriptValue, 4> args{form->page, std::string("poll"), true, std::int64_t(now - opened)};
+        try {
+            submissionCommand.reset();
+            const auto response = std::get<std::string>(submissionPolicy->invoke("handle", args));
+            if (response.empty() && !submissionCommand) return false;
+            if (response != form->page ||
+                (submissionCommand && (submissionCommand->name != "submit" || !submissionCommand->argument.empty())))
+                throw std::runtime_error("Invalid password submission response");
+            return submissionCommand.has_value();
+        } catch (...) {
+            submissionFailed = true;
+            error = "Password submission policy failed";
+            return false;
         }
     }
     ViewList::Model model() {
@@ -207,6 +234,11 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
             pace = number(a[1], 1, 60000);
             return {};
         }});
+        fields.bindings.push_back({"password_submission", {}, Nil, [this](auto) -> ScriptValue {
+            if (std::exchange(managesSubmission, true))
+                throw std::runtime_error("Expected one password submission policy");
+            return {};
+        }});
         return fields;
     }
     void present() {
@@ -219,6 +251,11 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
             });
         view->compose(form->page, route.back(), model(), now);
         if (!view->inputRegion(fieldId)) throw std::runtime_error("Missing stationary password field");
+        if (managesSubmission) {
+            submissionPolicy = form->content.activateView(form->target, {Engine::commandBinding(submissionCommand)});
+            if (submissionCommand)
+                throw std::runtime_error("Password submission command outside an update");
+        }
         buttons.makeEditable(fieldId);
         input = std::make_unique<LoginInput>(*SDL_GetRenderWindow(&renderer), renderer, shared.data, shared.assets->fonts,
             buttons, messages, form->content.catalogs(), shared.assets->theme, shared.locale, !view->localized(),
@@ -278,8 +315,12 @@ void PasswordScreenPage::update(std::uint32_t now) {
 }
 std::optional<std::string> PasswordScreenPage::takeAttempt() {
     auto &s = *_state;
-    if (!s.active() || !s.poll || s.messages.visible() || !s.session.state()->speed) return {};
-    s.poll = false;
+    const bool ready = std::exchange(s.poll, false);
+    if (!s.active() || s.messages.visible() || !s.session.state()->speed) {
+        s.submitRequested = false;
+        return {};
+    }
+    if (!ready || !s.shouldSubmit()) return {};
     return s.buttons.get(s.fieldId)->caption;
 }
 std::optional<std::string> PasswordScreenPage::takeError() {

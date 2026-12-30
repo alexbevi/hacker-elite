@@ -208,8 +208,9 @@ password-rotation rule.
 ## InterNIC controller
 
 The [Lua form](../content/authentication.md#remote-password-form) lays out
-the panel, masked field and remembered-code row. PasswordScreenPage binds
-the current field and advances caption reveals. PublicServicePage owns
+the panel, masked field and remembered-code row, and requests evaluation
+after each enabled update. PasswordScreenPage binds the current field and
+advances caption reveals. PublicServicePage owns
 the administration menu. Desktop checks selected password authentication
 and Logs permission and prepares the complete
 destination before committing the grant and password log. Failed text, image or

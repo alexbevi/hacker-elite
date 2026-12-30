@@ -17,6 +17,8 @@ local function routing()
     request(state, action, action)
     assert(host.handle(state, action, false) == "" and host.command() == "")
   end
+  request(state, "poll", "submit")
+  assert(host.handle(state, "poll", false) == "" and host.command() == "")
   for _, action in ipairs({"submit", "return", "escape", "grant"}) do
     assert(host.handle(state, action, true) == "" and host.command() == "")
   end

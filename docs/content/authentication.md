@@ -2744,6 +2744,17 @@ keeps entered text, editing and the current challenge in the host.
   reveal the first quoted value without interpreting NAME/CODE fields, or
   `command("target", "")` to target the selected tool. Both require a running
   session. Neither action submits credentials or grants access.
+- Declare `host.password_submission()` once during composition to choose
+  submission timing. On an enabled update after the visible reveal advances,
+  the host calls `handle(state, "poll", true, elapsed_ms)` in an instance
+  retained for this form. Time is measured from construction. Issue
+  `command("submit", "")` and return the same state to evaluate the visible
+  field, or return an empty string to wait. The form can also request that command
+  from a control action. The host delivers at most one request per update.
+  Entered text and the captured secret stay in the host. The bundled form
+  requests evaluation on every eligible poll, including on an empty field.
+  Forms without the declaration keep automatic evaluation. An invalid
+  poll stops that instance's submission policy until reload.
 - [F5](runtime.md#development-reload) prepares and draws a fresh form before
   replacing the old one. Failed preparation keeps the typed text and controls.
   Success clears the input, retires pending access proofs and invalidates tasks
