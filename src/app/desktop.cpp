@@ -30,6 +30,15 @@ bool ownsLanView(const SessionState &state) {
     return std::ranges::find(state.gateway.upgrades, "HUD_LANView") != state.gateway.upgrades.end();
 }
 
+std::string selectGatewayPolicy(const ContentSet &content, std::string_view selector,
+                                std::span<const ScriptValue> facts, const char *unavailable) {
+    const auto policy = content.activateView(selector);
+    auto target = std::get<std::string>(policy->invoke("select", facts));
+    if (!content.canReferenceView(selector, target))
+        throw std::runtime_error(unavailable);
+    return target;
+}
+
 ViewAction taskWindowRoute(const ContentSet &content, std::span<const ScriptValue> args,
                            std::vector<ScriptHostFunction> bindings = {}) {
     const auto route = GameEntry::lookup(content, "desktop.task-window");
@@ -546,12 +555,9 @@ void Desktop::openGatewayDestination(std::string_view source, const ViewCommand 
         throw std::runtime_error("Gateway dialogs require a disconnected session");
 
     const auto &content = *_shared->content;
-    constexpr auto selector = "hacker-elite:gateway-destination-policy";
     const std::array<ScriptValue, 4> facts{request.name, std::string(source), request.argument, connected};
-    const auto policy = content.activateView(selector);
-    const auto target = std::get<std::string>(policy->invoke("select", facts));
-    if (!content.canReferenceView(selector, target))
-        throw std::runtime_error("Gateway destination policy is unavailable");
+    const auto target = selectGatewayPolicy(content, "hacker-elite:gateway-destination-policy", facts,
+                                            "Gateway destination policy is unavailable");
 
     const std::array<ScriptValue, 3> args{std::string(source), request.argument, connected};
     const auto choice = handleView(content, target, args).command;
@@ -2679,10 +2685,11 @@ void Desktop::installLinks(std::string_view source, bool launchTutorial) {
 
     auto map = ExpandedMapHandoff::Select;
     if (_expandedActive) {
-        const auto target = launchTutorial ? "hacker-elite:gateway-tutorial-map-handoff"
-                                           : "hacker-elite:gateway-notice-map-handoff";
-        const std::array<ScriptValue, 1> facts{std::string(source)};
-        const auto choice = _shared->content->invokeView(target, "handle", facts, {});
+        const auto &content = *_shared->content;
+        const std::array<ScriptValue, 2> facts{std::string(source), launchTutorial};
+        const auto target = selectGatewayPolicy(content, "hacker-elite:gateway-links-map-policy", facts,
+                                                "Gateway Links map handoff policy is unavailable");
+        const auto choice = content.invokeView(target, "handle", std::span(facts).first<1>(), {});
         if (choice != "keep" && choice != "collapse")
             throw std::runtime_error(launchTutorial ? "Invalid Gateway Tutorial map handoff"
                                                    : "Invalid gateway notice map handoff");

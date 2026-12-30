@@ -135,9 +135,12 @@ local function acknowledgement_map(scenario)
     local toggle = host.control("worldmap_connect")
     click("worldmap_connect")
     assert(not host.connected() and host.exists(ok))
+    local full_caption = "Connection terminated by Gateway"
+    host.tick(1000)
     host.silent()
     local world, notice = host.record(), host.control(ok)
     local caption = host.caption(message)
+    assert(caption ~= "" and caption ~= full_caption)
     if scenario == "ack-map-links-conflict" then host.add_control("linksscreen_subtitle") end
     host.key("Return", false)
     local diagnostic = host.diagnostic()
@@ -156,8 +159,9 @@ local function acknowledgement_map(scenario)
                          or "List heading already registered"
         assert(host.contains(diagnostic, expected) and host.modal(), diagnostic)
         assert(host.control(ok) == notice and not host.exists("linksscreen_link 0"))
+        assert(host.caption(message) == caption, "Rejected acknowledgement changed the current caption")
         host.tick(1000)
-        assert(host.caption(message) == caption, "Rejected acknowledgement restarted the notice reveal")
+        assert(host.caption(message) == full_caption, "Rejected acknowledgement restarted the notice reveal")
     end
     return nil
 end

@@ -27,7 +27,10 @@ local function cases()
     for _, name in ipairs({"tutorial-skip", "tutorial-rejected", "tutorial-task-rejected"}) do
         host.scenario(name, "en", name, "", "", 12345, false)
     end
-    for _, name in ipairs({"links-map-keep", "tutorial-map-keep", "tutorial-map-invalid"}) do
+    for _, name in ipairs({
+        "links-map-keep", "tutorial-map-keep", "tutorial-map-invalid",
+        "links-selected-map-keep", "tutorial-selected-map-keep", "tutorial-selected-map-invalid",
+    }) do
         host.scenario(name, "en", name, "", "", 12345, false)
     end
     return nil
@@ -193,7 +196,7 @@ local function check_tutorial_policy(name)
 end
 
 local function check_links_map(name)
-    local tutorial = name ~= "links-map-keep"
+    local tutorial = name:sub(1, 9) == "tutorial-"
     local source = tutorial and yes or no
     local previous, expanded = host.control(source), expand_map()
     local world = host.record()
@@ -203,7 +206,7 @@ local function check_links_map(name)
     assert(host.control("worldmap_largemap") == expanded and not host.exists("worldmap_smallmap"))
     assert(host.record() == world)
     local diagnostic = host.diagnostic()
-    if name == "tutorial-map-invalid" then
+    if name:sub(-7) == "invalid" then
         assert(host.modal() and host.contains(diagnostic, "Invalid Gateway Tutorial map handoff"), diagnostic)
         assert(host.control(source) == previous and not host.exists(links))
         assert(host.fact("tasks") == 0 and not host.exists("svb_priority 0"))

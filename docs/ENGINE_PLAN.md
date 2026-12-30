@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua choose the map handoff policy when Gateway opens Links.**
-Resolve the handoff policy in the pack for notice and Tutorial requests.
-Keep page and map publication checked together. Verify that a replacement
-can keep the expanded map open and that a rejection preserves the Gateway
-page and task list.
+**Isolate legacy loan-interest dispatch.**
+The pack handler already chooses the interest rule and reschedules the event.
+Move the implicit rule choice and older bindings into a game compatibility
+adapter. Check both restored legacy deadlines and the Lua-selected rule's
+settlement and recurrence after restore.
 
 ## Desktop and core simulation priorities
 

@@ -508,6 +508,32 @@ return {{open = empty, compose = empty, handle = handle}}
 """, encoding="utf-8")
 
 
+    for name, tutorial, choice in (
+        ("links-selected-map-keep", False, "keep"),
+        ("tutorial-selected-map-keep", True, "keep"),
+        ("tutorial-selected-map-invalid", True, "unknown"),
+    ):
+        pack = view_pack(root, version, name, "gateway-links-map-policy")
+        path = pack / "manifest.json"
+        manifest = json.loads(path.read_text())
+        manifest["views"]["handoff"] = {"script": "handoff.lua"}
+        write_json(path, manifest)
+        (pack / "layout.lua").write_text(f"""
+return {{select = function(source, launch_tutorial)
+    assert(source == "gateway.setup" and launch_tutorial == {json.dumps(tutorial)})
+    return "{name}:handoff"
+end}}
+""", encoding="utf-8")
+        (pack / "handoff.lua").write_text(f"""
+local function empty() return "" end
+local function handle(source)
+    assert(source == "gateway.setup")
+    return "{choice}"
+end
+return {{open = empty, compose = empty, handle = handle}}
+""", encoding="utf-8")
+
+
 def request_order_fixtures(root, base):
     from view_fixture import view_pack
 

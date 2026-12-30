@@ -3139,14 +3139,18 @@ checks the disconnected session and stages the new page and map controls
 before task startup. If either preparation fails, the old page, map, and
 task list remain available.
 
-When the expanded map is active, a saved Links handoff calls
-`handle(source)` on `hacker-elite:gateway-notice-map-handoff`.
-A handoff that launches the Tutorial calls
-`hacker-elite:gateway-tutorial-map-handoff` with the same form operation.
-Both IDs use the same [default policy](../../packs/hacker-elite/src/app/desktop/gateway_links_map_handoff.lua).
-Return `collapse` for the compact map or `keep` to publish Links beneath the
-expanded map. The default collapses. Invalid choices fail before any page,
-map, or task preparation.
+When Links opens with the expanded map active, the
+[Lua selector](../../packs/hacker-elite/src/app/desktop/gateway_links_map_policy.lua)
+receives `select(source, launch_tutorial)`. The second argument is true when
+the destination was approved to start the Tutorial. Return a qualified view
+ID registered in the selector provider's pack or one of its direct dependencies.
+
+The bundled selector chooses `hacker-elite:gateway-notice-map-handoff` for
+ordinary Links or `hacker-elite:gateway-tutorial-map-handoff` when starting the
+Tutorial. Both IDs use the same [default policy](../../packs/hacker-elite/src/app/desktop/gateway_links_map_handoff.lua).
+The chosen view receives `handle(source)`. It returns `collapse` for the
+compact map or `keep` to publish Links beneath the expanded map. The default
+collapses. Invalid choices fail before any page, map, or task preparation.
 
 The first frame must succeed before boot or restore is published. A rejected
 Gateway destination keeps the previous controls and reports an error. Dismiss
