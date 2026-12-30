@@ -176,13 +176,16 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
     if (!candidate.gateway.readyExchange) return;
     const auto order = *candidate.gateway.readyExchange;
     auto &gateway = candidate.gateway;
-    const bool scriptedInstall = content.behavior(gatewayExchangeTarget).requirements.contains("gateway-install-effects-v1");
+    const auto selected = content.behavior(gatewayExchangeTarget);
+    const bool scriptedInstall = selected.requirements.contains("gateway-install-effects-v1");
+    const bool scriptedNotice = selected.requirements.contains("gateway-install-notice-v1");
     std::vector<RemovedHardware> removed;
     std::optional<MailResponse> removalNotice;
     std::exception_ptr removalFailure;
     bool running = false;
     bool prepared = false;
     bool completed = false;
+    bool noticeRequested = false;
     const auto requireFitting = [&] {
         require(running && !prepared && !removalFailure, "Gateway exchange hardware changes require an active fit");
     };
@@ -234,6 +237,10 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
         gateway.readyExchange.reset();
         completed = true;
     };
+    const auto sendNotice = [&] {
+        if (removalNotice)
+            candidate = prepareActorNotice(content, candidate, PlayerActor{}, std::move(*removalNotice), cancellation);
+    };
     if (scriptedInstall) {
         hosts.push_back({"prepare_gateway_removal_notice", {}, Kind::Nil, [&](auto) -> ScriptValue {
             requireFitting();
@@ -248,6 +255,19 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
         hosts.push_back({"complete_gateway_install", {}, Kind::Nil, [&](auto) -> ScriptValue {
             require(running && prepared && !completed, "Gateway installation requires one prepared completion");
             complete();
+            return {};
+        }});
+    }
+    if (scriptedNotice) {
+        hosts.push_back({"send_gateway_removal_notice", {}, Kind::Nil, [&](auto) -> ScriptValue {
+            require(running && completed && !noticeRequested, "Gateway removal notice requires one completed installation");
+            noticeRequested = true;
+            try {
+                sendNotice();
+            } catch (...) {
+                removalFailure = std::current_exception();
+                throw;
+            }
             return {};
         }});
     }
@@ -270,8 +290,7 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
         complete();
     }
     require(completed, "Gateway install returned without completing the exchange");
-    if (removalNotice)
-        candidate = prepareActorNotice(content, candidate, PlayerActor{}, std::move(*removalNotice), cancellation);
+    if (!scriptedNotice) sendNotice();
 }
 
 bool GameSession::hasGatewayExchangeAccess(const ContentSet &content) {

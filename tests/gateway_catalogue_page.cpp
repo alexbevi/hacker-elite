@@ -882,6 +882,30 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     "Stock restore did not stage its removal notice");
             checkDowngrade(*stock.state(), defaultItems);
 
+            const auto noticeError = ContentSet::load({base, root / "exchange-install-notice-error"}, &shared->data);
+            bool noticeRejected = false;
+            try {
+                (void)prepareSession(*shared->sessions, noticeError, profile, {}, {}, nullptr,
+                                     shared->resources->reader());
+            } catch (const std::runtime_error &error) {
+                noticeRejected = std::string_view(error.what()).find("Removal notice interrupted") != std::string_view::npos;
+            }
+            require(noticeRejected && diskSnapshot(home) == ready,
+                    "Install failure after mailing changed the saved gateway and Ready order");
+
+            const auto legacy = ContentSet::load({base, root / "exchange-install-notice-legacy"}, &shared->data);
+            const auto legacyRestore = prepareSession(*shared->sessions, legacy, profile, {}, {}, nullptr,
+                                                      shared->resources->reader());
+            require(legacyRestore.gatewayExchanged() && legacyRestore.state()->messages == stock.state()->messages,
+                    "Legacy install did not send the default removal notice");
+
+            const auto silentInstall = ContentSet::load({base, root / "exchange-install-notice-silent"}, &shared->data);
+            const auto silentInstallRestore = prepareSession(*shared->sessions, silentInstall, profile, {}, {}, nullptr,
+                                                             shared->resources->reader());
+            require(silentInstallRestore.gatewayExchanged() && silentInstallRestore.state()->gateway == stock.state()->gateway &&
+                        silentInstallRestore.state()->messages == downgrade.messages && diskSnapshot(home) == ready,
+                    "Install rule could not omit the prepared notice");
+
             const auto incomplete = ContentSet::load({base, root / "exchange-install-incomplete"}, &shared->data);
             bool incompleteRejected = false;
             try {

@@ -718,11 +718,18 @@ slowest CPUs first and preserves the positions and identities of files that fit.
 A provider declaring `gateway-install-effects-v1` uses
 `host.prepare_gateway_removal_notice()` once after the devices fit, then
 `host.complete_gateway_install()` once to transfer the captured definition.
-The device operations close when notice preparation succeeds. The completed
-transfer and any removal mail stay on the private restore candidate until
-publication. A provider that returns before completion causes restore to fail.
-Earlier providers use the same device operations, with preparation and
-completion performed by the host after the rule returns.
+The device operations close when notice preparation succeeds.
+With `gateway-install-notice-v1`, the install rule may call
+`host.send_gateway_removal_notice()` once after completion. The call stages
+the prepared mail if the composer supplied one. The default rule calls it
+after every completed installation. A replacement can omit it to suppress
+delivery. Older install rules receive automatic delivery after completion.
+
+The completed transfer and any removal mail stay on the private restore
+candidate until publication. Returning before completion or failing after
+staging the mail rejects the whole candidate. Providers without
+`gateway-install-effects-v1` use the same device operations, with preparation
+and completion performed by the host after the rule returns.
 
 If hardware was removed, the selected
 [`hacker-elite:gateway.exchange-removals`](../../packs/hacker-elite/src/game/hardware/gateway_exchange_removals.lua)

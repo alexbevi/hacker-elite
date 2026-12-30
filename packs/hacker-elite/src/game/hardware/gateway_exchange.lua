@@ -33,6 +33,7 @@ local function install(cpus, memory, security, max_cpus, max_memory, max_securit
     end
     host.prepare_gateway_removal_notice()
     host.complete_gateway_install()
+    host.send_gateway_removal_notice()
     return nil
 end
 

@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move gateway exchange removal notice delivery into Lua.**
-Let the gateway installation rule publish its prepared hardware removal
-notice through a checked command. Exercise the default order across a
-pending exchange restore and verify that a rejected replacement leaves the
-saved order and installed hardware intact.
+**Move gateway purchase confirmation effects into Lua.**
+Have the rule stage the debit, saved order and confirmation mail through
+checked commands after accepting the quote. Preserve the one RNG draw and
+the captured definition. Verify that a failed confirmation retains the
+original balance and the pending queue.
 
 ## Desktop and core simulation priorities
 

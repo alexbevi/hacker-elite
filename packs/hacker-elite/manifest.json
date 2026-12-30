@@ -85,6 +85,7 @@
     "gateway-ready-effects-v1",
     "pack-gateway-delivery-rule-v1",
     "gateway-install-effects-v1",
+    "gateway-install-notice-v1",
     "gateway-order-notice-v1",
     "gateway-removal-notice-v1",
     "gateway-restore-v1",
