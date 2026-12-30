@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move clear bank robbery rating composition into Lua.**
-Let the outcome rule request the ordered rating effects. Keep checked rating
-and notice publication atomic with queue consumption. Verify ordering,
-rollback and saved continuation against the Lua dispatch scenarios.
+**Move Voice Analysis playback presentation state into Lua.**
+Let the form select the visual state for playback and its result while C++
+retains playback lifetime and validates proof before granting Access. Verify
+that reload preserves the result and that retired callbacks cannot publish it.
 
 ## Desktop and core simulation priorities
 

@@ -901,15 +901,19 @@ the candidate. All hosts are resolution-only, including reads.
 | bank(side: integer), account(side: integer) -> string | Captured raw source tokens for side 0 or destination tokens for side 1. |
 | amount() -> integer | Captured signed-int32 amount. |
 | now(), attempt_date() -> integer | Processing date and independent original attempt date. |
-| clear(uplink: integer, neuromancer: integer) -> nil | Select clear with signed-int32 score deltas. |
+| rating_delta(field: string, delta: integer) -> nil | With `robbery-rating-effects-v1`, stage a signed-int32 delta for `uplink` or `neuromancer`. |
+| complete_clear() -> nil | With `robbery-rating-effects-v1`, select clear with the staged effects in call order. An empty list is valid. |
+| clear(uplink: integer, neuromancer: integer) -> nil | Compatibility operation that stages both score deltas in Uplink then Neuromancer order and selects clear. |
 | caught(reason_id: string) -> nil | Select caught with a producer-authorized catalog key accepting date and computer string arguments. |
 | unsupported() -> nil | Select an unchanged result without child effects. |
 
-Exactly one outcome must be selected. After successful Lua return, C++ composes
-a clear choice through selected world.rating-change for the actual Player,
-Uplink first and Neuromancer second, including zero deltas. The default asks the
-receipt query, selects +150/0 on clear, and selects caught on either receipt.
-No score threshold or obituary calculation is duplicated in this parent.
+Exactly one outcome must be selected. Each rating field may be staged once,
+before `complete_clear()`. Staged effects cannot be combined with another
+outcome or the compatibility operation. After successful Lua return, C++
+applies each effect through the selected `world.rating-change` rule for the
+Player. Each call sees the preceding candidate's ratings and notices. The
+default outcome rule asks the receipt query and stages Uplink +150 followed by
+Neuromancer +0 when clear. Either matching receipt selects caught.
 
 For caught, C++ resolves the source computer only after selection and captures
 current canonical obituary facts through selected Player balance and obituary
@@ -932,8 +936,8 @@ Custom parents can skip the query, choose different deltas or reason text, and
 avoid unused history. Selected receipt/rating/balance/obituary children retain
 their own replacement contracts. There is no C++ default outcome or fallback.
 Missing/repeated choices, invalid hosts, late errors, cancellation and VM limits
-discard the complete candidate. Typed receipt-query limit failures retain their
-category across the parent host callback. Unsupported
+discard the complete candidate, including staged ratings and notices. Typed
+receipt-query and rating limits retain their failure category. Unsupported
 preserves the entire world. Money, logs, queue, clock and RNG stay unchanged for
 all outcomes. The existing body-51 codec stores the resulting ratings/notices or
 frozen obituary without reevaluating rules.

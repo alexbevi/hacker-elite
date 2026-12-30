@@ -17,6 +17,21 @@ if __name__ == '__main__':
         root=Path(directory)
         for name,target,source in [
             ('custom','bank.robbery-outcome','return {resolve=function()host.clear(7,-3);return nil end}'),
+            ('no-ratings','bank.robbery-outcome','return {resolve=function() host.complete_clear(); return nil end}'),
+            ('rating-retry','world.rating-change', """
+             return {rating_change=function(field, delta, player)
+               assert(player)
+               if field == "neuromancer" then
+                 assert(delta == 0 and host.rating("uplink_score") == 310)
+                 while true do end
+               end
+               assert(field == "uplink" and delta == 150 and host.rating("uplink_score") == 160)
+               host.ratings(310, -16, 11, 4, 10)
+               host.reply("Uplink Corporation", "hacker-elite:mail.skilled.from",
+                          "hacker-elite:mail.skilled.subject", "hacker-elite:mail.skilled.body")
+               return nil
+             end}
+             """),
             ('unsupported','bank.robbery-outcome','return {resolve=function()host.unsupported();return nil end}'),
             ('failure','bank.robbery-outcome','return {resolve=function()if host.amount()==2 then error("dispatch-private-error") end host.clear(150,0);return nil end}'),
             ('skipped-event','events.bank-robbery',
@@ -69,11 +84,32 @@ if __name__ == '__main__':
             manifest['replacements']={'hacker-elite:'+target:'rule'}
             if name in ('legacy-event', 'legacy-resolve'):
                 manifest['requires'].remove('pack-robbery-outcome-rule-v1')
+            if name == 'custom':
+                manifest['requires'].remove('robbery-rating-effects-v1')
             if name in ('selected', 'selected-caught'):
                 manifest['id'] = 'dispatch-selected'
                 outcome = copy.deepcopy(model['behaviors']['bank.robbery-outcome'])
                 outcome['script'] = 'scripts/outcome.lua'
-                effect = 'host.clear(23,2)'
+                effect = 'host.rating_delta("neuromancer",2); host.rating_delta("uplink",23); host.complete_clear()'
+                if name == 'selected':
+                    rating = copy.deepcopy(model['behaviors']['world.rating-change'])
+                    rating['script'] = 'scripts/rating.lua'
+                    rating['exports']['change']['function'] = 'change'
+                    (path / rating['script']).write_text("""
+return {change=function(field, delta, player)
+    assert(player)
+    if field == "neuromancer" then
+        assert(delta == 2 and host.rating("uplink_score") == 160)
+        host.ratings(160, -14, 9, 4, 10)
+    else
+        assert(field == "uplink" and delta == 23 and host.rating("neuromancer_score") == -14)
+        host.ratings(183, -14, 9, 4, 10)
+    end
+    return nil
+end}
+""")
+                    manifest['behaviors']['rating'] = rating
+                    manifest['replacements']['hacker-elite:world.rating-change'] = 'rating'
                 if name == 'selected-caught':
                     effect = 'host.caught("dispatch-selected:reason")'
                     write_json(path / 'locales/en.json', {

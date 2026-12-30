@@ -93,6 +93,7 @@ if __name__ == '__main__':
             manifest = json.loads((custom/'manifest.json').read_text())
             if name == 'feature':
                 manifest['requires'].remove('pack-robbery-outcome-rule-v1')
+                manifest['requires'].remove('robbery-rating-effects-v1')
                 manifest['requires'].remove('bank-robbery-outcome-v1')
             elif name == 'schema': manifest['behaviors']['replacement0']['state_schema'] = 1
             else: manifest['behaviors']['replacement0']['exports']['resolve']['arguments'] = ['integer']
@@ -126,6 +127,12 @@ if __name__ == '__main__':
             'twice': 'host.clear(150,0);host.unsupported()', 'missing': '',
             'side': 'host.bank(2);host.unsupported()', 'account-side': 'host.account(-1);host.unsupported()',
             'range': 'host.clear(2147483648,0)',
+            'rating-range': 'host.rating_delta("uplink",2147483648);host.complete_clear()',
+            'rating-field': 'host.rating_delta("credit",5);host.complete_clear()',
+            'duplicate-rating': 'host.rating_delta("uplink",7);host.rating_delta("uplink",8);host.complete_clear()',
+            'mixed-rating': 'host.rating_delta("uplink",7);host.clear(150,0)',
+            'rating-before-unsupported': 'host.rating_delta("uplink",7);host.unsupported()',
+            'rating-after-clear': 'host.complete_clear();host.rating_delta("uplink",7)',
             'bad-reason': 'host.caught("org.missing:reason")',
             'wrong-signature': 'host.caught("hacker-elite:session.mail.welcome.subject")',
             'budget': 'while true do end',

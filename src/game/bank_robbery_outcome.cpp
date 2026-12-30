@@ -8,6 +8,11 @@
 
 namespace HackerElite {
 namespace {
+struct RatingEffect {
+    RatingScore score;
+    std::int32_t delta;
+};
+
 BankRobberyEvidence evidence(const SessionState &state, const BankTransferAccountKey &key) {
     if (!state.financial) return {};
     const auto *bank = state.findFinancialBank(key.bank);
@@ -40,10 +45,14 @@ BankRobberyResolution prepareBankRobberyOutcome(const ContentSet &content, const
         check(selected.requirements.contains("bank-robbery-outcome-v1") && !selected.declaration.stateSchema &&
             exports.size() == 1 && entry != exports.end() && entry->second.arguments.empty() && entry->second.result == ScriptKind::Nil);
         std::optional<BankRobberyOutcome> choice, observed;
-        std::int32_t uplink = 0, neuromancer = 0;
+        std::vector<RatingEffect> ratings;
         std::string reason;
         std::exception_ptr queryError;
-        const auto choose = [&](BankRobberyOutcome value) { active(); check(!choice); choice = value; };
+        const auto choose = [&](BankRobberyOutcome value) {
+            active();
+            check(!choice && (value == BankRobberyOutcome::Clear || ratings.empty()));
+            choice = value;
+        };
         const auto integer = [&](const ScriptValue &value) {
             const auto n = std::get<std::int64_t>(value); check(n >= INT32_MIN && n <= INT32_MAX); return std::int32_t(n);
         };
@@ -76,7 +85,11 @@ BankRobberyResolution prepareBankRobberyOutcome(const ContentSet &content, const
                 [&](std::span<const ScriptValue>) -> ScriptValue { active(); return std::int64_t(event.attemptDate); }},
             {"clear", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
                 [&](std::span<const ScriptValue> a) -> ScriptValue {
-                    choose(BankRobberyOutcome::Clear); uplink = integer(a[0]); neuromancer = integer(a[1]); return {};
+                    active();
+                    check(ratings.empty());
+                    choose(BankRobberyOutcome::Clear);
+                    ratings = {{RatingScore::Uplink, integer(a[0])}, {RatingScore::Neuromancer, integer(a[1])}};
+                    return {};
                 }},
             {"caught", {ScriptKind::String}, ScriptKind::Nil,
                 [&](std::span<const ScriptValue> a) -> ScriptValue {
@@ -85,6 +98,21 @@ BankRobberyResolution prepareBankRobberyOutcome(const ContentSet &content, const
             {"unsupported", {}, ScriptKind::Nil,
                 [&](std::span<const ScriptValue>) -> ScriptValue { choose(BankRobberyOutcome::Unsupported); return {}; }}
         };
+        if (selected.requirements.contains("robbery-rating-effects-v1")) {
+            hosts.push_back({"rating_delta", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
+                [&](std::span<const ScriptValue> args) -> ScriptValue {
+                    active();
+                    const auto &field = std::get<std::string>(args[0]);
+                    check(!choice && (field == "uplink" || field == "neuromancer"));
+                    const auto score = field == "uplink" ? RatingScore::Uplink : RatingScore::Neuromancer;
+                    check(std::ranges::find(ratings, score, &RatingEffect::score) == ratings.end());
+                    ratings.push_back({score, integer(args[1])});
+                    return {};
+                }});
+            hosts.push_back({"complete_clear", {}, ScriptKind::Nil,
+                [&](std::span<const ScriptValue>) -> ScriptValue { choose(BankRobberyOutcome::Clear); return {}; }});
+        }
+
         auto instance = content.activate(target, std::move(hosts), cancellation);
         running = true;
         try { (void)instance->invoke("resolve", {}, cancellation); }
@@ -93,8 +121,8 @@ BankRobberyResolution prepareBankRobberyOutcome(const ContentSet &content, const
         stopped(); check(!failed && choice.has_value());
         auto after = state;
         if (*choice == BankRobberyOutcome::Clear) {
-            after = prepareRatingChange(content, after, PlayerActor{}, RatingScore::Uplink, uplink, cancellation);
-            after = prepareRatingChange(content, after, PlayerActor{}, RatingScore::Neuromancer, neuromancer, cancellation);
+            for (const auto &rating : ratings)
+                after = prepareRatingChange(content, after, PlayerActor{}, rating.score, rating.delta, cancellation);
         } else if (*choice == BankRobberyOutcome::Caught) {
             const auto *source = state.findComputer(event.transfer.source.bank); check(source != nullptr);
             SessionText text{std::string(target), std::move(reason),

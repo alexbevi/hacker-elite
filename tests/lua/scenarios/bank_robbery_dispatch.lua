@@ -7,12 +7,16 @@ local scenarios = {
   {name = "later-unsupported", fixture = "later", reject = true},
   {name = "custom", pack = "custom", uplink = 167, neuromancer = -19},
   {name = "selected", pack = "selected", uplink = 183, neuromancer = -14},
+  {name = "no-ratings", pack = "no-ratings", uplink = 160},
+  {name = "rating-retry", pack = "rating-retry", reject = true, instruction_limit = true,
+    retry = {score = 310, rating = 11, notices = 1}},
   {name = "selected-caught", pack = "selected-caught", uplink = 160, obituary = 9},
   {name = "foreign-rule", pack = "foreign-rule", reject = true},
   {name = "wrong-rule", pack = "wrong-rule", reject = true},
   {name = "missing-rule", pack = "missing-rule", reject = true},
   {name = "unsupported", pack = "unsupported", reject = true},
-  {name = "failure", pack = "failure", fixture = "legacy-save", reject = true, retry = true},
+  {name = "failure", pack = "failure", fixture = "legacy-save", reject = true,
+    retry = {score = 460, rating = 12, notices = 2}},
   {name = "skipped-event", pack = "skipped-event", reject = true},
   {name = "legacy-event", pack = "legacy-event", uplink = 310},
   {name = "legacy-resolve", pack = "legacy-resolve", uplink = 310},
@@ -34,14 +38,15 @@ local function unchanged()
   assert(host.disk_unchanged(), "Dispatch wrote a slot before publication")
 end
 
-local function retry()
+local function retry(expected)
   host.reopen(true)
   assert(host.saved_queue_opened() and host.disk_unchanged())
   assert(host.prepare(), host.error())
-  assert(host.due_prefix_only() and host.uplink_score() == 460 and host.uplink_rating() == 12)
+  assert(host.due_prefix_only())
+  assert(host.uplink_score() == expected.score and host.uplink_rating() == expected.rating)
   assert(host.commit(false), host.error())
   host.save()
-  assert(host.published() and host.rating_notices() == 2)
+  assert(host.published() and host.rating_notices() == expected.notices)
 end
 
 local function stale_commit(terminal)
@@ -78,7 +83,8 @@ local function run(name)
   unchanged()
   if case.reject then
     assert(not prepared, "Rejected event produced a candidate")
-    if case.retry then retry() end
+    if case.instruction_limit then assert(host.instruction_limit(), host.error()) end
+    if case.retry then retry(case.retry) end
     return nil
   end
 

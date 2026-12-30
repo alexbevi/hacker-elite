@@ -134,17 +134,21 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, const
         std::optional<SessionSecurityChange> pending;
         std::optional<SessionState> preview;
         std::string error;
+        bool instructionLimit = false;
         const auto attempt = [&](const auto &operation) {
+            error.clear();
+            instructionLimit = false;
             try {
-                error.clear();
                 operation();
                 return true;
-            } catch (const std::exception &why) {
-                require(std::string_view(why.what()).find("dispatch-private") == std::string_view::npos,
-                        "Private failure escaped");
+            } catch (const ScriptError &why) {
+                instructionLimit = why.reason == ScriptFailure::Instructions;
                 error = why.what();
-                return false;
+            } catch (const std::exception &why) {
+                error = why.what();
             }
+            require(error.find("dispatch-private") == std::string::npos, "Private failure escaped");
+            return false;
         };
         const auto queueMatches = [&](const SessionState &candidate) {
             auto expected = queue.events;
@@ -166,6 +170,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, const
                 return encodeSessionRecord(*game->state(), *active) == before;
             }},
             {"error", {}, String, [&](Args) { return error; }},
+            {"instruction_limit", {}, Boolean, [&](Args) { return instructionLimit; }},
             {"prepare", {}, Boolean, [&](Args) {
                 return attempt([&] {
                     pending.emplace(game->prepareWorldUpdate());

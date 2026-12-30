@@ -1,0 +1,40 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+local target = "hacker-elite:bank.robbery-outcome"
+
+local function cases()
+  host.test("clear_ratings", target, "")
+  host.test("caught_without_ratings", target, "")
+  host.test("unsupported_without_ratings", target, "")
+  return nil
+end
+
+local function clear_ratings()
+  host.stub_text("query", "clear")
+  host.expect_string_integer("rating_delta", "uplink", 150)
+  host.expect_string_integer("rating_delta", "neuromancer", 0)
+  host.expect_call("complete_clear")
+  host.resolve()
+  return nil
+end
+
+local function caught_without_ratings()
+  host.stub_text("query", "caught")
+  host.expect_string("caught", "hacker-elite:bank.robbery.disavowed.reason")
+  host.resolve()
+  return nil
+end
+
+local function unsupported_without_ratings()
+  host.stub_text("query", "unsupported")
+  host.expect_call("unsupported")
+  host.resolve()
+  return nil
+end
+
+return {
+  cases = cases,
+  clear_ratings = clear_ratings,
+  caught_without_ratings = caught_without_ratings,
+  unsupported_without_ratings = unsupported_without_ratings,
+}

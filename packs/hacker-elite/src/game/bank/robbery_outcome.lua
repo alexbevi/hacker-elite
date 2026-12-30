@@ -5,7 +5,9 @@ local function resolve()
     if result == "caught" then
         host.caught("hacker-elite:bank.robbery.disavowed.reason")
     elseif result == "clear" then
-        host.clear(150, 0)
+        host.rating_delta("uplink", 150)
+        host.rating_delta("neuromancer", 0)
+        host.complete_clear()
     else
         host.unsupported()
     end

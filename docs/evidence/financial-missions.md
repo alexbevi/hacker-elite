@@ -1157,12 +1157,12 @@ demo/warez flags. GameObituary::Evaluate at 0x0805c430 recaptures current handle
 linked money, ranks, counters, mission mask and gateway value; its existing score
 formula and warez-zero behavior belong to the shared obituary rule.
 
-The selected bank.robbery-outcome parent now owns receipt-result decisions,
-clear deltas and reason identity. C++ composes selected query/rating/balance/
-obituary mechanisms in a private state, defers source lookup, preserves exact
+The selected bank.robbery-outcome parent owns receipt-result decisions,
+ordered clear rating effects and reason identity. C++ applies selected query,
+rating, balance and obituary mechanisms in a private state, defers source lookup, preserves exact
 raw account keys and captures original evidence from each financial owner.
 C++ owns the zero speed and future terminal handoff. The default catalog key is
-org.hackerelite.base:bank.robbery.disavowed.reason. The stateless host API,
+hacker-elite:bank.robbery.disavowed.reason. The stateless host API,
 availability distinctions, custom choices and private failure semantics are
 standalone adaptations defined in the [canonical contract](../content/financial-world.md#selected-bank-robbery-outcomes).
 
