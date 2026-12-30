@@ -291,21 +291,43 @@ end}
 
     target = "progress-tool-window"
     progress_pack = view_pack(root, manifest["version"], "software-progress-reload", target,
-                              {"progress": message("Reloaded work")},
+                              {"progress": message("Reloaded work"), "updated": message("Named progress")},
                               modules={"progress_panel": base / "src/ui/widgets/progress_panel.lua"})
     progress_source = (base / manifest["views"][target]["script"]).read_text(encoding="utf-8")
+    named_caption = 'host.caption("updated", "software-progress-reload:updated", 0)'
     moved = (progress_source.replace('control("title", 265,', 'control("title", 254,')
              .replace('tool.controls .. "_" .. role', 'tool.controls .. "_" .. (role == "close" and "dismiss" or role)')
-             .replace('key .. "title", 0', '"software-progress-reload:progress", 0'))
+             .replace('key .. "title", 0', '"software-progress-reload:progress", 0')
+             .replace('host.caption("success", key .. "status.success", 50)', named_caption)
+             .replace('    host.caption("failed", key .. "status.failed", 50)\n', ''))
     progress_manifest = json.loads((progress_pack / "manifest.json").read_text(encoding="utf-8"))
     progress_manifest["views"]["update"] = {
         "script": "update.lua", "replaces": "hacker-elite:security-disable-progress",
     }
-    (progress_pack / "update.lua").write_text(
-        'return {handle = function() host.set_width(111); return "" end}', encoding="utf-8")
+    progress_manifest["views"]["captions"] = {
+        "script": "captions.lua", "replaces": "hacker-elite:progress-panel-caption-requirements",
+    }
+    (progress_pack / "update.lua").write_text('''return {
+  handle = function()
+    host.set_width(111)
+    return "updated"
+  end,
+}
+''', encoding="utf-8")
+    (progress_pack / "captions.lua").write_text('''return {
+  open = function() return "caption-requirements" end,
+  compose = function(program)
+    assert(program == "Proxy_Disable")
+    host.require_caption("updated")
+    return "caption-requirements"
+  end,
+  handle = function(state) return state end,
+}
+''', encoding="utf-8")
     for name, source in (
         ("moved", moved),
         ("bad", moved.replace('return "window"', 'error("fixture progress layout rejection")')),
+        ("missing-caption", moved.replace(named_caption, '')),
     ):
         progress_manifest["views"]["window"]["script"] = name + ".lua"
         write_json(progress_pack / (name + ".json"), progress_manifest)

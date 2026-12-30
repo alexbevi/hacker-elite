@@ -66,8 +66,7 @@ TaskProgressView::TaskProgressView(SDL_Renderer &renderer, const IcuData &data, 
 
 TaskProgressView::~TaskProgressView() { remove(); }
 
-void TaskProgressView::compose(const Resources &resources, std::string instance, std::string title,
-                               std::span<const std::string_view> phases, Input input) {
+void TaskProgressView::compose(const Resources &resources, std::string instance, std::string program, Input input) {
     const auto layout = _content.invokeView(_target, "open", {}, {});
     if (layout.empty() || layout.size() > 256) throw std::runtime_error("Invalid progress tool view state");
 
@@ -77,7 +76,7 @@ void TaskProgressView::compose(const Resources &resources, std::string instance,
     const auto image = [&](const ScriptValue &asset) {
         return std::make_unique<ImageTexture>(_renderer, loadViewImage(resources, string(asset), -1, 0, imageBytes));
     };
-    const std::array<ScriptValue, 3> args{layout, std::move(instance), std::move(title)};
+    const std::array<ScriptValue, 3> args{layout, std::move(instance), std::move(program)};
     const auto result = _content.invokeView(_target, "compose", args, {
         {"control", {String, String, Integer, Integer, Integer, Integer, String, String}, Nil,
          [&](auto a) -> ScriptValue {
@@ -163,13 +162,25 @@ void TaskProgressView::compose(const Resources &resources, std::string instance,
         }},
     });
     const auto hasEntry = [](const auto &entry) { return bool(entry); };
-    const auto hasCaption = [&](std::string_view phase) { return _captions.contains(phase); };
     if (result != "window" || !std::ranges::all_of(_controls, hasEntry) || !_icon || !_close.front() ||
-        !std::ranges::all_of(_borders, hasEntry) || !hasCaption("title") ||
-        !std::ranges::all_of(phases, hasCaption))
+        !std::ranges::all_of(_borders, hasEntry) || !_captions.contains("title"))
         throw std::runtime_error("Incomplete progress tool layout");
     if (_captions.at("title").millisPerGrapheme)
         throw std::runtime_error("Initial progress tool caption must be immediate");
+
+    const auto required = _content.invokeView("hacker-elite:progress-panel-caption-requirements", "compose",
+        std::span(args).last<1>(), {
+            {"require_caption", {String}, Nil, [&](auto a) -> ScriptValue {
+                const auto &phase = string(a[0]);
+                if (phase.empty() || phase.size() > 32)
+                    throw std::runtime_error("Invalid required progress tool caption");
+                if (!_captions.contains(phase))
+                    throw std::runtime_error("Missing progress tool caption '" + phase + "'");
+                return {};
+            }},
+        });
+    if (required != "caption-requirements")
+        throw std::runtime_error("Invalid progress tool caption requirements composition");
 
     _caption = prepareCaption("title", 0);
     _controls[Progress]->caption = _caption->reveal.text();

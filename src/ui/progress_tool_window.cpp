@@ -57,11 +57,8 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
           resources(assets), buttons(b), session(s), handle(h), revision(s.revision()), now(time) {}
     const ContentSet &content() const { return accepted ? *accepted : base; }
     void compose(TaskProgressView &view) {
-        constexpr std::array<std::string_view, 5> lanPhases{"scanning", "links", "finished", "failed", "unavailable"};
-        constexpr std::array<std::string_view, 2> disablerPhases{"success", "failed"};
         const auto weak = weak_from_this();
-        view.compose(resources, std::to_string(handle.instance), layoutKey,
-            isLanTool() ? std::span<const std::string_view>(lanPhases) : std::span<const std::string_view>(disablerPhases), {
+        view.compose(resources, std::to_string(handle.instance), layoutKey, {
                 .activeTime = [weak]() -> std::optional<std::uint32_t> {
                     if (const auto self = weak.lock(); self && self->active()) return self->now;
                     return {};

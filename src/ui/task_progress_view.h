@@ -62,8 +62,7 @@ public:
     TaskProgressView(const TaskProgressView &) = delete;
     TaskProgressView &operator=(const TaskProgressView &) = delete;
 
-    void compose(const Resources &resources, std::string instance, std::string title,
-                 std::span<const std::string_view> phases, Input input);
+    void compose(const Resources &resources, std::string instance, std::string program, Input input);
     std::string_view target() const { return _target; }
     std::unique_ptr<TaskProgressView> replacement(const ContentSet &content) const;
     void restorePresentation(const TaskProgressView &previous, std::uint32_t now, bool keepPosition);

@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let progress panel policies declare their required captions.**
-Move caption requirements for LAN tools, disablers and Decypher into their
-pack policies. Keep validated catalog keys, existing default captions and
-atomic reload. Check a replacement layout and policy with its own caption IDs.
+**Let Lua select progress panel policies at attachment and reload.**
+Move the per-tool view selection for progress updates into the pack. Keep
+native validation of each task's work data, allowed effects and publication.
+Check that a replacement can route an existing task to a different view and
+that an invalid route leaves the live panel and work intact.
 
 ## Desktop and core simulation priorities
 
