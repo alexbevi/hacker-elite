@@ -171,23 +171,57 @@ local function pending()
   return nil
 end
 
-local function failed_arrival()
-  stage_arrival()
-  local epoch = host.access_epoch()
+local function expect_arrival_failure(expected)
+  local epoch, source, path = host.access_epoch(), host.lan_node(), host.lan_path()
+  local password = host.exists(field) and host.control(field)
   click("lan_connect")
   host.tick(1)
   local diagnostic = host.diagnostic()
-  assert(host.contains(diagnostic, "LAN view action failed"), diagnostic)
-  assert(host.lan_node() == 3 and host.lan_path() == "3,7,24,25" and host.access_epoch() == epoch,
+  assert(host.modal() and host.contains(diagnostic, expected), diagnostic)
+  assert(host.lan_node() == source and host.lan_path() == path and host.access_epoch() == epoch,
          "Rejected arrival changed the active node, staged route, or access epoch")
-  assert(host.same_world() and host.exists("lan_connect") and not host.exists(field),
-         "Rejected arrival changed the world or opened a new page")
+  assert(host.same_world() and host.exists("lan_connect"), "Rejected arrival changed the world or closed the map")
+  assert((host.exists(field) and host.control(field)) == password, "Rejected arrival replaced the active challenge")
+  host.dismiss()
+end
+
+local function invalid()
+  stage_arrival()
+  expect_arrival_failure("Invalid LAN arrival decision")
+  return nil
+end
+
+local function provider_error()
+  stage_arrival()
+  expect_arrival_failure("fixture arrival failed")
+  return nil
+end
+
+local function layout()
+  stage_arrival()
+  expect_arrival_failure("fixture modem layout rejected")
+  return nil
+end
+
+local function parked_layout()
+  assert(host.exists(field) and host.lan_node() == 15, "Expected the original Main Server challenge")
+  click("hud_lanview")
+  click("lan_back")
+  click("lansystem 24")
+  click("lansystem 25")
+  click("lansystem 24")
+  assert(host.lan_path() == "3,7,24,25")
+  local original = host.control(field)
+  expect_arrival_failure("fixture modem layout rejected")
+  click("lan_title")
+  assert(host.control(field) == original and host.caption("passwordscreen_maintitle") == "Main Server")
   return nil
 end
 
 return {
   dialled = dialled, wired = wired, deferred = deferred, defer_reset = defer_reset, open_deferred = open_deferred,
   guarded = guarded, retain = retain, accepted = accepted, restore_status = restore_status,
-  prompt = prompt, pending = pending, invalid = failed_arrival, error = failed_arrival,
+  prompt = prompt, pending = pending, invalid = invalid, error = provider_error,
+  layout = layout, parked_layout = parked_layout,
   manual_reset = manual_reset, reset_rule_error = reset_rule_error, reset_layout_error = reset_layout_error,
 }

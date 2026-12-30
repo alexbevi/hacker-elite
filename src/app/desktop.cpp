@@ -726,7 +726,8 @@ void Desktop::disconnect(std::optional<SessionConnectionChange> prepared) {
 void Desktop::handleAction(const PublicServicePage::Request &request, FailureRoute &failure) {
     failure = FailureRoute::PublicService;
     using enum PublicServiceRequest;
-    auto *service = request.action == PublicServiceRequest::LanReset && _lanNavigation ? _lanNavigation.get() : publicService();
+    const bool fromMap = request.action == LanConnect || request.action == LanReset;
+    auto *service = fromMap && _lanNavigation ? _lanNavigation.get() : publicService();
     const auto *state = _session->state();
     if (!service || !state->connected || !publicServiceKind(*state, state->route.back()))
         throw std::logic_error("Public service requires its current connection");
@@ -802,6 +803,13 @@ void Desktop::handleAction(const PublicServicePage::Request &request, FailureRou
         if (!service->currentLan() || !(_session->lanPasswordNode() || _session->lanLogServerPage()))
             break;
         installPasswordScreen(_now);
+        return;
+    case LanConnect:
+        if (!service->currentLan() || !service->lanViewOpen())
+            break;
+        service->prepareLanConnect([&](const auto &presentation, const auto &commit) {
+            publishLanArrival(*service, presentation, *_session->state(), commit);
+        });
         return;
     case PublicServiceRequest::LanReset:
         if (!service->currentLan() || !service->lanViewOpen() || _session->lanPath().size() <= 1)
@@ -895,7 +903,6 @@ void Desktop::handleAction(const PublicServicePage::Request &request, FailureRou
             break;
         installAccountRegistration(PublicServiceKind::Bank, request.operation);
         return;
-    case LanResume:
     case Unavailable:
         showNavigationNotice(kind == PublicServiceKind::Bank ? NavigationNotice::BankPageUnavailable :
                              NavigationNotice::DestinationUnavailable, "public-service", MessageOwner::PublicService);
@@ -1717,11 +1724,6 @@ void Desktop::handleAction(ExpandedMapAction action, FailureRoute &failure) {
         break;
     }
 }
-void Desktop::handleAction(LanNodePassword, FailureRoute &) {
-    if (!_lanNavigation || !_lanNavigation->currentLan() || !_session->lanPasswordNode())
-        throw std::logic_error("LAN node password requires its current node");
-    installPasswordScreen(_now);
-}
 void Desktop::handleAction(const LinkRequest &link, FailureRoute &failure) {
     requireReleasedLink(link);
     if (destination(link.key) == Destination::Unavailable) {
@@ -2500,15 +2502,15 @@ void Desktop::installPasswordScreen(std::uint32_t now, PasswordSource source, st
     prepareNavigationPublication();
     const auto *prepared = std::get_if<PreparedConnection>(&source);
     auto *connection = prepared ? &prepared->connection : nullptr;
-    const auto *lanReset = std::get_if<LanReset>(&source);
+    const auto *preparedLan = std::get_if<PreparedLanPassword>(&source);
     auto *activeService = publicService();
-    auto *service = lanReset ? &lanReset->service : activeService;
+    auto *service = preparedLan ? &preparedLan->service : activeService;
     auto *highSecurity = _remotePage.get<HighSecurityPage>();
     const bool protectedChild = highSecurity && highSecurity->kind() == HighSecurityPage::Kind::Parent &&
         (destination() == Destination::BankPublic || _session->lanMainServerPage() || _session->lanAuthenticationPage());
     const bool logServer = std::holds_alternative<CurrentRemotePage>(source) && service && service->currentLan() &&
         _session->lanLogServerPage();
-    const bool lanPassword = !connection && (lanReset || logServer || _session->lanPasswordNode()) &&
+    const bool lanPassword = !connection && (preparedLan || logServer || _session->lanPasswordNode()) &&
         ((service && service->currentLan()) || (_lanNavigation && _lanNavigation->currentLan()));
     const bool standalone = service &&
         ((service->kind() == PublicServiceKind::InterNic && !service->isWelcome() && !service->isAdministration()) ||
@@ -2518,17 +2520,17 @@ void Desktop::installPasswordScreen(std::uint32_t now, PasswordSource source, st
     using SourceControls = RemotePageReplacement::SourceControls;
     RemotePageReplacement replacement(*this, operation.empty() ? "remote-password" : operation,
                                       lanPassword && activeService ? SourceControls::Keep : SourceControls::Replace);
-    using Entry = PasswordScreenPage::Entry;
+    using Source = PasswordScreenPage::Source;
     const auto *snapshot = _session->state();
-    auto entry = Entry::Current;
+    PasswordScreenPage::Entry entry = Source::Current;
     if (connection) {
         snapshot = &connection->candidate;
-        entry = Entry::Direct;
-    } else if (lanReset) {
-        if (lanReset->change) snapshot = &lanReset->change->state();
-        entry = Entry::LanReset;
+        entry = Source::Direct;
+    } else if (preparedLan) {
+        snapshot = &preparedLan->snapshot;
+        entry.emplace<PasswordScreenPage::PreparedModem>(preparedLan->modem);
     } else if (logServer) {
-        entry = Entry::LanLogServer;
+        entry = Source::LanLogServer;
     }
     auto next = std::make_unique<PasswordScreenPage>(*_renderer, *_shared, _buttons, _messages, *_session,
         *snapshot, now, entry, [this](std::string_view route) { return selectedView(route); }, operation);
@@ -2538,14 +2540,14 @@ void Desktop::installPasswordScreen(std::uint32_t now, PasswordSource source, st
         replacement.commitConnection(*connection);
         _header->publishLocation(std::move(connection->location));
         _map->publishConnectionCaption(std::move(connection->mapCaption));
-    } else if (lanReset) {
-        commitLanReset(*lanReset);
+    } else if (preparedLan) {
+        preparedLan->publish();
     } else if (logServer && !_session->beginLanLogServerPassword()) {
         throw std::logic_error("LAN log-server challenge became stale");
     }
     if (lanPassword) {
         if (activeService) _lanNavigation = _remotePage.take<PublicServicePage>();
-        if (!lanReset) _lanNavigation->parkLan(true);
+        if (!preparedLan) _lanNavigation->parkLan(true);
     }
     clearRemote();
     _remotePage.install(std::move(next)).start();
@@ -3646,32 +3648,38 @@ void Desktop::openLayout(PaneHandoff handoff, std::string_view requested, std::s
     _layout = std::move(next);
     replacement.commit();
 }
-void Desktop::commitLanReset(const LanReset &reset) {
-    if (reset.confirmation && !_messages.show(reset.confirmation->title, reset.confirmation->body, _now))
-        throw std::logic_error("LAN reset requires its confirmation dialog");
-    if (reset.change)
-        _session->commitHighSecurity(*reset.change);
-    else if (!_session->resetLanPath())
-        throw std::logic_error("LAN reset became stale");
-    reset.presentation.publish();
+void Desktop::publishLanArrival(PublicServicePage &service, const PublicServicePage::LanPresentation &presentation,
+                               const SessionState &snapshot, const std::function<void()> &commit) {
+    const std::function<void()> publish = [&] {
+        commit();
+        presentation.publish();
+    };
+    if (presentation.modem) {
+        installPasswordScreen(_now, PreparedLanPassword{service, snapshot, *presentation.modem, publish});
+        return;
+    }
+
+    prepareNavigationPublication();
+    publish();
+    if (!presentation.retained && _lanNavigation.get() == &service) {
+        clearRemote();
+        _remotePage.install(std::move(_lanNavigation));
+        _buttons.resetInteraction();
+        remotePagePublished("lan-resume");
+    }
 }
 void Desktop::publishLanReset(PublicServicePage &service, SessionHighSecurityChange *change,
                               const DialogText *confirmation) {
-    prepareNavigationPublication();
-    service.prepareLanReset([&](const PublicServicePage::LanReset &presentation) {
-        const LanReset reset{service, presentation, change, confirmation};
-        if (presentation.opensPassword) {
-            installPasswordScreen(_now, reset);
-            return;
-        }
-
-        commitLanReset(reset);
-        if (_lanNavigation.get() == &service) {
-            clearRemote();
-            _remotePage.install(std::move(_lanNavigation));
-            _buttons.resetInteraction();
-            remotePagePublished("lan-resume");
-        }
+    service.prepareLanReset([&](const PublicServicePage::LanPresentation &presentation) {
+        const auto &snapshot = change ? change->state() : *_session->state();
+        publishLanArrival(service, presentation, snapshot, [&] {
+            if (confirmation && !_messages.show(confirmation->title, confirmation->body, _now))
+                throw std::logic_error("LAN reset requires its confirmation dialog");
+            if (change)
+                _session->commitHighSecurity(*change);
+            else if (!_session->resetLanPath())
+                throw std::logic_error("LAN reset became stale");
+        });
     });
 }
 void Desktop::publishLanLocks(PublicServicePage &service, SessionHighSecurityChange &change,
@@ -3847,16 +3855,9 @@ std::vector<Desktop::RequestDelivery> Desktop::selectRemoteRequests(const Conten
             if (auto error = d._lanNavigation->takeError()) d.record("desktop.lan-view", *error);
             const auto request = d._lanNavigation->takeRequest();
             if (!request) return;
-            if (request->action == PublicServiceRequest::LanNodePassword)
-                d.request(LanNodePassword{}, now);
-            else if (request->action == PublicServiceRequest::LanReset)
+            if (request->action == PublicServiceRequest::LanReset ||
+                request->action == PublicServiceRequest::LanConnect)
                 d.request(*request, now);
-            else if (request->action == PublicServiceRequest::LanResume) {
-                d.clearRemote();
-                d._remotePage.install(std::move(d._lanNavigation)).resumeLan();
-                d._buttons.resetInteraction();
-                d.remotePagePublished("lan-resume");
-            }
         }},
         {"view-selection", [](Desktop &d, std::uint32_t now) {
             if (auto selection = d._remotePage.take(&RemoteView::takeSelection))

@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Stage the LAN Connect destination before publication.** Prepare the
-Lua-selected status, retained page or password form while the old node
-and access grant remain valid. Publish the route and page together.
-Verify that a failed password layout preserves the staged path and the
-previous page, including when LAN View overlays an open challenge.
+**Use the prepared arrival path for wireless LAN replies.** Keep receiver
+selection in the pack and validate the captured receiver in the session.
+Use the shared destination preparation to publish the arrival and reveal
+the receiver together. Verify the retained tuner, a missed signal and
+rollback when the destination cannot be presented.
 
 ## Desktop and core simulation priorities
 

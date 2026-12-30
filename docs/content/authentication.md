@@ -1654,9 +1654,11 @@ The last input is a boolean indicating a captured node password challenge.
 The default rule retains the page on a File Server, prompts at a guarded
 modem, defers admission at a guarded terminal and shows status elsewhere.
 The session accepts only a supported decision for the destination and its
-captured facts. A successful hop revokes the previous access grant. An invalid
-decision or provider failure preserves the active node, staged path, page
-and access epoch.
+captured facts. Desktop prepares the status page or modem password form
+before publishing the hop. A page-less arrival keeps the existing page and
+tool target. A successful hop revokes the previous access grant. A rejected
+decision or failed layout preserves the active node, staged path, page and
+access epoch, including when LAN View is open over a challenge.
 
 Back retracts the last hop and selects the new tail. The default widget
 hides Back and Reset at entry. Reset reopens LAN View over the entry page,

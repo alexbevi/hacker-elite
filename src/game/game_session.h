@@ -823,6 +823,7 @@ public:
     const LanNode *lanPasswordNode() const noexcept;
     const SessionPasswordChallenge *passwordScreenChallenge() const;
     std::string_view passwordScreenKey() const;
+    static std::string_view lanModemPasswordKey(const SessionState &snapshot, std::uint32_t node);
     std::optional<std::uint32_t> passwordScreenNodeScope() const noexcept;
     bool atLanMainServer() const noexcept;
     bool atLanLogServer() const noexcept;
@@ -834,8 +835,10 @@ public:
     std::span<const std::uint32_t> lanPath() const;
     bool stageLanPath(std::span<const std::uint32_t> path);
     enum class LanArrival { Status, Pending, Password, Retain };
-    // The path starts at the dialled entry node and ends at the requested node.
-    std::optional<LanArrival> enterLanNode(std::span<const std::uint32_t> path);
+    // The callback may publish once before returning. Failure before publication preserves the current LAN.
+    using LanArrivalPreparation = std::function<void(LanArrival, const LanNode &, const std::function<void()> &)>;
+    std::optional<LanArrival> enterLanNode(std::span<const std::uint32_t> path,
+                                          const LanArrivalPreparation &prepare = {});
     bool resetLanPath();
     int lanRadioFrequency() const noexcept { return _lanRadioFrequency; }
     void adjustLanRadioFrequency(int step);

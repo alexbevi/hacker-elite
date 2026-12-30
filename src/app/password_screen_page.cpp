@@ -60,24 +60,25 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
         : renderer(r), shared(s), buttons(b), session(game), messages(m),
           route(snapshot.route), roles(snapshot.initializedWorld), revision(game.revision()), now(time) {
         const auto *computer = route.empty() ? nullptr : snapshot.computerAt(route.back());
-        const bool reset = entry == Entry::LanReset;
-        const bool direct = entry == Entry::Direct;
-        const bool logServer = entry == Entry::LanLogServer;
+        const auto *modem = std::get_if<PreparedModem>(&entry);
+        const auto *mode = std::get_if<PasswordScreenPage::Source>(&entry);
+        const bool direct = mode && *mode == PasswordScreenPage::Source::Direct;
+        const bool logServer = mode && *mode == PasswordScreenPage::Source::LanLogServer;
         const auto role = roles && computer ? roles->role(computer->address) : std::nullopt;
         plotPersonal = computer && computer->layout == ComputerLayout::PlotPersonal;
         if (isScopedPasswordRole(role)) siteRole = role;
         if (direct && role != InitializedComputerRole::Protovision && !plotPersonal)
             throw std::logic_error("Direct password entry requires a standalone site");
         bank=computer && hasBankAdministration(snapshot,computer->address);
-        const auto *mainServer = direct || reset ? nullptr : game.lanMainServerPage();
-        const auto *authenticationNode = direct || reset ? nullptr : game.lanAuthenticationPage();
+        const auto *mainServer = direct || modem ? nullptr : game.lanMainServerPage();
+        const auto *authenticationNode = direct || modem ? nullptr : game.lanAuthenticationPage();
         lan = mainServer != nullptr;
         lanAuthentication = authenticationNode != nullptr;
-        const auto *node = direct ? nullptr : reset ? game.lanEntryNode() :
+        const auto *node = direct ? nullptr : modem ? &modem->node :
             logServer ? game.lanLogServerPage() : game.lanPasswordNode();
         if (node) lanPassword = node->kind;
-        if (reset && (!node || node->kind != LanNodeKind::Modem || !node->passwordChallenge))
-            throw std::logic_error("LAN reset requires its dialled modem challenge");
+        if (modem && (node->kind != LanNodeKind::Modem || !node->passwordChallenge))
+            throw std::logic_error("Prepared LAN password requires a modem challenge");
         if (logServer && !node)
             throw std::logic_error("LAN log-server entry requires its welcome");
         if (node) lanPasswordNodeId = node->id;
@@ -99,8 +100,9 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
         company = computer->company;
         const auto name = operation.empty() ? site() + ".password" : std::string(operation);
         form.emplace(*shared.content, select, name, "codes", "Password");
-        const auto key = direct || reset || logServer ? std::string_view(route.back()) : game.passwordScreenKey();
-        const auto nodeScope = direct || reset ? std::nullopt : game.passwordScreenNodeScope();
+        const auto key = modem ? GameSession::lanModemPasswordKey(snapshot, node->id) :
+            (direct || logServer ? std::string_view(route.back()) : game.passwordScreenKey());
+        const auto nodeScope = direct || modem ? std::nullopt : game.passwordScreenNodeScope();
         const auto code = std::ranges::find_if(snapshot.codes, [&](const SessionCode &saved) {
             return saved.address == key && saved.lanNode == nodeScope;
         });
@@ -240,7 +242,7 @@ void PasswordScreenPage::reload(const ContentSet &content, std::uint32_t now) {
     if (!s.active() || s.messages.visible()) throw std::logic_error("Password form is no longer current");
     ButtonManager::Replacement replacement(s.buttons, registrations());
     PasswordScreenPage next(s.renderer, s.shared, s.buttons, s.messages, s.session, *s.session.state(),
-                            now, Entry::Current, [&content](std::string_view) { return &content; }, s.form->operation);
+                            now, PasswordScreenPage::Source::Current, [&content](std::string_view) { return &content; }, s.form->operation);
     next.draw();
     _state.swap(next._state);
     start();

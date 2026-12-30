@@ -1291,17 +1291,19 @@ const SessionPasswordChallenge *GameSession::passwordScreenChallenge() const {
 std::string_view GameSession::passwordScreenKey() const {
     if (!_state || !_state->connected || _state->route.size() < 2) return {};
     if (lanAuthenticationPage()) return _state->route.back();
-    const auto computer = _state->computerAddressAt(_state->route.back());
     if (const auto *node = lanPasswordNode()) {
-        if (node->kind != LanNodeKind::Modem) return _state->route.back();
-        const auto id = node->id;
-        const auto entry = std::ranges::find_if(_state->hosts, [&](const auto &host) {
-            return host.lanDialUp && host.lanDialUp->computer == computer && host.lanDialUp->node == id;
-        });
-        if (entry == _state->hosts.end()) throw std::logic_error("Modem has no captured dial-up address");
-        return entry->address;
+        if (node->kind == LanNodeKind::Modem) return lanModemPasswordKey(*_state, node->id);
+        return _state->route.back();
     }
-    return computer;
+    return _state->computerAddressAt(_state->route.back());
+}
+std::string_view GameSession::lanModemPasswordKey(const SessionState &snapshot, std::uint32_t node) {
+    const auto computer = snapshot.computerAddressAt(snapshot.route.back());
+    const auto entry = std::ranges::find_if(snapshot.hosts, [&](const auto &host) {
+        return host.lanDialUp && host.lanDialUp->computer == computer && host.lanDialUp->node == node;
+    });
+    if (entry == snapshot.hosts.end()) throw std::logic_error("Modem has no captured dial-up address");
+    return entry->address;
 }
 std::optional<std::uint32_t> GameSession::passwordScreenNodeScope() const noexcept {
     const auto *node = lanMainServerPage();
@@ -1424,7 +1426,8 @@ bool GameSession::stageLanPath(std::span<const std::uint32_t> path) {
     }
     return true;
 }
-std::optional<GameSession::LanArrival> GameSession::enterLanNode(std::span<const std::uint32_t> path) {
+std::optional<GameSession::LanArrival> GameSession::enterLanNode(std::span<const std::uint32_t> path,
+                                                               const LanArrivalPreparation &prepare) {
     const auto *lan = connectedLan();
     const auto *current = currentLanNode();
     if (!lan || !current || !_security || !_lanConnectionEpoch || path.empty() ||
@@ -1466,13 +1469,26 @@ std::optional<GameSession::LanArrival> GameSession::enterLanNode(std::span<const
     const bool retain = *arrival == LanArrival::Retain;
     const bool showingRadio = _lanRadioRetained || current->kind == LanNodeKind::RadioTransmitter;
     const auto page = _lanRetainedPage.value_or(current->id);
-    _lanPath.swap(next);
-    _lanNode = destination.id;
-    _lanRetainedPage = retain ? std::optional(page) : std::nullopt;
-    if (!retain) _lanPasswordPending = *arrival == LanArrival::Pending || *arrival == LanArrival::Password;
-    _lanRadioRetained = retain && showingRadio;
-    revokeAuthentication();
-    return arrival;
+    const auto node = destination.id;
+    const auto revision = _revision;
+    const auto access = _accessEpoch;
+    const auto staged = lanPath();
+    const std::vector previous(staged.begin(), staged.end());
+    bool published = false;
+    const auto publish = [&] {
+        if (published || _revision != revision || _accessEpoch != access || !std::ranges::equal(lanPath(), previous))
+            throw std::logic_error("LAN arrival became stale");
+        _lanPath.swap(next);
+        _lanNode = node;
+        _lanRetainedPage = retain ? std::optional(page) : std::nullopt;
+        if (!retain) _lanPasswordPending = *arrival == LanArrival::Pending || *arrival == LanArrival::Password;
+        _lanRadioRetained = retain && showingRadio;
+        revokeAuthentication();
+        published = true;
+    };
+    if (prepare) prepare(*arrival, destination, publish);
+    else publish();
+    return published ? arrival : std::nullopt;
 }
 bool GameSession::resetLanPath() {
     const auto *entry = lanEntryNode();

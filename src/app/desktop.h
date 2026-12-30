@@ -199,7 +199,6 @@ private:
     void updatePresentation();
     void tickTasks();
     struct DialCompletion {};
-    struct LanNodePassword {};
     enum class LocalAction { Close, Layout, CloseLayout, Expand, Collapse };
     using LocalNavigation = std::variant<HudToolbar::ClosePane, HudToolbar::PackPane, LocalAction, NotificationRequest, MailReplyRequest>;
     struct PasswordSubmission { std::string attempt; };
@@ -209,7 +208,7 @@ private:
         LinkList, StockQuotes, View
     };
     using NavigationRequest = std::variant<Entry, ViewForm::Event, PublicNavigation,
-                                           CompactMapAction, ExpandedMapAction, LanNodePassword, LinkRequest, DialCompletion,
+                                           CompactMapAction, ExpandedMapAction, LinkRequest, DialCompletion,
                                            PublicServicePage::Request,
                                            LocalNavigation, PasswordSubmission, VoiceAccess, HighSecurityPage::Request,
                                            OpenUserId, AgentRegistration,
@@ -222,7 +221,6 @@ private:
     void handleAction(const PublicNavigation &action, FailureRoute &failure);
     void handleAction(CompactMapAction action, FailureRoute &failure);
     void handleAction(ExpandedMapAction action, FailureRoute &failure);
-    void handleAction(LanNodePassword action, FailureRoute &failure);
     void handleAction(const LinkRequest &action, FailureRoute &failure);
     void handleAction(DialCompletion action, FailureRoute &failure);
     void handleAction(const PublicServicePage::Request &request, FailureRoute &failure);
@@ -307,17 +305,18 @@ private:
     struct PreparedConnection {
         Connection &connection;
     };
-    struct LanReset {
+    struct PreparedLanPassword {
         PublicServicePage &service;
-        const PublicServicePage::LanReset &presentation;
-        SessionHighSecurityChange *change;
-        const DialogText *confirmation;
+        const SessionState &snapshot;
+        const LanNode &modem;
+        const std::function<void()> &publish;
     };
-    void commitLanReset(const LanReset &reset);
+    void publishLanArrival(PublicServicePage &service, const PublicServicePage::LanPresentation &presentation,
+                           const SessionState &snapshot, const std::function<void()> &commit);
     void publishLanReset(PublicServicePage &service, SessionHighSecurityChange *change = nullptr,
                          const DialogText *confirmation = nullptr);
     void publishLanLocks(PublicServicePage &service, SessionHighSecurityChange &change, const DialogText &confirmation);
-    using PasswordSource = std::variant<CurrentRemotePage, PreparedConnection, LanReset>;
+    using PasswordSource = std::variant<CurrentRemotePage, PreparedConnection, PreparedLanPassword>;
     void installPasswordScreen(std::uint32_t now, PasswordSource source = CurrentRemotePage{},
                                std::string_view operation = {});
     PublicServicePage::AdministrationAccess serviceAdministrationAccess(const SessionAuthentication *pending = nullptr);

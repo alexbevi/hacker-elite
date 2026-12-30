@@ -11,11 +11,13 @@ class ButtonManager;
 class MessageBox;
 class PasswordScreenPage final : public PanePresentation {
 public:
-    enum class Entry { Current, LanReset, Direct, LanLogServer };
+    enum class Source { Current, Direct, LanLogServer };
+    struct PreparedModem { const LanNode &node; };
+    using Entry = std::variant<Source, PreparedModem>;
     // Shared services, renderer and stable session outlive this embedded page.
     PasswordScreenPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                        MessageBox &messages, GameSession &session, const SessionState &snapshot, std::uint32_t now,
-                       Entry entry = Entry::Current, const GameEntry::SelectView &select = {},
+                       Entry entry = Source::Current, const GameEntry::SelectView &select = {},
                        std::string_view operation = {});
     ~PasswordScreenPage() override;
     PasswordScreenPage(const PasswordScreenPage &) = delete;

@@ -599,7 +599,16 @@ end}}
                         return {{select = select}}
                     """),
                 ])
-            for case in ('prompt', *sources):
+            base_version = json.loads((base / 'manifest.json').read_text())['version']
+            ui = base / 'src/ui'
+            pack = view_pack(root, base_version, 'lan-modem-arrival-layout', 'remote-password',
+                             modules={'remote': ui / 'remote.lua'})
+            password = (ui / 'screens/remote_password.lua').read_text()
+            signature = 'local function compose(state, address, initial, count, selected, changed, site, name)'
+            assert signature in password
+            (pack / 'layout.lua').write_text(password.replace(
+                signature, signature + '\n  if site == "lan-modem" then error("fixture modem layout rejected") end'))
+            for case in ('prompt', 'layout', *sources):
                 run(f'lan-modem-arrival-{case}')
             profiles = root / 'lan-modem-default-profiles'
             saved = {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in profiles.iterdir() if path.is_file()}

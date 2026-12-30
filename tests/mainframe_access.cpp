@@ -5552,12 +5552,26 @@ int main(int argc,char **argv) {
             Tour t(f, *renderer);
             t.dial("messagescreen_message");
             using namespace Test::Scenario;
-            const auto before = f.record();
+            const auto run = [&](std::string_view entry) {
+                const auto before = f.record();
+                lanScenario(t, "lan_modem.lua", entry, {
+                    {"access_epoch", {}, Integer, [&](Args) { return std::int64_t(f.session.remoteAccessEpoch()); }},
+                    {"same_world", {}, Boolean, [&](Args) { return f.record() == before; }},
+                });
+            };
             const auto entry = mode.substr(std::string_view("lan-modem-arrival-").size());
-            lanScenario(t, "lan_modem.lua", entry, {
-                {"access_epoch", {}, Integer, [&](Args) { return std::int64_t(f.session.remoteAccessEpoch()); }},
-                {"same_world", {}, Boolean, [&](Args) { return f.record() == before; }},
-            });
+            run(entry);
+            if (entry == "layout") {
+                t.click("lan_back");
+                t.click("lan_back");
+                t.click("lansystem 15");
+                t.click("lan_connect");
+                f.session.state()->speed = 1;
+                t.click("lan_main_server_ok");
+                t.row(SecurityChallengeKind::Password);
+                f.session.state()->speed = 0;
+                run("parked_layout");
+            }
             return 0;
         }
         if (mode.starts_with("lan-modem")) {
