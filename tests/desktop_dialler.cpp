@@ -51,7 +51,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
                           ScriptCancellation token = {}) {
         return std::make_unique<DesktopDialler>(*renderer, shared->assets->fonts.get(FontRole::Small),
                                                 shared->assets->theme, buttons, *shared->resources, *shared->content,
-                                                std::move(number),
+                                                "hacker-elite:desktop-dialler", std::move(number),
                                                 std::move(token));
     };
     const auto sound = [&](DesktopDialler &dialler, std::string_view resource, float gain = .25f) {
@@ -139,7 +139,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
     {
         auto packs = content("relay");
         DesktopDialler custom(*renderer, shared->assets->fonts.get(FontRole::Small), shared->assets->theme,
-                              buttons, *shared->resources, packs, "12");
+                              buttons, *shared->resources, packs, "hacker-elite:desktop-dialler", "12");
         auto key = buttons.get("relay.key");
         auto field = buttons.get("relay.address");
         require(key && field && buttons.findAt({321, 401}) == key && !buttons.get("dialler.one"),

@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua select the Desktop dialler form at launch.**
-Pass the selected operation to the sequence controller and remove its fixed
-game route. Check a source-specific form, rejected preparation, control
-retirement and completion through the normal Desktop connection path.
+**Select queue insertion policy from the pack.**
+Share the selected policy across new schedules, restored schedules and due
+dispatch. Preserve insertion order for equal dates and reject an unavailable
+policy before publishing a queue or its effects.
 
 ## Desktop and core simulation priorities
 

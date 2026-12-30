@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/desktop_dialler.h"
-#include "app/game_entry.h"
 #include "app/view_audio.h"
 #include <algorithm>
 #include <utility>
@@ -20,8 +19,9 @@ struct DesktopDialler::State {
     bool completed = false, pending = false, cancelled = false, failed = false;
 
     State(SDL_Renderer &renderer, const Font &font, const Theme &theme, ButtonManager &manager,
-          const Resources &resources, const ContentSet &packs, std::string address, ScriptCancellation token)
-        : buttons(&manager), content(&packs), target(GameEntry::formTarget(packs, "desktop.dial", "", "Desktop dialler")),
+          const Resources &resources, const ContentSet &packs, std::string viewTarget, std::string address,
+          ScriptCancellation token)
+        : buttons(&manager), content(&packs), target(std::move(viewTarget)),
           group(&resources, font), view(renderer, font, theme), cancellation(std::move(token)), number(std::move(address)) {}
     ~State() { retire(); }
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
@@ -76,11 +76,12 @@ struct DesktopDialler::State {
     }
 };
 DesktopDialler::DesktopDialler(SDL_Renderer &renderer, const Font &font, const Theme &theme,
-                               ButtonManager &buttons, const Resources &resources, const ContentSet &content, std::string number,
-                               ScriptCancellation cancellation) {
+                               ButtonManager &buttons, const Resources &resources, const ContentSet &content,
+                               std::string viewTarget, std::string number, ScriptCancellation cancellation) {
     if (number.size() > 63 || !std::ranges::all_of(number, [](unsigned char c) { return c >= 32 && c < 127; }))
         throw std::invalid_argument("Desktop dialler number requires at most 63 printable ASCII bytes");
-    _state = std::make_unique<State>(renderer, font, theme, buttons, resources, content, std::move(number), std::move(cancellation));
+    _state = std::make_unique<State>(renderer, font, theme, buttons, resources, content, std::move(viewTarget),
+                                     std::move(number), std::move(cancellation));
     auto &state = *_state;
     state.phase = content.invokeView(state.target, "open", {}, {});
     if (state.phase.empty() || state.phase.size() > 256) throw std::runtime_error("Invalid desktop dialler state");

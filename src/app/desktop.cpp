@@ -3463,10 +3463,11 @@ void Desktop::installDial(const LinkRequest *link, std::optional<AccountIdentity
         }
     }
 
+    const auto &content = *_shared->content;
+    const std::array<ScriptValue, 2> args{std::string(dialModeName(mode)), _expandedActive};
     bool collapse;
     try {
-        const std::array<ScriptValue, 2> args{std::string(dialModeName(mode)), _expandedActive};
-        const auto presentation = _shared->content->activateView("hacker-elite:desktop-dialler-launch");
+        const auto presentation = content.activateView("hacker-elite:desktop-dialler-launch");
         const auto action = std::get<std::string>(presentation->invoke("handle", args));
         collapse = action == "collapse";
         if ((collapse && !_expandedActive) || (!collapse && action != "keep"))
@@ -3474,6 +3475,18 @@ void Desktop::installDial(const LinkRequest *link, std::optional<AccountIdentity
     } catch (const std::exception &) {
         failure = FailureRoute::Desktop;
         throw std::runtime_error("Dial launch presentation selection failed");
+    }
+
+    std::string form;
+    try {
+        const auto selector = content.activateView("hacker-elite:desktop-dialler-form");
+        const auto operation = std::get<std::string>(selector->invoke("select", args));
+        if (operation.empty() || operation.size() > 128 || operation.find('\0') != operation.npos)
+            throw std::runtime_error("Invalid dial form operation");
+        form = GameEntry::formTarget(content, operation, "", "Desktop dialler");
+    } catch (const std::exception &) {
+        failure = FailureRoute::Desktop;
+        throw std::runtime_error("Dial form selection failed");
     }
 
     std::vector<std::shared_ptr<Button>> removed =
@@ -3490,7 +3503,7 @@ void Desktop::installDial(const LinkRequest *link, std::optional<AccountIdentity
     }
     auto next = std::make_unique<DesktopDialler>(
         *_renderer, _shared->assets->fonts.get(FontRole::Small), _shared->assets->theme, _buttons,
-        *_shared->resources, *_shared->content, target.empty() ? route.back() : target);
+        *_shared->resources, content, std::move(form), target.empty() ? route.back() : target);
     if (_expandedActive && !collapse && connection)
         _expanded->prepareResume(connection->candidate);
     if (connection)

@@ -11,7 +11,7 @@ class DesktopDialler {
 public:
     // Owner thread. Renderer, font, theme, manager, resources and content outlive this owner.
     DesktopDialler(SDL_Renderer &renderer, const Font &font, const Theme &theme, ButtonManager &buttons,
-                   const Resources &resources, const ContentSet &content, std::string number,
+                   const Resources &resources, const ContentSet &content, std::string viewTarget, std::string number,
                    ScriptCancellation cancellation = {});
     ~DesktopDialler();
     DesktopDialler(const DesktopDialler &) = delete;

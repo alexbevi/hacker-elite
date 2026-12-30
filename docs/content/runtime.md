@@ -3022,8 +3022,13 @@ current animation to the compact map and retires the expanded controls.
 
 ### Desktop dialler
 
-The entry maps `desktop.dial` to [a view](../../packs/hacker-elite/src/ui/screens/desktop_dialler.lua)
-with no data source. `open()` returns the initial state. `compose(state, address)`
+The [dialler form selector](../../packs/hacker-elite/src/app/desktop/dialler_form.lua)
+receives `select(source, expanded)` with the validated launch source and
+current map state. It returns an operation from the pack entry. The default
+uses `desktop.dial`, which maps to the [bundled keypad](../../packs/hacker-elite/src/ui/screens/desktop_dialler.lua).
+The route cannot request a data source or parent. Desktop resolves it before
+replacing the keypad, changing the map or publishing the dial.
+`open()` returns the initial state. `compose(state, address)`
 shows a button group and schedules the first wait from tick zero.
 `handle(state, address)` runs once per due update while the game is running.
 Both receive the original address and accept the same wait, sound and group

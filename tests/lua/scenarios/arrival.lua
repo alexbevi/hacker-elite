@@ -37,6 +37,8 @@ local function cases()
   host.scenario("invalid-arrival-operation", "en", "invalid-arrival-operation", "", "", 12345, false)
   host.scenario("legacy-userid", "en", "legacy-userid", "", "", 12345, false)
   host.scenario("cross-site-userid", "en", "cross-site-userid", "", "", 12345, false)
+  host.scenario("selected-dial-form", "en", "selected-dial-form", "", "", 12345, false)
+  host.scenario("rejected-dial-form", "en", "rejected-dial-form", "", "", 12345, false)
   host.scenario("dialler-ownership", "en", "", "", "", 12345, false)
   return nil
 end
@@ -56,6 +58,50 @@ local function plan(name)
   assert(host.hop(1) == relay and host.hop(2) == server)
 end
 
+local function await_retirement(control)
+  for _ = 1, 20 do
+    host.tick(110)
+    if not host.exists(control) then break end
+  end
+  assert(not host.exists(control))
+end
+
+local function check_dial_form(name)
+  local rejected = name == "rejected-dial-form"
+  if rejected then
+    click("linksscreen_link " .. host.link(server))
+    click("worldmap_smallmap")
+    host.advance(1000)
+    click("worldmap " .. server)
+    assert(host.hop(1) == server, host.hop(1))
+  else
+    plan(name)
+  end
+  local previous, world, disk = host.control(links), host.record(), host.disk()
+  local expanded = host.control("worldmap_largemap")
+  local pending = rejected and host.control(dialler)
+  click("worldmap_connect")
+  if rejected then
+    local diagnostic = host.diagnostic()
+    assert(host.modal() and host.contains(diagnostic, "Dial form selection failed"), diagnostic)
+    assert(pending ~= 0 and host.control(dialler) == pending)
+    assert(expanded ~= 0 and host.control("worldmap_largemap") == expanded)
+    assert(host.record() == world and host.control(links) == previous)
+    host.dismiss()
+    await_retirement(dialler)
+    assert(host.exists("publicserver_message"))
+  else
+    assert(host.exists("relay.address") and not host.exists(dialler), host.diagnostic())
+    assert(host.fact("connected") == 0)
+    await_retirement("relay.address")
+    assert(not host.exists("relay.key") and host.exists("publicserver_option0"))
+    assert(host.hop(1) == relay)
+  end
+  assert(host.destination() == server and not host.modal() and host.disk() == disk)
+  assert(host.diagnostic() == "")
+  return nil
+end
+
 local function finish(name)
   if quick_links[name] then
     click("linksscreen_link " .. host.link(quick_links[name]))
@@ -65,11 +111,7 @@ local function finish(name)
   assert(host.exists(dialler), host.diagnostic())
   assert(host.sound_events(preload) == "")
   if name == "dialler-ownership" then host.release(dialler) end
-  for _ = 1, 20 do
-    host.tick(110)
-    if not host.exists(dialler) then break end
-  end
-  assert(not host.exists(dialler))
+  await_retirement(dialler)
 end
 
 local function rollback(name, previous, foreign, world)
@@ -110,6 +152,7 @@ local function run(name)
   host.reopen()
   click("okbutton 0 0 127.0.0.1")
   host.advance(1000)
+  if name == "selected-dial-form" or name == "rejected-dial-form" then return check_dial_form(name) end
   if not quick_links[name] then plan(name) end
   local previous, world, disk = host.control(links), host.record(), host.disk()
   local foreign

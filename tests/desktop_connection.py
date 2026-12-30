@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Check map dialling and prepared public-server routing with authored data."""
 
+import json
 import shutil
 import subprocess
 import sys
@@ -98,6 +99,29 @@ local function handle(source, expanded)
 end
 return {{handle = handle}}
 """, encoding="utf-8")
+    selected = view_pack(root, "0.1.0", "selected-dial-form", "desktop-dialler-form")
+    (selected / "layout.lua").write_text("""return {select = function(source, expanded)
+      assert(source == "map" and expanded)
+      return "desktop.fixture-dial"
+    end}
+    """, encoding="utf-8")
+    manifest_path = selected / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["views"]["entry"] = {"script": "entry.lua", "replaces": "hacker-elite:entry"}
+    manifest["views"]["dial"] = {"script": "dial.lua"}
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    entry = source.read_text(encoding="utf-8").replace(
+        '  ["desktop.dial"]', '  ["desktop.fixture-dial"] = "selected-dial-form:dial",\n  ["desktop.dial"]'
+    )
+    (selected / "entry.lua").write_text(entry, encoding="utf-8")
+    relay = Path(__file__).parent / "fixtures/view-packs/relay/src/ui/screens/dial.lua"
+    shutil.copyfile(relay, selected / "dial.lua")
+
+    rejected = view_pack(root, "0.1.0", "rejected-dial-form", "desktop-dialler-form")
+    (rejected / "layout.lua").write_text("""return {select = function(source)
+      return source == "saved-link" and "desktop.dial" or "desktop.missing-dial"
+    end}
+    """, encoding="utf-8")
     held = view_pack(root, "0.1.0", "held-arrival", "desktop-dialler-arrival", {
         "title": "Route held",
         "body": "Review the destination before connecting.",

@@ -565,6 +565,7 @@
     "profile-loading": { "script": "src/ui/screens/profile_loading.lua" },
     "profile-feedback": { "script": "src/ui/screens/profile_feedback.lua" },
     "desktop-dialler": { "script": "src/ui/screens/desktop_dialler.lua", "imports": ["dialler"] },
+    "desktop-dialler-form": {"script": "src/app/desktop/dialler_form.lua"},
     "desktop-dialler-launch": {"script": "src/app/desktop/dialler_launch.lua"},
     "desktop-dialler-arrival": {"script": "src/app/desktop/dialler_arrival.lua"},
     "desktop-dialler-completion": {"script": "src/app/desktop/dialler_completion.lua"},
