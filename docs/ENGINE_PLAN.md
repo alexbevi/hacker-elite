@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Share editable input publication for Console.** Use the same checked
-field preparation and focus restoration as other editable remote views.
-Keep Console's Lua-selected prompt, queued submissions and IME behavior.
-Verify Post, Return, rejected publication and F5 during active input.
+**Declare Console input through the shared Lua editor bindings.** Let
+the view supply its editor role, style and submit control using the same
+declarations as other editable forms. Preserve existing Console views and
+verify a pack can change its editor layout without rebuilding the engine.
 
 ## Desktop and core simulation priorities
 

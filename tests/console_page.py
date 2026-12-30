@@ -120,7 +120,11 @@ local function compose(directory)
         host.region("console_text " .. row, 22, 50 + row * 15, 390, 15, "output", "")
         host.region_caption(key .. "blank", style)
     end
-    host.region("console_typehere", 20, 371, 355, 15, "edit", "")
+    if editor_caption then
+        host.text("console_typehere", key .. "blank", "text", 20, 371, 355, 15, "edit", "")
+    else
+        host.region("console_typehere", 20, 371, 355, 15, "edit", "")
+    end
     host.text("console_post", key .. "post", "button", 375, 371, 55, 15, "submit", "")
     return directory .. ":>"
 end
@@ -172,6 +176,7 @@ end
 """
         for name, style, handler in (
             ("centered", "clipped-button", "local function handle(directory) return directory end"),
+            ("nonregion-editor", "inset-wrapped", "local function handle(directory) return directory end"),
             ("mismatched", "inset-wrapped", mismatched_handler),
             ("wrong-command", "inset-wrapped", wrong_command_handler),
             ("rejected-directory", "inset-wrapped", rejected_directory_handler),
@@ -181,9 +186,10 @@ end
             script = name + ".lua"
             replacement["views"]["console"] = {"script": script, "replaces": "hacker-elite:remote-console"}
             exports = "\nreturn {open = open, compose = compose, handle = handle}\n"
-            (terminal / script).write_text(
-                f'local style = "{style}"\n' + console_layout + handler + exports, encoding="utf-8"
-            )
+            setup = f'local style = "{style}"\n'
+            editor_caption = "true" if name == "nonregion-editor" else "false"
+            setup += f"local editor_caption = {editor_caption}\n"
+            (terminal / script).write_text(setup + console_layout + handler + exports, encoding="utf-8")
             write_json(terminal / (name + ".json"), replacement)
         shutil.copyfile(Path(__file__).parent / 'lua/scenarios/console.lua', root / 'console.lua')
         for name in ('worldmaplarge_mask_new', 'worldmaplarge_mask_defcon'):

@@ -94,6 +94,35 @@ bool ViewCanvas::inputRegion(std::string_view id) const {
     });
 }
 
+std::unique_ptr<LoginInput> ViewCanvas::prepareInput(InputConfiguration config,
+                                                      std::span<const InputFieldReplacement> values,
+                                                      std::span<const std::shared_ptr<Button>> controls,
+                                                      bool referenceEnglish) {
+    auto &buttons = _controls.buttons();
+    const auto owned = [&](std::string_view id) {
+        const auto control = buttons.get(id);
+        return control && std::ranges::find(controls, control) != controls.end();
+    };
+    if (!config.submit.empty() && !owned(config.submit))
+        throw std::runtime_error("Missing form submit control");
+    for (const auto &field : config.fields) {
+        if (!owned(field.id) || !inputRegion(field.id))
+            throw std::runtime_error("Editor requires a stationary region on this view");
+    }
+    for (const auto &value : values) {
+        if (std::ranges::find(config.fields, value.id, &InputFieldBinding::id) == config.fields.end())
+            throw std::runtime_error("Initial input value requires a configured editor");
+    }
+    for (const auto &value : values) buttons.get(value.id)->caption = value.value;
+
+    const auto bindings = config.fields;
+    auto input = std::make_unique<LoginInput>(*SDL_GetRenderWindow(&_renderer), _renderer, _shared.data,
+        _shared.assets.fonts, buttons, _controls.messages(), _shared.content.catalogs(), _shared.assets.theme,
+        _shared.locale, referenceEnglish, std::move(config));
+    for (const auto &binding : bindings) buttons.makeEditable(binding.id);
+    return input;
+}
+
 void ViewCanvas::setRegionAppearance(std::string_view id, Rgb color, const std::string &tooltipKey) {
     const auto item = std::ranges::find_if(_items, [&](const auto &entry) { return entry.control->id() == id; });
     if (item == _items.end() || !item->region || item->duration || item->destination.w <= 0 || item->destination.h <= 0)

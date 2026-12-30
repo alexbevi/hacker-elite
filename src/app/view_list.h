@@ -83,6 +83,7 @@ public:
     void showLines(int first);
     bool revealedButton(std::string_view id) const;
     bool inputRegion(std::string_view id) const;
+    std::unique_ptr<LoginInput> prepareInput(InputConfiguration config, std::span<const InputFieldReplacement> values);
     int highlightRow(int slot);
     SDL_Rect slotBounds(int slot) const { return _bounds.at(slot - 1); }
     SDL_Rect surfaceBounds() const;

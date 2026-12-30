@@ -422,12 +422,12 @@ struct RemoteView::State final : RemotePanels {
         std::optional<std::string> focus;
         if (previous) {
             const auto &old = *previous->form;
+            if (old.input()) focus = old.input()->focusedRole();
             for (auto &editor : model.editors) {
                 if (std::ranges::find(old.model().editors, editor.role, &ViewForm::Editor::role) ==
                     old.model().editors.end()) continue;
                 const auto &field = old.field(editor.role);
                 if (editor.retainOnReload && !editor.password) editor.initial = field->caption;
-                if (buttons->highlighted() == field) focus = editor.role;
             }
         }
 
@@ -439,7 +439,7 @@ struct RemoteView::State final : RemotePanels {
             }, std::vector<ScriptHostFunction>{}, std::move(layout));
         data->prepare(*next, state, form.get());
         next->draw();
-        auto nextFocus = focus ? next->field(*focus) : nullptr;
+        auto nextFocus = focus && next->input() ? next->input()->fieldForRole(*focus) : nullptr;
         const bool transitioned = bool(form);
         observation = next->observation();
         form = std::move(next);

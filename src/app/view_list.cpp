@@ -161,6 +161,11 @@ bool ViewList::inputRegion(std::string_view id) const {
     return _canvas.inputRegion(id);
 }
 
+std::unique_ptr<LoginInput> ViewList::prepareInput(InputConfiguration config,
+                                                  std::span<const InputFieldReplacement> values) {
+    return _canvas.prepareInput(std::move(config), values, registrations(), !localized());
+}
+
 int ViewList::highlightRow(int slot) {
     const auto &row = _rows.at(slot - 1);
     _canvas._controls.buttons().highlight(_slots.at(slot - 1));

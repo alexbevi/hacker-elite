@@ -575,7 +575,7 @@ struct ConsolePage::State {
 
     void present(const ContentSet &content, ViewRoute route) {
         std::span<const Control> previous;
-        const bool focused = display && buttons->highlighted() == display->field;
+        const auto focus = display ? display->input->focusedRole() : std::nullopt;
         auto page = std::make_shared<Display>(content, std::move(route));
         nextStep(*content.activateView(updateTarget), queue.head(delayedCommand()));
         page->update = content.activateView(updateTarget);
@@ -624,12 +624,10 @@ struct ConsolePage::State {
                     throw std::runtime_error("Console history did not preserve its visible captions");
         }
         publishHistory(*page, prepareHistory(*page, captions));
-        page->field->caption = display ? display->field->caption : prompt;
-        buttons->makeEditable(page->field->id());
-        page->input = std::make_unique<LoginInput>(*SDL_GetRenderWindow(renderer), *renderer, data,
-            assets.fonts, *buttons, *messages, content.catalogs(), assets.theme, locale,
-            !localized && locale == "en",
-            InputConfiguration{{{page->field->id(), InputFieldStyle::Text}}, page->post->id()});
+        const std::array values{InputFieldReplacement{page->field->id(), display ? display->field->caption : prompt}};
+        page->input = page->canvas->prepareInput(
+            InputConfiguration{{{page->field->id(), InputFieldStyle::Text, "edit"}}, page->post->id()},
+            values, page->canvas->registrations(), !localized && locale == "en");
         render(*page, true);
         const bool opening = !display;
         display = page;
@@ -637,7 +635,7 @@ struct ConsolePage::State {
         using Replacement = ButtonManager::Replacement;
         replacement.commit(Replacement::Interaction::Retain,
                            opening ? Replacement::Placement::Front : Replacement::Placement::PreviousLayer);
-        if (focused) buttons->highlight(page->field);
+        if (focus) buttons->highlight(page->input->fieldForRole(*focus));
     }
 };
 

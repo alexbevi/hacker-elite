@@ -4,6 +4,7 @@
 #include "app/view_source.h"
 #include "ui/button_background.h"
 #include "ui/caption_reveal.h"
+#include "ui/login_input.h"
 #include "ui/public_server_controls.h"
 #include "ui/remote_text.h"
 #include <tuple>
@@ -22,6 +23,8 @@ public:
     std::vector<ScriptHostFunction> bindings(std::function<CatalogSelection(const ScriptValue &)> resolve = {});
     const auto &registrations() const { return _controls.registrations(); }
     bool inputRegion(std::string_view id) const;
+    std::unique_ptr<LoginInput> prepareInput(InputConfiguration config, std::span<const InputFieldReplacement> values,
+                                             std::span<const std::shared_ptr<Button>> controls, bool referenceEnglish);
     void setRegionAppearance(std::string_view id, Rgb fill, const std::string &tooltipKey);
     struct Caption {
         std::size_t index;

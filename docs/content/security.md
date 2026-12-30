@@ -1956,9 +1956,12 @@ The adapter owns input, authority checks and cancellation.
 
 - `open()` returns the initial directory. `compose(directory, state)` returns
   its prompt. Runtime v1078 passes the same accepted state flag to both
-  composition and command handling. Supply one edit region, one submit button
-  and output regions in display order using actions `edit`, `submit` and
-  `output`. Bind each output region with
+  composition and command handling. Supply one stationary edit region, one
+  submit control on the same view and output regions in display order using
+  actions `edit`, `submit` and `output`. The shared
+  [input preparation](runtime.md#editable-forms) validates the editor and
+  restores focus by role, including when the control ID changes. Bind each
+  output region with
   [`host.region_caption(key, style)`](runtime.md#view-execution).
   The bundled view selects `inset-wrapped`. Older views can still use
   `host.output_style(key)` to bind that style to every output region.

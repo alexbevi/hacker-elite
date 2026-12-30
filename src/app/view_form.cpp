@@ -66,7 +66,7 @@ std::vector<ScriptHostFunction> ViewForm::bindings(Display &display, InputConfig
             else if (style == "area") kind = InputFieldStyle::TextArea;
             else if (style == "password") kind = InputFieldStyle::Password;
             else throw std::runtime_error("Invalid editor style");
-            config.fields.push_back({id, kind});
+            config.fields.push_back({id, kind, role});
             return {};
         }},
         {"inputs", {String, String}, Nil, [&](auto args) -> ScriptValue {
@@ -179,19 +179,15 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
     if (!_model.editors.empty()) {
         if (!configured || next->fields.size() != _model.editors.size())
             throw std::runtime_error("Incomplete form inputs");
-        const auto &controls = next->view->registrations();
-        if (!config.submit.empty() && std::ranges::find(controls, _buttons.get(config.submit)) == controls.end())
-            throw std::runtime_error("Missing form submit control");
+        std::vector<InputFieldReplacement> values;
         for (const auto &editor : _model.editors) {
-            auto &field = next->fields.at(editor.role);
-            if (!next->view->inputRegion(field->id())) throw std::runtime_error("Moving form editor");
-            if (_display && editor.retainOnReload) field->caption = _display->fields.at(editor.role)->caption;
-            else if (!editor.password) field->caption = editor.initial.value_or(next->placeholder);
+            const auto &field = next->fields.at(editor.role);
+            if (_display && editor.retainOnReload)
+                values.push_back({field->id(), _display->fields.at(editor.role)->caption});
+            else if (!editor.password)
+                values.push_back({field->id(), editor.initial.value_or(next->placeholder)});
         }
-        for (const auto &binding : config.fields) _buttons.makeEditable(binding.id);
-        next->input = std::make_unique<LoginInput>(*SDL_GetRenderWindow(&_renderer), _renderer, _source.data,
-            _source.assets.fonts, _buttons, _messages, content.catalogs(), _source.assets.theme,
-            _source.locale, !next->view->localized(), std::move(config));
+        next->input = next->view->prepareInput(std::move(config), values);
     }
     if (_model.localNavigation && !_model.desktopForm && _display) next->view->behindOverlays();
     next->view->update(now, _animateButtons);
@@ -204,15 +200,11 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
 }
 
 void ViewForm::reload(const ContentSet &content, std::uint32_t now, std::optional<ViewList::Model> initial) {
-    const auto focus = _buttons.highlighted();
+    const auto focus = input() ? input()->focusedRole() : std::nullopt;
     ButtonManager::Replacement replacement(_buttons, registrations());
-    auto next = prepare(content, now, {}, {}, std::move(initial));
-    std::shared_ptr<Button> restore;
-    for (const auto &[role, field] : _display->fields)
-        if (field == focus) restore = next->fields.at(role);
-    _display = std::move(next);
+    _display = prepare(content, now, {}, {}, std::move(initial));
     replacement.commit();
-    if (restore) _buttons.highlight(restore);
+    if (focus && input()) _buttons.highlight(input()->fieldForRole(*focus));
 }
 
 void ViewForm::recompose(std::vector<ScriptValue> values, std::uint32_t now) {

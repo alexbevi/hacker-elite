@@ -3625,9 +3625,11 @@ and [payments](financial-world.md#customer-transfer-controls) share these operat
 - Use `host.feedback(reason, titleKey, bodyKey)` for up to 16 distinct
   errors. The active view's catalog selection supplies the dialog text.
 
-F5 restores focus and retained field values by role. New control IDs and a
-different Tab order are safe. It preserves the start time of timed captions. The replacement
-must compose and draw before it takes over. The host passes only the arguments
+The shared canvas checks that each editor is a stationary region on the
+new view and that the submit control belongs to it. F5 restores focus and
+retained field values by role. Control IDs and Tab order may change.
+Timed captions keep their original start time. The replacement must
+compose and draw before it takes over. The host passes only the arguments
 listed by each view contract to Lua.
 
 ## Behavior candidates

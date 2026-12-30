@@ -55,6 +55,8 @@ LoginInput::LoginInput(SDL_Window &window, SDL_Renderer &renderer, const IcuData
         if (binding.id.empty() || !ids.insert(binding.id).second) throw std::invalid_argument("Input field IDs must be nonempty and unique");
         const auto button = buttons.get(binding.id);
         if (!button) throw std::invalid_argument("Input requires registered field controls");
+        const auto &role = binding.role.empty() ? binding.id : binding.role;
+        if (!_roleControls.emplace(role, button).second) throw std::invalid_argument("Input roles must be unique");
         _fields.push_back(prepare(button, binding.style, button->caption));
     }
 }
@@ -472,6 +474,20 @@ bool LoginInput::animating() const {
                 if (pending->writes[i] && pending->captions[i]->active()) return true;
     const auto field = _windowFocused ? focused() : nullptr;
     return !_composition && field && !masked(field->style) && _buttons->state(field->button) != ButtonState::Pressed;
+}
+
+std::optional<std::string> LoginInput::focusedRole() const {
+    const auto control = _buttons->highlighted();
+    if (!control) return {};
+    const auto match = std::ranges::find_if(_roleControls, [&](const auto &entry) { return entry.second == control; });
+    if (match == _roleControls.end()) return {};
+    return match->first;
+}
+
+std::shared_ptr<Button> LoginInput::fieldForRole(std::string_view role) const {
+    const auto match = _roleControls.find(role);
+    if (match == _roleControls.end() || !_buttons->contains(match->second)) return {};
+    return match->second;
 }
 
 void LoginInput::handoffFocus(LoginInput &previous) {

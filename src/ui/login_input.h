@@ -11,11 +11,16 @@
 #include "ui/caption_reveal.h"
 #include "ui/text_input_owner.h"
 #include <functional>
+#include <map>
 
 namespace HackerElite {
 
 enum class InputFieldStyle { LoginName, LoginCode, Text, BoxedText, Password, TextArea, OverlayText };
-struct InputFieldBinding { std::string id; InputFieldStyle style; };
+struct InputFieldBinding {
+    std::string id;
+    InputFieldStyle style;
+    std::string role{};
+};
 enum class InputReturnAction { Submit, Newline };
 struct InputConfiguration {
     std::vector<InputFieldBinding> fields;
@@ -72,6 +77,9 @@ public:
     bool animating() const;
     bool composing() const { return _composition.has_value(); }
     void handoffFocus(LoginInput &previous);
+    // Read the highlighted role even while the old controls are detached for replacement.
+    std::optional<std::string> focusedRole() const;
+    std::shared_ptr<Button> fieldForRole(std::string_view role) const;
     bool replace(std::string_view id, std::string text);
     // Prepare all field layouts/glyphs without changing values or pending reveal.
     // Check current() immediately before no-throw publication on the UI thread.
@@ -132,6 +140,7 @@ private:
     Rgb _background, _foreground, _pageBackground, _textBorder;
     TextRenderer _text;
     std::vector<std::unique_ptr<Field>> _fields;
+    std::map<std::string, std::shared_ptr<Button>, std::less<>> _roleControls;
     std::string _submit;
     InputReturnAction _returnAction;
     std::weak_ptr<FieldCaptions::State> _captions;
