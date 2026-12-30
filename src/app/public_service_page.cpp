@@ -173,6 +173,30 @@ struct PublicServicePage::State {
         bool active() const noexcept override {const auto s=owner.lock();return s && s->live();}
     };
     enum class Admission { Open, Pending, Granted };
+    struct TextRegion {
+        std::size_t slot;
+        ViewList::Label label;
+        std::optional<CaptionReveal> reveal;
+        std::optional<RemoteText> visible;
+
+        const RemoteText &text() const { return visible ? *visible : label.text; }
+        bool animating() const { return reveal && reveal->active(); }
+
+        void update(const CatalogLoginData &shared, std::uint32_t time) {
+            reveal->update(time);
+            if (visible && visible->text == reveal->text()) return;
+            auto value = label.source;
+            value.message.text = reveal->text();
+            visible = prepareRemoteText(shared.data, shared.assets->fonts, value, label.text.style,
+                                        label.text.bounds, label.text.legacy);
+        }
+        void start(const CatalogLoginData &shared, std::uint32_t startedAt, std::uint32_t time) {
+            if (!label.duration) return;
+            reveal.emplace(shared.data);
+            reveal->start(label.source.message.text, startedAt, label.duration);
+            update(shared, time);
+        }
+    };
     struct LanView {
         static constexpr SDL_Rect hiddenBounds{-100, -100, 0, 0};
         struct Mode {
@@ -188,6 +212,7 @@ struct PublicServicePage::State {
             std::shared_ptr<Button> button;
             std::map<Mode, std::shared_ptr<const Command>> variants;
             const Command *visible = nullptr;
+            bool actionable = true;
         };
 
         struct NodeControl {
@@ -211,9 +236,13 @@ struct PublicServicePage::State {
         static constexpr std::array inkNames{"partial-link", "discovered-link", "staged-link", "followed-link",
                                              "administrator", "related", "subnet"};
         struct Layout {
+            struct Region {
+                std::size_t slot;
+                ViewList::Label label;
+            };
             struct Row {
-                RemoteText known, heading;
-                ViewList::Label detail;
+                RemoteText known;
+                std::vector<Region> regions;
             };
             std::unique_ptr<GameEntry::Form> form;
             std::vector<Control> controls;
@@ -255,32 +284,19 @@ struct PublicServicePage::State {
         struct Preview {
             std::size_t row;
             std::uint32_t started;
-            CaptionReveal reveal;
-            CatalogSelection description;
-            RemoteText visible;
+            std::vector<TextRegion> regions;
 
             Preview(const CatalogLoginData &shared, const Layout &layout, std::size_t index,
                     std::uint32_t start, std::uint32_t now)
-                : row(index), started(start), reveal(shared.data), description(layout.rows[row].detail.source),
-                  visible(layout.rows[row].detail.text) {
-                const auto duration = layout.rows[row].detail.duration;
-                if (duration) {
-                    reveal.start(description.message.text, start, duration);
-                    update(shared, now);
-                }
+                : row(index), started(start) {
+                for (const auto &region : layout.rows[row].regions)
+                    regions.emplace_back(region.slot, region.label).start(shared, started, now);
             }
-            void update(const CatalogLoginData &shared, std::uint32_t now) {
-                reveal.update(now);
-                if (visible.text == reveal.text()) return;
-                description.message.text = reveal.text();
-                visible = prepareRemoteText(shared.data, shared.assets->fonts, description,
-                                            visible.style, visible.bounds, visible.legacy);
-            }
+            bool animating() const { return std::ranges::any_of(regions, &TextRegion::animating); }
         };
         std::optional<Preview> preview;
-        std::shared_ptr<Button> detailLabel;
         std::shared_ptr<Button> pursuitLabel;
-        std::shared_ptr<Button> overlay, previewLabel;
+        std::shared_ptr<Button> overlay;
         struct RetainedPage {
             std::uint32_t node;
             Admission admission;
@@ -400,35 +416,11 @@ struct PublicServicePage::State {
             std::size_t slot;
             LanView::Command command;
         };
-        struct Region {
-            std::size_t slot;
-            ViewList::Label label;
-            std::optional<CaptionReveal> reveal;
-            std::optional<RemoteText> visible;
-
-            const RemoteText &text() const { return visible ? *visible : label.text; }
-            bool animating() const { return reveal && reveal->active(); }
-
-            void update(const CatalogLoginData &shared, std::uint32_t time) {
-                reveal->update(time);
-                if (visible && visible->text == reveal->text()) return;
-                auto value = label.source;
-                value.message.text = reveal->text();
-                visible = prepareRemoteText(shared.data, shared.assets->fonts, value, label.text.style,
-                                            label.text.bounds, label.text.legacy);
-            }
-            void start(const CatalogLoginData &shared, std::uint32_t startedAt, std::uint32_t time) {
-                if (!label.duration) return;
-                reveal.emplace(shared.data);
-                reveal->start(label.source.message.text, startedAt, label.duration);
-                update(shared, time);
-            }
-        };
         std::string kind;
-        std::vector<Region> regions;
+        std::vector<TextRegion> regions;
         std::vector<Control> controls;
 
-        bool animating() const { return std::ranges::any_of(regions, &Region::animating); }
+        bool animating() const { return std::ranges::any_of(regions, &TextRegion::animating); }
 
         void start(const CatalogLoginData &shared, std::uint32_t startedAt, std::uint32_t time) {
             for (auto &region : regions) region.start(shared, startedAt, time);
@@ -1035,7 +1027,7 @@ struct PublicServicePage::State {
             const auto slot = static_cast<std::size_t>(registered - regions.begin());
             if (registered == regions.end()) regions.push_back({id, {}, actionable});
             else if (registered->actionable != actionable)
-                throw std::runtime_error("LAN status control changes interaction role");
+                throw std::runtime_error("LAN control changes interaction role");
 
             if (actionable) {
                 if (label.duration || label.text.style != RemoteTextStyle::Button || label.text.text.empty())
@@ -1239,20 +1231,9 @@ struct PublicServicePage::State {
             if (hittable) buttons.bringToFront(node.button->id());
             if (visible && node.node->id == lan->inspected) inspected = node.row;
         }
-        if (inspected) {
-            if (!lan->preview) lan->preview.emplace(shared, lan->layout, *inspected, now, now);
-            const auto &heading = lan->layout.rows[*inspected].heading;
-            lan->previewLabel->bounds = heading.bounds;
-            lan->previewLabel->caption = heading.text;
-            lan->detailLabel->bounds = lan->preview->visible.bounds;
-            lan->detailLabel->caption = lan->preview->visible.text;
-        } else {
-            lan->preview.reset();
-            lan->previewLabel->bounds = hidden;
-            lan->previewLabel->caption.clear();
-            lan->detailLabel->bounds = hidden;
-            lan->detailLabel->caption.clear();
-        }
+        if (!inspected) lan->preview.reset();
+        else if (!lan->preview || lan->preview->row != *inspected)
+            lan->preview.emplace(shared, lan->layout, *inspected, now, now);
         const LanView::Mode mode{lan->fullSize, lan->open && session.lanPath().size() > 1, lan->selected != lan->current};
         for (auto &control : lan->layout.controls) {
             const auto variant = control.variants.find(mode);
@@ -1266,6 +1247,13 @@ struct PublicServicePage::State {
             control.button->bounds = caption.bounds;
             control.button->caption = caption.text;
             buttons.bringToFront(control.id);
+        }
+        if (lan->preview) {
+            for (const auto &region : lan->preview->regions) {
+                auto &button = *lan->layout.controls[region.slot].button;
+                button.bounds = region.text().bounds;
+                button.caption = region.text().text;
+            }
         }
     }
     void refreshLan() {
@@ -1326,7 +1314,7 @@ struct PublicServicePage::State {
         }
     }
     void installEntries(EntryPages next) {
-        installLanButtons(entries.controls, next.controls, &State::entryClick, &EntryButton::actionable);
+        installLanButtons(entries.controls, next.controls, &State::entryClick);
         entries = std::move(next);
     }
     void setStatusBounds(bool parked) {
@@ -1462,7 +1450,7 @@ struct PublicServicePage::State {
         const auto nodePage = entries.nodes.try_emplace(node.id).first;
         bool published = false;
         try {
-            installLanButtons(entries.controls, nextControls, &State::entryClick, &EntryButton::actionable);
+            installLanButtons(entries.controls, nextControls, &State::entryClick);
             apply({nullptr, false, [&] {
                 entries.controls.swap(nextControls);
                 published = true;
@@ -1666,7 +1654,21 @@ struct PublicServicePage::State {
                 command->action = std::move(action);
                 actions.emplace(button->id(), std::move(command));
             });
+        using PreviewSource = std::pair<std::string, std::string>;
+        std::vector<std::vector<PreviewSource>> previews(variants.size());
         using enum ScriptKind;
+        model.bindings.push_back({"preview_text", {Integer, String, String}, Nil, [&](auto args) -> ScriptValue {
+            const auto row = std::get<std::int64_t>(args[0]);
+            const auto &id = std::get<std::string>(args[1]);
+            const auto &source = std::get<std::string>(args[2]);
+            if (row < 1 || row > model.count || id.empty())
+                throw std::runtime_error("Invalid LAN preview region");
+            auto &regions = previews[row - 1];
+            if (std::ranges::find(regions, id, &PreviewSource::first) != regions.end())
+                throw std::runtime_error("Duplicate LAN preview region");
+            regions.emplace_back(id, source);
+            return {};
+        }});
         model.bindings.push_back({"show", {String, String, Boolean, Boolean, Boolean}, Nil, [&](auto a) -> ScriptValue {
             const auto &id = std::get<std::string>(a[0]);
             const auto source = actions.find(std::get<std::string>(a[1]));
@@ -1704,9 +1706,10 @@ struct PublicServicePage::State {
             return {};
         }});
         canvas.compose(form.page, route.back(), model, now);
-        std::size_t consumed = 0;
+        std::set<std::string> consumed;
         const auto take = [&](const std::string &id) {
-            ++consumed;
+            if (!consumed.insert(id).second)
+                throw std::runtime_error("Reused LAN label " + id);
             return canvas.takeLabel(id);
         };
         const auto fixed = [&](const std::string &id) {
@@ -1725,7 +1728,7 @@ struct PublicServicePage::State {
         };
         const auto region = [&](const char *id) {
             if (!canvas.inputRegion(id)) throw std::runtime_error(std::string("Missing LAN region ") + id);
-            ++consumed;
+            consumed.insert(id);
             return staging.get(id)->bounds;
         };
         layout.overview = region("overview");
@@ -1745,16 +1748,25 @@ struct PublicServicePage::State {
         layout.pursuitCaught = fixed("caught");
         if (hasBridge)
             layout.bridge = std::array{node("lock-a"), node("lock-b"), node("lock-both")};
-        for (int i = 1; i <= model.count; ++i) {
-            const auto suffix = " " + std::to_string(i);
-            layout.rows.push_back({node("node" + suffix), fixed("heading" + suffix),
-                                   take("detail" + suffix)});
-        }
         if (!actions.empty() && layout.controls.empty())
             throw std::runtime_error("Missing LAN button visibility");
         for (const auto &[id, command] : actions)
             command->caption = fixed(id);
-        if (canvas.registrations().size() != consumed)
+        for (int i = 1; i <= model.count; ++i) {
+            auto &row = layout.rows.emplace_back(node("node " + std::to_string(i)));
+            for (const auto &[id, source] : previews[i - 1]) {
+                if (actions.contains(id))
+                    throw std::runtime_error("LAN preview region conflicts with a map button");
+                const auto existing = std::ranges::find(layout.controls, id, &LanView::Control::id);
+                const auto slot = static_cast<std::size_t>(existing - layout.controls.begin());
+                if (existing == layout.controls.end()) {
+                    auto &control = layout.controls.emplace_back(id);
+                    control.actionable = false;
+                }
+                row.regions.push_back({slot, take(source)});
+            }
+        }
+        if (canvas.registrations().size() != consumed.size())
             throw std::runtime_error("Unexpected LAN preview controls");
         if (layout.layers.size() != LanView::layerNames.size() || layout.layers.front() != LanView::Layer::Panel ||
             layout.nodeLayers.size() != LanView::nodeLayerNames.size())
@@ -1765,19 +1777,19 @@ struct PublicServicePage::State {
     }
     template<class Control>
     void installLanButtons(const std::vector<Control> &previous, std::vector<Control> &next,
-                           void (State::*action)(const std::string &), bool Control::*actionable = nullptr) {
+                           void (State::*action)(const std::string &)) {
         const auto find = [](const auto &list, const auto &id) { return std::ranges::find(list, id, &Control::id); };
         try {
             for (auto &control : next) {
                 if (const auto old = find(previous, control.id); old != previous.end()) {
-                    if (actionable && control.*actionable != (*old).*actionable)
-                        throw std::runtime_error("LAN status control changes interaction role");
+                    if (control.actionable != old->actionable)
+                        throw std::runtime_error("LAN control changes interaction role");
                     control.button = old->button;
                     continue;
                 }
                 if (buttons.get(control.id)) throw std::runtime_error("LAN control identity conflicts");
                 control.button = controls.add(control.id, LanView::hiddenBounds);
-                if (!actionable || control.*actionable)
+                if (control.actionable)
                     lanAction(control.button, [id = control.id, action](State &s) { (s.*action)(id); });
             }
         } catch (...) {
@@ -1812,8 +1824,6 @@ struct PublicServicePage::State {
         lan->overlay = controls.add("lan_overlay", LanView::hiddenBounds);
         for (const auto action : {PointerAction::Down, PointerAction::Move, PointerAction::Up})
             lan->overlay->on(action, {});
-        lan->previewLabel = controls.add("lan_node_preview", {});
-        lan->detailLabel = controls.add("lan_node_detail", {});
         lan->pursuitLabel = controls.add("lan_pursuit_status", LanView::hiddenBounds);
         std::set<std::uint32_t> subnetSources;
         for (const auto &node : lan->topology.nodes)
@@ -1986,10 +1996,8 @@ void PublicServicePage::State::LanView::draw(SDL_Renderer &renderer, ButtonBackg
             drawNodes(renderer, backgrounds, painter, mapClip, path, administratorNode);
             break;
         case Layer::Preview:
-            if (preview) {
-                painter.draw(layout.rows[preview->row].heading);
-                painter.draw(preview->visible);
-            }
+            if (preview)
+                for (const auto &region : preview->regions) painter.draw(region.text());
             break;
         case Layer::Controls:
             for (const auto &control : layout.controls) {
@@ -2218,9 +2226,12 @@ void PublicServicePage::update(std::uint32_t now) {
             return;
         }
         s.refreshLan();
-        if (s.lan && s.lan->preview && s.lan->preview->reveal.active()) {
-            s.lan->preview->update(s.shared, now);
-            s.lan->detailLabel->caption = s.lan->preview->visible.text;
+        if (s.lan && s.lan->preview) {
+            for (auto &region : s.lan->preview->regions) {
+                if (!region.animating()) continue;
+                region.update(s.shared, now);
+                s.lan->layout.controls[region.slot].button->caption = region.text().text;
+            }
         }
         if (!s.lan || !s.lan->parked) {
             for (auto &region : s.entryStatus().regions) {
@@ -2235,7 +2246,7 @@ bool PublicServicePage::animating() const {
     const auto &s=*_state;
     if (s.view) return s.live() && s.view->animating();
     return s.live() && (
-        (s.lan && s.lan->preview && s.lan->preview->reveal.active()) ||
+        (s.lan && s.lan->preview && s.lan->preview->animating()) ||
         ((!s.lan || !s.lan->parked) && s.entryStatus().animating()));
 }
 std::optional<int> PublicServicePage::presentationWakeDelay(std::uint32_t now) const {

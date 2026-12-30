@@ -29,6 +29,8 @@ local function compose(state, address, initial, count, selected, changed, bridge
     host.text("heading " .. i, prefix .. "receiver", "center", 64, 370, 393, 19, "", "")
     host.text("detail " .. i, prefix .. "detail." .. kind, "clipped-body", 64, 389, 393, 30, "", "")
     host.reveal(1000)
+    host.preview_text(i, "lan_node_preview", "heading " .. i)
+    host.preview_text(i, "lan_node_detail", "detail " .. i)
   end
   local function button(id, key, x, y, action)
     host.text("lan_" .. id, prefix .. key, "center", x, y, 90, 26, action or key, "")

@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN map preview labels into pack-declared regions.**
-Let the pack declare the inspected-node heading and detail regions, including
-their reveal settings. Preserve projection, hit testing and route actions
-while removing the fixed preview label slots. Verify inspection, pan and F5
-with a replacement layout.
+**Move LAN map pursuit notices into pack-declared regions.**
+Let Lua choose which captions appear for each pursuit phase, and retire the
+fixed warning label. Preserve the checked pursuit state and its deadlines.
+Verify phase transitions and replacement while a live pursuit is underway.
 
 ## Desktop and core simulation priorities
 

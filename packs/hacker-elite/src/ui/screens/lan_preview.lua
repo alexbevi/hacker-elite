@@ -52,6 +52,8 @@ local function compose(state, address, initial, count, selected, changed, bridge
     host.text("heading " .. i, title, "center", 54, 370, 403, 19, "", "")
     host.text("detail " .. i, prefix .. "detail." .. kind, "clipped-body", 54, 389, 403, 30, "", "")
     host.reveal(2000)
+    host.preview_text(i, "lan_node_preview", "heading " .. i)
+    host.preview_text(i, "lan_node_detail", "detail " .. i)
   end
   for _, layer in ipairs({"panel", "pursuit", "links", "nodes", "preview", "controls"}) do
     host.layer(layer)

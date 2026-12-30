@@ -1593,7 +1593,15 @@ Changing a color leaves visibility and hit areas intact.
 | `node i` | Match the `unknown` rectangle. The map positions it on the node. |
 | `lock-a`, `lock-b`, `lock-both` | Match the same rectangle. Supply these only when the bridge flag is set. |
 | `alert`, `following`, `caught` | Position each [administrator warning](#lan-administrator-pursuit) on the canvas. The dormant phase hides the warning. |
-| `heading i`, `detail i` | Use canvas coordinates. Only the detail accepts `host.reveal`. |
+
+For each row, declare passive captions with `host.text` in canvas
+coordinates and assign them in draw order with
+`host.preview_text(i, region_id, label_id)`. Each label declaration is
+used once. A region ID can be reused across rows so the control stays
+stable as inspection moves. Keep region IDs distinct from map buttons and
+other live controls. Each caption can have its own `host.reveal` duration,
+measured from the start of the inspection. The default pack declares two
+regions for the heading and description.
 
 F5 targets the open map even above an authenticated menu. A successful
 reload keeps the inspected node, preview elapsed time, scale, pan center,

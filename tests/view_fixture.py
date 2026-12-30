@@ -70,6 +70,15 @@ def lan_preview_fixture(root):
     manifest = json.loads((pack / "original.json").read_text())
     screens = pack / "src/ui/screens"
     source = (screens / "lan_preview.lua").read_text()
+    regions = source.replace('"lan_node_preview"', '"inspection_title"').replace(
+        '    host.preview_text(i, "lan_node_detail", "detail " .. i)',
+        '    host.text("note " .. i, prefix .. "detail." .. kind, "clipped-body", 64, 353, 393, 17, "", "")\n'
+        '    host.reveal(2000)\n'
+        '    host.preview_text(i, "inspection_note", "note " .. i)\n'
+        '    host.preview_text(i, "lan_node_detail", "detail " .. i)'
+    )
+    (screens / "preview_regions.lua").write_text(regions)
+    (screens / "preview_conflict.lua").write_text(regions.replace('"inspection_note"', '"lan_overlay"'))
     (screens / "front_links.lua").write_text(
         source.replace('"links", "nodes"', '"nodes", "links"')
         .replace('"background", "caption", "markers"', '"markers", "background", "caption"')
@@ -82,6 +91,7 @@ def lan_preview_fixture(root):
     (screens / "invalid_palette.lua").write_text(palette.replace("0xaa44cc", "0x1000000"))
     for name, script in (
         ("preview", "lan_preview"), ("bad-preview", "incomplete"), ("bad-area", "invalid_viewport"),
+        ("preview-regions", "preview_regions"), ("preview-conflict", "preview_conflict"),
         ("front-links", "front_links"), ("duplicate-layer", "duplicate_layer"),
         ("map-palette", "map_palette"), ("bad-palette", "invalid_palette"),
     ):
