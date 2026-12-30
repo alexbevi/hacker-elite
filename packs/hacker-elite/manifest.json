@@ -140,6 +140,7 @@
     "social-security-record-v1",
     "proxy-disable-v1",
     "firewall-disable-v1",
+    "lan-discovery-admission-v1",
     "lan-scan-v1",
     "lan-probe-v2",
     "lan-spoof-v1",
@@ -4273,6 +4274,17 @@
         "instructions": 100000,
         "host_calls": 16
       }
+    },
+    "tasks.lan-discovery-admission": {
+      "script": "src/game/lan/discovery_admission.lua",
+      "exports": {
+        "choose": {
+          "function": "choose",
+          "arguments": ["string", "string", "boolean", "boolean", "boolean", "integer", "integer"],
+          "result": "string"
+        }
+      },
+      "state_schema": null
     },
     "tasks.lan-probe": {
       "script": "src/game/lan/probe.lua",

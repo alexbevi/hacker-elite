@@ -632,6 +632,31 @@ runs when the Player sends the employer a matching claim. The successful
 award schedules the [status and news follow-up](sessions.md#campaign-agent-status).
 [Native program and launch callback](../evidence/ordinary-missions.md#agent-directory-program-and-data)
 
+## LAN discovery tick admission
+
+Scan, Probe, Spoof and Force share the selected
+[admission rule](../../packs/hacker-elite/src/game/lan/discovery_admission.lua).
+It requires `lan-discovery-admission-v1` and has no saved schema. Each visible
+task supplies `choose(tool, phase, go, connected, has_target, completed, units)`.
+The tool and phase are string IDs. `go` marks an explicit Scan request.
+`connected` means the task's connection and capture requirements are met.
+`has_target` indicates a captured node target. The last two arguments are work
+already completed and CPU units available for this dispatch. Hidden or retired
+tasks do not call the rule.
+
+| Result | Checked effect |
+| --- | --- |
+| `hold` | Leave the task and its work as-is. |
+| `start-scan` | Accept Go and capture the current location for Scan. |
+| `start-target` | Move a pending node tool into its work phase without using CPU units. |
+| `advance` | Advance an existing work phase. Node tools require a valid connection and capture. Scan uses its captured location, including the first tick after departure. |
+| `clear-target` | Reset a finished task for reuse. |
+| `retire` | Retire a task whose connection requirements are no longer met. |
+
+C++ checks each instruction against the live task and keeps the existing
+topology, access and panel publication guards. An invalid action fails the
+dispatch before it accepts work.
+
 ## LAN Scan
 
 An installed `LAN_Scan` and `HUD_LANView` open the scan through the LAN software
@@ -639,8 +664,8 @@ category. Go captures the current location and starts a new work counter.
 The CPU scheduler advances visible scans against that location's LAN.
 At a known non-LAN endpoint, including the gateway, the first tick leaves the
 bar empty and the second publishes the finished caption.
-Runtime v487 keeps the first work tick on the captured LAN even if the
-player has since disconnected or dialed elsewhere. Once the counter is
+The [default admission rule](#lan-discovery-tick-admission) keeps the first
+work tick on the captured LAN even if the player has disconnected or dialed elsewhere. Once the counter is
 positive, a different endpoint retires the scan. A modem and its router
 count as separate endpoints. A finished task stays available and Go can
 start work on the newly connected LAN. Close removes the task.

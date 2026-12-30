@@ -991,9 +991,12 @@ TaskHandle launchLanTool(Tour &t, std::string_view title) {
 void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                     const fs::path &base, const fs::path &font, bool restore) {
     for (const std::string_view name : {"lan-scan-default", "lan-scan-custom", "lan-scan-partial",
-                                        "lan-scan-error", "lan-scan-progress-error", "lan-scan-missing"}) {
+                                        "lan-scan-admission", "lan-scan-admission-error", "lan-scan-error",
+                                        "lan-scan-progress-error", "lan-scan-missing"}) {
+        const bool replacementAdmission = name == "lan-scan-admission";
+        const bool badAdmission = name == "lan-scan-admission-error";
         const bool badPresentation = name == "lan-scan-progress-error";
-        const bool failing = badPresentation || name == "lan-scan-error";
+        const bool failing = badAdmission || badPresentation || name == "lan-scan-error";
         if (restore && (failing || name == "lan-scan-missing")) continue;
         Fixture f(root, data, base, font, std::string(name), {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
         Tour t(renderer, f);
@@ -1002,8 +1005,10 @@ void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path
         };
         const bool custom = name == "lan-scan-custom", partial = name == "lan-scan-partial";
         if (restore) {
-            require(visibility(7) == (custom ? 0 : 2) && visibility(20) == (custom || partial ? 0 : 2) &&
-                    visibility(31) == (custom ? 2 : partial ? 0 : 1), "Saved scan lost its captured visibility");
+            require(visibility(7) == (custom || replacementAdmission ? 0 : 2) &&
+                    visibility(20) == (custom || partial || replacementAdmission ? 0 : 2) &&
+                    visibility(31) == (custom ? 2 : partial || replacementAdmission ? 0 : 1),
+                    "Saved scan lost its captured visibility");
             require(f.session.tasks()->snapshot().empty(), "Restored scan retained a running task");
             if (!partial) continue;
         }
@@ -1028,18 +1033,16 @@ void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path
             t.connect(lanAddress);
         }
         t.click("lanscan_title" + suffix);
-        if (partial && !restore) {
+        if ((partial || replacementAdmission) && !restore) {
             require(progress() && progress()->phase == LanDiscoveryPhase::Scanning && progress()->completed == 0,
                     "The scan performed work before the first CPU tick");
             auto disconnect = f.session.prepareConnection({"127.0.0.1"}, false, *f.shared->content);
             f.session.commitConnection(disconnect);
-            t.frame();
-            require(!f.session.state()->connected && progress() && progress()->completed > 0 &&
-                        visibility(7) == 2 && visibility(20) == 0 && visibility(31) == 0,
-                    "The first scan tick did not apply work to the captured LAN after disconnect");
-            t.frame();
-            require(!progress() && visibility(7) == 2 && visibility(20) == 0,
-                    "The next scan tick did not retire work while keeping the first discovery");
+            const auto bar = "lanscan_progress" + suffix;
+            publicScenario(t, root, "scan_disconnected", replacementAdmission ? "retire" : "advance", bar, "lan_router.lua");
+            require(!progress() && visibility(7) == (replacementAdmission ? 0 : 2) &&
+                        visibility(20) == 0 && visibility(31) == 0,
+                    "Scan retirement did not preserve the admitted discoveries");
             f.session.save(*f.shared->sessions, *f.shared->content);
             continue;
         }
@@ -1053,6 +1056,9 @@ void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path
             if (badPresentation)
                 require(failure->find("Progress movement requires a destination") != std::string::npos,
                         "Scan did not reject invalid presentation after staging a discovery");
+            if (badAdmission)
+                require(failure->find("Invalid LAN discovery admission action") != std::string::npos,
+                        "Scan accepted an incompatible startup action");
             continue;
         }
         t.frame();

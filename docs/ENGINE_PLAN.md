@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN discovery tick admission into Lua.**
-Let the pack choose when a task waits, starts work, or retires. Preserve
-startup before connection retirement, hidden-task deferral and publication
-against the captured LAN. Verify default and replacement admission with the
-Scan and Probe contracts.
+**Move LAN tool target admission into Lua.**
+Let the pack choose when a visible node is accepted or a pending target is
+cleared. Preserve selection consumption, active work and checked movement.
+Verify replacement admission and pending retargeting in the Probe and Force
+contracts.
 
 ## Desktop and core simulation priorities
 

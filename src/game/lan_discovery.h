@@ -4,11 +4,13 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <string>
 
 namespace HackerElite {
 enum class LanDiscoveryKind { Scan, Probe, Spoof, Force };
 enum class LanDiscoveryPhase { Idle, Targeted, Scanning, ScanningLinks, Finished, Unavailable, Failed };
 enum class LanDiscoveryCue { None, Discovery };
+std::string lanDiscoveryPhaseId(LanDiscoveryPhase phase);
 struct LanDiscoveryState {
     LanDiscoveryPhase phase = LanDiscoveryPhase::Idle;
     std::int32_t required = 0, completed = 0;

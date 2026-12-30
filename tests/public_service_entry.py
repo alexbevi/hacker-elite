@@ -330,6 +330,27 @@ end }
         }}''')
 
     if tool == 'scan':
+        admission_source = '''return { choose = function(tool, phase, go, connected)
+  assert(tool == "scan")
+  if go then return "start-scan" end
+  if phase ~= "scanning" then return "hold" end
+  return connected and "advance" or "retire"
+end }
+'''
+        for mode, source in (
+            ('admission', admission_source),
+            ('admission-error', admission_source.replace('return connected and "advance" or "retire"',
+                                                        'return "start-target"')),
+        ):
+            folder = root / f'lan-scan-{mode}'
+            manifest = gameplay_pack(folder)
+            name = 'tasks.lan-discovery-admission'
+            manifest['dependencies'] = {'hacker-elite': model['version']}
+            manifest['requires'].append('lan-discovery-admission-v1')
+            manifest['behaviors'] = {'admission': dict(model['behaviors'][name], script='scripts/admission.lua')}
+            manifest['replacements'] = {'hacker-elite:' + name: 'admission'}
+            (folder / 'scripts/admission.lua').write_text(source, encoding='utf-8')
+            write_json(folder / 'manifest.json', manifest)
         invalid = view_pack(root, model['version'], 'lan-scan-progress-error', 'lan-tool-progress')
         (invalid / 'layout.lua').write_text('''
 return { handle = function(_, before, after, _, _, _, _, discovered)
@@ -346,7 +367,8 @@ end }
 
     run(tool)
     saved = {}
-    for scenario in ('default', 'custom', 'partial'):
+    scenarios = ('default', 'custom', 'partial', 'admission') if tool == 'scan' else ('default', 'custom', 'partial')
+    for scenario in scenarios:
         name = f'lan-{tool}-{scenario}'
         profiles = root / (name + '-profiles')
         wire = max((json.loads(p.read_bytes()[8:-4]) for p in profiles.glob('Agent.state[01]')),

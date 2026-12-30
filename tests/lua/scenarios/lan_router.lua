@@ -266,6 +266,17 @@ local function hubs(capture, full)
   assert(host.caption(subtitle) == router and open() and host.record() == saved)
 end
 
+local function scan_disconnected(action, bar)
+  assert(not host.connected() and host.exists(bar))
+  host.frames(1)
+  if action == "advance" then
+    assert(host.bounds(bar, "w") > 0, "The first disconnected tick did not advance")
+    host.frames(1)
+  end
+  assert(not host.exists(bar), "The scan panel survived retirement")
+  return nil
+end
+
 local function scan_progress(kind, bar)
   local widths = { gateway = 0, replacement = 77, default = 120 }
   assert(host.caption(bar) == "Finished")
@@ -325,6 +336,7 @@ return {
   restore = function(name, address) return visit(name, address, false) end,
   probe = probe,
   scan_progress = scan_progress,
+  scan_disconnected = scan_disconnected,
   probe_progress = probe_progress,
   zoom = zoom,
   panned = panned,

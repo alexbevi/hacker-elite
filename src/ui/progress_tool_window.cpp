@@ -24,18 +24,6 @@ std::string phaseId(SecurityDisablePhase phase) {
     throw std::logic_error("Unknown Security Disable phase");
 }
 
-std::string phaseId(LanDiscoveryPhase phase) {
-    switch (phase) {
-    case LanDiscoveryPhase::Idle: return "idle";
-    case LanDiscoveryPhase::Targeted: return "targeted";
-    case LanDiscoveryPhase::Scanning: return "scanning";
-    case LanDiscoveryPhase::ScanningLinks: return "links";
-    case LanDiscoveryPhase::Finished: return "finished";
-    case LanDiscoveryPhase::Unavailable: return "unavailable";
-    case LanDiscoveryPhase::Failed: return "failed";
-    }
-    throw std::logic_error("Unknown LAN tool phase");
-}
 }
 struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscoveryPresentation, std::enable_shared_from_this<State> {
     const ContentSet &base;
@@ -139,8 +127,8 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
                                                std::optional<LanDiscoveryState> finalSystemWork) override {
         if (!active()) throw std::runtime_error("LAN discovery view is inactive");
         const auto &displayed = finalSystemWork ? *finalSystemWork : after;
-        const std::array<ScriptValue, 8> args{layoutKey, phaseId(session.lanDiscovery(handle)->phase), phaseId(after.phase),
-            phaseId(displayed.phase), std::int64_t(displayed.required), std::int64_t(displayed.completed),
+        const std::array<ScriptValue, 8> args{layoutKey, lanDiscoveryPhaseId(session.lanDiscovery(handle)->phase), lanDiscoveryPhaseId(after.phase),
+            lanDiscoveryPhaseId(displayed.phase), std::int64_t(displayed.required), std::int64_t(displayed.completed),
             bool(placement), sound == LanDiscoveryCue::Discovery};
         auto update = prepareProgress(args);
         std::optional<PanelMotion> motion;
