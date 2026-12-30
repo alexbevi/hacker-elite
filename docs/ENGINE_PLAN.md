@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Voice Analysis playback presentation state into Lua.**
-Let the form select the visual state for playback and its result while C++
-retains playback lifetime and validates proof before granting Access. Verify
-that reload preserves the result and that retired callbacks cannot publish it.
+**Move high-security child presentation choices into pack routing.**
+Let the pack choose the UserID or Password form for a configured password
+challenge and register compatible child operations. Keep challenge authority
+and live proof checks in the host. Verify replacement routes and rollback
+through the Bank and mainframe journeys.
 
 ## Desktop and core simulation priorities
 

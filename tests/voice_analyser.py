@@ -71,15 +71,48 @@ def packs(root, base):
         caption_pack = view_pack(root, model["version"], name, caption_target)
         (caption_pack / "layout.lua").write_text(script, encoding="utf-8")
     indicator_target = "voice-analysis-indicator"
-    indicator = (base / model["views"][indicator_target]["script"]).read_text(encoding="utf-8")
     for name, script in (
-        ("voice-indicator-custom", indicator.replace('and "on" or "off"', 'and "off" or "on"')),
-        ("voice-indicator-rejected", indicator.replace(
-            '  return phase ==', '  if phase == "playing" then return "invalid" end\n  return phase ==',
-        )),
+        ("voice-indicator-custom", """
+local function empty() return "" end
+return {open = empty, compose = empty, handle = function(phase)
+    return phase == "granted" and "off" or "on"
+end}
+"""),
+        ("voice-indicator-rejected", """
+local function empty() return "" end
+return {open = empty, compose = empty, handle = function(phase)
+    if phase == "playing" then return "invalid" end
+    return phase == "granted" and "on" or "off"
+end}
+"""),
+        ("voice-presentation-custom", """
+local function empty() return "" end
+return {open = empty, compose = empty, handle = function(phase, event, previous)
+    if event == "reload" then
+        assert(phase == "granted" and previous == "granted")
+        host.waveform("denied")
+    elseif event == "start" then
+        assert(phase == "playing" and previous == "denied")
+        host.waveform("awaiting")
+    else
+        assert(event == "finish")
+        host.waveform("playing")
+    end
+    return phase == "granted" and "off" or "on"
+end}
+"""),
+        ("voice-presentation-rejected", """
+local function empty() return "" end
+return {open = empty, compose = empty, handle = function()
+    host.waveform("unregistered")
+    return "on"
+end}
+"""),
     ):
         indicator_pack = view_pack(root, model["version"], name, indicator_target)
         (indicator_pack / "layout.lua").write_text(script, encoding="utf-8")
+    scenario = Path(__file__).parent / "lua/scenarios/voice_playback_presentation.lua"
+    shutil.copyfile(scenario, root / scenario.name)
     folder = root / "voice-launch"
     manifest = gameplay_pack(folder)
     manifest["dependencies"] = {"hacker-elite": model["version"]}
@@ -106,6 +139,13 @@ end}
 """
     for name, script in (
         ("voice-waveform", waveform),
+        ("voice-visual-waveform", """
+local heights = {initial = 5, awaiting = 8, playing = 18, granted = 12, denied = 24}
+return {observe = function(phase, now, previous, count)
+    for index = 1, count do host.sample(index, assert(heights[phase])) end
+    return true
+end}
+"""),
         ("voice-waveform-incomplete", waveform.replace(
             "for index = 1, count do host.sample(index, 17) end", "host.sample(1, host.draw(0))")),
     ):

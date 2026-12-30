@@ -72,8 +72,10 @@ sampling behavior with the Analyser while each owns its presentation RNG.
 
 The [Lua form](../../packs/hacker-elite/src/ui/screens/remote_voice.lua)
 places the controls and declares the shared canvas plot's colors and baseline.
-[VoiceAnalysisPage](../../src/app/voice_analysis_page.h) retains playback phases,
-separate presentation RNG and monotonic truncated millisecond observations.
+[VoiceAnalysisPage](../../src/app/voice_analysis_page.h) retains the checked
+playback result, separate presentation RNG and monotonic truncated millisecond
+observations. The [pack presentation view](../content/authentication.md#voice-child-and-playback-publication)
+selects the waveform profile and indicator from playback events.
 The instruction appears in full. Sentence reveal uses complete UTF-8
 graphemes for custom text. Bounded SDL geometry adapts the
 native GL drawing. These choices do not establish native raster or audible parity.

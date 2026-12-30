@@ -8,14 +8,34 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::array phases{"awaiting", "playing", "granted", "denied"};
+constexpr std::array<std::string_view, 4> phases{"awaiting", "playing", "granted", "denied"};
 
-bool selectIndicator(const ContentSet &content, VoiceAnalysisPage::Phase phase) {
-    const std::array<ScriptValue, 1> args{std::string(phases.at(static_cast<unsigned>(phase)))};
-    const auto indicator = content.invokeView("hacker-elite:voice-analysis-indicator", "handle", args, {});
-    if (indicator == "on") return true;
-    if (indicator == "off") return false;
-    throw std::runtime_error("Invalid Voice Analysis indicator");
+struct PlaybackPresentation {
+    std::string_view waveform;
+    bool indicator = false;
+};
+
+PlaybackPresentation selectPresentation(const ContentSet &content, VoiceAnalysisPage::Phase phase,
+                                         std::string_view event, std::string_view previous) {
+    const auto checkedPhase = phases.at(static_cast<unsigned>(phase));
+    PlaybackPresentation presentation{checkedPhase};
+    const std::array<ScriptValue, 3> args{std::string(checkedPhase), std::string(event), std::string(previous)};
+    bool selectedWaveform = false;
+    using enum ScriptKind;
+    const auto indicator = content.invokeView("hacker-elite:voice-analysis-indicator", "handle", args,
+        {{"waveform", {String}, Nil, [&](auto values) -> ScriptValue {
+            const auto &name = std::get<std::string>(values.front());
+            const auto selected = std::ranges::find(phases, std::string_view(name));
+            if (selectedWaveform || selected == phases.end())
+                throw std::runtime_error("Invalid Voice Analysis waveform profile");
+            selectedWaveform = true;
+            presentation.waveform = *selected;
+            return {};
+        }}});
+    if (indicator != "on" && indicator != "off")
+        throw std::runtime_error("Invalid Voice Analysis indicator");
+    presentation.indicator = indicator == "on";
+    return presentation;
 }
 
 struct Commit final : VoiceAnalyserCommit {
@@ -65,6 +85,7 @@ struct VoiceAnalysisPage::State {
     SessionRandom random;
     VoiceWaveformRule waveform;
     VoiceWaveHeights wave{};
+    std::string_view waveformProfile;
     Phase phase = Phase::Awaiting;
     bool started = false, request = false;
     std::shared_ptr<Proof> proof;
@@ -143,7 +164,9 @@ struct VoiceAnalysisPage::State {
         ViewList::Model model{0, false, false, {}, {}};
         model.layout = ViewList::Layout::Form;
         model.extra = {site, site == "computer" ? computer->name : computer->company};
-        model.indicator = selectIndicator(candidate.content, phase);
+        const auto presentation = selectPresentation(candidate.content, phase, view ? "reload" : "attach",
+                                                     waveformProfile);
+        model.indicator = presentation.indicator;
         next->compose(candidate.page, route.back(), model, opened);
         if (!next->hasSamplePlot()) throw std::runtime_error("Missing Voice Analysis sample plot");
         if (view) {
@@ -153,6 +176,7 @@ struct VoiceAnalysisPage::State {
         form.emplace(std::move(candidate));
         ++layout;
         view = std::move(next);
+        waveformProfile = presentation.waveform;
     }
 };
 VoiceAnalysisPage::VoiceAnalysisPage(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m,
@@ -219,16 +243,18 @@ std::unique_ptr<VoiceAnalyserCommit> VoiceAnalysisPage::preparePlayback(VoicePla
             proof->identity.emplace(std::move(*result));
         phase = proof->identity ? Phase::Granted : Phase::Denied;
     }
-    const bool indicator = selectIndicator(s.form->content, phase);
+    const auto presentation = selectPresentation(s.form->content, phase,
+        action == VoicePlaybackAction::Finish ? "finish" : "start", s.waveformProfile);
     const std::weak_ptr<State> weak = _state;
     return std::make_unique<Commit>(
         [weak, serial = s.serial, before] {
             const auto s = weak.lock();
             return s && s->active() && s->serial == serial && (!before || s->session.state()->sameWorld(*before));
         },
-        [weak, serial = s.serial, proof, phase, indicator] {
-            if (const auto owner = weak.lock(); owner && owner->serial == serial) {
-                owner->view->setIndicator(indicator);
+        [weak, serial = s.serial, proof, phase, presentation] {
+            if (const auto owner = weak.lock(); owner && owner->serial == serial && owner->active()) {
+                owner->view->setIndicator(presentation.indicator);
+                owner->waveformProfile = presentation.waveform;
                 owner->publish(proof, phase);
             }
         });
@@ -253,7 +279,7 @@ void VoiceAnalysisPage::update(std::uint32_t now) {
     const auto time = s.clock();
     if (!std::isfinite(time) || time < s.observed || time > 9007199254730000.)
         throw std::runtime_error("Invalid voice presentation clock");
-    const auto sample = s.waveform.sample(phases[static_cast<unsigned>(s.phase)], time, s.sampled, s.wave, s.random);
+    const auto sample = s.waveform.sample(s.waveformProfile, time, s.sampled, s.wave, s.random);
     s.view->update(now);
     if (sample) {
         s.wave = sample->heights;

@@ -6,10 +6,10 @@ local function cases()
 end
 
 local function outcomes()
-  assert(host.layout("handle", "awaiting") == "off")
-  assert(host.layout("handle", "playing") == "off")
-  assert(host.layout("handle", "denied") == "off")
-  assert(host.layout("handle", "granted") == "on")
+  for phase, indicator in pairs({awaiting = "off", playing = "off", denied = "off", granted = "on"}) do
+    host.expect_text("waveform", phase)
+    assert(host.layout("handle", phase) == indicator)
+  end
   return nil
 end
 

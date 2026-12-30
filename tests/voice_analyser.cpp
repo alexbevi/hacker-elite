@@ -457,6 +457,20 @@ void logging(Fixture &f) {
     }
     Debug::configure({});
 }
+bool voicePlotDrawsHeight(VoiceAnalysisPage &page, SDL_Renderer &renderer, ButtonManager &buttons, int height) {
+    page.draw();
+    const auto bounds = buttons.get("voicescreen_analysis")->bounds;
+    auto image = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
+        SDL_RenderReadPixels(&renderer, &bounds), SDL_DestroySurface);
+    check(bool(image));
+    for (int y = image->h - height - 1; y <= image->h - height; ++y) {
+        Uint8 red, green, blue, alpha;
+        check(SDL_ReadSurfacePixel(image.get(), image->w / 2, y, &red, &green, &blue, &alpha));
+        if (green >= 24 && green <= 27 && std::abs(int(blue) - height * 255 / 40) <= 1) return true;
+    }
+    return false;
+}
+
 void waveformProvider(Fixture &f, SDL_Renderer &renderer, bool incomplete) {
     f.connect(Test::companyInternal);
     const auto world = f.record();
@@ -487,28 +501,15 @@ void waveformProvider(Fixture &f, SDL_Renderer &renderer, bool incomplete) {
     double now = 125;
     VoiceAnalysisPage page(renderer, shared, buttons, messages, f.game, *f.game.state(), 0, 8, [&] { return now; });
     page.start();
-    const auto drawsHeight = [&](int height) {
-        page.draw();
-        const auto bounds = buttons.get("voicescreen_analysis")->bounds;
-        auto image = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
-            SDL_RenderReadPixels(&renderer, &bounds), SDL_DestroySurface);
-        check(bool(image));
-        for (int y = image->h - height - 1; y <= image->h - height; ++y) {
-            Uint8 red, green, blue, alpha;
-            check(SDL_ReadSurfacePixel(image.get(), image->w / 2, y, &red, &green, &blue, &alpha));
-            if (green >= 24 && green <= 27 && std::abs(int(blue) - height * 255 / 40) <= 1) return true;
-        }
-        return false;
-    };
     page.update(1000);
-    require(drawsHeight(5), "Voice page ignored replacement initialization or sampled at equality");
+    require(voicePlotDrawsHeight(page, renderer, buttons, 5), "Voice page ignored replacement initialization or sampled at equality");
     now = 125.5;
     if (incomplete) {
         rejects([&] { page.update(1001); });
-        require(drawsHeight(5) && page.current(), "Incomplete rule frame changed the live voice page");
+        require(voicePlotDrawsHeight(page, renderer, buttons, 5) && page.current(), "Incomplete rule frame changed the live voice page");
     } else {
         page.update(1001);
-        require(drawsHeight(17), "Voice page ignored the replacement waveform");
+        require(voicePlotDrawsHeight(page, renderer, buttons, 17), "Voice page ignored the replacement waveform");
     }
     require(f.record() == world, "Waveform provider changed the world or its RNG");
 }
@@ -685,41 +686,74 @@ void child(Fixture &f, SDL_Renderer &renderer, const fs::path &root, const fs::p
     rejects([&]{f.game.commitAuthentication(*oldEpoch);});
     require(!page->current() && f.record()==reconnected,"Same-route reconnect retained old voice authority");
 }
-void indicatorPolicy(Fixture &f, SDL_Renderer &renderer, const fs::path &root, const fs::path &base) {
-    stage = "voice indicator policy";
+void playbackPresentation(Fixture &f, SDL_Renderer &renderer, const fs::path &root, const fs::path &base) {
+    stage = "voice playback presentation";
+    using namespace Test::Scenario;
     f.connect(Test::companyInternal);
     auto &shared = *f.shared;
-    const auto custom = ContentSet::load({base, root / "voice-indicator-custom"}, &shared.data);
-    const auto rejected = ContentSet::load({base, root / "voice-indicator-rejected"}, &shared.data);
     ButtonManager buttons;
     MessageBox messages(shared.data, buttons, shared.assets->fonts, *shared.content, "en", 1024, 768);
-    VoiceAnalysisPage page(renderer, shared, buttons, messages, f.game, *f.game.state(), 0, 8);
+    double now = 0;
+    std::map<std::string, ContentSet> views;
+    VoiceAnalysisPage page(renderer, shared, buttons, messages, f.game, *f.game.state(), 0, 8, [&] { return now; });
     page.start();
     const auto world = f.record();
-    page.reload(custom, 1);
-    const auto access = buttons.get("voicescreen_access");
-    require(access && access->caption == "Access granted" && page.phase() == VoiceAnalysisPage::Phase::Awaiting,
-            "Reload did not select the replacement indicator");
-    buttons.activate(access->id());
-    require(!page.takeAccessRequest() && !page.authenticate(), "The displayed indicator supplied authority");
-
-    auto result = page.preparePlayback(VoicePlaybackAction::Finish, "Speaker");
-    require(result->current() && access->caption == "Access granted", "Preparation changed the live indicator");
-    result->publish();
-    require(page.phase() == VoiceAnalysisPage::Phase::Granted && access->caption == "Access denied",
-            "Playback did not commit the replacement indicator");
-    buttons.activate(access->id());
-    require(page.takeAccessRequest() && page.authenticate() && !f.game.remoteIdentity(),
-            "The replacement indicator changed the checked Access command");
-
-    page.reload(rejected, 2);
-    const auto retainedAccess = buttons.get("voicescreen_access");
-    const auto proof = page.presentation();
-    rejects([&] { page.preparePlayback(VoicePlaybackAction::Start, {}); });
-    require(retainedAccess && buttons.contains(retainedAccess) && retainedAccess->caption == "Access granted" &&
-                page.phase() == VoiceAnalysisPage::Phase::Granted && page.presentation() == proof && proof->active() &&
-                page.authenticate() && f.record() == world,
-            "Rejected indicator changed controls, playback, proof or world");
+    std::unique_ptr<VoiceAnalyserCommit> pending;
+    Snapshots<std::shared_ptr<Button>> controls;
+    Snapshots<std::shared_ptr<HighSecurityPresentation>> proofs;
+    const auto access = [&] { return buttons.get("voicescreen_access"); };
+    std::string diagnostic;
+    const auto accepted = [&](auto action) {
+        diagnostic.clear();
+        try {
+            action();
+            return true;
+        } catch (const std::exception &error) {
+            diagnostic = error.what();
+            require(diagnostic.find("analyser-private-marker") == diagnostic.npos, "Private error leaked");
+            return false;
+        }
+    };
+    const auto script = Detail::readFile(root / "voice_playback_presentation.lua", maxScriptSourceBytes);
+    ScriptProgram scenario(std::string(script.begin(), script.end()), "voice_playback_presentation.lua", {
+        {"reload", {String}, Boolean, [&](Args args) {
+            const auto pack = leaf(text(args[0]));
+            if (!views.contains(pack))
+                views.emplace(pack, ContentSet::load({base, root / "voice-visual-waveform", root / pack}, &shared.data));
+            return accepted([&] { page.reload(views.at(pack), static_cast<std::uint32_t>(now)); });
+        }},
+        {"prepare", {String}, Boolean, [&](Args args) {
+            const auto &event = text(args[0]);
+            require(event == "start" || event == "matched" || event == "mismatched", "Unknown playback request");
+            const auto action = event == "start" ? VoicePlaybackAction::Start : VoicePlaybackAction::Finish;
+            return accepted([&] { pending = page.preparePlayback(action, event == "matched" ? "Speaker" : "Mismatch"); });
+        }},
+        {"pending", {}, Boolean, [&](Args) { return pending && pending->current(); }},
+        {"diagnostic", {}, String, [&](Args) { return diagnostic; }},
+        {"publish", {}, Nil, [&](Args) -> ScriptValue { pending->publish(); return {}; }},
+        {"control", {}, Integer, [&](Args) { return controls.capture(access()); }},
+        {"caption", {}, String, [&](Args) { return access()->caption; }},
+        {"proof", {}, Integer, [&](Args) { return proofs.capture(page.presentation()); }},
+        {"proof_active", {Integer}, Boolean, [&](Args args) {
+            const auto &proof = proofs.at(static_cast<std::size_t>(number(args[0])));
+            return proof && proof->active();
+        }},
+        {"can_authenticate", {}, Boolean, [&](Args) { return page.authenticate().has_value(); }},
+        {"access", {}, Boolean, [&](Args) {
+            buttons.activate(access()->id());
+            return page.takeAccessRequest();
+        }},
+        {"tick", {Integer}, Nil, [&](Args args) -> ScriptValue {
+            now += number(args[0]);
+            page.update(static_cast<std::uint32_t>(now));
+            return {};
+        }},
+        {"wave", {Integer}, Boolean, [&](Args args) {
+            return voicePlotDrawsHeight(page, renderer, buttons, static_cast<int>(number(args[0])));
+        }},
+        {"unchanged", {}, Boolean, [&](Args) { return f.record() == world && !f.game.remoteIdentity(); }},
+    });
+    scenario.invoke("run");
 }
 
 void reloadWindow(Fixture &f, Desktop &page, SDL_Renderer &renderer, TaskHandle task, TaskHandle other,
@@ -863,7 +897,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     {Fixture f(root,data,base,font,"child");child(f,*renderer,root,base,false);}
     {Fixture f(root,data,base,font,"child-custom",2,"voice-custom");child(f,*renderer,root,base,true);}
     {Fixture f(root,data,base,font,"child-error",2,"voice-error");child(f,*renderer,root,base,false,true);}
-    {Fixture f(root,data,base,font,"child-indicator");indicatorPolicy(f,*renderer,root,base);}
+    {Fixture f(root,data,base,font,"child-indicator",2,"voice-visual-waveform");playbackPresentation(f,*renderer,root,base);}
     {Fixture f(root,data,base,font,"child-bad-text",2,"voice-bad-text");f.connect(Test::companyInternal);
         ButtonManager b;MessageBox m(f.shared->data,b,f.shared->assets->fonts,*f.shared->content,"en",1024,768);
         const auto before=f.record();rejects([&]{VoiceAnalysisPage page(*renderer,*f.shared,b,m,f.game,*f.game.state(),0,0);});
