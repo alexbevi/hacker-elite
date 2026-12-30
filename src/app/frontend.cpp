@@ -428,7 +428,7 @@ void Frontend::chooseStartup(std::uint32_t now) {
         const std::array<ScriptValue, 1> facts{destination};
         const auto adapter = std::get<std::string>(policy->invoke("handle", facts));
         if (adapter == "loading") {
-            enterLoading(now, destination);
+            enterLoading(content, now, destination);
         } else if (adapter == "login") {
             _loginPublished = true;
             persistPreference(StartupTransition::ReturnToLogin);
@@ -741,10 +741,10 @@ void Frontend::servicePreferences(std::uint32_t now) {
     }
 }
 
-void Frontend::enterLoading(std::uint32_t now, std::string_view operation) {
+void Frontend::enterLoading(const ContentSet &content, std::uint32_t now, std::string_view operation) {
     auto next = std::make_unique<LoadingSequence>(
-        _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _shared->localized, now,
-        ScriptCancellation{}, _shared->resources.get(), _shared->resourceVariant, LoadingSequenceKind::Initial, operation);
+        _shared->data, content, _shared->locale, _shared->assets->fonts, _shared->localized, now, operation,
+        ScriptCancellation{}, _shared->resources.get(), _shared->resourceVariant);
     if (next->takeError())
         throw std::runtime_error("Initial loading start failed");
     auto view = std::make_unique<LoadingSequenceView>(*_renderer, _shared->assets->fonts, _shared->assets->theme,
@@ -785,19 +785,21 @@ void Frontend::retireOnboarding() {
 void Frontend::leaveSequence(const LoadingSequence &sequence, SequenceExit exit, std::uint32_t now) {
     try {
         const auto action = exit == SequenceExit::Return ? "return" : "complete";
-        const auto target = GameEntry::handle(*_shared->content, sequence.operation(), {"sequence", action}, false);
+        const auto &content = sequence.content();
+        const auto target = GameEntry::handle(content, sequence.operation(), {"sequence", action}, false);
         if (target == "login") {
             enterLogin(now);
             return;
         }
         if (PublicServerForm::acceptsPage(sequence.operation(), target)) {
-            enterPublicForm(target, menuViews(target), now);
+            const auto &views = &content == _shared->content.get() ? menuViews(target) : content;
+            enterPublicForm(target, views, now);
             return;
         }
         if (&sequence != _loading.get() || target.starts_with(PublicServerForm::pagePrefix))
             throw std::runtime_error("Invalid loading destination");
 
-        auto next = prepareStandaloneForm(target, *_shared->content, now);
+        auto next = prepareStandaloneForm(target, content, now);
         finishAutosave();
         retireOnboarding();
         publishStandaloneForm(std::move(next));
@@ -1061,8 +1063,8 @@ Frontend::CheckpointDestination Frontend::selectCheckpointDestination(Checkpoint
 
 Frontend::PreparedGatewayConnection Frontend::prepareGatewayConnection(std::uint32_t now) {
     auto sequence = std::make_unique<LoadingSequence>(_shared->data, *_shared->content, _shared->locale,
-        _shared->assets->fonts, _shared->localized, now, ScriptCancellation{}, _shared->resources.get(),
-        _shared->resourceVariant, LoadingSequenceKind::Gateway);
+        _shared->assets->fonts, _shared->localized, now, "gateway.connect", ScriptCancellation{},
+        _shared->resources.get(), _shared->resourceVariant, LoadingSequenceKind::Gateway);
     if (sequence->takeError()) throw std::runtime_error("Gateway connection preparation failed");
     auto view = std::make_unique<LoadingSequenceView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, sequence.get());
     return {std::move(sequence), std::move(view)};
@@ -1352,8 +1354,8 @@ void Frontend::enterSession(const OnboardingProfile &profile, bool retrying, std
         } else {
             phase = "boot";
             boot = std::make_unique<LoadingSequence>(_shared->data, *_shared->content, _shared->locale,
-                _shared->assets->fonts, _shared->localized, now, ScriptCancellation{}, _shared->resources.get(),
-                _shared->resourceVariant, LoadingSequenceKind::Boot);
+                _shared->assets->fonts, _shared->localized, now, "gateway.startup", ScriptCancellation{},
+                _shared->resources.get(), _shared->resourceVariant, LoadingSequenceKind::Boot);
             if (boot->takeError())
                 throw std::runtime_error("Boot could not initialize");
             view = std::make_unique<LoadingSequenceView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, boot.get());
@@ -2340,7 +2342,10 @@ void Frontend::deliverLoginInput(const SDL_Event &event, std::uint32_t now) {
             return;
         case LoginDestination::NewUser:
             try {
-                enterLoading(now);
+                const auto &content = loginViews();
+                const auto policy = content.activateView("hacker-elite:login-new-user-loading");
+                const auto operation = std::get<std::string>(policy->invoke("select"));
+                enterLoading(content, now, operation);
             } catch (const std::exception &) {
                 _failed = true;
                 std::fputs("Hacker Elite: Initial loading could not initialize\n", stderr);

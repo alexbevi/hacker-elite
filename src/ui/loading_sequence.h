@@ -17,9 +17,10 @@ class LoadingSequence {
 public:
     // Owner thread. Content/fonts/resources outlive this screen.
     LoadingSequence(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
-                 bool forceLocalized, std::uint32_t now, ScriptCancellation cancellation = {},
-                 const Resources *resources = nullptr, ResourceVariant variant = ResourceVariant::WindowsLinux,
-                 LoadingSequenceKind kind = LoadingSequenceKind::Initial, std::string_view initialOperation = {});
+                 bool forceLocalized, std::uint32_t now, std::string_view operation,
+                 ScriptCancellation cancellation = {}, const Resources *resources = nullptr,
+                 ResourceVariant variant = ResourceVariant::WindowsLinux,
+                 LoadingSequenceKind kind = LoadingSequenceKind::Initial);
     ~LoadingSequence();
     LoadingSequence(const LoadingSequence &) = delete;
     LoadingSequence &operator=(const LoadingSequence &) = delete;
@@ -28,6 +29,7 @@ public:
     void cancel();
     bool animating() const;
     std::string_view operation() const;
+    const ContentSet &content() const;
     bool takeReturnRequest();
     // Rebase a preflighted sequence at publication before its first update.
     void rebaseClock(std::uint32_t now) noexcept;

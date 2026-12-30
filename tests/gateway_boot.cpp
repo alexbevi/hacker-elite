@@ -40,7 +40,7 @@ void run(const fs::path &root, const fs::path &dataPath, const fs::path &base, c
     LoadingSequenceView view(*renderer, fonts, theme);
     const auto page = [&](const ContentSet &content, std::string locale = "en", std::uint32_t now = 1000,
                           ScriptCancellation token = {}) {
-        return std::make_unique<LoadingSequence>(data, content, std::move(locale), fonts, false, now, std::move(token),
+        return std::make_unique<LoadingSequence>(data, content, std::move(locale), fonts, false, now, "gateway.startup", std::move(token),
             nullptr, ResourceVariant::WindowsLinux, LoadingSequenceKind::Boot);
     };
     const auto capture = [&](const LoadingSequence &screen, const std::string &name) {

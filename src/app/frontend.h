@@ -207,7 +207,7 @@ private:
     void reportAutosaveFailure(std::uint32_t completed, Debug::ErrorReference reference);
     void serviceSaveNotices(std::uint32_t now);
     enum class SequenceExit { Return, Complete };
-    void enterLoading(std::uint32_t now, std::string_view operation = {});
+    void enterLoading(const ContentSet &content, std::uint32_t now, std::string_view operation);
     void leaveSequence(const LoadingSequence &sequence, SequenceExit exit, std::uint32_t now);
     void retireOnboarding();
     void enterLogin(std::uint32_t now);

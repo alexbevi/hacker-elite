@@ -273,7 +273,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     startup->content = std::move(originalContent);
     for (const auto start : {std::uint32_t{0}, std::uint32_t{0xfffffff0}}) {
-        LoadingSequence screen(startup->data, defaults, "en", startup->assets->fonts, false, start, {}, startup->resources.get(), startup->resourceVariant);
+        LoadingSequence screen(startup->data, defaults, "en", startup->assets->fonts, false, start, "onboarding.connect", {}, startup->resources.get(), startup->resourceVariant);
         screen.update(start + 2000); require(statusText(screen).empty(), "Timer equality or wrap fired early");
         screen.update(start + 10000); require(statusText(screen).empty(), "Late frame skipped/backdated initial reveal");
         screen.update(start + 11500); require(statusText(screen) == native, "Late/wrapped reveal failed");
@@ -284,7 +284,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     {
         const std::uint32_t start=0U-5104U;
-        LoadingSequence screen(startup->data,defaults,"en",startup->assets->fonts,false,start,{},startup->resources.get(),startup->resourceVariant);
+        LoadingSequence screen(startup->data,defaults,"en",startup->assets->fonts,false,start, "onboarding.connect",{},startup->resources.get(),startup->resourceVariant);
         for (const auto offset : {2001U,3502U,4303U,5104U}) screen.update(start+offset);
         auto number=screen.buttons.get("dialler.number"); require(number && number->caption.empty(),"Dialler ignored zero-origin first-interval gating after wrap");
         screen.update(109); require(number->caption.empty(),"First digit advanced at uptime equality");
@@ -293,7 +293,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         screen.cancel(); screen.update(20000); require(!screen.buttons.get("dialler.number") && !screen.animating(),"Cancellation retained dialler work");
     }
     for (const auto variant : {ResourceVariant::MacOS, ResourceVariant::WindowsLinux}) {
-        LoadingSequence screen(startup->data, defaults, "en", startup->assets->fonts, false, 0, {}, startup->resources.get(), variant);
+        LoadingSequence screen(startup->data, defaults, "en", startup->assets->fonts, false, 0, "onboarding.connect", {}, startup->resources.get(), variant);
         screen.update(2001); screen.update(3502);
         LoadingSequenceView view(*renderer, startup->assets->fonts, startup->assets->theme); view.draw(screen);
         std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface); check(bool(pixels));
@@ -302,7 +302,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     for (const auto phase : {"connecting", "acknowledging"}) {
         const auto content = ContentSet::load({base,root/(std::string("failed-")+phase)},&startup->data);
-        LoadingSequence screen(startup->data,content,"en",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
+        LoadingSequence screen(startup->data,content,"en",startup->assets->fonts,false,0, "onboarding.connect",{},startup->resources.get(),startup->resourceVariant);
         screen.takeSoundCommands();
         if (std::string_view(phase)=="acknowledging") {
             for (const auto now : {2001U,3502U,4303U,5104U,5214U,5324U,5434U,5544U,5654U,5764U,5874U,5984U}) {
@@ -324,7 +324,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         fs::rename(image,hidden);
         for (const auto corrupt : {false,true}) {
             if (corrupt) { std::ofstream file(image); file<<"invalid TIFF"; }
-            LoadingSequence screen(startup->data,defaults,"en",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
+            LoadingSequence screen(startup->data,defaults,"en",startup->assets->fonts,false,0, "onboarding.connect",{},startup->resources.get(),startup->resourceVariant);
             screen.takeSoundCommands(); screen.update(2001);
             if (dialler) { screen.update(3502);screen.update(4303);screen.takeSoundCommands();screen.update(5104); }
             else screen.update(3502);
@@ -338,7 +338,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto content = ContentSet::load({base, root / "headline", root / "translation"}, &startup->data);
         require(content.sha256() == defaults.sha256(), "A replacement layout changed gameplay identity");
         for (const auto &locale : {std::string("en"), std::string("fr")}) {
-            LoadingSequence screen(startup->data, content, locale, startup->assets->fonts, false, 0);
+            LoadingSequence screen(startup->data, content, locale, startup->assets->fonts, false, 0, "onboarding.connect");
             const auto label = screen.buttons.get("headline");
             require(label && !screen.buttons.get("firsttimeloading_text") && label->caption.empty(),
                     "A replacement inherited the default status");
@@ -361,7 +361,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto content=ContentSet::load({base,root/"translation"},&startup->data);
         const auto identity=content.sha256();
         require(identity==defaults.sha256(),"Translation changed gameplay identity");
-        LoadingSequence screen(startup->data,content,"fr",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
+        LoadingSequence screen(startup->data,content,"fr",startup->assets->fonts,false,0, "onboarding.connect",{},startup->resources.get(),startup->resourceVariant);
         fs::remove_all(root/"translation");
         // Native binary32 rate rounds the exact half-duration below one grapheme.
         screen.update(2001);
@@ -388,7 +388,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(menu.login() && !menu.loading() && menu.failed() && originalName->caption=="Retained" && SDL_TextInputActive(window.get()),"Failed entry discarded login/input");
     }
     {
-        LoadingSequence screen(startup->data, defaults, "fr", startup->assets->fonts, false, 0, {}, startup->resources.get(), startup->resourceVariant);
+        LoadingSequence screen(startup->data, defaults, "fr", startup->assets->fonts, false, 0, "onboarding.connect", {}, startup->resources.get(), startup->resourceVariant);
         LoadingSequenceView view(*renderer, startup->assets->fonts, startup->assets->theme);
         screen.update(2001); screen.update(3501); require(!screen.takeError() && !statusText(screen).empty(), "Fallback status failed Unicode/layout validation");
         view.draw(screen); check(SDL_RenderPresent(renderer.get()));
@@ -399,7 +399,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     {
         auto cancellation = std::make_shared<std::atomic_bool>(false);
-        LoadingSequence screen(startup->data, defaults, "en", startup->assets->fonts, false, 0, cancellation);
+        LoadingSequence screen(startup->data, defaults, "en", startup->assets->fonts, false, 0, "onboarding.connect", cancellation);
         cancellation->store(true); screen.update(10000);
         require(statusText(screen).empty() && !screen.takeError() && !screen.animating(), "Owner cancellation ran pending work or showed failure");
     }

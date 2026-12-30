@@ -38,6 +38,9 @@ return {{handle = handle}}
         entry = json.loads((pack / "manifest.json").read_text())
         entry["views"]["entry"] = {"script": "entry.lua", "replaces": "hacker-elite:entry"}
         entry["views"]["sequence"] = {"script": "sequence.lua"}
+        entry["views"]["new-user"] = {"script": "new_user.lua", "replaces": "hacker-elite:login-new-user-loading"}
+        (pack / "new_user.lua").write_text('return {select=function() return "alternate.connect" end}\n',
+                                           encoding="utf-8")
         write_json(pack / "manifest.json", entry)
         sequence = '""' if mode == "unavailable" else f'"{name}:sequence"'
         (pack / "entry.lua").write_text(f"""
@@ -52,6 +55,7 @@ local function handle(operation, kind, key)
     if kind == "action" then return key end
     assert(operation == "startup")
     if kind == "roster" then return key == "empty" and "alternate.connect" or "login" end
+    if kind == "saved" then return key == "first-time" and "alternate.connect" or "login" end
     if kind == "published" then return key == "new-user" and "first-time" or "returning" end
     return ""
 end

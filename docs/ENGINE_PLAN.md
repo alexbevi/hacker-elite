@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua choose the loading operation for Login's New User action.**
-Give the pack control of the operation that New User opens through the
-initial loading controller. Preserve the default sequence and preference
-publication. Verify a replacement operation and rejection with Login intact.
+**Let Lua select the opening world sweep rule.**
+Use pack selection for the opening warm-up and menu ticks. Preserve the
+private candidate and the ordering of computer activity, recipient mail and
+due events. Verify a replacement sweep and rollback before player registration.
 
 ## Desktop and core simulation priorities
 

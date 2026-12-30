@@ -33,7 +33,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     const auto previous=ContentSet::load({root/"base-before-completion"},&shared->data);
     require(previous.canonical()==defaults.canonical() && previous.sha256()==defaults.sha256(),"Completion catalog/release update changed gameplay identity");
     const auto page=[&](const ContentSet &content,std::string locale="en",std::uint32_t start=0,ScriptCancellation token={},bool assets=true){
-        return std::make_unique<LoadingSequence>(shared->data,content,std::move(locale),shared->assets->fonts,false,start,std::move(token),assets?shared->resources.get():nullptr,shared->resourceVariant,LoadingSequenceKind::Gateway);
+        return std::make_unique<LoadingSequence>(shared->data,content,std::move(locale),shared->assets->fonts,false,start,"gateway.connect",std::move(token),assets?shared->resources.get():nullptr,shared->resourceVariant,LoadingSequenceKind::Gateway);
     };
     {
         const auto content = ContentSet::load({base, root / "relay"}, &shared->data);
@@ -82,7 +82,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         other->update(201);
         require(other->takeCompletionRequest(), "Cancelling one sequence stopped the other");
 
-        LoadingSequence broken(shared->data, content, "en", shared->assets->fonts, false, 0);
+        LoadingSequence broken(shared->data, content, "en", shared->assets->fonts, false, 0, "onboarding.connect");
         broken.update(8);
         require(broken.takeError() && broken.buttons.get("loading.beam") && !broken.takeCompletionRequest() &&
                 broken.takeSoundCommands().empty(), "Invalid timer published partial scene effects");

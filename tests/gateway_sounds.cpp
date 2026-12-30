@@ -65,12 +65,12 @@ void cue(std::vector<SoundCommand> commands, std::string_view name = {}) {
 }
 void sequences(CatalogLoginData &shared) {
     const auto connection = [&](const ContentSet &content, ScriptCancellation token = {}) {
-        return std::make_unique<LoadingSequence>(shared.data, content, "en", shared.assets->fonts, false, 0, token,
+        return std::make_unique<LoadingSequence>(shared.data, content, "en", shared.assets->fonts, false, 0, "gateway.connect", token,
                                                  shared.resources.get(), shared.resourceVariant,
                                                  LoadingSequenceKind::Gateway);
     };
     const auto boot = [&](const ContentSet &content, ScriptCancellation token = {}) {
-        return std::make_unique<LoadingSequence>(shared.data, content, "en", shared.assets->fonts, false, 0, token,
+        return std::make_unique<LoadingSequence>(shared.data, content, "en", shared.assets->fonts, false, 0, "gateway.startup", token,
             shared.resources.get(), shared.resourceVariant, LoadingSequenceKind::Boot);
     };
     {

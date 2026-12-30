@@ -264,14 +264,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     for (const std::string_view entry : {"empty", "returning", "retry", "form_input", "platform_close",
                                          "form_update", "form_redraw", "screen_default", "screen_reverse",
                                          "screen_unavailable", "screen_duplicate", "adapter_selected",
-                                         "adapter_invalid", "adapter_unavailable"}) {
+                                         "adapter_invalid", "adapter_unavailable",
+                                         "new_user_selected", "new_user_unavailable", "new_user_reload"}) {
         std::string variant = "form";
         if (entry == "form_input" || entry == "platform_close") variant = "form-input";
         if (entry == "form_update") variant = "form-update";
         if (entry == "form_redraw") variant = "form-redraw";
         if (entry.starts_with("screen_")) variant = "screen-" + std::string(entry.substr(7));
         if (entry.starts_with("adapter_")) variant = "adapter-" + std::string(entry.substr(8));
-        auto f = fixture(entry == "returning", variant);
+        const bool newUser = entry.starts_with("new_user_");
+        if (newUser) variant = "adapter-" + std::string(entry.substr(9));
+        if (entry == "new_user_reload") variant.clear();
+        auto f = fixture(entry == "returning" || newUser, variant);
+        if (entry == "new_user_reload") f.shared->developmentPacks = {base, root / "startup-adapter-selected"};
         const auto opaque = f.active / "Opaque.usr";
         if (entry == "retry") std::ofstream(opaque) << "opaque";
         auto before = snapshot(f.config);
@@ -299,6 +304,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             }},
             {"update", {Integer}, Nil, [&](Args args) -> ScriptValue {
                 frontend.update(static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
+                return {};
+            }},
+            {"reload", {Integer}, Nil, [&](Args args) -> ScriptValue {
+                SDL_Event event{};
+                event.type = SDL_EVENT_KEY_DOWN;
+                event.key.windowID = SDL_GetWindowID(window.get());
+                event.key.key = SDLK_F5;
+                frontend.event(event, static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
                 return {};
             }},
             {"shortcut", {Boolean, Integer}, Nil, [&](Args args) -> ScriptValue {
@@ -332,6 +345,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 if (!flag) return "absent";
                 return *flag ? "first-time" : "returning";
             }},
+            {"set_login_name", {String}, Boolean, [&](Args args) {
+                return frontend.login()->input.replace("userid_name", std::get<std::string>(args[0]));
+            }},
+            {"login_name", {}, String, [&](Args) { return frontend.login()->controls.buttons.get("userid_name")->caption; }},
             {"add_opaque_profile", {}, Nil, [&](Args) -> ScriptValue {
                 std::ofstream(opaque) << "opaque";
                 return {};

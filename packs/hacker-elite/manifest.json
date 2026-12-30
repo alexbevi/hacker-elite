@@ -427,6 +427,7 @@
     "menu-music": {"script": "src/app/menu_music.lua"},
     "frontend-music-request": {"script": "src/app/frontend/music_request.lua"},
     "startup-screen-adapter": {"script": "src/app/frontend/startup_adapter.lua"},
+    "login-new-user-loading": {"script": "src/app/frontend/new_user_loading.lua"},
     "frontend-foreground": {"script": "src/app/frontend/foreground.lua"},
     "frontend-update": {"script": "src/app/frontend/update.lua"},
     "frontend-screen-update": {"script": "src/app/frontend/screen_update.lua"},

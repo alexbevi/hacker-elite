@@ -503,6 +503,12 @@ no credentials, profile names or paths.
   `host.command(destination, effect)`. Destinations are `restore`, `new-user`,
   `options` and `exit`. Use `""` for no effect or `"clear-tooltip"` to dismiss the
   current tooltip with the accepted request. Only restore snapshots Name.
+  New User calls `select()` on the
+  [active Login selection's loading policy](../../packs/hacker-elite/src/app/frontend/new_user_loading.lua).
+  It returns a registered initial-loading operation. The default is
+  `onboarding.connect`. Frontend prepares that sequence through the same
+  content selection and writes the first-time flag after publication.
+  Selection or preparation failure keeps Login and its fields available.
   Issue `host.command("open", operation)` to open a [standalone form](#standalone-forms).
   This request carries only the operation. Frontend keeps Login, its focus
   and both fields if preparation fails. A successful handoff retires Login

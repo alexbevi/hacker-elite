@@ -297,27 +297,13 @@ struct LoadingSequence::State {
     }
 };
 LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
-                           bool force, std::uint32_t now, ScriptCancellation cancellation, const Resources *resources,
-                           ResourceVariant variant, LoadingSequenceKind kind, std::string_view initialOperation)
+                           bool force, std::uint32_t now, std::string_view operation, ScriptCancellation cancellation,
+                           const Resources *resources, ResourceVariant variant, LoadingSequenceKind kind)
     : messages(data, buttons, fonts, content, locale, 1024, 768, force) {
-    if (!initialOperation.empty() && kind != LoadingSequenceKind::Initial)
-        throw std::invalid_argument("Only initial loading accepts a selected operation");
-    std::string operation;
-    switch (kind) {
-    case LoadingSequenceKind::Initial:
-        operation = initialOperation.empty() ? "onboarding.connect" : initialOperation;
-        break;
-    case LoadingSequenceKind::Gateway:
-        operation = "gateway.connect";
-        break;
-    case LoadingSequenceKind::Boot:
-        operation = "gateway.startup";
-        break;
-    default:
-        throw std::invalid_argument("Unknown loading sequence kind");
-    }
+    if (operation.empty() || operation.size() > 128 || operation.find('\0') != std::string_view::npos)
+        throw std::invalid_argument("Invalid loading operation");
     _state = std::make_shared<State>(data, content, fonts, locale, force, buttons, messages, std::move(cancellation),
-                                     resources, variant, std::move(operation), now);
+                                     resources, variant, std::string(operation), now);
     buttons.enableTooltips(data, fonts, locale, selectTooltipLayout(content, "loading", 1024, 768), _state->reference);
     _state->controlsView = GameEntry::formTarget(content, "loading.controls", "", "Loading controls");
     _state->back = _state->prepareControl("open", _state->operation);
@@ -406,6 +392,7 @@ void LoadingSequence::update(std::uint32_t now) {
 }
 bool LoadingSequence::animating() const { return !_state->stopped() && (_state->timer || _state->completion || _state->panel.animating() || _state->scene.animating() || messages.animating() || buttons.tooltipAnimating()); }
 std::string_view LoadingSequence::operation() const { return _state->operation; }
+const ContentSet &LoadingSequence::content() const { return *_state->content; }
 bool LoadingSequence::takeReturnRequest() { return std::exchange(_state->returning, false) && !_state->stopped(); }
 std::vector<SoundCommand> LoadingSequence::takeSoundCommands() {
     if (_state->stopped() || _state->failed) { _state->sounds.clear(); return {}; }

@@ -135,7 +135,32 @@ local function adapter_retry()
     return nil
 end
 
+local function new_user_selected()
+    assert(host.screen() == "login" and host.first_time() == "returning")
+    host.click("newgame", 100)
+    assert(host.screen() == "alternate.connect" and host.first_time() == "first-time" and not host.failed())
+    host.update(111)
+    assert(host.screen() == "login" and host.first_time() == "returning" and not host.failed())
+    return nil
+end
+
+local function new_user_unavailable()
+    assert(host.screen() == "login" and host.set_login_name("Active Agent"))
+    host.click("newgame", 100)
+    assert(host.screen() == "login" and host.login_name() == "Active Agent" and host.failed())
+    assert(host.first_time() == "returning" and host.preferences_unchanged())
+    return nil
+end
+
+local function new_user_reload()
+    assert(host.screen() == "login")
+    host.reload(99)
+    return new_user_selected()
+end
+
 return {
+    new_user_reload = new_user_reload,
+    new_user_selected = new_user_selected, new_user_unavailable = new_user_unavailable,
     adapter_selected = adapter_selected, adapter_invalid = adapter_retry, adapter_unavailable = adapter_retry,
     screen_default = screen_default, screen_reverse = screen_reverse,
     screen_unavailable = screen_rejected, screen_duplicate = screen_rejected,

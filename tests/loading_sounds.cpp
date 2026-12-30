@@ -56,7 +56,7 @@ struct Tap {
 };
 void sequence(CatalogLoginData &shared) {
     const auto make = [&](const ContentSet &content, ScriptCancellation token = {}) {
-        return std::make_unique<LoadingSequence>(shared.data, content, "en", shared.assets->fonts, false, 0, token,
+        return std::make_unique<LoadingSequence>(shared.data, content, "en", shared.assets->fonts, false, 0, "onboarding.connect", token,
                                                  shared.resources.get(), ResourceVariant::MacOS);
     };
     auto screen = make(*shared.content);
