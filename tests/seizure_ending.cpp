@@ -752,6 +752,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                         reload(front, std::get<std::string>(a[0]), std::get<std::string>(a[1]));
                         return {};
                     }},
+                    {"caption", {String}, String, [&](Args a) {
+                        const auto button = terminalScreen.buttons.get(std::get<std::string>(a[0]));
+                        return button ? button->caption : std::string{};
+                    }},
                     {"click", {String}, Nil, [&](Args a) -> ScriptValue {
                         click(front, terminalScreen.buttons, std::get<std::string>(a[0]));
                         return {};

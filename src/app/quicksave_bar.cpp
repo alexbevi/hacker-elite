@@ -37,9 +37,12 @@ QuicksaveBar::QuicksaveBar(SDL_Renderer &renderer, const CatalogLoginData &share
     : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages), _placement(placement) {}
 QuicksaveBar::~QuicksaveBar() = default;
 
+const ContentSet &QuicksaveBar::content() const {
+    return _display ? _display->form.content : *_shared.content;
+}
+
 void QuicksaveBar::setSlots(const QuicksaveSlots &slots) {
-    const auto &content = _display ? _display->form.content : *_shared.content;
-    replace(content, slots, SDL_GetTicks());
+    replace(content(), slots, SDL_GetTicks());
 }
 
 std::span<const std::shared_ptr<Button>> QuicksaveBar::registrations() const {

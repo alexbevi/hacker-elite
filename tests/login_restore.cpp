@@ -306,7 +306,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "The dialog used the old slot header");
         desktopClick(frontend, "msgbox_choice 0", 2116);
         require(frontend.desktop() == desktop && frontend.session()->date == date &&
-                    !desktop->messages().errorReference().empty() && snapshot(root / "active") == afterLogoff,
+                    !desktop->messages().errorReference().empty() && snapshot(root / "active") == afterLogoff &&
+                    desktop->buttons().get("msgbox_title")->caption == "Quicksave unavailable",
                 "Corrupt quickload replaced the desktop, changed files or lost its error reference");
         std::cout << "Quickload dialog reference=" << desktop->messages().errorReference() << '\n';
         desktopClick(frontend, "msgbox_close", 2117);
@@ -319,7 +320,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     if (quicksaves) {
         const auto profile = defaultQuicksaves();
         {
-            auto custom = sharedData("moved-slots");
+            auto custom = sharedData();
+            custom->content = std::make_unique<const ContentSet>(ContentSet::load(
+                {base, root / "restore-moved-slots", root / "custom-quicksave-feedback"}, &custom->data));
             const auto &storage = *custom->sessions;
             Frontend alternate(*window, *renderer, *custom, 0);
             proceed(alternate, "Quicksaves", 2200);
@@ -333,7 +336,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "Replacement cancel triggered a write");
             desktopClick(alternate, "custom-slot", 2203);
             desktopClick(alternate, "msgbox_choice 1", 2204);
-            require(!messages.errorReference().empty() && storage.quicksaves(profile) == unchanged,
+            require(!messages.errorReference().empty() && storage.quicksaves(profile) == unchanged &&
+                        alternate.desktop()->buttons().get("msgbox_title")->caption == "Keep slot two",
                     "Invalid save confirmation reached storage");
             std::cout << "Confirmation reference=" << messages.errorReference() << '\n';
         }

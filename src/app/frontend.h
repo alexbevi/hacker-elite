@@ -186,6 +186,8 @@ private:
     void openStandaloneForm(const std::string &operation, const ContentSet &views, std::uint32_t now);
     void consumeTerminal(std::uint32_t now);
     void consumeQuicksaves(std::uint32_t now);
+    void showQuicksaveFailure(MessageBox &messages, const ContentSet &views, std::string_view action,
+                              unsigned slot, Debug::ErrorReference reference, std::uint32_t now);
     void bindTerminalPublication(Desktop &desktop);
     void serviceAutosave(std::uint32_t now);
     void finishAutosave();

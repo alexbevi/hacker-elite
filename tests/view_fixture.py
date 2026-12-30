@@ -33,6 +33,21 @@ def view_pack(root, base_version, name, target, messages=None, *, modules=None):
     return folder
 
 
+def quicksave_feedback_pack(root, version):
+    name = 'custom-quicksave-feedback'
+    pack = view_pack(root, version, name, 'quicksave-feedback', {
+        'save': 'Keep slot two', 'recover': 'Choose another recovery slot', 'body': 'Fixture slot feedback.',
+    })
+    (pack / 'layout.lua').write_text("""
+local function handle(action, slot)
+    assert((action == "save" and slot == 2) or (action == "recover" and slot == 5))
+    host.notice("quicksave", "custom-quicksave-feedback:" .. action, "custom-quicksave-feedback:body")
+    return nil
+end
+return {handle = handle}
+""", encoding='utf-8')
+
+
 def bank_navigation_pack(root, version, name):
     pack = view_pack(root, version, name, "bank-navigation")
     (pack / "layout.lua").write_text("""

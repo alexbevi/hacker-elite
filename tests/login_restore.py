@@ -11,6 +11,7 @@ from catalog_fixture import write_json
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from onboarding_profile import record
 from session_startup import fixtures as startup_fixtures
+from view_fixture import quicksave_feedback_pack
 
 
 def fixtures(root, base):
@@ -65,6 +66,7 @@ if __name__ == "__main__":
         if "--quicksaves" in sys.argv[4:]:
             shutil.copytree(Path(__file__).parent / "fixtures/view-packs/moved-slots", root / "restore-moved-slots")
             quicksave_reload_fixture(root, Path(base))
+            quicksave_feedback_pack(root, json.loads((Path(base) / "manifest.json").read_text())["version"])
         result = subprocess.run(
             [
                 contract,

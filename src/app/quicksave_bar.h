@@ -32,6 +32,7 @@ public:
     QuicksaveBar &operator=(const QuicksaveBar &) = delete;
     void setSlots(const QuicksaveSlots &slots);
     bool composed() const { return bool(_display); }
+    const ContentSet &content() const;
     std::span<const std::shared_ptr<Button>> registrations() const;
     void reload(const ContentSet &content, std::uint32_t now, const std::function<void()> &reloadPage = {});
     void reloadWithSlots(const ContentSet &content, std::uint32_t now, const QuicksaveSlots *slots,

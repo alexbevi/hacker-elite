@@ -185,6 +185,33 @@ Debug::ErrorReference reportSessionFailure(std::string_view operation, std::stri
     report.log();
     return report.reference;
 }
+
+struct SaveNotice {
+    std::string source;
+    Debug::ErrorReference reference;
+    CatalogSelection title, body;
+};
+
+SaveNotice selectSaveNotice(const ContentSet &content, std::string_view locale, std::string_view target,
+                            std::span<const ScriptValue> facts, const auto &referenceFor) {
+    using enum ScriptKind;
+    std::optional<SaveNotice> selected;
+    auto view = content.activateView(target, {
+        {"notice", {String, String, String}, Nil, [&](auto args) -> ScriptValue {
+            if (selected) throw std::runtime_error("Save feedback already selected a notice");
+            const auto &source = ViewArguments::string(args[0]);
+            const auto reference = referenceFor(source);
+            if (!reference) throw std::runtime_error("Save feedback must select a pending notice");
+            selected.emplace(SaveNotice{source, *reference,
+                content.viewText(target, locale, ViewArguments::string(args[1])),
+                content.viewText(target, locale, ViewArguments::string(args[2]))});
+            return {};
+        }},
+    });
+    if (!std::holds_alternative<std::monostate>(view->invoke("handle", facts)) || !selected)
+        throw std::runtime_error("Save feedback must declare a notice and return nil");
+    return std::move(*selected);
+}
 }
 Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData &shared, std::uint32_t now,
                    AutosaveWriter autosaveWriter, OpeningRandom openingRandom)
@@ -1625,9 +1652,8 @@ void Frontend::consumeTerminal(std::uint32_t now) {
     } catch (...) {
         const auto reference = reportSessionFailure("Recover quicksave slot " + std::to_string(request->slot + 1), stage,
                                                      std::current_exception());
-        const auto &catalogs = _shared->content->catalogs();
-        activeMessages().showDiagnostic(catalogs.lookup(_shared->locale, "hacker-elite:quicksave.failed-title"),
-            catalogs.lookup(_shared->locale, "hacker-elite:quicksave.failed"), Debug::errorReferenceText(reference), now);
+        const auto &views = _terminal ? _terminal->form.content() : *_shared->content;
+        showQuicksaveFailure(activeMessages(), views, "recover", request->slot, reference, now);
     }
 }
 
@@ -1642,6 +1668,7 @@ void Frontend::consumeQuicksaves(std::uint32_t now) {
     const auto &storage = *_shared->sessions;
     const auto &content = *_shared->content;
     const char *stage = "inspect slot";
+    std::string_view action = "inspect";
     try {
         if (!request) {
             const auto info = storage.quicksaves(profile).at(slot);
@@ -1652,6 +1679,7 @@ void Frontend::consumeQuicksaves(std::uint32_t now) {
         }
         switch (request->operation) {
         case QuicksaveBar::Operation::Save: {
+            action = "save";
             stage = "capture current agent state";
             const auto snapshot = _desktop->quicksaveSnapshot();
             stage = "prepare save confirmation";
@@ -1666,23 +1694,50 @@ void Frontend::consumeQuicksaves(std::uint32_t now) {
             return;
         }
         case QuicksaveBar::Operation::Delete:
+            action = "delete";
             stage = "delete quicksave";
             storage.deleteQuicksave(slot, request->expected.value(), profile, content);
             stage = "refresh quicksave slots";
             refreshQuicksaves(*_desktop, profile);
             return;
         case QuicksaveBar::Operation::Load:
+            action = "load";
             loadQuicksave({slot, request->expected.value()}, profile, now, stage);
             return;
         }
     } catch (...) {
         const auto reference = reportSessionFailure("Quicksave slot " + std::to_string(slot + 1), stage,
             std::current_exception(), 0, _session.state()->generation);
-        const auto &catalogs = content.catalogs();
-        _desktop->messages().showDiagnostic(catalogs.lookup(_shared->locale, "hacker-elite:quicksave.failed-title"),
-            catalogs.lookup(_shared->locale, "hacker-elite:quicksave.failed"), Debug::errorReferenceText(reference), now);
+        showQuicksaveFailure(_desktop->messages(), bar.content(), action, slot, reference, now);
     }
 }
+
+void Frontend::showQuicksaveFailure(MessageBox &messages, const ContentSet &views, std::string_view action,
+                                    unsigned slot, Debug::ErrorReference reference, std::uint32_t now) {
+    constexpr std::string_view target = "hacker-elite:quicksave-feedback";
+    const auto code = Debug::errorReferenceText(reference);
+    const auto showCatalogNotice = [&](std::string_view title, std::string_view body) {
+        const auto &catalogs = views.catalogs();
+        messages.showDiagnostic(catalogs.lookup(_shared->locale, title), catalogs.lookup(_shared->locale, body), code, now);
+    };
+    try {
+        if (!views.views().contains(target)) {
+            showCatalogNotice("hacker-elite:quicksave.failed-title", "hacker-elite:quicksave.failed");
+            return;
+        }
+        const std::array<ScriptValue, 2> facts{std::string(action), std::int64_t(slot) + 1};
+        const auto notice = selectSaveNotice(views, _shared->locale, target, facts,
+            [&](std::string_view source) -> std::optional<Debug::ErrorReference> {
+                if (source == "quicksave") return reference;
+                return {};
+            });
+        messages.showDiagnostic(notice.title, notice.body, code, now);
+    } catch (...) {
+        reportSessionFailure("Quicksave feedback", "prepare diagnostic", std::current_exception());
+        showCatalogNotice("hacker-elite:ui.action.failed.title", "hacker-elite:ui.action.failed.body");
+    }
+}
+
 void Frontend::consumeDesktop(std::uint32_t now) {
     if (_pendingTerminal) {
         _desktop.reset();
@@ -1811,46 +1866,22 @@ void Frontend::serviceSaveNotices(std::uint32_t now) {
     if (messages.visible())
         return;
 
-    using enum ScriptKind;
     constexpr std::string_view target = "hacker-elite:session-save-feedback";
-    struct Notice {
-        bool exit;
-        Debug::ErrorReference reference;
-        CatalogSelection title;
-        CatalogSelection body;
-    };
     const auto &content = *_shared->content;
-    std::optional<Notice> selected;
     try {
-        const auto view = content.activateView(target, {
-            {"notice", {String, String, String}, Nil, [&](std::span<const ScriptValue> args) -> ScriptValue {
-                if (selected)
-                    throw std::runtime_error("Save feedback already selected a notice");
-                const auto &source = ViewArguments::string(args[0]);
-                Debug::ErrorReference reference;
-                if (source == "exit" && _exitSaveFailed)
-                    reference = *_exitSaveFailed;
-                else if (source == "autosave" && _autosaveNotice)
-                    reference = _autosaveNotice->reference;
-                else
-                    throw std::runtime_error("Save feedback must select a pending notice");
-                selected.emplace(Notice{
-                    source == "exit", reference,
-                    content.viewText(target, _shared->locale, ViewArguments::string(args[1])),
-                    content.viewText(target, _shared->locale, ViewArguments::string(args[2])),
-                });
-                return {};
-            }},
-        });
         std::string autosave;
         if (_autosaveNotice)
             autosave = _autosaveNotice->kind == AutosaveNoticeKind::Stopped ? "stopped" : "failed";
         const std::array<ScriptValue, 2> facts{bool(_exitSaveFailed), std::move(autosave)};
-        if (!std::holds_alternative<std::monostate>(view->invoke("handle", facts)) || !selected)
-            throw std::runtime_error("Save feedback must declare a notice and return nil");
-        if (!messages.showDiagnostic(selected->title, selected->body, Debug::errorReferenceText(selected->reference), now))
+        const auto selected = selectSaveNotice(content, _shared->locale, target, facts,
+            [&](std::string_view source) -> std::optional<Debug::ErrorReference> {
+                if (source == "exit") return _exitSaveFailed;
+                if (source == "autosave" && _autosaveNotice) return _autosaveNotice->reference;
+                return {};
+            });
+        if (!messages.showDiagnostic(selected.title, selected.body, Debug::errorReferenceText(selected.reference), now))
             return;
-        if (selected->exit)
+        if (selected.source == "exit")
             _exitSaveFailed.reset();
         else
             _autosaveNotice.reset();

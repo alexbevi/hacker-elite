@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route quicksave feedback through the pack.** Give the Desktop and terminal
-recovery paths Lua-selected feedback for failed slot operations. Reuse the
-save feedback contract where its rules apply. Preserve the slot, error
-reference and retry behavior when writing or restoring fails.
+**Select the caught-legal request rule in Lua.** Move the choice of rule
+from the caught response adapter into the active consequence policy. Keep
+captured subjects, reasons and queue insertion checked in C++. Verify the
+selected policy's requests and rollback with a replacement pack.
 
 ## Desktop and core simulation priorities
 

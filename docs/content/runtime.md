@@ -1703,6 +1703,21 @@ and removes only the notice it successfully publishes. A failing view is
 reported once and retires save feedback for that frontend. Save and retry
 remain available.
 
+### Quicksave feedback
+
+The [quicksave feedback view](../../packs/hacker-elite/src/app/quicksave_feedback.lua)
+receives `handle(action, slot)` if a slot operation fails. The action is
+`inspect`, `save`, `delete`, `load`, or `recover` for terminal recovery. Slot
+numbers are one-based. Desktop uses the active widget's accepted selection.
+Terminal recovery uses the accepted report or ending selection.
+
+Call `host.notice("quicksave", title_key, body_key)` once and return `nil`.
+Both catalog keys resolve through the selected view. The frontend attaches
+the original error reference and keeps the current screen available for
+retry. A rejected feedback view produces the general action-failed dialog
+with the same reference. Selections without the feedback view use the
+legacy quicksave notice.
+
 ### Frontend update order
 
 The retained [`hacker-elite:frontend-update`](../../packs/hacker-elite/src/app/frontend/update.lua)
@@ -2493,6 +2508,7 @@ body receives the one-based `slot`. An empty action dismisses the dialog.
 The other actions are `save`, `load` and `delete`. Load and Delete require
 a present slot. Storage rechecks the header captured on selection before
 applying a choice. See the [Lua checks](../../tests/lua/ui/widgets/quicksaves_test.lua).
+Desktop and terminal slot failures use the [quicksave feedback view](#quicksave-feedback).
 
 ### Standalone forms
 
