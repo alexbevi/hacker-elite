@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Consolidate task-window presenter admission around native adapters.**
-Keep Lua responsible for presenter and layout selection. Put the native
-compatibility check beside each adapter so Desktop can admit a selected
-presenter without classifying gateway and file tools itself. Verify that
-an incompatible presenter leaves the current task and presentation intact.
+**Use the shared task panel for LAN and disabler progress.**
+Adapt the existing progress observations and checked operations to the
+shared panel host. Preserve staged updates, cue timing and window reload,
+then retire the dedicated progress-window controller. Exercise both task
+families with the existing Lua layouts and a replacement layout.
 
 ## Desktop and core simulation priorities
 

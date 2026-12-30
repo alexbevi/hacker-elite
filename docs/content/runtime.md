@@ -2405,9 +2405,11 @@ and `gateway-device` for the two gateway device kinds. Single-purpose
 presenter IDs match their task kind. Older views can still return the task
 kind to use the corresponding shared presenter.
 
-The native registry checks that the chosen presenter accepts the task kind.
-An incompatible selection rejects the request. A rejected launch rolls back
-the candidate task. A rejected reopen or attachment keeps it in the CPU list.
+The selected native adapter checks the live task before Desktop requests a
+layout or touches a window. Each adapter owns the check for the task data it
+can render. A rejected launch rolls back the candidate task. A rejected
+reopen or attachment keeps the task in the CPU list and preserves its
+existing window.
 
 The [presenter binding](../../packs/hacker-elite/src/ui/tasks/window_presenter_binding.lua)
 receives `resolve(kind, requested, phase, visible)` after a presenter has been

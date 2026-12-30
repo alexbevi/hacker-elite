@@ -51,6 +51,32 @@ struct TaskWindowRouteFacts {
     bool running = false;
 };
 
+struct TaskWindowPresentation {
+    TaskHandle handle;
+    std::uint32_t now;
+    std::string target;
+    std::string_view capability;
+    bool reopening;
+};
+
+struct TaskWindowPresenter {
+    std::string_view name;
+    bool (*accepts)(const GameSession &, const TaskRecord &);
+    void (*present)(Desktop &, TaskWindowPresentation);
+};
+
+template<TaskWindowKind Kind>
+bool acceptsWindowKind(const GameSession &, const TaskRecord &task) {
+    return task.window == Kind;
+}
+
+template<auto Present, TaskWindowKind Kind>
+constexpr TaskWindowPresenter taskPresenter(std::string_view name) {
+    return {name, acceptsWindowKind<Kind>, [](Desktop &desktop, TaskWindowPresentation request) {
+        (desktop.*Present)(request.handle, request.now, std::move(request.target));
+    }};
+}
+
 ViewAction taskWindowRoute(const ContentSet &content, TaskWindowRouteFacts facts) {
     const auto route = GameEntry::lookup(content, "desktop.task-window");
     if (!route.collection.empty() || !route.snapshot.empty() || !route.parent.empty())
@@ -6645,13 +6671,52 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
             !binding || !validContentPackId(binding->argument))
             throw std::runtime_error("Invalid task window presenter binding");
 
-        const bool gateway = _session->gatewayDevice(handle) != nullptr;
-        const auto fileKind = fileToolKind(task->window);
+        using enum TaskWindowKind;
+        static constexpr TaskWindowPresenter presenters[]{
+            taskPresenter<&Desktop::presentVoiceAnalyser, VoiceAnalyser>("voice-analyser"),
+            taskPresenter<&Desktop::presentIpLookup, IpLookup>("ip-lookup"),
+            taskPresenter<&Desktop::presentAgentDirectory, AgentDirectory>("agent-directory"),
+            taskPresenter<&Desktop::presentRevelationTracker, RevelationTracker>("revelation-tracker"),
+            taskPresenter<&Desktop::presentSecurityBypass, SecurityBypass>("security-bypass"),
+            taskPresenter<&Desktop::presentProgressTool, ProgressTool>("progress-tool"),
+            taskPresenter<&Desktop::presentDecypher, Decypher>("decypher"),
+            taskPresenter<&Desktop::presentPasswordBreaker, PasswordBreaker>("password-breaker"),
+            {"gateway-device",
+                [](const GameSession &session, const TaskRecord &record) {
+                    return session.gatewayDevice(record.handle) != nullptr;
+                },
+                [](Desktop &desktop, TaskWindowPresentation request) {
+                    desktop.presentGatewayDevice(request.handle, request.now, std::move(request.target));
+                }},
+            {"file-tool",
+                [](const GameSession &, const TaskRecord &record) {
+                    return fileToolKind(record.window).has_value();
+                },
+                [](Desktop &desktop, TaskWindowPresentation request) {
+                    auto tool = sessionFileTool(*desktop._session, request.handle);
+                    if (!tool) throw std::logic_error("File tool is no longer available");
+                    desktop.presentFileTool(std::move(*tool), request.now, std::move(request.target), request.capability);
+                }},
+            {"trace-tracker", acceptsWindowKind<TraceTracker>,
+                [](Desktop &desktop, TaskWindowPresentation request) {
+                    const auto accepted = desktop._viewSources.find(request.target);
+                    auto clock = desktop._taskClock ? desktop._taskClock : TaskClock([owner = &desktop] { return owner->_now; });
+                    desktop._taskWindows.add(std::make_unique<TaskPanel>(
+                        *desktop._renderer, *desktop._shared, desktop._buttons, desktop._messages, *desktop._session,
+                        request.handle, desktop._taskSounds, request.now, std::move(request.target),
+                        accepted == desktop._viewSources.end() ? nullptr : accepted->second,
+                        traceTrackerPanelDriver(*desktop._session, request.handle, std::move(clock)),
+                        desktop.taskWindowActions(request.handle)));
+                }},
+            {"tutorial", acceptsWindowKind<Tutorial>,
+                [](Desktop &desktop, TaskWindowPresentation request) {
+                    const auto observation = request.reopening ? std::optional{desktop.tutorialObservation()} : std::nullopt;
+                    desktop.presentTutorial(request.handle, request.now, std::move(request.target), observation);
+                }},
+        };
         const auto &[presenter, capability] = *binding;
-        const bool usesGateway = presenter == "gateway-device";
-        const bool usesFileTool = presenter == "file-tool";
-        if (usesGateway != gateway || usesFileTool != bool(fileKind) ||
-            (!usesGateway && !usesFileTool && presenter != kind))
+        const auto adapter = std::ranges::find(presenters, presenter, &TaskWindowPresenter::name);
+        if (adapter == std::end(presenters) || !adapter->accepts(*_session, *task))
             throw std::runtime_error("Unavailable task window presenter");
 
         component = capability;
@@ -6677,37 +6742,7 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         std::string windowCapability(capability);
         const auto accepted = _viewSources.find(target);
         auto actionSelection = accepted == _viewSources.end() ? nullptr : accepted->second;
-        using Presenter = void (Desktop::*)(TaskHandle, std::uint32_t, std::string);
-        static constexpr DesktopOperation<Presenter> presenters[]{
-            {"voice-analyser", &Desktop::presentVoiceAnalyser},
-            {"ip-lookup", &Desktop::presentIpLookup},
-            {"agent-directory", &Desktop::presentAgentDirectory},
-            {"revelation-tracker", &Desktop::presentRevelationTracker},
-            {"gateway-device", &Desktop::presentGatewayDevice},
-            {"security-bypass", &Desktop::presentSecurityBypass},
-            {"progress-tool", &Desktop::presentProgressTool},
-            {"decypher", &Desktop::presentDecypher},
-            {"password-breaker", &Desktop::presentPasswordBreaker},
-        };
-        const auto native = std::ranges::find(presenters, presenter, &DesktopOperation<Presenter>::name);
-        if (native != std::end(presenters)) {
-            std::invoke(native->action, *this, handle, now, std::move(target));
-        } else if (presenter == "trace-tracker") {
-            const auto accepted = _viewSources.find(target);
-            auto clock = _taskClock ? _taskClock : TaskClock([this] { return _now; });
-            _taskWindows.add(std::make_unique<TaskPanel>(*_renderer, *_shared, _buttons, _messages, *_session, handle,
-                _taskSounds, now, std::move(target), accepted == _viewSources.end() ? nullptr : accepted->second,
-                traceTrackerPanelDriver(*_session, handle, std::move(clock)), taskWindowActions(handle)));
-        } else if (presenter == "tutorial") {
-            const auto observation = reopening ? std::optional{tutorialObservation()} : std::nullopt;
-            presentTutorial(handle, now, std::move(target), observation);
-        } else if (usesFileTool) {
-            auto tool = sessionFileTool(*_session, handle);
-            if (!tool) throw std::logic_error("File tool is no longer available");
-            presentFileTool(std::move(*tool), now, std::move(target), capability);
-        } else {
-            throw std::logic_error("Task has no registered window presenter");
-        }
+        adapter->present(*this, {handle, now, std::move(target), capability, reopening});
         if (auto *installed = _taskWindows.find(handle)) {
             installed->setCapability(std::move(windowCapability));
             installed->setActionSelection(std::move(actionSelection));

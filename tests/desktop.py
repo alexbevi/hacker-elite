@@ -813,6 +813,7 @@ return {open = empty, compose = empty, handle = handle}
         ("presenter-reopen", 'return phase == "reopen" and offered or ""'),
         ("presenter-attach", 'return phase == "attach" and offered or ""'),
         ("presenter-capability", 'return "gateway-device"'),
+        ("presenter-invalid-reopen", 'return phase == "reopen" and "file-tool" or offered'),
         ("presenter-invalid", 'return "file-tool"'),
     ):
         pack = view_pack(root, "0.1.0", name, "task-window-presenter")

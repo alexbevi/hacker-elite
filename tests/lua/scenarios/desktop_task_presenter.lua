@@ -11,6 +11,7 @@ local function cases()
   host.scenario("presenter_early_services_reload", "en", "presenter-file-attach-alias", "", "early-services-development", 12345, false)
   host.scenario("presenter_actions", "en", "presenter-actions", "", "", 12345, false)
   host.scenario("presenter_invalid", "en", "presenter-invalid", "", "", 12345, false)
+  host.scenario("presenter_invalid_reopen", "en", "presenter-invalid-reopen", "", "", 12345, false)
   return nil
 end
 
@@ -187,11 +188,13 @@ local function run(name)
   local task = host.instance(program)
   local control = "motionsensor_main " .. task
   assert(task > 0, "Software did not launch: " .. host.diagnostic())
-  if name == "presenter_capability" then
+  if name == "presenter_capability" or name == "presenter_invalid_reopen" then
     local window = host.control(control)
+    local expected = name == "presenter_capability" and "Task window presenter does not match the live window"
+      or "Unavailable task window presenter"
     reopen()
     local diagnostic = host.diagnostic()
-    assert(host.contains(diagnostic, "Task window presenter does not match the live window"), diagnostic)
+    assert(host.contains(diagnostic, expected), diagnostic)
     assert(host.instance(program) == task and host.control(control) == window)
     host.tick(1)
     if host.modal() then host.dismiss() end
