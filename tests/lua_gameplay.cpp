@@ -118,6 +118,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
     using enum ScriptKind;
     using Args = std::span<const ScriptValue>;
     RuleCalls cues;
+    std::array<std::unique_ptr<ScriptProgram>, 2> instances;
     ViewRoute route;
     ViewAction action;
     const auto callView = [&](Args args) {
@@ -394,6 +395,18 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"step_flags", {String, String, String, Boolean, Boolean, Boolean}, String, callView},
         {"step_conditions", {String, Boolean, Boolean, Boolean, Boolean, Boolean}, String, [&](Args args) {
             return callRetainedView(std::get<std::string>(args[0]), args.subspan(1));
+        }},
+        {"open_instance", {Integer}, Boolean, [&](Args args) {
+            auto &instance = instances.at(static_cast<std::size_t>(std::get<std::int64_t>(args.front())));
+            if (instance) throw std::logic_error("View test instance already open");
+            instance = content.activateView(test.target, cues.bindings());
+            return std::get<bool>(instance->invoke("open"));
+        }},
+        {"step_instance", {Integer, String, String}, Boolean, [&](Args args) {
+            auto &instance = instances.at(static_cast<std::size_t>(std::get<std::int64_t>(args.front())));
+            if (!instance) throw std::logic_error("View test instance is unavailable");
+            const auto &entry = std::get<std::string>(args[1]);
+            return std::get<bool>(instance->invoke(entry, entry == "compose" ? args.subspan(2) : Args{}));
         }},
         {"step_text", {String, String, String}, String, callView},
         {"step_text_with_options", {String, String, String, String, String, String}, String, callView},

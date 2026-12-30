@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Desktop dialler sequencing into a retained Lua view.**
-Keep the keypad phase and completion decision in Lua and use native timer,
-control and audio operations. Preserve equality at timer boundaries, pause,
-cancellation, and the handoff before retiring the controls.
+**Share the Lua fine-expiry effects across callers.**
+Use the pack's expiry and failure choices for direct expiry preparation and
+daily dispatch. Reuse the checked plan and preserve rollback when a later
+fine fails or the queue runs out of room.
 
 ## Desktop and core simulation priorities
 

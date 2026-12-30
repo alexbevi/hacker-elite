@@ -3028,13 +3028,22 @@ current map state. It returns an operation from the pack entry. The default
 uses `desktop.dial`, which maps to the [bundled keypad](../../packs/hacker-elite/src/ui/screens/desktop_dialler.lua).
 The route cannot request a data source or parent. Desktop resolves it before
 replacing the keypad, changing the map or publishing the dial.
-`open()` returns the initial state. `compose(state, address)`
-shows a button group and schedules the first wait from tick zero.
-`handle(state, address)` runs once per due update while the game is running.
-Both receive the original address and accept the same wait, sound and group
-operations as [connection sequences](#connection-sequences). Keep the group
-visible. Return a nonempty state of at most 256 bytes with each wait.
-Returning an empty string without a wait from `handle` signals completion.
+The retained form returns `true` from `open()`. Desktop keeps that Lua
+instance for the dial. `compose(address)` creates a visible button group,
+schedules the first wait from tick zero and returns `false`.
+`handle()` runs once per due update while the game is running. Return
+`false` with a wait to continue, or `true` without a wait to complete.
+The form keeps its cursor and address privately. It accepts the same wait,
+sound and group operations as [connection sequences](#connection-sequences).
+A wait becomes due strictly after its boundary. Pause leaves the accepted
+boundary in place, and each update admits at most one step.
+Desktop publishes controls and queued sounds together and consumes
+completion once while the controls still belong to the dialler.
+
+For earlier forms, a string returned by `open()` selects the original
+protocol. `compose(state, address)` and `handle(state, address)` run in
+fresh instances. Return a nonempty state of at most 256 bytes with each
+wait or an empty string without a wait from `handle` to complete.
 See the [single-key replacement](../../tests/fixtures/view-packs/relay/src/ui/screens/dial.lua).
 
 The selected

@@ -42,21 +42,29 @@ local function highlight(prefix, digit)
     host.expect_integer("wait", 109)
 end
 
-local function desktop()
+local function expect_desktop_keypad()
     for digit = 1, 9 do host.expect_text("cache", digit .. ".wav") end
     prepare(100, 100)
     host.expect_call("group_show")
     host.expect_integer("wait", 109)
-    local cursor = host.step_text("compose", host.open(), "1.0")
-    assert(host.step_text("handle", cursor, "") == "")
-    host.expect_integer("wait", 109)
-    local skipped = host.step_text("handle", cursor, "0.0")
-    assert(host.step_text("handle", skipped, "0.0") == "")
+end
+
+local function desktop()
+    expect_desktop_keypad()
+    expect_desktop_keypad()
     highlight("1", 1)
-    local tail = host.step_text("handle", cursor, "1.0")
     host.expect_integer("wait", 109)
-    local done = host.step_text("handle", tail, "1.0")
-    assert(host.step_text("handle", done, "1.0") == "")
+    host.expect_integer("wait", 109)
+
+    assert(host.open_instance(0))
+    assert(not host.step_instance(0, "compose", "1.0"))
+    assert(host.open_instance(1))
+    assert(not host.step_instance(1, "compose", "0.0"))
+    assert(not host.step_instance(0, "handle", ""))
+    assert(not host.step_instance(1, "handle", ""))
+    assert(host.step_instance(1, "handle", ""))
+    assert(not host.step_instance(0, "handle", ""))
+    assert(host.step_instance(0, "handle", ""))
     return nil
 end
 

@@ -8,62 +8,107 @@ namespace HackerElite {
 struct DesktopDialler::State {
     ButtonManager *buttons;
     const ContentSet *content;
-    std::string target, phase;
-    ButtonGroup group;
+    std::string target, legacyPhase;
+    ButtonGroup group, stagedGroup;
     ButtonGroupView view;
     ScriptCancellation cancellation;
     SoundCommandQueue sounds;
     std::string number;
     std::uint32_t last = 0, delay = 0;
+    std::optional<std::uint32_t> wait;
     std::optional<std::string> error;
+    std::unique_ptr<ScriptProgram> program;
+    bool stepping = false;
     bool completed = false, pending = false, cancelled = false, failed = false;
 
     State(SDL_Renderer &renderer, const Font &font, const Theme &theme, ButtonManager &manager,
           const Resources &resources, const ContentSet &packs, std::string viewTarget, std::string address,
           ScriptCancellation token)
         : buttons(&manager), content(&packs), target(std::move(viewTarget)),
-          group(&resources, font), view(renderer, font, theme), cancellation(std::move(token)), number(std::move(address)) {}
+          group(&resources, font), stagedGroup(&resources, font), view(renderer, font, theme),
+          cancellation(std::move(token)), number(std::move(address)) {}
     ~State() { retire(); }
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
     void retire() {
         cancelled = true;
         pending = false;
+        program.reset();
         sounds.clear();
         group.remove(*buttons);
     }
-    void transition(std::uint32_t now, bool starting) {
+    std::vector<ScriptHostFunction> bindings() {
         using enum ScriptKind;
-        auto candidate = group;
-        std::optional<std::uint32_t> wait;
         std::vector<ScriptHostFunction> host{
             ViewAudio::cache(sounds), ViewAudio::play(sounds),
-            {"wait", {Integer}, Nil, [&](std::span<const ScriptValue> args) -> ScriptValue {
+            {"wait", {Integer}, Nil, [this](auto args) -> ScriptValue {
                 if (wait) throw std::runtime_error("Only one timer is allowed per step");
                 wait = ViewArguments::number(args[0], 0, INT32_MAX - 1);
                 return {};
             }},
         };
-        candidate.bind(host);
-        const std::array<ScriptValue, 2> args{phase, number};
-        auto next = content->invokeView(target, starting ? "compose" : "handle", args, std::move(host));
-        if (!candidate.visible() || next.size() > 256 || next.empty() == wait.has_value() || (starting && !wait))
+        stagedGroup.bind(host);
+        for (auto &binding : host) {
+            binding.call = [this, call = std::move(binding.call)](auto args) {
+                if (!stepping) throw std::runtime_error("Desktop dialler step is inactive");
+                return call(args);
+            };
+        }
+        return host;
+    }
+    void open() {
+        auto candidate = content->activateView(target, bindings(), {.hostCalls = 768});
+        const std::array<std::string, 3> entries{"open", "compose", "handle"};
+        candidate->requireExports(entries);
+        const auto result = candidate->invoke("open", {}, cancellation);
+        if (result == ScriptValue{true}) {
+            program = std::move(candidate);
+        } else {
+            const auto *phase = std::get_if<std::string>(&result);
+            if (!phase || phase->empty() || phase->size() > 256)
+                throw std::runtime_error("Invalid desktop dialler state");
+            legacyPhase = *phase;
+        }
+        transition(0, true);
+    }
+    bool step(bool starting) {
+        const auto entry = starting ? "compose" : "handle";
+        if (program) {
+            const std::array<ScriptValue, 1> args{number};
+            return std::get<bool>(program->invoke(entry, starting ? std::span<const ScriptValue>{args}
+                                                                 : std::span<const ScriptValue>{}, cancellation));
+        }
+        const std::array<ScriptValue, 2> args{legacyPhase, number};
+        legacyPhase = content->invokeView(target, entry, args, bindings());
+        if (legacyPhase.size() > 256) throw std::runtime_error("Invalid desktop dialler state");
+        return legacyPhase.empty();
+    }
+    void transition(std::uint32_t now, bool starting) {
+        stagedGroup = group;
+        wait.reset();
+        stepping = true;
+        struct EndStep {
+            bool &active;
+            ~EndStep() { active = false; }
+        } end{stepping};
+        const bool finished = step(starting);
+        if (!stagedGroup.visible() || finished == wait.has_value() || (starting && finished))
             throw std::runtime_error("Invalid desktop dialler state or timer");
-        view.prepare(candidate);
+        view.prepare(stagedGroup);
         sounds.preparePublication();
         if (stopped()) throw std::runtime_error("Desktop dialler was cancelled during preparation");
-        candidate.publish(*buttons);
-        group = std::move(candidate);
+        stagedGroup.publish(*buttons);
+        group = std::move(stagedGroup);
         sounds.publish();
-        phase = std::move(next);
         last = now;
         delay = wait.value_or(0);
-        completed = pending = phase.empty();
+        completed = pending = finished;
     }
     void fail(const std::exception &why) {
         if (failed)
             return;
         failed = true;
         pending = false;
+        program.reset();
         sounds.clear();
         error = std::string("Desktop dialler: ") + why.what();
     }
@@ -82,10 +127,7 @@ DesktopDialler::DesktopDialler(SDL_Renderer &renderer, const Font &font, const T
         throw std::invalid_argument("Desktop dialler number requires at most 63 printable ASCII bytes");
     _state = std::make_unique<State>(renderer, font, theme, buttons, resources, content, std::move(viewTarget),
                                      std::move(number), std::move(cancellation));
-    auto &state = *_state;
-    state.phase = content.invokeView(state.target, "open", {}, {});
-    if (state.phase.empty() || state.phase.size() > 256) throw std::runtime_error("Invalid desktop dialler state");
-    state.transition(0, true);
+    _state->open();
 }
 std::vector<std::shared_ptr<Button>> DesktopDialler::registrations() const {
     return _state->group.registrations();
