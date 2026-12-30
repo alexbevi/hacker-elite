@@ -4,7 +4,7 @@ local credit = (...)["credit-units"]
 
 return {
     allows = function(amount, cash, principal)
-        return amount > 0 and amount <= principal and (credit.whole(amount) or amount == principal)
+        return amount > 0 and amount <= principal and credit.repayment(amount, principal)
     end,
     credit_change = function(amount)
         return credit.count(amount)

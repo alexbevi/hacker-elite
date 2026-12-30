@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move bank loan quote composition into the pack.**
-Keep account authority and checked balance publication in the host. Let Lua
-compose the borrowing and repayment form from selected quote facts, and
-verify that reload and stale-account rejection retain their existing behavior.
+**Move bank payment actions onto checked commands.**
+Let the pack submit typed transfers and loan requests through registered
+commands. Replace payment-specific action dispatch in the form adapter,
+preserving exact transfer keys, checked settlement and result preparation.
 
 ## Desktop and core simulation priorities
 

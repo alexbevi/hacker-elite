@@ -305,11 +305,23 @@ declares `bank-loan-borrowing-v2`, null state schema and two exports:
 
 The default borrowing and repayment rules share the pack's
 [credit-unit module](../../packs/hacker-elite/src/game/bank/credit_units.lua).
-The application re-evaluates the selected limit on submission and rounds the
-quote down to an amount that fits both balances and the 100-credit step.
-Negative limits fail. Both v2 contracts require the additional credit export.
-Old v1 replacements need updating before use. A selected rule error discards
-the attempt without falling back.
+The host bounds the selected availability by signed balance and principal
+headroom. It passes that ceiling to the stateless, host-free
+[hacker-elite:bank.loan-quote](../../packs/hacker-elite/src/game/bank/loan_quote.lua)
+provider. This rule exports two operations:
+
+- `compose(ceiling: integer) -> integer` returns the amount to show, within
+  zero and the ceiling. The default rounds down to a 100-credit step.
+- `allows(amount: integer, principal: integer, borrowing: boolean) -> boolean`
+  selects permitted increments for a borrowing or repayment. The default
+  uses 100-credit increments and admits full repayment of a smaller
+  remainder. Repayment must also satisfy its selected admission rule.
+
+Submitting a loan re-evaluates the selected rules. Negative availability,
+out-of-range quotes, and provider failures discard the attempt. Both v2
+operation contracts require the additional credit export. Old v1 replacements
+need updating before use. Packs that change increments can replace the
+corresponding payment text to explain their terms.
 
 Both actions use the [payment view](financial-world.md#customer-transfer-controls)
 with a single amount editor. The default accepts a positive signed-32-bit

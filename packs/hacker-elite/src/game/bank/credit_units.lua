@@ -14,4 +14,8 @@ local function whole(amount)
     return amount % size == 0
 end
 
-return {amount = amount, count = count, whole = whole}
+local function repayment(amount, principal)
+    return whole(amount) or amount == principal
+end
+
+return {amount = amount, count = count, whole = whole, repayment = repayment}

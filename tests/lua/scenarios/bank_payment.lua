@@ -270,6 +270,42 @@ local function custom_loan(name)
   assert(host.record() == before)
 end
 
+local function selected_quote(name)
+    local saved = host.record()
+    if name == "quote-invalid" then
+        assert(host.prepare(borrowing, 100) == "invalid")
+        assert(not host.try_open(borrowing) and host.control("loan-borrowing-amount") == 0)
+        assert(host.record() == saved)
+        return
+    end
+
+    host.account(2147483347, 300, 30)
+    local before = host.record()
+    assert(host.available() == 250)
+    assert(host.prepare(borrowing, 100) == "refused" and host.record() == before)
+    assert(host.prepare(borrowing, 500) == "refused" and host.record() == before)
+    host.open(borrowing)
+    local summary = host.caption("loan-borrowing-summary")
+    local expected = "Available to borrow: 250 credits"
+    assert(summary:sub(-#expected) == expected)
+    edit("loan-borrowing-amount", "250")
+    host.account(2147483497, 300, 30)
+    local changed = host.record()
+    host.reload_view()
+    local field = "loan-borrowing-reloaded-amount"
+    assert(host.control("loan-borrowing-amount") == 0)
+    assert(host.caption("loan-borrowing-reloaded-summary") == summary)
+    assert(host.caption(field) == "250" and host.focused() == field)
+    host.key("Return")
+    assert(host.modal() and host.record() == changed)
+    host.dismiss()
+    host.account(2147483347, 300, 30)
+    host.click("loan-borrowing-submit")
+    assert(not host.failed() and not host.modal())
+    check_account(2147483597, 550, 28)
+    assert(host.save())
+end
+
 local function run(name, restore, address, destination, number)
   local form = transfer_form(address)
   if name == "default" then
@@ -292,6 +328,8 @@ local function run(name, restore, address, destination, number)
     borrow(restore)
   elseif name == "current-17" or name == "current-9999" then
     player_transfer(form, string.sub(name, 9), destination, number)
+  elseif name == "quote-choice" or name == "quote-invalid" then
+    selected_quote(name)
   elseif string.sub(name, 1, 10) == "repayment-" or string.sub(name, 1, 10) == "borrowing-" then
     custom_loan(name)
   else

@@ -72,6 +72,7 @@ struct Harness {
     Fixture &f;
     ButtonManager buttons;
     MessageBox messages;
+    std::unique_ptr<ContentSet> preview;
     std::unique_ptr<DialogForm> page;
     std::uint32_t now = 0;
     std::optional<std::string> error;
@@ -113,14 +114,15 @@ struct PaymentScenario {
     Harness &ui;
     GameSession &game;
     const ContentSet &content;
+    std::vector<fs::path> previewPacks;
     SessionState expected;
     Test::Scenario::Snapshots<std::vector<std::uint8_t>> records;
     Test::Scenario::Snapshots<std::shared_ptr<Button>> controls;
     std::shared_ptr<std::atomic_bool> token;
     std::optional<SessionBankTransfer> pending;
 
-    explicit PaymentScenario(Harness &h)
-        : ui(h), game(h.f.game), content(*h.f.shared->content), expected(*game.state()) {}
+    PaymentScenario(Harness &h, std::vector<fs::path> packs)
+        : ui(h), game(h.f.game), content(*h.f.shared->content), previewPacks(std::move(packs)), expected(*game.state()) {}
 
     static LoanOperation operation(std::string_view mode) {
         if (mode == "repayment") return LoanOperation::Repay;
@@ -176,6 +178,18 @@ struct PaymentScenario {
             {"open", {String}, Nil, [this](Args a) -> ScriptValue {
                 if (text(a[0]) == "transfer") ui.reopen();
                 else ui.reopen(operation(text(a[0])));
+                return {};
+            }},
+            {"try_open", {String}, Boolean, [this](Args a) {
+                try { ui.reopen(operation(text(a[0]))); }
+                catch (const std::logic_error &) { return false; }
+                return true;
+            }},
+            {"reload_view", {}, Nil, [this](Args) -> ScriptValue {
+                auto candidate = std::make_unique<ContentSet>(ContentSet::load(previewPacks, &ui.f.shared->data));
+                require(candidate->sha256() == content.sha256(), "View reload changed the gameplay selection");
+                ui.page->reload(*candidate, ui.now);
+                ui.preview = std::move(candidate);
                 return {};
             }},
             {"key", {String}, Nil, [this](Args a) -> ScriptValue {
@@ -311,7 +325,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         setup.restore = restore;
         Fixture fixture(root, data, base, font, name, selection, setup);
         Harness harness(*renderer, fixture);
-        PaymentScenario scenario(harness);
+        std::vector<fs::path> previewPacks{base, root / "no-offers", root / "quote-preview"};
+        if (!selection.empty()) previewPacks.push_back(root / ("transfer-" + std::string(selection)));
+        PaymentScenario scenario(harness, std::move(previewPacks));
         ScriptProgram suite(source, "bank payment", scenario.bindings(), {.instructions = 200000, .hostCalls = 4096});
         const auto &account = fixture.game.state()->account;
         const std::array<ScriptValue, 5> args{name, restore, std::string(Test::companyInternal),
@@ -323,7 +339,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         runCase("default");
         runCase("repayment", {}, {.player = true});
         for (const auto name : {"repayment-decline", "repayment-invalid", "repayment-error",
-                                "borrowing-limit", "borrowing-error"})
+                                "borrowing-limit", "borrowing-error", "quote-choice", "quote-invalid"})
             runCase(name, name, {.player = true});
         runCase("current-17");
         runCase("current-9999");

@@ -6,6 +6,8 @@
 
 namespace HackerElite {
 namespace {
+constexpr std::string_view loanQuoteTarget = "hacker-elite:bank.loan-quote";
+
 std::string_view loanTarget(LoanOperation operation) {
     return operation == LoanOperation::Borrow ? "hacker-elite:bank.loan-borrowing"
                                              : "hacker-elite:bank.loan-repayment";
@@ -30,15 +32,29 @@ std::unique_ptr<BehaviorInstance> activateLoanRule(const ContentSet &content, Lo
             "Loan operation requires the v2 admission and credit_change contracts");
     return content.activate(target, {}, cancellation);
 }
-std::int32_t borrowingLimit(BehaviorInstance &rule, const RemoteBankAccount &account, unsigned creditRating,
-                            ScriptCancellation cancellation) {
+std::unique_ptr<BehaviorInstance> activateLoanQuote(const ContentSet &content, ScriptCancellation cancellation) {
+    require(!content.behavior(loanQuoteTarget).declaration.stateSchema, "Loan quote must be stateless");
+    return content.activate(loanQuoteTarget, {}, cancellation);
+}
+std::int32_t borrowingLimit(BehaviorInstance &rule, BehaviorInstance &quote, const RemoteBankAccount &account,
+                            unsigned creditRating, ScriptCancellation cancellation) {
     const auto rating = std::int64_t(creditRating);
     const std::array<ScriptValue, 3> args{std::int64_t(account.balance), std::int64_t(account.loan), rating};
     const auto limit = std::get<std::int64_t>(rule.invoke("available", args, cancellation));
     require(limit >= 0 && (!cancellation || !cancellation->load()), "Invalid or cancelled borrowing limit");
     const auto safeLimit = std::min({limit, std::int64_t(INT32_MAX), std::int64_t(INT32_MAX) - account.balance,
                                     std::int64_t(INT32_MAX) - account.loan});
-    return static_cast<std::int32_t>((safeLimit / 100) * 100);
+    const std::array<ScriptValue, 1> ceiling{safeLimit};
+    const auto available = std::get<std::int64_t>(quote.invoke("compose", ceiling, cancellation));
+    require(available >= 0 && available <= safeLimit && (!cancellation || !cancellation->load()),
+            "Loan quote exceeds the checked limit or was cancelled");
+    return static_cast<std::int32_t>(available);
+}
+
+bool quoteAllows(BehaviorInstance &quote, std::int32_t amount, std::int32_t principal, bool borrowing,
+                 ScriptCancellation cancellation) {
+    const std::array<ScriptValue, 3> args{std::int64_t(amount), std::int64_t(principal), borrowing};
+    return std::get<bool>(quote.invoke("allows", args, cancellation));
 }
 } // namespace
 struct SessionBankTransfer::Data {
@@ -124,7 +140,7 @@ std::optional<RemoteBankAccount> GameSession::remoteLoanRepaymentAccount(const C
 }
 std::optional<RemoteBankAccount> GameSession::remoteLoanAccount(const ContentSet &content, LoanOperation operation) {
     if (!usesGameplay(content) || !_state->bootComplete || !content.providers().contains(loanTarget(operation)) ||
-        !permitsRemote(RemoteOperation::ReadBankAccount))
+        !content.providers().contains(loanQuoteTarget) || !permitsRemote(RemoteOperation::ReadBankAccount))
         return {};
     auto account = remoteBankTransferSource();
     if (!account || !_state->financial || !_state->financial->playerAccounts ||
@@ -141,7 +157,8 @@ std::int32_t GameSession::availableLoanCredit(const RemoteBankAccount &account, 
     const auto current = remoteLoanAccount(content, LoanOperation::Borrow);
     require(current && *current == account, "Loan account changed");
     auto rule = activateLoanRule(content, LoanOperation::Borrow, cancellation);
-    return borrowingLimit(*rule, account, _state->creditRating, cancellation);
+    auto quote = activateLoanQuote(content, cancellation);
+    return borrowingLimit(*rule, *quote, account, _state->creditRating, cancellation);
 }
 SessionBankTransfer GameSession::prepareLoanRepayment(const RemoteBankAccount &expected, std::int32_t amount,
                                                        const ContentSet &content, ScriptCancellation cancellation) {
@@ -166,10 +183,11 @@ SessionBankTransfer GameSession::prepareLoanChange(LoanOperation operation, cons
     require(*current == expected, "Loan account changed");
 
     auto rule = activateLoanRule(content, operation, cancellation);
+    auto quote = activateLoanQuote(content, cancellation);
     const auto allows = [&] {
         if (borrowing) {
-            const auto limit = borrowingLimit(*rule, *current, data->before->creditRating, cancellation);
-            return amount > 0 && amount % 100 == 0 && amount <= limit;
+            const auto limit = borrowingLimit(*rule, *quote, *current, data->before->creditRating, cancellation);
+            return amount > 0 && amount <= limit && quoteAllows(*quote, amount, current->loan, true, cancellation);
         }
         const std::array<ScriptValue, 3> args{std::int64_t(amount), std::int64_t(current->balance),
                                              std::int64_t(current->loan)};
@@ -188,10 +206,12 @@ SessionBankTransfer GameSession::prepareLoanChange(LoanOperation operation, cons
         require(creditChange >= -ratingBefore && creditChange <= UINT16_MAX - ratingBefore &&
                     (!cancellation || !cancellation->load()), "Loan credit rating is out of range or cancelled");
         const auto rating = ratingBefore + creditChange;
-        require(amount > 0 && (amount % 100 == 0 || (!borrowing && amount == current->loan)) &&
-                    balance >= INT32_MIN && balance <= INT32_MAX &&
+        require(amount > 0 && balance >= INT32_MIN && balance <= INT32_MAX &&
                     principal >= (borrowing ? INT32_MIN : 0) && principal <= INT32_MAX,
                 "Loan change exceeds safe cash, principal or credit-rating bounds");
+        if (!borrowing)
+            require(quoteAllows(*quote, amount, current->loan, false, cancellation),
+                    "Loan repayment is outside the selected quote terms");
         auto after = std::make_unique<SessionState>(*data->before);
         after->account.balance = static_cast<std::int32_t>(balance);
         after->account.loan = static_cast<std::int32_t>(principal);

@@ -1086,7 +1086,9 @@ The [form](runtime.md#sheets-and-forms) receives the bank address and seven
 extra arguments in order. `mode` is `transfer`, `repayment` or `borrowing`.
 `phase` is `edit`, `success` or `failure`. The remaining arguments are company
 name, opening cash, principal, available credit for borrowing and the amount
-of a completed loan operation. Loan results show the new principal.
+of a completed loan operation. The [loan composer](../../packs/hacker-elite/src/ui/bank_loan_payment.lua)
+chooses the quote summary, labels, editable region and result from those
+facts. Loan results show the new principal.
 
 The [editable form](runtime.md#editable-forms) requires `source`,
 `destination-bank`, `destination-account` and `amount` for a transfer.

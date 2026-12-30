@@ -11,6 +11,7 @@ import tempfile
 from catalog_fixture import message, write_json
 from gameplay_pack_fixture import gameplay_pack
 from financial_customer import fixtures as customer_fixtures
+from view_fixture import view_pack
 
 
 def fixtures(root, base):
@@ -65,6 +66,47 @@ def fixtures(root, base):
         pack['replacements'] = {'hacker-elite:bank.loan-borrowing': 'rule'}
         (folder / 'scripts/flow.lua').write_text(f'return {{available = function() {result} end, credit_change = function() return -2 end}}')
         write_json(folder / 'manifest.json', pack)
+
+    for name, compose in [
+        ("quote-choice", "return (ceiling // 250) * 250"),
+        ("quote-invalid", "return ceiling + 1"),
+    ]:
+        folder = root / ("transfer-" + name)
+        pack = gameplay_pack(folder)
+        pack["dependencies"] = {"hacker-elite": model["version"]}
+        rule = copy.deepcopy(model["behaviors"]["bank.loan-quote"])
+        del rule["imports"]
+        rule["script"] = "scripts/flow.lua"
+        pack["behaviors"] = {"quote": rule}
+        pack["replacements"] = {"hacker-elite:bank.loan-quote": "quote"}
+        (folder / rule["script"]).write_text(f"""
+return {{
+    compose = function(ceiling) {compose} end,
+    allows = function(amount, principal, borrowing)
+        if borrowing then return amount % 250 == 0 end
+        return amount % 100 == 0 or amount == principal
+    end,
+}}
+""", encoding="utf-8")
+        write_json(folder / "manifest.json", pack)
+
+    alternate = view_pack(root, model["version"], "quote-preview", "bank-transfer")
+    path = alternate / "manifest.json"
+    manifest = json.loads(path.read_text())
+    view = manifest["views"]["window"]
+    original = model["views"]["bank-transfer"]
+    view["imports"] = original["imports"]
+    manifest["view_modules"] = {name: model["view_modules"][name] for name in view["imports"]}
+    for name, module in manifest["view_modules"].items():
+        source = (base / module["script"]).read_text(encoding="utf-8")
+        if name == "loan-payment":
+            source = source.replace('id .. "summary"', 'id .. "reloaded-summary"')
+            source = source.replace('id .. "amount"', 'id .. "reloaded-amount"')
+        destination = alternate / module["script"]
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(source, encoding="utf-8")
+    (alternate / view["script"]).write_bytes((base / original["script"]).read_bytes())
+    write_json(path, manifest)
 
 
 if __name__ == '__main__':
