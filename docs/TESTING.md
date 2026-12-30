@@ -20,11 +20,13 @@ ctest --test-dir build/engine -R '^pack-engine-contract$' --output-on-failure
 
 The [contract](../tests/pack_engine.py) boots the greenhouse fixture, drives
 a real SDL timeout and uses `--replay` for deterministic input. Replay reads
-one `key Space`, `click X Y`, `wake` or `quit` per line from stdin.
-It prints the SHA-256 of each complete RGB frame before presentation.
-The test checks the images and saved results across fresh processes, an entry
-edit, a rule and schema change, and rejected operations. It uses dummy video
-and software rendering. Physical input remains a separate check.
+one `key Space`, `click X Y`, `wake`, `repaint` or `quit` per line from stdin.
+It prints the SHA-256 of each complete RGB frame before presentation. A
+`repaint` presents the retained display list without invoking the pack.
+The test checks normal and deferred frames and saved results across fresh
+processes, an entry edit, a rule and schema change, and rejected operations.
+It uses dummy video and software rendering. Physical input remains a separate
+check.
 
 ## Iteration benchmarks
 

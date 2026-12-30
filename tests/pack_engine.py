@@ -98,6 +98,18 @@ with tempfile.TemporaryDirectory(prefix="pack café ") as folder:
     original, _ = launch("wake", "wake", "quit", record=control)
     assert original["fields"]["height"] == 3 and not original["events"]
 
+    config["entry"]["script"] = "src/app/deferred.lua"
+    manifest.write_text(json.dumps(config))
+    deferred_save = root / "deferred.json"
+    deferred, frames = launch("key Space", "repaint", "wake", "repaint", "wake", "quit", "key B",
+                              record=deferred_save)
+    grown_bean = frame((4, 6, 16, 12, 0x654321), (8, 12, 3, 3, 0x10DD55))
+    assert frames == [bare, bare, bare, grown_bean]
+    assert deferred == original
+
+    before, error = launch("key B", record=deferred_save, rejected=True)
+    assert before == [bare] and "Pack script failed" in error
+
     # A presentation-only edit leaves the saved rules and queued order intact.
     config["entry"]["script"] = "src/app/overview.lua"
     manifest.write_text(json.dumps(config))

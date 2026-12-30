@@ -2,6 +2,7 @@
 #pragma once
 #include "engine/pack.h"
 #include "engine/view.h"
+#include <memory>
 
 namespace HackerElite::Engine {
 struct Rectangle {
@@ -13,7 +14,7 @@ struct Frame {
 struct Application {
     World world;
     std::string screen;
-    Frame frame;
+    std::shared_ptr<const Frame> frame;
     std::optional<std::uint64_t> wake;
     bool closing = false;
 };

@@ -47,15 +47,16 @@ std::optional<Input> normalize(const SDL_Event &event, SDL_WindowID window) {
     return {};
 }
 
-Input replay(const Application &app, std::uint64_t &ticks, SDL_WindowID window) {
+std::optional<Input> replay(const Application &app, std::uint64_t &ticks, SDL_WindowID window) {
     std::string line, kind;
     if (!std::getline(std::cin, line)) throw std::runtime_error("Replay ended before close");
     std::istringstream stream(line);
     stream >> kind;
+    if (kind == "repaint") return std::nullopt;
     SDL_Event event{};
     if (kind == "wake" && app.wake) {
         ticks = *app.wake;
-        return {"wake"};
+        return Input{"wake"};
     }
     if (kind == "quit") event.type = SDL_EVENT_QUIT;
     if (kind == "key") {
@@ -73,7 +74,7 @@ Input replay(const Application &app, std::uint64_t &ticks, SDL_WindowID window) 
         event.button.x = float(x);
         event.button.y = float(y);
     }
-    if (auto input = normalize(event, window)) return *input;
+    if (auto input = normalize(event, window)) return input;
     throw std::runtime_error("Invalid replay event or missing wake");
 }
 
@@ -90,28 +91,34 @@ void run(const Pack &pack, SaveFile &save, bool scripted) {
         if (scripted) std::cout << frameDigest(renderer) << std::endl;
         check(SDL_RenderPresent(renderer));
     };
-    draw(renderer, app.frame);
-    present();
+    const auto repaint = [&] {
+        draw(renderer, *app.frame);
+        present();
+    };
+    repaint();
     const auto dispatch = [&](const Input &input) {
         auto next = prepare(pack, app, input, ticks);
-        draw(renderer, next.frame);
+        const bool redraw = next.frame != app.frame;
+        if (redraw) draw(renderer, *next.frame);
         if (next.closing) {
             try {
                 save.commit(pack, next.world);
             } catch (const std::exception &) {
                 if (scripted) throw;
                 SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Save failed", "Could not save. The application is still open.", window);
-                draw(renderer, app.frame);
-                present();
+                repaint();
                 return;
             }
         }
         app = std::move(next);
-        present();
+        if (redraw) present();
     };
     while (!app.closing) {
         if (scripted) {
-            dispatch(replay(app, ticks, windowId));
+            if (const auto input = replay(app, ticks, windowId))
+                dispatch(*input);
+            else
+                repaint();
             continue;
         }
         SDL_Event event{};
@@ -124,10 +131,7 @@ void run(const Pack &pack, SaveFile &save, bool scripted) {
         if (wait == EventWait::Received) {
             dispatchPendingEvents(event, [&](SDL_Event &next) {
                 ticks = SDL_GetTicks();
-                if (next.type == SDL_EVENT_WINDOW_EXPOSED) {
-                    draw(renderer, app.frame);
-                    present();
-                }
+                if (windowNeedsRedraw(next, windowId)) repaint();
                 if (next.type == SDL_EVENT_MOUSE_BUTTON_UP)
                     check(SDL_ConvertEventToRenderCoordinates(renderer, &next));
                 if (const auto input = normalize(next, windowId)) dispatch(*input);

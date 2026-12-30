@@ -66,8 +66,8 @@ Bindings projection(const World &world) {
     return host;
 }
 
-Frame compose(const Pack &pack, const Application &app) {
-    Frame frame;
+std::shared_ptr<const Frame> compose(const Pack &pack, const Application &app) {
+    auto frame = std::make_shared<Frame>();
     auto host = projection(app.world);
     host.push_back({"rect", {Integer, Integer, Integer, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
         const int x = number(args[0], 0, pack.width - 1);
@@ -75,7 +75,7 @@ Frame compose(const Pack &pack, const Application &app) {
         const int width = number(args[2], 1, pack.width - x);
         const int height = number(args[3], 1, pack.height - y);
         const int rgb = number(args[4], 0, 0xffffff);
-        frame.rectangles.push_back({x, y, width, height, rgb});
+        frame->rectangles.push_back({x, y, width, height, rgb});
         return {};
     }});
     ScriptProgram view(pack.entry.code, pack.entry.path, std::move(host));
@@ -88,6 +88,7 @@ void route(const Pack &pack, Application &app, const Input *input, std::uint64_t
     auto &world = app.world;
     std::optional<ViewCommand> command;
     std::uint32_t delta = 0;
+    bool deferFrame = false;
     if (input && input->kind == "wake") app.wake.reset();
     auto host = projection(world);
     host.push_back({"wake", {Integer}, Nil, [&](Args args) -> ScriptValue {
@@ -101,6 +102,10 @@ void route(const Pack &pack, Application &app, const Input *input, std::uint64_t
         host.push_back({"advance", {Integer}, Nil, [&](Args args) -> ScriptValue {
             require(!command && !delta, "Expected one simulation request");
             delta = number(args[0], 1, UINT32_MAX - world.now);
+            return {};
+        }});
+        host.push_back({"defer_frame", {}, Nil, [&](Args) -> ScriptValue {
+            deferFrame = true;
             return {};
         }});
         host.push_back({"close", {}, Nil, [&](Args) -> ScriptValue {
@@ -122,7 +127,7 @@ void route(const Pack &pack, Application &app, const Input *input, std::uint64_t
     }
     if (delta) advance(pack, world, delta);
     if (command || delta) validate(pack, world);
-    app.frame = compose(pack, app);
+    if (!deferFrame) app.frame = compose(pack, app);
 }
 }
 
@@ -140,7 +145,7 @@ Application open(const Pack &pack, World world, std::uint64_t ticks) {
 }
 
 Application prepare(const Pack &pack, const Application &current, const Input &input, std::uint64_t ticks) {
-    Application next{current.world, current.screen, {}, current.wake};
+    Application next{current.world, current.screen, current.frame, current.wake};
     route(pack, next, &input, ticks);
     return next;
 }

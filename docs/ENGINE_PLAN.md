@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Give standalone pack views control over event-driven presentation.**
-Let the pack skip a frame when handling input or a wake that leaves the view
-unchanged. Preserve the last validated display list for platform repaint
-events. Check ordinary and deferred frames in deterministic replay.
+**Share window-to-canvas pointer conversion.**
+Use one SDL primitive to convert live pointer input to logical canvas
+coordinates in both runtimes. Preserve button hit testing, letterbox
+behavior and replay coordinates. Check points inside and outside the
+viewport.
 
 ## Desktop and core simulation priorities
 

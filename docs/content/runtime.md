@@ -32,6 +32,8 @@ and earliest deadline with `host.now()` and `host.deadline()` (zero if none).
   Absent values are the empty string and zero. Submit at most one
   `host.command(name, payload)` or `host.advance(positiveTicks)`.
   `host.close()` requests save and exit. The pack decides when to accept quit.
+  Call `host.defer_frame()` to keep the last display list for this event.
+  The host still applies and validates requested commands and clock advances.
 - `compose(screen) -> nil` draws the resulting state. Submit
   `host.rect(x, y, width, height, rgb)` in paint order over black.
   Rectangles must fit the canvas. Colors are 24-bit RGB integers.
@@ -39,6 +41,10 @@ and earliest deadline with `host.now()` and `host.deadline()` (zero if none).
 Both open and handle may call `host.wake(delayMs)` to replace the pending
 monotonic wake. Zero cancels it. SDL waits while idle, drains input before
 a due wake and stops on accepted close. A wake alone leaves game time unchanged.
+Opening always composes a frame. Each handled event composes and presents by
+default. A deferred event skips composition and presentation. Window exposure
+and renderer repaint use the last validated display list, even when the pack
+has since changed screen or simulation state.
 
 ### Application simulation and storage
 
@@ -56,8 +62,9 @@ New events wait for another advance. A handler must schedule beyond its own
 deadline. Limits are 64 fields, 64 queued events and 1024 bytes per text
 value or payload. Unknown pending handlers and newer schemas reject opening.
 
-The engine prepares changes on a private copy, validates the simulation and
-draws the candidate before publication. An accepted close writes the record,
+The engine prepares changes on a private copy and validates simulation
+changes. When a new frame is requested, the engine validates and draws it
+before publication. An accepted close writes the record,
 clock and ordered events to a temporary sibling directory and checks the
 original bytes before renaming the file. Another writer or changed save
 rejects the write. A failed save leaves the interactive application open.
