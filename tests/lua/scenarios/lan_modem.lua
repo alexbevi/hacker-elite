@@ -91,12 +91,47 @@ local function reset_layout_error()
   return nil
 end
 
-local function manual_reset()
+local function reset_opening_rollback()
+  local path, node = host.lan_path(), host.lan_node()
+  local page = host.control(body)
   click("hud_lanview")
+  reload("bad-reset-opening")
+  click("lan_cancel")
+  assert(host.modal() and host.contains(host.diagnostic(), "Fixture rejected reset opening"))
+  assert(host.lan_path() == path and host.lan_node() == node and host.control(body) == page)
+  assert(host.bounds("lan_title", "w") > 0 and not host.exists(field))
+  host.dismiss()
+  click("lan_title")
+  click("fixture_open_locks")
+  assert(host.modal() and host.contains(host.diagnostic(), "Fixture rejected reset opening"))
+  assert(host.lan_path() == path and host.lan_node() == node and host.control(body) == page)
+  assert(host.bounds("lan_title", "w") == 0 and not host.exists(field))
+  host.dismiss()
+  reload("reset-opening")
+  assert(host.control(body) == page and host.bounds("lan_title", "w") == 0)
+  return nil
+end
+
+local function reset_inspects_lock()
+  assert(host.caption("lan_node_preview") == "Lock", host.caption("lan_node_preview"))
+  return nil
+end
+
+local function manual_reset(replacement_opening)
+  local bridge = "lansystem " .. host.lan_node()
+  click("hud_lanview")
+  if replacement_opening then click("lan_scale") end
   click("lan_cancel")
   assert(not host.modal(), host.diagnostic())
   assert(host.bounds("lan_title", "w") > 0 and host.bounds("lan_cancel", "w") == 0,
          "Reset did not reopen the map at its entry")
+  if replacement_opening then
+    assert(host.caption("lan_node_preview") == "Bridge", host.caption("lan_node_preview"))
+    local viewport, node_width = 403, 85
+    assert(host.bounds(bridge, "x") == 54 + (viewport - node_width) // 2)
+    assert(host.caption("lan_scale") == "Fit map")
+    click("lan_scale")
+  end
   return nil
 end
 
@@ -223,5 +258,6 @@ return {
   guarded = guarded, retain = retain, accepted = accepted, restore_status = restore_status,
   prompt = prompt, pending = pending, invalid = invalid, error = provider_error,
   layout = layout, parked_layout = parked_layout,
-  manual_reset = manual_reset, reset_rule_error = reset_rule_error, reset_layout_error = reset_layout_error,
+  manual_reset = manual_reset, reset_opening_rollback = reset_opening_rollback,
+  reset_inspects_lock = reset_inspects_lock, reset_rule_error = reset_rule_error, reset_layout_error = reset_layout_error,
 }

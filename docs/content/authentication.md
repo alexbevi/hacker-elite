@@ -1721,7 +1721,7 @@ the selected tool after navigation. The default widget inspects at visibility
 absent from the staged path.
 
 Opening or reopening the map sends
-`handle(state, "open-map", full_size, current, selected, inspected, entry, tail)`.
+`handle(state, "open-map", full_size, current, selected, inspected, entry, tail, resetting)`.
 Node arguments are captured IDs. `host.node_visibility(id)` reports discovery
 and `host.node_in_path(id)` reports membership in the current staged path.
 Call `host.open_map(inspection, destination, camera, extend)` once and return
@@ -1731,6 +1731,13 @@ Call `host.open_map(inspection, destination, camera, extend)` once and return
 absent from the path. A refused hop keeps the existing path and the
 selected destination. The default inspects and centers on the active
 node, and selects and restages it when identified.
+
+For Reset, `resetting` is true and the path contains only the entry.
+The current, selected and tail arguments refer to that entry, while
+`inspected` still identifies the previous inspection. Lua can change the
+inspection and camera, but must select the entry with `extend` false. The
+same policy runs for a lock-triggered reset before the lock writes or
+modem prompt are published.
 
 The host prepares the caption and validates the plan before publishing.
 A rejected plan leaves the path and remote page intact. F5 targets the

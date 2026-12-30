@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Use the Lua opening policy for LAN Reset.**
-Let the pack choose inspection and camera placement for the reset overlay.
-Prepare those choices against the reset entry and its retained route before
-publishing the reset. Verify manual Reset and a lock-triggered reset over a
-modem challenge.
+**Unify LAN node clicks with the checked map action path.**
+Let Lua propose inspection, destination selection, and a hop for a clicked
+node. Use the same preparation and publication path as other map actions.
+Verify rejected hops and selected tools, including partial discovery and
+repeated radio nodes.
 
 ## Desktop and core simulation priorities
 

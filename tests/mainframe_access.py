@@ -376,6 +376,46 @@ end}}
                 manifest = json.loads((pack / "access.json").read_text())
                 manifest["views"]["replacement"]["script"] = f"src/ui/screens/{script}"
                 write_json(pack / f"{name}.json", manifest)
+        if '--lan-generated' in sys.argv:
+            model = json.loads((base / "manifest.json").read_text())
+            preview = model["views"]["lan-preview"]
+            layout = (base / preview["script"]).read_text(encoding="utf-8")
+            manifest = json.loads((pack / "original.json").read_text())
+            modules = {name: model["view_modules"][name] for name in preview["imports"]}
+            manifest.setdefault("view_modules", {}).update(modules)
+            for module in modules.values():
+                target = pack / module["script"]
+                target.parent.mkdir(parents=True, exist_ok=True)
+                navigation = (base / module["script"]).read_text(encoding="utf-8")
+                opening = "    open_map(...)"
+                assert navigation.count(opening) == 1
+                navigation = navigation.replace(opening, """
+    local current, selected, inspected, entry, tail, resetting = ...
+    if resetting then
+      assert(current == entry and selected == entry and tail == entry and host.node_in_path(entry))
+      assert(inspected ~= entry and not host.node_in_path(inspected))
+      host.open_map(inspected, entry, inspected, false)
+      return state
+    end
+    open_map(...)""".lstrip("\n"))
+                target.write_text(navigation, encoding="utf-8")
+                invalid = "src/ui/widgets/invalid_reset_opening.lua"
+                (pack / invalid).write_text(navigation.replace(
+                    "      host.open_map(inspected, entry, inspected, false)",
+                    '      host.open_map(inspected, entry, inspected, false)\n      error("Fixture rejected reset opening")',
+                ), encoding="utf-8")
+                manifest["view_modules"]["invalid_reset_opening"] = {"script": invalid}
+            for name, imports, code in (
+                ("reset-opening", preview["imports"], layout),
+                ("bad-reset-opening", ["invalid_reset_opening"],
+                 layout.replace("(...).lan_navigation", "(...).invalid_reset_opening")),
+            ):
+                script = f"src/ui/screens/{name}.lua"
+                (pack / script).write_text(code, encoding="utf-8")
+                manifest["views"]["reset-map"] = {
+                    **preview, "script": script, "imports": imports, "replaces": "hacker-elite:lan-preview"
+                }
+                write_json(pack / f"{name}.json", manifest)
         if '--lan-radio' in sys.argv:
             source = (pack / "src/ui/screens/lan_access.lua").read_text()
             invalid = source.replace('local variant = variants[flag][button]',

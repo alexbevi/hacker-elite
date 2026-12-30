@@ -5006,7 +5006,15 @@ void generatedModemJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                 game.currentLanNode()->id == bridge && game.lanPath().back() == second,
                 "Rejected manual Reset published world, access or route changes");
     }
-    if (deferred) lanScenario(t, "lan_modem.lua", "defer_reset");
+    if (deferred) {
+        lanScenario(t, "lan_modem.lua", "defer_reset");
+        const auto before = *game.state();
+        const auto access = game.remoteAccessEpoch();
+        lanScenario(t, "lan_modem.lua", "reset_opening_rollback");
+        require(game.state()->sameWorld(before) && game.remoteAccessEpoch() == access &&
+                    locked(first) && !locked(second),
+                "Rejected map opening committed a reset or bridge lock changes");
+    }
     if (!brokenLayout) {
         const auto range = game.lanPath();
         const std::vector staged(range.begin(), range.end());
@@ -5038,6 +5046,7 @@ void generatedModemJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
             bool(t.desktop.buttons().get("passwordscreen_password")) != deferred && game.passwordScreenKey() == number &&
             game.passwordScreenChallenge()->difficulty == 200 && !game.remoteIdentity(),
             "Bridge reset did not publish the guarded modem entry");
+    if (deferred) lanScenario(t, "lan_modem.lua", "reset_inspects_lock");
     t.click("msgbox_close");
     t.click("hud_lanview");
     if (deferred) lanScenario(t, "lan_modem.lua", "open_deferred");
