@@ -1678,11 +1678,20 @@ replacement and leaves the previous map active.
 | `lan_scale`, `lan_fit` | Overview, full size respectively. Both use the live `lan_scale` button. | Full size, Fit map |
 | `lan_pan_left`, `lan_pan_right`, `lan_pan_up`, `lan_pan_down` | Full size | Pan in that direction |
 
-`handle(state, action, full_size)` can issue one `host.command(name, argument)`
-and return `state`. Use an empty argument for `close`, `back`, `reset`,
-`connect`, `full-size` or `fit-map`. In full size, `pan-x` and `pan-y` take a
-signed decimal integer string. Positive steps move the viewport right or
-down. The adapter clamps the viewport and checks every route change.
+`handle(state, action, full_size, current, selected, inspected, entry)`
+receives the action and the relevant node IDs. It can issue one
+`host.command(name, argument)` and return `state`. Use an empty argument
+for `close`, `back`, `reset` or `connect`. The adapter checks every
+route change.
+
+To change scale or pan, call `host.viewport(full_size, center, dx, dy)`
+once and return `state` without a command. Use a visible node ID for
+`center`, or `-1` to keep the current center before applying the offsets.
+Offsets are signed 32-bit integers and must both be zero in overview.
+Positive offsets move the camera right or down. The default recenters on
+the active node when switching scale and pans 100 units per click in full
+size. The host clamps the camera and applies the scale and center together
+after the handler succeeds. F5 retains the current scale and center.
 
 #### LAN node input
 

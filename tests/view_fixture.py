@@ -112,6 +112,13 @@ def lan_preview_fixture(root):
     (screens / "map_opening.lua").write_text(opening)
     (screens / "invalid_map_opening.lua").write_text(opening.replace(
         'host.open_map(entry, tail, entry, false)', 'host.open_map(entry, tail, entry, false)\n  error("Fixture rejected opening")'))
+    viewport = source.replace('local current = ...\n    host.viewport(action == "full-size", current, 0, 0)',
+                              'local _, _, _, entry = ...\n    host.viewport(action == "full-size", entry, 0, 0)').replace(
+        'host.viewport(true, -1, 25, 0)', 'host.viewport(true, -1, 37, 19)')
+    (screens / "map_viewport.lua").write_text(viewport)
+    (screens / "invalid_map_viewport.lua").write_text(viewport.replace(
+        'host.viewport(action == "full-size", entry, 0, 0)',
+        'host.viewport(action == "full-size", entry, 0, 0)\n    error("Fixture rejected viewport")'))
     palette = source.replace("0x74808a", "0xcc8844").replace("0x7b949f", "0x3cb4d2")
     palette = palette.replace("0x5cd394", "0x44bb88").replace("0xe14b3b", "0xaa44cc")
     palette = palette.replace("administrator = 0xaa44cc", "administrator = 0xf1a049")
@@ -123,6 +130,7 @@ def lan_preview_fixture(root):
         ("pursuit-notices", "pursuit_notices"), ("bad-notice", "invalid_notice"),
         ("front-links", "front_links"), ("duplicate-layer", "duplicate_layer"),
         ("node-styles", "node_styles"), ("bad-node-styles", "invalid_node_styles"),
+        ("map-viewport", "map_viewport"), ("bad-map-viewport", "invalid_map_viewport"),
         ("map-opening", "map_opening"), ("bad-map-opening", "invalid_map_opening"),
         ("wire-styles", "wire_styles"), ("bad-wire-styles", "invalid_wire_styles"),
         ("map-palette", "map_palette"), ("bad-palette", "invalid_palette"),

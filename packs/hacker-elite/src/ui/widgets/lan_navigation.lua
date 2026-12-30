@@ -1,11 +1,10 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local directions = {"left", "right", "up", "down"}
 local pan = {
-  ["pan-left"] = {"pan-x", "-100"}, ["pan-right"] = {"pan-x", "100"},
-  ["pan-up"] = {"pan-y", "-100"}, ["pan-down"] = {"pan-y", "100"},
+  ["pan-left"] = {-100, 0}, ["pan-right"] = {100, 0},
+  ["pan-up"] = {0, -100}, ["pan-down"] = {0, 100},
 }
-local commands = {close = true, back = true, reset = true, connect = true,
-                  ["full-size"] = true, ["fit-map"] = true}
+local commands = {close = true, back = true, reset = true, connect = true}
 
 local function node_action(visibility, in_path)
   if visibility == 1 then return "inspect" end
@@ -32,7 +31,10 @@ local function handle(state, action, full_size, ...)
 
   local movement = pan[action]
   if movement and full_size then
-    host.command(movement[1], movement[2])
+    host.viewport(true, -1, movement[1], movement[2])
+  elseif action == "full-size" or action == "fit-map" then
+    local current = ...
+    host.viewport(action == "full-size", current, 0, 0)
   elseif commands[action] then
     host.command(action, "")
   else

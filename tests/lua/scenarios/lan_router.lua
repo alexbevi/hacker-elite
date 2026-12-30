@@ -248,6 +248,46 @@ local function replace_opening()
   unchanged()
 end
 
+local function replace_viewport()
+  local path, node, record = host.lan_path(), host.lan_node(), host.record()
+  local scale, router = "lan_scale", "lansystem 3"
+  local button = host.control(scale)
+  reload("map-viewport")
+  assert(not host.modal(), host.diagnostic())
+  host.click(scale)
+  assert(host.caption(scale) == "Full size")
+  local fitted = node_bounds(3)
+
+  reload("bad-map-viewport")
+  host.click(scale)
+  host.advance(1)
+  local diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "LAN view action failed"), diagnostic)
+  host.dismiss()
+  assert(host.caption(scale) == "Full size" and host.bounds(router, "x") == fitted.x)
+  assert(host.bounds(router, "y") == fitted.y and host.bounds(router, "w") == fitted.w)
+  assert(host.control(scale) == button and host.lan_path() == path)
+
+  reload("map-viewport")
+  host.click(scale)
+  assert(host.caption(scale) == "Fit map")
+  local centered = node_bounds(3)
+  assert(centered.x == 72 + (399 - 89) // 2)
+  assert(centered.y == 129 + (243 - 31) // 2)
+  host.click("lan_pan_right")
+  local moved = node_bounds(3)
+  assert(moved.x == centered.x - 37 and moved.y == centered.y - 19)
+  reload("map-viewport")
+  assert(host.bounds(router, "x") == moved.x and host.bounds(router, "y") == moved.y)
+  assert(host.control(scale) == button and host.lan_path() == path and host.lan_node() == node)
+  assert(host.record() == record)
+
+  reload("original")
+  host.click("lan_title")
+  host.click("hud_lanview")
+  assert(open() and host.caption(preview) == "Hub")
+end
+
 local function reopen()
   host.click("lansystem 3")
   host.frames(2)
@@ -263,6 +303,7 @@ local function reopen()
   host.click("hud_lanview")
   assert(host.caption("lan_scale") == "Fit map")
   replace_opening()
+  replace_viewport()
   return nil
 end
 

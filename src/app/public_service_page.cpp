@@ -351,11 +351,23 @@ struct PublicServicePage::State {
             const auto &node = *topology.find(current);
             center = {node.x, node.y};
         }
-        void pan(int x, int y) {
-            center.x = static_cast<int>(std::clamp(std::int64_t{center.x} + x,
-                                                    std::int64_t{minimum.x}, std::int64_t{maximum.x}));
-            center.y = static_cast<int>(std::clamp(std::int64_t{center.y} + y,
-                                                    std::int64_t{minimum.y}, std::int64_t{maximum.y}));
+        const NodeControl *findNode(std::int64_t id) const {
+            const auto found = std::ranges::find_if(nodes, [&](const auto &control) {
+                return control.node->id == id;
+            });
+            return found == nodes.end() ? nullptr : &*found;
+        }
+        SDL_Point cameraCenter(std::int64_t id) const {
+            if (id == -1) return center;
+            const auto *target = findNode(id);
+            if (!target || !visibility(*target->node)) throw std::runtime_error("Invalid LAN camera target");
+            return {target->node->x, target->node->y};
+        }
+        SDL_Point offsetCamera(SDL_Point origin, int x, int y) const {
+            return {static_cast<int>(std::clamp(std::int64_t{origin.x} + x,
+                                               std::int64_t{minimum.x}, std::int64_t{maximum.x})),
+                    static_cast<int>(std::clamp(std::int64_t{origin.y} + y,
+                                               std::int64_t{minimum.y}, std::int64_t{maximum.y}))};
         }
         void project(NodeControl &control) const {
             const auto &node = *control.node;
@@ -1606,17 +1618,12 @@ struct PublicServicePage::State {
     void openLanMap(const SessionState &snapshot, const std::function<void()> &publish) try {
         const auto &form = *lan->layout.form;
         const auto path = session.lanPath();
-        const auto findNode = [&](std::int64_t id) -> const LanView::NodeControl * {
-            const auto node = std::ranges::find_if(lan->nodes, [&](const auto &control) {
-                return control.node->id == id;
-            });
-            return node == lan->nodes.end() ? nullptr : &*node;
-        };
         const auto inPath = [&](std::int64_t id) {
             return std::ranges::find(path, id) != path.end();
         };
         struct Plan {
-            const LanView::NodeControl *inspection, *destination, *camera;
+            const LanView::NodeControl *inspection, *destination;
+            SDL_Point center;
             bool extend;
         };
         std::optional<Plan> plan;
@@ -1628,7 +1635,7 @@ struct PublicServicePage::State {
         };
         const auto result = form.submit(args, {
             {"node_visibility", {Integer}, Integer, [&](auto a) -> ScriptValue {
-                const auto *node = findNode(std::get<std::int64_t>(a[0]));
+                const auto *node = lan->findNode(std::get<std::int64_t>(a[0]));
                 return std::int64_t(node ? lan->visibility(*node->node) : 0);
             }},
             {"node_in_path", {Integer}, Boolean, [&](auto a) -> ScriptValue {
@@ -1636,15 +1643,13 @@ struct PublicServicePage::State {
             }},
             {"open_map", {Integer, Integer, Integer, Boolean}, Nil, [&](auto a) -> ScriptValue {
                 if (plan) throw std::runtime_error("LAN map opening already selected");
-                const auto *inspection = findNode(std::get<std::int64_t>(a[0]));
-                const auto *destination = findNode(std::get<std::int64_t>(a[1]));
-                const auto center = std::get<std::int64_t>(a[2]);
-                const auto *camera = center == -1 ? nullptr : findNode(center);
+                const auto *inspection = lan->findNode(std::get<std::int64_t>(a[0]));
+                const auto *destination = lan->findNode(std::get<std::int64_t>(a[1]));
                 if (!inspection || !lan->visibility(*inspection->node) ||
-                    !destination || lan->visibility(*destination->node) != 2 ||
-                    (center != -1 && (!camera || !lan->visibility(*camera->node))))
+                    !destination || lan->visibility(*destination->node) != 2)
                     throw std::runtime_error("Invalid LAN map opening target");
-                plan.emplace(inspection, destination, camera, std::get<bool>(a[3]));
+                plan.emplace(inspection, destination, lan->cameraCenter(std::get<std::int64_t>(a[2])),
+                             std::get<bool>(a[3]));
                 return {};
             }},
         });
@@ -1662,7 +1667,7 @@ struct PublicServicePage::State {
         if (!published) publish();
         lan->inspected = next.inspection->node->id;
         lan->selected = next.destination->node->id;
-        if (next.camera) lan->center = {next.camera->node->x, next.camera->node->y};
+        lan->center = next.center;
         lan->preview = std::move(preview);
         lan->open = true;
         lan->openingFailed = false;
@@ -1675,18 +1680,39 @@ struct PublicServicePage::State {
         const auto *control = lan->layout.find(id);
         if (!lan->open || !control || !control->visible) return;
         const auto &form = *lan->layout.form;
-        const std::array<ScriptValue, 3> args{form.page, control->visible->action, lan->fullSize};
-        const auto result = form.submit(args);
+        struct Viewport {
+            bool fullSize;
+            SDL_Point center;
+        };
+        std::optional<Viewport> viewport;
+        const std::array<ScriptValue, 7> args{
+            form.page, control->visible->action, lan->fullSize, std::int64_t(lan->current),
+            std::int64_t(lan->selected), std::int64_t(lan->inspected), std::int64_t(lan->root)
+        };
+        using enum ScriptKind;
+        const auto result = form.submit(args, {
+            {"viewport", {Boolean, Integer, Integer, Integer}, Nil, [&](auto a) -> ScriptValue {
+                if (viewport) throw std::runtime_error("LAN viewport already selected");
+                const bool full = std::get<bool>(a[0]);
+                const auto dx = std::get<std::int64_t>(a[2]), dy = std::get<std::int64_t>(a[3]);
+                if (!std::in_range<int>(dx) || !std::in_range<int>(dy) || (!full && (dx || dy)))
+                    throw std::runtime_error("Invalid LAN camera offset");
+                const auto origin = lan->cameraCenter(std::get<std::int64_t>(a[1]));
+                viewport.emplace(full, lan->offsetCamera(origin, static_cast<int>(dx), static_cast<int>(dy)));
+                return {};
+            }},
+        });
+        if (viewport) {
+            if (result.command || result.state != form.page)
+                throw std::runtime_error("Invalid LAN viewport action");
+            lan->fullSize = viewport->fullSize;
+            lan->center = viewport->center;
+            setLanControls();
+            return;
+        }
         if (!result.command) return;
         const auto &[name, argument] = *result.command;
-        if (name == "pan-x" || name == "pan-y") {
-            int step = 0;
-            const auto end = argument.data() + argument.size();
-            const auto parsed = std::from_chars(argument.data(), end, step);
-            if (!lan->fullSize || parsed.ec != std::errc{} || parsed.ptr != end)
-                throw std::runtime_error("Invalid LAN pan");
-            lan->pan(name == "pan-x" ? step : 0, name == "pan-y" ? step : 0);
-        } else if (!argument.empty()) {
+        if (!argument.empty()) {
             throw std::runtime_error("Unexpected LAN command argument");
         } else if (name == "close") {
             lan->open = false;
@@ -1702,9 +1728,6 @@ struct PublicServicePage::State {
         } else if (name == "connect") {
             request = PublicServiceRequest::LanConnect;
             return;
-        } else if (name == "full-size" || name == "fit-map") {
-            lan->fullSize = name == "full-size";
-            lan->centerOnCurrent();
         } else {
             throw std::runtime_error("Unknown LAN command");
         }

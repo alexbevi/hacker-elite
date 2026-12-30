@@ -137,10 +137,13 @@ local function handle(state, action, full_size, ...)
     end
   elseif action == "restart" then
     host.command("reset", "")
+  elseif action == "full-size" or action == "fit-map" then
+    local current = ...
+    host.viewport(action == "full-size", current, 0, 0)
   elseif full_size and action == "pan-left" then
-    host.command("pan-x", "-25")
+    host.viewport(true, -1, -25, 0)
   elseif full_size and action == "pan-right" then
-    host.command("pan-x", "25")
+    host.viewport(true, -1, 25, 0)
   elseif string.sub(action, 1, 4) ~= "pan-" then
     host.command(action, "")
   end

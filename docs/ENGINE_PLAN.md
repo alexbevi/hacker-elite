@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN map scale and camera actions into Lua.**
-Let the pack choose the view scale, camera target and movement when changing
-scale or panning. Keep clipping, coordinate limits and hit testing in the
-host. Verify a replacement through scale changes, panning and F5.
+**Move LAN route retraction into Lua.**
+Let the pack choose how far to retract a staged path and which node to
+select afterward. Keep checked path publication in the host. Verify a
+replacement that retracts several hops while the active page and pursuit
+remain live.
 
 ## Desktop and core simulation priorities
 
