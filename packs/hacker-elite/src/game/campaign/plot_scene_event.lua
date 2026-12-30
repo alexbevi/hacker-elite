@@ -5,7 +5,7 @@ local function accepts(payload)
 end
 
 local function dispatch()
-  host.prepare_plot_scene(host.plot_act(), host.plot_scene())
+  host.select_plot_scene("hacker-elite:world.plot-scene")
   host.complete_plot_scene()
   return nil
 end

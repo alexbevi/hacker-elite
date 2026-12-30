@@ -41,6 +41,82 @@ Files snapshot(const fs::path &root) {
     }
     return files;
 }
+void runSelectedScene(const fs::path &root, const fs::path &base, const fs::path &checkpoint,
+                      const IcuData &data, const OnboardingProfile &profile) {
+    const auto home = root / "scene-rule-profile";
+    fs::copy(checkpoint, home, fs::copy_options::recursive);
+    const SessionStorage storage(home);
+    const auto saved = snapshot(home);
+    std::unique_ptr<ContentSet> content;
+    std::unique_ptr<GameSession> game;
+    std::vector<std::uint8_t> before;
+    const auto world = [&]() -> SessionState & { return *game->state(); };
+    const auto bytes = Detail::readFile(root / "plot_scene_selection.lua", maxScriptSourceBytes);
+    using enum ScriptKind;
+    using Args = std::span<const ScriptValue>;
+    ScriptProgram scenario(std::string(bytes.begin(), bytes.end()), "plot_scene_selection.lua", {
+        {"restore", {String}, Nil, [&](Args args) -> ScriptValue {
+            const auto &variant = std::get<std::string>(args[0]);
+            require(variant == "selected-scene" || variant == "selected-scene-error" ||
+                        variant == "selected-scene-foreign", "Unknown scene fixture");
+            auto selected = std::make_unique<ContentSet>(ContentSet::load({base, root / variant}, &data));
+            auto opening = prepareSession(storage, *selected, profile, {});
+            auto next = std::make_unique<GameSession>();
+            next->publish(opening, *selected);
+            game = std::move(next);
+            content = std::move(selected);
+            return {};
+        }},
+        {"remember", {}, Nil, [&](Args) -> ScriptValue {
+            before = encodeSessionRecord(world(), *content);
+            return {};
+        }},
+        {"unchanged", {}, Boolean, [&](Args) { return encodeSessionRecord(world(), *content) == before; }},
+        {"storage_unchanged", {}, Boolean, [&](Args) { return snapshot(home) == saved; }},
+        {"dispatch", {}, Boolean, [&](Args) -> ScriptValue {
+            try {
+                auto update = game->prepareLiveWorldUpdate();
+                game->commitSecurity(update);
+                return true;
+            } catch (const std::runtime_error &failure) {
+                if (std::string_view(failure.what()) != "Scheduled world event evaluation failed") throw;
+                return false;
+            }
+        }},
+        {"date", {}, Integer, [&](Args) -> std::int64_t { return world().date; }},
+        {"at", {Integer}, Nil, [&](Args args) -> ScriptValue {
+            world().date = static_cast<std::uint32_t>(std::get<std::int64_t>(args[0]));
+            world().worldNextUpdate = 0;
+            return {};
+        }},
+        {"deadline", {Integer, Integer, Boolean}, Integer, [&](Args args) -> std::int64_t {
+            const PlotScene scene{static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])),
+                                  static_cast<std::uint32_t>(std::get<std::int64_t>(args[1]))};
+            const auto &queue = world().worldSchedule.value();
+            if (std::get<bool>(args[2])) {
+                const auto entry = std::ranges::find_if(queue.pendingPlots, [&](const auto &event) {
+                    return event.act == scene.act && event.scene == scene.scene;
+                });
+                return entry == queue.pendingPlots.end() ? 0 : entry->date;
+            }
+            const auto entry = std::ranges::find_if(queue.events, [&](const auto &event) { return event.plotScene() == scene; });
+            return entry == queue.events.end() ? 0 : entry->date;
+        }},
+        {"headline", {}, String, [&](Args) {
+            require(world().news && !world().news->empty(), "Expected a published headline");
+            return formatSessionText(*content, "en", std::get<SessionText>(world().news->front().headline));
+        }},
+        {"count", {}, Integer, [&](Args) {
+            return world().campaignState.get("org.example.scene-rules", "observatory-count").value_or(0);
+        }},
+        {"save", {}, Nil, [&](Args) -> ScriptValue {
+            game->save(storage, *content);
+            return {};
+        }},
+    });
+    scenario.invoke("run");
+}
+
 void verifyDefaultSceneAdmission(const ContentSet &content, const fs::path &root) {
     std::ifstream fixture(root / "campaign-scene-admission.txt");
     std::set<std::pair<std::uint32_t, std::uint32_t>> admitted;
@@ -496,6 +572,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         }
         auto change = running.prepareLiveWorldUpdate();
         require(running.state()->sameWorld(beforeScene), "The prepared scene published early");
+        runSelectedScene(root, base, sceneHome, data, sceneProfile);
         for (const auto *handler : {"scene-handler-legacy", "scene-handler-mismatch", "scene-handler-duplicate",
                                     "scene-handler-successor", "scene-handler-omit", "scene-handler-incomplete"}) {
             const auto replacement = ContentSet::load({base, root / variant, root / handler}, &data);

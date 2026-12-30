@@ -302,15 +302,20 @@ features still require their own declarations.
 
 The shared queue dispatches runnable scenes by pack and event name. The
 [Lua handler](../../packs/hacker-elite/src/game/campaign/plot_scene_event.lua)
-for `hacker-elite:events.plot-scene` reads the captured IDs through
-`host.plot_act()` and `host.plot_scene()`. With `plot-scene-effects-v1`,
-`host.prepare_plot_scene(act, scene)` runs the selected rule with the current
-world date and those IDs. The handler then calls `host.complete_plot_scene()`
-to admit any new scenes and collect the prepared effects. A handler must
-complete the saved scene once and consume its entry. Earlier handlers can
-still call `host.run_plot_scene(act, scene)` or `host.apply()`. Only admitted scenes enter
-the strictly due prefix. Opening selects runnable scenes before validating their
-event handlers. With no scene provider, pending scenes keep their date and
+for `hacker-elite:events.plot-scene` can read the captured IDs through
+`host.plot_act()` and `host.plot_scene()`. With `pack-plot-scene-rule-v1`,
+the handler calls `host.select_plot_scene(rule)` with a qualified behavior ID
+from the event owner or the selected handler provider. The host validates the
+selected behavior's scene version and its stateless `run(date, act, scene) -> nil`
+export, then runs it with the current world date and the captured IDs. The
+scene rule uses its provider's private campaign state.
+`host.complete_plot_scene()` collects the effects and applies the canonical
+scene admission policy to new deadlines. A handler must complete the saved
+scene once and consume its entry. Earlier handlers can use
+`host.prepare_plot_scene(act, scene)` with `host.complete_plot_scene()` when
+they declare `plot-scene-effects-v1`, or call `host.run_plot_scene(act, scene)`
+or `host.apply()`. Only admitted scenes enter the strictly due prefix. Opening
+selects runnable scenes before validating their event handlers. With no scene provider, pending scenes keep their date and
 sequence outside the runnable queue. New deadlines go before the first
 queued event with a later date. The fast clock can move an existing deadline
 forward without moving its row. A later insertion keeps that row ahead of

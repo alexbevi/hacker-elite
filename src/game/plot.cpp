@@ -353,7 +353,7 @@ struct PlotHosts {
     std::optional<PlotRecoveryPhase> recovery{};
     bool recoveryPhaseQuery = false;
     bool orderedRecoveryNotices = false;
-    bool outbreakState = false;
+    bool campaignState = false;
     bool revelationRelease = false;
     SessionComputer *programComputer = nullptr;
     const SecurityComputer *programSecurity = nullptr;
@@ -2479,7 +2479,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             return {};
         }});
     }
-    if (behavior == plotSceneTarget || behavior == replyTarget || capabilities.outbreakState)
+    if (capabilities.campaignState)
         appendCampaignStateHosts(hosts, candidate.campaignState, content.behavior(behavior), active);
     auto instance = content.activate(behavior, std::move(hosts), cancellation);
     invoking = true;
@@ -2508,7 +2508,7 @@ std::size_t observeInfection(const ContentSet &content, SessionState &candidate,
         candidate.plotInfectionAttempts ? std::int64_t(*candidate.plotInfectionAttempts) : -1};
     candidate.randomSeed = random.state();
     const auto result = runPlot(content, outbreakTarget, "observe", candidate, *schedule, args,
-                                {.outbreakState = outbreakState,
+                                {.campaignState = outbreakState,
                                  .revelationRelease = selected.requirements.contains("plot-outbreak-release-v1")},
                                 cancellation);
     selectPlotSceneDispatch(content, *schedule);
@@ -2590,8 +2590,9 @@ PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candid
             .revelationReleases = result->effects.revelationReleases};
 }
 PreparedPlotScene preparePlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
-                                  PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation) {
-    const auto selected = content.behavior(plotSceneTarget);
+                                  PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation,
+                                  std::string_view rule) {
+    const auto selected = content.behavior(rule);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
     const auto sceneVersion = plotSceneVersion(selected.requirements);
@@ -2606,11 +2607,12 @@ PreparedPlotScene preparePlotScene(const ContentSet &content, SessionState &cand
     if (!specialDelivery) candidate.plotPhase = scene;
     const auto nextSequence = schedule.nextSequence;
     const auto hostCount = candidate.hosts.size();
-    auto result = runPlot(content, plotSceneTarget, "run", candidate, schedule, args,
+    auto result = runPlot(content, rule, "run", candidate, schedule, args,
                    {.personalComputers = sceneVersion >= 2,
                     .notices = sceneVersion >= 3,
                     .roles = sceneVersion >= 4,
                     .infections = sceneVersion >= 5,
+                    .campaignState = true,
                     .sceneSource = sceneVersion >= 6 ? &source : nullptr,
                     .specialAssignments = sceneVersion >= 7,
                     .specialOffers = sceneVersion >= 8,
@@ -2668,7 +2670,7 @@ PreparedPlotScene preparePlotScene(const ContentSet &content, SessionState &cand
                     .calendarDate = selected.requirements.contains("plot-scene-calendar-v1")},
                    std::move(cancellation));
     return {std::move(result.effects),
-            schedule.nextSequence != nextSequence && selected.requirements.contains("plot-scene-admission-v1"),
+            schedule.nextSequence != nextSequence,
             candidate.hosts.size() > hostCount};
 }
 
@@ -2787,7 +2789,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     try {
         if (readAttachment && draft.attachment) draft.attachment->validate();
         const auto result = runPlot(content, replyTarget, "handle", candidate, schedule, args,
-                                    {.personalComputers = true, .notices = true, .roles = roles, .readTracer = tracer,
+                                    {.personalComputers = true, .notices = true, .roles = roles, .campaignState = true,
+                                     .readTracer = tracer,
                                      .specialAssignments = special, .inspectDelivery = inspectDelivery,
                                      .campaignDeliveryBank = campaignDeliveryBank,
                                      .replyAttachment = readAttachment ? &draft.attachment : nullptr,

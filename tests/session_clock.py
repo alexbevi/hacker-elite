@@ -24,6 +24,7 @@ def fixtures(root, base):
     admission = Path(__file__).with_name("fixtures") / "campaign-scene-admission.txt"
     (root / admission.name).write_bytes(admission.read_bytes())
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/world_queue.lua", root / "world_queue.lua")
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/plot_scene_selection.lua", root / "plot_scene_selection.lua")
 
     sources = {
         "custom": "return {advance=function(speed,elapsed) if elapsed<=10 then return nil end; host.step(7,false,false); return nil end}",
@@ -209,6 +210,54 @@ end}
         (pack / 'scripts/flow.lua').write_text(
             'return {accepts=function(payload) return #payload > 0 end,'
             f'dispatch=function(_, deadline) {body}\nreturn nil end}}', encoding='utf-8')
+
+
+    for name, target, finish in (
+        ("selected-scene", "org.example.scene-rules:scene", "return nil"),
+        ("selected-scene-error", "org.example.scene-rules:scene", 'error("scene-private-failure")'),
+        ("selected-scene-foreign", "unrelated:scene", "return nil"),
+    ):
+        pack = root / name
+        manifest = gameplay_pack(pack)
+        manifest["id"] = "org.example.scene-rules"
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["requires"].extend(["plot-scene-v1", "plot-scene-effects-v1", "campaign-state-v1",
+                                     "world-event-handlers-v1", "pack-plot-scene-rule-v1"])
+        event = "events.plot-scene"
+        manifest["behaviors"] = {
+            "event": dict(model["behaviors"][event], script="scripts/flow.lua"),
+            "scene": {
+                "script": "scripts/scene.lua",
+                "state_schema": None,
+                "exports": {"run": {"function": "run", "arguments": ["integer"] * 3, "result": "nil"}},
+            },
+        }
+        manifest["replacements"] = {f"hacker-elite:{event}": "event"}
+        write_json(pack / "manifest.json", manifest)
+        write_json(pack / "locales/en.json", {"format_version": 1, "locale": "en", "messages": {
+            "first": "Observatory opens", "next": "Observatory expands", "details": "News from the observatory."}})
+        (pack / "scripts/flow.lua").write_text(
+            'return {accepts = function(payload) return #payload > 0 end, '
+            f'dispatch = function() host.select_plot_scene({json.dumps(target)}); '
+            'host.complete_plot_scene(); return nil end}', encoding="utf-8")
+        (pack / "scripts/scene.lua").write_text(f"""
+local catalog = "org.example.scene-rules:"
+return {{run = function(date, act, scene)
+    local count = host.campaign_state_get("observatory-count", 0)
+    host.random(0, 9)
+    if act == 1 and scene == 2 then
+        assert(count == 0)
+        host.news(1, catalog .. "first", catalog .. "details")
+        host.schedule_scene(date + 45, 2, 3)
+        host.schedule_scene(date + 45, 9, 2)
+    else
+        assert(act == 2 and scene == 3 and count == 1)
+        host.news(1, catalog .. "next", catalog .. "details")
+    end
+    host.campaign_state_set("observatory-count", count + 1)
+    {finish}
+end}}
+""", encoding="utf-8")
 
 
 if __name__ == "__main__":

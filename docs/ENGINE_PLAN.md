@@ -189,11 +189,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let the queued plot event select its scene rule.**
-Use the handler's selected Lua rule to prepare the effects for the saved
-act and scene. Keep campaign state, queue and notice publication atomic.
-Verify a replacement from a saved pending scene and check that a rejected
-scene leaves the queue and campaign state available for retry.
+**Move Desktop's post-input services into Lua.**
+After fallback input and follow-up handling, let Lua order action consumption,
+Revelation presentation, error reporting and task-window service. Keep SDL
+event intake, retirement and checked publication in C++. Verify that early
+handlers preserve their current short circuit and that changing the Lua
+service order takes effect on reload.
 
 ## Desktop and core simulation priorities
 

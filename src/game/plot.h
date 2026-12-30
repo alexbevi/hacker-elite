@@ -34,7 +34,8 @@ struct PreparedPlotScene {
     bool hostsAdded;
 };
 PreparedPlotScene preparePlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
-                                  PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation);
+                                  PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation,
+                                  std::string_view rule = plotSceneTarget);
 PlotEffects completePlotScene(const ContentSet &content, WorldSchedule &schedule, PreparedPlotScene prepared);
 PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                          PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation = {});
