@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let the queued gateway exchange handler select its delivery rule.**
-Activate the rule requested by the handler against the saved order and
-deadline. Keep validation and publication of the Ready state, notice and
-queue native. Verify rule selection and rejected delivery across restore
-with the paid order retained for retry.
+**Move contextual Desktop reload registration into Lua.**
+Extend the pack-owned reload registry to panes, task windows and remote
+pages. Match the chosen registration to a live owner and keep its replacement
+transaction native. Verify that custom aliases and omitted targets preserve
+overlapping controls and route identity during reload.
 
 ## Desktop and core simulation priorities
 

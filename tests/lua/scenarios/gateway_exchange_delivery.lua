@@ -1,0 +1,48 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+local selected = "exchange-selected-delivery"
+
+local function run()
+  local disk = host.disk()
+  host.restore(selected)
+  local order, empty = host.pending(), host.ready()
+  local gateway, deadline = host.installed(), host.deadline()
+  local balance, messages = host.balance(), host.messages()
+  assert(order ~= empty and deadline > 0)
+
+  local function still_paid()
+    assert(host.pending() == order and host.deadline() == deadline and host.ready() == empty)
+    assert(host.installed() == gateway and host.balance() == balance)
+    assert(host.messages() == messages and host.disk() == disk)
+  end
+
+  local function reject_at(date)
+    host.at(date)
+    local before = host.record()
+    assert(not host.dispatch() and host.record() == before)
+    still_paid()
+  end
+
+  host.at(deadline)
+  assert(host.dispatch())
+  still_paid()
+  reject_at(deadline + 1)
+
+  for _, provider in ipairs({"exchange-foreign-delivery", "exchange-invalid-delivery"}) do
+    host.restore(provider)
+    reject_at(deadline + 2)
+  end
+
+  host.restore(selected)
+  still_paid()
+  host.at(deadline + 2)
+  assert(host.dispatch())
+  assert(host.pending() == empty and host.deadline() == 0 and host.ready() == order)
+  assert(host.installed() == gateway and host.balance() == balance and host.disk() == disk)
+  assert(host.messages() == messages + 1 and host.subject_key() == "hacker-elite:gateway.exchange.ready.subject")
+  host.at(deadline + 3)
+  assert(host.dispatch() and host.ready() == order and host.messages() == messages + 1)
+  return nil
+end
+
+return {run = run}

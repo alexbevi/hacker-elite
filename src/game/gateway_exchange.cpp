@@ -141,11 +141,27 @@ void queueGatewayExchange(WorldSchedule &schedule, std::uint32_t date, const Gat
 }
 
 void stageGatewayExchange(const ContentSet &content, SessionState &candidate, const WorldEvent &event,
-                          ScriptCancellation cancellation) {
+                          std::string_view target, ScriptCancellation cancellation) {
     stopped(cancellation);
     auto order = gatewayExchangeOrder(event);
-    if (content.behavior(gatewayExchangeTarget).requirements.contains(deliveryFeature)) {
-        auto rule = activate(content, {}, cancellation);
+    const auto selected = content.behavior(target);
+    std::unique_ptr<BehaviorInstance> rule;
+    if (target == gatewayExchangeTarget) {
+        if (selected.requirements.contains(deliveryFeature))
+            rule = activate(content, {}, cancellation);
+        else
+            require(selected.requirements.contains("gateway-exchange-v1"), "Invalid legacy gateway exchange provider");
+    } else {
+        const auto &exports = selected.declaration.exports;
+        const auto deliver = exports.find("deliver");
+        require(selected.requirements.contains("gateway-delivery-v1") && !selected.declaration.stateSchema &&
+                    exports.size() == 1 && deliver != exports.end() &&
+                    deliver->second.arguments == std::vector{Kind::Integer, Kind::Integer} &&
+                    deliver->second.result == Kind::Boolean && !deliver->second.optional,
+                "Invalid gateway delivery rule");
+        rule = content.activate(target, {}, cancellation);
+    }
+    if (rule) {
         const std::array<ScriptValue, 2> args{std::int64_t(candidate.date), std::int64_t(event.date)};
         require(std::get<bool>(rule->invoke("deliver", args, cancellation)), "Selected gateway exchange rejected delivery");
     }

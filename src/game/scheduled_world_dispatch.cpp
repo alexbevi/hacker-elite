@@ -893,8 +893,8 @@ void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<
     using enum ScriptKind;
     const auto order = gatewayExchangeOrder(event);
     const bool authoredNotice = handler.requirements.contains("gateway-ready-notice-v1");
-    const auto stage = [this, &event] {
-        stageGatewayExchange(*_security._content, _after, event, _security._cancellation);
+    const auto stage = [this, &event](std::string_view rule) {
+        stageGatewayExchange(*_security._content, _after, event, rule, _security._cancellation);
     };
     const auto sendNotice = [this, target](std::span<const ScriptValue> args) {
         const auto field = [&target](const ScriptValue &key) {
@@ -915,13 +915,19 @@ void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<
         [limit = order.maxSecurity](auto) -> ScriptValue { return std::int64_t(limit); }});
     actions.push_back({"exchange_value", {}, Integer, [value = order.value](auto) -> ScriptValue { return std::int64_t(value); }});
     if (handler.requirements.contains("gateway-ready-effects-v1")) {
-        actions.push_back({"stage_gateway_exchange", {String}, Nil,
-            [&exchangeStaged, stage, checkDefinition](auto args) -> ScriptValue {
+        const auto prepare = [&exchangeStaged, stage](std::string_view rule) -> ScriptValue {
+            if (exchangeStaged) throw std::runtime_error("Duplicate pack event effect");
+            stage(rule);
+            exchangeStaged = true;
+            return {};
+        };
+        if (handler.requirements.contains("pack-gateway-delivery-rule-v1"))
+            actions.push_back(packRuleOperation("select_gateway_delivery", Nil, event.pack->owner, handler,
+                                               "Unavailable gateway delivery rule", prepare));
+        else
+            actions.push_back({"stage_gateway_exchange", {String}, Nil, [prepare, checkDefinition](auto args) {
                 checkDefinition(args[0]);
-                if (exchangeStaged) throw std::runtime_error("Duplicate pack event effect");
-                stage();
-                exchangeStaged = true;
-                return {};
+                return prepare(gatewayExchangeTarget);
             }});
         actions.push_back({"send_gateway_ready_notice", {String, String, String}, Nil,
             [&exchangeStaged, &applied, sendNotice](auto args) -> ScriptValue {
@@ -936,7 +942,7 @@ void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<
 
     const auto deliver = [this, &applied, stage, sendNotice](std::span<const ScriptValue> notice) -> ScriptValue {
         if (applied) throw std::runtime_error("Duplicate pack event effect");
-        stage();
+        stage(gatewayExchangeTarget);
         if (notice.empty())
             sendLegacyGatewayReadyNotice(*_security._content, _after, _security._cancellation);
         else

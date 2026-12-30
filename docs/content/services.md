@@ -651,31 +651,37 @@ On a world update strictly after the deadline, the shared queue dispatches
 the order by pack and event name. The
 [Lua handler](../../packs/hacker-elite/src/game/hardware/gateway_exchange_event.lua)
 for `hacker-elite:events.gateway-exchange` requests one checked Ready transition.
-The handler reads the saved name with `host.exchange_definition()`, the
+A handler can read the saved name with `host.exchange_definition()`, the
 captured limits with `host.exchange_cpu_limit()`, `host.exchange_memory_limit()`
 and `host.exchange_security_limit()`, and the model value with
-`host.exchange_value()`. With `gateway-ready-effects-v1` the
-handler calls `host.stage_gateway_exchange(definition)` with the exact saved
-name, then calls `host.send_gateway_ready_notice(from_key, subject_key, body_key)`
-once with qualified catalog keys it may read. The host assigns the gateway service
-sender identity and commits the Ready state, mail and queue consumption together.
-A missing notice aborts the candidate. A full inbox leaves the paid event
-queued for retry.
+`host.exchange_value()`. With `pack-gateway-delivery-rule-v1` the handler
+calls `host.select_gateway_delivery(rule)` to stage the order once. The rule
+may belong to the event owner or the selected handler's pack. It can name
+`hacker-elite:gateway.exchange`, as the bundled handler does, or a stateless
+behavior declaring `gateway-delivery-v1` with one required export,
+`deliver(date, deadline) -> boolean`. The host passes the candidate clock
+and saved deadline. The export has no host operations.
 
-Earlier handlers declaring `gateway-ready-notice-v1` can use
+After staging, the handler calls
+`host.send_gateway_ready_notice(from_key, subject_key, body_key)` once with
+qualified catalog keys it may read. The host assigns the gateway service
+sender identity and commits the Ready state, mail and queue consumption
+together. A false delivery result, unavailable rule, missing notice or full
+inbox aborts the candidate and leaves the paid event queued for retry.
+
+Earlier handlers declaring `gateway-ready-effects-v1` can stage the exact
+saved name with `host.stage_gateway_exchange(definition)`. Handlers with
+`gateway-ready-notice-v1` can use
 `host.deliver_gateway_exchange(definition, from_key, subject_key, body_key)`.
 Legacy handlers use the one-argument delivery operation or `host.apply()`
-and receive the original notice recipe.
+and receive the original notice recipe. These operations use the active
+`hacker-elite:gateway.exchange` provider.
 
 The payload retains the purchased order and optional definition snapshot.
 Opening converts typed orders in place, preserving the saved deadline and
-insertion sequence. The transition calls `deliver(date, deadline) -> boolean`
-with the candidate clock and the saved deadline. This export has no host
-operations. The default accepts the first due dispatch. A false result
-discards the update and leaves the paid order queued. Providers using `gateway-exchange-v1` keep their existing `order` and
-`install` signatures and accept delivery automatically. When delivery is
-accepted, the event stages the new definition and sends Ready mail. The current
-gateway remains live until the exchange is installed.
+insertion sequence. The default `gateway.exchange` rule accepts the first due
+dispatch. Legacy providers using `gateway-exchange-v1` accept delivery
+automatically. The current gateway remains live until the exchange is installed.
 
 The stateless
 [`hacker-elite:gateway.restore`](../../packs/hacker-elite/src/game/hardware/gateway_restore.lua)

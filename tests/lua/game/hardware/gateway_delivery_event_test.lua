@@ -16,8 +16,7 @@ local function order_payload()
 end
 
 local function deliver_once()
-  host.stub_text("exchange_definition", "Gateway")
-  host.expect_string("stage_gateway_exchange", "Gateway")
+  host.expect_string("select_gateway_delivery", "hacker-elite:gateway.exchange")
   host.expect_three_strings("send_gateway_ready_notice", "hacker-elite:gateway.exchange.sender",
     "hacker-elite:gateway.exchange.ready.subject", "hacker-elite:gateway.exchange.ready.body")
   host.dispatch(payload, 100, 101)

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "desktop_input.h"
 #include "game/session_creation.h"
 #include "game/gateway_catalogue.h"
 #include "game/gateway_exchange.h"
@@ -33,6 +34,69 @@ Files diskSnapshot(const std::filesystem::path &root) {
                                                              entry.last_write_time()};
     return result;
 }
+
+void runDeliveryScenario(const std::filesystem::path &root, const std::filesystem::path &base,
+                         const std::filesystem::path &home, const CatalogLoginData &shared,
+                         const OnboardingProfile &profile) {
+    using Test::Scenario::leaf;
+    using Test::Scenario::Snapshots;
+    std::unique_ptr<ContentSet> content;
+    std::unique_ptr<GameSession> session;
+    Snapshots<Files> files;
+    Snapshots<std::vector<std::uint8_t>> records;
+    Snapshots<std::optional<GatewayExchange>> orders;
+    Snapshots<SessionGateway> gateways;
+    const auto world = [&]() -> SessionState & { return *session->state(); };
+    const auto bytes = Detail::readFile(root / "gateway_exchange_delivery.lua", maxScriptSourceBytes);
+    using enum ScriptKind;
+    using Args = std::span<const ScriptValue>;
+    ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "gateway_exchange_delivery.lua", {
+        {"restore", {String}, Nil, [&](Args args) -> ScriptValue {
+            auto selected = std::make_unique<ContentSet>(ContentSet::load(
+                {base, root / leaf(std::get<std::string>(args[0]))}, &shared.data));
+            auto opened = prepareSession(*shared.sessions, *selected, profile, {}, {}, nullptr, shared.resources->reader());
+            auto next = std::make_unique<GameSession>();
+            next->publish(opened, *selected);
+            session = std::move(next);
+            content = std::move(selected);
+            return {};
+        }},
+        {"deadline", {}, Integer, [&](Args) -> std::int64_t {
+            const auto &events = world().worldSchedule->events;
+            const auto event = std::ranges::find_if(events, isGatewayExchangeEvent);
+            return event == events.end() ? 0 : event->date;
+        }},
+        {"at", {Integer}, Nil, [&](Args args) -> ScriptValue {
+            world().date = static_cast<std::uint32_t>(std::get<std::int64_t>(args[0]));
+            world().worldNextUpdate = 0;
+            return {};
+        }},
+        {"dispatch", {}, Boolean, [&](Args) -> ScriptValue {
+            try {
+                auto update = session->prepareWorldUpdate();
+                session->commitSecurity(update);
+                return true;
+            } catch (const std::runtime_error &failure) {
+                if (std::string_view(failure.what()) != "Scheduled world event evaluation failed") throw;
+                return false;
+            }
+        }},
+        {"record", {}, Integer, [&](Args) { return records.capture(encodeSessionRecord(world(), *content)); }},
+        {"disk", {}, Integer, [&](Args) { return files.capture(diskSnapshot(home)); }},
+        {"pending", {}, Integer, [&](Args) { return orders.capture(pendingGatewayExchange(world())); }},
+        {"ready", {}, Integer, [&](Args) { return orders.capture(world().gateway.readyExchange); }},
+        {"installed", {}, Integer, [&](Args) {
+            auto gateway = world().gateway;
+            gateway.readyExchange.reset();
+            return gateways.capture(std::move(gateway));
+        }},
+        {"balance", {}, Integer, [&](Args) -> std::int64_t { return world().account.balance; }},
+        {"messages", {}, Integer, [&](Args) -> std::int64_t { return world().messages.size(); }},
+        {"subject_key", {}, String, [&](Args) { return world().messages.back().subject.key; }},
+    });
+    suite.invoke("run");
+}
+
 void run(const std::filesystem::path &root, const std::filesystem::path &data, const std::filesystem::path &base,
          const std::filesystem::path &font, const std::filesystem::path &examples, std::string variant,
          const std::filesystem::path &retail) {
@@ -612,6 +676,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     "Rejected delivery changed the paid queue, live gateway or saved profile");
         }
         if (dynamic) {
+            runDeliveryScenario(root, base, home, *shared, profile);
             const auto saved = diskSnapshot(home);
             auto opened = prepareSession(*shared->sessions, *shared->content, profile, {}, {}, nullptr,
                                          shared->resources->reader());

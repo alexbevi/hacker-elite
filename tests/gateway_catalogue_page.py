@@ -155,6 +155,34 @@ def variants(root, base):
         (folder / "scripts/flow.lua").write_text(
             'return {accepts=function(payload) return #payload > 0 end,'
             f'dispatch=function(_, deadline)\n{body}\nreturn nil end}}', encoding="utf-8")
+    for name, rule in {
+        "exchange-selected-delivery": "org.example.flow:delivery",
+        "exchange-foreign-delivery": "unrelated:delivery",
+        "exchange-invalid-delivery": "org.example.flow:event",
+    }.items():
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["requires"].extend([
+            "world-event-handlers-v1", "gateway-ready-notice-v1", "gateway-ready-effects-v1",
+            "pack-gateway-delivery-rule-v1", "gateway-delivery-v1",
+        ])
+        event = "events.gateway-exchange"
+        manifest["behaviors"] = {
+            "event": dict(model["behaviors"][event], script="scripts/flow.lua"),
+            "delivery": {
+                "script": "scripts/delivery.lua",
+                "state_schema": None,
+                "exports": dict(deliver={"function": "deliver", "arguments": ["integer", "integer"], "result": "boolean"}),
+            },
+        }
+        manifest["replacements"] = {f"hacker-elite:{event}": "event"}
+        write_json(folder / "manifest.json", manifest)
+        source = behavior_script(base, event).read_text(encoding="utf-8")
+        (folder / "scripts/flow.lua").write_text(
+            source.replace('"hacker-elite:gateway.exchange"', json.dumps(rule)), encoding="utf-8")
+        (folder / "scripts/delivery.lua").write_text(
+            "return {deliver = function(date, deadline) return date > deadline + 1 end}", encoding="utf-8")
     for name, entries in {
         "translated": {"gateway.catalogue.ui.close.label": message("Retour é")},
         "bad-entry": {"gateway.catalogue.ui.title": message("\U0010ffff")},
@@ -313,6 +341,8 @@ if __name__ == "__main__":
         root = Path(directory)
         variants(root, base)
         if not retail:
+            shutil.copyfile(repository / "tests/lua/scenarios/gateway_exchange_delivery.lua",
+                            root / "gateway_exchange_delivery.lua")
             exchange = root / "exchange"
             shutil.copytree(repository / "tests/fixtures/view-packs/exchange", exchange)
             manifest = exchange / "manifest.json"
