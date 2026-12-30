@@ -3152,6 +3152,17 @@ void retainedLanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("lan_radio_up_fine");
     require(game.lanRadioFrequency() == 1612, "The retained transmitter could not retune its pending signal");
     t.click("hud_lanview");
+    if (f.name == "lan-radio-page-less-layout") {
+        const auto access = game.remoteAccessEpoch();
+        lanScenario(t, "lan_radio.lua", "receiver_layout_rollback");
+        require(game.currentLanNode()->id == pageLess && game.lanConnectionEpoch() == connection &&
+                    game.remoteAccessEpoch() == access && !game.remoteIdentity() &&
+                    std::ranges::equal(game.lanPath(), std::array{router, hub, transmitter, pageLess}) &&
+                    network().find(receiver)->visibility == 0 && network().links == links &&
+                    game.state()->randomSeed == seed,
+                "Rejected receiver layout published discovery or changed the retained LAN session");
+        return;
+    }
     lanScenario(t, "lan_radio.lua", "finish");
     require(game.currentLanNode()->id == receiver && game.lanConnectionEpoch() == connection &&
                 std::ranges::equal(game.lanPath(), std::array{router, hub, transmitter, pageLess, receiver}) &&

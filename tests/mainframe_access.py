@@ -416,7 +416,8 @@ end}}
             """
             for name, outcome in [('lan-radio-default', None), ('lan-radio-refused', -1), ('lan-radio-invalid', 0),
                                   ('lan-radio-pursuit', None), ('lan-radio-pursuit-equality', None),
-                                  ('lan-radio-page-less', None), ('lan-radio-page-less-miss', None)]:
+                                  ('lan-radio-page-less', None), ('lan-radio-page-less-miss', None),
+                                  ('lan-radio-page-less-layout', None)]:
                 layout = factory
                 if name.startswith('lan-radio-pursuit'):
                     layout = layout.replace('true, 64, 5, 9,', 'true, 64, 1000, 9,').replace(
@@ -426,6 +427,26 @@ end}}
                     sources.append(('world.lan-radio', 'lan-radio-v1',
                                     f'return {{select_receiver=function() return {outcome} end}}'))
                 replacement(root, base, name, sources)
+                if name == 'lan-radio-page-less-layout':
+                    folder = root / name
+                    model = json.loads((base / 'manifest.json').read_text())
+                    manifest = json.loads((folder / 'manifest.json').read_text())
+                    manifest['requires'].append('views-v1')
+                    view = model['views']['lan-status']
+                    manifest['views'] = {'status': {**view, 'replaces': 'hacker-elite:lan-status'}}
+                    manifest['view_modules'] = {key: model['view_modules'][key] for key in view['imports']}
+                    for module in manifest['view_modules'].values():
+                        destination = folder / module['script']
+                        destination.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(base / module['script'], destination)
+                    source = (base / view['script']).read_text()
+                    signature = 'local function compose(state, address, initial, count, selected, changed, company, kind, note, dial_up)'
+                    assert signature in source
+                    destination = folder / view['script']
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    destination.write_text(source.replace(
+                        signature, signature + '\n  if kind == "receiver" then error("fixture receiver layout rejected") end'))
+                    write_json(folder / 'manifest.json', manifest)
                 result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), name],
                                         text=True, capture_output=True, timeout=120)
                 assert result.returncode == 0, result.stderr

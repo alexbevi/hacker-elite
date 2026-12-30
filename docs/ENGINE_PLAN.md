@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Use the prepared arrival path for wireless LAN replies.** Keep receiver
-selection in the pack and validate the captured receiver in the session.
-Use the shared destination preparation to publish the arrival and reveal
-the receiver together. Verify the retained tuner, a missed signal and
-rollback when the destination cannot be presented.
+**Share presentation deadline delivery.** Move the radio's deadline
+queue into a reusable engine primitive. Keep Lua in charge of scheduling
+delays and handling callbacks. Preserve strict expiry, append order,
+pause behavior, and dispatch before world updates. Verify that replacing
+a view cancels its timers and a retained tuner keeps its pending signal.
 
 ## Desktop and core simulation priorities
 

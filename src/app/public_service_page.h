@@ -69,7 +69,8 @@ public:
     };
     // The prepared publication is valid only during apply.
     void prepareLanReset(const std::function<void(const LanPresentation &)> &apply);
-    void prepareLanConnect(const std::function<void(const LanPresentation &, const std::function<void()> &)> &apply);
+    using LanArrivalPublication = std::function<void(const LanPresentation &, const std::function<void()> &)>;
+    void prepareLanConnect(const LanArrivalPublication &apply);
     bool isWelcome() const;
     std::string_view routeName() const;
     TutorialRemotePage observation() const;

@@ -842,7 +842,7 @@ public:
     bool resetLanPath();
     int lanRadioFrequency() const noexcept { return _lanRadioFrequency; }
     void adjustLanRadioFrequency(int step);
-    bool connectLanRadio(const ContentSet &content);
+    bool connectLanRadio(const ContentSet &content, const LanArrivalPreparation &prepare = {});
     // Presentation preflight for an unpublished grant; never authorizes an operation.
     bool permitsRemote(const SessionAuthentication &authentication, RemoteOperation operation);
     AcademicAccess academicEditAccess(const ContentSet &content, AcademicAction action,
@@ -1040,6 +1040,8 @@ private:
     void setHighSecurityRequirements(SessionState &snapshot, std::vector<SessionSecurityChallenge> requirements) const;
     void resetLanTraversal() noexcept;
     bool validLanPath(const LanTopology &lan, std::span<const std::uint32_t> path) const;
+    bool publishLanArrival(std::vector<std::uint32_t> next, const LanNode &destination, LanArrival arrival,
+                           const LanArrivalPreparation &prepare, LanNode *receiver = nullptr);
     bool currentCypherTarget(const std::shared_ptr<CypherTargetState> &target) const;
     bool currentCypherAuthentication(const SessionAuthentication &authentication) const;
     friend class DetachedWorldUpdate;

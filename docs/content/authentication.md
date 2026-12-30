@@ -2039,10 +2039,13 @@ those receivers. The default picks the first matching receiver and returns `-1`
 on a miss. The session validates the result before changing the path and
 rejects an invalid receiver without falling back to another provider.
 
-A hit discovers and enters the receiver directly. Its wired subnet
-restriction still applies to any new wired step. Its status page opens
-with LAN View closed. The status text and any authored note reveal over two seconds on
-entry from a transmitter or a wired link. Reopen LAN View from the HUD to
+A hit prepares the receiver's Lua status page before publishing its
+discovery, path and access changes. Each receiver page composes on its
+first arrival under the selected layout, over the air or by wire. A rejected layout cancels the current
+signal and returns the retained tuner to Ready with its frequency, map,
+path and receiver discovery intact. A successful hit closes LAN View.
+Its wired subnet restriction still applies to any new wired step. Status
+text and authored notes reveal over two seconds on either arrival. Reopen LAN View from the HUD to
 continue along the receiver's wired links. Each hit appends a hop, including
 a return to a receiver already on the route. Back removes the last hop.
 A pending signal appends its receiver to the staged path present at the

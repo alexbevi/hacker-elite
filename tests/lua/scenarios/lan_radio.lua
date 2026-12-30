@@ -209,10 +209,31 @@ local function retune(development)
   return nil
 end
 
+local function receiver_layout_rollback()
+  local node, path = host.lan_node(), host.lan_path()
+  local control = host.control(dial)
+  advance(1, #delays - 1)
+  host.tick(delays[#delays] + 1)
+  local diagnostic = host.diagnostic()
+  assert(host.contains(diagnostic, "LAN receiver presentation failed"), diagnostic)
+  assert(host.lan_node() == node and host.lan_path() == path and host.bounds("lan_title", "w") > 0)
+  if host.modal() then host.dismiss() end
+  click("lan_title")
+  assert(host.control(dial) == control and host.caption(dial) == "Frequency 161.2 GHz")
+  assert(host.caption(status) == "Ready to transmit", "Failed receiver layout left a pending signal")
+
+  click("lan_radio_down_fine")
+  click("lan_radio_test")
+  advance()
+  assert(host.lan_node() == node and host.lan_path() == path and host.caption(status) == missed,
+         "The retained tuner could not send another signal")
+  return nil
+end
+
 return {
   welcome = welcome, enter_terminal = enter_terminal, notes = notes,
   limits = limits, retune = retune, late_frame = late_frame, miss = miss,
-  before_deadline = before_deadline,
+  before_deadline = before_deadline, receiver_layout_rollback = receiver_layout_rollback,
   finish = function()
     advance()
     return nil

@@ -998,7 +998,8 @@ struct PublicServicePage::State {
                 pages.nodes.emplace(id, composeEntry(pages, location.address, "modem", lan->topology.find(id)));
             }
             for (const auto &node : lan->topology.nodes) {
-                if (node.kind == LanNodeKind::Modem || node.kind == LanNodeKind::FileServer) continue;
+                if (node.kind == LanNodeKind::Modem || node.kind == LanNodeKind::FileServer ||
+                    (node.kind == LanNodeKind::RadioReceiver && node.id != displayedLanNode().id)) continue;
                 pages.nodes.emplace(node.id, composeEntry(pages, route.back(), lanNodeScriptKind(node.kind), &node,
                     node.terminalDialUp ? numbers.at(*node.terminalDialUp) : ""));
             }
@@ -1303,21 +1304,56 @@ struct PublicServicePage::State {
         lan->transmitter->waits = 0;
         setRadioStatus(Radio::Ready);
     }
-    void radioReply() {
-        auto &radio = *lan->transmitter;
-        setRadioStatus(Radio::Miss);
-        try {
-            if (!session.connectLanRadio(*shared.content)) return;
-        } catch (...) {
-            radio.signalDeadlines.clear();
-            error = "LAN radio selection failed";
+    void prepareArrival(Arrival arrival, const LanNode &node, const std::function<void()> &commit,
+                        const LanArrivalPublication &apply) {
+        if (arrival == Arrival::Retain) {
+            const auto retained = lan->retainedPage.value_or(LanView::RetainedPage{lan->current, displayedAdmission()});
+            apply({nullptr, true, [&] {
+                lan->current = node.id;
+                lan->retainedPage = retained;
+                setLanControls();
+            }}, commit);
             return;
         }
-        lan->current = lan->selected = session.currentLanNode()->id;
-        lan->retainedPage.reset();
-        lan->open = false;
-        refreshLan();
-        syncLanPage();
+        auto *viewNode = lan->topology.find(node.id);
+        if (!viewNode) throw std::logic_error("LAN arrival has no destination in the current map");
+        if (node.kind == LanNodeKind::RadioReceiver && !entries.nodes.contains(node.id))
+            entries.nodes.emplace(node.id, composeEntry(entries, route.back(), lanNodeScriptKind(node.kind), &node));
+        const bool pending = arrival == Arrival::Pending || arrival == Arrival::Password;
+        const auto legacy = entries.legacyHops.at(node.kind);
+        if (legacy && node.kind == LanNodeKind::Modem && pending) arrival = *legacy;
+        const bool password = arrival == Arrival::Password;
+        auto &page = entryStatus(entries, node, pending ? Admission::Pending : Admission::Open);
+        auto status = restartedStatus(page);
+        apply({password ? &node : nullptr, false, [&] {
+            lan->current = lan->selected = node.id;
+            viewNode->visibility = node.visibility;
+            lan->retainedPage.reset();
+            lan->open = false;
+            publishLanStatus(page, std::move(status), password);
+        }}, commit);
+    }
+    void radioReply() {
+        bool preparingReceiver = false;
+        try {
+            const auto prepare = [&](Arrival arrival, const LanNode &node, const std::function<void()> &commit) {
+                preparingReceiver = true;
+                prepareArrival(arrival, node, commit, [](const LanPresentation &presentation, const auto &publish) {
+                    publish();
+                    presentation.publish();
+                });
+            };
+            if (!session.connectLanRadio(*shared.content, prepare)) setRadioStatus(Radio::Miss);
+        } catch (...) {
+            if (preparingReceiver) {
+                resetRadio();
+                error = "LAN receiver presentation failed";
+            } else {
+                lan->transmitter->signalDeadlines.clear();
+                setRadioStatus(Radio::Miss);
+                error = "LAN radio selection failed";
+            }
+        }
     }
     static int radioArgument(const std::string &argument) {
         int value = 0;
@@ -1889,8 +1925,7 @@ std::pair<CatalogSelection, CatalogSelection> PublicServicePage::lockConfirmatio
     return {form.content.viewText(form.target, s.shared.locale, prefix + ".title"),
             form.content.viewText(form.target, s.shared.locale, prefix + ".body")};
 }
-void PublicServicePage::prepareLanConnect(
-        const std::function<void(const LanPresentation &, const std::function<void()> &)> &apply) {
+void PublicServicePage::prepareLanConnect(const LanArrivalPublication &apply) {
     auto &s = *_state;
     if (!s.lan || !s.live() || !s.lan->open)
         throw std::logic_error("LAN Connect requires the current map");
@@ -1901,28 +1936,7 @@ void PublicServicePage::prepareLanConnect(
     if (afterSelection == path.begin() || selected == s.lan->current) return;
     s.session.enterLanNode({path.begin(), afterSelection},
         [&](State::Arrival arrival, const LanNode &node, const std::function<void()> &commit) {
-            if (arrival == State::Arrival::Retain) {
-                const auto retained = s.lan->retainedPage.value_or(
-                    State::LanView::RetainedPage{s.lan->current, s.displayedAdmission()});
-                apply({nullptr, true, [&] {
-                    s.lan->current = selected;
-                    s.lan->retainedPage = retained;
-                    s.setLanControls();
-                }}, commit);
-                return;
-            }
-            const bool pending = arrival == State::Arrival::Pending || arrival == State::Arrival::Password;
-            const auto legacy = s.entries.legacyHops.at(node.kind);
-            if (legacy && node.kind == LanNodeKind::Modem && pending) arrival = *legacy;
-            const bool password = arrival == State::Arrival::Password;
-            auto &page = s.entryStatus(s.entries, node, pending ? State::Admission::Pending : State::Admission::Open);
-            auto status = s.restartedStatus(page);
-            apply({password ? &node : nullptr, false, [&] {
-                s.lan->current = selected;
-                s.lan->retainedPage.reset();
-                s.lan->open = false;
-                s.publishLanStatus(page, std::move(status), password);
-            }}, commit);
+            s.prepareArrival(arrival, node, commit, apply);
         });
 }
 void PublicServicePage::prepareLanReset(const std::function<void(const LanPresentation &)> &apply) {

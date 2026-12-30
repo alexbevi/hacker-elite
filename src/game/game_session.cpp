@@ -1465,10 +1465,15 @@ std::optional<GameSession::LanArrival> GameSession::enterLanNode(std::span<const
     }
     if (!arrival) throw std::runtime_error("Invalid LAN arrival decision");
 
-    std::vector<std::uint32_t> next(path.begin(), path.end());
-    const bool retain = *arrival == LanArrival::Retain;
-    const bool showingRadio = _lanRadioRetained || current->kind == LanNodeKind::RadioTransmitter;
-    const auto page = _lanRetainedPage.value_or(current->id);
+    if (!publishLanArrival({path.begin(), path.end()}, destination, *arrival, prepare)) return std::nullopt;
+    return arrival;
+}
+bool GameSession::publishLanArrival(std::vector<std::uint32_t> next, const LanNode &destination, LanArrival arrival,
+                                   const LanArrivalPreparation &prepare, LanNode *receiver) {
+    const auto &current = *currentLanNode();
+    const bool retain = arrival == LanArrival::Retain;
+    const bool showingRadio = _lanRadioRetained || current.kind == LanNodeKind::RadioTransmitter;
+    const auto page = _lanRetainedPage.value_or(current.id);
     const auto node = destination.id;
     const auto revision = _revision;
     const auto access = _accessEpoch;
@@ -1478,17 +1483,22 @@ std::optional<GameSession::LanArrival> GameSession::enterLanNode(std::span<const
     const auto publish = [&] {
         if (published || _revision != revision || _accessEpoch != access || !std::ranges::equal(lanPath(), previous))
             throw std::logic_error("LAN arrival became stale");
+        if (receiver) {
+            const auto *lan = connectedLan();
+            if (!lan || lan->find(node) != receiver) throw std::logic_error("LAN receiver became stale");
+            receiver->visibility = 2;
+        }
         _lanPath.swap(next);
         _lanNode = node;
         _lanRetainedPage = retain ? std::optional(page) : std::nullopt;
-        if (!retain) _lanPasswordPending = *arrival == LanArrival::Pending || *arrival == LanArrival::Password;
+        if (!retain) _lanPasswordPending = arrival == LanArrival::Pending || arrival == LanArrival::Password;
         _lanRadioRetained = retain && showingRadio;
         revokeAuthentication();
         published = true;
     };
-    if (prepare) prepare(*arrival, destination, publish);
+    if (prepare) prepare(arrival, destination, publish);
     else publish();
-    return published ? arrival : std::nullopt;
+    return published;
 }
 bool GameSession::resetLanPath() {
     const auto *entry = lanEntryNode();
@@ -1507,7 +1517,7 @@ void GameSession::adjustLanRadioFrequency(int step) {
     _lanRadioFrequency = std::clamp(_lanRadioFrequency + std::clamp(step, -10, 10),
                                    lanRadioMinFrequency, lanRadioMaxFrequency);
 }
-bool GameSession::connectLanRadio(const ContentSet &content) {
+bool GameSession::connectLanRadio(const ContentSet &content, const LanArrivalPreparation &prepare) {
     const auto *source = currentLanNode();
     if (!source || (!_lanRadioRetained && source->kind != LanNodeKind::RadioTransmitter) ||
         _accessEpoch == UINT64_MAX) return false;
@@ -1536,7 +1546,8 @@ bool GameSession::connectLanRadio(const ContentSet &content) {
     invoking = true;
     const auto ordinal = std::get<std::int64_t>(rule->invoke("select_receiver", args));
     if (ordinal == -1) return false;
-    if (ordinal < 0 || std::uint64_t(ordinal) >= nodes.size() || !nodes[ordinal].receiverFrequency)
+    if (ordinal < 0 || std::uint64_t(ordinal) >= nodes.size() ||
+        nodes[ordinal].kind != LanNodeKind::RadioReceiver || !nodes[ordinal].receiverFrequency)
         throw std::logic_error("LAN radio rule selected an invalid receiver");
 
     const auto id = nodes[ordinal].id;
@@ -1545,14 +1556,8 @@ bool GameSession::connectLanRadio(const ContentSet &content) {
     next.push_back(id);
     const auto address = _state->computerAddressAt(_state->route.back());
     auto &computer = *std::ranges::find(_state->companyWorld->computers, address, &SessionComputer::address);
-    computer.lanTopology->find(id)->visibility = 2;
-    _lanPath.swap(next);
-    _lanNode = id;
-    _lanRetainedPage.reset();
-    _lanPasswordPending = false;
-    _lanRadioRetained = false;
-    revokeAuthentication();
-    return true;
+    auto *receiver = computer.lanTopology->find(id);
+    return publishLanArrival(std::move(next), *receiver, LanArrival::Status, prepare, receiver);
 }
 void GameSession::revokeAuthentication() noexcept {
     interruptMissionContact();
