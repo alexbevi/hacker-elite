@@ -1678,11 +1678,10 @@ replacement and leaves the previous map active.
 | `lan_scale`, `lan_fit` | Overview, full size respectively. Both use the live `lan_scale` button. | Full size, Fit map |
 | `lan_pan_left`, `lan_pan_right`, `lan_pan_up`, `lan_pan_down` | Full size | Pan in that direction |
 
-`handle(state, action, full_size, current, selected, inspected, entry)`
-receives the action and the relevant node IDs. It can issue one
-`host.command(name, argument)` and return `state`. Use an empty argument
-for `close`, `back`, `reset` or `connect`. The adapter checks every
-route change.
+`handle(state, action, full_size, current, selected, inspected, entry, path_size)`
+receives the action, relevant node IDs and the number of nodes in the staged
+path. It can issue one `host.command(name, argument)` and return `state`.
+Use an empty argument for `close`, `reset` or `connect`.
 
 To change scale or pan, call `host.viewport(full_size, center, dx, dy)`
 once and return `state` without a command. Use a visible node ID for
@@ -1692,6 +1691,14 @@ Positive offsets move the camera right or down. The default recenters on
 the active node when switching scale and pans 100 units per click in full
 size. The host clamps the camera and applies the scale and center together
 after the handler succeeds. F5 retains the current scale and center.
+
+To retract the staged path, read node IDs by one-based position with
+`host.path_node(index)`. Call `host.retract_path(keep, selection)` once
+and return `state` without a command or viewport update. The host checks
+that at least the entry remains, the route gets shorter, and the selected
+node is in the retained prefix. The default Back action drops one hop and
+selects the new tail. Retraction preserves the active page, inspection
+and pursuit state.
 
 #### LAN node input
 
@@ -1771,8 +1778,7 @@ tool target. A successful hop revokes the previous access grant. A rejected
 decision or failed layout preserves the active node, staged path, page and
 access epoch, including when LAN View is open over a challenge.
 
-Back retracts the last hop and selects the new tail. The default widget
-hides Back and Reset at entry. Reset reopens LAN View over the entry page,
+The default widget hides Back and Reset at entry. Reset reopens LAN View over the entry page,
 including when the previous page was a password challenge. Hub entry starts
 the same two-second caption reveal and stays at Guest authority on the
 existing physical connection. Disconnect discards the current path. The

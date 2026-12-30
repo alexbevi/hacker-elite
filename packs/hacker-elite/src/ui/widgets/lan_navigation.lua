@@ -4,7 +4,7 @@ local pan = {
   ["pan-left"] = {-100, 0}, ["pan-right"] = {100, 0},
   ["pan-up"] = {0, -100}, ["pan-down"] = {0, 100},
 }
-local commands = {close = true, back = true, reset = true, connect = true}
+local commands = {close = true, reset = true, connect = true}
 
 local function node_action(visibility, in_path)
   if visibility == 1 then return "inspect" end
@@ -32,6 +32,11 @@ local function handle(state, action, full_size, ...)
   local movement = pan[action]
   if movement and full_size then
     host.viewport(true, -1, movement[1], movement[2])
+  elseif action == "back" then
+    local _, _, _, _, path_length = ...
+    if path_length <= 1 then return "" end
+    local keep = path_length - 1
+    host.retract_path(keep, host.path_node(keep))
   elseif action == "full-size" or action == "fit-map" then
     local current = ...
     host.viewport(action == "full-size", current, 0, 0)

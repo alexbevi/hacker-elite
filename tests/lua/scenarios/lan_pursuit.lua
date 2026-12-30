@@ -160,9 +160,49 @@ local function replace_map()
   assert(#host.caption(detail) >= #before and #host.caption(detail) <= #before + 1)
 end
 
+local function replace_retraction()
+  local page = host.control("messagescreen_message")
+  local function live_page()
+    assert(host.same_pursuit() and host.lan_node() == 15)
+    assert(host.control("messagescreen_message") == page and host.bounds("lan_title", "w") > 0)
+  end
+
+  reload("route-selection")
+  assert(not host.modal(), host.diagnostic())
+  click("lan_cancel")
+  assert(host.lan_path() == "3,7")
+  local x, y = host.bounds("lansystem 3", "x"), host.bounds("lansystem 3", "y")
+  assert(host.rgb(x + 12, y + 6) == host.color("ButtonClickedA"), "Retraction did not select the entry")
+  live_page()
+  click("lansystem 15")
+  assert(host.lan_path() == "3,7,15")
+
+  reload("bad-route-retraction")
+  click("lan_cancel")
+  host.advance(1)
+  local diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "LAN view action failed"), diagnostic)
+  host.dismiss()
+  assert(host.lan_path() == "3,7,15")
+  live_page()
+
+  reload("route-retraction")
+  assert(not host.modal(), host.diagnostic())
+  click("lan_cancel")
+  assert(host.lan_path() == "3" and host.bounds("lan_cancel", "w") == 0)
+  live_page()
+  click("lansystem 7")
+  click("lansystem 15")
+  reload("original")
+  assert(not host.modal() and host.caption(status) == following, host.diagnostic())
+end
+
 local function retract(development)
   assert(host.pursuit() == "following" and host.caption(status) == following)
-  if development then replace_map() end
+  if development then
+    replace_map()
+    replace_retraction()
+  end
   click("lan_back")
   assert(host.lan_path() == "3,7" and host.bounds("lan_back", "w") > 0 and host.bounds("lan_cancel", "w") > 0)
   click("lan_back")

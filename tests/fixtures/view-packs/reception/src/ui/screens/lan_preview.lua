@@ -137,6 +137,11 @@ local function handle(state, action, full_size, ...)
     end
   elseif action == "restart" then
     host.command("reset", "")
+  elseif action == "back" then
+    local _, _, _, _, path_length = ...
+    if path_length <= 1 then return "" end
+    local keep = path_length - 1
+    host.retract_path(keep, host.path_node(keep))
   elseif action == "full-size" or action == "fit-map" then
     local current = ...
     host.viewport(action == "full-size", current, 0, 0)

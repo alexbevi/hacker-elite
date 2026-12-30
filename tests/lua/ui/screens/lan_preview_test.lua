@@ -2,13 +2,14 @@
 local function cases()
   host.test("pan", "hacker-elite:lan-preview", "")
   host.test("selection", "hacker-elite:lan-preview", "")
+  host.test("retraction", "hacker-elite:lan-preview", "")
   return nil
 end
 
 local function pan()
   local state = host.open()
   local function handle(action, full_size)
-    return host.viewport_action(state, action, full_size, 7, 15, 3, 3)
+    return host.map_action(state, action, full_size, 7, 15, 3, 3, 3)
   end
   local function expect(direction, dx, dy)
     local action = "pan-" .. direction
@@ -41,4 +42,14 @@ local function selection()
   return nil
 end
 
-return {cases = cases, pan = pan, selection = selection}
+local function retraction()
+  local state = host.open()
+  assert(host.map_action(state, "back", false, 15, 15, 15, 3, 1) == "")
+  host.stub_index_integer("path_node", 2, 7)
+  host.expect_retraction("retract_path", 2, 7)
+  assert(host.map_action(state, "back", false, 15, 15, 15, 3, 3) == state)
+  assert(host.command() == "")
+  return nil
+end
+
+return {cases = cases, pan = pan, selection = selection, retraction = retraction}

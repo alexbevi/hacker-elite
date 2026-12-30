@@ -16,6 +16,7 @@
 #include <ranges>
 #include <set>
 #include <utility>
+#include <variant>
 
 namespace HackerElite {
 namespace {
@@ -1684,29 +1685,62 @@ struct PublicServicePage::State {
             bool fullSize;
             SDL_Point center;
         };
-        std::optional<Viewport> viewport;
-        const std::array<ScriptValue, 7> args{
+        struct Retraction {
+            std::size_t keep;
+            std::uint32_t selection;
+        };
+        std::variant<std::monostate, Viewport, Retraction> edit;
+        const auto path = session.lanPath();
+        const std::array<ScriptValue, 8> args{
             form.page, control->visible->action, lan->fullSize, std::int64_t(lan->current),
-            std::int64_t(lan->selected), std::int64_t(lan->inspected), std::int64_t(lan->root)
+            std::int64_t(lan->selected), std::int64_t(lan->inspected), std::int64_t(lan->root),
+            std::int64_t(path.size())
+        };
+        const auto requireUnplanned = [&] {
+            if (edit.index() != 0) throw std::runtime_error("LAN map edit already selected");
         };
         using enum ScriptKind;
         const auto result = form.submit(args, {
             {"viewport", {Boolean, Integer, Integer, Integer}, Nil, [&](auto a) -> ScriptValue {
-                if (viewport) throw std::runtime_error("LAN viewport already selected");
+                requireUnplanned();
                 const bool full = std::get<bool>(a[0]);
                 const auto dx = std::get<std::int64_t>(a[2]), dy = std::get<std::int64_t>(a[3]);
                 if (!std::in_range<int>(dx) || !std::in_range<int>(dy) || (!full && (dx || dy)))
                     throw std::runtime_error("Invalid LAN camera offset");
                 const auto origin = lan->cameraCenter(std::get<std::int64_t>(a[1]));
-                viewport.emplace(full, lan->offsetCamera(origin, static_cast<int>(dx), static_cast<int>(dy)));
+                edit.emplace<Viewport>(full, lan->offsetCamera(origin, static_cast<int>(dx), static_cast<int>(dy)));
+                return {};
+            }},
+            {"path_node", {Integer}, Integer, [&](auto a) -> ScriptValue {
+                const auto index = std::get<std::int64_t>(a[0]);
+                if (index < 1 || index > std::ssize(path))
+                    throw std::runtime_error("Invalid LAN path position");
+                return std::int64_t(path[index - 1]);
+            }},
+            {"retract_path", {Integer, Integer}, Nil, [&](auto a) -> ScriptValue {
+                requireUnplanned();
+                const auto keep = std::get<std::int64_t>(a[0]);
+                if (keep < 1 || keep >= std::ssize(path))
+                    throw std::runtime_error("Invalid retained LAN path length");
+                const auto prefix = path.first(keep);
+                const auto selection = std::ranges::find(prefix, std::get<std::int64_t>(a[1]));
+                if (selection == prefix.end())
+                    throw std::runtime_error("LAN selection must be on the retained path");
+                edit.emplace<Retraction>(prefix.size(), *selection);
                 return {};
             }},
         });
-        if (viewport) {
+        if (edit.index() != 0) {
             if (result.command || result.state != form.page)
-                throw std::runtime_error("Invalid LAN viewport action");
-            lan->fullSize = viewport->fullSize;
-            lan->center = viewport->center;
+                throw std::runtime_error("Invalid LAN map edit");
+            if (const auto *viewport = std::get_if<Viewport>(&edit)) {
+                lan->fullSize = viewport->fullSize;
+                lan->center = viewport->center;
+            } else {
+                const auto &retraction = std::get<Retraction>(edit);
+                if (!session.stageLanPath(path.first(retraction.keep))) return;
+                lan->selected = retraction.selection;
+            }
             setLanControls();
             return;
         }
@@ -1716,14 +1750,8 @@ struct PublicServicePage::State {
             throw std::runtime_error("Unexpected LAN command argument");
         } else if (name == "close") {
             lan->open = false;
-        } else if (name == "back") {
-            const auto path = session.lanPath();
-            if (path.size() <= 1) return;
-            const auto shorter = path.first(path.size() - 1);
-            const auto tail = shorter.back();
-            if (session.stageLanPath(shorter)) lan->selected = tail;
         } else if (name == "reset") {
-            if (session.lanPath().size() > 1) request = PublicServiceRequest::LanReset;
+            if (path.size() > 1) request = PublicServiceRequest::LanReset;
             return;
         } else if (name == "connect") {
             request = PublicServiceRequest::LanConnect;

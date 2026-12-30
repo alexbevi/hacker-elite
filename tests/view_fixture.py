@@ -119,6 +119,13 @@ def lan_preview_fixture(root):
     (screens / "invalid_map_viewport.lua").write_text(viewport.replace(
         'host.viewport(action == "full-size", entry, 0, 0)',
         'host.viewport(action == "full-size", entry, 0, 0)\n    error("Fixture rejected viewport")'))
+    retract = 'host.retract_path(keep, host.path_node(keep))'
+    (screens / "route_selection.lua").write_text(source.replace(retract, 'host.retract_path(keep, host.path_node(1))'))
+    short_route = source.replace(retract, 'host.retract_path(1, host.path_node(1))')
+    (screens / "route_retraction.lua").write_text(short_route)
+    (screens / "invalid_route_retraction.lua").write_text(short_route.replace(
+        'host.retract_path(1, host.path_node(1))',
+        'host.retract_path(1, host.path_node(1))\n    error("Fixture rejected route retraction")'))
     palette = source.replace("0x74808a", "0xcc8844").replace("0x7b949f", "0x3cb4d2")
     palette = palette.replace("0x5cd394", "0x44bb88").replace("0xe14b3b", "0xaa44cc")
     palette = palette.replace("administrator = 0xaa44cc", "administrator = 0xf1a049")
@@ -130,6 +137,8 @@ def lan_preview_fixture(root):
         ("pursuit-notices", "pursuit_notices"), ("bad-notice", "invalid_notice"),
         ("front-links", "front_links"), ("duplicate-layer", "duplicate_layer"),
         ("node-styles", "node_styles"), ("bad-node-styles", "invalid_node_styles"),
+        ("route-selection", "route_selection"), ("route-retraction", "route_retraction"),
+        ("bad-route-retraction", "invalid_route_retraction"),
         ("map-viewport", "map_viewport"), ("bad-map-viewport", "invalid_map_viewport"),
         ("map-opening", "map_opening"), ("bad-map-opening", "invalid_map_opening"),
         ("wire-styles", "wire_styles"), ("bad-wire-styles", "invalid_wire_styles"),

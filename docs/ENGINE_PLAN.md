@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN route retraction into Lua.**
-Let the pack choose how far to retract a staged path and which node to
-select afterward. Keep checked path publication in the host. Verify a
-replacement that retracts several hops while the active page and pursuit
-remain live.
+**Move the LAN Connect destination choice into Lua.**
+Let the pack select the position on the staged path to connect to.
+Preserve checked arrival, authorization and page publication. Verify the
+choice with repeated radio nodes and a replacement that selects a
+different reachable destination.
 
 ## Desktop and core simulation priorities
 
