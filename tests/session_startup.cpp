@@ -8667,7 +8667,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
         verifyInquiryWarning(game, content, storage, reader, mainframe);
 }
 
-enum class StartupScope { Full, AuthoredLan, InitialMissionRules, Campaign, DirectoryTie, DirectoryAssignmentNotifications, DirectoryRetirementNotifications, InquiryTie, QueuedOpeningNotifications, OpeningInquiryNotifications, InquiryWarningNotifications, InquiryClosureNotifications, Act2ArunmorLaunchNotifications, Act2CounterofferNotifications, Act1InquiryReportNotifications, Act3IncidentNotifications, Act3VersionReportNotifications, Act3FindingsNotifications,
+enum class StartupScope { Full, AuthoredLan, InitialMissionRules, OpeningCampaignRule, Campaign, DirectoryTie, DirectoryAssignmentNotifications, DirectoryRetirementNotifications, InquiryTie, QueuedOpeningNotifications, OpeningInquiryNotifications, InquiryWarningNotifications, InquiryClosureNotifications, Act2ArunmorLaunchNotifications, Act2CounterofferNotifications, Act1InquiryReportNotifications, Act3IncidentNotifications, Act3VersionReportNotifications, Act3FindingsNotifications,
                           Act3InvestigationNotifications, Act4TracerNotifications, Act4DarwinNotifications, Act4JuryNotifications,
                           Act4InfiltrationNotifications, Act4ShinyHammerNotifications, Act4ResultNotifications, Act5LaunchWarningNotifications, Act5OutbreakReportNotifications,
                           Act5CloseWindowNotifications, Act6InvestigationNotifications,
@@ -9795,30 +9795,46 @@ void verifyRegistrationFlow(const fs::path &root, const fs::path &base, const Ca
     }
 }
 
-void verifyInitialMissionRules(const fs::path &root, const fs::path &base, const CatalogLoginData &shared) {
-    const auto home = root / "initial-offer-rules";
-    require(fs::create_directory(home), "Could not create initial mission fixture directory");
+void verifyOpeningRules(const fs::path &root, const fs::path &base, const CatalogLoginData &shared,
+                        const std::string &script) {
+    const auto home = root / (fs::path(script).stem().string() + "-profiles");
+    require(fs::create_directory(home), "Could not create opening fixture directory");
     const SessionStorage storage(home);
     const auto reader = shared.resources->reader();
-    const auto source = Detail::readFile(root / "initial_offer_rules.lua", maxScriptSourceBytes);
+    const auto source = Detail::readFile(root / script, maxScriptSourceBytes);
     std::unique_ptr<ContentSet> selected;
     std::unique_ptr<ContentSet> restoredSelection;
     std::optional<SessionOpening> opening;
     std::optional<SessionMissionBoard> publishedBoard;
     OnboardingProfile profile;
+    const auto load = [&](const std::string &fixture) {
+        require(validContentPackId(fixture), "Invalid opening fixture name");
+        return std::make_unique<ContentSet>(ContentSet::load({base, root / "boot-fixtures" / fixture}, &shared.data));
+    };
     const auto offer = [&](const ScriptValue &arg) -> const SessionMissionOffer * {
         const auto &board = opening->state()->missionBoard.value();
         const auto &title = std::get<std::string>(arg);
         const auto found = std::ranges::find_if(board.offers, [&](const auto &row) { return row.mission.data == title; });
         return found == board.offers.end() ? nullptr : &*found;
     };
+    const auto sceneEntry = [&](std::span<const ScriptValue> args) -> PlotSceneEvent {
+        const PlotScene scene{static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])),
+                              static_cast<std::uint32_t>(std::get<std::int64_t>(args[1]))};
+        const auto &queue = opening->state()->worldSchedule.value();
+        if (std::get<bool>(args[2])) {
+            const auto found = std::ranges::find_if(queue.pendingPlots, [&](const auto &row) {
+                return row.act == scene.act && row.scene == scene.scene;
+            });
+            return found == queue.pendingPlots.end() ? PlotSceneEvent{} : *found;
+        }
+        const auto found = std::ranges::find_if(queue.events, [&](const auto &row) { return row.plotScene() == scene; });
+        if (found == queue.events.end()) return {};
+        return {found->date, found->sequence, scene.act, scene.scene};
+    };
     using enum ScriptKind;
-    ScriptProgram scenario(std::string(source.begin(), source.end()), "initial_offer_rules.lua", {
+    ScriptProgram scenario(std::string(source.begin(), source.end()), script, {
         {"open", {String}, String, [&](auto args) -> ScriptValue {
-            const auto &fixture = std::get<std::string>(args[0]);
-            require(fixture == "opening-offer-rules" || fixture == "opening-offer-contact-error" ||
-                    fixture == "opening-offer-foreign", "Unknown initial mission fixture");
-            auto content = std::make_unique<ContentSet>(ContentSet::load({base, root / "boot-fixtures" / fixture}, &shared.data));
+            auto content = load(std::get<std::string>(args[0]));
             try {
                 opening.emplace(prepareUnregisteredOpening(storage, *content, shared.defconMap, SessionRandom(12345), reader, 100));
             } catch (const std::runtime_error &error) {
@@ -9844,16 +9860,25 @@ void verifyInitialMissionRules(const fs::path &root, const fs::path &base, const
                 return file && file->data.title == row->mission.data;
             });
         }},
+        {"campaign_program_version", {String}, Number, [&](auto args) -> double {
+            return opening->state()->campaignProgramVersion(std::get<std::string>(args[0])).value_or(-1.f);
+        }},
+        {"scene_deadline", {Integer, Integer, Boolean}, Integer, [&](auto args) -> std::int64_t {
+            return sceneEntry(args).date;
+        }},
+        {"scene_sequence", {Integer, Integer, Boolean}, Integer, [&](auto args) -> std::int64_t {
+            return sceneEntry(args).sequence;
+        }},
         {"publish", {}, Nil, [&](auto) -> ScriptValue {
-            require(opening.has_value(), "Missing initial mission opening");
-            opening->registerOpeningPlayer({"SurveyAgent", "startup-private-key"}, *selected);
+            require(opening.has_value(), "Missing fixture opening");
+            opening->registerOpeningPlayer({"OpeningAgent", "startup-private-key"}, *selected);
             const GatewaySelection gateway{1, shared.defconMap};
             opening->selectOpeningGateway(gateway, resolveGatewayLocations(*selected, gateway.defcon).at(gateway.index));
             profile = opening->state()->profile;
             profile.stage = OnboardingProfile::Stage::GatewaySelected;
             const OnboardingProfiles profiles(home);
             require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
-                    "Could not create initial offer profile");
+                    "Could not create opening fixture profile");
             profile.stage = OnboardingProfile::Stage::GatewayConnected;
             opening->finishOpeningMenus(profile, *selected);
             GameSession game;
@@ -9861,14 +9886,11 @@ void verifyInitialMissionRules(const fs::path &root, const fs::path &base, const
             publishedBoard = game.state()->missionBoard;
             return {};
         }},
-        {"reopen", {Boolean}, Nil, [&](auto args) -> ScriptValue {
-            const auto *content = selected.get();
-            if (!std::get<bool>(args[0])) {
-                restoredSelection = std::make_unique<ContentSet>(
-                    ContentSet::load({base, root / "boot-fixtures/opening-offer-restore"}, &shared.data));
-                content = restoredSelection.get();
-            }
-            opening.emplace(prepareSession(storage, *content, profile, {}, {}, nullptr, reader));
+        {"reopen", {String}, Nil, [&](auto args) -> ScriptValue {
+            const auto &fixture = std::get<std::string>(args[0]);
+            auto content = fixture.empty() ? nullptr : load(fixture);
+            opening.emplace(prepareSession(storage, content ? *content : *selected, profile, {}, {}, nullptr, reader));
+            restoredSelection = std::move(content);
             return {};
         }},
         {"same_saved_board", {}, Boolean, [&](auto) { return opening->state()->missionBoard == publishedBoard; }},
@@ -10068,10 +10090,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         return shared;
     };
-    if (scope == StartupScope::InitialMissionRules || scope == StartupScope::Full) {
+    if (scope == StartupScope::InitialMissionRules || scope == StartupScope::OpeningCampaignRule ||
+        scope == StartupScope::Full) {
         const auto shared = sharedData();
-        verifyInitialMissionRules(root, base, *shared);
-        if (scope == StartupScope::InitialMissionRules) return;
+        if (scope != StartupScope::OpeningCampaignRule)
+            verifyOpeningRules(root, base, *shared, "initial_offer_rules.lua");
+        if (scope != StartupScope::InitialMissionRules)
+            verifyOpeningRules(root, base, *shared, "opening_campaign_rule.lua");
+        if (scope != StartupScope::Full) return;
     }
     const auto click = [&](Frontend &frontend, SDL_Rect area, std::uint32_t now) {
         SDL_Event event{};
@@ -11137,6 +11163,7 @@ int main(int argc, char **argv) {
             const std::string_view option(argv[5]);
             if (option == "--authored-lan") scope = StartupScope::AuthoredLan;
             else if (option == "--initial-mission-rules") scope = StartupScope::InitialMissionRules;
+            else if (option == "--opening-campaign-rule") scope = StartupScope::OpeningCampaignRule;
             else if (option == "--campaign") scope = StartupScope::Campaign;
             else if (option == "--directory-tie") scope = StartupScope::DirectoryTie;
             else if (option == "--directory-retirement-notifications") scope = StartupScope::DirectoryRetirementNotifications;

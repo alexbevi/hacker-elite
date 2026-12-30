@@ -34,7 +34,6 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "hacker-elite:world.plot-opening";
 constexpr std::string_view legacyAdmissionTarget = "hacker-elite:world.plot-scene-admission";
 constexpr std::string_view admissionSelector = "hacker-elite:world.plot-admission-policy";
 constexpr std::string_view visitTarget = "hacker-elite:world.plot-site-visit";
@@ -196,12 +195,13 @@ void appendCampaignProgramHosts(std::vector<ScriptHostFunction> &hosts, SessionS
     }});
 }
 }
-SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
+SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state,
+                                ScriptCancellation cancellation, std::string_view rule) {
     require(state.worldSchedule && !state.campaignPrograms &&
                 !state.plotPhase && !state.plotVictory && !state.plotRecoveryGate && !state.plotInfectionAttempts &&
                 !state.hasCampaignVersionReport() && state.worldSchedule->pendingPlots.empty(),
             "Plot opening requires the new world's schedule");
-    const auto selected = content.behavior(target);
+    const auto selected = content.behavior(rule);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
     const bool namedPrograms = selected.requirements.contains("plot-opening-v4");
@@ -264,7 +264,7 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
             }});
         }
         if (ownsState) appendCampaignStateHosts(hosts, candidate.campaignState, selected, active);
-        auto instance = content.activate(target, std::move(hosts), cancellation);
+        auto instance = content.activate(rule, std::move(hosts), cancellation);
         invoking = true;
         (void)instance->invoke("initialize", {}, cancellation);
         active();

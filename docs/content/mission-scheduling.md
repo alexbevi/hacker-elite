@@ -85,8 +85,9 @@ New sessions run the selected stateless
 `hacker-elite:session.opening-schedule.prepare(campaign_available: boolean) -> nil`
 with `opening-schedule-flow-v1`. The bundled flow calls
 `prepare_interest_deadline()` and then `prepare_notifications()`. When mounted
-resources support a fresh campaign, it then calls `prepare_campaign()` to seed
-and admit the [opening scenes](sessions.md#opening-campaign-state).
+resources support a fresh campaign, it then calls
+`prepare_campaign(initializer)` to seed and admit the
+[opening scenes](sessions.md#opening-campaign-state).
 Each available step runs once on the private candidate. A missing, repeated
 or out-of-order step rejects the opening. Restoring a save bypasses this flow
 and applies the existing queue upgrade rules.

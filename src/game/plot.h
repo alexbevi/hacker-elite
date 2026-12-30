@@ -6,9 +6,10 @@
 namespace HackerElite {
 class BehaviorInstance;
 struct CompanyWorldSource;
+inline constexpr std::string_view plotOpeningTarget = "hacker-elite:world.plot-opening";
 inline constexpr std::string_view plotSceneTarget = "hacker-elite:world.plot-scene";
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state,
-                                ScriptCancellation cancellation = {});
+                                ScriptCancellation cancellation = {}, std::string_view rule = plotOpeningTarget);
 void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule,
                              const ScriptCancellation &cancellation = {});
 void recordPlotSiteVisit(const ContentSet &content, SessionState &candidate, std::string_view destination,

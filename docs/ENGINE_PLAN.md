@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua select the campaign opening initializer.**
-Use the opening schedule flow to choose the campaign initializer. Keep the
-initial scene deadline and program facts in the checked opening candidate.
-Verify a replacement from New Game and preserve its saved scene when
-reopening.
+**Let Lua choose the map handoff policy when Gateway opens Links.**
+Resolve the handoff policy in the pack for notice and Tutorial requests.
+Keep page and map publication checked together. Verify that a replacement
+can keep the expanded map open and that a rejection preserves the Gateway
+page and task list.
 
 ## Desktop and core simulation priorities
 

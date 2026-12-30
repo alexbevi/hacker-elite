@@ -19,6 +19,7 @@
     "opening-registration-flow-v1",
     "late-world-opening-v1",
     "opening-schedule-flow-v1",
+    "opening-campaign-rule-v1",
     "world-schedule-stateless-v9",
     "pack-event-cadence-v1",
     "world-scheduler-dispatch-v1",

@@ -187,10 +187,16 @@ runtime contract to v318 with pack version 0.1.0 and the current save schema.
 
 After plot-company startup, the
 [Lua scheduling flow](mission-scheduling.md#opening-registration) prepares
-initial notifications and then calls `hacker-elite:world.plot-opening.initialize() -> nil`
-before warm-up. The behavior is stateless and requires `plot-opening-v1`
-through `plot-opening-v4`, API 1 and `behaviors-v1`. Versions 2 through 4
-expose the scoped `campaign-state-v1` hosts. Version 4 exposes the named
+initial notifications and selects the campaign initializer before warm-up.
+With `opening-campaign-rule-v1`, `prepare_campaign(initializer)` takes a
+behavior ID owned by Hacker Elite or the selected schedule provider. The
+bundled flow names `hacker-elite:world.plot-opening`. Older flows use the
+zero-argument call to select that same target.
+
+The selected behavior is stateless, exports `initialize() -> nil` and
+requires `plot-opening-v1` through `plot-opening-v4`, API 1 and `behaviors-v1`.
+Versions 2 through 4 expose the scoped `campaign-state-v1` hosts. Version 4
+exposes the named
 [program version registry](#campaign-program-versions). The default stores the Revelation version as
 binary32 `0.2f` and writes the opening alignment to its pack-owned state.
 A fresh campaign starts Faith at `0.0f`. The default schedules Act 1 scene 2

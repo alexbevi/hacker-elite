@@ -19,10 +19,10 @@ local function run()
 
   host.publish()
   assert(not host.empty_storage())
-  host.reopen(true)
+  host.reopen("")
   assert(host.offer(title) == offer and host.target_has_file(title))
   assert(host.same_saved_board())
-  host.reopen(false)
+  host.reopen("opening-offer-restore")
   assert(host.offer(title) == offer and host.target_has_file(title))
   assert(host.same_saved_board())
   return nil

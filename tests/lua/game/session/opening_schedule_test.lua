@@ -8,7 +8,7 @@ end
 local function campaign_follows_notifications()
   host.expect_call("prepare_interest_deadline")
   host.expect_call("prepare_notifications")
-  host.expect_call("prepare_campaign")
+  host.expect_string("prepare_campaign", "hacker-elite:world.plot-opening")
   host.prepare(true)
 
   host.expect_call("prepare_interest_deadline")

@@ -4,7 +4,7 @@ local function prepare(campaign_available)
   host.prepare_interest_deadline()
   host.prepare_notifications()
   if campaign_available then
-    host.prepare_campaign()
+    host.prepare_campaign("hacker-elite:world.plot-opening")
   end
   return nil
 end

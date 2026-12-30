@@ -449,6 +449,44 @@ return {{
 """, encoding="utf-8")
 
 
+def campaign_opening_fixtures(root, model):
+    script = Path(__file__).parent / "lua/scenarios/opening_campaign_rule.lua"
+    shutil.copyfile(script, root / script.name)
+    stock = root / "boot-fixtures/custom-opening-deadlines"
+    for fixture, rule in (
+        ("selected-campaign-opening", "org.example.opening-deadlines:world.plot-opening"),
+        ("selected-campaign-failure", "org.example.opening-deadlines:world.plot-opening"),
+        ("foreign-campaign-opening", "unrelated:initializer"),
+    ):
+        pack = root / "boot-fixtures" / fixture
+        shutil.copytree(stock, pack)
+        path = pack / "manifest.json"
+        manifest = json.loads(path.read_text())
+        manifest["requires"] += ["opening-schedule-flow-v1", "opening-campaign-rule-v1"]
+        target = "session.opening-schedule"
+        del manifest["replacements"]["hacker-elite:world.plot-opening"]
+        manifest["behaviors"]["opening"] = dict(model["behaviors"][target], script="scripts/opening.lua")
+        manifest["replacements"][f"hacker-elite:{target}"] = "opening"
+        (pack / "scripts/opening.lua").write_text(f"""
+return {{prepare = function(campaign_available)
+    host.prepare_interest_deadline()
+    host.prepare_notifications()
+    if campaign_available then host.prepare_campaign("{rule}") end
+    return nil
+end}}
+""", encoding="utf-8")
+        if fixture == "selected-campaign-failure":
+            manifest["behaviors"]["world.plot-opening"]["script"] = "scripts/failure.lua"
+            (pack / "scripts/failure.lua").write_text("""
+return {initialize = function()
+    host.set_campaign_program_version("survey", 9)
+    host.schedule_scene(host.date(2010, 3, 26, 7), 7, 4)
+    error("Campaign initializer rejected after staging")
+end}
+""", encoding="utf-8")
+        write_json(path, manifest)
+
+
 if __name__ == "__main__":
     contract, data, base = [str(Path(value).resolve()) for value in sys.argv[1:4]]
     scope = sys.argv[4:]
@@ -466,10 +504,11 @@ if __name__ == "__main__":
              "act5-close-window-notifications", "act6-investigation-notifications")
     if len(scope) == 3 and scope[:2] == ["--campaign", "--case"] and scope[2] in cases:
         scope = ["--" + scope[2]]
-    timeouts = {(): 900, ("--authored-lan",): 300, ("--campaign",): 1320, ("--initial-mission-rules",): 120}
+    timeouts = {(): 900, ("--authored-lan",): 300, ("--campaign",): 1320, ("--initial-mission-rules",): 120,
+                ("--opening-campaign-rule",): 120}
     timeouts.update({("--" + case,): 420 for case in cases})
     if tuple(scope) not in timeouts:
-        raise SystemExit(f"Expected CONTRACT DATA BASE [--authored-lan | --initial-mission-rules | --campaign [--case {'|'.join(cases)}]]")
+        raise SystemExit(f"Expected CONTRACT DATA BASE [--authored-lan | --initial-mission-rules | --opening-campaign-rule | --campaign [--case {'|'.join(cases)}]]")
     child_env = os.environ.copy()
     capture = []
     resume = None
@@ -497,6 +536,8 @@ if __name__ == "__main__":
         fixtures(root, Path(base))
         shutil.copyfile(Path(__file__).with_name("fixtures") / "authored-lan-opening.txt", root / "authored-lan.txt")
         model = json.loads((Path(base) / "manifest.json").read_text())
+        if tuple(scope) in ((), ("--opening-campaign-rule",)):
+            campaign_opening_fixtures(root, model)
         pack = root / "boot-fixtures/authored-custom"
         manifest = gameplay_pack(pack)
         manifest["id"] = "org.example.authored-lan"

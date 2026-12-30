@@ -287,6 +287,15 @@ void prepareOpeningSchedule(const ContentSet &content, SessionState &state, bool
     constexpr unsigned interest = 1u << 0, notifications = 1u << 1, campaign = 1u << 2;
     const unsigned required = interest | notifications | (campaignAvailable ? campaign : 0);
     OpeningSteps steps("Opening schedule", required, cancellation);
+    const bool selectsInitializer = selected.requirements.contains("opening-campaign-rule-v1");
+    const auto prepareCampaign = [&](std::span<const ScriptValue> args) {
+        const auto initializer = selectsInitializer
+            ? requirePackBehavior(std::get<std::string>(args[0]), "hacker-elite", selected.provider,
+                                  "Unavailable campaign initializer")
+            : std::string(plotOpeningTarget);
+        state = prepareOpeningPlot(content, state, cancellation, initializer);
+        selectPlotSceneDispatch(content, *state.worldSchedule, cancellation);
+    };
     auto rule = content.activate(target, {
         steps.bind("prepare_interest_deadline", interest, 0, [&] {
             state = prepareLoanInterestSchedule(content, state, cancellation);
@@ -294,10 +303,8 @@ void prepareOpeningSchedule(const ContentSet &content, SessionState &state, bool
         steps.bind("prepare_notifications", notifications, interest, [&] {
             state = prepareWorldSchedule(content, state, true, cancellation);
         }),
-        steps.bind("prepare_campaign", campaign, notifications, [&] {
-            state = prepareOpeningPlot(content, state, cancellation);
-            selectPlotSceneDispatch(content, *state.worldSchedule, cancellation);
-        }),
+        steps.bind("prepare_campaign", campaign, notifications,
+            selectsInitializer ? std::vector{String} : std::vector<ScriptKind>{}, prepareCampaign),
     }, cancellation);
     const std::array<ScriptValue, 1> args{campaignAvailable};
     steps.invoke(*rule, "prepare", args);
