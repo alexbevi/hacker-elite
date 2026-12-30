@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the gateway catalogue's initial review routing into Lua.**
-Let the view choose whether Upgrade opens a purchase review or a pending
-confirmation. Keep quote validation and the single queued order constraint
-in the host. Verify stock routing and a replacement that stays on the
-catalogue while an order is queued.
+**Move gateway catalogue refresh decisions into Lua.**
+Let the view request a redraw when the account or installed gateway
+changes. Have the host report changes once and validate the quote at
+checkout. Verify default updates and a replacement that keeps its
+current presentation until the next catalogue action.
 
 ## Desktop and core simulation priorities
 

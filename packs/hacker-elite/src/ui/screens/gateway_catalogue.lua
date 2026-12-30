@@ -9,7 +9,7 @@ local function open()
   return "initial"
 end
 
-local function handle(state, action, running, value, count, selected, offset, quote, balance, mode)
+local function handle(state, action, running, value, count, selected, offset, quote, balance, mode, pending)
   if action == "close" or (action == "escape" and running) then
     host.command("close", "")
   elseif mode ~= "" then
@@ -27,7 +27,7 @@ local function handle(state, action, running, value, count, selected, offset, qu
   elseif action == "select" and value >= 1 and value <= capacity then
     host.command("inspect", tostring(offset + value))
   elseif action == "upgrade" and selected > 0 and quote <= balance then
-    host.command("review", "")
+    host.command(pending and "show-pending" or "review", "")
   else
     return ""
   end

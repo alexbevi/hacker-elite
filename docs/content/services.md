@@ -599,15 +599,19 @@ original list controls while the form is open and restores them on Cancel.
 The [offer adapter](../../src/app/gateway_offers.cpp) uses the session's
 selected catalogue and exchange rules across view reloads.
 
-`handle(state, action, running, value, count, selected, offset, quote, balance, mode)`
+`handle(state, action, running, value, count, selected, offset, quote, balance, mode, pending)`
 receives a one-based slot or a zero-based scrollbar position. The selected
-offer is a one-based index or zero. The default view ignores Return and
-paused Escape. Pointer Close works while paused. Use these commands.
+offer is a one-based index or zero. `pending` reports a queued order. On
+Upgrade the default opens the matching confirmation for an affordable
+selection. A view can leave the catalogue open by returning without a
+command. The default view ignores Return and paused Escape. Pointer Close
+works while paused. Use these commands.
 
 | Command | Effect |
 | --- | --- |
 | `inspect` | Pass the absolute one-based index of a visible slot as decimal text. An empty slot clears selection and retains the details. |
-| `review` | Open confirmation for the affordable selection. A pending order opens its notice. |
+| `review` | Open purchase confirmation for the affordable selection when the order queue is empty. |
+| `show-pending` | Open the Cancel-only confirmation for a queued order. |
 | `cancel` | Restore the catalogue with the selection and offset intact. |
 | `purchase` | Recheck the reviewed quote and prepare an [exchange](#gateway-exchanges). Only available on confirmation. |
 | `close` | Return to the same host menu. |
@@ -641,7 +645,7 @@ action or failed preview retains the current confirmation.
 
 ### Gateway exchanges
 
-Upgrade opens a separate confirmation for an affordable selection. The displayed
+The bundled view opens a separate confirmation for an affordable selection. The displayed
 quote is bound to the definition and rechecked on Proceed. A change to the
 installed gateway's name or saved definition refreshes the trade-in prices
 when the list returns. Cancel preserves the selected offer and scroll position.

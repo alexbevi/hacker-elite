@@ -5,9 +5,12 @@ local function open()
   return "single"
 end
 
-local function handle(state, action)
+local function handle(state, action, running, value, count, selected, offset, quote, balance, mode, pending)
   if action == "choose" then
     host.command("inspect", "2")
+  elseif action == "review" and pending then
+    assert(selected == 2, "Pending upgrade lost the selected model")
+    return ""
   elseif action == "review" or action == "purchase" then
     host.command(action, "")
   else

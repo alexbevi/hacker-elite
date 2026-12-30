@@ -25,6 +25,10 @@ std::string outcomeName(GatewayPurchaseOutcome outcome) {
     }
     throw std::logic_error("Unknown gateway exchange outcome");
 }
+bool hasPendingOrder(const SessionState &world) {
+    return world.worldSchedule && std::ranges::any_of(world.worldSchedule->events, isGatewayExchangeEvent);
+}
+
 CatalogSelection authored(const std::string &bytes) {
     return {{legacyResourceText(bytes), "en", false}, {}, {}};
 }
@@ -79,12 +83,14 @@ public:
     void rejectUpdate() override { paused = true; }
 
     void arguments(std::vector<ScriptValue> &args) const override {
+        const auto &world = *session.state();
         args.emplace_back(std::int64_t(entries.size()));
         args.emplace_back(std::int64_t(selected));
         args.emplace_back(std::int64_t(offset));
         args.emplace_back(std::int64_t(selected ? quotes.at(selected - 1) : 0));
-        args.emplace_back(std::int64_t(balance(*session.state())));
+        args.emplace_back(std::int64_t(balance(world)));
         args.emplace_back(panel);
+        args.emplace_back(hasPendingOrder(world));
     }
 
     Update update() const override {
@@ -122,8 +128,9 @@ public:
             if (index > int(entries.size())) index = 0;
             render(list, page, index, true, "");
             selected = index;
-        } else if (command->name == "review" && selected && command->argument.empty()) {
-            review(page);
+        } else if ((command->name == "review" || command->name == "show-pending") &&
+                   selected && command->argument.empty()) {
+            review(page, command->name == "show-pending");
         } else {
             throw std::runtime_error("Invalid gateway view command");
         }
@@ -228,17 +235,19 @@ private:
         panel = std::move(mode);
     }
 
-    void review(const Page &page) {
+    void review(const Page &page, bool showPending) {
         const auto &world = *session.state();
         const auto price = quote(selected, world);
         if (price != quotes.at(selected - 1) || price > balance(world))
             throw std::runtime_error("Gateway quote is no longer available");
-        showConfirmation(page, pendingGatewayExchange(world) ? "pending" : "review");
+        if (showPending != hasPendingOrder(world))
+            throw std::runtime_error("Gateway confirmation does not match the queued order");
+        showConfirmation(page, showPending ? "pending" : "review");
         acceptedQuote = price;
     }
 
     bool wantsPendingConfirmation(const Page &page, const SessionGatewayPurchase &candidate) const {
-        if (candidate.outcome() != GatewayPurchaseOutcome::Pending || !pendingGatewayExchange(candidate.state()))
+        if (candidate.outcome() != GatewayPurchaseOutcome::Pending || !hasPendingOrder(candidate.state()))
             return false;
         std::vector<ScriptValue> args{page.state, std::string("purchase-pending"),
                                       session.state()->speed > 0, std::int64_t{0}};

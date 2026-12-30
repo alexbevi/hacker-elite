@@ -481,6 +481,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             require(!desktop.messages().visible() && !desktop.buttons().contains(submit) &&
                         desktop.buttons().get("model_0") && snapshot() == competingOrder && diskSnapshot(home) == disk,
                     "Replacement checkout did not return to the catalogue with the pending order intact");
+            const auto model = button("model_0");
+            click("review");
+            require(!desktop.messages().visible() && !desktop.buttons().get("submit") &&
+                        desktop.buttons().contains(model) && snapshot() == competingOrder && diskSnapshot(home) == disk,
+                    "Replacement Upgrade did not stay on the catalogue with the pending order intact");
             session.state()->worldSchedule = queueBeforeReview;
             replace("original.json");
             require(!desktop.buttons().get("model_0") && button("changegateway_title 0")->caption.find("ALPHA") != std::string::npos,
