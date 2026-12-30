@@ -21,7 +21,7 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Use checked map actions for Close and Reset](ENGINE_PLAN.md#next-checkpoint).
+- [Move LAN tool target window placement into Lua](ENGINE_PLAN.md#next-checkpoint).
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

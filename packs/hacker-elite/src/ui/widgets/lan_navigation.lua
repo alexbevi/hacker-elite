@@ -4,7 +4,6 @@ local pan = {
   ["pan-left"] = {-100, 0}, ["pan-right"] = {100, 0},
   ["pan-up"] = {0, -100}, ["pan-down"] = {0, 100},
 }
-local commands = {close = true, reset = true}
 
 local function open_map(current, selected)
   local known = host.node_visibility(current) == 2
@@ -43,8 +42,11 @@ local function handle(state, action, full_size, ...)
   elseif action == "full-size" or action == "fit-map" then
     local current = ...
     host.viewport(action == "full-size", current, 0, 0)
-  elseif commands[action] then
-    host.command(action, "")
+  elseif action == "close" then
+    host.close_map()
+  elseif action == "reset" then
+    local _, _, _, _, path_length = ...
+    if path_length > 1 then host.reset_path() end
   else
     return ""
   end

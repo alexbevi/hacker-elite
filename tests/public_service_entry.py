@@ -1098,21 +1098,23 @@ return {{open = function() error("{marker}") end, compose = empty, handle = empt
 
     model = json.loads((base / "manifest.json").read_text())
     preview = model["views"]["lan-preview"]
-    failed = copy.deepcopy(original)
-    modules = {name: model["view_modules"][name] for name in preview["imports"]}
-    failed["view_modules"].update(modules)
-    for module in modules.values():
-        target = pack / module["script"]
-        target.parent.mkdir(parents=True, exist_ok=True)
-        source = (base / module["script"]).read_text(encoding="utf-8")
-        rejected = source.replace("    open_map(...)",
-                                  '    open_map(...)\n    error("Rejected retained map opening")')
-        assert rejected != source
-        target.write_text(rejected, encoding="utf-8")
-    script = "invalid_opening.lua"
+    script = "lan_map_fixture.lua"
     shutil.copyfile(base / preview["script"], pack / script)
-    failed["views"]["failed-opening"] = {**preview, "script": script, "replaces": "hacker-elite:lan-preview"}
-    write_json(pack / "invalid-opening.json", failed)
+    modules = {name: model["view_modules"][name] for name in preview["imports"]}
+    for name, call, marker in (
+        ("invalid-opening", "open_map(...)", "Rejected retained map opening"),
+        ("invalid-close", "host.close_map()", "Rejected retained map close"),
+    ):
+        failed = copy.deepcopy(original)
+        for key, module in modules.items():
+            target = pack / "src/ui/widgets" / f"{name}-{key}.lua"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            source = (base / module["script"]).read_text(encoding="utf-8")
+            assert source.count("    " + call) == 1
+            target.write_text(source.replace("    " + call, f'    {call}\n    error("{marker}")'), encoding="utf-8")
+            failed["view_modules"][key] = {**module, "script": target.relative_to(pack).as_posix()}
+        failed["views"]["failed-map-action"] = {**preview, "script": script, "replaces": "hacker-elite:lan-preview"}
+        write_json(pack / f"{name}.json", failed)
 
     original["views"]["page-first"] = {"script": "page_first.lua", "replaces": "hacker-elite:desktop-reload"}
     (pack / "page_first.lua").write_text("""

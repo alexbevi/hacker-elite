@@ -1680,11 +1680,13 @@ replacement and leaves the previous map active.
 
 `handle(state, action, full_size, current, selected, inspected, entry, path_size)`
 receives the action, relevant node IDs and the number of nodes in the staged
-path. It can issue one `host.command(name, argument)` and return `state`.
-Use an empty argument for `close` or `reset`.
+path. Call at most one action binding and return `state` when proposing a
+change. Call `host.close_map()` to close the overlay and reveal the underlying
+page. Call `host.reset_path()` to request a prepared Reset when the staged
+path has a hop. The host publishes only after the handler succeeds.
 
 To change scale or pan, call `host.viewport(full_size, center, dx, dy)`
-once and return `state` without a command. Use a visible node ID for
+once and return `state`. Use a visible node ID for
 `center`, or `-1` to keep the current center before applying the offsets.
 Offsets are signed 32-bit integers and must both be zero in overview.
 Positive offsets move the camera right or down. The default recenters on
@@ -1694,7 +1696,7 @@ after the handler succeeds. F5 retains the current scale and center.
 
 To retract the staged path, read node IDs by one-based position with
 `host.path_node(index)`. Call `host.retract_path(keep, selection)` once
-and return `state` without a command or viewport update. The host checks
+and return `state`. The host checks
 that at least the entry remains, the route gets shorter, and the selected
 node is in the retained prefix. The default Back action drops one hop and
 selects the new tail. Retraction preserves the active page, inspection
@@ -1706,8 +1708,8 @@ On a click the form receives
 `handle(state, "node", full_size, kind, visibility, in_path)`.
 The kind uses the [preview names](#lan-view-labels-and-previews).
 Hidden nodes receive no input. Call
-`host.node_edit(select, extend, offer_tool)` once and return `state` without
-a command or another map edit. The clicked node is the inspection target.
+`host.node_edit(select, extend, offer_tool)` once and return `state`. The
+clicked node is the inspection target.
 `select` requires an identified node and `extend` also requires selection.
 The default inspects unidentified nodes and selects identified nodes.
 It requests a hop only when the node is absent from the staged path.
@@ -1762,8 +1764,7 @@ failure leaves the staged path intact. Retained hops skip this decision.
 [LAN Probe](tasks.md#lan-probe) checks eligibility for its own link work.
 
 Connect uses `host.connect_path(index)` with the one-based position of
-the destination in the staged path. Return `state` without a command,
-viewport update or retraction. Use `host.path_index(node, last)` to find the
+the destination in the staged path. Return `state`. Use `host.path_index(node, last)` to find the
 first or last occurrence. It returns zero for an absent node. The default
 uses the last occurrence of the selected node and does nothing when it is
 active or absent from the path. The host captures the requested prefix and checks that it is still

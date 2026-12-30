@@ -4,6 +4,7 @@ local function cases()
   host.test("selection", "hacker-elite:lan-preview", "")
   host.test("retraction", "hacker-elite:lan-preview", "")
   host.test("connect", "hacker-elite:lan-preview", "")
+  host.test("lifecycle", "hacker-elite:lan-preview", "")
   return nil
 end
 
@@ -69,4 +70,18 @@ local function connect()
   return nil
 end
 
-return {cases = cases, pan = pan, selection = selection, retraction = retraction, connect = connect}
+local function lifecycle()
+  local state = host.open()
+  local function handle(action, length)
+    return host.choice(state, action, false, 3, 3, 3, 3, length)
+  end
+  assert(handle("reset", 1) == state and host.command() == "")
+  host.expect_call("reset_path")
+  assert(handle("reset", 2) == state and host.command() == "")
+  host.expect_call("close_map")
+  assert(handle("close", 1) == state and host.command() == "")
+  return nil
+end
+
+return {cases = cases, pan = pan, selection = selection, retraction = retraction, connect = connect,
+        lifecycle = lifecycle}

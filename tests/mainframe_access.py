@@ -405,8 +405,17 @@ end}}
                     '      host.open_map(inspected, entry, inspected, false)\n      error("Fixture rejected reset opening")',
                 ), encoding="utf-8")
                 manifest["view_modules"]["invalid_reset_opening"] = {"script": invalid}
+                invalid_action = "src/ui/widgets/invalid_reset_action.lua"
+                action = "    if path_length > 1 then host.reset_path() end"
+                assert navigation.count(action) == 1
+                (pack / invalid_action).write_text(navigation.replace(
+                    action, action + '\n    error("Fixture rejected reset action")',
+                ), encoding="utf-8")
+                manifest["view_modules"]["invalid_reset_action"] = {"script": invalid_action}
             for name, imports, code in (
                 ("reset-opening", preview["imports"], layout),
+                ("bad-reset-action", ["invalid_reset_action"],
+                 layout.replace("(...).lan_navigation", "(...).invalid_reset_action")),
                 ("bad-reset-opening", ["invalid_reset_opening"],
                  layout.replace("(...).lan_navigation", "(...).invalid_reset_opening")),
             ):

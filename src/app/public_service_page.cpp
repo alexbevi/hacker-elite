@@ -1598,7 +1598,7 @@ struct PublicServicePage::State {
             std::int64_t(resetting ? lan->root : lan->selected), std::int64_t(lan->inspected), std::int64_t(lan->root),
             std::int64_t(path.empty() ? lan->root : path.back()), resetting
         };
-        const auto result = form.submit(args, {
+        const auto result = form.content.invokeView(form.target, "handle", args, {
             {"node_visibility", {Integer}, Integer, [&](auto a) -> ScriptValue {
                 const auto *node = lan->findNode(std::get<std::int64_t>(a[0]));
                 return std::int64_t(node ? lan->visibility(*node->node) : 0);
@@ -1618,7 +1618,7 @@ struct PublicServicePage::State {
                 return {};
             }},
         });
-        if (result.command || result.state != form.page || !plan)
+        if (result != form.page || !plan)
             throw std::runtime_error("Expected a LAN map opening plan");
 
         const auto &next = *plan;
@@ -1711,13 +1711,14 @@ struct PublicServicePage::State {
         struct Connect {
             std::size_t position;
         };
-        std::variant<std::monostate, Viewport, Retraction, Connect, NodeEdit> edit;
+        enum class OverlayAction { Close, Reset };
+        std::variant<std::monostate, Viewport, Retraction, Connect, NodeEdit, OverlayAction> edit;
         const auto path = session.lanPath();
         const auto requireUnplanned = [&] {
             if (edit.index() != 0) throw std::runtime_error("LAN map edit already selected");
         };
         using enum ScriptKind;
-        const auto result = form.submit(args, {
+        const auto result = form.content.invokeView(form.target, "handle", args, {
             {"node_edit", {Boolean, Boolean, Boolean}, Nil, [&](auto a) -> ScriptValue {
                 requireUnplanned();
                 const bool select = std::get<bool>(a[0]), extend = std::get<bool>(a[1]);
@@ -1769,47 +1770,44 @@ struct PublicServicePage::State {
                 edit.emplace<Connect>(static_cast<std::size_t>(index));
                 return {};
             }},
+            {"close_map", {}, Nil, [&](auto) -> ScriptValue {
+                requireUnplanned();
+                edit.emplace<OverlayAction>(OverlayAction::Close);
+                return {};
+            }},
+            {"reset_path", {}, Nil, [&](auto) -> ScriptValue {
+                requireUnplanned();
+                if (path.size() <= 1) throw std::runtime_error("LAN reset requires a staged hop");
+                edit.emplace<OverlayAction>(OverlayAction::Reset);
+                return {};
+            }},
         });
-        if (node) {
-            if (result.command ||
-                (edit.index() != 0 && (!std::holds_alternative<NodeEdit>(edit) || result.state != form.page)))
-                throw std::runtime_error("Invalid LAN node action");
-            if (const auto *selection = std::get_if<NodeEdit>(&edit)) {
-                publishNodeEdit(*node, *selection, path);
-                setLanControls();
-            }
+        if (edit.index() == 0) {
+            if (!result.empty() && result != form.page) throw std::runtime_error("Unexpected form state");
             return;
         }
-        if (edit.index() != 0) {
-            if (result.command || result.state != form.page)
-                throw std::runtime_error("Invalid LAN map edit");
-            if (const auto *viewport = std::get_if<Viewport>(&edit)) {
-                lan->fullSize = viewport->fullSize;
-                lan->center = viewport->center;
-            } else if (const auto *retraction = std::get_if<Retraction>(&edit)) {
-                if (!session.stageLanPath(path.first(retraction->keep))) return;
-                lan->selected = retraction->selection;
-            } else {
-                const auto route = path.first(std::get<Connect>(edit).position);
-                if (route.back() == lan->current) return;
-                LanDestination destination{{route.begin(), route.end()}, session.remoteAccessEpoch()};
-                request.emplace(PublicServiceRequest::LanConnect).lanDestination = std::move(destination);
-                return;
-            }
-            setLanControls();
+        if (result != form.page || (node && !std::holds_alternative<NodeEdit>(edit)))
+            throw std::runtime_error("Invalid LAN map edit");
+
+        if (const auto *selection = std::get_if<NodeEdit>(&edit)) {
+            publishNodeEdit(*node, *selection, path);
+        } else if (const auto *viewport = std::get_if<Viewport>(&edit)) {
+            lan->fullSize = viewport->fullSize;
+            lan->center = viewport->center;
+        } else if (const auto *retraction = std::get_if<Retraction>(&edit)) {
+            if (!session.stageLanPath(path.first(retraction->keep))) return;
+            lan->selected = retraction->selection;
+        } else if (const auto *destination = std::get_if<Connect>(&edit)) {
+            const auto route = path.first(destination->position);
+            if (route.back() == lan->current) return;
+            LanDestination target{{route.begin(), route.end()}, session.remoteAccessEpoch()};
+            request.emplace(PublicServiceRequest::LanConnect).lanDestination = std::move(target);
             return;
-        }
-        if (!result.command) return;
-        const auto &[name, argument] = *result.command;
-        if (!argument.empty()) {
-            throw std::runtime_error("Unexpected LAN command argument");
-        } else if (name == "close") {
-            lan->open = false;
-        } else if (name == "reset") {
-            if (path.size() > 1) request = PublicServiceRequest::LanReset;
+        } else if (std::get<OverlayAction>(edit) == OverlayAction::Reset) {
+            request = PublicServiceRequest::LanReset;
             return;
         } else {
-            throw std::runtime_error("Unknown LAN command");
+            lan->open = false;
         }
         setLanControls();
     }

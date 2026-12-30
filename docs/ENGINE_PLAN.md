@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Use checked map actions for Close and Reset.**
-Let Lua request overlay retirement or a prepared route reset through the
-same action path as pan, inspection and Connect. Remove the LAN map's
-remaining string command dispatch. Verify cancellation and modem reset
-while a remote page is retained.
+**Move LAN tool target window placement into Lua.**
+Let the pack choose where a selected tool window moves when a LAN node is
+targeted. Preserve target admission, pending work and native window bounds.
+Verify an alternate placement and a rejected target while Probe remains
+selected.
 
 ## Desktop and core simulation priorities
 

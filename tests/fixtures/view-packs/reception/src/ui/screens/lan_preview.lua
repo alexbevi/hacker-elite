@@ -139,7 +139,8 @@ local function handle(state, action, full_size, ...)
     local selects = not full_size or kind ~= "hub"
     host.node_edit(selects, selects and not in_path, false)
   elseif action == "restart" then
-    host.command("reset", "")
+    local _, _, _, _, path_length = ...
+    if path_length > 1 then host.reset_path() end
   elseif action == "connect" then
     connect(...)
   elseif action == "back" then
@@ -154,8 +155,8 @@ local function handle(state, action, full_size, ...)
     host.viewport(true, -1, -25, 0)
   elseif full_size and action == "pan-right" then
     host.viewport(true, -1, 25, 0)
-  elseif string.sub(action, 1, 4) ~= "pan-" then
-    host.command(action, "")
+  elseif action == "close" then
+    host.close_map()
   end
   return state
 end
