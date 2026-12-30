@@ -38,6 +38,7 @@ struct RemoteTransition {
 };
 
 enum class RemoteMenu { Main, Administration };
+enum class RemoteViewExit { Menu, Disconnect };
 using RemoteRoute = std::variant<RemoteMenu, RemoteOperation>;
 
 class RemoteView final : public RemotePageInput {
@@ -55,6 +56,8 @@ class RemoteView final : public RemotePageInput {
     RemoteView(const RemoteView &) = delete;
     RemoteView &operator=(const RemoteView &) = delete;
     void commitEntry();
+    bool reloadInPlace(const ContentSet &content, const ViewRoute &route, std::uint32_t now);
+    bool consoleView() const noexcept { return bool(_console); }
     void publishWorld(const SessionState &preview, const std::function<void()> &publish);
     void publishFileBank(std::string_view address, const FileBank &preview, const std::function<void()> &publish);
     std::optional<RemoteTransition> takeTransition();
@@ -74,7 +77,8 @@ class RemoteView final : public RemotePageInput {
     std::vector<RemoteOperation> allowedSelections() const;
     std::optional<RetainedLanMenuChoice> retainedChoice(RemoteOperation operation) const;
     TutorialRemotePage observation() const;
-    bool takeMenuRequest();
+    std::optional<RemoteViewExit> takeExit();
+    std::optional<SessionConsoleChange> takeConsoleDisconnection();
     std::optional<RemoteMenu> parentMenu() const;
     bool stopsOnError() const;
     std::vector<SoundCommand> takeSoundCommands() override;
@@ -84,6 +88,8 @@ class RemoteView final : public RemotePageInput {
 
   private:
     struct State;
+    struct Console;
     std::shared_ptr<State> _state;
+    std::unique_ptr<Console> _console;
 };
 } // namespace HackerElite

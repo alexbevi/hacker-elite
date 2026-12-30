@@ -141,7 +141,7 @@ struct Page {
     Page(Fixture &fixture,SDL_Renderer &r):f(fixture),renderer(r),messages(f.shared->data,buttons,f.shared->assets->fonts,*f.shared->content,"en",1024,768) {
         f.connect();
         const auto &content = *f.shared->content;
-        view = std::make_unique<ConsolePage>(r, *f.shared, buttons, messages, f.game, f.now, content,
+        view = std::make_unique<ConsolePage>(r, ViewSource(*f.shared, content), buttons, messages, f.game, f.now,
                                              GameEntry::lookup(content, ConsolePage::operation()));
         view->start();
         drain();
@@ -351,7 +351,8 @@ void pageScenario(Fixture &f, SDL_Renderer &renderer, const fs::path &root, cons
         {"reload", {String, Integer}, Nil, [&](Args a) -> ScriptValue {
             const auto time = f.now + number(a[1]);
             if (text(a[0]) == "original") {
-                page.view->reload(*f.shared->content, time);
+                const auto &content = *f.shared->content;
+                page.view->reload(content, GameEntry::lookup(content, ConsolePage::operation()), time);
                 preview.reset();
             } else {
                 const auto pack = root / "terminal";
@@ -359,7 +360,7 @@ void pageScenario(Fixture &f, SDL_Renderer &renderer, const fs::path &root, cons
                               fs::copy_options::overwrite_existing);
                 auto candidate = std::make_unique<ContentSet>(ContentSet::load({base, pack}, &f.shared->data));
                 fs::copy_file(pack / "original.json", pack / "manifest.json", fs::copy_options::overwrite_existing);
-                page.view->reload(*candidate, time);
+                page.view->reload(*candidate, GameEntry::lookup(*candidate, ConsolePage::operation()), time);
                 preview = std::move(candidate);
             }
             return {};

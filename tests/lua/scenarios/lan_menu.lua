@@ -151,6 +151,7 @@ local function visit(address, services, service, connection, name)
     assert(not host.exists("console_typehere") and host.caption("menuscreen_subtitle") == "Main Menu")
     disabled(services, 1)
     guest(connection, services)
+    if service.name == "console" then assert(host.log_snapshot(address) == expected) end
 end
 
 local function replace(files)

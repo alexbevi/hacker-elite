@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Use the shared remote page lifecycle for Console.** Move entry,
-replacement and return through the common remote page owner while
-keeping Console's pack-authored layout and queued actions. Preserve
-entry log publication, retained LAN access, file and log targets, and
-cancellation on authority changes.
+**Share editable input publication for Console.** Use the same checked
+field preparation and focus restoration as other editable remote views.
+Keep Console's Lua-selected prompt, queued submissions and IME behavior.
+Verify Post, Return, rejected publication and F5 during active input.
 
 ## Desktop and core simulation priorities
 

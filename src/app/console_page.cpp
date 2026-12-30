@@ -209,7 +209,11 @@ void publishHistory(Display &page, std::vector<ViewCanvas::Caption> captions) {
 
 struct ConsolePage::State {
     SDL_Renderer *renderer;
-    const CatalogLoginData *shared;
+    const IcuData &data;
+    ViewSource::Assets assets;
+    const Resources &resources;
+    std::string locale;
+    bool localized;
     GameSession *session;
     ButtonManager *buttons;
     MessageBox *messages;
@@ -233,15 +237,16 @@ struct ConsolePage::State {
     std::optional<std::uint32_t> lanOwner;
     std::uint32_t now;
 
-    State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
-          std::uint32_t time, const ContentSet &views, const RetainedLanMenuChoice *choice)
-        : renderer(&r), shared(&s), session(&game), buttons(&b), messages(&m),
-          queue(views), reveal(s.data),
+    State(SDL_Renderer &r, const ViewSource &source, ButtonManager &b, MessageBox &m, GameSession &game,
+          std::uint32_t time, const RetainedLanMenuChoice *choice)
+        : renderer(&r), data(source.data), assets(source.assets), resources(source.resources),
+          locale(source.locale), localized(source.localized), session(&game), buttons(&b), messages(&m),
+          queue(source.content), reveal(data),
           revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
         const bool permitted = choice ? game.permitsRetainedLanEntry(*choice, RemoteOperation::OpenConsole) :
             game.permitsRemote(RemoteOperation::OpenConsole);
         const auto *identity = game.remotePrincipal();
-        if (!game.usesGameplay(*s.content) || !permitted || (!identity && !choice))
+        if (!game.usesGameplay(source.content) || !permitted || (!identity && !choice))
             throw std::logic_error("Console requires its current remote authority");
         if (identity) principal = *identity;
         route = game.state()->route;
@@ -399,7 +404,7 @@ struct ConsolePage::State {
             {"string_arg", {String, String}, Nil, [&](Args a) { return argument(string(a[0]), string(a[1])); }},
             {"integer_arg", {String, Integer}, Nil, [&](Args a) { return argument(string(a[0]), std::get<std::int64_t>(a[1])); }},
             {"format", {String}, String, [&](Args a) {
-                auto result = display->content.viewText(display->target, shared->locale, string(a[0]), arguments);
+                auto result = display->content.viewText(display->target, locale, string(a[0]), arguments);
                 arguments.clear();
                 return result.message.text;
             }},
@@ -446,7 +451,7 @@ struct ConsolePage::State {
             {"reveal", {String, Integer}, Nil, [&](Args a) -> ScriptValue {
                 if (caption || (action != "text" && action != "echo")) throw std::runtime_error("Unexpected reveal");
                 output = string(a[0]);
-                caption.emplace(shared->data, display->rows.back()->caption);
+                caption.emplace(data, display->rows.back()->caption);
                 caption->start(string(a[0]), now, number(a[1], 1, 60000));
                 return {};
             }},
@@ -584,7 +589,7 @@ struct ConsolePage::State {
         page->state = prepareViewState(content, snapshot);
 
         ButtonManager::Replacement replacement(*buttons, previous);
-        page->canvas = std::make_unique<ViewCanvas>(*renderer, ViewSource(*shared, content), *buttons, *messages,
+        page->canvas = std::make_unique<ViewCanvas>(*renderer, ViewSource(data, content, assets, resources, locale, localized), *buttons, *messages,
             page->target, now, [this, weak = std::weak_ptr(page)](const Control &control, const std::string &role) {
                 bind(weak.lock(), control, role);
             });
@@ -592,7 +597,7 @@ struct ConsolePage::State {
         using enum ScriptKind;
         std::optional<CatalogSelection> legacyOutput;
         host.push_back({"output_style", {String}, Nil, [&](Args a) -> ScriptValue {
-            legacyOutput = content.viewText(page->target, shared->locale, string(a[0]));
+            legacyOutput = content.viewText(page->target, locale, string(a[0]));
             return {};
         }});
         const std::array<ScriptValue, 2> args{std::string(consoleDirectoryName(snapshot.directory)), snapshot.sysDeleted};
@@ -621,9 +626,9 @@ struct ConsolePage::State {
         publishHistory(*page, prepareHistory(*page, captions));
         page->field->caption = display ? display->field->caption : prompt;
         buttons->makeEditable(page->field->id());
-        page->input = std::make_unique<LoginInput>(*SDL_GetRenderWindow(renderer), *renderer, shared->data,
-            shared->assets->fonts, *buttons, *messages, content.catalogs(), shared->assets->theme, shared->locale,
-            !shared->localized && shared->locale == "en",
+        page->input = std::make_unique<LoginInput>(*SDL_GetRenderWindow(renderer), *renderer, data,
+            assets.fonts, *buttons, *messages, content.catalogs(), assets.theme, locale,
+            !localized && locale == "en",
             InputConfiguration{{{page->field->id(), InputFieldStyle::Text}}, page->post->id()});
         render(*page, true);
         const bool opening = !display;
@@ -636,18 +641,18 @@ struct ConsolePage::State {
     }
 };
 
-ConsolePage::ConsolePage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
+ConsolePage::ConsolePage(SDL_Renderer &renderer, const ViewSource &shared, ButtonManager &buttons,
                          MessageBox &messages, GameSession &session, std::uint32_t now,
-                         const ContentSet &views, ViewRoute route, const RetainedLanMenuChoice *choice)
-    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now, views, choice)) {
-    _state->present(views, std::move(route));
+                         ViewRoute route, const RetainedLanMenuChoice *choice)
+    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now, choice)) {
+    _state->present(shared.content, std::move(route));
 }
 
-void ConsolePage::reload(const ContentSet &content, std::uint32_t now) {
+void ConsolePage::reload(const ContentSet &content, ViewRoute route, std::uint32_t now) {
     if (!_state->interactive() || _state->display->input->composing())
         throw std::logic_error("Console is unavailable during input composition or while inactive");
     _state->now = now;
-    _state->present(content, GameEntry::lookup(content, operation()));
+    _state->present(content, std::move(route));
 }
 ConsolePage::~ConsolePage() = default;
 void ConsolePage::start() noexcept { _state->started=true; }

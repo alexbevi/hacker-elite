@@ -41,7 +41,6 @@
 #include "app/public_service_page.h"
 #include "app/stock_market_page.h"
 #include "app/password_screen_page.h"
-#include "app/console_page.h"
 #include "resources/gateway_definitions.h"
 #include "app/remote_view.h"
 #include <functional>
@@ -207,8 +206,7 @@ private:
     struct VoiceAccess {};
     struct OpenUserId { std::string operation; };
     enum class RemoteMenuReturn {
-        LinkList, StockQuotes, Console,
-        View
+        LinkList, StockQuotes, View
     };
     using NavigationRequest = std::variant<Entry, ViewForm::Event, PublicNavigation,
                                            CompactMapAction, ExpandedMapAction, LanNodePassword, LinkRequest, DialCompletion,
@@ -352,7 +350,7 @@ private:
     std::shared_ptr<const ContentSet> reloadViews() const;
     RemoteActions remoteActions();
     struct RemoteReload {
-        const RemoteView &page;
+        RemoteView &page;
         const ContentSet &content;
     };
     struct RemoteEntry {
@@ -378,6 +376,7 @@ private:
     void retireDialler() noexcept;
     void installDisconnection(Disconnection &disconnect, const std::function<void()> &publishRemote = {});
     void publishConsoleDisconnection(SessionConsoleChange &change);
+    void consumeRemoteViewExit(RemoteView &view, std::uint32_t now);
     void acceptWorldUpdate(WorldUpdateId id);
     void publishTerminalWorld(WorldUpdateId id, const SessionState &after);
     void publishWorldViews(WorldUpdateId id, const SessionSecurityChange &change, const SessionState &after,
@@ -574,7 +573,6 @@ private:
         }
 
         std::variant<std::monostate, std::unique_ptr<RemoteView>,
-                     std::unique_ptr<ConsolePage>,
                      std::unique_ptr<StockMarketPage>,
                      std::unique_ptr<DialogForm>,
                      std::unique_ptr<HighSecurityPage>, std::unique_ptr<PasswordScreenPage>,

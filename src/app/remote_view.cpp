@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/remote_view.h"
+#include "app/console_page.h"
 #include "app/game_entry.h"
 #include "app/remote_rows.h"
 #include "app/remote_computer.h"
@@ -548,6 +549,19 @@ struct RemoteView::State final : RemotePanels {
         return true;
     }
 };
+struct RemoteView::Console {
+    GameSession &session;
+    std::optional<SessionConsoleChange> entry;
+    ConsolePage page;
+
+    Console(SDL_Renderer &renderer, const ViewSource &source, ButtonManager &buttons, MessageBox &messages,
+            GameSession &game, std::uint32_t now, ViewRoute route, const RetainedLanMenuChoice *choice)
+        : session(game), entry(game.prepareConsoleEntry(choice)),
+          page(renderer, source, buttons, messages, game, now, std::move(route), choice) {
+        page.draw();
+    }
+};
+
 std::string_view RemoteView::routeName(RemoteRoute destination, std::string_view branch) {
     return branch.empty() ? remoteOperationName(std::get<RemoteOperation>(destination)) : branch;
 }
@@ -558,9 +572,15 @@ ViewRoute RemoteView::lookup(const ContentSet &content, RemoteRoute destination,
 RemoteView::RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
                        GameSession &session, std::uint32_t now, RemoteRoute destination, ViewRoute route,
                        const RemoteView *previous, std::optional<RemoteActions> checkout, RemoteBranch branch,
-                       const SessionAuthentication *login, const RetainedLanMenuChoice *choice)
-    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now, destination, std::move(route),
-                                     previous ? previous->_state.get() : nullptr, std::move(checkout), std::move(branch), login, choice)) {
+                       const SessionAuthentication *login, const RetainedLanMenuChoice *choice) {
+    if (destination == RemoteRoute{RemoteOperation::OpenConsole}) {
+        if (previous || login || branch.open)
+            throw std::logic_error("Console must open from its current remote menu");
+        _console = std::make_unique<Console>(renderer, shared, buttons, messages, session, now, std::move(route), choice);
+        return;
+    }
+    _state = std::make_shared<State>(renderer, shared, buttons, messages, session, now, destination, std::move(route),
+                                    previous ? previous->_state.get() : nullptr, std::move(checkout), std::move(branch), login, choice);
     _state->self = _state;
     if (_state->logs) {
         const auto offset = previous ? std::optional(previous->_state->frame->offset()) : std::nullopt;
@@ -597,9 +617,22 @@ RemoteView::RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager 
 }
 RemoteView::~RemoteView() = default;
 void RemoteView::commitEntry() {
+    if (_console) {
+        if (_console->entry) {
+            _console->session.commitConsole(*_console->entry);
+            _console->entry.reset();
+        }
+        return;
+    }
     if (_state->snapshot) _state->snapshot->commitEntry(*_state->session, _state->shared.content);
 }
+bool RemoteView::reloadInPlace(const ContentSet &content, const ViewRoute &route, std::uint32_t now) {
+    if (!_console) return false;
+    _console->page.reload(content, route, now);
+    return true;
+}
 void RemoteView::publishWorld(const SessionState &preview, const std::function<void()> &publish) {
+    if (_console) return publish();
     auto &s = *_state;
     if (s.files) {
         if (s.current() && s.retained()) return publish();
@@ -626,15 +659,20 @@ void RemoteView::publishWorld(const SessionState &preview, const std::function<v
 }
 void RemoteView::publishFileBank(std::string_view address, const FileBank &preview,
                                  const std::function<void()> &publish) {
+    if (!_state || !_state->files || !_state->current())
+        throw std::logic_error("File update has a stale file-server page");
     auto &s = *_state;
-    if (!s.files || !s.current()) throw std::logic_error("File update has a stale file-server page");
     if (s.retained()) return publish();
     if (s.failed) throw std::logic_error("File update has a stale file-server page");
     if (address == s.files->address() && preview != s.files->bank()) return s.refreshFiles(preview, publish);
     publish();
 }
-const RemoteBranch &RemoteView::branch() const { return _state->branch; }
+const RemoteBranch &RemoteView::branch() const {
+    static const RemoteBranch noBranch;
+    return _state ? _state->branch : noBranch;
+}
 std::optional<RemoteTransition> RemoteView::takeTransition() {
+    if (!_state) return {};
     auto &s = *_state;
     if (!s.rows) return {};
     auto next = s.rows->takeTransition();
@@ -642,19 +680,21 @@ std::optional<RemoteTransition> RemoteView::takeTransition() {
     return next;
 }
 void RemoteView::start() noexcept {
+    if (_console) return _console->page.start();
     if (_state->files || _state->logs || std::holds_alternative<RemoteMenu>(_state->destination))
         _state->access = _state->session->remoteAccessEpoch();
     _state->started = true;
 }
-bool RemoteView::editableForm() const { return bool(_state->form); }
-bool RemoteView::fileView() const { return _state->files.has_value(); }
-bool RemoteView::logView() const { return _state->logs.has_value(); }
+bool RemoteView::editableForm() const { return _state && _state->form; }
+bool RemoteView::fileView() const { return _state && _state->files.has_value(); }
+bool RemoteView::logView() const { return _state && _state->logs.has_value(); }
 void RemoteView::restoreFocus() {
-    if (_state->reloadFocus) _state->buttons->highlight(std::exchange(_state->reloadFocus, {}));
+    if (_state && _state->reloadFocus) _state->buttons->highlight(std::exchange(_state->reloadFocus, {}));
 }
-bool RemoteView::takeTaskRevealRequest() { return std::exchange(_state->revealTasks, false); }
+bool RemoteView::takeTaskRevealRequest() { return _state && std::exchange(_state->revealTasks, false); }
 
 bool RemoteView::event(const SDL_Event &event, std::uint32_t now) {
+    if (_console) return _console->page.event(event, now);
     auto &s = *_state;
     s.now = now;
     if (!s.interactive()) return false;
@@ -669,6 +709,7 @@ bool RemoteView::event(const SDL_Event &event, std::uint32_t now) {
     return false;
 }
 void RemoteView::update(std::uint32_t now) {
+    if (_console) return _console->page.update(now);
     auto &s = *_state;
     s.now = now;
     if (!s.started || !s.current() || s.failed || (s.rows && s.rows->suspended())) return;
@@ -713,40 +754,63 @@ void RemoteView::update(std::uint32_t now) {
     }
 }
 void RemoteView::draw() {
+    if (_console) return _console->page.draw();
     if (!_state->current()) return;
     if (_state->form) _state->form->draw();
     else _state->frame->draw();
 }
 bool RemoteView::animating() const {
+    if (_console) return _console->page.animating();
     if (_state->form)
         return !_state->returning && _state->current() && (_state->form->animating() || _state->recordForm->scanning());
     if (_state->rows && _state->rows->suspended()) return false;
     return !_state->failed && _state->current() && (_state->frame->animating() || _state->frame->queued());
 }
-const RemoteRoute &RemoteView::destination() const { return _state->destination; }
+const RemoteRoute &RemoteView::destination() const {
+    static const RemoteRoute console = RemoteOperation::OpenConsole;
+    return _state ? _state->destination : console;
+}
 std::optional<RemoteOperation> RemoteView::takeSelection() {
+    if (!_state) return {};
     auto selection = std::exchange(_state->selection, {});
     return selection && _state->interactive() ? selection : std::nullopt;
 }
 std::vector<RemoteOperation> RemoteView::allowedSelections() const {
     std::vector<RemoteOperation> result;
-    if (!_state->interactive()) return result;
+    if (!_state || !_state->interactive()) return result;
     for (const auto &[operation, allowed] : _state->permissions) {
         if (allowed) result.push_back(operation);
     }
     return result;
 }
 std::optional<RetainedLanMenuChoice> RemoteView::retainedChoice(RemoteOperation operation) const {
+    if (!_state) return {};
     const auto &s = *_state;
     if (!s.retained() || !s.interactive() || !s.enabled(operation)) return {};
     return RetainedLanMenuChoice(*s.session, operation, s.lan->owner, s.lan->connection);
 }
-TutorialRemotePage RemoteView::observation() const { return _state->observation; }
-bool RemoteView::stopsOnError() const { return _state->rows && _state->rows->stopsOnError(); }
-std::vector<SoundCommand> RemoteView::takeSoundCommands() { return _state->sounds.take(); }
-std::optional<RemoteMenu> RemoteView::parentMenu() const { return _state->parent; }
-bool RemoteView::takeMenuRequest() { return std::exchange(_state->returning, false) && _state->current(); }
+TutorialRemotePage RemoteView::observation() const {
+    return _console ? _console->page.observation() : _state->observation;
+}
+bool RemoteView::stopsOnError() const { return _state && _state->rows && _state->rows->stopsOnError(); }
+std::vector<SoundCommand> RemoteView::takeSoundCommands() {
+    return _state ? _state->sounds.take() : std::vector<SoundCommand>{};
+}
+std::optional<RemoteMenu> RemoteView::parentMenu() const { return _state ? _state->parent : std::nullopt; }
+std::optional<RemoteViewExit> RemoteView::takeExit() {
+    if (_console) {
+        const auto action = _console->page.takeRequest();
+        if (!action) return {};
+        return *action == ConsoleNavigation::Menu ? RemoteViewExit::Menu : RemoteViewExit::Disconnect;
+    }
+    if (std::exchange(_state->returning, false) && _state->current()) return RemoteViewExit::Menu;
+    return {};
+}
+std::optional<SessionConsoleChange> RemoteView::takeConsoleDisconnection() {
+    return _console ? _console->page.takeDisconnection() : std::nullopt;
+}
 std::optional<PreparedSessionCommand> RemoteView::takeCommand() {
+    if (!_state) return {};
     if (!_state->interactive() || _state->requestFrame != _state->generation) {
         _state->request.reset();
         return {};
@@ -755,8 +819,11 @@ std::optional<PreparedSessionCommand> RemoteView::takeCommand() {
     _state->request.reset();
     return request;
 }
-std::optional<std::string> RemoteView::takeError() { return std::exchange(_state->error, {}); }
+std::optional<std::string> RemoteView::takeError() {
+    return _console ? _console->page.takeError() : std::exchange(_state->error, {});
+}
 std::vector<std::shared_ptr<Button>> RemoteView::registrations() const {
+    if (_console) return _console->page.registrations();
     if (_state->form) return _state->form->registrations();
     return _state->frame ? _state->frame->registrations() : std::vector<std::shared_ptr<Button>>{};
 }

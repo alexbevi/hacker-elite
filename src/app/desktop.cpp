@@ -1480,6 +1480,7 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
     std::string page;
     std::optional<RemoteMenu> parent;
     auto map = ExpandedMapHandoff::Select;
+    bool nativeChild = action != View;
     switch (action) {
     case LinkList: {
         failure = FailureRoute::Desktop;
@@ -1503,17 +1504,15 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
             throw std::runtime_error("Stock quotes return requires its current connection");
         page = "quotes";
         break;
-    case Console:
-        if (!_remotePage.get<ConsolePage>())
-            throw std::runtime_error("Remote menu return requires its current console");
-        page = "console";
-        break;
     case View: {
         const auto *view = _remotePage.get<RemoteView>();
         if (!view) throw std::logic_error("Remote view requires its current connection");
         if (view->stopsOnError()) failure = FailureRoute::Desktop;
         parent = view->parentMenu();
-        if (view->fileView())
+        if (view->consoleView()) {
+            page = "console";
+            nativeChild = true;
+        } else if (view->fileView())
             page = "files";
         else if (view->destination() == RemoteRoute{RemoteOperation::ReadBankStatement})
             page = "statement";
@@ -1556,7 +1555,7 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
         return false;
     };
 
-    std::vector<ScriptValue> facts{page, siteKey, parentKey, action != View};
+    std::vector<ScriptValue> facts{page, siteKey, parentKey, nativeChild};
     for (const auto &destination : destinations)
         if (available(destination.action)) facts.emplace_back(std::string(destination.name));
     const auto &content = *_shared->content;
@@ -2332,9 +2331,10 @@ Desktop::HostedForm *Desktop::ActiveRemotePage::bankMenu() const {
 std::string_view Desktop::ActiveRemotePage::kind() const {
     return std::visit([](const auto &page) -> std::string_view {
         using Page = std::remove_cvref_t<decltype(*pageTarget(page))>;
-        if constexpr (std::is_same_v<Page, RemoteView>) return page->fileView() ? "file-server" : "remote-view";
-        else if constexpr (std::is_same_v<Page, ConsolePage>) return "console";
-        else if constexpr (std::is_same_v<Page, StockMarketPage>) return "stock-market";
+        if constexpr (std::is_same_v<Page, RemoteView>) {
+            if (page->consoleView()) return "console";
+            return page->fileView() ? "file-server" : "remote-view";
+        } else if constexpr (std::is_same_v<Page, StockMarketPage>) return "stock-market";
         else if constexpr (std::is_same_v<Page, DialogForm>) return "bank-transfer";
         else if constexpr (std::is_same_v<Page, HighSecurityPage>) return "challenges";
         else if constexpr (std::is_same_v<Page, PasswordScreenPage>) return "password";
@@ -2980,9 +2980,12 @@ RemoteActions Desktop::remoteActions() {
 
 bool Desktop::installRemoteView(RemoteEntry entry) {
     auto &[target, reload, login, transition, branch, choice, map] = entry;
-    const auto *previous = reload ? &reload->page : nullptr;
+    auto *previous = reload ? &reload->page : nullptr;
     const bool menu = std::holds_alternative<RemoteMenu>(target);
-    if (previous) branch = previous->branch();
+    if (previous) {
+        if (previous->destination() != target) throw std::logic_error("Cannot reload a different remote page");
+        branch = previous->branch();
+    }
     if (transition) branch = transition->branch;
     const auto *selection = reload ? &reload->content : selectedView(RemoteView::routeName(target, branch.name));
     const auto &content = selection ? *selection : *_shared->content;
@@ -2991,6 +2994,9 @@ bool Desktop::installRemoteView(RemoteEntry entry) {
         if (menu || branch.open || previous || transition) throw std::runtime_error("The requested view is no longer registered");
         return false;
     }
+    if (target == RemoteRoute{RemoteOperation::OpenConsole} && transition)
+        throw std::logic_error("Console must open from its current remote menu");
+    if (previous && previous->reloadInPlace(content, route, _now)) return true;
 
     prepareNavigationPublication();
     auto notifications = transition && transition->preview ? prepareWorldPresentation(*transition->preview) : std::nullopt;
@@ -3004,18 +3010,6 @@ bool Desktop::installRemoteView(RemoteEntry entry) {
     auto customer = statement ? _bankCustomer : nullptr;
     auto access = statement ? _bankAccess : std::nullopt;
     RemotePageReplacement replacement(*this, RemoteView::routeName(target, branch.name), controls, map);
-    if (target == RemoteRoute{RemoteOperation::OpenConsole}) {
-        if (reload || grant || transition || branch.open)
-            throw std::logic_error("Console must open from its current remote menu");
-        auto entryChange = _session->prepareConsoleEntry(choice);
-        auto next = std::make_unique<ConsolePage>(*_renderer, *_shared, _buttons, _messages, *_session, _now,
-                                                  content, std::move(route), choice);
-        next->draw();
-        replacement.layerPage(*next);
-        _session->commitConsole(entryChange);
-        replacement.publish(std::move(next));
-        return true;
-    }
     const ViewSource view(*_shared, content);
     auto next = std::make_unique<RemoteView>(*_renderer, view, _buttons, _messages, *_session, _now,
                                              target, std::move(route), previous, remoteActions(), std::move(branch), grant,
@@ -3752,6 +3746,11 @@ void Desktop::installDisconnection(Disconnection &disconnect, const std::functio
     _remotePage.install(std::move(notice));
     commitRemotePage(replacement, "disconnect");
 }
+void Desktop::consumeRemoteViewExit(RemoteView &view, std::uint32_t now) {
+    const auto exit = view.takeExit();
+    if (exit == RemoteViewExit::Menu) request(RemoteMenuReturn::View, now);
+    if (exit == RemoteViewExit::Disconnect) request(CompactMapAction::Disconnect, now);
+}
 void Desktop::publishConsoleDisconnection(SessionConsoleChange &change) {
     try {
         const auto &after = change.state();
@@ -3844,16 +3843,19 @@ std::vector<Desktop::RequestDelivery> Desktop::selectRemoteRequests(const Conten
             }
         }},
         {"view-errors", [](Desktop &d, std::uint32_t) {
-            if (auto error = d._remotePage.take(&RemoteView::takeError)) {
+            auto *view = d._remotePage.get<RemoteView>();
+            if (!view || view->consoleView()) return;
+            if (auto error = view->takeError()) {
                 d.record("desktop.remote.view", *error);
                 d._viewFailure = true;
             }
         }},
         {"view-return", [](Desktop &d, std::uint32_t now) {
-            if (d._remotePage.take(&RemoteView::takeTaskRevealRequest) && d.admitTaskViewAttachment("reveal"))
+            auto *view = d._remotePage.get<RemoteView>();
+            if (!view || view->consoleView()) return;
+            if (view->takeTaskRevealRequest() && d.admitTaskViewAttachment("reveal"))
                 d._attachTaskViews = true;
-            if (d._remotePage.take(&RemoteView::takeMenuRequest))
-                d.request(RemoteMenuReturn::View, now);
+            d.consumeRemoteViewExit(*view, now);
         }},
         {"view-transition", [](Desktop &d, std::uint32_t) {
             auto *view = d._remotePage.get<RemoteView>();
@@ -3890,18 +3892,16 @@ std::vector<Desktop::RequestDelivery> Desktop::selectRemoteRequests(const Conten
             }
         }},
         {"console", [](Desktop &d, std::uint32_t now) {
-            if (auto error = d._remotePage.take(&ConsolePage::takeError)) {
+            auto *view = d._remotePage.get<RemoteView>();
+            if (!view || !view->consoleView()) return;
+            if (auto error = view->takeError()) {
                 d.record("desktop.console", *error);
                 d._consoleFailure = true;
             }
-            if (auto change = d._remotePage.take(&ConsolePage::takeDisconnection)) {
+            if (auto change = view->takeConsoleDisconnection())
                 d.publishConsoleDisconnection(*change);
-            } else if (const auto action = d._remotePage.take(&ConsolePage::takeRequest)) {
-                if (*action == ConsoleNavigation::Menu)
-                    d.request(RemoteMenuReturn::Console, now);
-                else
-                    d.request(CompactMapAction::Disconnect, now);
-            }
+            else
+                d.consumeRemoteViewExit(*view, now);
         }},
         {"challenge-errors", [](Desktop &d, std::uint32_t) {
             if (auto error = d._remotePage.take(&HighSecurityPage::takeError))
@@ -5364,6 +5364,7 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
     const bool personalMail = service && service->isPersonalMail() && !mailDeliveries.empty();
     const bool dispatched = change.dispatchesWorld();
     auto *view = dispatched ? _remotePage.get<RemoteView>() : nullptr;
+    if (view && view->consoleView()) view = nullptr;
     if (!personalMail && !view) {
         accept();
         return;
@@ -6555,7 +6556,7 @@ void Desktop::remotePagePublished(std::string_view handoff) {
 
     try {
         std::string_view operation;
-        if (const auto *view = _remotePage.get<RemoteView>()) {
+        if (const auto *view = _remotePage.get<RemoteView>(); view && !view->consoleView()) {
             if (const auto *entry = std::get_if<RemoteOperation>(&view->destination()))
                 operation = remoteOperationName(*entry);
             else

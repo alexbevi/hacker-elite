@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include "app/catalog_login_options.h"
+#include "app/view_source.h"
 #include "app/remote_page_input.h"
 #include "content/view_route.h"
 #include "game/game_session.h"
@@ -13,14 +13,14 @@ class ConsolePage final : public RemotePageInput {
 public:
     static std::string_view operation() { return remoteOperationName(RemoteOperation::OpenConsole); }
     // Shared services, renderer and session outlive this embedded page.
-    ConsolePage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
+    ConsolePage(SDL_Renderer &renderer, const ViewSource &shared, ButtonManager &buttons,
                 MessageBox &messages, GameSession &session, std::uint32_t now,
-                const ContentSet &views, ViewRoute route, const RetainedLanMenuChoice *choice = nullptr);
+                ViewRoute route, const RetainedLanMenuChoice *choice = nullptr);
     ~ConsolePage() override;
     ConsolePage(const ConsolePage &) = delete;
     ConsolePage &operator=(const ConsolePage &) = delete;
     void start() noexcept;
-    void reload(const ContentSet &content, std::uint32_t now);
+    void reload(const ContentSet &content, ViewRoute route, std::uint32_t now);
     bool event(const SDL_Event &event, std::uint32_t now) override;
     void update(std::uint32_t now);
     void draw() override;
