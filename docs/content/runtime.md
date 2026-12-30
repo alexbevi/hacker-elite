@@ -298,7 +298,12 @@ use the existing grant. Each menu reloads independently.
 `open(operation)` returns a qualified view target. An empty string delegates
 to a built-in handler when one exists. An invalid target or failed provider
 aborts navigation. Before returning a nonempty target, the entry can request
-one data source for the authorized operation.
+one data source for the authorized operation. It may also declare
+`host.adapter(name)` once, with a nonempty adapter name and a nonempty view
+target. A checked host can use this metadata to resolve a pack-defined
+operation to an existing adapter. The host validates the adapter and current
+access before opening the destination. See [customer bank pages](authentication.md#customer-bank-pages)
+for the supported bank adapters.
 
 | Operation | Screen | Data request |
 | --- | --- | --- |

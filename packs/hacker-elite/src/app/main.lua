@@ -43,6 +43,13 @@ local function form(view, observation, collection, keys)
     }
 end
 
+local function adapted(route, adapter)
+    local result = {}
+    for key, value in pairs(route) do result[key] = value end
+    result.adapter = adapter
+    return result
+end
+
 local function sequence(view, complete)
     local route = form(view, "none")
     route.exits = { ["return"] = "login", complete = complete }
@@ -120,7 +127,7 @@ local routes = {
     ["console.open"] = form("hacker-elite:remote-console", "none"),
     ["files.list"] = list("hacker-elite:remote-files", "files", "file-server", escape_only),
     ["logs.read"] = logs,
-    ["bank.statement.read"] = logs,
+    ["bank.statement.read"] = adapted(logs, "bank.statement.read"),
     ["lan.preview"] = form("hacker-elite:lan-preview", "none"),
     ["lan.radio"] = form("hacker-elite:lan-radio", "none", nil, acknowledge),
     ["lan.status"] = form("hacker-elite:lan-status", "none", nil, acknowledge),
@@ -132,17 +139,18 @@ local routes = {
     ["stock-market.public-welcome"] = public_welcome,
     ["internic.public-menu"] = public_menu,
     ["stock-market.public-menu"] = public_menu,
-    ["bank.public-menu"] = public_menu,
+    ["bank.public-menu"] = adapted(public_menu, "bank.public-menu"),
     ["bank.registration"] = registration,
     ["bank.registration-confirmation"] = registration,
     ["stock-market.registration"] = registration,
     ["stock-market.registration-confirmation"] = registration,
     ["stock-market.quotes"] = form("hacker-elite:stock-market", "other"),
     ["bank.customer-menu"] = form("hacker-elite:bank-menu", "other"),
-    ["bank.payment"] = bank_payment,
+    ["bank.payment"] = adapted(bank_payment, "bank.payment"),
     ["bank.loan-borrowing"] = bank_payment,
     ["bank.loan-repayment"] = bank_payment,
-    ["bank.account-overview"] = form("hacker-elite:bank-account", "other", nil, escape_only),
+    ["bank.account-overview"] = adapted(form("hacker-elite:bank-account", "other", nil, escape_only),
+                                         "bank.account-overview"),
     ["internic.public-admin"] = public_menu,
     ["bank.public-admin"] = public_menu,
     ["company.contacts"] = form("hacker-elite:company-contacts", "none"),
@@ -222,6 +230,7 @@ local function open(operation)
     if route.collection then host.collection(route.collection) end
     if route.snapshot then host.snapshot(route.snapshot) end
     if route.parent then host.parent(route.parent) end
+    if route.adapter then host.adapter(route.adapter) end
     return route.view
 end
 

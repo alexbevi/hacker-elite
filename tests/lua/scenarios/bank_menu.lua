@@ -578,6 +578,58 @@ local function replacement_navigation(customer)
     return nil
 end
 
+local function registered_aliases(bank, number, grant)
+    local before = host.record()
+    local function same_grant()
+        assert(host.connected() and host.destination() == bank)
+        assert(host.principal() == grant and host.record() == before)
+    end
+    reload("teller", "aliases")
+    wait()
+    same_grant()
+
+    local menu = host.control(title)
+    click("bank_option3")
+    assert(host.contains(host.diagnostic(), "Invalid bank menu destination") and host.modal())
+    assert(host.control(title) == menu)
+    same_grant()
+    click("msgbox_close")
+
+    click(account)
+    local original = host.control(owner)
+    reload("teller", "wrong-adapter")
+    assert(host.contains(host.diagnostic(), "Bank route adapter changed during reload") and host.modal())
+    assert(host.control(owner) == original)
+    same_grant()
+    click("msgbox_close")
+    reload("teller", "aliases")
+    assert(host.control(owner) ~= original)
+    key("F9")
+    wait()
+    assert(host.exists(title))
+    same_grant()
+
+    click(statement)
+    assert(host.caption("logscreen_subtitle") == "Account Statement")
+    key("F9")
+    wait()
+    assert(host.exists(title))
+    same_grant()
+
+    click(transfer)
+    assert(host.caption(source) == number)
+    key("F9")
+    wait()
+    assert(host.exists(title))
+    same_grant()
+
+    click(done)
+    wait()
+    assert(host.exists("menuscreen_maintitle") and not host.exists(title))
+    same_grant()
+    return nil
+end
+
 local function customer(name, restart, bank, number, link, company, login, password)
     click("okbutton 0 0 127.0.0.1")
     wait()
@@ -606,6 +658,7 @@ local function customer(name, restart, bank, number, link, company, login, passw
     if name == "deny" then preview_menu(grant) end
     wait()
     if name == "redirect-account" then return replacement_navigation(true) end
+    if name == "aliases" then return registered_aliases(bank, number, grant) end
     if name == "default" then check_transfer(bank, number, grant, restart) end
     if name == "current" or name == "repay-only" or name == "borrow-only" then
         if name == "current" then check_statement(name, bank, company, grant) end

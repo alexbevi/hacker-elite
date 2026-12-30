@@ -214,7 +214,7 @@ struct Desktop::HostedForm final : PanePresentation {
         if (!interactive()) return false;
         try {
             const auto result = form.handle(event, {bank->customer, bank->manageAccount, bank->readAccount, bank->readStatement});
-            if (result.command) bankRequest = Desktop::bankMenuAction(*bank, *result.command);
+            if (result.command) bankRequest = Desktop::bankMenuAction(*bank, form.content(), *result.command);
             return result.handled;
         } catch (const std::exception &why) {
             error = why.what();
@@ -1643,15 +1643,7 @@ void Desktop::handleAction(const BankNavigation &navigation, FailureRoute &failu
         return;
     }
 
-    static constexpr DesktopOperation<BankAction> routes[]{
-        {"account", Account},
-        {"statement", Statement},
-        {"transfer", Transfer},
-        {"done", Leave},
-        {"menu", ReturnToMenu},
-        {"borrow", Borrow},
-        {"repay", Repay},
-    };
+    const auto routes = bankRoutes();
     const auto requested = navigation.action;
     const bool fromMenu = bankMenu() != nullptr;
     const bool customer = bool(_bankCustomer);
@@ -1659,15 +1651,7 @@ void Desktop::handleAction(const BankNavigation &navigation, FailureRoute &failu
     const auto available = [&](BankAction action) {
         if (!fromMenu)
             return action == ReturnToMenu || (customer && action == requested && (action == Borrow || action == Repay));
-        if (!access.manageAccount)
-            return false;
-        switch (action) {
-        case Account: return access.readAccount;
-        case Statement: return customer && access.readStatement;
-        case Transfer:
-        case Leave: return customer;
-        default: return false;
-        }
+        return bankMenuAllows(access, action);
     };
     const auto unavailable = [&] {
         showNavigationNotice(NavigationNotice::BankPageUnavailable, "bank", MessageOwner::Bank);
@@ -1675,29 +1659,50 @@ void Desktop::handleAction(const BankNavigation &navigation, FailureRoute &failu
     if (requested != Unavailable && !available(requested))
         return unavailable();
 
-    const auto request = std::ranges::find(routes, requested, &DesktopOperation<BankAction>::action);
-    const std::string_view actionName = request == std::end(routes) ? "unavailable" : request->name;
+    const auto request = std::ranges::find(routes, requested, &BankRoute::action);
+    const std::string_view actionName = request == routes.end() ? "unavailable" : request->actionName;
     const char *source = fromMenu ? "menu" : bankAccount() ? "account" :
                          _remotePage.get<DialogForm>() ? "payment" : "statement";
     std::vector<ScriptValue> facts{std::string(source), std::string(actionName), customer};
     for (const auto &route : routes) {
         if (available(route.action))
-            facts.emplace_back(std::string(route.name));
+            facts.emplace_back(std::string(route.actionName));
     }
 
     const auto policy = _shared->content->activateView("hacker-elite:bank-navigation");
     const auto selected = std::get<std::string>(policy->invoke("handle", facts));
     if (selected.empty())
         return unavailable();
-    const auto target = std::ranges::find(routes, selected, &DesktopOperation<BankAction>::name);
+    const auto target = std::ranges::find(routes, selected, &BankRoute::actionName);
     if (target == std::end(routes) || !available(target->action) || !bankAvailable())
         throw std::runtime_error("Unavailable bank navigation destination");
 
-    const std::string_view operation = target->action == requested ? navigation.operation : std::string_view{};
-    if (target->action == Leave)
-        installPublicService(_now, {.operation = operation});
-    else
-        installBankPage(target->action, _now, operation);
+    const std::string_view operation = target->action == requested && !navigation.operation.empty()
+        ? std::string_view(navigation.operation) : target->operation;
+    const bool alias = fromMenu && operation != target->operation;
+    bool newAlias = false;
+    if (alias) {
+        const auto [entry, inserted] = _bankRouteAdapters.try_emplace(std::string(operation), target->operation);
+        if (entry->second != target->operation)
+            throw std::runtime_error("Bank route adapter changed");
+        newAlias = inserted;
+    }
+
+    try {
+        if (alias) {
+            const auto *views = selectedView(operation);
+            const auto &content = views ? *views : *_shared->content;
+            if (GameEntry::lookup(content, operation).adapter != target->operation)
+                throw std::runtime_error("Bank route adapter changed");
+        }
+        if (target->action == Leave)
+            installPublicService(_now, {.operation = operation});
+        else
+            installBankPage(target->action, _now, operation);
+    } catch (...) {
+        if (newAlias) _bankRouteAdapters.erase(_bankRouteAdapters.find(operation));
+        throw;
+    }
 }
 void Desktop::handleAction(CompactMapAction action, FailureRoute &failure) {
     if (action == CompactMapAction::Expand)
@@ -1862,23 +1867,50 @@ Desktop::BankMenuAccess Desktop::customerMenuAccess(SessionAuthentication *pendi
     return {permits(RemoteOperation::ReadBankAccount), permits(RemoteOperation::ManageBankAccount),
             permits(RemoteOperation::ReadBankStatement), true};
 }
-Desktop::BankNavigation Desktop::bankMenuAction(const BankMenuAccess &access, const ViewCommand &command) {
-    using enum BankAction;
-    const auto matches = [&](std::string_view operation) {
-        return command.argument.empty() || command.argument == operation;
+std::span<const Desktop::BankRoute> Desktop::bankRoutes() {
+    static constexpr BankRoute routes[]{
+        {"account", bankOverviewOperation, BankAction::Account},
+        {"statement", "bank.statement.read", BankAction::Statement},
+        {"transfer", bankPaymentOperation, BankAction::Transfer},
+        {"done", "bank.public-menu", BankAction::Leave},
+        {"menu", bankCustomerMenu, BankAction::ReturnToMenu},
+        {"borrow", bankLoanOperation(LoanOperation::Borrow), BankAction::Borrow},
+        {"repay", bankLoanOperation(LoanOperation::Repay), BankAction::Repay},
     };
-    if (access.manageAccount) {
-        if (command.name == "unavailable" && command.argument.empty()) return {Unavailable};
-        if (command.name == "account" && access.readAccount && matches(bankOverviewOperation))
-            return {Account, command.argument};
-        if (access.customer) {
-            if (command.name == "statement" && access.readStatement && matches("bank.statement.read"))
-                return {Statement, command.argument};
-            if (command.name == "transfer" && matches(bankPaymentOperation))
-                return {Transfer, command.argument};
-            if (command.name == "done" && matches("bank.public-menu"))
-                return {Leave, command.argument};
-        }
+    return routes;
+}
+
+bool Desktop::bankMenuAllows(const BankMenuAccess &access, BankAction action) {
+    if (!access.manageAccount) return false;
+    switch (action) {
+    case BankAction::Account: return access.readAccount;
+    case BankAction::Statement: return access.customer && access.readStatement;
+    case BankAction::Transfer:
+    case BankAction::Leave: return access.customer;
+    default: return false;
+    }
+}
+
+Desktop::BankNavigation Desktop::bankMenuAction(const BankMenuAccess &access, const ContentSet &views,
+                                               const ViewCommand &command) {
+    if (access.manageAccount && command.name == "unavailable" && command.argument.empty())
+        return {BankAction::Unavailable};
+
+    const auto routes = bankRoutes();
+    if (command.name == "navigate" && !command.argument.empty()) {
+        const auto route = GameEntry::lookup(views, command.argument);
+        const auto adapter = route.adapter.empty() ? std::string_view(command.argument) : std::string_view(route.adapter);
+        const auto canonical = std::ranges::find(routes, command.argument, &BankRoute::operation);
+        if (canonical != routes.end() && adapter != canonical->operation)
+            throw std::runtime_error("Invalid bank menu destination");
+        const auto target = std::ranges::find(routes, adapter, &BankRoute::operation);
+        if (!route.target.empty() && target != routes.end() && bankMenuAllows(access, target->action))
+            return {target->action, command.argument};
+    } else {
+        const auto target = std::ranges::find(routes, command.name, &BankRoute::actionName);
+        if (target != routes.end() && bankMenuAllows(access, target->action) &&
+            (command.argument.empty() || command.argument == target->operation))
+            return {target->action, command.argument};
     }
     throw std::runtime_error("Invalid bank menu destination");
 }
@@ -2027,13 +2059,7 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now, std::string_
     auto customer = _bankCustomer;
     const auto address = customer ? customer->bank : access->bank;
     const bool payment = action == BankAction::Transfer || action == BankAction::Repay || action == BankAction::Borrow;
-    auto destination = operation;
-    if (destination.empty()) {
-        destination = bankCustomerMenu;
-        if (payment) destination = bankPaymentOperation;
-        if (action == BankAction::Account) destination = bankOverviewOperation;
-    }
-    RemotePageReplacement replacement(*this, destination);
+    RemotePageReplacement replacement(*this, operation);
     std::unique_ptr<HostedForm> menu;
     std::unique_ptr<SnapshotForm> account;
     std::unique_ptr<DialogForm> transfer;
@@ -2044,7 +2070,7 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now, std::string_
         if (action != BankAction::Transfer)
             loan = action == BankAction::Borrow ? LoanOperation::Borrow : LoanOperation::Repay;
         transfer = prepareBankPayment(*_renderer, shared, _buttons, _messages, *_session, now, loan,
-                                      selectedView(destination), destination);
+                                      selectedView(operation), operation);
         replacement.layerPage(*transfer);
     } else if (action == BankAction::Account) {
         std::optional<FinancialAccountReference> remote;
@@ -2055,13 +2081,14 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now, std::string_
             remote = snapshot->reference;
         }
         account = prepareBankOverview(*_renderer, ViewSource(shared, *shared.content), _buttons,
-            _messages, *_session, now, remote, ScriptCancellation{}, selectedView(destination));
+            _messages, *_session, now, remote, ScriptCancellation{}, selectedView(operation), operation);
         replacement.layerPage(*account);
     } else {
         menu = prepareBankMenu(*_session->state()->findHost(address), now,
                                customer ? customerMenuAccess() : BankMenuAccess{});
         replacement.layerPage(*menu);
     }
+    if (!bankAvailable()) throw std::runtime_error("Bank grant changed before page publication");
     clearRemote();
     _bankAccess = std::move(access);
     _bankCustomer = std::move(customer);
@@ -2968,7 +2995,9 @@ void Desktop::installAccountRegistration(PublicServiceKind kind, std::string_vie
 }
 const ContentSet *Desktop::selectedView(std::string_view target) const {
     const auto found = _viewSources.find(target);
-    return found == _viewSources.end() ? nullptr : found->second.get();
+    if (found != _viewSources.end() && found->second) return found->second.get();
+    if (_bankRouteAdapters.contains(target)) return selectedView(bankCustomerMenu);
+    return nullptr;
 }
 
 std::shared_ptr<const ContentSet> Desktop::reloadViews() const {
@@ -3074,6 +3103,9 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
     const auto publish = [&](std::string_view operation, auto apply) {
         auto &accepted = _viewSources[std::string(operation)];
         auto candidate = reloadViews();
+        const auto adapter = _bankRouteAdapters.find(operation);
+        if (adapter != _bankRouteAdapters.end() && GameEntry::lookup(*candidate, operation).adapter != adapter->second)
+            throw std::runtime_error("Bank route adapter changed during reload");
         apply(candidate);
         accepted = std::move(candidate);
         return true;

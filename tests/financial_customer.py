@@ -16,6 +16,68 @@ from tiff_probe import tiff
 from view_fixture import bank_navigation_pack, bank_scenario, reload_fixture
 
 
+def bank_aliases(root, base, model):
+    folder = root / "teller"
+    manifest = json.loads((folder / "replacement.json").read_text())
+    manifest["view_modules"] = {}
+
+    def copy_module(name):
+        if name in manifest["view_modules"]:
+            return
+        module = model["view_modules"][name]
+        manifest["view_modules"][name] = module
+        destination = folder / module["script"]
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(base / module["script"], destination)
+        for dependency in module.get("imports", []):
+            copy_module(dependency)
+
+    menu = model["views"]["bank-menu"]
+    entry = model["entry"]
+    for name in menu["imports"] + entry["imports"]:
+        copy_module(name)
+    operations = {
+        "bank.account-overview": "bank.preview-account",
+        "bank.statement.read": "bank.preview-statement",
+        "bank.payment": "bank.preview-payment",
+        "bank.public-menu": "bank.preview-exit",
+    }
+    script = (base / menu["script"]).read_text(encoding="utf-8")
+    for original, alias in operations.items():
+        script = script.replace(f'"{original}"', f'"{alias}"')
+    script = script.replace('  local operation = operations[target]',
+                            '  local operation = action == "loans" and "bank.not-registered" or operations[target]')
+    (folder / "src/ui/screens/alias_menu.lua").write_text(script, encoding="utf-8")
+    manifest["views"]["teller"] = {
+        "script": "src/ui/screens/alias_menu.lua", "imports": menu["imports"], "replaces": "hacker-elite:bank-menu",
+    }
+
+    app = folder / "src/app"
+    app.mkdir(parents=True, exist_ok=True)
+    source = (base / entry["script"]).read_text(encoding="utf-8")
+    lookup = "local function route_for(operation)"
+    aliases = """
+routes["bank.preview-account"] = adapted(form("hacker-elite:bank-account", "other", nil, {F9 = "escape"}),
+                                         "bank.account-overview")
+routes["bank.preview-statement"] = adapted(list("hacker-elite:remote-logs", "logs", "other", {F9 = "escape"}),
+                                           "bank.statement.read")
+routes["bank.preview-payment"] = adapted(form("hacker-elite:bank-transfer", "other", nil, {F9 = "cancel"}),
+                                         "bank.payment")
+routes["bank.preview-exit"] = adapted(public_menu, "bank.public-menu")
+
+"""
+    assert lookup in source
+    (app / "aliases.lua").write_text(source.replace(lookup, aliases + lookup), encoding="utf-8")
+    manifest["views"]["routes"] = {
+        "script": "src/app/aliases.lua", "imports": entry["imports"], "replaces": "hacker-elite:entry",
+    }
+    write_json(folder / "aliases.json", manifest)
+    wrong = aliases.replace('"bank.account-overview")', '"bank.payment")', 1)
+    (app / "wrong_adapter.lua").write_text(source.replace(lookup, wrong + lookup), encoding="utf-8")
+    manifest["views"]["routes"]["script"] = "src/app/wrong_adapter.lua"
+    write_json(folder / "wrong-adapter.json", manifest)
+
+
 def fixtures(root, base):
     public_assets(root, base)
     bank_scenario(root)
@@ -34,6 +96,7 @@ def fixtures(root, base):
         (root / f'graphics/close{suffix}.tif').write_bytes(tiff(13,13,3,bytes([30,60,90])*169))
     model=json.loads((base/'manifest.json').read_text())
     no_offers(root, model)
+    bank_aliases(root, base, model)
     bank_navigation_pack(root, model["version"], "redirect-account")
     for case, missing in (("repay-only", "borrowing"), ("borrow-only", "repayment")):
         folder = shutil.copytree(base, root / case)
@@ -109,7 +172,7 @@ if __name__=='__main__':
             flag = '--case' if '--case' in sys.argv else '--scenario'
             scenario=sys.argv[sys.argv.index(flag)+1]
             assert scenario in ('default','custom','deny','limited','allow','bad-menu','bad-account',
-                                'statement-only','statement-denied','bad-statement','current','target-policy','named','repay-only','borrow-only','redirect-account')
+                                'statement-only','statement-denied','bad-statement','current','target-policy','named','repay-only','borrow-only','redirect-account','aliases')
             environment['HE_BANK_SCENARIO']=scenario
         if '--retail' in sys.argv:
             environment['HE_BANK_RETAIL']=str(Path(sys.argv[sys.argv.index('--retail')+1]).resolve(strict=True))

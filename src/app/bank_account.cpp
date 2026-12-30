@@ -91,9 +91,12 @@ private:
 
 std::unique_ptr<SnapshotForm> prepareBankOverview(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
     MessageBox &messages, GameSession &session, std::uint32_t now, std::optional<FinancialAccountReference> remote,
-    ScriptCancellation cancellation, const ContentSet *views) {
+    ScriptCancellation cancellation, const ContentSet *views, std::string_view operation) {
+    const auto &content = views ? *views : source.content;
+    if (operation != bankOverviewOperation && GameEntry::lookup(content, operation).adapter != bankOverviewOperation)
+        throw std::runtime_error("Invalid bank overview destination");
     auto account = std::make_shared<OverviewSource>(session, source, std::move(remote), std::move(cancellation));
-    ViewForm::Model model{std::string(bankOverviewOperation), std::string(account->address()), {}, {}, now};
+    ViewForm::Model model{std::string(operation), std::string(account->address()), {}, {}, now};
     SnapshotForm::Source snapshots{
         [account] { return account->current() != nullptr; },
         [account] { return account->capture(); },

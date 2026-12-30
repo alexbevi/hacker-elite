@@ -39,13 +39,13 @@ struct Fixture {
         std::vector<std::string> args{"test",     "--login",    "macos",    path(retail ? fs::path(retail) : root),   path(data),
                                       path(base), "--profiles", path(home), "--fallback", path(font),
                                       "--pack", path(root / "no-offers")};
-        if (name != "default")
+        if (name != "default" && name != "aliases")
             args.insert(args.end(), {"--pack", path(root / name)});
         if (name == "default" && !restart)
             args.insert(args.end(), {"--pack", path(root / "balance"), "--pack", path(root / "remit"), "--dev-pack", path(base)});
         if (name == "current")
             args.insert(args.end(), {"--pack", path(root / "balance"), "--pack", path(root / "logbook"), "--dev-pack", path(base)});
-        if (name == "deny")
+        if (name == "deny" || name == "aliases")
             args.insert(args.end(), {"--pack", path(root / "teller"), "--dev-pack", path(base)});
         if (name == "statement-only")
             args.insert(args.end(), {"--dev-pack", path(base)});
@@ -302,7 +302,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                : std::vector<std::string>{"default", "custom",   "deny",       "limited",
                                                           "allow",   "bad-menu", "bad-account", "statement-only",
                                                           "statement-denied", "bad-statement", "current", "target-policy", "named",
-                                                          "repay-only", "borrow-only", "redirect-account"};
+                                                          "repay-only", "borrow-only", "redirect-account", "aliases"};
     unsigned checked = 0;
     for (const auto &name : cases) {
         if (const auto selected = std::getenv("HE_BANK_SCENARIO"); selected && name != selected) continue;

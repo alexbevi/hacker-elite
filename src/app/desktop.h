@@ -139,7 +139,14 @@ private:
         BankAction action;
         std::string operation{};
     };
-    static BankNavigation bankMenuAction(const BankMenuAccess &access, const ViewCommand &command);
+    struct BankRoute {
+        std::string_view actionName, operation;
+        BankAction action;
+    };
+    static std::span<const BankRoute> bankRoutes();
+    static bool bankMenuAllows(const BankMenuAccess &access, BankAction action);
+    static BankNavigation bankMenuAction(const BankMenuAccess &access, const ContentSet &views,
+                                         const ViewCommand &command);
     bool accountAvailable() const;
     bool bankAvailable() const;
     void installBankPage(BankAction action, std::uint32_t now, std::string_view operation = {});
@@ -590,6 +597,7 @@ private:
                      std::unique_ptr<SnapshotForm>,
                      std::unique_ptr<HostedForm>, std::unique_ptr<PublicServerForm>> _page;
     };
+    std::map<std::string, std::string, std::less<>> _bankRouteAdapters;
     std::map<std::string, std::shared_ptr<const ContentSet>, std::less<>> _viewSources;
     ViewReload _reload;
     ViewCanvas::Images _menuImages;

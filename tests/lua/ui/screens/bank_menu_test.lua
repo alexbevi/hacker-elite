@@ -27,7 +27,7 @@ end
 
 local function customer()
   for _, action in ipairs({"account", "statement", "transfer", "done"}) do
-    expect(action, action, true, true, true, true)
+    expect(action, "navigate", true, true, true, true, operations[action])
   end
   expect("loans", "unavailable", true, true, true, true)
   expect("borrow", nil, true, true, true, true)
@@ -40,15 +40,15 @@ local function permissions()
     expect(action, nil, true, false, true, true)
   end
   expect("account", nil, true, true, false, true)
-  expect("statement", "statement", true, true, false, true)
+  expect("statement", "navigate", true, true, false, true, operations.statement)
   expect("statement", nil, true, true, true, false)
-  expect("account", "account", true, true, true, false)
-  expect("done", "done", true, true, false, false)
+  expect("account", "navigate", true, true, true, false, operations.account)
+  expect("done", "navigate", true, true, false, false, operations.done)
   return nil
 end
 
 local function legacy()
-  expect("account", "account", false, true, true, true)
+  expect("account", "navigate", false, true, true, true, operations.account)
   for _, action in ipairs({"statement", "transfer", "loans", "done"}) do
     expect(action, "unavailable", false, true, true, true)
   end

@@ -473,18 +473,23 @@ access from the legacy Finance route. `manage`, `account` and `statement`
 carry the three selected permissions. Login preflights the menu before
 publishing authentication.
 
-`handle(state, action, customer, manage, account, statement)` can request
-`account`, `statement`, `transfer`, `done` or `unavailable`. The default
-menu sends `bank.account-overview`, `bank.statement.read`, `bank.payment`
-or `bank.public-menu` for the first four commands. It sends an empty argument
-for `unavailable`. Older views can still use empty arguments.
+`handle(state, action, customer, manage, account, statement)` can call
+`host.command("navigate", operation)` for a registered destination. The
+entry registers each destination with `host.adapter(name)`. The available
+adapters and default operations are `bank.account-overview`,
+`bank.statement.read`, `bank.payment` and `bank.public-menu`. A pack can
+register another operation with one of those adapters. The default menu
+uses the default operations and sends an empty argument for `unavailable`.
+Older views can still send `account`, `statement`, `transfer` or `done`
+with an empty argument or the corresponding default operation.
 
 The [shared form host](../../src/app/desktop.cpp) checks each command against
 the prepared permissions, the requested operation and the live grant. Manage
 gates the whole menu. Account and Statement also require their respective
 read permissions. A denied row has dimmed text and icon with no action. Loans gives unavailable feedback. The
 legacy route opens only Account and gives the same feedback for other rows.
-F5 preserves the grant, permissions and elapsed slide time. The last accepted
+F5 preserves the grant, permissions and elapsed slide time. Reload rejects
+a missing or changed adapter for an open destination alias. The last accepted
 provider is used again when a child page closes.
 
 The [navigation policy](../../packs/hacker-elite/src/app/bank_navigation.lua)

@@ -215,8 +215,10 @@ public:
 std::unique_ptr<DialogForm> prepareBankPayment(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
     MessageBox &messages, GameSession &session, std::uint32_t now, std::optional<LoanOperation> loan,
     const ContentSet *views, std::string_view operation) {
-    if (operation != bankPaymentOperation && (!loan || operation != bankLoanOperation(*loan)))
-        throw std::runtime_error("Invalid bank payment destination");
+    const auto &content = views ? *views : *shared.content;
+    const bool registered = loan ? operation == bankLoanOperation(*loan) || operation == bankPaymentOperation
+        : operation == bankPaymentOperation || GameEntry::lookup(content, operation).adapter == bankPaymentOperation;
+    if (!registered) throw std::runtime_error("Invalid bank payment destination");
     auto payment = std::make_shared<Payment>(*shared.content, session, loan, operation);
     DialogForm::Source source{
         [payment] { return payment->scope(); },
@@ -224,7 +226,7 @@ std::unique_ptr<DialogForm> prepareBankPayment(SDL_Renderer &renderer, const Cat
         [payment](const ViewForm &form, DialogForm::Action &stage) { return payment->actions(form, stage); },
         [payment](const ViewForm &form, const ViewCommand &command) { return payment->legacy(form, command); },
     };
-    return std::make_unique<DialogForm>(renderer, shared, buttons, messages, views ? *views : *shared.content,
+    return std::make_unique<DialogForm>(renderer, shared, buttons, messages, content,
         payment->model({"edit", 0, payment->customer.loan, now}), std::move(source));
 }
 } // namespace HackerElite

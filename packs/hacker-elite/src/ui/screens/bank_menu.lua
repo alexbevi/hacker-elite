@@ -31,7 +31,9 @@ end
 local function handle(state, action, customer, manage, account, statement)
   local target = destination(action, customer, manage, account, statement)
   if not target then return "" end
-  host.command(target, operations[target] or "")
+  local operation = operations[target]
+  if operation then host.command("navigate", operation)
+  else host.command("unavailable", "") end
   return state
 end
 

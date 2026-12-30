@@ -254,6 +254,11 @@ end
 local function customer_menu()
     check_form("bank.customer-menu", "hacker-elite:bank-menu", "",
                {"account", "statement", "transfer", "loans", "done"}, nil, "other")
+    assert(host.adapter() == "")
+    for _, operation in ipairs({"bank.account-overview", "bank.statement.read", "bank.payment", "bank.public-menu"}) do
+        assert(host.lookup(operation) ~= "" and host.adapter() == operation)
+    end
+    assert(host.lookup("bank.loan-borrowing") ~= "" and host.adapter() == "")
     return nil
 end
 

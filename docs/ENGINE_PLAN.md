@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move bank customer menu destination selection into pack routing.**
-Let the pack name the registered account, statement, payment and exit
-destinations. Retain the checked customer grant when replacing pages.
-Verify rejected routes, reload and return navigation on the same grant.
+**Move remote menu Files and Logs destination names into pack routing.**
+Allow the pack to register an operation for each checked adapter while keeping
+permission checks and the connected resource selection tied to the adapter.
+Verify that reload and return navigation preserve scope, and that a
+replacement cannot use an alias to open a denied collection.
 
 ## Desktop and core simulation priorities
 

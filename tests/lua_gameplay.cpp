@@ -155,6 +155,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         }},
         {"collection", {}, String, [&](Args) { return route.collection; }},
         {"snapshot", {}, String, [&](Args) { return route.snapshot; }},
+        {"adapter", {}, String, [&](Args) { return route.adapter; }},
         {"parent", {}, String, [&](Args) { return route.parent; }},
         {"event", {String, String, String, Integer, Integer, Boolean}, String, [&](Args args) {
             return content.invokeView(test.target, "handle", args, {});
