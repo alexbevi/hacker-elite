@@ -215,6 +215,12 @@ bool TaskPanel::Surface::current() const noexcept {
            std::ranges::all_of(controls(), [&](const auto &button) { return buttons.contains(button); });
 }
 
+void TaskPanel::Surface::raiseControls() {
+    if (current())
+        for (const auto &button : controls())
+            buttons.bringToFront(button->id());
+}
+
 void TaskPanel::Surface::retire() noexcept {
     if (std::exchange(_retired, true)) return;
     for (const auto &button : controls()) buttons.remove(button);
@@ -258,6 +264,8 @@ void TaskPanel::reload(std::shared_ptr<const ContentSet> content, std::uint32_t 
     replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
 }
 
+void TaskPanel::setEventTime(std::uint32_t now) noexcept { _surface->now = now; }
+
 void TaskPanel::update(std::uint32_t now, bool blocked) {
     if (!active()) {
         _surface->retire();
@@ -271,10 +279,6 @@ void TaskPanel::draw() {
     if (active()) _surface->draw();
 }
 
-void TaskPanel::raise() {
-    if (active())
-        for (const auto &button : _surface->controls())
-            _surface->buttons.bringToFront(button->id());
-}
+void TaskPanel::raise() { _surface->raiseControls(); }
 
 } // namespace HackerElite

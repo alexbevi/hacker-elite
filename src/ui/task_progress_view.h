@@ -65,14 +65,10 @@ public:
     TaskProgressView &operator=(const TaskProgressView &) = delete;
 
     void compose(const Resources &resources, std::string instance, std::string program, Input input);
-    std::string_view target() const { return _target; }
     std::unique_ptr<TaskProgressView> replacement(const ContentSet &content) const;
     void restorePresentation(const TaskProgressView &previous, std::uint32_t now, bool keepPosition);
     const Controls &controls() const { return _controls; }
     SDL_Point motionAdjustment(Role role) const { return _motionAdjustments[role]; }
-    bool active() const;
-    void remove() noexcept;
-    void raise();
     void draw();
 
     std::unique_ptr<Caption> prepareCaption(std::string_view phase, std::uint32_t now, bool animate = true);
@@ -86,6 +82,7 @@ private:
         int millisPerGrapheme;
     };
 
+    void remove() noexcept;
     void shape(Caption &value);
     void paint(const Caption &value, int x, int y, std::uint8_t opacity = 255);
 

@@ -4,6 +4,7 @@
 #include "app/view_tooltip.h"
 #include "app/desktop.h"
 #include "app/agent_directory_window.h"
+#include "app/decypher_panel.h"
 #include "app/ip_lookup_window.h"
 #include "app/revelation_tracker_window.h"
 #include "app/task_panel.h"
@@ -4536,7 +4537,8 @@ bool Desktop::deliverSecondaryRelease(Desktop &desktop, const SDL_Event &event, 
 
 void Desktop::prepareDesktopInput(std::uint32_t now) {
     _header->setEventTime(now);
-    for (auto *view : _taskWindows.ofType<DecypherWindow>()) view->setEventTime(now);
+    for (auto *panel : _taskWindows.ofType<TaskPanel>())
+        if (panel->service() == TaskPanel::Service::Decypher) panel->setEventTime(now);
     for (auto *view : _taskWindows.ofType<VoiceAnalyserWindow>()) view->setEventTime(now);
     _notifications->setEventTime(now);
     _map->setEventTime(now);
@@ -6501,9 +6503,8 @@ void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::strin
 }
 void Desktop::presentDecypher(TaskHandle task, std::uint32_t now, std::string target) {
     const auto accepted = _viewSources.find(target);
-    _taskWindows.add(std::make_unique<DecypherWindow>(
-        *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
-        *_shared->resources, _buttons, *_session, task, now, _shared->localized, std::move(target), [this] {
+    _taskWindows.add(makeDecypherPanel(
+        *_renderer, *_shared, _buttons, *_session, task, now, std::move(target), [this] {
             const auto *page = currentCypher();
             return page ? page->decypherGrid() : nullptr;
         }, taskWindowActions(task), accepted == _viewSources.end() ? nullptr : accepted->second));
@@ -7062,7 +7063,9 @@ void Desktop::prepareTaskViewServices(const ContentSet &content) {
             });
         }},
         {"decypher", [](Desktop &d, std::uint32_t now) {
-            d.serviceModalTaskWindows<DecypherWindow>("decypher", now);
+            d.serviceModalTaskWindows<TaskPanel>("decypher", now, [](const TaskPanel &panel) {
+                return panel.service() == TaskPanel::Service::Decypher;
+            });
         }},
         {"progress-tools", [](Desktop &d, std::uint32_t now) {
             d.serviceModalTaskWindows<TaskPanel>("security-disable", now, [](const TaskPanel &panel) {

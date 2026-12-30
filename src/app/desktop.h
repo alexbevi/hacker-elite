@@ -34,7 +34,6 @@
 #include "app/gateway_device_window.h"
 #include "app/security_bypass_window.h"
 #include "app/voice_analyser_window.h"
-#include "ui/decypher_window.h"
 #include "app/remote_computer.h"
 #include "app/high_security_page.h"
 #include "app/public_service_page.h"

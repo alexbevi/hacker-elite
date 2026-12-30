@@ -250,16 +250,8 @@ void TaskProgressView::restorePresentation(const TaskProgressView &previous, std
     advanceCaption(now);
 }
 
-bool TaskProgressView::active() const {
-    return std::ranges::all_of(_controls, [&](const auto &button) { return button && _buttons.contains(button); });
-}
-
 void TaskProgressView::remove() noexcept {
     for (const auto &button : _controls) _buttons.remove(button);
-}
-
-void TaskProgressView::raise() {
-    for (const auto &button : _controls) _buttons.bringToFront(button->id());
 }
 
 void TaskProgressView::advanceCaption(std::uint32_t now) {

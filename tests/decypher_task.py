@@ -150,6 +150,16 @@ end }
         write_json(pack / (name + ".json"), manifest)
         (pack / (name + ".lua")).write_text(layout, encoding="utf-8")
     shutil.copyfile(pack / "moved.json", pack / "manifest.json")
+    keep_open = json.loads((pack / "moved.json").read_text(encoding="utf-8"))
+    keep_open["views"]["input"] = {
+        "script": "keep-open.lua", "replaces": "hacker-elite:progress-panel-input",
+    }
+    input_view = model["views"]["progress-panel-input"]["script"]
+    controls = (base / input_view).read_text(encoding="utf-8")
+    binding = '  host.on_release("close", "close")\n'
+    assert controls.count(binding) == 1
+    (pack / "keep-open.lua").write_text(controls.replace(binding, ""), encoding="utf-8")
+    write_json(pack / "keep-open.json", keep_open)
     manifest["views"]["window"]["script"] = "original.lua"
     (pack / "original.lua").write_text(source, encoding="utf-8")
     del manifest["views"]["progress"]

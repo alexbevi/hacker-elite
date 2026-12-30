@@ -1513,8 +1513,9 @@ Internal Services sources.
 One [native progress panel](../../src/ui/task_progress_view.cpp) serves
 the selected [progress-tool view](../../packs/hacker-elite/src/ui/tasks/progress_tool.lua)
 for disablers and LAN Scan, Probe, Spoof and Force, and the [Decypher view](software.md#decypher-task-and-current-page-publication).
-Disablers and LAN tools use the [shared task-panel host](../../src/app/task_panel.cpp)
-for live task checks, control ownership, stacking and checked reload.
+Disablers, LAN tools and Decypher use the
+[shared task-panel host](../../src/app/task_panel.cpp) for live task checks,
+control ownership, stacking and checked reload.
 The [progress adapter](../../src/app/progress_tool_panel.cpp) stages progress
 width, captions, movement and cues for publication with the task update.
 `open()` returns view state.

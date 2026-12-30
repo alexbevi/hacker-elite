@@ -512,7 +512,11 @@ ignores focus and close requests. The selected [Decypher view](../../packs/hacke
 uses the [progress panel bindings](security.md#progress-tool-view) for its
 four controls, artwork, tooltips and captions. The view declares the `title`
 and `working` caption phases and can adjust control offsets when the window
-follows the pointer or lands on the challenge.
+follows the pointer or lands on the challenge. The
+[shared task panel](../../src/app/task_panel.cpp) owns the live task and
+control checks and the reload transaction. The
+[Decypher adapter](../../src/app/decypher_panel.cpp) handles pointer samples,
+motion and the current grid.
 
 The [pointer-follow policy](../../packs/hacker-elite/src/ui/tasks/decypher_pointer_follow.lua)
 receives `compose()` and returns `"pointer-follow"`. It can call

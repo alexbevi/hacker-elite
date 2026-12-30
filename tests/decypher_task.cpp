@@ -4,7 +4,7 @@
 #include "inspection_scenario.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
-#include "ui/decypher_window.h"
+#include "app/decypher_panel.h"
 #include "sdl_wide_main.h"
 #include <algorithm>
 #include <iostream>
@@ -637,9 +637,9 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
         f.buy();
         const auto h = f.launch();
         ButtonManager buttons;
-        auto view = std::make_unique<DecypherWindow>(
-            renderer, f.shared->data, *f.shared->content, "en", f.shared->assets->fonts, *f.shared->resources,
-            buttons, f.session, h, 0, false, "hacker-elite:decypher-window", [] { return std::shared_ptr<DecypherGrid>{}; },
+        auto view = makeDecypherPanel(
+            renderer, *f.shared, buttons, f.session, h, 0, "hacker-elite:decypher-window",
+            [] { return std::shared_ptr<DecypherGrid>{}; },
             [&](const ContentSet &, TaskWindowAction action) {
                 return action == TaskWindowAction::Close && f.session.tasks()->remove(h, TaskRetirement::Closed);
             });
@@ -758,6 +758,8 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
             t.advance(600);
             inspect(*panel, "landed");
             inspect(*panel, "rejected");
+            f.session.state()->speed = 0;
+            inspect(*panel, "dismissal");
             t.click("decypher_dismiss" + suffix);
             require(!f.session.decypher(h) && !desktop.buttons().get("svb_priority 0"),
                     "Reloaded Decypher did not close");

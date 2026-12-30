@@ -12,7 +12,7 @@ class GameSession;
 
 class TaskPanel final : public ReloadableTaskWindow {
 public:
-    enum class Service { Caption, Progress };
+    enum class Service { Caption, Progress, Decypher };
 
     class Surface {
     public:
@@ -25,6 +25,7 @@ public:
         const ContentSet &content() const;
         bool current() const noexcept;
         void retire() noexcept;
+        void raiseControls();
 
         SDL_Renderer &renderer;
         ButtonManager &buttons;
@@ -72,6 +73,7 @@ public:
     std::string_view layoutView() const override;
     bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
     void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
+    void setEventTime(std::uint32_t now) noexcept;
     void update(std::uint32_t now, bool blocked);
     void draw() override;
     void raise() override;

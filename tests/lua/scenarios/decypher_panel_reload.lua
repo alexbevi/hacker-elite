@@ -116,7 +116,30 @@ local function rejected()
   return nil
 end
 
+local function dismissal()
+  local suffix = " " .. host.instance()
+  local title = "decypher_title" .. suffix
+  local dismiss = "decypher_dismiss" .. suffix
+
+  local function reload(manifest)
+    local previous = host.control(dismiss)
+    host.select_manifest("decypher-panel-reload", manifest)
+    host.point_at(title)
+    host.key("F5", false)
+    assert(not host.modal() and host.diagnostic() == "")
+    assert(host.control(dismiss) ~= previous and host.same_work())
+  end
+
+  reload("keep-open")
+  host.mouse(dismiss, false)
+  host.tick(1)
+  assert(host.exists(dismiss) and host.same_work(), "The replacement accepted a disabled dismissal")
+  reload("moved")
+  return nil
+end
+
 return {
+  dismissal = dismissal,
   following = following, replace_follow = replace_follow, moving = moving,
   approaching = approaching, landed = landed, rejected = rejected,
 }

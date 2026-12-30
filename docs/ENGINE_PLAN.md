@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Decypher onto the shared task panel.**
-Reuse the progress layout and common lifetime and reload checks. Keep
-Decypher's target, following and landing operations in its checked driver.
-Verify that work and the dismissal policy survive layout replacement.
+**Let Lua choose the progress panel's program key.**
+Resolve the layout and update policy inputs through the pack using the
+checked task kind. Keep start, select and close authority with the native
+task adapter. Verify that a replacement key can select a different layout
+and progress policy while the same task continues across reload.
 
 ## Desktop and core simulation priorities
 
