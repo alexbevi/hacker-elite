@@ -235,6 +235,7 @@
     "fine-assignment-v1",
     "fine-failure-v1",
     "fine-expiry-v2",
+    "fine-expiry-flow-v1",
     "pack-fine-expiry-effects-v1",
     "pack-fine-followup-rule-v1",
     "bank-robbery-admission-v1",
@@ -645,7 +646,8 @@
     "campaign-versions": { "script": "src/ui/screens/campaign_versions.lua" }
   },
   "behavior_modules": {
-    "credit-units": {"script": "src/game/bank/credit_units.lua"}
+    "credit-units": {"script": "src/game/bank/credit_units.lua"},
+    "fine_expiry_effects": {"script": "src/game/missions/fine_expiry_effects.lua"}
   },
   "behaviors": {
     "world.public-bank": {
@@ -2788,8 +2790,18 @@
       },
       "state_schema": null
     },
+    "missions.fine-expiry-flow": {
+      "script": "src/game/missions/fine_expiry_flow.lua",
+      "imports": ["fine_expiry_effects"],
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": [], "result": "nil"}
+      },
+      "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 513}
+    },
     "events.mission-due-check": {
       "script": "src/game/missions/fine_expiry_event.lua",
+      "imports": ["fine_expiry_effects"],
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}

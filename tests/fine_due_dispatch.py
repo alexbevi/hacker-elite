@@ -46,7 +46,9 @@ def invoke(root, name, cases, replacements=None, *, effects=False, rules=None, f
             manifest['behaviors'][key] = declaration
             (pack / declaration['script']).write_text(script)
         for behavior, script in replacements.items():
-            declaration = copy.deepcopy(model['behaviors'][behavior]); declaration['script'] = 'scripts/' + behavior + '.lua'
+            declaration = copy.deepcopy(model['behaviors'][behavior])
+            declaration.pop('imports', None)
+            declaration['script'] = 'scripts/' + behavior + '.lua'
             manifest['behaviors'][behavior] = declaration
             manifest['replacements']['hacker-elite:' + behavior] = behavior
             (pack / declaration['script']).write_text(script)

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/fine_expiry.h"
 #include "game/fine_failure.h"
+#include "engine/pack_rule.h"
 #include <algorithm>
 #include <array>
+#include <exception>
 
 namespace HackerElite {
 namespace {
@@ -136,6 +138,47 @@ std::uint32_t FineExpiryPlan::removeNext(SessionState &world) {
     return id;
 }
 
+FineExpiryEffects::FineExpiryEffects(const ContentSet &content, SessionState &world, WorldSchedule &queue,
+                                     ScriptCancellation cancellation)
+    : _content(content), _world(world), _queue(queue), _cancellation(std::move(cancellation)) {}
+
+void FineExpiryEffects::bind(std::vector<ScriptHostFunction> &hosts, std::string_view owner,
+                             const ResolvedBehavior &handler, bool namedExpiry, bool namedFollowup) {
+    using enum ScriptKind;
+    const auto select = [this](std::string_view target) -> ScriptValue {
+        if (std::exchange(applied, true)) throw std::runtime_error("Duplicate fine expiry preparation");
+        _plan.emplace(_content, _world, target, _cancellation);
+        return std::int64_t(_plan->size());
+    };
+    if (namedExpiry)
+        hosts.push_back(packRuleOperation("select_fine_expiry", Integer, owner, handler,
+                                          "Unavailable fine expiry provider", select));
+    else
+        hosts.push_back({"prepare_fine_expiry", {}, Integer, [select](auto) { return select(fineExpiryTarget); }});
+
+    const auto followup = [this](std::string_view target) -> ScriptValue {
+        if (!_plan) throw std::runtime_error("Fine follow-up requires a prepared expiry");
+        const auto queued = _queue.events.size();
+        _plan->scheduleNext(_content, _world, _queue, target, _cancellation);
+        _requestCount += _queue.events.size() - queued;
+        return {};
+    };
+    if (namedFollowup)
+        hosts.push_back(packRuleOperation("select_fine_followup", Nil, owner, handler,
+                                          "Unavailable fine follow-up provider", followup));
+    else
+        hosts.push_back({"schedule_fine_followup", {}, Nil, [followup](auto) { return followup(fineFailureTarget); }});
+    hosts.push_back({"remove_expired_fine", {}, Nil, [this](auto) -> ScriptValue {
+        if (!_plan) throw std::runtime_error("Fine removal requires a prepared expiry");
+        _removed.push_back(_plan->removeNext(_world));
+        return {};
+    }});
+}
+
+void FineExpiryEffects::finish() const {
+    if (_plan && !_plan->finished()) throw std::runtime_error("Prepared fine expiry was not completed");
+}
+
 SessionState prepareFineExpiry(const ContentSet &content, const SessionState &state,
         ScriptCancellation cancellation) {
     stopped(cancellation); state.validate(content); require(state.worldSchedule.has_value());
@@ -143,7 +186,41 @@ SessionState prepareFineExpiry(const ContentSet &content, const SessionState &st
     auto schedule = std::move(*detached.worldSchedule);
     detached.worldSchedule.reset();
     schedule.selectInsertion(content);
-    stageFineExpiry(content, detached, schedule, cancellation);
+    constexpr auto target = "hacker-elite:missions.fine-expiry-flow";
+    const auto policy = content.behavior(target);
+    const auto &exports = policy.declaration.exports;
+    const auto run = exports.find("run");
+    require(policy.requirements.contains("fine-expiry-flow-v1") && !policy.declaration.stateSchema &&
+            exports.size() == 1 && run != exports.end() && run->second.arguments.empty() &&
+            run->second.result == ScriptKind::Nil);
+
+    FineExpiryEffects effects(content, detached, schedule, cancellation);
+    std::vector<ScriptHostFunction> hosts;
+    effects.bind(hosts, "hacker-elite", policy, true, true);
+    std::exception_ptr childFailure;
+    bool running = false;
+    for (auto &host : hosts) {
+        host.call = [apply = std::move(host.call), &childFailure, &running](auto args) {
+            if (childFailure) std::rethrow_exception(childFailure);
+            try {
+                require(running);
+                return apply(args);
+            }
+            catch (...) { childFailure = std::current_exception(); throw; }
+        };
+    }
+    try {
+        auto flow = content.activate(target, std::move(hosts), cancellation);
+        running = true;
+        flow->invoke("run", {}, cancellation);
+    } catch (const ScriptError &error) {
+        if (childFailure) std::rethrow_exception(childFailure);
+        throw ScriptError(error.reason, "Fine expiry effects evaluation failed");
+    }
+    if (childFailure) std::rethrow_exception(childFailure);
+    require(effects.applied);
+    effects.finish();
+    stopped(cancellation);
     detached.worldSchedule = std::move(schedule);
     detached.validate(content); return detached;
 }

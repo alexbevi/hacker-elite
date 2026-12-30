@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Share the Lua fine-expiry effects across callers.**
-Use the pack's expiry and failure choices for direct expiry preparation and
-daily dispatch. Reuse the checked plan and preserve rollback when a later
-fine fails or the queue runs out of room.
+**Give Lua control of the Desktop dialler's ready-state handoff.**
+Bind completion and arrival views at launch from the active pack. Keep the
+selection with the pending dial through completion and verify that a rejected
+handoff leaves the accepted map and route intact.
 
 ## Desktop and core simulation priorities
 

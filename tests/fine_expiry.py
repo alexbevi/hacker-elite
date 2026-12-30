@@ -3,6 +3,7 @@
 from pathlib import Path
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -137,4 +138,41 @@ if __name__=='__main__':
             broken=pack('expiry-bad-deadline-'+str(index),native.replace('previous + day',expression))
             actual=invoke(binary,data,base,root,[dict(deadline=True)],broken)[0]
             assert actual.get('error'),(expression,actual)
+        path = root / "named-operations"
+        manifest = gameplay_pack(path)
+        manifest["id"] = "org.example.fine-effects"
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["requires"].extend(("fine-expiry-v2", "fine-failure-v1", "fine-expiry-flow-v1"))
+        entry = "missions.fine-expiry-flow"
+        manifest["behaviors"] = {
+            "flow": dict(model["behaviors"][entry], script="scripts/select.lua"),
+            "all-fines": dict(model["behaviors"]["missions.fine-expiry"], script="scripts/check.lua"),
+            "no-orders": dict(model["behaviors"]["missions.fine-failure"], script="scripts/followup.lua"),
+        }
+        del manifest["behaviors"]["flow"]["imports"]
+        manifest["replacements"] = {f"hacker-elite:{entry}": "flow"}
+        write_json(path / "manifest.json", manifest)
+        (path / "scripts/select.lua").write_text("""return {run = function()
+  for _ = 1, host.select_fine_expiry("org.example.fine-effects:all-fines") do
+    host.select_fine_followup("org.example.fine-effects:no-orders")
+    host.remove_expired_fine()
+  end
+  return nil
+end}
+""", encoding="utf-8")
+        (path / "scripts/check.lua").write_text(native.replace('now > host.due(i)', 'true'), encoding="utf-8")
+        (path / "scripts/followup.lua").write_text('''return {schedule=function(_, amount)
+  assert(amount ~= 501)
+  return nil
+end}
+''', encoding="utf-8")
+        run_named = root / "run-named-operations"
+        run_named.mkdir()
+        write_json(run_named / "cases.json", [
+            dict(missions=[dict(due=100001), None]),
+            dict(missions=[dict(due=100001), dict(due=1, amount=501)]),
+        ])
+        scenario = Path(__file__).parent / "lua/scenarios/fine_expiry_effects.lua"
+        shutil.copyfile(scenario, run_named / "scenario.lua")
+        subprocess.run([binary, data, base, run_named, path], check=True, timeout=120)
         print('Fine expiry order, selected legal composition, cadence, default/custom, typed failures, rollback and saved continuation passed')

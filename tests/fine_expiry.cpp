@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduled_event_fixture.h"
+#include "lua_json_scenario.h"
 #include "administrator_world_fixture.h"
 #include "game/fine_expiry.h"
 #include "game/fine_failure.h"
@@ -113,6 +114,11 @@ int main(int argc,char **argv) {
     try {
         require(argc==4||argc==5,"Expected DATA BASE ROOT [REPLACEMENT]");const IcuData data{fs::path(argv[1])};
         std::vector<fs::path> packs{fs::path(argv[2])};if(argc==5)packs.emplace_back(argv[4]);const auto content=ContentSet::load(packs,&data);
-        const auto result=run(content,fs::path(argv[3]));std::cout<<result.dump()<<'\n';return 0;
+        const fs::path root(argv[3]);
+        const auto result = run(content, root);
+        const auto scenario = root / "scenario.lua";
+        if (fs::exists(scenario)) Test::checkJsonScenario(scenario, result);
+        else std::cout << result.dump() << '\n';
+        return 0;
     } catch(const std::exception &error){std::cerr<<stage<<": "<<error.what()<<'\n';return 1;}
 }

@@ -252,18 +252,25 @@ the same child with distinct rating/mail effects. Live fine admission remains un
 `initialize(now: integer, new_world: boolean) -> integer`. Version 1 providers
 are rejected because they lack explicit missing-phase policy.
 [`prepareFineExpiry`](../../src/game/fine_expiry.h) returns a private complete-world
-candidate. The event queue must be known. It activates `check` with the current
-processing date and these invocation-only hosts:
+candidate. The event queue must be known. The
+[direct flow](../../packs/hacker-elite/src/game/missions/fine_expiry_flow.lua)
+`hacker-elite:missions.fine-expiry-flow` requires `fine-expiry-flow-v1`
+and exports stateless `run() -> nil`. It selects the expiry and follow-up rules
+with the same checked operations as [daily dispatch](#known-daily-phase-dispatch).
+The bundled flow shares the daily handler's effects module. It does not
+reschedule the daily event. The selected expiry rule receives the processing
+date and these invocation-only hosts:
 
 | Host | Result and scope |
 | --- | --- |
 | mission_count() | Current Player assignment count. |
 | mission_type(index) | Signed mission type at the current zero-based physical index. |
 | due(index) | Captured nonzero uint32 due date of a typed fine. Other families reject. |
-| fail(index) | Compose a fresh selected missions.fine-failure invocation for Player and this fine's signed amount, then remove the assignment at this index. Other families reject. |
+| fail(index) | Select the typed fine at this index for follow-up. Other families reject. |
 
-Removal compacts the private list immediately, so subsequent host calls observe
-shifted indices. The default visits assignments in order and fails only type 20
+Selection compacts the check's private assignment list, so subsequent host
+calls observe shifted indices. The effect plan keeps the mission ID, amount and
+due date, and verifies them before scheduling and removal. The default visits assignments in order and fails only type 20
 with `now > due`. Equality stays assigned, and removal rechecks the same index.
 Legal requests use processing time through the independently selected child;
 neither receipt matching nor generic failure effects run. Captured offences,

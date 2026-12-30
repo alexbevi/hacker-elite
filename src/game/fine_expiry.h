@@ -38,6 +38,28 @@ private:
     bool _scheduled = false;
 };
 
+class FineExpiryEffects {
+public:
+    FineExpiryEffects(const ContentSet &content, SessionState &world, WorldSchedule &queue,
+                      ScriptCancellation cancellation);
+    void bind(std::vector<ScriptHostFunction> &hosts, std::string_view owner, const ResolvedBehavior &handler,
+              bool namedExpiry, bool namedFollowup);
+    void finish() const;
+    const std::vector<std::uint32_t> &removed() const { return _removed; }
+    std::size_t requestCount() const { return _requestCount; }
+    const std::string &provider() const { return _plan.value().provider(); }
+    bool applied = false;
+
+private:
+    const ContentSet &_content;
+    SessionState &_world;
+    WorldSchedule &_queue;
+    ScriptCancellation _cancellation;
+    std::optional<FineExpiryPlan> _plan;
+    std::vector<std::uint32_t> _removed;
+    std::size_t _requestCount = 0;
+};
+
 std::uint32_t fineExpiryDeadline(const ContentSet &content, std::uint32_t previous, bool initial,
     ScriptCancellation cancellation = {});
 }
