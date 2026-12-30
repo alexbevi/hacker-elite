@@ -103,6 +103,26 @@ void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::f
         {"proximity", {}, Integer, [&](Args) -> std::int64_t { return world().gateway.proximity.value(); }},
         {"balance", {}, Integer, [&](Args) -> std::int64_t { return world().account.balance; }},
         {"messages", {}, Integer, [&](Args) -> std::int64_t { return world().messages.size(); }},
+        {"fill_inbox", {Integer}, Nil, [&](Args args) -> ScriptValue {
+            auto &state = world();
+            const auto count = std::get<std::int64_t>(args[0]);
+            require(!state.messages.empty() && count >= std::ssize(state.messages) && count <= 256,
+                    "Invalid refund inbox fixture size");
+            auto notice = state.messages.back();
+            while (std::ssize(state.messages) < count) {
+                notice.id = state.mail->nextMessageId++;
+                state.messages.push_back(notice);
+            }
+            return {};
+        }},
+        {"delete_last_mail", {}, Nil, [&](Args) -> ScriptValue {
+            const auto &inbox = world().messages;
+            require(!inbox.empty(), "Refund fixture inbox is empty");
+            auto deletion = prepareSessionCommand(*session,
+                DeleteInboxMessage{session->revision(), inbox.size() - 1, inbox.back().id});
+            deletion.commit(*session);
+            return {};
+        }},
         {"subject", {}, String, [&](Args) { return world().messages.back().subject.key; }},
     });
     suite.invoke("run");

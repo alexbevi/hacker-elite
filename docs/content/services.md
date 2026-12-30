@@ -357,6 +357,14 @@ the arguments above. It has the same checked `complete`, `cpu_speed`
 and `has_security_slot` operations as market v2. The host prepares the outcome
 from the saved order and reports whether it is a refund.
 
+With `hardware-delivery-refund-v1`, an installation rule reads the captured
+paid price from `host.order_price()`. After completing with `refund`, it
+calls `host.refund_hardware_order(amount, description_key)` once. The
+amount must equal the paid price. The description is a qualified catalog
+key readable by the delivery rule. The host stages the credit with the
+notice and queue consumption. Older providers get the captured refund and
+standard description when they complete with `refund`.
+
 The handler calls `host.warning_notice(from_key, subject_key, body_key, item_key)`
 or `host.installation_notice(from_key, subject_key, body_key, item_key)` for
 the current stage, then calls `host.complete_hardware_delivery()` once to

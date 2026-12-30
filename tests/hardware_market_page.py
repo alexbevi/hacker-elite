@@ -265,6 +265,8 @@ end}}
     shutil.copyfile(Path(__file__).parent / "fixtures/rule-packs/campaign_program_launch.lua",
                     behavior_script(custom, "campaign"))
     stock_market = behavior_script(base, "hardware.market").read_text()
+    stock_market = stock_market.replace(
+        '        host.refund_hardware_order(host.order_price(), "hacker-elite:hardware.market.refund")\n', "")
     legacy = root / "legacy-order"
     older = gameplay_pack(legacy)
     older["requires"].append("hardware-market-v2")
@@ -346,9 +348,13 @@ end}}
         (pack / declaration["script"]).write_text(
             'return {accepts=function(payload) return #payload > 0 end,'
             f'dispatch=function(_, deadline) {body}; return nil end}}', encoding="utf-8")
-    for name, fault in (
-        ("hardware-selected-delivery", ""),
-        ("hardware-invalid-delivery", 'if kind == "modem" then action = "cpu" end'),
+    refund_key = '"hacker-elite:hardware.market.refund"'
+    for name, fault, refund in (
+        ("hardware-selected-delivery", "", f"host.refund_hardware_order(host.order_price(), {refund_key})"),
+        ("hardware-legacy-refund", "", ""),
+        ("hardware-invalid-delivery", 'if kind == "modem" then action = "cpu" end', ""),
+        ("hardware-invalid-refund", "",
+         f'host.refund_hardware_order(host.order_price() + (kind == "security" and 1 or 0), {refund_key})'),
     ):
         pack = root / name
         manifest = gameplay_pack(pack)
@@ -357,6 +363,8 @@ end}}
             "world-event-handlers-v1", "hardware-warning-notice-v1", "hardware-install-notice-v1",
             "hardware-delivery-effects-v1", "pack-hardware-delivery-rule-v1", "hardware-delivery-v1",
         ])
+        if refund:
+            manifest["requires"].append("hardware-delivery-refund-v1")
         warning, install = "events.hardware-warning", "events.hardware-install"
         declaration = dict(base_manifest["behaviors"]["hardware.market"]["exports"]["deliver"])
         manifest["behaviors"] = {
@@ -386,6 +394,7 @@ return {{deliver = function(kind, _, _, _, _, _, warning, proximity)
     local action = "refund"
     {fault}
     host.complete(action, 0, math.max(0, proximity - 2))
+    {refund}
     return nil
 end}}
 """, encoding="utf-8")

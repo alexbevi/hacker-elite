@@ -38,6 +38,7 @@ private:
     std::size_t _securityCount;
     std::uint32_t _slot;
     std::int32_t _proximity;
+    std::optional<SessionText> _refund;
 };
 
 HardwareDeliveryOutcome deliverHardware(const ContentSet &content, SessionState &candidate, const WorldEvent &event,

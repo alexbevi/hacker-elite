@@ -198,6 +198,7 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
       _securityCount(state.gateway.security.size()) {
     const bool warning = isHardwareWarningEvent(event);
     const auto limits = warning ? Capacity{} : capacity(resources, state.gateway);
+    const bool scriptedRefund = content.behavior(target).requirements.contains("hardware-delivery-refund-v1");
     const auto &order = _order;
     bool running = false;
     struct Delivery {
@@ -221,6 +222,18 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
             return {};
         }}
     };
+    if (scriptedRefund && !warning) {
+        hosts.push_back({"order_price", {}, Kind::Integer, [&](auto) -> ScriptValue {
+            require(running);
+            return std::int64_t(order.price);
+        }});
+        hosts.push_back({"refund_hardware_order", {Kind::Integer, Kind::String}, Kind::Nil, [&](auto args) -> ScriptValue {
+            require(running && delivery && delivery->action == "refund" && !_refund &&
+                    std::get<std::int64_t>(args[0]) == order.price);
+            _refund.emplace(SessionText{std::string(target), std::get<std::string>(args[1]), {}});
+            return {};
+        }});
+    }
     const std::array<ScriptValue, 8> args{std::string(hardwareKindName(order.kind)), std::int64_t(order.amount),
         std::int64_t(state.gateway.cpus.size()), std::int64_t(limits.cpus), std::int64_t(state.gateway.memory),
         std::int64_t(limits.memory), warning, std::int64_t(state.gateway.proximity.value_or(0))};
@@ -250,6 +263,8 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
     _proximity = proximity;
     _outcome = action == "refund" ? HardwareDeliveryOutcome::Refunded
         : warning ? HardwareDeliveryOutcome::Warning : HardwareDeliveryOutcome::Installed;
+    if (_outcome == HardwareDeliveryOutcome::Refunded && !scriptedRefund) _refund = marketText("refund");
+    require(_refund.has_value() == (_outcome == HardwareDeliveryOutcome::Refunded));
 }
 
 void PreparedHardwareDelivery::apply(const ContentSet &content, SessionState &candidate,
@@ -281,8 +296,8 @@ void PreparedHardwareDelivery::apply(const ContentSet &content, SessionState &ca
         }
     }
     if (gateway.proximity) gateway.proximity = _proximity;
-    if (_outcome == HardwareDeliveryOutcome::Refunded)
-        candidate = preparePlayerBalanceChange(content, candidate, _order.price, marketText("refund"), cancellation);
+    if (_refund)
+        candidate = preparePlayerBalanceChange(content, candidate, _order.price, *_refund, cancellation);
 }
 
 HardwareDeliveryOutcome deliverHardware(const ContentSet &content, SessionState &candidate, const WorldEvent &event,

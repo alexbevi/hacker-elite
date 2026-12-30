@@ -73,6 +73,8 @@ end
 
 local function memory_refund_after_capacity_change()
   host.expect_string_two_integers("complete", "refund", 0, 0)
+  host.expect_count("order_price", 3000)
+  host.expect_integer_string("refund_hardware_order", 3000, market .. ".refund")
   host.deliver("memory", 8, 1, 3, 16, 16, false, 0)
   return nil
 end

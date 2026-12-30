@@ -59,6 +59,7 @@ local function deliver(category, amount, cpus, cpu_limit, memory, memory_limit, 
     elseif (category == "memory" and memory + amount > memory_limit) or
            (category == "security" and not host.has_security_slot()) then
         host.complete("refund", 0, proximity)
+        host.refund_hardware_order(host.order_price(), "hacker-elite:hardware.market.refund")
     else
         host.complete(category, 0, proximity)
     end

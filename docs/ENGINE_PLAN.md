@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move hardware delivery refund settlement into Lua.**
-Let the selected delivery rule request the refund when installation no
-longer fits. Validate the amount against the captured paid price. Check
-that refund, delivery notice and queue consumption publish together and
-can retry after a failed delivery.
+**Move security driver selection at hardware installation into Lua.**
+Let the delivery rule choose the driver file for the captured security
+device. Keep slot checks and file placement in the host. Verify the stock
+drivers, a pack-selected driver and installation when the file bank is
+full.
 
 ## Desktop and core simulation priorities
 
