@@ -93,6 +93,34 @@ local function check_palette(hub)
   colors()
 end
 
+local function check_node_styles(hub)
+  reload("preview")
+  assert(not host.modal(), host.diagnostic())
+  local selected, staged = "lansystem 7", "lansystem 3"
+  local x, y = host.bounds(selected, "x"), host.bounds(selected, "y")
+  local bottom = y + host.bounds(selected, "h") - 4
+  local rx, ry = host.bounds(staged, "x"), host.bounds(staged, "y")
+  local staged_fill = host.rgb(rx + 12, ry + 6)
+  assert(staged_fill == host.color("ButtonHighlightedA"), "The staged node did not use the highlighted gradient")
+  assert(host.rgb(x + 12, y + 6) == host.color("ButtonClickedA"), "The selected node did not use the pressed gradient")
+  assert(host.rgb(x, y + 5) == 0xe14b3b and host.rgb(x + 12, bottom) ~= 0x65c8f1)
+
+  reload("node-styles")
+  assert(not host.modal() and host.control(selected) == hub, host.diagnostic())
+  local function check_pixels()
+    assert(host.rgb(x + 12, y + 6) == host.color("ButtonNormalA"), "Selected node did not adopt the normal gradient")
+    assert(host.rgb(rx + 12, ry + 6) == staged_fill, "The staged background changed")
+    assert(host.rgb(x, y + 5) == 0xf5b142 and host.rgb(x + 12, bottom) == 0x65c8f1)
+  end
+  check_pixels()
+
+  reload("bad-node-styles")
+  assert(host.modal() and host.contains(host.diagnostic(), "Unknown LAN ink missing-ink"))
+  host.dismiss()
+  assert(host.control(selected) == hub and host.bounds(selected, "x") == x)
+  check_pixels()
+end
+
 local function replace_map()
   click("lansystem 7")
   host.advance(400)
@@ -112,6 +140,7 @@ local function replace_map()
   host.dismiss()
   check_layer_order(hub)
   check_palette(hub)
+  check_node_styles(hub)
   reload("original")
   assert(not host.modal() and host.control(status) == warning and host.caption(status) == following)
   assert(host.bounds(status, "x") == 54 and host.bounds("lansystem 7", "w") == 85)

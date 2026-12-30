@@ -235,6 +235,14 @@ struct PublicServicePage::State {
         enum class Ink { PartialLink, DiscoveredLink, StagedLink, FollowedLink, Administrator, Related, Subnet };
         static constexpr std::array inkNames{"partial-link", "discovered-link", "staged-link", "followed-link",
                                              "administrator", "related", "subnet"};
+        struct NodeMarkers {
+            std::optional<Ink> outline, underline;
+        };
+        static Ink inkRole(std::string_view name) {
+            const auto found = std::ranges::find(inkNames, name);
+            if (found == inkNames.end()) throw std::runtime_error("Unknown LAN ink " + std::string(name));
+            return static_cast<Ink>(found - inkNames.begin());
+        }
         struct Layout {
             struct Region {
                 std::size_t slot;
@@ -248,6 +256,8 @@ struct PublicServicePage::State {
             std::vector<std::vector<Region>> previews;
             std::vector<Layer> layers;
             std::vector<NodeLayer> nodeLayers;
+            std::map<std::array<bool, 2>, std::optional<ButtonState>> backgrounds;
+            std::map<std::array<bool, 3>, NodeMarkers> markers;
             std::array<std::optional<Rgb>, inkNames.size()> palette;
 
             void setInk(SDL_Renderer &renderer, Ink ink) const {
@@ -1714,12 +1724,38 @@ struct PublicServicePage::State {
         };
         model.bindings.push_back(layerBinding("layer", layout.layers, LanView::layerNames));
         model.bindings.push_back(layerBinding("node_layer", layout.nodeLayers, LanView::nodeLayerNames));
+        model.bindings.push_back({"node_background", {Boolean, Boolean, String}, Nil, [&](auto args) -> ScriptValue {
+            const std::array facts{std::get<bool>(args[0]), std::get<bool>(args[1])};
+            const auto &name = std::get<std::string>(args[2]);
+            std::optional<ButtonState> style;
+            if (!name.empty()) {
+                constexpr std::array names{"normal", "highlighted", "pressed"};
+                constexpr std::array styles{ButtonState::Normal, ButtonState::Highlighted, ButtonState::Pressed};
+                const auto found = std::ranges::find(names, name);
+                if (found == names.end()) throw std::runtime_error("Unknown LAN node background " + name);
+                style = styles[found - names.begin()];
+            }
+            if (!layout.backgrounds.emplace(facts, style).second)
+                throw std::runtime_error("Duplicate LAN node background case");
+            return {};
+        }});
+        model.bindings.push_back({"node_markers", {Boolean, Boolean, Boolean, String, String}, Nil, [&](auto args) -> ScriptValue {
+            const std::array facts{std::get<bool>(args[0]), std::get<bool>(args[1]), std::get<bool>(args[2])};
+            if (!facts[0] && !facts[1] && !facts[2])
+                throw std::runtime_error("LAN node markers require a visible relationship");
+            const auto role = [](const std::string &name) -> std::optional<LanView::Ink> {
+                if (name.empty()) return std::nullopt;
+                return LanView::inkRole(name);
+            };
+            const LanView::NodeMarkers markers{role(std::get<std::string>(args[3])), role(std::get<std::string>(args[4]))};
+            if (!layout.markers.emplace(facts, markers).second)
+                throw std::runtime_error("Duplicate LAN node marker case");
+            return {};
+        }});
         model.bindings.push_back({"ink", {String, Integer}, Nil, [&](auto args) -> ScriptValue {
-            const auto &name = std::get<std::string>(args[0]);
-            const auto found = std::ranges::find(LanView::inkNames, name);
-            if (found == LanView::inkNames.end()) throw std::runtime_error("Unknown LAN ink " + name);
-            auto &slot = layout.palette[found - LanView::inkNames.begin()];
-            if (slot) throw std::runtime_error("Duplicate LAN ink " + name);
+            const auto ink = LanView::inkRole(std::get<std::string>(args[0]));
+            auto &slot = layout.palette[static_cast<std::size_t>(ink)];
+            if (slot) throw std::runtime_error("Duplicate LAN ink " + std::get<std::string>(args[0]));
             slot = ViewArguments::packedColor(args[1]);
             return {};
         }});
@@ -1969,9 +2005,8 @@ void PublicServicePage::State::LanView::drawNodes(SDL_Renderer &renderer, Button
             switch (layer) {
             case NodeLayer::Background:
                 if (level) {
-                    const auto style = node.node->id == selected ? ButtonState::Pressed :
-                                       std::ranges::find(path, id) != path.end() ? ButtonState::Highlighted : ButtonState::Normal;
-                    backgrounds.button(bounds, style);
+                    const auto style = layout.backgrounds.find({id == selected, std::ranges::find(path, id) != path.end()});
+                    if (style != layout.backgrounds.end() && style->second) backgrounds.button(bounds, *style->second);
                 }
                 break;
             case NodeLayer::Caption:
@@ -1979,13 +2014,15 @@ void PublicServicePage::State::LanView::drawNodes(SDL_Renderer &renderer, Button
                 break;
             case NodeLayer::Markers: {
                 const bool administrator = level && administratorNode == node.node->id;
-                if (administrator || related) {
-                    layout.setInk(renderer, administrator ? Ink::Administrator : Ink::Related);
+                const auto markers = layout.markers.find({administrator, related, subnet});
+                if (markers == layout.markers.end()) break;
+                if (markers->second.outline) {
+                    layout.setInk(renderer, *markers->second.outline);
                     const SDL_FRect marker{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
                     check(SDL_RenderRect(&renderer, &marker));
                 }
-                if (subnet) {
-                    layout.setInk(renderer, Ink::Subnet);
+                if (markers->second.underline) {
+                    layout.setInk(renderer, *markers->second.underline);
                     const SDL_FRect underline{float(bounds.x + 4), float(bounds.y + bounds.h - 4), float(bounds.w - 8), 2};
                     check(SDL_RenderFillRect(&renderer, &underline));
                 }

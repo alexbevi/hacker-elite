@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN node marker and background choices into Lua.**
-Let the pack choose drawing styles from projected selection, route,
-administrator and relationship facts. Keep native geometry and hit testing.
-Verify overlapping markers and selected-route styles under F5.
+**Move LAN wire styles into Lua.**
+Let the pack choose line and endpoint styles from projected discovery, route
+and pursuit facts. Keep clipping and anchor geometry in C++.
+Verify discovered and partial wires, and replace styles mid-pursuit with F5.
 
 ## Desktop and core simulation priorities
 

@@ -93,6 +93,12 @@ def lan_preview_fixture(root):
         .replace('"background", "caption", "markers"', '"markers", "background", "caption"')
     )
     (screens / "duplicate_layer.lua").write_text(source.replace('"links", "nodes"', '"links", "links"'))
+    styles = source.replace('selected and "pressed"', 'selected and "normal"').replace(
+        'administrator and "administrator"', 'administrator and "related"').replace(
+        'local underline = subnet and', 'local underline = (administrator or subnet) and')
+    (screens / "node_styles.lua").write_text(styles)
+    (screens / "invalid_node_styles.lua").write_text(styles.replace('administrator and "related"',
+                                                                     'administrator and "missing-ink"'))
     palette = source.replace("0x74808a", "0xcc8844").replace("0x7b949f", "0x3cb4d2")
     palette = palette.replace("0x5cd394", "0x44bb88").replace("0xe14b3b", "0xaa44cc")
     palette = palette.replace("administrator = 0xaa44cc", "administrator = 0xf1a049")
@@ -103,6 +109,7 @@ def lan_preview_fixture(root):
         ("preview-regions", "preview_regions"), ("preview-conflict", "preview_conflict"),
         ("pursuit-notices", "pursuit_notices"), ("bad-notice", "invalid_notice"),
         ("front-links", "front_links"), ("duplicate-layer", "duplicate_layer"),
+        ("node-styles", "node_styles"), ("bad-node-styles", "invalid_node_styles"),
         ("map-palette", "map_palette"), ("bad-palette", "invalid_palette"),
     ):
         manifest["views"]["preview"] = {"script": f"src/ui/screens/{script}.lua", "replaces": "hacker-elite:lan-preview"}

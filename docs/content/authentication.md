@@ -1572,6 +1572,21 @@ The panel must come first. Within the node pass, call
 relationship outline and subnet underline. The host clips each draw pass
 and preserves node hit areas independently of draw order.
 
+Choose the background for a discovered node with
+`host.node_background(selected, staged, style)`. The inputs say whether the
+node is selected and whether it appears anywhere on the staged route. The
+default uses `pressed` for selection, `highlighted` for other staged nodes,
+and `normal` otherwise. Use an empty style or omit a case to skip the fill.
+
+Choose markers with
+`host.node_markers(administrator, related, subnet, outline_ink, underline_ink)`.
+The flags identify a visible administrator, a controller, guard or lock
+relationship, and a subnet relationship, respectively. At least one flag
+must be true. Each marker uses a declared ink role, or an empty string to
+hide it. An omitted case draws no markers. The default gives the administrator
+outline priority and draws the subnet underline independently. A hidden
+node can show related or subnet markers while its hit area stays inactive.
+
 Call `host.ink(role, rgb)` once for each role. The value is an opaque
 24-bit RGB integer from `0x000000` to `0xffffff`.
 
@@ -1585,7 +1600,7 @@ Call `host.ink(role, rgb)` once for each role. The value is an opaque
 | `related` | Outline for a lock or controller relationship. |
 | `subnet` | Underline on a related subnet node. |
 
-The host derives the role from topology, discovery, path and pursuit state.
+The host derives facts from topology, discovery, path and pursuit state.
 Changing a color leaves visibility and hit areas intact.
 
 Register a stationary passive caption with

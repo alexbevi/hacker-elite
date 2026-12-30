@@ -765,6 +765,10 @@ end}
             assert {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in saved} == saved
             sys.exit(0)
         if '--lan-pursuit' in sys.argv:
+            with (root / 'graphics/theme.txt').open('a') as theme:
+                theme.write('ButtonNormalA 0.15 0.2 0.25\nButtonNormalB 0.15 0.2 0.25\n'
+                            'ButtonHighlightedA 0.5 0.6 0.7\nButtonHighlightedB 0.5 0.6 0.7\n'
+                            'ButtonClickedA 0.3 0.55 0.25\nButtonClickedB 0.3 0.55 0.25\n')
             lan_preview_fixture(root)
             shutil.copyfile(Path(__file__).parent / "lua/scenarios/lan_pursuit.lua", root / "lan_pursuit.lua")
             script = behavior_script(base, 'world.lan-pursuit').read_text()

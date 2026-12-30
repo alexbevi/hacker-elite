@@ -11,6 +11,27 @@ local palette = {
   subnet = 0x65c8f1,
 }
 
+local function node_styles()
+  local flags = {false, true}
+  for _, selected in ipairs(flags) do
+    for _, staged in ipairs(flags) do
+      local background = selected and "pressed" or staged and "highlighted" or "normal"
+      host.node_background(selected, staged, background)
+    end
+  end
+  for _, administrator in ipairs(flags) do
+    for _, related in ipairs(flags) do
+      for _, subnet in ipairs(flags) do
+        if administrator or related or subnet then
+          local outline = administrator and "administrator" or related and "related" or ""
+          local underline = subnet and "subnet" or ""
+          host.node_markers(administrator, related, subnet, outline, underline)
+        end
+      end
+    end
+  end
+end
+
 local function compose(state, address, initial, count, selected, changed, bridge)
   assert((count == 2 or count == 3) and not bridge)
   local width, height = 89, 31
@@ -77,6 +98,7 @@ local function compose(state, address, initial, count, selected, changed, bridge
   for _, layer in ipairs({"panel", "pursuit", "links", "nodes", "preview", "controls"}) do
     host.layer(layer)
   end
+  node_styles()
   for _, layer in ipairs({"background", "caption", "markers"}) do
     host.node_layer(layer)
   end
