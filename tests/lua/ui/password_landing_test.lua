@@ -6,7 +6,7 @@ local function cases()
 end
 
 local function default_landings()
-  assert(host.step_text("handle", "internic", "standalone") == "internic.public-admin")
+  assert(host.step_text("handle", "internic", "standalone") == "administration")
   assert(host.step_text("handle", "introversion", "topics") == "topic-index")
   assert(host.step_text("handle", "bank", "challenge") == "challenges")
   assert(host.step_text("handle", "lan-router", "lan-log-server") == "logs")

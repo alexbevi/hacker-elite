@@ -17,6 +17,7 @@ local function cases(synthetic)
     add("password-panel", "password-panel")
     if synthetic then
         add("password-default")
+        add("public-form-variant", "", "public-form-variant")
         add("password-map-keep", "password-map-keep")
         add("password-map-invalid", "password-map-invalid")
         host.scenario("password-map-failed-view", "en", "password-map-keep", "password-entry-failure", "", 12345, false)
@@ -27,7 +28,7 @@ local function cases(synthetic)
         add("password-denied", "", "password-denied")
         add("password-direct-logs", "password-direct-logs")
         add("password-legacy-logs", "password-legacy-logs")
-        add("password-legacy-admin", "password-legacy-admin")
+        add("password-explicit-admin", "password-explicit-admin")
         add("password-invalid-landing", "password-invalid-landing")
         add("password-cross-site-landing", "password-cross-site-landing")
         add("admin-legacy-logs", "admin-legacy-logs")
@@ -343,6 +344,25 @@ local function administration(name, count)
     local capture = name == "password-default" or name == "password-retail"
     if capture then host.capture("internic-admin-" .. name) end
     local authenticated, row, access = host.record(), host.control(logs), host.fact("access")
+    if name == "public-form-variant" then
+        local title = "menuscreen_maintitle"
+        assert(host.caption(title) == "InterNIC")
+        reload("wrong-phase")
+        local diagnostic = host.diagnostic()
+        assert(host.modal() and host.contains(diagnostic, "Public service form adapter does not match"), diagnostic)
+        assert(host.control(logs) == row and host.record() == authenticated and host.fact("access") == access)
+        host.dismiss()
+
+        reload("reloaded")
+        assert(not host.modal() and host.caption(title) == "Stock Market", host.diagnostic())
+        click(logs)
+        assert(host.exists("logscreen_close"), host.diagnostic())
+        click("logscreen_close")
+        wait()
+        assert(host.caption(title) == "Stock Market" and host.exists(logs))
+        assert(host.fact("access") == access and host.principal() == "Admin" and host.record() == authenticated)
+        return
+    end
     local alias = name == "internic-command" or name == "internic-command-denied"
     if replacement_navigation(name) or alias then
         local exit = host.control(admin_exit)

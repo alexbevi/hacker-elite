@@ -752,6 +752,60 @@ def public_menu_commands(source, replacements):
                                   '      host.command("select", commands[option.operation] or option.operation)')
 
 
+def public_form_fixture(root, base, model):
+    entry, menu = model["entry"], model["views"]["public-menu"]
+    imports = entry["imports"] + menu["imports"]
+    modules = {name: base / model["view_modules"][name]["script"] for name in imports}
+    modules["base_entry"] = base / entry["script"]
+    pack = view_pack(root, model["version"], "public-form-variant", "public-service-form", modules=modules)
+    manifest = json.loads((pack / "manifest.json").read_text())
+    manifest["view_modules"]["base_entry"]["imports"] = entry["imports"]
+    manifest["views"]["window"].pop("imports")
+    manifest["views"]["entry"] = {
+        "script": "entry.lua", "replaces": "hacker-elite:entry", "imports": ["base_entry"],
+    }
+    manifest["views"]["menu"] = {"script": "menu-variant.lua", "imports": menu["imports"]}
+    (pack / "layout.lua").write_text("""
+local function handle(site, phase)
+    assert(site == "internic")
+    if phase == "menu" then return "internic.public-menu" end
+    assert(phase == "administration")
+    return "fixture.internic-admin"
+end
+return {handle = handle}
+""", encoding="utf-8")
+    wrapper = """
+local base = (...).base_entry
+local alias, canonical = "fixture.internic-admin", "internic.public-admin"
+local function open(operation)
+    if operation ~= alias then return base.open(operation) end
+    host.adapter("ADAPTER")
+    return "TARGET"
+end
+local function handle(operation, ...)
+    return base.handle(operation == alias and canonical or operation, ...)
+end
+local function compose(operation, role)
+    return base.compose(operation == alias and canonical or operation, role)
+end
+return {open = open, handle = handle, compose = compose}
+"""
+    original = wrapper.replace("ADAPTER", "internic.public-admin")
+    (pack / "entry.lua").write_text(original.replace("TARGET", "hacker-elite:public-menu"), encoding="utf-8")
+    (pack / "reloaded.lua").write_text(original.replace("TARGET", "public-form-variant:menu"), encoding="utf-8")
+    (pack / "wrong-phase.lua").write_text(wrapper.replace("ADAPTER", "internic.public-menu")
+                                         .replace("TARGET", "public-form-variant:menu"), encoding="utf-8")
+    source = (base / menu["script"]).read_text(encoding="utf-8")
+    marker = 'local title = prefix .. "title"'
+    assert source.count(marker) == 1
+    (pack / "menu-variant.lua").write_text(source.replace(marker, 'local title = "hacker-elite:public-service.stock-market.title"'),
+                                  encoding="utf-8")
+    write_json(pack / "manifest.json", manifest)
+    for variant in ("reloaded", "wrong-phase"):
+        manifest["views"]["entry"]["script"] = f"{variant}.lua"
+        write_json(pack / f"{variant}.json", manifest)
+
+
 def password_packs(root, base):
     reload_fixture(root, "passcode", routing=True)
     pack = root / "passcode"
@@ -804,6 +858,7 @@ return {{open = layout.open, compose = compose, handle = handle}}
         write_json(pack / (variant + ".json"), submission)
 
     model = json.loads((base / "manifest.json").read_text())
+    public_form_fixture(root, base, model)
     for name, choice in (("password-map-keep", "keep"), ("password-map-invalid", "unknown")):
         policy = view_pack(root, model["version"], name, "remote-page-map-handoff")
         (policy / "layout.lua").write_text(f"""
@@ -866,7 +921,7 @@ return {handle = handle}
     for name, destination in (
         ("password-direct-logs", "logs.read"),
         ("password-legacy-logs", "logs"),
-        ("password-legacy-admin", "administration"),
+        ("password-explicit-admin", "internic.public-admin"),
         ("password-invalid-landing", "resume-lan"),
         ("password-cross-site-landing", "bank.public-admin"),
     ):

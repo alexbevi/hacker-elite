@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move default public form selection into Lua.**
-Let the pack choose welcome, public menu and administration forms when a
-checked public-service transition has no explicit operation. Reuse the pack's
-landing definitions and preserve native authority, legacy alias behavior and
-return to the accepted provider after closing a child form.
+**Move LAN admission status variants into Lua.**
+Let the pack choose the status presentations for captured LAN node kinds and
+admission states. Keep topology, current-node authority and checked connection
+publication native. Verify unauthenticated, pending and granted variants
+through the public router, dial-up entry and reload.
 
 ## Desktop and core simulation priorities
 

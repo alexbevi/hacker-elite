@@ -427,6 +427,9 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"step_extended_progress", {String, String, String, Integer, Integer}, String, callExtendedView},
         {"step_decypher_progress", {Boolean, Boolean, Integer, Integer}, String, callExtendedView},
         {"step_text", {String, String, String}, String, callView},
+        {"public_service_form", {String, String}, String, [&](Args args) {
+            return callRetainedView("handle", args);
+        }},
         {"public_menu_command", {String, String, String}, String, [&](Args args) {
             return callRetainedView("handle", args);
         }},

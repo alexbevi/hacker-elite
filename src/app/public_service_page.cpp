@@ -883,6 +883,35 @@ struct PublicServicePage::State {
         }
         return true;
     }
+    bool matchesPublicForm(std::string_view operation) const {
+        if (landing == Entry::Administration) {
+            const auto scope = publicServiceKey(kind);
+            return (kind == Service::Bank || kind == Service::InterNic) && operation.starts_with(scope) &&
+                   operation.substr(scope.size()) == ".public-admin";
+        }
+
+        const auto target = connectionLanding(kind, operation);
+        if (!target || target->operation.empty()) return false;
+        return target->entry == landing || (landing == Entry::Menu && target->entry == Entry::BankMenu);
+    }
+    std::string publicForm(const GameEntry::SelectView &select) const {
+        if (!landingOperation.empty()) return landingOperation;
+        if (welcome && topicSite(kind)) return topicForm("welcome");
+
+        const auto menuPhase = administrationAccess ? "administration" : "menu";
+        const auto phase = welcome ? "welcome" : menuPhase;
+        const std::array<ScriptValue, 2> args{std::string(publicServiceKey(kind)), std::string(phase)};
+        const auto policy = shared.content->activateView("hacker-elite:public-service-form");
+        auto operation = std::get<std::string>(policy->invoke("handle", args));
+        if (operation.empty()) throw std::runtime_error("Public service form is unavailable");
+        if (!matchesPublicForm(operation)) {
+            const auto *selection = select ? select(operation) : nullptr;
+            const auto &content = selection ? *selection : *shared.content;
+            if (!matchesPublicForm(GameEntry::lookup(content, operation).adapter))
+                throw std::runtime_error("Public service form adapter does not match its site and phase");
+        }
+        return operation;
+    }
     static const SessionText &noticeText(const SessionComputer::SiteNotice &notice, std::string_view field) {
         if (field == "title") return notice.title;
         if (field == "subtitle") return notice.subtitle;
@@ -915,7 +944,7 @@ struct PublicServicePage::State {
                 model.extra.push_back(contact->available[i]);
             }
         } else if (staticNotice()) {
-            form.emplace(*shared.content, select, landingOperation.empty() ? serviceNotice : landingOperation, "", "Service notice");
+            form.emplace(*shared.content, select, publicForm(select), "", "Service notice");
             model.extra = {site, company};
             if (closedSite) {
                 const auto &notice = snapshot.computerAt(route.back())->siteNotice.value();
@@ -924,9 +953,7 @@ struct PublicServicePage::State {
                 };
             }
         } else if (welcome) {
-            const auto operation = !landingOperation.empty() ? landingOperation
-                : topicSite(kind) ? topicForm("welcome") : site + ".public-welcome";
-            form.emplace(*shared.content, select, operation, "", "Public welcome");
+            form.emplace(*shared.content, select, publicForm(select), "", "Public welcome");
             const auto *computer = kind == PublicServiceKind::Company ? snapshot.computerAt(route.back()) : nullptr;
             model.extra = {site, computer ? computer->company : "", computer ? computer->name : ""};
         } else if (simulationPage()) {
@@ -945,9 +972,7 @@ struct PublicServicePage::State {
                 return allowedTopic(std::get<std::string>(args[0]));
             }});
         } else {
-            const auto operation = landingOperation.empty()
-                ? site + (administrationAccess ? ".public-admin" : ".public-menu") : landingOperation;
-            form.emplace(*shared.content, select, operation, "", "Public menu");
+            form.emplace(*shared.content, select, publicForm(select), "", "Public menu");
             model.extra = {site, administrationAccess.has_value(), company};
             model.bindings.push_back({"permitted", {ScriptKind::String}, ScriptKind::Boolean, [this](auto args) {
                 const auto &name = std::get<std::string>(args[0]);
@@ -1051,7 +1076,7 @@ struct PublicServicePage::State {
     }
     EntryPages entryPages(const SessionState &snapshot, const GameEntry::SelectView &select) {
         EntryPages pages;
-        pages.form = std::make_unique<GameEntry::Form>(*shared.content, select, landingOperation.empty() ? lanStatus : landingOperation, "", "LAN status");
+        pages.form = std::make_unique<GameEntry::Form>(*shared.content, select, publicForm(select), "", "LAN status");
         if (!lan) {
             const auto &topology = snapshot.computerAt(route.back())->lanTopology;
             const auto &location = *snapshot.findHost(route.back());
@@ -2040,7 +2065,7 @@ std::string_view PublicServicePage::routeName() const {
     if (_state->showsRadioTransmitter() && !_state->lan->parked)
         return _state->lan->transmitter->panel->form.operation;
     if (!_state->view && (!_state->lan || !_state->lan->parked))
-        return lanStatus;
+        return _state->entries.form ? std::string_view(_state->entries.form->operation) : std::string_view{};
     return _state->form ? _state->form->operation : std::string_view{};
 }
 TutorialRemotePage PublicServicePage::observation() const {

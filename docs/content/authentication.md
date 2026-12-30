@@ -595,7 +595,7 @@ receives no entered password or grant details.
 
 | Grant scope | Default destination | Other offered destination |
 | --- | --- | --- |
-| `standalone` at InterNIC | `internic.public-admin` (legacy `administration`) | `logs.read` (legacy `logs`) |
+| `standalone` at InterNIC | `administration` through the [public form policy](#public-service-menus) | `internic.public-admin`, `logs.read` (legacy `logs`) |
 | Other `standalone` | `administration` | |
 | `topics` | `topic-index` | |
 | `challenge` | `challenges` | |
@@ -1344,6 +1344,16 @@ The [game entry](runtime.md#game-entry) selects the
 separately for each site and administrator page. The default entry forwards
 button actions and ignores keys. The [form](runtime.md#sheets-and-forms)
 receives `site`, `admin` and `company` after the standard arguments.
+When a checked transition has no explicit operation, the
+[public form policy](../../packs/hacker-elite/src/app/public_service_form.lua)
+receives `handle(site, phase)`. Phase is `welcome`, `menu` or `administration`.
+It returns a registered operation for that service and phase. An operation
+with a different name must declare the matching canonical operation through
+`entry.open` and `host.adapter`. Form preparation still checks the site, grant
+and view source. Topic welcomes use the [topic form selector](#service-topic-indexes).
+F5 keeps the selected operation and accepts only a compatible provider. A
+return from Logs or the directory uses the provider accepted for that operation.
+
 Banks format `public-service.bank.title` with the canonical company or the
 legacy host owner. Other sites receive an empty name. The
 [menu widget](../../packs/hacker-elite/src/ui/widgets/menu.lua) shares headings,

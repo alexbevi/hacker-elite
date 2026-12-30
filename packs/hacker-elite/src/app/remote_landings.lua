@@ -17,9 +17,10 @@ local defaults = {
 }
 
 local public_services = {
-  bank = {menu = "bank.public-menu"},
+  bank = {menu = "bank.public-menu", administration = "bank.public-admin"},
   ["stock-market"] = {welcome = "stock-market.public-welcome", menu = "stock-market.public-menu"},
-  internic = {welcome = "internic.public-welcome", menu = "internic.public-menu"},
+  internic = {welcome = "internic.public-welcome", menu = "internic.public-menu",
+              administration = "internic.public-admin"},
   ["company-public"] = {welcome = "company.public-welcome"},
   ["lan-router"] = {welcome = "lan.status"},
   ["access-terminal"] = {welcome = "service.notice"},
@@ -80,4 +81,10 @@ local function resolve(site, requested, legacy_challenges)
   return adapter[1], operation, adapter[2]
 end
 
-return {defaults = defaults, resolve = resolve}
+local function public_form(site, phase)
+  local forms = public_services[site]
+  local operation = forms and forms[phase]
+  return type(operation) == "string" and operation or ""
+end
+
+return {defaults = defaults, resolve = resolve, public_form = public_form}
