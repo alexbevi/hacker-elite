@@ -454,6 +454,13 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             };
             const auto original = button("changegateway_title 1");
             const auto beforeReload = snapshot();
+            const auto queueBeforeReview = session.state()->worldSchedule;
+            const auto queueWhileReviewing = [&] {
+                auto &world = *session.state();
+                queueGatewayExchange(*world.worldSchedule, world.date + 1440 * 60,
+                                     {"Concurrent gateway", 1, 16, 0, 15000});
+                return snapshot();
+            };
             replace("replacement.json");
             require(!desktop.buttons().contains(original) && button("model_0")->bounds.x == 40 &&
                         button("model_0")->caption.find("8750") != std::string::npos,
@@ -469,9 +476,28 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                         snapshot() == beforeReload && diskSnapshot(home) == disk,
                     "Rejected exchange committed state or lost the confirmation");
             click("msgbox_close");
+            const auto competingOrder = queueWhileReviewing();
+            click("submit");
+            require(!desktop.messages().visible() && !desktop.buttons().contains(submit) &&
+                        desktop.buttons().get("model_0") && snapshot() == competingOrder && diskSnapshot(home) == disk,
+                    "Replacement checkout did not return to the catalogue with the pending order intact");
+            session.state()->worldSchedule = queueBeforeReview;
             replace("original.json");
-            require(!desktop.buttons().contains(submit) && button("changegateway_title 0")->caption.find("ALPHA") != std::string::npos,
-                    "Reload did not retire the confirmation and restore the base catalogue");
+            require(!desktop.buttons().get("model_0") && button("changegateway_title 0")->caption.find("ALPHA") != std::string::npos,
+                    "Reload did not restore the base catalogue");
+            click("changegateway_title 1");
+            click("changegateway_buy");
+            const auto reviewed = button("changegateway_buy");
+            const auto pendingOrder = queueWhileReviewing();
+            click("changegateway_buy");
+            require(!desktop.messages().visible() && !desktop.buttons().contains(reviewed) &&
+                        !desktop.buttons().get("changegateway_buy") && button("changegateway_close")->caption == "Cancel" &&
+                        snapshot() == pendingOrder && diskSnapshot(home) == disk,
+                    "Default checkout did not replace Proceed with the pending confirmation");
+            click("changegateway_close");
+            require(snapshot() == pendingOrder && button("changegateway_buy")->caption == "Upgrade",
+                    "Cancelling the pending confirmation did not restore the catalogue");
+            session.state()->worldSchedule = queueBeforeReview;
         }
         click("changegateway_title 1");
         if (dynamic) {

@@ -29,6 +29,7 @@ local function compose(state, address, initial, count, selected, changed, mode, 
   host.range(count, 1)
   host.record(1, false, "", "", "PanelBorder", host.selected(2))
   if outcome == "ordered" then error("rejected exchange preview") end
+  if outcome == "pending" then assert(host.selected(2), "Pending checkout lost the selected model") end
   return "list"
 end
 

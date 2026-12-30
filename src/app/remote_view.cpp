@@ -305,7 +305,7 @@ struct RemoteView::State final : RemotePanels {
 
     ViewList &show(Panel panel, const Render &render) override {
         const bool restore = panel == Panel::List;
-        if (restore == (frame == rootFrame)) throw std::logic_error("Invalid form transition");
+        if (restore && frame == rootFrame) throw std::logic_error("Invalid form transition");
         replacePanel(restore ? "list" : "form", restore, Interaction::Reset, render);
         return *frame;
     }

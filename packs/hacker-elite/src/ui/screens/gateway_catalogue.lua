@@ -17,6 +17,8 @@ local function handle(state, action, running, value, count, selected, offset, qu
       host.command("cancel", "")
     elseif action == "proceed" and mode == "review" then
       host.command("purchase", "")
+    elseif action == "purchase-pending" and mode == "review" then
+      host.command("show-pending", "")
     else
       return ""
     end

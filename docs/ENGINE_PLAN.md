@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the gateway catalogue's pending-order redirect into Lua.**
-Let the view select where to return after a confirmed quote reports an
-already queued order. Preserve the default pending confirmation and its
-disabled purchase action. Verify that a replacement can return to the
-catalogue with the existing order and selection intact.
+**Move the gateway catalogue's initial review routing into Lua.**
+Let the view choose whether Upgrade opens a purchase review or a pending
+confirmation. Keep quote validation and the single queued order constraint
+in the host. Verify stock routing and a replacement that stays on the
+catalogue while an order is queued.
 
 ## Desktop and core simulation priorities
 

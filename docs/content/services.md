@@ -629,8 +629,15 @@ apply to stock English. Other providers and locales use measured columns.
 
 During purchase preview, the view receives the proposed balance and
 `ordered`, `credits`, `quote`, `denied` or `pending`. Otherwise the outcome
-is empty. Use `host.alert(titleKey, bodyKey)` once on refusal. A failed
-preview retains the confirmation and leaves the world unchanged.
+is empty. Use `host.alert(titleKey, bodyKey)` once on refusal.
+
+When Proceed finds an already queued order, `handle` receives
+`purchase-pending` with the current review facts and input value zero.
+The default issues `host.command("show-pending", "")` to replace the
+review with the pending confirmation. Returning without a command restores
+the catalogue and passes the `pending` outcome to its composition.
+Both destinations retain the selected offer and existing order. An invalid
+action or failed preview retains the current confirmation.
 
 ### Gateway exchanges
 

@@ -41,6 +41,8 @@ local function confirmation()
     assert(act("upgrade", "", price) == page and host.command() == "review")
     assert(act("proceed", "review", price) == page and host.command() == "purchase")
   end
+  assert(act("purchase-pending", "review", 3000) == page and host.command() == "show-pending")
+  assert(act("purchase-pending", "", 3000) == "" and host.command() == "")
   assert(act("proceed", "pending", 0) == "")
   assert(act("cancel", "pending", 0) == page and host.command() == "cancel")
   assert(act("cancel", "review", 0) == page and host.command() == "cancel")

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/remote_rows.h"
 #include "app/view_arguments.h"
+#include "content/view_action.h"
 #include "game/gateway_catalogue.h"
 #include "game/player_financial.h"
 #include "i18n/utf8.h"
@@ -220,30 +221,49 @@ private:
         return notice;
     }
 
+    void showConfirmation(const Page &page, std::string mode) {
+        panels.show(RemotePanels::Panel::Form, [&](ViewList &form) {
+            render(form, page, selected, false, mode);
+        });
+        panel = std::move(mode);
+    }
+
     void review(const Page &page) {
         const auto &world = *session.state();
         const auto price = quote(selected, world);
         if (price != quotes.at(selected - 1) || price > balance(world))
             throw std::runtime_error("Gateway quote is no longer available");
-        std::string mode = pendingGatewayExchange(world) ? "pending" : "review";
-        panels.show(RemotePanels::Panel::Form, [&](ViewList &form) {
-            render(form, page, selected, false, mode);
-        });
-        panel = std::move(mode);
+        showConfirmation(page, pendingGatewayExchange(world) ? "pending" : "review");
         acceptedQuote = price;
+    }
+
+    bool wantsPendingConfirmation(const Page &page, const SessionGatewayPurchase &candidate) const {
+        if (candidate.outcome() != GatewayPurchaseOutcome::Pending || !pendingGatewayExchange(candidate.state()))
+            return false;
+        std::vector<ScriptValue> args{page.state, std::string("purchase-pending"),
+                                      session.state()->speed > 0, std::int64_t{0}};
+        arguments(args);
+        const auto [state, command] = handleView(source.content, target, args);
+        if ((!state.empty() && state != page.state) ||
+            (command && (command->name != "show-pending" || !command->argument.empty())))
+            throw std::runtime_error("Invalid pending gateway purchase action");
+        return command.has_value();
     }
 
     void finish(const Page &page, bool proceed) {
         std::optional<SessionGatewayPurchase> candidate;
         if (proceed)
             candidate.emplace(session.prepareGatewayPurchase(definition(selected).name, acceptedQuote, checkout.rules));
+        if (candidate && wantsPendingConfirmation(page, *candidate)) {
+            showConfirmation(page, "pending");
+            return;
+        }
         Notice notice;
         auto &sheet = panels.show(RemotePanels::Panel::List, [&](ViewList &list) {
             notice = render(list, page, selected, false, "", candidate ? &*candidate : nullptr);
         });
         panel.clear();
         if (notice) sheet.showError(notice->first, notice->second, page.now);
-        if (candidate && candidate->outcome() == GatewayPurchaseOutcome::Pending) review(page);
     }
 };
 } // namespace
