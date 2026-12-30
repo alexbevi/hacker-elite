@@ -34,6 +34,8 @@ local function handle(state, action, running, slot, count, selected, category)
       end
     end
     return ""
+  elseif action == "refresh" then
+    return state
   elseif action == "up" or action == "down" then
     local step = action == "up" and -1 or 1
     return tostring(math.max(0, math.min(tonumber(state) + step, count - capacity)))

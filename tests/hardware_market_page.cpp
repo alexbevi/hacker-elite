@@ -657,6 +657,14 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         require(textPixels(*marketFrame, inexpensive->bounds) > 8 && textPixels(*marketFrame, expensive->bounds) == 0,
                 "Hardware prices did not dim the unaffordable row");
         if (!custom) {
+            state.account.balance = 12000;
+            advance(1);
+            require(textPixels(*readFrame(), expensive->bounds) > 8 && details->caption.empty(),
+                    "Live funds did not refresh the unaffordable offer");
+            state.account.balance = expected;
+            advance(1);
+            require(textPixels(*readFrame(), expensive->bounds) == 0,
+                    "Live funds did not dim the offer again");
             click("hardware_market_scroll_down");
             require(desktop.buttons().contains(inexpensive) && details->caption.empty(),
                     "A short hardware list scrolled beyond its available offers");
@@ -744,6 +752,19 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
             click("part_0");
             const auto preview = desktop.buttons().get("preview");
             require(preview && preview->caption == "Processors", "Edited preview did not select the offer");
+            state.account.balance = 0;
+            advance(1);
+            advance(1);
+            require(textPixels(*readFrame(), offer->bounds) > 8 && preview->caption == "Processors",
+                    "Replacement did not defer the balance refresh");
+            const auto beforeRefusal = encodeSessionRecord(state, content);
+            click("buy");
+            require(!desktop.messages().visible() &&
+                        preview->caption == "You have insufficient credits for this order." &&
+                        textPixels(*readFrame(), offer->bounds) == 0 && encodeSessionRecord(state, content) == beforeRefusal,
+                    "Checkout used the deferred balance or published a refused order");
+            state.account.balance = expected;
+            click("part_0");
             click("buy");
             const auto error = desktop.takeError().value_or("no diagnostic");
             if (error.find("rejected hardware preview") == error.npos)

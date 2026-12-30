@@ -39,9 +39,13 @@ local function compose(state, address, initial, count, selected, changed, catego
     host.panel("preview", 40, 130, 330, 100)
     host.text("buy", ui .. "order", "button", 40, 260, 140, 20, "buy", "")
   end
-  host.range(count, tonumber(state))
-  host.record(1, false, "", "", "PanelBorder", selected)
-  if outcome ~= "" then
+  local offset = tonumber(state)
+  host.range(count, offset)
+  local dim = host.number(offset + 1, "price") > balance
+  host.record(1, dim, "", "", "PanelBorder", selected)
+  if outcome == "credits" then
+    host.display(ui .. "credits", 0)
+  elseif outcome ~= "" then
     assert(outcome == "ordered")
     host.display(ui .. "ordered", 0)
     error("rejected hardware preview")

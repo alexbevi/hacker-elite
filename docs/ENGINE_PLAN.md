@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move hardware market refresh decisions into Lua.**
-Use the remote-view refresh action to inform hardware offer sheets about
-changes in funds. Preserve live checkout validation. Verify stock updates
-and a replacement that defers redraw without permitting an unaffordable
-purchase.
+**Move software market refresh decisions into Lua.**
+Use the remote-view refresh action for changes in balance, storage and
+installed upgrades. Preserve the displayed quote until the view redraws
+and revalidate it at checkout. Verify stock updates and a replacement
+that defers a redraw with a stale quote.
 
 ## Desktop and core simulation priorities
 

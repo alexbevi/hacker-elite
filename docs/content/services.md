@@ -292,7 +292,10 @@ Replace `hacker-elite:hardware-market` through the
   return `"list"` and compose a [table](runtime.md#table-views) with integer
   fields `amount` and `price`. The selection flags are booleans. The selected
   amount is zero before inspection.
-- After a selection, scroll or balance change, compose the visible rows again.
+- Selection and scroll actions recompose the visible rows. When account
+  data changes, the host sends `refresh` to the offer sheet. The bundled view
+  returns its current state to redraw. Return an empty string to defer the
+  redraw until an interaction or later change. Checkout reads the live balance.
   During purchase preview, use the proposed balance and outcome of `ordered`,
   `credits`, `capacity`, `denied`, `security-slot` or `driver-space`.
   Otherwise the outcome is empty. A failed preview keeps the last accepted

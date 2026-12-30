@@ -46,8 +46,14 @@ public:
     Update update() const override {
         const auto &world = *session.state();
         if (!selector() && (account != world.account.balance || financial != world.financial))
-            return Update::Redraw;
+            return Update::Refresh;
         return Update::None;
+    }
+
+    void rejectRefresh(const ViewList &) override {
+        const auto &world = *session.state();
+        financial = world.financial;
+        account = world.account.balance;
     }
 
     void compose(ViewList &list, std::string &state, const std::string &address, std::uint32_t now,
