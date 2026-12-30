@@ -1496,12 +1496,19 @@ view preparation, including on F5. An explicit modem command controls when
 to open the pending challenge without changing the session's admission
 state.
 
-For terminals, modems and authentication servers, preparation also calls
-`handle(state, "admission", phase, kind)`. The phases are `open` for
-ordinary status, `pending` for an outstanding terminal or modem password,
-and `granted` for the authentication server's accepted dialog. An accepted
-terminal or modem returns to `open`. A retained page keeps its phase until
-the challenge completes or another page takes its place.
+When LAN View is available, the
+[preflight policy](../../packs/hacker-elite/src/app/desktop/lan_status_preflight.lua)
+receives `handle(kind, required_phase)` for each captured node kind with its
+own status page. The required phase is `pending` for
+terminal and modem password prompts, `granted` for the authentication server's
+accepted lock dialog, or an empty string. Return `open` to prepare an optional
+open-state variant or an empty string to use the per-node status while open.
+The bundled policy offers the override on node kinds with a required phase.
+
+The adapter calls `handle(state, "admission", phase, kind)` on the selected
+status form for each required or selected phase before publication.
+An accepted terminal or modem returns to `open`. A retained page keeps its
+phase until the challenge completes or another page takes its place.
 
 Return the form state and `host.command("node", "")` to use the per-node
 status in the `open` phase, or `host.command("shared", variant)` to compose

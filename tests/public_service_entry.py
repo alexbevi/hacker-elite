@@ -1219,6 +1219,40 @@ if __name__ == '__main__':
             invalid = "incomplete" if name in ("grid", "router") else "failed"
             broken["views"][name]["script"] = f"src/ui/screens/{invalid}.lua"
             write_json(reception / f"bad-{name}.json", broken)
+        hub = json.loads((reception / "router.json").read_text())
+        hub["views"]["router"]["script"] = "src/ui/screens/shared_hub.lua"
+        hub["views"]["preflight"] = {
+            "script": "src/app/hub_preflight.lua", "replaces": "hacker-elite:lan-status-preflight",
+        }
+        router = (reception / "src/ui/screens/lan_status.lua").read_text(encoding="utf-8")
+        router = router.replace(
+            "local function handle(state, action)",
+            """local function handle(state, action, phase, kind)
+  if action == "admission" then
+    assert(kind == "hub" and phase == "open")
+    host.command("shared", "hub")
+    return state
+  end""",
+        ).replace(
+            '  host.text("messagescreen_subtitle", prefix .. "hub.subtitle"',
+            """  if address == "" then assert(kind == "hub" and note == "" and count == 0) end
+  local subtitle = address == "" and "subtitle" or "hub.subtitle"
+  host.text("messagescreen_subtitle", prefix .. subtitle""",
+        )
+        (reception / hub["views"]["router"]["script"]).write_text(router, encoding="utf-8")
+        for variant, choice in (("hub-open", "open"), ("bad-hub-open", "pending")):
+            script = f"src/app/{variant}.lua"
+            (reception / script).write_text(f"""
+return {{handle = function(kind, required)
+  if kind == "hub" then
+    assert(required == "")
+    return "{choice}"
+  end
+  return ""
+end}}
+""", encoding="utf-8")
+            hub["views"]["preflight"]["script"] = script
+            write_json(reception / f"{variant}.json", hub)
         topic_navigation = json.loads((reception / "original.json").read_text())
         topic_navigation["views"]["topic-navigation"] = {
             "script": "src/app/topic_navigation.lua", "replaces": "hacker-elite:public-topic-navigation",

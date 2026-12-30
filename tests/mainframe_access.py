@@ -656,6 +656,22 @@ end}
                 ('world.lan-pursuit', 'lan-pursuit-v1',
                  'return {advance=function() return "none" end, investigation_date=function() error("No catch") end}'),
             ])
+            modem = root / 'lan-modem-default'
+            manifest = json.loads((modem / 'manifest.json').read_text())
+            manifest['views'] = {
+                'preflight': {'script': 'preflight.lua', 'replaces': 'hacker-elite:lan-status-preflight'},
+            }
+            manifest['requires'].append('views-v1')
+            write_json(modem / 'manifest.json', manifest)
+            (modem / 'preflight.lua').write_text("""
+return {handle = function(kind, required)
+  if kind == "modem" then
+    assert(required == "pending")
+    return ""
+  end
+  return required ~= "" and "open" or ""
+end}
+""", encoding='utf-8')
             def run(modem_mode):
                 result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), modem_mode],
                                         text=True, capture_output=True, timeout=120)

@@ -37,6 +37,24 @@ local function replace_status(full, hub)
   assert(not host.authorized() and #restored >= #before and #restored <= #before + 1)
 end
 
+local function replace_open_status()
+  local saved, identity, path = host.record(), host.control(body), host.lan_path()
+  reload("hub-open")
+  assert(not host.modal() and host.caption(subtitle) == router and host.bounds(body, "x") == 72,
+         host.diagnostic())
+  assert(host.lan_node() == 7 and host.lan_path() == path and not host.authorized())
+
+  reload("bad-hub-open")
+  assert(host.modal() and host.contains(host.diagnostic(), "Invalid LAN status preflight selection"))
+  assert(host.control(body) == identity and host.caption(subtitle) == router)
+  assert(host.lan_node() == 7 and host.lan_path() == path and host.record() == saved)
+  host.dismiss()
+
+  reload("original")
+  assert(host.caption(subtitle) == "Internal hub" and host.bounds(body, "x") == 54 and not host.modal())
+  assert(host.lan_node() == 7 and host.lan_path() == path and host.record() == saved)
+end
+
 local function open()
   return host.bounds("lan_title", "w") > 0
 end
@@ -245,6 +263,7 @@ local function hubs(capture, full)
   assert(host.lan_node() == 7 and host.record() == saved and not host.authorized())
   host.advance(750)
   replace_status("Hub connection established. Incoming and outgoing links are active.", true)
+  replace_open_status()
   assert(host.lan_node() == 7 and host.lan_path() == "3,7")
   host.click("hud_lanview")
   assert(host.caption(detail) == "")

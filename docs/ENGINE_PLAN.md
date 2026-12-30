@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN admission status variants into Lua.**
-Let the pack choose the status presentations for captured LAN node kinds and
-admission states. Keep topology, current-node authority and checked connection
-publication native. Verify unauthenticated, pending and granted variants
-through the public router, dial-up entry and reload.
+**Move LAN status control declarations into Lua.**
+Let the pack compose the controls for each status card without a native
+per-kind button count. Keep canonical action authority and revocable control
+lifetimes in C++. Verify keyboard handling, rejected layouts and retained
+status pages across node changes and reload.
 
 ## Desktop and core simulation priorities
 

@@ -988,6 +988,13 @@ struct PublicServicePage::State {
             return button->bounds.w == 1024 && button->bounds.h == 768 && view->inputRegion(button->id());
         })) throw std::runtime_error("Exercise requires a full-window input region");
     }
+    static std::size_t statusButtons(std::string_view kind) {
+        if (kind == "bridge") return 2;
+        return kind == "main-server" || kind == "authentication" || kind == "log-server";
+    }
+    static bool hasPasswordStatus(LanNodeKind kind) {
+        return kind == LanNodeKind::Modem || kind == LanNodeKind::Terminal;
+    }
     EntryStatus composeEntry(EntryPages &pages, const std::string &address, const std::string &kind,
                              const LanNode *node = nullptr, std::string dialUp = {},
                              std::optional<std::size_t> expectedButtons = {}) {
@@ -1021,8 +1028,7 @@ struct PublicServicePage::State {
         auto title = layout.takeLabel("messagescreen_maintitle");
         auto subtitle = layout.takeLabel("messagescreen_subtitle");
         auto body = layout.takeLabel("messagescreen_message");
-        const bool needsEntry = kind == "main-server" || kind == "authentication" || kind == "log-server";
-        const auto expected = expectedButtons.value_or(kind == "bridge" ? 2 : std::size_t(needsEntry));
+        const auto expected = expectedButtons.value_or(statusButtons(kind));
         if (title.duration || subtitle.duration || actions.size() != expected ||
             layout.registrations().size() != 3 + actions.size())
             throw std::runtime_error("Invalid LAN status controls");
@@ -1053,26 +1059,43 @@ struct PublicServicePage::State {
         }
         throw std::runtime_error("Invalid LAN arrival command for " + lanNodeScriptKind(node.kind));
     }
+    static std::string_view admissionName(Admission admission) {
+        constexpr std::array phases{"open", "pending", "granted"};
+        return phases.at(std::size_t(admission));
+    }
     void prepareAdmission(EntryPages &pages, LanNodeKind kind, Admission admission) {
         const auto name = lanNodeScriptKind(kind);
-        constexpr std::array phases{"open", "pending", "granted"};
         const auto &form = *pages.form;
         const std::array<ScriptValue, 4> args{
-            form.page, std::string("admission"), std::string(phases.at(std::size_t(admission))), name
+            form.page, std::string("admission"), std::string(admissionName(admission)), name
         };
         const auto result = form.submit(args);
         if (result.command) {
             const auto &[command, variant] = *result.command;
             if (command == "node" && variant.empty() && admission == Admission::Open) return;
             if (command == "shared" && !variant.empty()) {
-                const auto count = admission == Admission::Granted ? 2u :
-                    (admission == Admission::Pending || kind == LanNodeKind::Authentication ? 1u : 0u);
+                auto count = statusButtons(name);
+                if (admission == Admission::Pending) count = 1;
+                if (admission == Admission::Granted) count = 2;
                 auto page = composeEntry(pages, "", variant, nullptr, "", count);
                 pages.variants.emplace(std::pair{kind, admission}, std::move(page));
                 return;
             }
         }
         throw std::runtime_error("Invalid LAN admission page for " + name);
+    }
+    void prepareAdmissions(EntryPages &pages, LanNodeKind kind) {
+        if (kind == LanNodeKind::FileServer) return;
+        Admission required = Admission::Open;
+        if (hasPasswordStatus(kind)) required = Admission::Pending;
+        if (kind == LanNodeKind::Authentication) required = Admission::Granted;
+        const auto phase = required == Admission::Open ? std::string{} : std::string(admissionName(required));
+        const std::array<ScriptValue, 2> args{lanNodeScriptKind(kind), phase};
+        const auto policy = pages.form->content.activateView("hacker-elite:lan-status-preflight");
+        const auto choice = std::get<std::string>(policy->invoke("handle", args));
+        if (choice == "open") prepareAdmission(pages, kind, Admission::Open);
+        else if (!choice.empty()) throw std::runtime_error("Invalid LAN status preflight selection");
+        if (required != Admission::Open) prepareAdmission(pages, kind, required);
     }
     EntryPages entryPages(const SessionState &snapshot, const GameEntry::SelectView &select) {
         EntryPages pages;
@@ -1101,13 +1124,7 @@ struct PublicServicePage::State {
             for (const auto &node : lan->topology.nodes) {
                 if (pages.legacyHops.contains(node.kind)) continue;
                 pages.legacyHops.emplace(node.kind, chooseArrival(*pages.form, node, false));
-                if (node.kind == LanNodeKind::Modem || node.kind == LanNodeKind::Terminal) {
-                    prepareAdmission(pages, node.kind, Admission::Open);
-                    prepareAdmission(pages, node.kind, Admission::Pending);
-                } else if (node.kind == LanNodeKind::Authentication) {
-                    prepareAdmission(pages, node.kind, Admission::Open);
-                    prepareAdmission(pages, node.kind, Admission::Granted);
-                }
+                prepareAdmissions(pages, node.kind);
             }
         }
         return pages;
@@ -1271,7 +1288,7 @@ struct PublicServicePage::State {
         if (lan->retainedPage) return lan->retainedPage->admission;
         if (lockControlsAvailable()) return Admission::Granted;
         const auto *pending = started ? session.lanPasswordNode() : nullptr;
-        if (pending && (pending->kind == LanNodeKind::Modem || pending->kind == LanNodeKind::Terminal))
+        if (pending && hasPasswordStatus(pending->kind))
             return Admission::Pending;
         return Admission::Open;
     }
@@ -2039,8 +2056,7 @@ void PublicServicePage::prepareLanReset(const std::function<void(const LanPresen
         throw std::logic_error("LAN reset requires the current entry");
 
     const bool password = s.chooseArrival(*s.entries.form, *entry, true) == State::Arrival::Password;
-    const auto admission = entry->passwordChallenge &&
-        (entry->kind == LanNodeKind::Modem || entry->kind == LanNodeKind::Terminal)
+    const auto admission = entry->passwordChallenge && State::hasPasswordStatus(entry->kind)
             ? State::Admission::Pending : State::Admission::Open;
     auto &page = s.entryStatus(s.entries, *entry, admission);
     auto status = s.restartedStatus(page);
