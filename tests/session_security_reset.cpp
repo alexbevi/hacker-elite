@@ -1291,11 +1291,15 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
     const IcuData data(dataPath);const auto content=ContentSet::load({base},&data);
     Json expected;std::ifstream(root/"schedule-expected.json")>>expected;
     const auto selected=[&](const char *name){return ContentSet::load({base,root/name},&data);};
+    const auto namedReset = ContentSet::load({root / "named-reset"}, &data);
     if(restart) {
-        for(const auto name:{"default","recurring","legacy"}) {
-            const bool custom=std::string_view(name)=="recurring",legacy=std::string_view(name)=="legacy";
-            const auto chosen=custom?selected("recurring-new"):ContentSet::load({base},&data);
-            const auto home=root/(std::string("periodic-")+name+"-saved");OnboardingProfile profile;
+        for(const std::string_view name : {"default", "recurring", "legacy", "named-reset"}) {
+            const bool legacy = name == "legacy";
+            const bool named = name == "named-reset";
+            const bool custom = named || name == "recurring";
+            const auto chosen = named ? namedReset : custom ? selected("recurring-new") : content;
+            const auto period = named ? 9 : custom ? 17 : 28800;
+            const auto home=root/(std::string("periodic-")+std::string(name)+"-saved");OnboardingProfile profile;
             require(OnboardingProfiles(home).load("Agent",profile).succeeded(),"Periodic saved profile is absent");
             SessionStorage storage(home);const auto stored=storage.load(profile,chosen);require(bool(stored),"Periodic save is absent");
             auto after=stored->state;
@@ -1326,16 +1330,18 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
             const auto &result=expected.at(custom?"recurring":"default")[legacy?0:3];
             auto change=session.prepareWorldUpdate();
             require(computer(change.state()).records.find(1)->fields.at("Password")==result.at("password").get<std::string>()&&
-                        change.state().randomSeed==result.at("seed").get<std::uint32_t>()&&resetEvent(change.state()).date==event.date+(custom?17:28800),
+                        change.state().randomSeed==result.at("seed").get<std::uint32_t>()&&resetEvent(change.state()).date==event.date + period,
                     "Fresh process did not continue saved RNG/deadline through the active provider");
             session.commitSecurity(change);
             require(session.state()->generation==stored->state.generation,"Periodic continuation saved implicitly");
         }
         std::cout<<"Known and body-18 missing reset phases restored without writes; active-rule fresh-process consequences passed\n";return;
     }
-    for(const auto name:{"default","recurring"}) {
-        const bool custom=std::string_view(name)=="recurring";const auto chosen=custom?selected("recurring"):ContentSet::load({base},&data);
-        Fixture f(chosen,root/(std::string("periodic-")+name+"-saved"),root);auto &s=f.session;
+    for(const std::string_view name : {"default", "recurring", "named-reset"}) {
+        const bool named = name == "named-reset";
+        const bool custom = named || name == "recurring";
+        const auto chosen = named ? namedReset : custom ? selected("recurring") : content;
+        Fixture f(chosen,root/(std::string("periodic-")+std::string(name)+"-saved"),root);auto &s=f.session;
         auto seed=*s.state();seed.worldSchedule.reset();seed.loanInterestNext=seed.date;
         const auto initial=prepareWorldSchedule(chosen,seed,true);
         require(initial.randomSeed==seed.randomSeed&&initial.companyWorld==seed.companyWorld&&
@@ -1374,7 +1380,7 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
             s.state()->date=deadline+1;auto gated=s.prepareWorldUpdate();
             require(!gated.dispatchesWorld()&&gated.state().randomSeed==rng,"Reset bypassed the shared world gate");s.commitSecurity(gated);
             s.state()->date=deadline+3;const auto original=f.record();auto discarded=s.prepareWorldUpdate();auto change=s.prepareWorldUpdate();
-            const auto &value=expected.at(name)[i];
+            const auto &value=expected.at(custom ? "recurring" : "default")[i];
             require(change.dispatchesWorld()&&f.record()==original&&change.state().randomSeed==value.at("seed").get<std::uint32_t>()&&
                         computer(change.state()).records.find(1)->fields.at("Password")==value.at("password").get<std::string>()&&
                         resetEvent(change.state()).date==deadline+period,

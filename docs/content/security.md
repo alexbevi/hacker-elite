@@ -1385,8 +1385,10 @@ stateless reset provider. The rule name follows the
 [event cadence namespace rules](sessions.md#recurring-cadence). Intermediate
 changes stay in the private candidate so later checks in the sweep can see
 them. The handler calls `host.complete_security_reset()` to stage the final
-log banks, observations and RNG. The bundled handler uses
-`world.security-reset` for both the sweep and `host.event_deadline(rule)`.
+log banks, observations and RNG. The bundled [reset policy](../../packs/hacker-elite/src/game/world/security_reset_policy.lua)
+supplies the same rule to opening registration and dispatch. By default
+`world.security-reset` owns the sweep and deadline, and packs can replace that
+behavior through the usual selection rules.
 
 Legacy handlers keep the fixed `world.security-reset` target. With
 `security-reset-effects-v1` they can prepare with

@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Share the security reset cadence choice across registration and dispatch.**
-Let the pack supply one cadence rule to both callers. Preserve the stored
-deadline on restore and schedule recurrence from the prior event date.
-Check a replacement through opening, dispatch and save/reload.
+**Let Lua choose the Security Disable task panel's caption and progress.**
+Pass the checked task result to the view during preparation. Preserve caption
+reveal, progress geometry and rollback when view preparation fails. Verify a
+replacement and live reload through the existing progress-tool scenario.
 
 ## Desktop and core simulation priorities
 

@@ -1,9 +1,11 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
+local reset_policy = (...).security_reset_policy
+
 local recurring = {
   { kind = "company-growth", fact = "growth-seed-allowed", cadence = "world.company-growth" },
   { kind = "mission-generation", fact = "company-world", cadence = "missions.generate" },
-  { kind = "security-reset", cadence = "world.security-reset" },
+  { kind = "security-reset", cadence = reset_policy.rule },
   { kind = "mission-due-check", fact = "fine-phase-unknown", cadence = "missions.fine-expiry", initializes_phase = true },
   { kind = "recent-hack-check", fact = "company-world", calendar_start = true, cadence = "world.recent-hacks" },
   { kind = "npc-dispatch", fact = "npc-world", cadence = "missions.npc-dispatch" },

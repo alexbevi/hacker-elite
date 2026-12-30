@@ -172,6 +172,7 @@ seed_allowed = function(companies, histories) return companies ~= histories end}
         manifest["behaviors"] = {
             "schedule": dict(model["behaviors"]["world.schedule"], script="scripts/flow.lua"),
         }
+        manifest["behaviors"]["schedule"].pop("imports", None)
         manifest["replacements"] = {"hacker-elite:world.schedule": "schedule"}
         write_json(legacy_schedule / "manifest.json", manifest)
         (legacy_schedule / "scripts/flow.lua").write_text("""

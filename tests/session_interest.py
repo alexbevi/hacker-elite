@@ -29,6 +29,7 @@ def fixtures(root, base):
             pack["dependencies"] = {"hacker-elite": manifest["version"]}
             declaration = copy.deepcopy(manifest["behaviors"][target])
             declaration["script"] = "scripts/flow.lua"
+            declaration.pop("imports", None)
             pack["behaviors"] = {"registration": declaration}
             if named:
                 selector = "world.schedule-selector"

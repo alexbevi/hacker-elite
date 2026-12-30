@@ -175,6 +175,7 @@ end}''')
         manifest['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors'][target])
         declaration['script'] = 'scripts/flow.lua'
+        declaration.pop('imports', None)
         if target == 'world.recent-hacks':
             legacy = name in {'recent-hacks-legacy', 'recent-hacks-deadline-error'}
             exports = declaration['exports']
@@ -228,6 +229,18 @@ end}''')
     write_json(root / 'schedule-expected.json', schedule)
 
 
+def named_reset_pack(base, directory, source):
+    shutil.copytree(base, directory)
+    manifest = json.loads((directory / 'manifest.json').read_text())
+    rule = 'world.fixture-reset'
+    declaration = dict(manifest['behaviors']['world.security-reset'], script='src/game/world/fixture_reset.lua')
+    manifest['behaviors'][rule] = declaration
+    (directory / declaration['script']).write_text(source, encoding='utf-8')
+    policy = manifest['behavior_modules']['security_reset_policy']['script']
+    (directory / policy).write_text(f'return {{ rule = "{rule}" }}\n', encoding='utf-8')
+    write_json(directory / 'manifest.json', manifest)
+
+
 def run(command):
     result = subprocess.run(command, capture_output=True, text=True, timeout=150)
     assert 'reset-publication-private-marker' not in result.stdout + result.stderr
@@ -244,6 +257,8 @@ if __name__ == '__main__':
         schedule = '--schedule' in sys.argv
         recent_hacks = '--recent-hacks' in sys.argv
         mode = 'schedule' if schedule else 'recent-hacks' if recent_hacks else None
+        if schedule:
+            named_reset_pack(base, root / 'named-reset', behavior_script(root / 'recurring', 'rule').read_text())
         run([*command, mode] if mode else command)
         if recent_hacks:
             bodies = [json.loads(p.read_bytes()[8:-4]) for p in (root / 'recent-hacks-saved').glob('Agent.state[01]')]

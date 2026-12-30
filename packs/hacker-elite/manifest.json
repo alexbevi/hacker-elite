@@ -649,7 +649,8 @@
   },
   "behavior_modules": {
     "credit-units": {"script": "src/game/bank/credit_units.lua"},
-    "fine_expiry_effects": {"script": "src/game/missions/fine_expiry_effects.lua"}
+    "fine_expiry_effects": {"script": "src/game/missions/fine_expiry_effects.lua"},
+    "security_reset_policy": {"script": "src/game/world/security_reset_policy.lua"}
   },
   "behaviors": {
     "world.public-bank": {
@@ -1597,6 +1598,7 @@
     },
     "world.schedule": {
       "script": "src/game/world/schedule.lua",
+      "imports": ["security_reset_policy"],
       "state_schema": null,
       "exports": {
         "prepare": { "function": "prepare", "arguments": [], "result": "nil" }
@@ -2829,6 +2831,7 @@
     },
     "events.security-reset": {
       "script": "src/game/world/security_reset_event.lua",
+      "imports": ["security_reset_policy"],
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
