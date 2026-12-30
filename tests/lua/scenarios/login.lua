@@ -471,6 +471,33 @@ local function caret()
     host.edit_caret([[return { interval = function() return 0 end }]])
     host.key("F5")
     assert(host.dialog() and host.same("userid_name"))
+    click_control("msgbox_close")
+
+    host.edit_caret([[return { interval = function() return 1000 end }]])
+    local function reload_update(plan)
+        host.remember("userid_name")
+        host.edit_update("return { update = function() return " .. string.format("%q", plan) .. " end }")
+        host.key("F5")
+    end
+    local phases = "startup opening-clock session-clock screen music autosave preferences"
+    reload_update("caret " .. phases)
+    assert(not host.dialog() and not host.same("userid_name") and host.focus() == "userid_name")
+    host.advance(1000)
+    assert(not host.caret_visible() and host.take_redraw())
+
+    reload_update("caret " .. phases .. " caret")
+    assert(host.dialog() and host.same("userid_name"))
+    click_control("msgbox_close")
+
+    reload_update(phases)
+    assert(not host.dialog() and not host.same("userid_name") and host.focus() == "userid_name")
+    host.advance(1000)
+    assert(not host.caret_visible() and host.take_redraw())
+    host.quit()
+    assert(host.closed())
+    host.take_redraw()
+    host.advance(1000)
+    assert(not host.take_redraw())
     return nil
 end
 

@@ -82,10 +82,10 @@ private:
     };
     enum class InputKind { Event, CloseRequest, FunctionKey };
     enum class InputRoute { Close, Deliver, Ignore };
-    enum class UpdatePhase { Startup, OpeningClock, SessionClock, Screen, Music, Autosave, Preferences };
+    enum class UpdatePhase { Startup, OpeningClock, SessionClock, Screen, Music, Autosave, Preferences, Caret };
     static constexpr std::array recoveryUpdateOrder{
         UpdatePhase::Startup, UpdatePhase::OpeningClock, UpdatePhase::SessionClock,
-        UpdatePhase::Screen, UpdatePhase::Music, UpdatePhase::Autosave, UpdatePhase::Preferences,
+        UpdatePhase::Screen, UpdatePhase::Music, UpdatePhase::Autosave, UpdatePhase::Preferences, UpdatePhase::Caret,
     };
     static std::string_view screenName(Screen screen);
     static ScreenOrder selectForegroundOrder(const ContentSet &content);

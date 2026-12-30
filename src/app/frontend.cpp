@@ -2402,7 +2402,7 @@ void Frontend::showActionFailure(std::uint32_t now) {
 std::vector<Frontend::UpdatePhase> Frontend::evaluateUpdateOrder(ScriptProgram &view, Screen screen) const {
     using enum UpdatePhase;
     static constexpr std::array<std::string_view, recoveryUpdateOrder.size()> names{
-        "startup", "opening-clock", "session-clock", "screen", "music", "autosave", "preferences",
+        "startup", "opening-clock", "session-clock", "screen", "music", "autosave", "preferences", "caret",
     };
     static constexpr std::array required{Startup, Screen, Music, Autosave, Preferences};
     const std::array<ScriptValue, 2> args{std::string(screenName(screen)), std::string(screenOperation(screen))};
@@ -2431,6 +2431,7 @@ std::vector<Frontend::UpdatePhase> Frontend::evaluateUpdateOrder(ScriptProgram &
     }
     if (!std::ranges::all_of(required, [&](UpdatePhase phase) { return used[static_cast<std::size_t>(phase)]; }))
         throw std::runtime_error("Missing frontend update phase");
+    if (!used[static_cast<std::size_t>(Caret)]) candidate.push_back(Caret);
     return candidate;
 }
 
@@ -2574,9 +2575,11 @@ void Frontend::update(std::uint32_t now) {
         case UpdatePhase::Preferences:
             servicePreferences(now);
             break;
+        case UpdatePhase::Caret:
+            updateCaret(now);
+            break;
         }
     }
-    if (!_close) updateCaret(now);
 }
 void Frontend::draw(std::int64_t unixSeconds) {
     using enum Screen;

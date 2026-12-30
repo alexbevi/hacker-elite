@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Put caret servicing in the Lua frontend update sequence.**
-Keep the platform text-input and drawing operations in C++. Let the active
-frontend policy schedule the caret update alongside other frame work.
-Preserve the bundled timing and stop servicing retired fields after screen
-changes or an accepted close.
+**Give caret blink timing to the Lua policy.**
+Let the pack calculate visibility and time to the next edge from the
+current elapsed sample. Keep SDL focus, composition eligibility and
+redraw requests in C++. Verify the bundled cadence and reload an
+alternative timing policy during a focused Login session.
 
 ## Desktop and core simulation priorities
 

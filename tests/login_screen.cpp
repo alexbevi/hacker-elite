@@ -264,6 +264,17 @@ void frontendJourney(const fs::path &root, SDL_Window &window, SDL_Renderer &ren
             frontend.update(now);
             return {};
         }},
+        {"edit_update", {String}, Nil, [&](Args a) -> ScriptValue {
+            std::ofstream script(frontendScripts / "update.lua");
+            require(bool(script << text(a)), "Could not write the frontend update fixture");
+            return {};
+        }},
+        {"quit", {}, Nil, [&](Args) -> ScriptValue {
+            SDL_Event event{};
+            event.type = SDL_EVENT_QUIT;
+            frontend.event(event, now);
+            return {};
+        }},
         {"edit_caret", {String}, Nil, [&](Args a) -> ScriptValue {
             std::ofstream script(frontendScripts / "caret.lua");
             require(bool(script << text(a)), "Could not write the caret fixture");

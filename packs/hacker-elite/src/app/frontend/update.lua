@@ -8,6 +8,7 @@ local order = table.concat({
   "music",
   "autosave",
   "preferences",
+  "caret",
 }, " ")
 
 local function update()
