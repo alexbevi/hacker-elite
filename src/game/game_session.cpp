@@ -8,6 +8,7 @@
 #include "game/opening_steps.h"
 #include "game/terminal_session.h"
 #include "game/high_security.h"
+#include "game/lan_script_facts.h"
 #include "game/player_runtime.h"
 #include "game/player_financial.h"
 #include "game/gateway_locations.h"
@@ -1423,21 +1424,55 @@ bool GameSession::stageLanPath(std::span<const std::uint32_t> path) {
     }
     return true;
 }
-bool GameSession::enterLanNode(std::span<const std::uint32_t> path) {
+std::optional<GameSession::LanArrival> GameSession::enterLanNode(std::span<const std::uint32_t> path) {
+    const auto *lan = connectedLan();
     const auto *current = currentLanNode();
-    if (!current || path.empty() || path.back() == current->id || _accessEpoch == UINT64_MAX) return false;
-    const auto target = path.back();
-    if (!stageLanPath(path)) return false;
+    if (!lan || !current || !_security || !_lanConnectionEpoch || path.empty() ||
+        path.back() == current->id || _accessEpoch == UINT64_MAX || !validLanPath(*lan, path))
+        return std::nullopt;
+    const auto &destination = *lan->find(path.back());
+
+    constexpr auto target = "hacker-elite:world.lan-arrival";
+    const auto &content = *_security->_content;
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto select = exports.find("select");
+    using enum ScriptKind;
+    if (!selected.requirements.contains("lan-arrival-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || select == exports.end() || select->second.result != String ||
+        select->second.arguments != std::vector{String, String, Boolean})
+        throw std::runtime_error("LAN arrival rule requires stateless select(string, string, boolean) -> string");
+
+    const bool challenge = destination.passwordChallenge.has_value();
+    const bool requiresAdmission = challenge && destination.kind != LanNodeKind::LogServer;
+    const std::array<ScriptValue, 3> facts{lanNodeScriptKind(current->kind), lanNodeScriptKind(destination.kind),
+                                          challenge};
+    auto rule = content.activate(target, {}, _security->_cancellation);
+    const auto choice = std::get<std::string>(rule->invoke("select", facts));
+
+    std::optional<LanArrival> arrival;
+    if (destination.kind == LanNodeKind::FileServer) {
+        if (choice == "retain") arrival = LanArrival::Retain;
+    } else if (choice == "status" && !requiresAdmission) {
+        arrival = LanArrival::Status;
+    } else if (choice == "pending" && requiresAdmission) {
+        arrival = LanArrival::Pending;
+    } else if (choice == "password" && requiresAdmission && destination.kind == LanNodeKind::Modem) {
+        arrival = LanArrival::Password;
+    }
+    if (!arrival) throw std::runtime_error("Invalid LAN arrival decision");
+
+    std::vector<std::uint32_t> next(path.begin(), path.end());
+    const bool retain = *arrival == LanArrival::Retain;
     const bool showingRadio = _lanRadioRetained || current->kind == LanNodeKind::RadioTransmitter;
     const auto page = _lanRetainedPage.value_or(current->id);
-    _lanNode = target;
-    const auto *arrived = currentLanNode();
-    _lanRetainedPage = arrived->kind == LanNodeKind::FileServer ? std::optional(page) : std::nullopt;
-    if (!_lanRetainedPage)
-        _lanPasswordPending = arrived->kind != LanNodeKind::LogServer && arrived->passwordChallenge.has_value();
-    _lanRadioRetained = showingRadio && arrived->kind == LanNodeKind::FileServer;
+    _lanPath.swap(next);
+    _lanNode = destination.id;
+    _lanRetainedPage = retain ? std::optional(page) : std::nullopt;
+    if (!retain) _lanPasswordPending = *arrival == LanArrival::Pending || *arrival == LanArrival::Password;
+    _lanRadioRetained = retain && showingRadio;
     revokeAuthentication();
-    return true;
+    return arrival;
 }
 bool GameSession::resetLanPath() {
     const auto *entry = lanEntryNode();

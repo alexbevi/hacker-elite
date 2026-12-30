@@ -30,9 +30,14 @@ local function entry_actions()
   expect("disable", "", "disable-locks")
   expect("enable", "authentication", "")
   expect("return", "modem", "")
-  expect("arrive", "modem", "password")
-  expect("arrive", "file-server", "retain")
-  expect("arrive", "terminal", "status")
+  for _, kind in ipairs({"modem", "file-server", "terminal"}) do
+    assert(host.resolve(state, "arrive", false, kind) == state)
+    assert(host.command() == "")
+  end
+  for kind, command in pairs({modem = "password", terminal = "status", hub = "status"}) do
+    assert(host.resolve(state, "arrive", true, kind) == state)
+    assert(host.command() == command and host.argument() == "")
+  end
   for kind, id in pairs({authentication = "lan-locks", bridge = "lan-bridge"}) do
     for _, enable in ipairs({true, false}) do
       assert(host.resolve(state, "lock-confirmation", enable, kind) == state)

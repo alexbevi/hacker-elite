@@ -1496,7 +1496,7 @@ void eraseShinyHammerFiles(GameSession &game, const ContentSet &content, std::st
             require(game.connectLanRadio(content) && game.currentLanNode()->id == node.id,
                     "Arunmor's transmitter did not reach the tuned receiver");
         } else {
-            require(game.enterLanNode(path), "Arunmor's generated LAN route rejected a prepared hop");
+            require(game.enterLanNode(path).has_value(), "Arunmor's generated LAN route rejected a prepared hop");
         }
     }
     require(game.atLanMainServer() && !game.permitsRemote(RemoteOperation::OpenConsole),
@@ -9670,7 +9670,7 @@ void verifyHarbourLan(const SessionStorage &storage, const ContentSet &content,
     catch (const std::logic_error &) { stale = true; }
     require(stale && !session.remoteIdentity() && !session.passwordScreenChallenge(),
             "A password proof from the previous main server survived LAN navigation");
-    require(session.enterLanNode(west), "Could not revisit the west server");
+    require(session.enterLanNode(west).has_value(), "Could not revisit the west server");
     auto fresh = session.preparePasswordAuthentication(secondPassword.password, page);
     require(fresh.has_value(), "West server rejected a fresh password proof");
     auto returned = session.prepareHighSecurityReturn(page, std::move(*fresh));

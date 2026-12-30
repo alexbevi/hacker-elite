@@ -583,6 +583,23 @@ end}}
                 assert result.returncode == 0, result.stderr
                 assert 'fixture-modem-password' not in result.stdout + result.stderr
             run('lan-modem')
+            sources = {
+                'pending': 'return "pending"',
+                'invalid': 'return "status"',
+                'error': 'error("fixture arrival failed")',
+            }
+            for case, decision in sources.items():
+                replacement(root, base, f'lan-modem-arrival-{case}', [
+                    ('world.lan-arrival', 'lan-arrival-v1', f"""
+                        local function select(current, destination, challenge)
+                            assert(current == "router" and destination == "modem" and challenge)
+                            {decision}
+                        end
+                        return {{select = select}}
+                    """),
+                ])
+            for case in ('prompt', *sources):
+                run(f'lan-modem-arrival-{case}')
             profiles = root / 'lan-modem-default-profiles'
             saved = {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in profiles.iterdir() if path.is_file()}
             wire = max((json.loads(path.read_bytes()[8:-4]) for path in profiles.glob('Agent.state[01]')),

@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select the LAN arrival policy in Lua.** Pass the current and destination
-node facts to a pack rule that chooses when to retain the previous page and
-when to present a password challenge. Keep path validation and access
-revocation in C++. Verify navigation, retained radio access and rollback.
+**Unify LAN reset preparation.** Use a pack-selected entry decision for
+manual Reset and resets caused by lock changes. Prepare the status or modem
+challenge before publishing the path and lock changes. Verify a modem entry,
+an open LAN map and rollback after a failed layout or rule.
 
 ## Desktop and core simulation priorities
 

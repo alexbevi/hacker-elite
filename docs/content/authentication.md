@@ -1455,22 +1455,21 @@ view and prepares the modal and any reset password form before committing
 the change. A failed preparation leaves the existing page, route and locks
 in place.
 
-With LAN View, preparation asks `handle(state, "arrive", resetting, kind)`
-for each present node kind and separately for a reset to the entry node.
-Return the form state and one command with an empty argument.
+For a reset to the entry node, preparation asks
+`handle(state, "arrive", true, kind)`. Return the form state and issue
+`status` or `password` with an empty argument. `password` requires a
+captured modem challenge. Reset reopens LAN View. If a bridge reset
+selects the password form, Desktop prepares it before publishing lock
+changes. Direct dial-up starts on the Guest status form.
 
-| Command | Presentation |
-| --- | --- |
-| `status` | Show the node's prepared status form. A modem still waiting for admission shows its Password button. |
-| `password` | Open the captured modem challenge immediately. |
-| `retain` | Keep the existing page and tool target when the destination is a page-less File Server. |
-
-The adapter checks the command against the node and keeps the prepared
-result for later hops. It rejects invalid choices before publishing a
-connection or replacing the layout on F5. Direct dial-up starts on the
-Guest status form without using the arrival decision. A reset reopens LAN
-View. If a bridge reset selects the password form, Desktop prepares it
-before publishing lock changes.
+For ordinary hops, the default form returns its state without a command
+from `handle(state, "arrive", false, kind)` and uses the
+[session's arrival decision](#lan-view-navigation). Existing replacement
+views can still issue the original `status`, `password` or `retain`
+command with an empty argument. The adapter validates these commands at
+view preparation, including on F5. An explicit modem command controls when
+to open the pending challenge without changing the session's admission
+state.
 
 For terminals, modems and authentication servers, preparation also calls
 `handle(state, "admission", phase, kind)`. The phases are `open` for
@@ -1638,12 +1637,33 @@ failure leaves the staged path intact. Retained hops skip this decision.
 [LAN Probe](tasks.md#lan-probe) checks eligibility for its own link work.
 
 Connect opens the selected in-path node and truncates the staged path after
-it. Back retracts the last hop and selects the new tail. The default widget
+it. After validating the proposed path, the session invokes the selected
+`hacker-elite:world.lan-arrival` behavior. It requires `lan-arrival-v1`, a
+null state schema and one export
+`select(current_kind, destination_kind, has_challenge) -> string` with no
+host operations. The first two inputs use the [preview names](#lan-view-labels-and-previews).
+The last input is a boolean indicating a captured node password challenge.
+
+| Decision | Effect |
+| --- | --- |
+| `status` | Show the node's status. A Log Server uses its Password action for the captured challenge. |
+| `pending` | Show status and keep the captured admission challenge pending. |
+| `password` | Open the captured modem challenge on arrival. |
+| `retain` | Preserve the existing page and its pending challenge or radio tuner when entering a page-less File Server. |
+
+The default rule retains the page on a File Server, prompts at a guarded
+modem, defers admission at a guarded terminal and shows status elsewhere.
+The session accepts only a supported decision for the destination and its
+captured facts. A successful hop revokes the previous access grant. An invalid
+decision or provider failure preserves the active node, staged path, page
+and access epoch.
+
+Back retracts the last hop and selects the new tail. The default widget
 hides Back and Reset at entry. Reset reopens LAN View over the entry page,
-including when the previous page was a password challenge. Hub entry starts the same
-two-second caption reveal and stays at Guest authority on the existing
-physical connection. Disconnect discards the current path. The catalog text
-uses the router prefix under `.hub` and `.view`.
+including when the previous page was a password challenge. Hub entry starts
+the same two-second caption reveal and stays at Guest authority on the
+existing physical connection. Disconnect discards the current path. The
+catalog text uses the router prefix under `.hub` and `.view`.
 [The saved status-node check](../../tests/mainframe_access.cpp) keeps both
 partial links distinct after reload. Inspecting their visible destination before
 and after closing LAN View leaves the active page and staged route in place.

@@ -109,7 +109,51 @@ local function accepted(development)
   return nil
 end
 
+local function stage_arrival()
+  click("hud_lanview")
+  click("lansystem 7")
+  click("lansystem 24")
+  click("lansystem 25")
+  click("lansystem 24")
+  assert(host.lan_path() == "3,7,24,25" and host.lan_node() == 3)
+end
+
+local function prompt()
+  stage_arrival()
+  local epoch = host.access_epoch()
+  click("lan_connect")
+  assert(host.exists(field), "Default rule did not open the modem challenge")
+  assert(host.lan_path() == "3,7,24" and host.lan_node() == 24)
+  assert(host.access_epoch() > epoch and not host.permits("files.list"))
+  return nil
+end
+
+local function pending()
+  stage_arrival()
+  click("lan_connect")
+  assert(host.lan_node() == 24 and host.lan_path() == "3,7,24")
+  assert(not host.exists(field) and not host.permits("files.list"))
+  click("lan_modem_password")
+  assert(host.exists(field), "Deferred modem challenge was lost")
+  return nil
+end
+
+local function failed_arrival()
+  stage_arrival()
+  local epoch = host.access_epoch()
+  click("lan_connect")
+  host.tick(1)
+  local diagnostic = host.diagnostic()
+  assert(host.contains(diagnostic, "LAN view action failed"), diagnostic)
+  assert(host.lan_node() == 3 and host.lan_path() == "3,7,24,25" and host.access_epoch() == epoch,
+         "Rejected arrival changed the active node, staged route, or access epoch")
+  assert(host.same_world() and host.exists("lan_connect") and not host.exists(field),
+         "Rejected arrival changed the world or opened a new page")
+  return nil
+end
+
 return {
   dialled = dialled, wired = wired, deferred = deferred, defer_reset = defer_reset, open_deferred = open_deferred,
   guarded = guarded, retain = retain, accepted = accepted, restore_status = restore_status,
+  prompt = prompt, pending = pending, invalid = failed_arrival, error = failed_arrival,
 }

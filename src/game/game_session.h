@@ -833,8 +833,9 @@ public:
     const LanPursuit &lanPursuit() const noexcept { return _lanPursuit; }
     std::span<const std::uint32_t> lanPath() const;
     bool stageLanPath(std::span<const std::uint32_t> path);
+    enum class LanArrival { Status, Pending, Password, Retain };
     // The path starts at the dialled entry node and ends at the requested node.
-    bool enterLanNode(std::span<const std::uint32_t> path);
+    std::optional<LanArrival> enterLanNode(std::span<const std::uint32_t> path);
     bool resetLanPath();
     int lanRadioFrequency() const noexcept { return _lanRadioFrequency; }
     void adjustLanRadioFrequency(int step);

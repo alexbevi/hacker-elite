@@ -363,9 +363,9 @@ struct PublicServicePage::State {
             return body.text.text;
         }
     };
-    enum class Arrival { Status, Password, Retain };
+    using Arrival = GameSession::LanArrival;
     struct EntryPages {
-        std::map<LanNodeKind, Arrival> hops;
+        std::map<LanNodeKind, std::optional<Arrival>> legacyHops;
         Arrival reset = Arrival::Status;
         std::unique_ptr<GameEntry::Form> form;
         std::vector<EntryButton> controls;
@@ -943,9 +943,10 @@ struct PublicServicePage::State {
         }
         return page;
     }
-    Arrival chooseArrival(const GameEntry::Form &form, const LanNode &node, bool reset) const {
+    std::optional<Arrival> chooseArrival(const GameEntry::Form &form, const LanNode &node, bool reset) const {
         const std::array<ScriptValue, 4> args{form.page, std::string("arrive"), reset, lanNodeScriptKind(node.kind)};
         const auto result = form.submit(args);
+        if (!reset && !result.command) return std::nullopt;
         if (!result.command || !result.command->argument.empty())
             throw std::runtime_error("Expected a LAN arrival command");
         const auto &name = result.command->name;
@@ -1003,8 +1004,8 @@ struct PublicServicePage::State {
                     node.terminalDialUp ? numbers.at(*node.terminalDialUp) : ""));
             }
             for (const auto &node : lan->topology.nodes) {
-                if (pages.hops.contains(node.kind)) continue;
-                pages.hops.emplace(node.kind, chooseArrival(*pages.form, node, false));
+                if (pages.legacyHops.contains(node.kind)) continue;
+                pages.legacyHops.emplace(node.kind, chooseArrival(*pages.form, node, false));
                 if (node.kind == LanNodeKind::Modem || node.kind == LanNodeKind::Terminal) {
                     prepareAdmission(pages, node.kind, Admission::Open);
                     prepareAdmission(pages, node.kind, Admission::Pending);
@@ -1013,7 +1014,7 @@ struct PublicServicePage::State {
                     prepareAdmission(pages, node.kind, Admission::Granted);
                 }
             }
-            pages.reset = chooseArrival(*pages.form, *lan->topology.find(lan->root), true);
+            pages.reset = *chooseArrival(*pages.form, *lan->topology.find(lan->root), true);
         }
         return pages;
     }
@@ -1406,7 +1407,7 @@ struct PublicServicePage::State {
         lan->open = true;
     }
     void setLanNode(bool reset) {
-        const auto arrival = reset ? entries.reset : entries.hops.at(lan->topology.find(lan->selected)->kind);
+        auto arrival = entries.reset;
         if (reset) {
             if (!session.resetLanPath()) return;
             lan->reset();
@@ -1415,20 +1416,21 @@ struct PublicServicePage::State {
             const auto path = session.lanPath();
             const auto afterSelection = std::ranges::find(path | std::views::reverse, lan->selected).base();
             if (afterSelection == path.begin() || lan->selected == lan->current) return;
-            const bool retain = arrival == Arrival::Retain;
-            std::optional<LanView::RetainedPage> previousPage;
-            if (retain) {
-                previousPage = lan->retainedPage;
-                if (!previousPage)
-                    previousPage.emplace(lan->current, displayedAdmission());
-            }
-            if (!session.enterLanNode({path.begin(), afterSelection})) return;
+            const auto kind = lan->topology.find(lan->selected)->kind;
+            const auto legacy = entries.legacyHops.at(kind);
+            const auto previousPage = lan->retainedPage.value_or(
+                LanView::RetainedPage{lan->current, displayedAdmission()});
+            const auto selected = session.enterLanNode({path.begin(), afterSelection});
+            if (!selected) return;
+            arrival = *selected;
+            if (legacy && kind == LanNodeKind::Modem && session.lanPasswordNode()) arrival = *legacy;
             lan->current = lan->selected;
-            lan->retainedPage = std::move(previousPage);
-            if (retain) {
+            if (arrival == Arrival::Retain) {
+                lan->retainedPage = previousPage;
                 setLanControls();
                 return;
             }
+            lan->retainedPage.reset();
             lan->open = false;
         }
         if (showsRadioTransmitter()) resetRadio();

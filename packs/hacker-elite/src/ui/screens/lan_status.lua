@@ -112,12 +112,6 @@ local function compose(state, address, initial, count, selected, changed, compan
   return "form"
 end
 
-local function arrival(kind)
-  if kind == "file-server" then return "retain" end
-  if kind == "modem" then return "password" end
-  return "status"
-end
-
 local pending = {modem = "modem-welcome", terminal = "terminal-welcome"}
 
 local confirmation = {
@@ -142,7 +136,7 @@ local function handle(state, action, flag, kind)
     return state
   end
   if action == "arrive" then
-    host.command(arrival(kind), "")
+    if flag then host.command(kind == "modem" and "password" or "status", "") end
     return state
   end
   if kind == "" then

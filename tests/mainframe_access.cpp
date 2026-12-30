@@ -76,7 +76,9 @@ struct Fixture {
     }
     bool pursuit() const { return name.starts_with("lan-pursuit-"); }
     bool modem() const { return name.starts_with("lan-modem-"); }
-    bool wiredModem() const { return name == "lan-modem-internal" || name == "lan-modem-deferred"; }
+    bool wiredModem() const {
+        return name == "lan-modem-internal" || name == "lan-modem-deferred" || name.starts_with("lan-modem-arrival-");
+    }
     Fixture(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
             std::string mode, bool restore = false) : home(root / (mode + "-profiles")), name(mode), custom(mode == "custom" || mode == "lan-custom") {
         stage = mode; fs::create_directory(home);
@@ -5516,6 +5518,19 @@ int main(int argc,char **argv) {
             const bool resuming = mode == "lan-terminal-restore";
             Fixture f(argv[3], argv[1], argv[2], argv[4], "lan-terminal", resuming);
             terminalJourney(f, *renderer, resuming);
+            return 0;
+        }
+        if (mode.starts_with("lan-modem-arrival-")) {
+            Fixture f(argv[3], argv[1], argv[2], argv[4], std::string(mode));
+            Tour t(f, *renderer);
+            t.dial("messagescreen_message");
+            using namespace Test::Scenario;
+            const auto before = f.record();
+            const auto entry = mode.substr(std::string_view("lan-modem-arrival-").size());
+            lanScenario(t, "lan_modem.lua", entry, {
+                {"access_epoch", {}, Integer, [&](Args) { return std::int64_t(f.session.remoteAccessEpoch()); }},
+                {"same_world", {}, Boolean, [&](Args) { return f.record() == before; }},
+            });
             return 0;
         }
         if (mode.starts_with("lan-modem")) {
