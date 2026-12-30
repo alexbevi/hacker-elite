@@ -2,9 +2,9 @@
 #include "ui/progress_tool_window.h"
 #include "ui/panel_motion.h"
 #include "ui/task_progress_view.h"
-#include "math/extended_float.h"
+#include "app/view_arguments.h"
+#include "scripts/extended_math.h"
 #include <algorithm>
-#include <cmath>
 
 namespace HackerElite {
 namespace {
@@ -14,17 +14,17 @@ template<class Base> struct Commit final : Base {
     void publish() noexcept override { operation(); }
 };
 using enum TaskProgressView::Role;
+
+std::string phaseId(SecurityDisablePhase phase) {
+    switch (phase) {
+    case SecurityDisablePhase::Idle: return "idle";
+    case SecurityDisablePhase::Analyze: return "analyze";
+    case SecurityDisablePhase::Disable: return "disable";
+    case SecurityDisablePhase::Failed: return "failed";
+    case SecurityDisablePhase::Success: return "success";
+    }
+    throw std::logic_error("Unknown Security Disable phase");
 }
-std::int32_t securityDisableProgressWidth(const SecurityDisableWork &work) {
-    if (work.required < 0 || work.completed < 0) throw std::invalid_argument("Invalid Security Disable progress counters");
-    // Native zero division produces x87 integer-indefinite. Bound only drawing.
-    if (!work.required) return INT32_MIN;
-    try {
-        auto width = ExtendedFloat::fromInteger(work.completed) / ExtendedFloat::fromInteger(work.required);
-        width = width * ExtendedFloat::fromInteger(work.stage == SecurityDisableStage::Analyze ? 40 : 80);
-        if (work.stage == SecurityDisableStage::Disable) width = width + ExtendedFloat::fromInteger(40);
-        return width.truncate();
-    } catch (const std::range_error &) { return INT32_MIN; }
 }
 struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscoveryPresentation, std::enable_shared_from_this<State> {
     const ContentSet &base;
@@ -44,6 +44,9 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
     bool positioned = false;
     std::function<void(const SessionState &, const std::function<void()> &)> world;
     TaskWindowActionHandler routeAction;
+    ScriptExtendedMath progressMath;
+    std::optional<int> stagedWidth;
+    std::unique_ptr<ScriptProgram> progressPolicy;
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string l, const FontSet &f,
         const Resources &assets, ButtonManager &b, GameSession &s, TaskHandle h, std::uint32_t time,
         bool local, std::string view, std::shared_ptr<const ContentSet> selection)
@@ -69,6 +72,19 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
                 },
             });
     }
+    std::unique_ptr<ScriptProgram> activateProgressPolicy(const ContentSet &selection) {
+        if (isLanTool()) return {};
+        auto bindings = progressMath.bindings();
+        bindings.push_back({"set_width", {ScriptKind::Integer}, ScriptKind::Nil, [this](auto args) -> ScriptValue {
+            if (stagedWidth) throw std::runtime_error("Progress width was already supplied");
+            stagedWidth = ViewArguments::number(args[0], INT32_MIN, INT32_MAX);
+            return {};
+        }});
+        auto policy = selection.activateView("hacker-elite:security-disable-progress", std::move(bindings));
+        const std::array<std::string, 1> exports{"handle"};
+        policy->requireExports(exports);
+        return policy;
+    }
     bool targetsLanNode() const { return lanNode; }
     bool isLanTool() const { return lanScan || lanNode; }
     bool active() const noexcept override {
@@ -83,11 +99,24 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
     std::unique_ptr<SecurityDisableCommit> prepare(const SecurityDisableChange &change) override {
         if (!active()) throw std::runtime_error("Security Disable view is inactive");
         auto next = std::make_shared<std::unique_ptr<TaskProgressView::Caption>>();
-        if (!change.retired && change.work && change.before.phase != change.after.phase) {
-            if (change.after.phase == SecurityDisablePhase::Success) *next = panel->prepareCaption("success", now);
-            if (change.after.phase == SecurityDisablePhase::Failed) *next = panel->prepareCaption("failed", now);
+        auto width = panel->controls()[Progress]->bounds.w;
+        if (change.work) {
+            const auto &work = *change.work;
+            const std::array<ScriptValue, 5> args{phaseId(change.before.phase), phaseId(change.after.phase),
+                std::string(work.stage == SecurityDisableStage::Analyze ? "analyze" : "disable"),
+                std::int64_t(work.required), std::int64_t(work.completed)};
+            stagedWidth.reset();
+            progressMath.begin();
+            struct EndMath {
+                ScriptExtendedMath &math;
+                ~EndMath() { math.end(); }
+            } endMath{progressMath};
+            const auto result = progressPolicy->invoke("handle", args);
+            const auto &caption = ViewArguments::string(result);
+            if (!stagedWidth) throw std::runtime_error("Progress width was not supplied");
+            width = *stagedWidth;
+            if (!caption.empty()) *next = panel->prepareCaption(caption, now);
         }
-        const auto width = change.work ? securityDisableProgressWidth(*change.work) : panel->controls()[Progress]->bounds.w;
         return std::make_unique<Commit<SecurityDisableCommit>>([self = shared_from_this(), next, width, retired = change.retired]() mutable {
             self->panel->controls()[Progress]->bounds.w = width;
             if (*next) self->panel->acceptCaption(std::move(*next));
@@ -179,6 +208,7 @@ ProgressToolWindow::ProgressToolWindow(SDL_Renderer &renderer, const IcuData &da
 
     ButtonManager::Replacement replacement(buttons, {});
     s.compose(*s.panel);
+    s.progressPolicy = s.activateProgressPolicy(s.content());
     if (s.isLanTool()) session.attachLanDiscovery(task, _state);
     else session.attachSecurityDisable(task, _state);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
@@ -201,8 +231,10 @@ void ProgressToolWindow::reload(std::shared_ptr<const ContentSet> content, std::
     auto next = s.panel->replacement(*content);
     s.compose(*next);
     next->restorePresentation(*s.panel, now, s.positioned);
+    auto policy = s.activateProgressPolicy(*content);
 
     s.panel = std::move(next);
+    s.progressPolicy = std::move(policy);
     s.accepted = std::move(content);
     s.now = now;
     replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);

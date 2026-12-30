@@ -35,5 +35,4 @@ class ProgressToolWindow : public ReloadableTaskWindow {
     struct State;
     std::shared_ptr<State> _state;
 };
-std::int32_t securityDisableProgressWidth(const SecurityDisableWork &work);
 } // namespace HackerElite

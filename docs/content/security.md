@@ -1519,10 +1519,20 @@ declaring the following.
 
 The bundled view keeps the existing control identities and passive disabler bar.
 Its terminal captions advance by complete graphemes at 50 milliseconds each.
-The native adapter prepares caption changes before it publishes work. Disabler
-bars use the recovered extended division and truncation. Zero required work
-retains native integer-indefinite conversion, and the renderer clips the fill
-to the viewport.
+For a disabler, the registered
+[progress policy](../../packs/hacker-elite/src/ui/tasks/security_disable_progress.lua)
+receives `handle(before, after, stage, required, completed)` for each checked
+work result. The first two arguments are task phase IDs. `stage` identifies the
+work that ran, even when that work advances the task to a different phase.
+The policy calls `host.set_width(width)` once with a signed 32-bit integer
+and returns a declared caption phase or an empty string to retain the caption.
+The default uses extended division and truncation. Zero required work and
+conversion overflow use the native integer-indefinite width. The renderer
+clips the fill to the viewport.
+
+The adapter preflights the policy result and any new caption before publishing
+work. Reload validates the replacement policy's entry point and retains the
+current width and reveal. The next work result uses the accepted policy.
 
 ### Initialized-computer recovery boundary
 

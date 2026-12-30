@@ -88,7 +88,6 @@ struct Fixture {
                 }
             }
             state.companyWorld->computers[1].security={2,15,1,{{1,1},{1,3},{4,1},{2,2}}};
-            if(name=="zero")state.companyWorld->computers[1].security.systems.clear();
             if (firewall) for (auto &computer : state.companyWorld->computers)
                 for (auto &system : computer.security.systems) {
                     if (system.type == 1) system.type = 2;
@@ -247,13 +246,6 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         view->visible=true;f.step();require(!f.session.securityDisable(task),"Visible endpoint change retained the task");
         f.connect("128.185.0.8");const auto unsupported=f.launch();f.session.attachSecurityDisable(unsupported,view);
         rejects([&]{f.session.goSecurityDisable(unsupported);});require(!f.session.securityDisable(unsupported),"Adapter mutation silently succeeded");
-    }
-    {
-        Fixture f(root,data,base,font,"zero");f.connect();const auto task=f.launch();auto view=std::make_shared<View>();
-        f.session.attachSecurityDisable(task,view);f.session.goSecurityDisable(task);
-        f.until(task,SecurityDisablePhase::Success);
-        require(view->last.work&&securityDisableProgressWidth(*view->last.work)==INT32_MIN,
-            "Zero-system conversion did not retain native integer-indefinite");
     }
     {
         Fixture f(root,data,base,font,"reset-go");f.connect();const auto task=f.launch();auto view=std::make_shared<View>();

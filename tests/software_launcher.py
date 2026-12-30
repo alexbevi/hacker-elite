@@ -298,6 +298,11 @@ end}
              .replace('tool.controls .. "_" .. role', 'tool.controls .. "_" .. (role == "close" and "dismiss" or role)')
              .replace('key .. "title", 0', '"software-progress-reload:progress", 0'))
     progress_manifest = json.loads((progress_pack / "manifest.json").read_text(encoding="utf-8"))
+    progress_manifest["views"]["update"] = {
+        "script": "update.lua", "replaces": "hacker-elite:security-disable-progress",
+    }
+    (progress_pack / "update.lua").write_text(
+        'return {handle = function() host.set_width(111); return "" end}', encoding="utf-8")
     for name, source in (
         ("moved", moved),
         ("bad", moved.replace('return "window"', 'error("fixture progress layout rejection")')),
@@ -305,6 +310,10 @@ end}
         progress_manifest["views"]["window"]["script"] = name + ".lua"
         write_json(progress_pack / (name + ".json"), progress_manifest)
         (progress_pack / (name + ".lua")).write_text(source, encoding="utf-8")
+    progress_manifest["views"]["window"]["script"] = "moved.lua"
+    progress_manifest["views"]["update"]["script"] = "invalid-update.lua"
+    (progress_pack / "invalid-update.lua").write_text("return {}", encoding="utf-8")
+    write_json(progress_pack / "invalid-update.json", progress_manifest)
     shutil.copyfile(progress_pack / "moved.json", progress_pack / "manifest.json")
 
     keep_open = view_pack(root, manifest["version"], "software-task-keep-open", router)

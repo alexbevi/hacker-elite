@@ -32,12 +32,21 @@ local function play()
   assert(host.control("svb_priority 0") == cpu)
   host.dismiss()
 
+  host.select_manifest("software-progress-reload", "invalid-update")
+  host.point_at(title)
+  host.key("F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "handle"))
+  assert(host.control(dismiss) == accepted and host.caption(bar) == "Reloaded work")
+  assert(host.progress() == work and host.bounds(bar, "w") == width)
+  host.dismiss()
+
   host.resume()
   for _ = 1, 12 do
     if host.progress() ~= work then break end
     host.tick(100)
   end
   assert(host.progress() ~= work and host.progress() ~= "", "Work did not continue after reload")
+  assert(host.bounds(bar, "w") == 111, "The next update used the old panel policy")
   host.mouse(dismiss, false)
   host.tick(1)
   assert(host.progress() == "" and not host.exists(dismiss) and not host.exists("svb_priority 0"))

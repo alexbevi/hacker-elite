@@ -408,6 +408,18 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
             const auto &entry = std::get<std::string>(args[1]);
             return std::get<bool>(instance->invoke(entry, entry == "compose" ? args.subspan(2) : Args{}));
         }},
+        {"step_extended_progress", {String, String, String, Integer, Integer}, String, [&](Args args) {
+            ScriptExtendedMath math;
+            auto bindings = cues.bindings();
+            auto arithmetic = math.bindings();
+            bindings.insert(bindings.end(), std::make_move_iterator(arithmetic.begin()),
+                            std::make_move_iterator(arithmetic.end()));
+            auto program = content.activateView(test.target, std::move(bindings));
+            math.begin();
+            auto result = program->invoke("handle", args);
+            cues.verify();
+            return result;
+        }},
         {"step_text", {String, String, String}, String, callView},
         {"step_text_with_options", {String, String, String, String, String, String}, String, callView},
         {"step_menu_child_routes", {String, Boolean, String, String, String, String, String}, String, [&](Args args) {
