@@ -532,5 +532,49 @@ local function caret()
     return nil
 end
 
+local function caret_wake()
+    host.advance(60000)
+    host.window_focus(true)
+    host.key("Tab")
+    host.advance(0)
+    assert(host.focus() == "userid_name" and host.wait_timeout() == 1000)
+
+    local function reload_wake(source)
+        host.remember("userid_name")
+        host.edit_wake(source)
+        host.key("F5")
+        assert(not host.dialog() and not host.same("userid_name") and host.focus() == "userid_name")
+        host.advance(60000)
+    end
+
+    reload_wake([[return {wake = function(now, animation, opening, music, saving, autosave,
+                                         held, audio, screen, operation, remote_delay, caret_delay)
+        if animation then return 16 end
+        if caret_delay > 0 then return math.max(1, caret_delay // 2) end
+        return nil
+    end}]])
+    assert(host.caret_visible() and host.wait_timeout() == 500)
+    host.advance(500)
+    assert(host.caret_visible() and host.wait_timeout() == 250)
+
+    reload_wake([[return {wake = function(now, animation)
+        return animation and 16 or 3000
+    end}]])
+    assert(host.caret_visible() and host.wait_timeout() == 1000)
+    host.advance(999)
+    assert(host.caret_visible() and host.wait_timeout() == 1)
+    host.advance(1)
+    assert(not host.caret_visible() and host.wait_timeout() == 1000)
+
+    reload_wake([[return {wake = function(_, animation)
+        return animation and 16 or nil
+    end}]])
+    assert(host.caret_visible() and host.wait_timeout() == 1000)
+    host.compose("draft")
+    host.advance(0)
+    assert(host.wait_timeout() == -1)
+    return nil
+end
+
 return {run = run, reload = reload, standalone = standalone, return_policy = return_policy,
-        foreground_reload = foreground_reload, caret = caret}
+        foreground_reload = foreground_reload, caret = caret, caret_wake = caret_wake}

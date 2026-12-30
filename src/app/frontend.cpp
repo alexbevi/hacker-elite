@@ -2013,23 +2013,23 @@ int Frontend::pollWakeDelay(std::unique_ptr<ScriptProgram> &view, const char *so
     return serviceDelay;
 }
 
-Frontend::WakeState Frontend::wakeState(std::uint32_t now, bool animation) const {
+Frontend::WakeState Frontend::wakeState(std::uint32_t now, bool animation) {
     const bool openingClock = _opening && _opening->runningInMenus() && _opening->state()->speed;
     const bool music = _audioPreferencesReady && _music.needsService();
     const bool audio = _audioPreferencesReady && (music || pendingMusicScreen() || _audio.needsService());
     return {animation, openingClock, music, audio, autosavePending(),
             _session.autosaveRunning(), _desktop && _desktop->worldClockHeld(),
             _desktop && _desktop->worldWorkerPending(),
-            _desktop ? _desktop->nextWakeDelay(now) : std::nullopt};
+            _desktop ? _desktop->nextWakeDelay(now) : std::nullopt, caretWakeDelay(now)};
 }
 
 std::optional<int> Frontend::evaluateWake(ScriptProgram &view, Screen screen, std::uint32_t now,
                                            const WakeState &state) const {
-    const std::array<ScriptValue, 11> args{
+    const std::array<ScriptValue, 12> args{
         std::int64_t(now), state.animation, state.openingClock, state.music, state.saving, state.autosave,
         state.worldHeld, std::int64_t(state.audio ? serviceDelay : 0),
         std::string(screenName(screen)), std::string(screenOperation(screen)),
-        std::int64_t(state.remoteDelay.value_or(0)),
+        std::int64_t(state.remoteDelay.value_or(0)), std::int64_t(state.caretDelay.value_or(0)),
     };
     const auto request = view.invoke(wakePolicy.entry, args);
     if (!std::holds_alternative<std::monostate>(request))
@@ -2062,7 +2062,7 @@ std::optional<int> Frontend::waitTimeout(std::uint32_t now) {
     };
     if (state.audio) offer(serviceDelay);
     if (state.remoteDelay) offer(*state.remoteDelay);
-    if (const auto caret = caretWakeDelay(now)) offer(*caret);
+    if (state.caretDelay) offer(*state.caretDelay);
     if (state.workerPending) offer(pollWakeDelay(_workerWakeView, "worker"));
     if (state.saving) offer(pollWakeDelay(_saveWakeView, "save"));
     return timeout;
@@ -2144,7 +2144,7 @@ bool Frontend::evaluateRedraw(ScriptProgram &view, Screen screen, bool animation
     return std::get<bool>(view.invoke(redrawPolicy.entry, args));
 }
 
-void Frontend::validateLoginTiming(const ContentSet &content, std::uint32_t now) const {
+void Frontend::validateLoginTiming(const ContentSet &content, std::uint32_t now) {
     const auto update = activatePolicy(content, updatePolicy);
     evaluateUpdateOrder(*update, Screen::Login);
     evaluateScreenUpdate(*activatePolicy(content, screenUpdatePolicy), Screen::Login, false);

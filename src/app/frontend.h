@@ -102,14 +102,14 @@ private:
     std::vector<UpdatePhase> evaluateUpdateOrder(ScriptProgram &view, Screen screen) const;
     struct WakeState {
         bool animation, openingClock, music, audio, saving, autosave, worldHeld, workerPending;
-        std::optional<int> remoteDelay;
+        std::optional<int> remoteDelay, caretDelay;
     };
-    WakeState wakeState(std::uint32_t now, bool animation) const;
+    WakeState wakeState(std::uint32_t now, bool animation);
     std::optional<int> evaluateWake(ScriptProgram &view, Screen screen, std::uint32_t now, const WakeState &state) const;
     bool evaluateRedraw(ScriptProgram &view, Screen screen, bool animation, const Desktop::FrameActivity &activity,
                         bool savePending, bool saveCompleted) const;
     bool selectRedraw(bool savePending, bool saveCompleted);
-    void validateLoginTiming(const ContentSet &content, std::uint32_t now) const;
+    void validateLoginTiming(const ContentSet &content, std::uint32_t now);
     void reportUpdateFailure(std::uint32_t now);
     void showActionFailure(std::uint32_t now);
     void reportWakeFailure();

@@ -225,7 +225,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"music_request", {String, String, String, String}, Boolean, [&](Args args) {
             return content.activateView(test.target, {})->invoke("request", args);
         }},
-        {"frontend_wake", {Integer, Boolean, Boolean, Boolean, Boolean, Boolean, Boolean, Integer, String, String, Integer},
+        {"frontend_wake", {Integer, Boolean, Boolean, Boolean, Boolean, Boolean, Boolean, Integer, String, String, Integer, Integer},
          Integer, [&](Args args) {
             auto program = content.activateView(test.target, {});
             const auto request = program->invoke("wake", args);

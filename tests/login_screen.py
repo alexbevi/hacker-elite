@@ -36,6 +36,7 @@ if __name__ == "__main__":
         shutil.copytree(base, root / "login-dev")
         shutil.copytree(base, root / "foreground-dev")
         shutil.copytree(base, root / "caret-dev")
+        shutil.copytree(base, root / "caret-wake-dev")
         shutil.copytree(base, root / "return-dev")
         layout = (Path(base) / "src/ui/screens/login.lua").read_text(encoding="utf-8")
         binding = "host.bind_return(submit, submit)"

@@ -1849,7 +1849,7 @@ ICU data file and enabled pack directories in its usage order.
 
 The retained [frontend wake view](../../packs/hacker-elite/src/app/frontend/wake.lua)
 receives
-`wake(now, animation, opening_clock, music, saving, autosave, world_held, audio_delay, screen, operation, remote_delay)`.
+`wake(now, animation, opening_clock, music, saving, autosave, world_held, audio_delay, screen, operation, remote_delay, caret_delay)`.
 The inputs include the SDL millisecond tick, activity flags, a native audio
 service deadline and the [published screen identity](#frontend-screen-identity).
 `music` indicates an enabled playlist request.
@@ -1857,14 +1857,16 @@ service deadline and the [published screen identity](#frontend-screen-identity).
 a pending music decision, a live stream or a queued audio failure supplies
 a positive delay. `remote_delay` is the active remote page's delay in
 milliseconds, evaluated at the current wake tick, or zero when it has no
-timed work. Return a positive timeout in
+timed work. `caret_delay` is the remaining time to the active editor's blink
+edge in milliseconds, or zero when no eligible editor needs a wake. Earlier
+wake policies can omit the final argument. Return a positive timeout in
 milliseconds, or nil when the frontend can wait for input. Animation, an
 opening clock or autosave requires a wake unless another active source covers it.
 
-The default takes the earliest of the audio and remote page delays, the
-16 ms active-work cadence and the next whole-second autosave boundary. The
-host also combines the active audio, remote page, caret and background-job
-deadlines. It caps native audio waits at 16 ms.
+The default takes the earliest of the audio, remote page and caret delays,
+the 16 ms active-work cadence and the next whole-second autosave boundary.
+The host clamps the requested wait to any earlier audio, remote page, caret
+or background-job deadline. It caps native audio waits at 16 ms.
 
 The [caret interval view](../../packs/hacker-elite/src/app/frontend/caret.lua)
 exports `interval(visible) -> integer`. The frontend validates both durations

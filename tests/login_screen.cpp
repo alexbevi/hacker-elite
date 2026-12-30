@@ -275,6 +275,11 @@ void frontendJourney(const fs::path &root, SDL_Window &window, SDL_Renderer &ren
             frontend.event(event, now);
             return {};
         }},
+        {"edit_wake", {String}, Nil, [&](Args a) -> ScriptValue {
+            std::ofstream script(frontendScripts / "wake.lua");
+            require(bool(script << text(a)), "Could not write the frontend wake fixture");
+            return {};
+        }},
         {"edit_caret_phase", {String}, Nil, [&](Args a) -> ScriptValue {
             std::ofstream script(frontendScripts / "caret_phase.lua");
             require(bool(script << text(a)), "Could not write the caret phase fixture");
@@ -441,6 +446,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     startup->preferences->setFirstTime(false);
     startup->preferences->setAudio(AudioPreferences{.musicEnabled = false});
     frontendJourney(root, *window, *renderer, *startup, "caret");
+    startup->developmentPacks = {root / "caret-wake-dev"};
+    frontendJourney(root, *window, *renderer, *startup, "caret_wake");
     startup->preferences = std::move(preferences);
     startup->developmentPacks = {root / "login-dev"};
     frontendJourney(root, *window, *renderer, *startup, "reload");

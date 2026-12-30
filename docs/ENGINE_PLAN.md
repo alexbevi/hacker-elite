@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Include caret deadlines in the Lua frontend wake policy.**
-Let the pack combine blink deadlines with animation and idle wake requests.
-Keep native waits bounded by active editor and audio deadlines, and verify
-that older wake policies and quiet focused Login still wake at the blink edge.
+**Use common route facts for task windows.**
+Move gateway-specific presentation decisions out of the Desktop task
+router. Give the pack a common task identity and lifecycle contract for
+launch, reopen, focus and close. Verify that a replacement can route a
+window while its controller retains the checked task handle.
 
 ## Desktop and core simulation priorities
 
