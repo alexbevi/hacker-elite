@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua select the disconnected world sweep rule.**
-Resolve the sweep from the pack after checked disconnected admission. Use
-the same rule on the main thread and the detached worker. Verify a replacement
-can reorder admitted effects, and check rollback and worker parity.
+**Let Lua choose the startup screen adapter.**
+Resolve the startup entry's selected operation to a checked screen adapter
+in the pack. Preserve Login, Loading and registered standalone forms,
+including preference publication and retry. Verify a replacement startup
+route and rejection before a screen or preference change.
 
 ## Desktop and core simulation priorities
 

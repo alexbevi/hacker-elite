@@ -26,6 +26,7 @@
     "world-scheduler-dispatch-v1",
     "world-dispatch-update-v1",
     "world-dispatch-policy-v1",
+    "disconnected-sweep-selection-v1",
     "world-queue-policy-v1",
     "opening-finalization-v1",
     "opening-actors-v1",
@@ -1538,6 +1539,13 @@
         "admit": { "function": "admit", "arguments": ["boolean", "boolean", "boolean", "boolean"], "result": "boolean", "optional": true },
         "admit_facts": { "function": "admit_facts", "arguments": ["boolean", "boolean", "boolean", "boolean", "boolean", "boolean"], "result": "boolean", "optional": true },
         "admit_tick": { "function": "admit_tick", "arguments": ["boolean", "boolean", "boolean", "boolean", "boolean", "boolean", "boolean", "boolean"], "result": "boolean", "optional": true }
+      }
+    },
+    "world.disconnected-sweep-selector": {
+      "script": "src/game/world/disconnected_sweep_selector.lua",
+      "state_schema": null,
+      "exports": {
+        "select": { "function": "select", "arguments": [], "result": "nil" }
       }
     },
     "world.disconnected-sweep": {

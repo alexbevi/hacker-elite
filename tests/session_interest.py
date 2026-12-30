@@ -209,6 +209,48 @@ def fixtures(root, base):
         (directory / "scripts/admission.lua").write_text(
             f"return {{{export}=function({args}) {body} end}}", encoding="utf-8")
 
+    selector = "world.disconnected-sweep-selector"
+    sweep = "world.disconnected-sweep"
+    first = f"{events}; {activity}; host.deliver_recipient_mail()"
+    for name, target, body in (
+        ("selected-sweep", "selected-sweep:effects", first),
+        ("selected-sweep-failure", "selected-sweep-failure:effects", f'{first}; error("selected sweep failed")'),
+        ("selected-sweep-foreign", "unrelated:effects", first),
+        ("selected-sweep-invalid", "selected-sweep-invalid:selection", first),
+    ):
+        directory = root / name
+        pack = gameplay_pack(directory)
+        pack["id"] = name
+        pack["dependencies"] = {"hacker-elite": manifest["version"]}
+        pack["requires"].append("disconnected-sweep-selection-v1")
+        pack["behaviors"] = {
+            "selection": dict(manifest["behaviors"][selector], script="scripts/selector.lua"),
+            "effects": dict(manifest["behaviors"][sweep], script="scripts/sweep.lua"),
+        }
+        pack["replacements"] = {f"hacker-elite:{selector}": "selection"}
+        write_json(directory / "manifest.json", pack)
+        (directory / "scripts/selector.lua").write_text(
+            f'return {{select=function() host.bind("{target}"); return nil end}}', encoding="utf-8"
+        )
+        (directory / "scripts/sweep.lua").write_text(
+            f"return {{sweep=function() {body}; return nil end}}", encoding="utf-8"
+        )
+
+    worker = root / "worker-selected-sweep"
+    shutil.copytree(base, worker)
+    worker_manifest = copy.deepcopy(manifest)
+    alternate = "world.worker-sweep-fixture"
+    worker_manifest["behaviors"][alternate] = dict(
+        manifest["behaviors"][sweep], script="src/game/world/fixture_sweep.lua"
+    )
+    write_json(worker / "manifest.json", worker_manifest)
+    (worker / worker_manifest["behaviors"][alternate]["script"]).write_text(
+        f"return {{sweep=function() {first}; return nil end}}", encoding="utf-8"
+    )
+    (worker / manifest["behaviors"][selector]["script"]).write_text(
+        f'return {{select=function() host.bind("{alternate}"); return nil end}}', encoding="utf-8"
+    )
+
     scenario = Path(__file__).parent / "lua/scenarios/live_world_sweep.lua"
     shutil.copyfile(scenario, root / scenario.name)
     security = behavior_script(base, "world.security").read_text()

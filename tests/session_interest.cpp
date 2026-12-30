@@ -728,10 +728,13 @@ void disconnectedAdmission(const IcuData &data, const fs::path &base, const fs::
     const auto script = Detail::readFile(root / "live_world_sweep.lua", maxScriptSourceBytes);
     for (const std::string name : {"admit-idle-sweep", "skip-idle-sweep", "omit-idle-dispatch",
                                    "admit-idle-default", "decline-snapshot", "decline-unknown-schedule",
-                                   "decline-recipient-mail", "missing-recipient-state"}) {
-        const auto content = name == "missing-recipient-state"
-            ? ContentSet::load({base}, &data)
-            : ContentSet::load({base, root / name}, &data);
+                                   "decline-recipient-mail", "missing-recipient-state",
+                                   "selected-sweep", "selected-sweep-failure", "selected-sweep-foreign",
+                                   "selected-sweep-invalid", "worker-selected-sweep"}) {
+        const auto packs = name == "missing-recipient-state" ? std::vector{base}
+            : name == "worker-selected-sweep" ? std::vector{root / name}
+            : std::vector{base, root / name};
+        const auto content = ContentSet::load(packs, &data);
         Fixture fixture(content, root / (name + "-profile"));
         auto &state = *fixture.session.state();
         state.worldNextUpdate = state.date - 1;
@@ -740,6 +743,7 @@ void disconnectedAdmission(const IcuData &data, const fs::path &base, const fs::
                 "Admission fixture requires an empty due prefix and no mail");
         auto before = fixture.encoded();
         std::optional<SessionSecurityChange> candidate;
+        const auto firstMessage = state.messages.size();
         using enum ScriptKind;
         ScriptProgram scenario(std::string(script.begin(), script.end()), "live_world_sweep.lua", {
             {"prepare", {Boolean}, String, [&](auto args) -> std::string {
@@ -754,6 +758,19 @@ void disconnectedAdmission(const IcuData &data, const fs::path &base, const fs::
                 }
             }},
             {"has_world", {}, Boolean, [&](auto) { return candidate->preview() || candidate->dispatchesWorld(); }},
+            {"contains", {String, String}, Boolean, [](auto args) {
+                return std::get<std::string>(args[0]).find(std::get<std::string>(args[1])) != std::string::npos;
+            }},
+            {"first_new_subject", {}, String, [&](auto) { return candidate->state().messages.at(firstMessage).subject.key; }},
+            {"detached_matches", {}, Boolean, [&](auto) {
+                auto capture = DetachedWorldUpdate::capture(fixture.session);
+                require(capture.has_value(), "Selected bundled sweep could not detach");
+                auto detached = std::move(*capture).evaluate(0, {});
+                require(DetachedWorldUpdate::reattach(fixture.session, detached), "Detached sweep could not reattach");
+                const bool same = detached.state().sameWorld(candidate->state());
+                candidate.emplace(std::move(detached));
+                return same;
+            }},
             {"publish", {}, Nil, [&](auto) -> ScriptValue {
                 fixture.session.commitSecurity(candidate.value());
                 candidate.reset();
@@ -781,6 +798,7 @@ void disconnectedAdmission(const IcuData &data, const fs::path &base, const fs::
             }},
             {"make_due", {}, Nil, [&](auto) -> ScriptValue {
                 fixture.due();
+                if (name == "worker-selected-sweep") state.speed = 3;
                 before = fixture.encoded();
                 return {};
             }},

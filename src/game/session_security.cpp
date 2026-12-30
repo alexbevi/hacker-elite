@@ -2333,7 +2333,19 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
             const bool activity = supportsLiveComputerActivity(source);
             if (admitDisconnectedSweep(*owner->_content, owner->_cancellation, activity, recipientFacts(), dispatchFacts)) {
                 const WorldDispatchTiming timing("world-preparation");
-                runWorldSweep(*owner->_content, "hacker-elite:world.disconnected-sweep", owner->_cancellation, {
+                const auto &content = *owner->_content;
+                std::array<std::string, 1> targets;
+                selectPackPolicyTargets(content, "hacker-elite:world.disconnected-sweep-selector",
+                                        "disconnected-sweep-selection-v1", targets, owner->_cancellation);
+                const auto &target = targets.front();
+                const auto sweep = content.behavior(target);
+                const auto &exports = sweep.declaration.exports;
+                const auto entry = exports.find("sweep");
+                if (sweep.declaration.stateSchema || entry == exports.end() || !entry->second.arguments.empty() ||
+                    entry->second.result != ScriptKind::Nil)
+                    throw std::runtime_error("Invalid disconnected world sweep contract");
+
+                runWorldSweep(content, target, owner->_cancellation, {
                     .activity = stageWorldActivity,
                     .hasMail = needsRecipientSweep,
                     .deliverMail = [&] {

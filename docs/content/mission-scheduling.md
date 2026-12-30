@@ -225,9 +225,18 @@ or `admit(activity, mail, due_events, full_preparation)`. Both receive combined
 recipient eligibility as `mail`. The four-argument export also receives snapshot,
 candidate and missing-schedule eligibility combined as `full_preparation`.
 
-An admitted tick invokes
-[`hacker-elite:world.disconnected-sweep`](../../packs/hacker-elite/src/game/world/sweep.lua)
-through the [opening sweep's phase API](sessions.md#session-starting-date-and-world-warm-up).
+An admitted tick invokes the
+[disconnected sweep selector](../../packs/hacker-elite/src/game/world/disconnected_sweep_selector.lua).
+It requires `disconnected-sweep-selection-v1`, declares no state schema and
+exports `select() -> nil`. Call `host.bind(rule)` once with a bare Hacker Elite
+behavior ID or a qualified ID in Hacker Elite or the selector provider's pack.
+The selected behavior must be stateless and export `sweep() -> nil`.
+An invalid selection rejects the tick before sweep operations start.
+
+The bundled selector chooses
+[`hacker-elite:world.disconnected-sweep`](../../packs/hacker-elite/src/game/world/sweep.lua).
+The selected rule runs through the
+[opening sweep's phase API](sessions.md#session-starting-date-and-world-warm-up).
 After computer activity, the sweep reads `host.recipient_state_available()`,
 `host.recipient_queue_nonempty()` and `host.recipient_rules_active()` from the
 current candidate, or the live snapshot if no candidate exists. It uses the
