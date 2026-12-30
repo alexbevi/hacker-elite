@@ -540,6 +540,7 @@
     "trace-tracker-window": { "script": "src/ui/tasks/trace_tracker.lua" },
     "motion-sensor-window": { "script": "src/ui/tasks/motion_sensor.lua" },
     "gateway-confirmation-window": { "script": "src/ui/tasks/gateway_confirmation.lua" },
+    "progress-panel-policy-route": { "script": "src/ui/tasks/progress_panel_policy_route.lua" },
     "lan-tool-progress": { "script": "src/ui/tasks/lan_tool_progress.lua" },
     "security-disable-progress": { "script": "src/ui/tasks/security_disable_progress.lua", "imports": ["extended_progress"] },
     "progress-tool-window": { "script": "src/ui/tasks/progress_tool.lua", "imports": ["progress_panel"] },

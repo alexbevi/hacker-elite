@@ -73,8 +73,7 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
     }
     std::unique_ptr<TaskProgressPolicy> activateProgressPolicy(const ContentSet &selection) const {
         const bool lan = isLanTool();
-        return std::make_unique<TaskProgressPolicy>(selection,
-            lan ? "hacker-elite:lan-tool-progress" : "hacker-elite:security-disable-progress",
+        return std::make_unique<TaskProgressPolicy>(selection, layoutKey,
             TaskProgressPolicy::Capabilities{.extended = !lan, .motion = lan, .sound = lan});
     }
     ProgressUpdate prepareProgress(std::span<const ScriptValue> args) {

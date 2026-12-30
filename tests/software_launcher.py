@@ -301,9 +301,21 @@ end}
              .replace('host.caption("success", key .. "status.success", 50)', named_caption)
              .replace('    host.caption("failed", key .. "status.failed", 50)\n', ''))
     progress_manifest = json.loads((progress_pack / "manifest.json").read_text(encoding="utf-8"))
-    progress_manifest["views"]["update"] = {
-        "script": "update.lua", "replaces": "hacker-elite:security-disable-progress",
+    progress_manifest["views"]["update"] = {"script": "update.lua"}
+    progress_manifest["views"]["route"] = {
+        "script": "route.lua", "replaces": "hacker-elite:progress-panel-policy-route",
     }
+    progress_route = '''local function empty() return "" end
+return {
+  open = empty,
+  compose = empty,
+  handle = function(program)
+    assert(program == "Proxy_Disable")
+    return "software-progress-reload:update"
+  end,
+}
+'''
+    (progress_pack / "route.lua").write_text(progress_route, encoding="utf-8")
     progress_manifest["views"]["captions"] = {
         "script": "captions.lua", "replaces": "hacker-elite:progress-panel-caption-requirements",
     }
@@ -336,6 +348,12 @@ end}
     progress_manifest["views"]["update"]["script"] = "invalid-update.lua"
     (progress_pack / "invalid-update.lua").write_text("return {}", encoding="utf-8")
     write_json(progress_pack / "invalid-update.json", progress_manifest)
+    progress_manifest["views"]["update"]["script"] = "update.lua"
+    progress_manifest["views"]["route"]["script"] = "missing-update-route.lua"
+    (progress_pack / "missing-update-route.lua").write_text(
+        progress_route.replace("software-progress-reload:update", "software-progress-reload:missing"),
+        encoding="utf-8")
+    write_json(progress_pack / "missing-update-route.json", progress_manifest)
     shutil.copyfile(progress_pack / "moved.json", progress_pack / "manifest.json")
 
     keep_open = view_pack(root, manifest["version"], "software-task-keep-open", router)

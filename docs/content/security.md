@@ -1526,6 +1526,14 @@ replacement can pair its own phase IDs with a matching layout and progress
 policy. Reload also requires the candidate layout to declare the currently
 displayed phase. A missing phase rejects the candidate.
 
+At attachment and on F5, the selected
+[update router](../../packs/hacker-elite/src/ui/tasks/progress_panel_policy_route.lua)
+receives `handle(program)` and returns the qualified target of an update
+view. The target must belong to the router provider or one of its direct
+dependencies. The host checks that the selected updater exports `handle`.
+The task's work contract determines which host operations that updater
+receives. A missing target or export rejects the candidate before publication.
+
 The bundled view keeps the existing control identities and passive disabler bar.
 Its terminal captions advance by complete graphemes at 50 milliseconds each.
 For a disabler, the registered

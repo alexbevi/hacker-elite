@@ -23,7 +23,13 @@ std::size_t indexOf(auto const &names, const ScriptValue &value) {
 
 } // namespace
 
-TaskProgressPolicy::TaskProgressPolicy(const ContentSet &content, std::string_view target, Capabilities capabilities) {
+TaskProgressPolicy::TaskProgressPolicy(const ContentSet &content, std::string_view program, Capabilities capabilities) {
+    constexpr std::string_view route = "hacker-elite:progress-panel-policy-route";
+    const std::array<ScriptValue, 1> args{std::string(program)};
+    const auto target = content.invokeView(route, "handle", args, {});
+    if (!content.canReferenceView(route, target))
+        throw std::runtime_error("Unavailable progress panel update view");
+
     using namespace ViewArguments;
     using enum ScriptKind;
     auto bindings = capabilities.extended ? _math.bindings() : std::vector<ScriptHostFunction>{};

@@ -28,7 +28,7 @@ public:
         std::string caption;
     };
 
-    TaskProgressPolicy(const ContentSet &content, std::string_view target, Capabilities capabilities);
+    TaskProgressPolicy(const ContentSet &content, std::string_view program, Capabilities capabilities);
     Update prepare(std::span<const ScriptValue> args);
 
 private:

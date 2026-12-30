@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua select progress panel policies at attachment and reload.**
-Move the per-tool view selection for progress updates into the pack. Keep
-native validation of each task's work data, allowed effects and publication.
-Check that a replacement can route an existing task to a different view and
-that an invalid route leaves the live panel and work intact.
+**Move progress bar appearance into the pack.**
+Let Lua specify the fill and interaction colors of task progress bars. Keep
+clipping and drawing in C++. Check default and replacement appearances with
+positive and negative widths and verify rollback of invalid declarations.
 
 ## Desktop and core simulation priorities
 

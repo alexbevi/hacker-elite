@@ -41,7 +41,7 @@ struct DecypherWindow::State final : DecypherPresentation, std::enable_shared_fr
           resolveGrid(std::move(resolve)), routeAction(std::move(route)) {}
     const ContentSet &content() const { return accepted ? *accepted : base; }
     static std::unique_ptr<TaskProgressPolicy> activatePolicy(const ContentSet &content) {
-        return std::make_unique<TaskProgressPolicy>(content, "hacker-elite:decypher-progress",
+        return std::make_unique<TaskProgressPolicy>(content, "Decypher",
             TaskProgressPolicy::Capabilities{.extended = true, .motion = true});
     }
     std::array<SDL_Point, ControlCount> compose(TaskProgressView &view) {
