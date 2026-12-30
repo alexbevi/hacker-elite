@@ -507,6 +507,27 @@ local function preview(menu)
     click("console_post")
     frames(10)
     assert(host.caption(field) == "sys:>")
+
+    local before_input = host.control(field)
+    host.manifest("missing-submit")
+    host.key("F5", false)
+    error = host.diagnostic()
+    assert(host.modal() and host.contains(error, "Missing form submit control"), error)
+    assert(host.control(field) == before_input and not host.exists("selected draft") and host.record() == saved)
+    click("msgbox_close")
+    click(field)
+    reload("declared-input")
+    local declared = "selected draft"
+    assert(not host.exists(field) and host.focused(declared) and host.caption(declared) == "sys:>")
+    host.text_input("return route")
+    host.key("Return", false)
+    assert(host.caption(declared) == "sys:>" and host.diagnostic() == "")
+    click(declared)
+    host.text_input("post route")
+    click("selected submit")
+    assert(host.caption(declared) == "sys:>" and host.diagnostic() == "" and host.record() == saved)
+    reload("original")
+
     post("delete", 1)
     local latest = "console_text 20"
     for _ = 1, 20 do

@@ -23,6 +23,11 @@ public:
     std::vector<ScriptHostFunction> bindings(std::function<CatalogSelection(const ScriptValue &)> resolve = {});
     const auto &registrations() const { return _controls.registrations(); }
     bool inputRegion(std::string_view id) const;
+    struct InputLayout {
+        InputConfiguration config;
+        std::optional<std::string> placeholder;
+    };
+    std::vector<ScriptHostFunction> inputBindings(InputLayout &layout) const;
     std::unique_ptr<LoginInput> prepareInput(InputConfiguration config, std::span<const InputFieldReplacement> values,
                                              std::span<const std::shared_ptr<Button>> controls, bool referenceEnglish);
     void setRegionAppearance(std::string_view id, Rgb fill, const std::string &tooltipKey);

@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Declare Console input through the shared Lua editor bindings.** Let
-the view supply its editor role, style and submit control using the same
-declarations as other editable forms. Preserve existing Console views and
-verify a pack can change its editor layout without rebuilding the engine.
+**Select the person legal rule in the scheduled Lua handlers.** Let the
+pack choose which rule prepares a warning or legal outcome. Keep subject
+validation and atomic publication in C++. Preserve existing event handlers
+and saves, and check that a replacement takes effect after restoring a
+pending event.
 
 ## Desktop and core simulation priorities
 

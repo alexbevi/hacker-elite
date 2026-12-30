@@ -3609,10 +3609,14 @@ the old presentation even when the route matches.
 
 ### Editable forms
 
-[ViewForm](../../src/app/view_form.cpp) adds editors to a form when its
-caller supplies field roles. [Stock quotes](authentication.md#stock-market-quotes),
-[account registration](authentication.md#account-registration-view), [agent registration](#agent-registration)
-and [payments](financial-world.md#customer-transfer-controls) share these operations.
+[ViewCanvas](../../src/app/view_canvas.cpp) exposes editor declarations when
+the caller supplies an input contract. [ViewForm](../../src/app/view_form.cpp)
+uses them for [stock quotes](authentication.md#stock-market-quotes),
+[account registration](authentication.md#account-registration-view),
+[agent registration](#agent-registration) and
+[payments](financial-world.md#customer-transfer-controls).
+[Console](security.md#console-view) uses the same declarations with one
+visible field and a command prompt.
 
 - Declare a stationary `host.region` for each role. Call
   `host.editor(role, id, style)` once per role in Tab order. Use `text` or
@@ -3622,7 +3626,7 @@ and [payments](financial-world.md#customer-transfer-controls) share these operat
   visible fields without a supplied value. An empty key leaves them blank.
   Passwords start empty. Return activates the specified form control. An empty
   submit ID selects newline entry instead.
-- Use `host.feedback(reason, titleKey, bodyKey)` for up to 16 distinct
+- ViewForm exposes `host.feedback(reason, titleKey, bodyKey)` for up to 16 distinct
   errors. The active view's catalog selection supplies the dialog text.
 
 The shared canvas checks that each editor is a stationary region on the

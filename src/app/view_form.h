@@ -102,7 +102,6 @@ public:
 private:
     struct Display;
     std::string resolve(const Event &event) const;
-    std::vector<ScriptHostFunction> bindings(Display &display, InputConfiguration &config, bool &configured);
     std::shared_ptr<Display> prepare(const ContentSet &content, std::uint32_t now,
                                      std::vector<ScriptHostFunction> extra = {}, std::string page = {},
                                      std::optional<ViewList::Model> initial = {},

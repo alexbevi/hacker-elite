@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <iterator>
 #include <limits>
 #include <map>
 #include <ranges>
@@ -166,7 +167,7 @@ struct Display {
     std::unique_ptr<ScriptProgram> update, placement, history, state;
     std::unique_ptr<LoginInput> input;
     std::vector<Control> rows;
-    Control field, post;
+    Control field;
 
     Display(const ContentSet &views, ViewRoute route)
         : content(views), target(GameEntry::formTarget(std::move(route), "", "Console")),
@@ -509,16 +510,7 @@ struct ConsolePage::State {
         if (candidate) display->state = std::move(candidate);
         request = navigation;
     }
-    void bind(const std::shared_ptr<Display> &page, const Control &button, const std::string &role) {
-        if (role == "output") {
-            if (button->bounds.w <= 20 || button->bounds.h <= 4) throw std::runtime_error("Invalid Console row");
-            page->rows.push_back(button);
-            return;
-        }
-        if (role == "edit" && !page->field) page->field = button;
-        else if (role == "submit" && !page->post) page->post = button;
-        else throw std::runtime_error("Unexpected Console control");
-
+    void bindInput(const std::shared_ptr<Display> &page, const Control &button, const std::string &role) {
         const auto active = [this, weak = std::weak_ptr(page)] {
             return !weak.expired() && weak.lock() == display && interactive();
         };
@@ -589,11 +581,24 @@ struct ConsolePage::State {
         page->state = prepareViewState(content, snapshot);
 
         ButtonManager::Replacement replacement(*buttons, previous);
+        auto legacy = std::make_shared<InputConfiguration>();
         page->canvas = std::make_unique<ViewCanvas>(*renderer, ViewSource(data, content, assets, resources, locale, localized), *buttons, *messages,
-            page->target, now, [this, weak = std::weak_ptr(page)](const Control &control, const std::string &role) {
-                bind(weak.lock(), control, role);
+            page->target, now, [legacy, weak = std::weak_ptr(page)](const Control &control, const std::string &action) {
+                if (action == "output") {
+                    if (control->bounds.w <= 20 || control->bounds.h <= 4) throw std::runtime_error("Invalid Console row");
+                    if (const auto owner = weak.lock()) owner->rows.push_back(control);
+                } else if (action == "edit" && legacy->fields.empty()) {
+                    legacy->fields.push_back({control->id(), InputFieldStyle::Text, "edit"});
+                } else if (action == "submit" && legacy->submit.empty()) {
+                    legacy->submit = control->id();
+                } else {
+                    throw std::runtime_error("Unexpected Console control");
+                }
             });
         auto host = page->canvas->bindings();
+        ViewCanvas::InputLayout input;
+        auto editors = page->canvas->inputBindings(input);
+        host.insert(host.end(), std::make_move_iterator(editors.begin()), std::make_move_iterator(editors.end()));
         using enum ScriptKind;
         std::optional<CatalogSelection> legacyOutput;
         host.push_back({"output_style", {String}, Nil, [&](Args a) -> ScriptValue {
@@ -602,9 +607,29 @@ struct ConsolePage::State {
         }});
         const std::array<ScriptValue, 2> args{std::string(consoleDirectoryName(snapshot.directory)), snapshot.sysDeleted};
         const auto prompt = content.invokeView(page->target, "compose", args, std::move(host));
-        if (page->rows.empty() || !page->field || !page->post ||
-            (display && page->rows.size() != display->rows.size()))
-            throw std::runtime_error("Invalid Console controls or changed history size");
+        if (page->rows.empty() || (display && page->rows.size() != display->rows.size()))
+            throw std::runtime_error("Missing Console output or changed history size");
+        if (!input.placeholder && input.config.fields.empty()) {
+            input.config = std::move(*legacy);
+        } else if (!input.placeholder || !legacy->fields.empty() || !legacy->submit.empty()) {
+            throw std::runtime_error("Incomplete or mixed Console input declarations");
+        }
+        if (input.config.fields.size() != 1 || input.config.submit.empty())
+            throw std::runtime_error("Console requires one editor and a submit control");
+        const auto &field = input.config.fields.front();
+        if (field.role != "edit" || field.id == input.config.submit ||
+            (field.style != InputFieldStyle::Text && field.style != InputFieldStyle::BoxedText))
+            throw std::runtime_error("Console requires a visible single-line edit field and a separate submit control");
+        const auto submit = buttons->get(input.config.submit);
+        page->field = buttons->get(field.id);
+        if (std::ranges::find(page->rows, page->field) != page->rows.end() ||
+            std::ranges::find(page->rows, submit) != page->rows.end())
+            throw std::runtime_error("Console input controls cannot be output rows");
+        const std::array values{InputFieldReplacement{field.id, display ? display->field->caption : prompt}};
+        page->input = page->canvas->prepareInput(std::move(input.config), values, page->canvas->registrations(),
+                                                !localized && locale == "en");
+        bindInput(page, page->field, "edit");
+        bindInput(page, submit, "submit");
         for (const auto &row : page->rows) {
             if (legacyOutput) page->canvas->bindRegionCaption(row, *legacyOutput, RemoteTextStyle::InsetWrapped);
             page->canvas->preflightCaption(page->canvas->prepareRegionCaption(row, ""));
@@ -624,10 +649,6 @@ struct ConsolePage::State {
                     throw std::runtime_error("Console history did not preserve its visible captions");
         }
         publishHistory(*page, prepareHistory(*page, captions));
-        const std::array values{InputFieldReplacement{page->field->id(), display ? display->field->caption : prompt}};
-        page->input = page->canvas->prepareInput(
-            InputConfiguration{{{page->field->id(), InputFieldStyle::Text, "edit"}}, page->post->id()},
-            values, page->canvas->registrations(), !localized && locale == "en");
         render(*page, true);
         const bool opening = !display;
         display = page;

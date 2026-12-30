@@ -13,8 +13,10 @@ local function compose(directory)
     host.region("console_text " .. i, 22, 50 + 15 * i, 390, 15, "output", "")
     host.region_caption(key .. "blank", "inset-wrapped")
   end
-  host.region("console_typehere", 20, 371, 355, 15, "edit", "")
-  host.text("console_post", key .. "post", "button", 375, 371, 50, 15, "submit", key .. "post.tooltip")
+  host.region("console_typehere", 20, 371, 355, 15, "", "")
+  host.text("console_post", key .. "post", "button", 375, 371, 50, 15, "", key .. "post.tooltip")
+  host.editor("edit", "console_typehere", "text")
+  host.inputs("", "console_post")
   return commands.prompt(directory)
 end
 

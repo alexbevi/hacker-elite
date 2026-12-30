@@ -94,6 +94,36 @@ bool ViewCanvas::inputRegion(std::string_view id) const {
     });
 }
 
+std::vector<ScriptHostFunction> ViewCanvas::inputBindings(InputLayout &layout) const {
+    using enum ScriptKind;
+    return {
+        {"editor", {String, String, String}, Nil, [&layout](Args args) -> ScriptValue {
+            const auto &role = string(args[0]);
+            const auto &id = string(args[1]);
+            const auto &style = string(args[2]);
+            if (role.empty() || std::ranges::any_of(layout.config.fields, [&](const auto &field) {
+                    return field.id == id || field.role == role;
+                })) throw std::runtime_error("Invalid or duplicate form editor");
+            InputFieldStyle kind;
+            if (style == "text") kind = InputFieldStyle::Text;
+            else if (style == "boxed") kind = InputFieldStyle::BoxedText;
+            else if (style == "area") kind = InputFieldStyle::TextArea;
+            else if (style == "password") kind = InputFieldStyle::Password;
+            else throw std::runtime_error("Invalid editor style");
+            layout.config.fields.push_back({id, kind, role});
+            return {};
+        }},
+        {"inputs", {String, String}, Nil, [this, &layout](Args args) -> ScriptValue {
+            if (layout.placeholder) throw std::runtime_error("Duplicate input configuration");
+            const auto &key = string(args[0]);
+            layout.placeholder = key.empty() ? std::string{} : lookup(key).message.text;
+            layout.config.submit = string(args[1]);
+            if (layout.config.submit.empty()) layout.config.returnAction = InputReturnAction::Newline;
+            return {};
+        }}
+    };
+}
+
 std::unique_ptr<LoginInput> ViewCanvas::prepareInput(InputConfiguration config,
                                                       std::span<const InputFieldReplacement> values,
                                                       std::span<const std::shared_ptr<Button>> controls,

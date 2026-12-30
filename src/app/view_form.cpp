@@ -46,42 +46,6 @@ ViewForm::ViewForm(SDL_Renderer &renderer, ViewSource source, const ContentSet &
     _display = prepare(content, _model.start, std::move(bindings), {}, std::move(initial), std::move(open));
 }
 
-std::vector<ScriptHostFunction> ViewForm::bindings(Display &display, InputConfiguration &config, bool &configured) {
-    using enum ScriptKind;
-    using ViewArguments::string;
-    return {
-        {"editor", {String, String, String}, Nil, [&](auto args) -> ScriptValue {
-            const auto &role = string(args[0]);
-            const auto &id = string(args[1]);
-            const auto &style = string(args[2]);
-            const auto editor = std::ranges::find(_model.editors, role, &Editor::role);
-            if (editor == _model.editors.end() || !display.view->inputRegion(id) ||
-                !display.fields.emplace(role, _buttons.get(id)).second)
-                throw std::runtime_error("Invalid form editor");
-            if (editor->password != (style == "password"))
-                throw std::runtime_error("Incorrect masking for form editor");
-            InputFieldStyle kind;
-            if (style == "text") kind = InputFieldStyle::Text;
-            else if (style == "boxed") kind = InputFieldStyle::BoxedText;
-            else if (style == "area") kind = InputFieldStyle::TextArea;
-            else if (style == "password") kind = InputFieldStyle::Password;
-            else throw std::runtime_error("Invalid editor style");
-            config.fields.push_back({id, kind, role});
-            return {};
-        }},
-        {"inputs", {String, String}, Nil, [&](auto args) -> ScriptValue {
-            if (configured) throw std::runtime_error("Duplicate input configuration");
-            configured = true;
-            if (!string(args[0]).empty())
-                display.placeholder = display.form.content.viewText(display.form.target, _source.locale, string(args[0])).message.text;
-            config.submit = string(args[1]);
-            if (config.submit.empty()) config.returnAction = InputReturnAction::Newline;
-            return {};
-        }},
-        display.view->feedbackBinding()
-    };
-}
-
 std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, std::uint32_t now,
                                                      std::vector<ScriptHostFunction> extra, std::string page,
                                                      std::optional<ViewList::Model> initial,
@@ -131,9 +95,11 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
             return _model.text(content, field);
         };
     }
-    InputConfiguration config;
-    bool configured = false;
-    if (!_model.editors.empty()) form.bindings = bindings(*next, config, configured);
+    ViewCanvas::InputLayout input;
+    if (!_model.editors.empty()) {
+        form.bindings = next->view->inputBindings(input);
+        form.bindings.push_back(next->view->feedbackBinding());
+    }
     if (!_model.points.empty()) {
         form.bindings.push_back({"coordinate", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::Integer,
             [this](auto args) -> ScriptValue {
@@ -177,17 +143,22 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
     if (_model.requireControls && next->view->registrations().empty())
         throw std::runtime_error("Empty form");
     if (!_model.editors.empty()) {
-        if (!configured || next->fields.size() != _model.editors.size())
-            throw std::runtime_error("Incomplete form inputs");
+        next->placeholder = input.placeholder.value_or(std::string{});
         std::vector<InputFieldReplacement> values;
-        for (const auto &editor : _model.editors) {
-            const auto &field = next->fields.at(editor.role);
-            if (_display && editor.retainOnReload)
-                values.push_back({field->id(), _display->fields.at(editor.role)->caption});
-            else if (!editor.password)
-                values.push_back({field->id(), editor.initial.value_or(next->placeholder)});
+        for (const auto &field : input.config.fields) {
+            const auto editor = std::ranges::find(_model.editors, field.role, &Editor::role);
+            if (editor == _model.editors.end()) throw std::runtime_error("Invalid form editor");
+            if (editor->password != (field.style == InputFieldStyle::Password))
+                throw std::runtime_error("Incorrect masking for form editor");
+            next->fields.emplace(field.role, _buttons.get(field.id));
+            if (_display && editor->retainOnReload)
+                values.push_back({field.id, _display->fields.at(field.role)->caption});
+            else if (!editor->password)
+                values.push_back({field.id, editor->initial.value_or(next->placeholder)});
         }
-        next->input = next->view->prepareInput(std::move(config), values);
+        if (!input.placeholder || input.config.fields.size() != _model.editors.size())
+            throw std::runtime_error("Incomplete form inputs");
+        next->input = next->view->prepareInput(std::move(input.config), values);
     }
     if (_model.localNavigation && !_model.desktopForm && _display) next->view->behindOverlays();
     next->view->update(now, _animateButtons);

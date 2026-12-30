@@ -120,12 +120,19 @@ local function compose(directory)
         host.region("console_text " .. row, 22, 50 + row * 15, 390, 15, "output", "")
         host.region_caption(key .. "blank", style)
     end
-    if editor_caption then
-        host.text("console_typehere", key .. "blank", "text", 20, 371, 355, 15, "edit", "")
+    if explicit_submit then
+        host.region("selected draft", 30, 390, 290, 25, "", "")
+        host.text("selected submit", key .. "post", "button", 320, 390, 70, 25, "", "")
+        host.editor("edit", "selected draft", "boxed")
+        host.inputs("", explicit_submit)
     else
-        host.region("console_typehere", 20, 371, 355, 15, "edit", "")
+        if editor_caption then
+            host.text("console_typehere", key .. "blank", "text", 20, 371, 355, 15, "edit", "")
+        else
+            host.region("console_typehere", 20, 371, 355, 15, "edit", "")
+        end
+        host.text("console_post", key .. "post", "button", 375, 371, 55, 15, "submit", "")
     end
-    host.text("console_post", key .. "post", "button", 375, 371, 55, 15, "submit", "")
     return directory .. ":>"
 end
 """
@@ -186,11 +193,29 @@ end
             script = name + ".lua"
             replacement["views"]["console"] = {"script": script, "replaces": "hacker-elite:remote-console"}
             exports = "\nreturn {open = open, compose = compose, handle = handle}\n"
-            setup = f'local style = "{style}"\n'
+            setup = f'local style = "{style}"\nlocal explicit_submit = nil\n'
             editor_caption = "true" if name == "nonregion-editor" else "false"
             setup += f"local editor_caption = {editor_caption}\n"
             (terminal / script).write_text(setup + console_layout + handler + exports, encoding="utf-8")
             write_json(terminal / (name + ".json"), replacement)
+        for name, submit in (("declared-input", "selected submit"), ("missing-submit", "unregistered")):
+            replacement = copy.deepcopy(original)
+            path = f"{name}.lua"
+            replacement["views"]["console"] = {"script": path, "replaces": "hacker-elite:remote-console"}
+            setup = f'local style = "inset-wrapped"\nlocal explicit_submit = "{submit}"\nlocal editor_caption = false\n'
+            handler = """
+local function handle(directory, action, value)
+    if action == "submit" then
+        local prompt = directory .. ":>"
+        assert(value == prompt .. "return route" or value == prompt .. "post route")
+        host.prompt(prompt)
+    end
+    return directory
+end
+return {open = open, compose = compose, handle = handle}
+"""
+            (terminal / path).write_text(setup + console_layout + handler, encoding="utf-8")
+            write_json(terminal / f"{name}.json", replacement)
         shutil.copyfile(Path(__file__).parent / 'lua/scenarios/console.lua', root / 'console.lua')
         for name in ('worldmaplarge_mask_new', 'worldmaplarge_mask_defcon'):
             (root / f'ui/graphics/{name}.tif').write_bytes(tiff(8, 8, 3, bytes([255, 255, 255]) * 64))
