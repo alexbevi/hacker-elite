@@ -393,39 +393,45 @@ struct PublicServicePage::State {
     struct EntryButton {
         std::string id;
         std::shared_ptr<Button> button;
+        bool actionable;
     };
     struct EntryStatus {
         struct Control {
             std::size_t slot;
             LanView::Command command;
         };
+        struct Region {
+            std::size_t slot;
+            ViewList::Label label;
+            std::optional<CaptionReveal> reveal;
+            std::optional<RemoteText> visible;
+
+            const RemoteText &text() const { return visible ? *visible : label.text; }
+            bool animating() const { return reveal && reveal->active(); }
+
+            void update(const CatalogLoginData &shared, std::uint32_t time) {
+                reveal->update(time);
+                if (visible && visible->text == reveal->text()) return;
+                auto value = label.source;
+                value.message.text = reveal->text();
+                visible = prepareRemoteText(shared.data, shared.assets->fonts, value, label.text.style,
+                                            label.text.bounds, label.text.legacy);
+            }
+            void start(const CatalogLoginData &shared, std::uint32_t startedAt, std::uint32_t time) {
+                if (!label.duration) return;
+                reveal.emplace(shared.data);
+                reveal->start(label.source.message.text, startedAt, label.duration);
+                update(shared, time);
+            }
+        };
         std::string kind;
-        RemoteText title, subtitle;
-        ViewList::Label body;
+        std::vector<Region> regions;
         std::vector<Control> controls;
-        std::optional<CaptionReveal> reveal;
 
-        bool animating() const { return reveal && reveal->active(); }
-
-        void prepareBody(const CatalogLoginData &shared) {
-            auto visible = body.source;
-            visible.message.text = reveal->text();
-            const auto &text = body.text;
-            body.text = prepareRemoteText(shared.data, shared.assets->fonts, visible, text.style, text.bounds, text.legacy);
-        }
+        bool animating() const { return std::ranges::any_of(regions, &Region::animating); }
 
         void start(const CatalogLoginData &shared, std::uint32_t startedAt, std::uint32_t time) {
-            if (!body.duration) return;
-            reveal.emplace(shared.data);
-            reveal->start(body.source.message.text, startedAt, body.duration);
-            if (time != startedAt) reveal->update(time);
-            prepareBody(shared);
-        }
-
-        const std::string &update(const CatalogLoginData &shared, std::uint32_t time) {
-            reveal->update(time);
-            prepareBody(shared);
-            return body.text.text;
+            for (auto &region : regions) region.start(shared, startedAt, time);
         }
     };
     using Arrival = GameSession::LanArrival;
@@ -992,11 +998,11 @@ struct PublicServicePage::State {
     static bool hasPasswordStatus(LanNodeKind kind) {
         return kind == LanNodeKind::Modem || kind == LanNodeKind::Terminal;
     }
-    EntryStatus composeEntry(EntryPages &pages, const std::string &address, const std::string &kind,
+    EntryStatus composeEntry(const GameEntry::Form &status, std::vector<EntryButton> &regions,
+                             const std::string &address, const std::string &kind,
                              const LanNode *node = nullptr, std::string dialUp = {}) {
         ViewList::Model model{0, false, false, {}, {}};
         model.layout = ViewList::Layout::Form;
-        const auto &status = *pages.form;
         model.extra = {company, kind, node && node->authoredNote ? *node->authoredNote : "",
                        std::move(dialUp)};
         if (node && node->kind == LanNodeKind::Terminal) {
@@ -1016,25 +1022,30 @@ struct PublicServicePage::State {
         std::vector<std::pair<std::string, std::string>> actions;
         ViewList layout(renderer, ViewSource(shared, status.content), staging, controls.messages(),
                         status.target, now, [&](const auto &button, std::string name) {
-            if (button->id().starts_with("messagescreen_"))
-                throw std::runtime_error("LAN status labels cannot bind actions");
             actions.emplace_back(button->id(), std::move(name));
         });
         layout.compose(status.page, address, model, now);
-        auto title = layout.takeLabel("messagescreen_maintitle");
-        auto subtitle = layout.takeLabel("messagescreen_subtitle");
-        auto body = layout.takeLabel("messagescreen_message");
-        if (title.duration || subtitle.duration || layout.registrations().size() != 3 + actions.size())
-            throw std::runtime_error("Invalid LAN status controls");
-        EntryStatus page{kind, std::move(title.text), std::move(subtitle.text), std::move(body), {}, {}};
-        for (auto &[id, action] : actions) {
-            auto caption = layout.takeLabel(id);
-            if (caption.duration || caption.text.style != RemoteTextStyle::Button || caption.text.text.empty())
-                throw std::runtime_error("Expected a stationary LAN entry button");
-            const auto slot = std::ranges::find(pages.controls, id, &EntryButton::id) - pages.controls.begin();
-            if (slot == std::ssize(pages.controls)) pages.controls.push_back({std::move(id), {}});
-            page.controls.push_back({std::size_t(slot), {std::move(caption.text), std::move(action)}});
+        EntryStatus page{kind, {}, {}};
+        for (const auto &button : layout.registrations()) {
+            const auto &id = button->id();
+            auto label = layout.takeLabel(id);
+            const auto action = std::ranges::find(actions, id, &decltype(actions)::value_type::first);
+            const bool actionable = action != actions.end();
+            const auto registered = std::ranges::find(regions, id, &EntryButton::id);
+            const auto slot = static_cast<std::size_t>(registered - regions.begin());
+            if (registered == regions.end()) regions.push_back({id, {}, actionable});
+            else if (registered->actionable != actionable)
+                throw std::runtime_error("LAN status control changes interaction role");
+
+            if (actionable) {
+                if (label.duration || label.text.style != RemoteTextStyle::Button || label.text.text.empty())
+                    throw std::runtime_error("Expected a stationary LAN entry button");
+                page.controls.push_back({slot, {std::move(label.text), std::move(action->second)}});
+            } else {
+                page.regions.push_back({slot, std::move(label), {}, {}});
+            }
         }
+        if (page.regions.empty()) throw std::runtime_error("Expected a static label for LAN status");
         return page;
     }
     std::optional<Arrival> chooseArrival(const GameEntry::Form &form, const LanNode &node, bool reset) const {
@@ -1068,7 +1079,7 @@ struct PublicServicePage::State {
             const auto &[command, variant] = *result.command;
             if (command == "node" && variant.empty() && admission == Admission::Open) return;
             if (command == "shared" && !variant.empty()) {
-                auto page = composeEntry(pages, "", variant);
+                auto page = composeEntry(*pages.form, pages.controls, "", variant);
                 pages.variants.emplace(std::pair{kind, admission}, std::move(page));
                 return;
             }
@@ -1096,7 +1107,7 @@ struct PublicServicePage::State {
             const auto &location = *snapshot.findHost(route.back());
             const LanNode *entry = nullptr;
             if (topology) entry = dialUpEntry ? topology->find(location.lanDialUp->node) : &topology->entry();
-            pages.nodes.emplace(0, composeEntry(pages, route.back(), entry ? lanNodeScriptKind(entry->kind) : "router", entry));
+            pages.nodes.emplace(0, composeEntry(*pages.form, pages.controls, route.back(), entry ? lanNodeScriptKind(entry->kind) : "router", entry));
         } else {
             const auto owner = snapshot.computerAddressAt(route.back());
             std::map<std::uint32_t, std::string> numbers;
@@ -1104,12 +1115,12 @@ struct PublicServicePage::State {
                 if (!location.lanDialUp || location.lanDialUp->computer != owner) continue;
                 const auto id = location.lanDialUp->node;
                 numbers.emplace(id, location.address);
-                pages.nodes.emplace(id, composeEntry(pages, location.address, "modem", lan->topology.find(id)));
+                pages.nodes.emplace(id, composeEntry(*pages.form, pages.controls, location.address, "modem", lan->topology.find(id)));
             }
             for (const auto &node : lan->topology.nodes) {
                 if (node.kind == LanNodeKind::Modem || node.kind == LanNodeKind::FileServer ||
                     (node.kind == LanNodeKind::RadioReceiver && node.id != displayedLanNode().id)) continue;
-                pages.nodes.emplace(node.id, composeEntry(pages, route.back(), lanNodeScriptKind(node.kind), &node,
+                pages.nodes.emplace(node.id, composeEntry(*pages.form, pages.controls, route.back(), lanNodeScriptKind(node.kind), &node,
                     node.terminalDialUp ? numbers.at(*node.terminalDialUp) : ""));
             }
             for (const auto &node : lan->topology.nodes) {
@@ -1138,11 +1149,8 @@ struct PublicServicePage::State {
         }
         if (kind != PublicServiceKind::LanRouter) throw std::logic_error("Missing public service view");
         auto pages = entryPages(snapshot, select);
-        controls.add("messagescreen_maintitle", {});
-        controls.add("messagescreen_subtitle", {});
-        controls.add("messagescreen_message", {});
-        if (lan) presentLan(select);
         installEntries(std::move(pages));
+        if (lan) presentLan(select);
         syncLanPage();
     }
     template<class F> void lanAction(const std::shared_ptr<Button> &button, F operation) {
@@ -1193,7 +1201,14 @@ struct PublicServicePage::State {
         constexpr auto hidden = LanView::hiddenBounds;
         const bool showRemotePage = !lan->open && !lan->parked;
         setStatusBounds(lan->parked);
-        if (lan->transmitter) lan->transmitter->panel->show(showRemotePage && showsRadioTransmitter());
+        if (lan->transmitter) {
+            auto &panel = *lan->transmitter->panel;
+            const bool showRadio = showRemotePage && showsRadioTransmitter();
+            panel.show(showRadio);
+            if (showRadio) {
+                for (const auto &control : panel.view.registrations()) buttons.bringToFront(control->id());
+            }
+        }
         const auto &panel = lan->fullSize ? lan->layout.full : lan->layout.overview;
         lan->overlay->bounds = lan->open ? panel : hidden;
         if (lan->open) buttons.bringToFront(lan->overlay->id());
@@ -1311,15 +1326,17 @@ struct PublicServicePage::State {
         }
     }
     void installEntries(EntryPages next) {
-        installLanButtons(entries.controls, next.controls, &State::entryClick);
+        installLanButtons(entries.controls, next.controls, &State::entryClick, &EntryButton::actionable);
         entries = std::move(next);
     }
     void setStatusBounds(bool parked) {
         const auto &page = entryStatus();
-        buttons.get("messagescreen_maintitle")->bounds = parked ? LanView::hiddenBounds : page.title.bounds;
-        buttons.get("messagescreen_subtitle")->bounds = parked ? LanView::hiddenBounds : page.subtitle.bounds;
-        buttons.get("messagescreen_message")->bounds = parked ? LanView::hiddenBounds : page.body.text.bounds;
         for (auto &control : entries.controls) control.button->bounds = LanView::hiddenBounds;
+        for (const auto &region : page.regions) {
+            auto &button = *entries.controls[region.slot].button;
+            button.bounds = parked ? LanView::hiddenBounds : region.text().bounds;
+            button.caption = region.text().text;
+        }
         if (parked || (lan && lan->open)) return;
         for (const auto &control : page.controls) {
             auto &button = *entries.controls[control.slot].button;
@@ -1327,14 +1344,11 @@ struct PublicServicePage::State {
             button.caption = control.command.caption.text;
         }
     }
-    void publishStatus() {
-        const auto &page = entryStatus();
-        buttons.get("messagescreen_maintitle")->caption = page.title.text;
-        buttons.get("messagescreen_subtitle")->caption = page.subtitle.text;
-        buttons.get("messagescreen_message")->caption = page.body.text.text;
-    }
     EntryStatus restartedStatus(const EntryStatus &page) const {
-        EntryStatus status{page.kind, page.title, page.subtitle, page.body, page.controls, {}};
+        EntryStatus status{page.kind, {}, page.controls};
+        status.regions.reserve(page.regions.size());
+        for (const auto &region : page.regions)
+            status.regions.push_back({region.slot, region.label, {}, {}});
         status.start(shared, now, now);
         return status;
     }
@@ -1343,7 +1357,6 @@ struct PublicServicePage::State {
         startedAt = now;
         page = std::move(next);
         resetRadio();
-        publishStatus();
         setLanControls();
     }
     void syncLanPage() {
@@ -1352,7 +1365,6 @@ struct PublicServicePage::State {
             startedAt = now;
             entryStatus().start(shared, now, now);
         }
-        publishStatus();
         if (lan) setLanControls();
         else setStatusBounds(false);
     }
@@ -1361,7 +1373,6 @@ struct PublicServicePage::State {
         entryStatus(next).start(shared, startedAt, time);
         installEntries(std::move(next));
         now = time;
-        publishStatus();
         setStatusBounds(false);
     }
     using Radio = LanView::RadioPage;
@@ -1422,21 +1433,54 @@ struct PublicServicePage::State {
         }
         auto *viewNode = lan->topology.find(node.id);
         if (!viewNode) throw std::logic_error("LAN arrival has no destination in the current map");
-        if (node.kind == LanNodeKind::RadioReceiver && !entries.nodes.contains(node.id))
-            entries.nodes.emplace(node.id, composeEntry(entries, route.back(), lanNodeScriptKind(node.kind), &node));
         const bool pending = arrival == Arrival::Pending || arrival == Arrival::Password;
         const auto legacy = entries.legacyHops.at(node.kind);
         if (legacy && node.kind == LanNodeKind::Modem && pending) arrival = *legacy;
         const bool password = arrival == Arrival::Password;
-        auto &page = entryStatus(entries, node, pending ? Admission::Pending : Admission::Open);
-        auto status = restartedStatus(page);
-        apply({password ? &node : nullptr, false, [&] {
+        const auto admission = pending ? Admission::Pending : Admission::Open;
+        const auto publish = [&](EntryStatus &page, EntryStatus status) {
             lan->current = lan->selected = node.id;
             viewNode->visibility = node.visibility;
             lan->retainedPage.reset();
             lan->open = false;
             publishLanStatus(page, std::move(status), password);
-        }}, commit);
+        };
+        if (node.kind != LanNodeKind::RadioReceiver || entries.nodes.contains(node.id)) {
+            auto &page = entryStatus(entries, node, admission);
+            auto status = restartedStatus(page);
+            apply({password ? &node : nullptr, false, [&] { publish(page, std::move(status)); }}, commit);
+            return;
+        }
+
+        auto nextControls = entries.controls;
+        auto receiver = composeEntry(*entries.form, nextControls, route.back(), lanNodeScriptKind(node.kind), &node);
+        const auto variant = entries.variants.find({node.kind, admission});
+        std::optional<EntryStatus> status;
+        if (variant == entries.variants.end()) receiver.start(shared, now, now);
+        else status.emplace(restartedStatus(variant->second));
+
+        const auto nodePage = entries.nodes.try_emplace(node.id).first;
+        bool published = false;
+        try {
+            installLanButtons(entries.controls, nextControls, &State::entryClick, &EntryButton::actionable);
+            apply({nullptr, false, [&] {
+                entries.controls.swap(nextControls);
+                published = true;
+                if (status) {
+                    nodePage->second = std::move(receiver);
+                    publish(variant->second, std::move(*status));
+                } else {
+                    publish(nodePage->second, std::move(receiver));
+                }
+            }}, commit);
+        } catch (...) {
+            if (!published) {
+                for (const auto &control : std::span(nextControls).subspan(entries.controls.size()))
+                    controls.remove(control.button);
+                entries.nodes.erase(nodePage);
+            }
+            throw;
+        }
     }
     void radioReply() {
         bool preparingReceiver = false;
@@ -1721,17 +1765,20 @@ struct PublicServicePage::State {
     }
     template<class Control>
     void installLanButtons(const std::vector<Control> &previous, std::vector<Control> &next,
-                           void (State::*action)(const std::string &)) {
+                           void (State::*action)(const std::string &), bool Control::*actionable = nullptr) {
         const auto find = [](const auto &list, const auto &id) { return std::ranges::find(list, id, &Control::id); };
         try {
             for (auto &control : next) {
                 if (const auto old = find(previous, control.id); old != previous.end()) {
+                    if (actionable && control.*actionable != (*old).*actionable)
+                        throw std::runtime_error("LAN status control changes interaction role");
                     control.button = old->button;
                     continue;
                 }
                 if (buttons.get(control.id)) throw std::runtime_error("LAN control identity conflicts");
                 control.button = controls.add(control.id, LanView::hiddenBounds);
-                lanAction(control.button, [id = control.id, action](State &s) { (s.*action)(id); });
+                if (!actionable || control.*actionable)
+                    lanAction(control.button, [id = control.id, action](State &s) { (s.*action)(id); });
             }
         } catch (...) {
             for (const auto &control : next)
@@ -2175,8 +2222,12 @@ void PublicServicePage::update(std::uint32_t now) {
             s.lan->preview->update(s.shared, now);
             s.lan->detailLabel->caption = s.lan->preview->visible.text;
         }
-        if (auto &page = s.entryStatus(); (!s.lan || !s.lan->parked) && page.animating()) {
-            s.buttons.get("messagescreen_message")->caption = page.update(s.shared, now);
+        if (!s.lan || !s.lan->parked) {
+            for (auto &region : s.entryStatus().regions) {
+                if (!region.animating()) continue;
+                region.update(s.shared, now);
+                s.entries.controls[region.slot].button->caption = region.text().text;
+            }
         }
     } catch (...) {s.failed=true;s.error="Public service presentation failed";}
 }
@@ -2287,9 +2338,7 @@ void PublicServicePage::draw() {
     if (s.lan && (s.lan->open || s.lan->parked)) { s.drawLan(); return; }
     if (s.kind == PublicServiceKind::LanRouter) {
         const auto &page = s.entryStatus();
-        s.painter.draw(page.title);
-        s.painter.draw(page.subtitle);
-        s.painter.draw(page.body.text);
+        for (const auto &region : page.regions) s.painter.draw(region.text());
         const auto drawAction = [&](const RemoteText &caption, const std::shared_ptr<Button> &button) {
             check(SDL_SetRenderClipRect(&s.renderer, &caption.bounds));
             s.backgrounds.button(caption.bounds, s.buttons.state(button));

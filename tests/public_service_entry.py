@@ -1239,6 +1239,18 @@ if __name__ == '__main__':
   local subtitle = address == "" and "subtitle" or "hub.subtitle"
   host.text("messagescreen_subtitle", prefix .. subtitle""",
         )
+        router = router.replace(
+            '  host.text("messagescreen_message", body',
+            '  local body_id = address == "" and "fixture_hub_body" or "messagescreen_message"\n'
+            '  host.text(body_id, body',
+        ).replace(
+            '  host.reveal(kind == "hub" and 1000 or 2000)',
+            """  host.reveal(kind == "hub" and 1000 or 2000)
+  if address == "" then
+    host.text("fixture_hub_note", body, "clipped-body", 72, 390, 395, 60, "", "")
+    host.reveal(2000)
+  end""",
+        )
         (reception / hub["views"]["router"]["script"]).write_text(router, encoding="utf-8")
         for variant, choice in (("hub-open", "open"), ("bad-hub-open", "pending")):
             script = f"src/app/{variant}.lua"
@@ -1253,6 +1265,13 @@ end}}
 """, encoding="utf-8")
             hub["views"]["preflight"]["script"] = script
             write_json(reception / f"{variant}.json", hub)
+        hub["views"]["preflight"]["script"] = "src/app/hub-open.lua"
+        hub["views"]["router"]["script"] = "src/ui/screens/invalid_hub_region.lua"
+        (reception / hub["views"]["router"]["script"]).write_text(router.replace(
+            '    host.reveal(2000)',
+            '    host.region("fixture_bad_region", 72, 460, 100, 25, "", "")',
+        ), encoding="utf-8")
+        write_json(reception / "bad-hub-region.json", hub)
         topic_navigation = json.loads((reception / "original.json").read_text())
         topic_navigation["views"]["topic-navigation"] = {
             "script": "src/app/topic_navigation.lua", "replaces": "hacker-elite:public-topic-navigation",

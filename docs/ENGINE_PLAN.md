@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN status label presentation into retained views.**
-Use pack-owned text regions and reveal settings for status cards instead of
-the controller's three fixed message slots. Preserve running reveals and
-hidden controls across navigation and F5. Verify retained and replaced cards
-with different regions and an invalid layout that rolls back.
+**Move LAN map preview labels into pack-declared regions.**
+Let the pack declare the inspected-node heading and detail regions, including
+their reveal settings. Preserve projection, hit testing and route actions
+while removing the fixed preview label slots. Verify inspection, pan and F5
+with a replacement layout.
 
 ## Desktop and core simulation priorities
 

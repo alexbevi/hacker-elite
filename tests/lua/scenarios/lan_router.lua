@@ -38,20 +38,32 @@ local function replace_status(full, hub)
 end
 
 local function replace_open_status()
+  local extra_body, note = "fixture_hub_body", "fixture_hub_note"
+  local full = "Hub connection established. Incoming and outgoing links are active."
   local saved, identity, path = host.record(), host.control(body), host.lan_path()
   reload("hub-open")
-  assert(not host.modal() and host.caption(subtitle) == router and host.bounds(body, "x") == 72,
+  assert(not host.modal() and host.caption(subtitle) == router and host.bounds(extra_body, "x") == 72,
          host.diagnostic())
-  assert(host.lan_node() == 7 and host.lan_path() == path and not host.authorized())
+  assert(host.bounds(body, "w") == 0 and host.control(body) == identity)
+  local first, second = partial(extra_body, full), partial(note, full)
+  assert(#first > #second and host.lan_node() == 7 and host.lan_path() == path and not host.authorized())
+  local alternate = host.control(extra_body)
 
-  reload("bad-hub-open")
-  assert(host.modal() and host.contains(host.diagnostic(), "Invalid LAN status preflight selection"))
-  assert(host.control(body) == identity and host.caption(subtitle) == router)
-  assert(host.lan_node() == 7 and host.lan_path() == path and host.record() == saved)
-  host.dismiss()
+  for _, failure in ipairs({
+    {"bad-hub-open", "Invalid LAN status preflight selection"},
+    {"bad-hub-region", "Expected a static label for fixture_bad_region"},
+  }) do
+    reload(failure[1])
+    assert(host.modal() and host.contains(host.diagnostic(), failure[2]))
+    assert(host.control(extra_body) == alternate and host.caption(extra_body) == first)
+    assert(host.caption(note) == second and not host.exists("fixture_bad_region"))
+    assert(host.lan_node() == 7 and host.lan_path() == path and host.record() == saved)
+    host.dismiss()
+  end
 
   reload("original")
   assert(host.caption(subtitle) == "Internal hub" and host.bounds(body, "x") == 54 and not host.modal())
+  assert(host.control(body) == identity and not host.exists(extra_body) and not host.exists(note))
   assert(host.lan_node() == 7 and host.lan_path() == path and host.record() == saved)
 end
 

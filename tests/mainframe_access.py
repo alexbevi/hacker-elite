@@ -482,7 +482,7 @@ end}}
                     sources.append(('world.lan-radio', 'lan-radio-v1',
                                     f'return {{select_receiver=function() return {outcome} end}}'))
                 replacement(root, base, name, sources)
-                if name == 'lan-radio-page-less-layout':
+                if name in ('lan-radio-page-less', 'lan-radio-page-less-layout'):
                     folder = root / name
                     model = json.loads((base / 'manifest.json').read_text())
                     manifest = json.loads((folder / 'manifest.json').read_text())
@@ -499,8 +499,10 @@ end}}
                     assert signature in source
                     destination = folder / view['script']
                     destination.parent.mkdir(parents=True, exist_ok=True)
-                    destination.write_text(source.replace(
-                        signature, signature + '\n  if kind == "receiver" then error("fixture receiver layout rejected") end'))
+                    receiver = ('error("fixture receiver layout rejected")' if name.endswith('-layout') else
+                                'host.text("fixture_receiver_notice", "hacker-elite:public-service.lan-router.radio.receiver.subtitle", '
+                                '"subtitle", 54, 290, 410, 24, "", "")')
+                    destination.write_text(source.replace(signature, f'{signature}\n  if kind == "receiver" then {receiver} end'))
                     write_json(folder / 'manifest.json', manifest)
                 result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), name],
                                         text=True, capture_output=True, timeout=120)

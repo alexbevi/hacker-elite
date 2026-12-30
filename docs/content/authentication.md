@@ -1441,12 +1441,15 @@ number for `modem` and is empty for `modem-welcome`.
 | `bridge` | Immediate message above the [isolation bridge controls](#lan-isolation-bridge). |
 | `fax-printer`, `session-key-server` | [Service status](#captured-fax-printers-and-session-key-servers). `host.cell(0, "note")` returns a catalog reference for a saved fax clue or an empty string. |
 
-The form returns `"form"` with three passive `host.text` labels named
-`messagescreen_maintitle`, `messagescreen_subtitle` and `messagescreen_message`.
-Only the last can use `host.reveal`. The modem prompt, transmitter, lock
-dialog and bridge messages appear immediately by default. Other pages
-reveal the body, catalog clue and saved note together over two seconds,
-with a blank line between parts.
+The form returns `"form"` with one or more passive `host.text` regions.
+The bundled form names them `messagescreen_maintitle`, `messagescreen_subtitle`
+and `messagescreen_message`. Packs can add or replace those IDs. An ID reused
+across cards or reloads keeps its passive or actionable role. Each compatible
+text region can declare its own `host.reveal`. The bundled modem
+prompt, transmitter, lock dialog and bridge messages appear immediately.
+Other bundled pages reveal the body, catalog clue and saved note together
+over two seconds.
+
 Status messages also work without LAN View. The pack declares each card's
 controls with stationary `host.text` entries of style `center` and nonempty
 actions. Cards can use any number of controls within the view budget.
@@ -1466,8 +1469,9 @@ or after the reveal.
 The handler can request `host.command("password", "")` or
 `host.command("authenticate", "")`. The session checks the current
 challenge or parent. F5 on a visible status page preserves elapsed time
-and the staged path. A rejected layout preserves the previous labels
-and controls. Lock and bridge handlers can request
+and the staged path. A rejected layout preserves the previous regions
+and controls. A region that disappears from the form is retired on a
+successful reload. Lock and bridge handlers can request
 `host.command("enable-locks", "")` or `host.command("disable-locks", "")`.
 The active bridge or an active, authorized authentication server can
 apply those requests. A retained dialog stays visible after a hop and

@@ -3195,6 +3195,8 @@ void retainedLanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
                 network().find(receiver)->visibility == 2 && network().links == links &&
                 game.state()->randomSeed == seed && !t.button("lan_title")->bounds.w && !readout->bounds.w,
             "The retained signal did not append the receiver to the current path and replace the page");
+    if (f.name == "lan-radio-page-less")
+        lanScenario(t, "lan_radio.lua", "receiver_region");
 }
 
 void lanRadioPursuitJourney(Fixture &f, SDL_Renderer &renderer) {

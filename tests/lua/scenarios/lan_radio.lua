@@ -209,6 +209,13 @@ local function retune(development)
   return nil
 end
 
+local function receiver_region()
+  local notice = "fixture_receiver_notice"
+  assert(host.exists(notice) and host.bounds(notice, "w") > 0)
+  assert(host.caption(notice) == host.caption("messagescreen_subtitle"))
+  return nil
+end
+
 local function receiver_layout_rollback()
   local node, path = host.lan_node(), host.lan_path()
   local control = host.control(dial)
@@ -304,7 +311,7 @@ end
 return {
   welcome = welcome, enter_terminal = enter_terminal, notes = notes,
   limits = limits, retune = retune, late_frame = late_frame, miss = miss,
-  before_deadline = before_deadline, receiver_layout_rollback = receiver_layout_rollback,
+  before_deadline = before_deadline, receiver_region = receiver_region, receiver_layout_rollback = receiver_layout_rollback,
   frontend_wake = frontend_wake,
   finish = function()
     advance()
