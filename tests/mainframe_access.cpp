@@ -454,7 +454,8 @@ struct Fixture {
                          FileData{"Uplink_Agent_Data 8.dat", 1, 5, 7, 0, 1, 0}})
                     require(state.gateway.files.insert(file).has_value(), "Cannot install agent directory fixture");
             }
-            if (mode == "lan-force-redial" || mode.starts_with("lan-spoof-") || mode.starts_with("lan-probe-redial")) {
+            if (mode == "lan-force-redial" || mode == "lan-force-phase-redial" ||
+                mode.starts_with("lan-spoof-") || mode.starts_with("lan-probe-redial")) {
                 auto second = *state.findComputer(address);
                 auto host = *state.findHost(address);
                 second.address = host.address = secondTestLan;
@@ -1477,9 +1478,12 @@ void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     std::cout << "LAN status nodes, saved File Server traversal and pursuit passed\n";
 }
 
+void lanScenario(Tour &tour, const char *script, std::string_view entry, std::vector<ScriptHostFunction> extra);
+
 void lanForceRedialJourney(Fixture &f, SDL_Renderer &renderer) {
     auto &game = f.session;
     const bool publicServer = f.name == "lan-force-public-redial";
+    const bool replacementPhase = f.name == "lan-force-phase-redial";
     const auto endpoint = publicServer ? Test::companyPublic : secondTestLan;
     const auto lock = [&](std::string_view computer) {
         return *game.state()->findComputer(computer)->lanTopology->find(24)->lock;
@@ -1493,25 +1497,41 @@ void lanForceRedialJourney(Fixture &f, SDL_Renderer &renderer) {
     game.state()->speed = 1;
     t.frames(10);
     const auto work = [&] { return game.lanDiscovery(tool); };
-    require(work() && work()->phase == LanDiscoveryPhase::Scanning && work()->completed == 90 &&
-            lock(f.address) == LanLock{true, true}, "Force did not reach partial work on the first LAN");
+    const auto checkWork = [&](std::string_view phase) {
+        using namespace Test::Scenario;
+        lanScenario(t, "lan_force_work.lua", phase, {
+            {"phase", {}, String, [&](Args) { return work() ? lanDiscoveryPhaseId(work()->phase) : std::string{}; }},
+            {"completed", {}, Integer, [&](Args) { return work() ? std::int64_t(work()->completed) : -1; }},
+            {"required", {}, Integer, [&](Args) { return work() ? std::int64_t(work()->required) : -1; }},
+            {"instance", {}, String, [&](Args) { return std::to_string(tool.instance); }},
+            {"replacement", {}, Boolean, [&](Args) { return replacementPhase; }},
+        });
+    };
+    checkWork("partial");
+    require(lock(f.address) == LanLock{true, true}, "Partial Force work opened the original lock");
 
     heldCpuTime = f.now;
     t.click("worldmap_connect");
     t.frames(10);
     require(!game.state()->connected, "Could not disconnect from the first LAN");
     t.dial("messagescreen_maintitle", endpoint);
+    checkWork("partial");
     require(game.state()->connected && game.state()->route.back() == endpoint &&
-            game.lanPursuit().phase == LanPursuitPhase::Dormant && work() && work()->completed == 90,
-            "The second dial did not finish between Force work ticks");
+            game.lanPursuit().phase == LanPursuitPhase::Dormant, "The second dial did not reset pursuit");
 
     heldCpuTime.reset();
     game.state()->speed = 1;
     game.state()->randomSeed = 42;
     game.state()->worldNextUpdate = game.state()->date + 3600;
     t.frame();
-    require(work() && work()->phase == LanDiscoveryPhase::Finished && work()->completed == 100 &&
-            lock(f.address) == LanLock{false, true}, "The final Force tick did not open the originally targeted lock");
+    checkWork("finished");
+    require(lock(f.address) == LanLock{false, true}, "The final Force tick did not open the originally targeted lock");
+    if (replacementPhase) {
+        require(game.lanPursuit().phase == LanPursuitPhase::Dormant && game.state()->randomSeed == 42 &&
+                    lock(secondTestLan) == LanLock{true, true},
+                "Replacement completion changed the second lock, pursuit or RNG");
+        return;
+    }
     const auto armed = game.lanPursuit();
     require(armed == LanPursuit{LanPursuitPhase::Alert, {}, f.now, 8000} &&
             game.state()->randomSeed == 0x45a3c485, "Force did not arm the administrator alert");

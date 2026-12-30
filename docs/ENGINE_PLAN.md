@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN Force completion decisions into Lua.**
-Let the pack decide when its work finishes and whether it requests a success
-or failure result. Keep captured lock checks and atomic lock, pursuit, and
-panel publication. Verify a replacement and the Force redial contracts.
+**Let Lua select the work providers for LAN tools.**
+Choose the task's work and phase rules at launch through the pack. Keep the
+existing typed contracts, checked binding and task lifetime. Verify the
+default providers and a named provider selected by a replacement pack.
 
 ## Desktop and core simulation priorities
 

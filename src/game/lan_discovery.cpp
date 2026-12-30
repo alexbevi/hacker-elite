@@ -111,7 +111,17 @@ public:
         require((_probeUsesMonitor || selected.requirements.contains(_force ? "lan-force-v1" :
                     _probe ? "lan-probe-v1" : "lan-scan-v1")) &&
                 matches("advance", std::move(advanceArguments), ScriptKind::Integer));
-        if (_force) require(matches("succeeds", {ScriptKind::Number}, ScriptKind::Boolean));
+        if (_force) {
+            require(matches("succeeds", {Number}, Boolean));
+            _forceFlow = activateDecisionRule(content, "hacker-elite:tasks.lan-force-flow", "lan-force-flow-v1",
+                {Integer, Integer, Number, Boolean, Boolean}, _cancel, {
+                    {"succeeds", {}, Boolean, [this](auto) {
+                        require(_forceOutcome);
+                        const std::array<ScriptValue, 1> args{double(_version)};
+                        return _forceOutcome->invoke("succeeds", args, _cancel);
+                    }},
+                });
+        }
     }
     void bind(TaskHandle handle) noexcept { _handle = handle; }
     void cancel() noexcept override { _cancel->store(true); }
@@ -361,6 +371,16 @@ private:
         else if (result != "continue") throw std::runtime_error("Invalid LAN Spoof phase action");
         return next;
     }
+    std::string chooseForceOutcome(BehaviorInstance &rule, const LanDiscoveryState &work, bool locked, bool dormant) {
+        _forceOutcome = &rule;
+        struct Clear {
+            BehaviorInstance *&outcome;
+            ~Clear() { outcome = nullptr; }
+        } clear{_forceOutcome};
+        const std::array<ScriptValue, 5> args{std::int64_t(work.required), std::int64_t(work.completed),
+            double(_version), locked, dormant};
+        return std::get<std::string>(_forceFlow->invoke("choose", args, _cancel));
+    }
     void force(const std::shared_ptr<LanDiscoveryPresentation> &view, LanDiscoveryState next, std::int32_t units,
                std::uint64_t access) {
         // The captured lock and the Player's current connection have separate lifetimes.
@@ -377,16 +397,19 @@ private:
         const auto completed = std::get<std::int64_t>(rule->invoke("advance", work, _cancel));
         require(completed >= next.completed && completed <= next.required && completed - next.completed <= units);
         next.completed = static_cast<std::int32_t>(completed);
-        if (next.completed == next.required) {
-            const std::array<ScriptValue, 1> args{double(_version)};
-            const auto succeeded = std::get<bool>(rule->invoke("succeeds", args, _cancel));
-            next.phase = succeeded ? LanDiscoveryPhase::Finished : LanDiscoveryPhase::Failed;
-            if (succeeded && pursuit.phase == LanPursuitPhase::Dormant) {
-                require(_session._taskDispatchClock);
-                const auto now = (*_session._taskDispatchClock)();
-                require(current() && _session._accessEpoch == access);
-                wake = advanceLanPursuit(_content, pursuit, now, currentLanNodeId(), true, _session.lanPath(), random, _cancel);
-            }
+        const bool dormant = pursuit.phase == LanPursuitPhase::Dormant;
+        const auto result = chooseForceOutcome(*rule, next, lock.enabled, dormant);
+        const bool armAlert = result == "succeeded-alert";
+        if (result == "succeeded" || armAlert) next.phase = LanDiscoveryPhase::Finished;
+        else if (result == "failed") next.phase = LanDiscoveryPhase::Failed;
+        else if (result != "continue") throw std::runtime_error("Invalid LAN Force phase action");
+
+        if (armAlert) {
+            if (!dormant) throw std::runtime_error("LAN Force cannot arm an active pursuit");
+            require(_session._taskDispatchClock);
+            const auto now = (*_session._taskDispatchClock)();
+            require(current() && _session._accessEpoch == access);
+            wake = advanceLanPursuit(_content, pursuit, now, currentLanNodeId(), true, _session.lanPath(), random, _cancel);
         }
         const auto presentation = view->prepare(next, LanDiscoveryCue::None, {});
         require(presentation && current() && view->active() && _view.lock() == view && _session._accessEpoch == access);
@@ -573,7 +596,8 @@ private:
     bool _probe, _spoof, _force;
     bool _probeUsesMonitor = false;
     std::optional<SpoofDispatch> _spoofDispatch;
-    std::unique_ptr<BehaviorInstance> _admission, _targetAdmission, _scanFlow, _probeFlow, _spoofFlow;
+    BehaviorInstance *_forceOutcome = nullptr;
+    std::unique_ptr<BehaviorInstance> _admission, _targetAdmission, _scanFlow, _probeFlow, _spoofFlow, _forceFlow;
     TaskHandle _handle;
     LanDiscoveryState _state;
     bool _scanCompleting = false;

@@ -896,12 +896,18 @@ succeeds(version: number) -> boolean
 ```
 
 Work must advance by at most the supplied CPU units and cannot exceed the
-positive requirement. The default clamps progress at 100 units and opens
-the lock at completion for every version. Success clears the captured
-target's primary lock state and asks the selected LAN pursuit rule to arm
-the alert if the monitor is dormant. An open lock takes the same work
-and can start a fresh alert after reconnecting. An administrator already
-awake keeps its state and timer.
+positive requirement. The [Force phase rule](../../packs/hacker-elite/src/game/lan/force_flow.lua)
+requires `lan-force-flow-v1` and has no saved schema. After a checked work tick,
+`choose(required, completed, version, locked, dormant)` returns `continue`,
+`failed`, `succeeded`, or `succeeded-alert`. Calling `host.succeeds()`
+queries the same rule instance that evaluated `advance` for that tick. A success clears the captured primary lock. Only
+`succeeded-alert` asks the selected pursuit rule to arm the alert, and only
+a dormant monitor accepts that request.
+
+The bundled policy advances to 100 units, succeeds for every version and
+requests an alert on success when the monitor is dormant. An open lock takes
+the same work and can start a fresh alert after reconnecting. An administrator
+already awake keeps its state and timer.
 The lock change, pursuit state and RNG publish together after presentation
 preflight. The next admitted connected update publishes the alert cue. On
 a public connection the alert can sound and highlight the installed LAN View

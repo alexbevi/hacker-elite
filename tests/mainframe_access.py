@@ -28,7 +28,7 @@ def selected_lan_cases(arguments):
     groups = parser.add_mutually_exclusive_group()
     groups.add_argument('--lan-force', dest='cases', action='store_const', const=(
         'lan-force', 'lan-force-restore', 'lan-force-denied', 'lan-force-error',
-        'lan-force-redial', 'lan-force-public-redial'))
+        'lan-force-redial', 'lan-force-public-redial', 'lan-force-phase-redial'))
     groups.add_argument('--lan-subnet', dest='cases', action='store_const', const=(
         'lan-generated-subnet', 'lan-generated-subnet-refused', 'lan-spoof-lan-redial', 'lan-spoof-public-redial',
         'lan-spoof-work-redial', 'lan-spoof-work-error',
@@ -161,6 +161,30 @@ end}}
                     advance=function(required, completed, units) return math.min(required, completed + units) end,
                     succeeds=function() return false end}
             """)])
+            shutil.copyfile(Path(__file__).parent / 'lua/scenarios/lan_force_work.lua', root / 'lan_force_work.lua')
+            replacement(root, base, 'lan-force-phase-redial', [
+                ('tasks.lan-force', 'lan-force-v1', '''
+                    local last_work
+                    return {
+                        required = function() return 120 end,
+                        advance = function(required, completed, units)
+                            last_work = math.min(required, completed + units)
+                            return last_work
+                        end,
+                        succeeds = function()
+                            assert(last_work == 100)
+                            return true
+                        end,
+                    }
+                '''),
+                ('tasks.lan-force-flow', 'lan-force-flow-v1', '''
+                    return { choose = function(required, completed, version, locked, dormant)
+                        assert(required == 120 and version == 1 and locked and dormant)
+                        if completed < 100 then return "continue" end
+                        return host.succeeds() and "succeeded" or "failed"
+                    end }
+                '''),
+            ])
             replacement(root, base, 'lan-force-error', [('world.lan-pursuit', 'lan-pursuit-v1', """
                 return {advance=function() error("fixture wake failure") end,
                     investigation_date=function(date) return date + 1 end}

@@ -149,6 +149,7 @@
     "lan-spoof-v1",
     "lan-spoof-flow-v1",
     "lan-force-v1",
+    "lan-force-flow-v1",
     "lan-pursuit-v1",
     "lan-locks-v1",
     "lan-arrival-v1",
@@ -4349,6 +4350,17 @@
       "exports": {
         "required": {"function": "required", "arguments": [], "result": "integer"},
         "succeeds": {"function": "succeeds", "arguments": ["number", "integer"], "result": "boolean"}
+      },
+      "state_schema": null
+    },
+    "tasks.lan-force-flow": {
+      "script": "src/game/lan/force_flow.lua",
+      "exports": {
+        "choose": {
+          "function": "choose",
+          "arguments": ["integer", "integer", "number", "boolean", "boolean"],
+          "result": "string"
+        }
       },
       "state_schema": null
     },
