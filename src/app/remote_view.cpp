@@ -766,6 +766,12 @@ bool RemoteView::animating() const {
     if (_state->rows && _state->rows->suspended()) return false;
     return !_state->failed && _state->current() && (_state->frame->animating() || _state->frame->queued());
 }
+std::optional<int> RemoteView::presentationWakeDelay(std::uint32_t now) const {
+    return _console ? _console->page.presentationWakeDelay(now) : std::nullopt;
+}
+bool RemoteView::takeRedrawRequest() {
+    return _console && _console->page.takeRedrawRequest();
+}
 const RemoteRoute &RemoteView::destination() const {
     static const RemoteRoute console = RemoteOperation::OpenConsole;
     return _state ? _state->destination : console;

@@ -628,6 +628,7 @@ private:
     bool _diagnosticFailure = false;
     bool _clockFailure = false, _clockReported = false, _taskFailure = false,
          _fileFailure = false, _consoleFailure = false, _viewFailure = false, _mailFailure = false;
+    bool _consoleRedrawRequested = false;
     bool _securityFailureReported = false;
     QuicksaveBar _quicksaves;
     std::unique_ptr<CompactMap> _map;

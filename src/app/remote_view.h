@@ -72,6 +72,8 @@ class RemoteView final : public RemotePageInput {
     void update(std::uint32_t now);
     void draw() override;
     bool animating() const override;
+    std::optional<int> presentationWakeDelay(std::uint32_t now) const override;
+    bool takeRedrawRequest() override;
     const RemoteRoute &destination() const;
     std::optional<RemoteOperation> takeSelection();
     std::vector<RemoteOperation> allowedSelections() const;

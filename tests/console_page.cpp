@@ -150,7 +150,15 @@ struct Page {
         view->update(f.now+=delta);
         if(auto error=view->takeError())throw std::runtime_error(*error);
     }
-    void drain() { for(unsigned i=0;view->animating();++i){require(i<10000,"Console queue did not drain");update();} }
+    void drain() {
+        for (unsigned i = 0;; ++i) {
+            const bool animation = view->animating();
+            const auto wake = view->presentationWakeDelay(f.now);
+            if (!animation && !wake) return;
+            require(i < 10000, "Console queue did not drain");
+            update(animation ? 201u : static_cast<unsigned>(*wake));
+        }
+    }
     std::vector<std::string> rows()const {
         std::vector<std::string> result;
         for(unsigned i=0;i<21;++i) {const auto value=buttons.get("console_text "+std::to_string(i))->caption;if(!value.empty()&&value!=" ")result.push_back(value);}
@@ -271,6 +279,8 @@ void pageScenario(Fixture &f, SDL_Renderer &renderer, const fs::path &root, cons
             return page.view->takeError().value_or("");
         }},
         {"animating", {}, Boolean, [&](Args) { return page.view->animating(); }},
+        {"wake_delay", {}, Integer, [&](Args) { return std::int64_t(page.view->presentationWakeDelay(f.now).value_or(-1)); }},
+        {"redraw_requested", {}, Boolean, [&](Args) { return page.view->takeRedrawRequest(); }},
         {"caption", {String}, String, [&](Args a) {
             const auto button = page.buttons.get(text(a[0]));
             require(bool(button), "Missing Console control");
@@ -1966,6 +1976,10 @@ void desktopScenario(Fixture &f, SDL_Renderer &renderer, const fs::path &root,
     Test::Scenario::Snapshots<std::vector<std::uint8_t>> records;
     auto bindings = input.bindings(f.shared->assets->theme, root, "terminal");
     bindings.insert(bindings.end(), {
+        {"wake_delay", {}, Integer, [&](Args) { return std::int64_t(desktop.nextWakeDelay(f.now).value_or(-1)); }},
+        {"milliseconds", {}, Integer, [&](Args) { return std::int64_t(f.now); }},
+        {"redraw_requested", {}, Boolean, [&](Args) { return desktop.takeRedrawRequest(); }},
+        {"remote_on_demand", {}, Boolean, [&](Args) { return desktop.frameActivity().remoteOnDemand; }},
         {"address", {}, String, [&](Args) { return address; }},
         {"link", {}, Integer, [&](Args) -> std::int64_t {
             return std::ranges::find(state.links, address) - state.links.begin();

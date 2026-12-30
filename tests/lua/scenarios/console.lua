@@ -28,6 +28,7 @@ local function cases()
     host.scenario("desktop-test", true, "", "test")
     host.scenario("desktop-update", true, "", "test")
     host.scenario("desktop-history", true, "", "test")
+    host.scenario("desktop-wake", true, "", "")
     host.scenario("desktop-launch", true, "", "programs")
     host.scenario("desktop-launch-bad", true, "bad-disconnect", "programs")
     host.scenario("desktop-faith-reset", true, "", "programs")
@@ -39,8 +40,14 @@ local function tick(ms)
     assert(error == "", error)
 end
 
+local function pending()
+    return host.animating() or host.wake_delay() >= 0
+end
+
 local function drain()
-    while host.animating() do tick() end
+    while pending() do
+        tick(not host.animating() and host.wake_delay() or nil)
+    end
 end
 
 local function command(value)
@@ -82,7 +89,7 @@ local function parser()
 
     host.post("dir", false)
     local unicode = false
-    while host.animating() do
+    while pending() do
         tick(1)
         assert(host.valid_rows())
         unicode = unicode or string.sub(host.row(0), 1, #"Zoë") == "Zoë"
@@ -158,10 +165,17 @@ local function timed()
     assert(host.exists("line 0") and not host.exists("deleted line 0"))
     host.reload("original", 0)
     tick(1)
+    assert(host.wake_delay() == 5001)
     host.reload("queue-only", 0)
+    assert(host.wake_delay() == 5001)
+    host.reload("hold-update", 0)
+    assert(host.wake_delay() == -1 and host.animating())
+    host.reload("original", 0)
+    assert(host.wake_delay() == 5001)
     tick(5000)
-    assert(host.row(0) == "Deleting boot.sys...")
+    assert(host.wake_delay() == 1 and host.row(0) == "Deleting boot.sys..." and not host.redraw_requested())
     tick(1)
+    assert(host.redraw_requested() and not host.redraw_requested())
     tick(200)
     assert(host.row(0) == "Deleting kernel.sys...")
     drain()
@@ -209,7 +223,7 @@ local function invalid_placement()
     host.snapshot()
     host.post("delete", false)
     local error = ""
-    while error == "" and host.animating() do error = host.tick(201) end
+    while error == "" and pending() do error = host.tick(201) end
     assert(host.contains(error, "Invalid Console queue placement"), error)
     assert(host.same_world() and not host.animating())
 end
@@ -297,7 +311,7 @@ local function reject_program(command, diagnostic)
     host.snapshot()
     host.post(command, false)
     local error = ""
-    while error == "" and host.animating() do error = host.tick(201) end
+    while error == "" and pending() do error = host.tick(201) end
     assert(host.contains(error, diagnostic) and host.same_world(), error)
 end
 
@@ -354,7 +368,7 @@ local function rejected_program_request(name)
     if name == "program-command-scope" then
         host.reload("wrong-command", 0)
         local error = ""
-        while error == "" and host.animating() do error = host.tick(201) end
+        while error == "" and pending() do error = host.tick(201) end
         assert(host.contains(error, "Unexpected Console command"), error)
     else
         host.reload("mismatched", 0)
@@ -456,6 +470,34 @@ local function reload(manifest)
     else
         assert(error == "", error)
     end
+end
+
+local function desktop_wake()
+    post("cd sys", 12)
+    post("delete", 0)
+    for _ = 1, 30 do
+        if host.wake_delay() >= 0 then break end
+        frame()
+    end
+    local previous = host.caption("console_text 20")
+    assert(previous == "Deleting boot.sys..." and host.wake_delay() == 5001 and host.remote_on_demand())
+    local deadline = host.milliseconds() + host.wake_delay() - 1
+    host.focus_lost()
+    reload("original")
+    assert(host.wake_delay() == deadline - host.milliseconds() + 1)
+    frame(deadline - host.milliseconds())
+    assert(host.wake_delay() == 1 and host.caption("console_text 20") == previous and not host.redraw_requested())
+    frame(1)
+    assert(host.redraw_requested() and not host.redraw_requested() and host.wake_delay() == -1)
+    for _ = 1, 20 do
+        if host.wake_delay() >= 0 then break end
+        frame()
+    end
+    assert(host.wake_delay() == 5001, "The following command did not get its own delay")
+    click("worldmap_connect")
+    assert(not host.exists(field) and host.wake_delay() == -1 and not host.redraw_requested())
+    frame(6000)
+    assert(not host.exists(field) and host.wake_delay() == -1)
 end
 
 local function preview(menu)
@@ -634,7 +676,17 @@ local function shutdown(menu, custom)
     assert(host.connected() and host.running())
     post("cd sys", 10)
     post("delete", 100)
-    post("shutdown", 160)
+    post("shutdown", 0)
+    for _ = 1, 160 do
+        assert(host.connected())
+        host.redraw_requested()
+        local wake = host.wake_delay()
+        frame(wake > 0 and wake or 201)
+        if not host.connected() then
+            assert(wake > 0 and host.redraw_requested() and not host.redraw_requested())
+            break
+        end
+    end
     assert(not host.connected() and not host.exists(field))
     assert(not host.running() and host.news_count() == 0 and host.formatted() ~= custom)
     save()
@@ -716,6 +768,7 @@ local function run(name)
         if name == "desktop-test" then preview(menu)
         elseif name == "desktop-update" then update_preview(menu)
         elseif name == "desktop-history" then history_preview(menu)
+        elseif name == "desktop-wake" then desktop_wake()
         elseif name == "desktop" or name == "desktop-custom" then shutdown(menu, name == "desktop-custom")
         elseif menu then launch(name) end
     end

@@ -25,6 +25,8 @@ public:
     void update(std::uint32_t now);
     void draw() override;
     bool animating() const override;
+    std::optional<int> presentationWakeDelay(std::uint32_t now) const override;
+    bool takeRedrawRequest() override;
     TutorialRemotePage observation() const;
     std::optional<ConsoleNavigation> takeRequest();
     std::optional<SessionConsoleChange> takeDisconnection();

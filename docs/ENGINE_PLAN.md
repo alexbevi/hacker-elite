@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Wake a delayed Console command through the shared pane policy.**
-Keep command eligibility, reveal and dispatch order in Lua. Use the
-pane's next wake for a pending delay, preserve live input and redraws,
-and verify that reload and retirement preserve or cancel the owning queue.
+**Schedule the focused editor caret through the application wake policy.**
+Keep text shaping, focus and IME in the native widget. Let Lua select the
+caret timing and use the next blink edge as a redraw deadline. Verify input,
+composition, focus loss and replacement, including a focused Console field
+while a command delay is pending.
 
 ## Desktop and core simulation priorities
 

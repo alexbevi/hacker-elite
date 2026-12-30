@@ -3944,6 +3944,7 @@ std::vector<Desktop::RequestDelivery> Desktop::selectRemoteRequests(const Conten
                 d.record("desktop.console", *error);
                 d._consoleFailure = true;
             }
+            if (view->takeRedrawRequest()) d._consoleRedrawRequested = true;
             if (auto change = view->takeConsoleDisconnection())
                 d.publishConsoleDisconnection(*change);
             else
@@ -5711,7 +5712,8 @@ std::optional<int> Desktop::nextWakeDelay(std::uint32_t now) const {
 }
 bool Desktop::takeRedrawRequest() {
     if (!_framePolicies.frame || !live()) return false;
-    return _remotePage.takeRedrawRequest();
+    const bool console = std::exchange(_consoleRedrawRequested, false);
+    return _remotePage.takeRedrawRequest() || console;
 }
 bool Desktop::simulationRunning() const {
     return live() && _framePolicies.frame && _session->state()->speed != 0;

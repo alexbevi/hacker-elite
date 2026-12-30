@@ -2050,11 +2050,16 @@ The selected `hacker-elite:console-update` view's `handle` receives the
 32-bit UI millisecond clock, a reveal-active flag, the pending deadline and
 the delay on the head command. The deadline and head delay are `-1` when
 absent. The view picks one operation per update with work pending.
-`wait` leaves the queue alone, `reveal` advances an active caption,
-`delay` starts the head command's positive delay and `dispatch` executes
-a head command with zero delay. C++ checks the operation, supplies the clock
-and publishes checked effects. Opening and F5 validate the timing policy
-with live facts in a separate VM before publishing a fresh instance.
+`reveal` advances an active caption and `dispatch` executes a head command
+whose delay has been consumed. `schedule` consumes the head command's
+positive delay and asks the host to wake the pane strictly after the
+resulting deadline. `wait-until-deadline` keeps that wake for a pending delay
+at or before its deadline. The legacy `delay` and `wait` results keep polling
+on frames. C++ checks the operation, supplies the clock and publishes checked
+effects. Input and animations can still wake the pane during a delay. Dispatch
+requests a repaint even if it retires the Console. F5 validates timing in a
+separate VM and preserves the queue and absolute deadline. Retirement cancels
+the pending wake with the pane.
 
 The selected `hacker-elite:console-queue` view stores pending command IDs in
 execution order. `open()` initializes an empty queue and returns nil.

@@ -3,6 +3,7 @@
 #include "app/game_entry.h"
 #include "app/remote_data.h"
 #include "app/view_arguments.h"
+#include "engine/presentation_deadlines.h"
 #include "app/view_canvas.h"
 #include "engine/view.h"
 #include "i18n/utf8.h"
@@ -99,7 +100,7 @@ private:
 };
 
 constexpr std::string_view updateTarget = "hacker-elite:console-update";
-enum class ConsoleStep { Wait, Reveal, StartDelay, Dispatch };
+enum class ConsoleStep { Wait, WaitUntilDeadline, Reveal, StartDelay, ScheduleDelay, Dispatch };
 
 constexpr std::string_view placementTarget = "hacker-elite:console-queue-placement";
 enum class QueuePlacement { Front, Back };
@@ -221,10 +222,11 @@ struct ConsolePage::State {
     std::shared_ptr<Display> display;
     ConsoleQueue queue;
     CaptionReveal reveal;
-    bool started = false, failed = false;
+    bool started = false, failed = false, redrawRequested = false;
     struct Delay {
         std::int64_t command;
         std::uint32_t deadline;
+        bool wakeAtDeadline;
     };
     std::optional<Delay> wait;
     std::optional<ConsoleNavigation> request;
@@ -559,8 +561,13 @@ struct ConsolePage::State {
         };
         const auto step = std::get<std::string>(policy.invoke("handle", facts));
         if (step == "wait") return ConsoleStep::Wait;
+        if (step == "wait-until-deadline" && wait && !revealing &&
+            !Engine::presentationDeadlineExpired(now, wait->deadline)) return ConsoleStep::WaitUntilDeadline;
         if (step == "reveal" && revealing) return ConsoleStep::Reveal;
-        if (step == "delay" && !revealing && delay > 0) return ConsoleStep::StartDelay;
+        if (!revealing && delay > 0) {
+            if (step == "delay") return ConsoleStep::StartDelay;
+            if (step == "schedule") return ConsoleStep::ScheduleDelay;
+        }
         if (step == "dispatch" && !revealing && delay == 0) return ConsoleStep::Dispatch;
         throw std::runtime_error("Invalid Console update operation");
     }
@@ -569,7 +576,7 @@ struct ConsolePage::State {
         std::span<const Control> previous;
         const auto focus = display ? display->input->focusedRole() : std::nullopt;
         auto page = std::make_shared<Display>(content, std::move(route));
-        nextStep(*content.activateView(updateTarget), queue.head(delayedCommand()));
+        const auto timing = nextStep(*content.activateView(updateTarget), queue.head(delayedCommand()));
         page->update = content.activateView(updateTarget);
         const auto placementProbe = content.activateView(placementTarget);
         placementFor(*placementProbe, "enter");
@@ -656,6 +663,7 @@ struct ConsolePage::State {
         using Replacement = ButtonManager::Replacement;
         replacement.commit(Replacement::Interaction::Retain,
                            opening ? Replacement::Placement::Front : Replacement::Placement::PreviousLayer);
+        if (wait) wait->wakeAtDeadline = timing == ConsoleStep::WaitUntilDeadline;
         if (focus) buttons->highlight(page->input->fieldForRole(*focus));
     }
 };
@@ -694,8 +702,13 @@ void ConsolePage::update(std::uint32_t now) {
         s.display->canvas->update(now);
         if (!s.reveal.active() && s.queue.empty()) return;
         const auto head = s.queue.head(s.delayedCommand());
-        switch (s.nextStep(*s.display->update, head)) {
+        const auto step = s.nextStep(*s.display->update, head);
+        switch (step) {
         case ConsoleStep::Wait:
+            if (s.wait) s.wait->wakeAtDeadline = false;
+            break;
+        case ConsoleStep::WaitUntilDeadline:
+            s.wait->wakeAtDeadline = true;
             break;
         case ConsoleStep::Reveal:
             s.reveal.update(now);
@@ -706,9 +719,12 @@ void ConsolePage::update(std::uint32_t now) {
             }
             break;
         case ConsoleStep::StartDelay:
-            s.wait = State::Delay{head->id, now + std::exchange(head->command.delay, 0)};
+        case ConsoleStep::ScheduleDelay:
+            s.wait = State::Delay{head->id, now + std::exchange(head->command.delay, 0),
+                                  step == ConsoleStep::ScheduleDelay};
             break;
         case ConsoleStep::Dispatch: {
+            if (s.wait) s.redrawRequested = true;
             s.wait.reset();
             s.execute(s.queue.take(head->id));
             break;
@@ -723,8 +739,17 @@ void ConsolePage::draw() {
 TutorialRemotePage ConsolePage::observation() const { return _state->display->observation; }
 bool ConsolePage::animating() const {
     const auto &s = *_state;
-    return s.interactive() && (!s.queue.empty() || s.reveal.active() || s.wait ||
-                               s.display->canvas->animating(s.now) || s.display->input->animating());
+    if (!s.interactive()) return false;
+    const bool queueNeedsFrame = s.wait ? !s.wait->wakeAtDeadline : !s.queue.empty();
+    return queueNeedsFrame || s.reveal.active() || s.display->canvas->animating(s.now) || s.display->input->animating();
+}
+std::optional<int> ConsolePage::presentationWakeDelay(std::uint32_t now) const {
+    const auto &s = *_state;
+    if (!s.interactive() || !s.wait || !s.wait->wakeAtDeadline || s.reveal.active()) return {};
+    return Engine::presentationDelayUntilDue(now, s.wait->deadline);
+}
+bool ConsolePage::takeRedrawRequest() {
+    return std::exchange(_state->redrawRequested, false);
 }
 std::optional<ConsoleNavigation> ConsolePage::takeRequest() { return std::exchange(_state->request,{}); }
 std::optional<SessionConsoleChange> ConsolePage::takeDisconnection() {
