@@ -284,8 +284,12 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(!phaseAtClose && f.session.securityDisable(task)->phase == SecurityDisablePhase::Idle,
                 "Blocked controls left a pending command");
 
+        const auto queuedClose = buttons.get(id("close"));
         buttons.activate(id("title"));
         buttons.activate(id("close"));
+        const std::shared_ptr<const ContentSet> selection(std::shared_ptr<const ContentSet>{}, f.shared->content.get());
+        rejects([&] { view->reload(selection, 1); });
+        require(buttons.get(id("close")) == queuedClose, "Reload replaced a control with pending input");
         view->update(1, false);
         const auto expected = custom ? SecurityDisablePhase::Analyze : SecurityDisablePhase::Idle;
         require(phaseAtClose == expected, "Close and Go ran in the wrong order");

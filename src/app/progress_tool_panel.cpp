@@ -33,8 +33,6 @@ class ProgressSurface final : public TaskPanel::Surface, public SecurityDisableP
     const CatalogLoginData &shared;
     std::unique_ptr<TaskProgressView> panel;
     std::string kind, program;
-    bool closeRequested = false;
-    std::optional<PanelAction> workRequested;
     const std::optional<LanDiscoveryKind> lan;
     std::vector<SoundCommand> *sounds;
     std::optional<PanelMotion> movement;
@@ -69,18 +67,12 @@ private:
     void compose(TaskProgressView &view, const std::string &selectedProgram) {
         const auto weak = weak_from_this();
         view.compose(*shared.resources, std::to_string(handle.instance), selectedProgram, {
-                .workAction = lan && lan != LanDiscoveryKind::Scan ? PanelAction::Select : PanelAction::Start,
-                .activeTime = [weak]() -> std::optional<std::uint32_t> {
-                    if (const auto self = weak.lock(); self && self->active()) return self->now;
-                    return {};
-                },
-                .submit = [weak](PanelAction action) {
-                    if (const auto self = weak.lock(); self && self->active()) {
-                        if (action == PanelAction::Close) self->closeRequested = true;
-                        else self->workRequested = action;
-                    }
-                },
-            });
+            .workAction = lan && lan != LanDiscoveryKind::Scan ? PanelAction::Select : PanelAction::Start,
+            .activeTime = [weak]() -> std::optional<std::uint32_t> {
+                if (const auto self = weak.lock(); self && self->active()) return self->now;
+                return {};
+            },
+        });
     }
     ProgressUpdate prepareProgress(std::span<const ScriptValue> args) {
         auto selected = progressPolicy->prepare(args);
@@ -103,7 +95,7 @@ private:
         return {};
     }
     bool animating() const override { return movement.has_value() || panel->revealing(); }
-    bool pending() const override { return workRequested.has_value() || closeRequested; }
+    bool pending() const override { return panel->hasPendingInput(); }
 
     void compose(const ContentSet &source, std::uint32_t tick, bool opening) override {
         auto next = opening
@@ -182,9 +174,7 @@ private:
 
     void update(bool blocked) override {
         advanceMovement();
-        const auto work = std::exchange(workRequested, std::nullopt);
-        const auto close = std::exchange(closeRequested, false);
-        for (const auto action : panel->inputOrder(blocked, close, work.has_value())) {
+        for (const auto action : panel->takeInput(blocked)) {
             switch (action) {
             case PanelAction::Close:
                 if (routeAction(content(), TaskWindowAction::Close)) {

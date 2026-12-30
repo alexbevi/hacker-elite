@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Share progress-panel input buffering across native adapters.**
-Give button releases, pending checks and queue consumption one owner shared
-by the Progress and Decypher surfaces. Keep the Lua dispatch policy and the
-checked task operations. Verify that no queued release can reach a replaced
-control or a retired task.
+**Move window defaults into the pack entry.**
+Let the selected pack declare the title and initial window size before SDL
+creates the window. Keep the existing logical canvas for migrated views and
+the bootstrap window for startup errors. Verify a pack-only override through
+the normal executable without changing input coordinates.
 
 ## Desktop and core simulation priorities
 

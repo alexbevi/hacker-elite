@@ -1564,6 +1564,8 @@ The bundled view queues Close before work. The
 [desktop task router](runtime.md#desktop-task-window-routing) handles selection
 and dismissal. An accepted close ends delivery for the retired task. If the
 router rejects close, delivery continues with any remaining work.
+Each composed panel owns its queued releases. Reload requires an empty queue.
+A removed control cannot add a release to its replacement.
 
 The selected [caption policy](../../packs/hacker-elite/src/ui/tasks/progress_panel_caption_requirements.lua)
 receives `compose(program)` after layout. It calls `host.require_caption(phase)`

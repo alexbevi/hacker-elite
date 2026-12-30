@@ -122,8 +122,13 @@ void TaskProgressView::composeInputOrder(const std::string &program, Action work
     }
 }
 
-std::span<const TaskProgressView::Action> TaskProgressView::inputOrder(bool blocked, bool close, bool work) const {
-    return _inputOrders[dispatchCase(blocked, close, work)];
+bool TaskProgressView::hasPendingInput() const {
+    return _pendingInput->close || _pendingInput->work;
+}
+
+std::span<const TaskProgressView::Action> TaskProgressView::takeInput(bool blocked) {
+    const auto pending = std::exchange(*_pendingInput, {});
+    return _inputOrders[dispatchCase(blocked, pending.close, pending.work)];
 }
 
 void TaskProgressView::compose(const Resources &resources, std::string instance, std::string program, Input input) {
@@ -191,8 +196,13 @@ void TaskProgressView::compose(const Resources &resources, std::string instance,
                 if (control.get() == &button && active()) buttons->press(control);
             });
             if (request) {
-                control->on(PointerAction::Up, [buttons = &_buttons, submit = input.submit, request = *request](Button &button) {
-                    if (buttons->get(button.id()).get() == &button) submit(request);
+                control->on(PointerAction::Up, [buttons = &_buttons, active = input.activeTime,
+                                                pending = std::weak_ptr(_pendingInput),
+                                                request = *request](Button &button) {
+                    const auto queue = pending.lock();
+                    if (!queue || buttons->get(button.id()).get() != &button || !active()) return;
+                    if (request == Action::Close) queue->close = true;
+                    else queue->work = true;
                 });
             } else {
                 control->on(PointerAction::Up, {});

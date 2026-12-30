@@ -9,6 +9,7 @@
 #include "ui/text_renderer.h"
 #include <array>
 #include <map>
+#include <memory>
 #include <span>
 #include <vector>
 
@@ -49,7 +50,6 @@ public:
     struct Input {
         Action workAction;
         std::function<std::optional<std::uint32_t>()> activeTime;
-        std::function<void(Action)> submit;
     };
     struct Caption {
         std::string language, phase;
@@ -73,7 +73,8 @@ public:
     const Controls &controls() const { return _controls; }
     SDL_Point motionAdjustment(Role role) const { return _motionAdjustments[role]; }
     void draw();
-    std::span<const Action> inputOrder(bool blocked, bool close, bool work) const;
+    bool hasPendingInput() const;
+    std::span<const Action> takeInput(bool blocked);
 
     std::unique_ptr<Caption> prepareCaption(std::string_view phase, std::uint32_t now, bool animate = true);
     void acceptCaption(std::unique_ptr<Caption> caption) noexcept { _caption = std::move(caption); }
@@ -81,6 +82,11 @@ public:
     bool revealing() const { return _caption->reveal.active(); }
 
 private:
+    struct PendingInput {
+        bool close = false;
+        bool work = false;
+    };
+
     struct CaptionSpec {
         std::string key;
         int millisPerGrapheme;
@@ -100,6 +106,7 @@ private:
     bool _reference;
     Controls _controls;
     std::array<std::vector<Action>, 8> _inputOrders;
+    std::shared_ptr<PendingInput> _pendingInput = std::make_shared<PendingInput>();
     std::array<SDL_Point, ControlCount> _motionAdjustments{};
     std::unique_ptr<ImageTexture> _icon;
     std::array<std::unique_ptr<ImageTexture>, 3> _close, _borders;

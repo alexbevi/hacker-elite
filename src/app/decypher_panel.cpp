@@ -43,7 +43,7 @@ class DecypherSurface final : public TaskPanel::Surface, public DecypherPresenta
     std::unique_ptr<TaskProgressView> panel;
     std::unique_ptr<TaskProgressPolicy> policy;
     std::uint64_t serial = 0;
-    bool selectRequested = false, closeRequested = false, positioned = false;
+    bool positioned = false;
     std::function<std::shared_ptr<DecypherGrid>()> resolveGrid;
     TaskWindowActionHandler routeAction;
     std::array<SDL_Point, ControlCount> offsets{};
@@ -70,12 +70,6 @@ private:
                 if (const auto self = weak.lock(); self && self->active()) return self->now;
                 return {};
             },
-            .submit = [weak](TaskProgressView::Action action) {
-                if (const auto self = weak.lock(); self && self->active()) {
-                    if (action == TaskProgressView::Action::Close) self->closeRequested = true;
-                    else self->selectRequested = true;
-                }
-            },
         });
         std::array<SDL_Point, ControlCount> placement{};
         const auto origin = view.controls()[Title]->bounds;
@@ -92,7 +86,7 @@ private:
         return {};
     }
     bool animating() const override { return movement.has_value() || panel->revealing(); }
-    bool pending() const override { return selectRequested || closeRequested || serial == UINT64_MAX; }
+    bool pending() const override { return panel->hasPendingInput() || serial == UINT64_MAX; }
 
     void compose(const ContentSet &source, std::uint32_t tick, bool opening) override {
         auto next = opening
@@ -198,10 +192,8 @@ private:
     }
 
     void update(bool blocked) override {
-        const bool close = std::exchange(closeRequested, false);
-        const bool select = std::exchange(selectRequested, false);
         bool selected = false;
-        for (const auto action : panel->inputOrder(blocked || serial == UINT64_MAX, close, select)) {
+        for (const auto action : panel->takeInput(blocked || serial == UINT64_MAX)) {
             if (action == TaskProgressView::Action::Select) {
                 selected = routeAction(content(), TaskWindowAction::Select);
             } else if (routeAction(content(), TaskWindowAction::Close)) {
