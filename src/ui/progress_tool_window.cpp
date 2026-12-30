@@ -12,6 +12,7 @@ template<class Base> struct Commit final : Base {
     void publish() noexcept override { operation(); }
 };
 using enum TaskProgressView::Role;
+using PanelAction = TaskProgressView::Action;
 
 std::string phaseId(SecurityDisablePhase phase) {
     switch (phase) {
@@ -36,8 +37,9 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
     TaskHandle handle;
     std::uint64_t revision;
     std::uint32_t now;
-    bool alive = true, go = false, closeRequested = false;
-    bool lanScan = false, lanNode = false;
+    bool alive = true, closeRequested = false;
+    std::optional<PanelAction> workRequested;
+    std::optional<LanDiscoveryKind> lan;
     std::vector<SoundCommand> *sounds = nullptr;
     std::optional<PanelMotion> movement;
     bool positioned = false;
@@ -59,14 +61,15 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
     void compose(TaskProgressView &view) {
         const auto weak = weak_from_this();
         view.compose(resources, std::to_string(handle.instance), layoutKey, {
+                .workAction = lan && lan != LanDiscoveryKind::Scan ? PanelAction::Select : PanelAction::Start,
                 .activeTime = [weak]() -> std::optional<std::uint32_t> {
                     if (const auto self = weak.lock(); self && self->active()) return self->now;
                     return {};
                 },
-                .submit = [weak](TaskProgressView::Action action) {
+                .submit = [weak](PanelAction action) {
                     if (const auto self = weak.lock(); self && self->active()) {
-                        if (action == TaskProgressView::Action::Close) self->closeRequested = true;
-                        else self->go = true;
+                        if (action == PanelAction::Close) self->closeRequested = true;
+                        else self->workRequested = action;
                     }
                 },
             });
@@ -90,8 +93,7 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
         if (update.caption) panel->acceptCaption(std::move(*update.caption));
         if (update.cue && sounds) sounds->emplace_back(std::move(*update.cue));
     }
-    bool targetsLanNode() const { return lanNode; }
-    bool isLanTool() const { return lanScan || lanNode; }
+    bool isLanTool() const { return lan.has_value(); }
     bool active() const noexcept override {
         return alive && session.revision() == revision && session.tasks() && session.tasks()->active() &&
             (isLanTool() ? bool(session.lanDiscovery(handle)) : bool(session.securityDisable(handle))) &&
@@ -169,12 +171,10 @@ ProgressToolWindow::ProgressToolWindow(SDL_Renderer &renderer, const IcuData &da
     s.sounds = sounds;
     if (!s.routeAction) throw std::runtime_error("Progress tool is not current");
 
-    const auto lan = session.lanDiscoveryKind(task);
-    s.lanScan = lan == LanDiscoveryKind::Scan;
-    s.lanNode = lan.has_value() && !s.lanScan;
+    s.lan = session.lanDiscoveryKind(task);
     auto &layoutKey = s.layoutKey;
-    if (lan) {
-        switch (*lan) {
+    if (s.lan) {
+        switch (*s.lan) {
         case LanDiscoveryKind::Scan: layoutKey = "LAN_Scan"; break;
         case LanDiscoveryKind::Probe: layoutKey = "LAN_Probe"; break;
         case LanDiscoveryKind::Spoof: layoutKey = "LAN_Spoof"; break;
@@ -204,7 +204,7 @@ bool ProgressToolWindow::ownsLayoutControl(const std::shared_ptr<Button> &button
 }
 void ProgressToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) {
     auto &s = *_state;
-    if (!active() || s.go || s.closeRequested)
+    if (!active() || s.workRequested || s.closeRequested)
         throw std::runtime_error("Progress tool reload is inactive");
 
     using Replacement = ButtonManager::Replacement;
@@ -224,16 +224,17 @@ void ProgressToolWindow::update(std::uint32_t now, bool blocked) {
     auto &s = *_state; s.now = now;
     if (!active()) {s.retire(); return;}
     s.advanceMovement();
-    const auto go = std::exchange(s.go, false), close = std::exchange(s.closeRequested, false);
+    const auto work = std::exchange(s.workRequested, std::nullopt);
+    const auto close = std::exchange(s.closeRequested, false);
     if (blocked) return;
     if (close && s.routeAction(s.content(), TaskWindowAction::Close)) {
         s.retire();
         return;
     }
-    if (go && s.targetsLanNode()) s.routeAction(s.content(), TaskWindowAction::Select);
+    if (work == PanelAction::Select) s.routeAction(s.content(), TaskWindowAction::Select);
     try {
-        if (go && !s.targetsLanNode()) {
-            if (s.lanScan) s.session.goLanScan(s.handle);
+        if (work == PanelAction::Start) {
+            if (s.isLanTool()) s.session.goLanScan(s.handle);
             else s.session.goSecurityDisable(s.handle);
         }
         s.panel->advanceCaption(now);

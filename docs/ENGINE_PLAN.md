@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route task progress panel input through Lua.**
-Move the decision to start work, request a target or dismiss the panel into
-the pack. Keep control lifetime checks and typed task commands in C++.
-Check the default routes and a replacement that suppresses an action, including
-the behavior of a control retired by reload.
+**Let Lua place the Decypher panel while targeting.**
+Move the pointer-follow decision and pickup offset into the pack. Keep
+pointer sampling, control placement and motion interpolation in C++.
+Check the default behavior during targeting, pause and landing, and a replacement
+that changes the offset during live reload.
 
 ## Desktop and core simulation priorities
 

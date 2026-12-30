@@ -42,8 +42,9 @@ class TaskProgressView {
 public:
     enum Role : std::size_t { Title, Border, Progress, Close, ControlCount };
     using Controls = std::array<std::shared_ptr<Button>, ControlCount>;
-    enum class Action { Primary, Close };
+    enum class Action { Start, Select, Close };
     struct Input {
+        Action workAction;
         std::function<std::optional<std::uint32_t>()> activeTime;
         std::function<void(Action)> submit;
     };

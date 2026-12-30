@@ -47,6 +47,7 @@ struct DecypherWindow::State final : DecypherPresentation, std::enable_shared_fr
     std::array<SDL_Point, ControlCount> compose(TaskProgressView &view) {
         const auto weak = weak_from_this();
         view.compose(resources, std::to_string(handle.instance), "Decypher", {
+            .workAction = TaskProgressView::Action::Select,
             .activeTime = [weak]() -> std::optional<std::uint32_t> {
                 if (const auto self = weak.lock(); self && self->active()) return self->now;
                 return {};

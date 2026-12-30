@@ -379,6 +379,21 @@ return { open = empty, compose = compose, handle = empty }
     progress_manifest["views"]["update"]["script"] = "negative-update.lua"
     (progress_pack / "negative-update.lua").write_text(progress_update % -24, encoding="utf-8")
     write_json(progress_pack / "negative-update.json", progress_manifest)
+    progress_manifest["views"]["update"]["script"] = "update.lua"
+    progress_input = '''local function empty() return "" end
+local function compose(program)
+  assert(program == "Proxy_Disable")
+  host.on_release("primary", "%s")
+  return "input"
+end
+return { open = empty, compose = compose, handle = empty }
+'''
+    for name, command in (("ignore-close", "start"), ("invalid-input", "select")):
+        progress_manifest["views"]["input"] = {
+            "script": name + ".lua", "replaces": "hacker-elite:progress-panel-input",
+        }
+        (progress_pack / (name + ".lua")).write_text(progress_input % command, encoding="utf-8")
+        write_json(progress_pack / (name + ".json"), progress_manifest)
     shutil.copyfile(progress_pack / "moved.json", progress_pack / "manifest.json")
 
     keep_open = view_pack(root, manifest["version"], "software-task-keep-open", router)

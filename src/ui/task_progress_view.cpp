@@ -14,6 +14,7 @@ void check(bool ok) {
 }
 constexpr std::array<std::string_view, TaskProgressView::ControlCount> controlRoles{"title", "border", "progress", "close"};
 constexpr std::array<std::string_view, 3> appearances{"normal", "hover", "pressed"};
+constexpr std::array<std::string_view, 2> releaseInputs{"primary", "close"};
 
 std::size_t indexOf(auto const &names, const ScriptValue &value) {
     const auto found = std::ranges::find(names, ViewArguments::string(value));
@@ -83,6 +84,22 @@ void TaskProgressView::compose(const Resources &resources, std::string instance,
         return std::make_unique<ImageTexture>(_renderer, loadViewImage(resources, string(asset), -1, 0, imageBytes));
     };
     const std::array<ScriptValue, 3> args{layout, std::move(instance), std::move(program)};
+    std::array<std::optional<Action>, releaseInputs.size()> requests;
+    const std::string_view workCommand = input.workAction == Action::Start ? "start" : "select";
+    const auto inputResult = _content.invokeView("hacker-elite:progress-panel-input", "compose",
+        std::span(args).last<1>(), {
+            {"on_release", {String, String}, Nil, [&](auto a) -> ScriptValue {
+                auto &request = requests[indexOf(releaseInputs, a[0])];
+                const auto &command = string(a[1]);
+                if (request) throw std::runtime_error("Duplicate progress panel release input");
+                if (command != "close" && command != workCommand)
+                    throw std::runtime_error("Unavailable progress panel command");
+                request = command == "close" ? Action::Close : input.workAction;
+                return {};
+            }},
+        });
+    if (inputResult != "input") throw std::runtime_error("Invalid progress panel input composition");
+
     const auto result = _content.invokeView(_target, "compose", args, {
         {"control", {String, String, Integer, Integer, Integer, Integer, String, String}, Nil,
          [&](auto a) -> ScriptValue {
@@ -92,8 +109,8 @@ void TaskProgressView::compose(const Resources &resources, std::string instance,
             const auto &tip = string(a[7]);
             if (_controls[role] || id.empty() || id.size() > 256 || id.find('\0') != id.npos || _buttons.get(id))
                 throw std::runtime_error("Invalid or duplicate progress tool control");
-            if (!action.empty() && action != "primary" && action != "close" && action != "hover")
-                throw std::runtime_error("Unknown progress tool action");
+            std::optional<Action> request;
+            if (!action.empty() && action != "hover") request = requests[indexOf(releaseInputs, a[6])];
             const SDL_Rect bounds{number(a[2], 0, 1023), number(a[3], 0, 767),
                 number(a[4], role == Progress ? 0 : 1, 1024), number(a[5], 1, 768)};
             if (bounds.x + bounds.w > 1024 || bounds.y + bounds.h > 768 || (role == Border && bounds.w <= 5))
@@ -119,9 +136,8 @@ void TaskProgressView::compose(const Resources &resources, std::string instance,
                 const auto control = buttons->get(button.id());
                 if (control.get() == &button && active()) buttons->press(control);
             });
-            if (action != "hover") {
-                const auto request = action == "close" ? Action::Close : Action::Primary;
-                control->on(PointerAction::Up, [buttons = &_buttons, submit = input.submit, request](Button &button) {
+            if (request) {
+                control->on(PointerAction::Up, [buttons = &_buttons, submit = input.submit, request = *request](Button &button) {
                     if (buttons->get(button.id()).get() == &button) submit(request);
                 });
             } else {

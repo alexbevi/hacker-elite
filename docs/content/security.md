@@ -1511,11 +1511,22 @@ declaring the following.
 
 | Host operation | Required declarations |
 | --- | --- |
-| `control(role, id, x, y, w, h, action, tooltip)` | One control each for `title`, `border`, `progress` and `close`. `primary` starts a disabler or scanner, or requests selection for Decypher or a LAN-node tool. `close` requests dismissal. `hover` responds to hover and press without a release action. An empty action is passive. The tooltip may be empty or use a qualified catalog key. |
+| `control(role, id, x, y, w, h, action, tooltip)` | One control each for `title`, `border`, `progress` and `close`. The input policy binds the `primary` and `close` release inputs. `hover` responds to hover and press without a release action. An empty action is passive. The tooltip may be empty or use a qualified catalog key. |
 | `icon(asset)`, `close_images(normal, hover, pressed)` | TIFF paths relative to the graphics resource root. |
 | `border(appearance, r1, g1, b1, r2, g2, b2)` | One two-color gradient per `normal`, `hover` and `pressed` appearance. Use channel values in [0, 1] after declaring the border control. |
 | `caption(phase, key, millisPerGrapheme)` | The immediate `title` plus the phases required by the selected caption policy. Captions use qualified catalog keys. Zero delay shows the full caption immediately. |
 | `motion_adjustment(role, dx, dy)` | Optional Decypher adjustment to a control's offset relative to the title when following or landing. The initial layout stays as declared. |
+
+The selected [input policy](../../packs/hacker-elite/src/ui/tasks/progress_panel_input.lua)
+receives `compose(program)` at attachment and reload. It uses
+`on_release(input, command)` at most once per input and returns `"input"`.
+An unbound input still supports hover and press. The bundled policy binds
+`primary` to `start` for disablers and Scan, and to `select` for Decypher
+and LAN-node tools. It binds `close` to `close` for every panel.
+The task adapter checks the available commands before publication.
+It discards queued requests while blocked and handles dismissal before work.
+The [desktop task router](runtime.md#desktop-task-window-routing) still
+handles selection and dismissal requests.
 
 The selected [caption policy](../../packs/hacker-elite/src/ui/tasks/progress_panel_caption_requirements.lua)
 receives `compose(program)` after layout. It calls `host.require_caption(phase)`

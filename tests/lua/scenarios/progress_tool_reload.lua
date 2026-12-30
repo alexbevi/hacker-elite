@@ -53,6 +53,20 @@ local function play()
   reject("missing-update-route", "Unavailable progress panel update view")
   reject("missing-caption", "Missing progress tool caption 'updated'")
   reject("invalid-palette", "Progress fills must use consecutive widths")
+  reject("invalid-input", "Unavailable progress panel command")
+
+  local function reload(manifest)
+    host.select_manifest("software-progress-reload", manifest)
+    host.point_at(title)
+    host.key("F5", false)
+    assert(not host.modal() and host.diagnostic() == "")
+  end
+
+  reload("ignore-close")
+  host.mouse(dismiss, false)
+  host.tick(1)
+  assert(host.progress() == work and host.exists(dismiss), "Unbound input dismissed the task")
+  reload("moved")
 
   host.resume()
   for _ = 1, 12 do
@@ -63,10 +77,8 @@ local function play()
   assert(host.bounds(bar, "w") == 111 and host.caption(bar) == "Named progress",
     "The next update used the old panel policy")
 
-  host.select_manifest("software-progress-reload", "negative-update")
-  host.point_at(title)
-  host.key("F5", false)
-  assert(not host.modal() and host.bounds(bar, "w") == 111)
+  reload("negative-update")
+  assert(host.bounds(bar, "w") == 111)
   for _ = 1, 12 do
     if host.bounds(bar, "w") == -24 then break end
     host.tick(100)
