@@ -851,12 +851,23 @@ still exists. A redial completed between work ticks keeps the captured
 target and progress. A new dial clears the old spoofed identity and the
 strip keeps its finished result.
 
-The selected `hacker-elite:tasks.lan-spoof` requires `lan-spoof-v1`,
-`behaviors-v1`, API 1 and a null state schema. It exports
-`required() -> integer` and `succeeds(version: number, difficulty: integer) -> boolean`.
-The default uses 70 work units and succeeds when the installed version is at
-least the captured target's difficulty. Success sets the monitor's spoofed
-node ID from that target. The connected LAN uses that ID for its own subnet
+The [Spoof work rule](../../packs/hacker-elite/src/game/lan/spoof_flow.lua)
+requires `lan-spoof-flow-v1` and has no saved schema. It receives
+`choose(required, completed, units, version, difficulty)` during an admitted
+work tick. It sets the candidate count once with `host.set_completed(count)`
+and returns `continue`, `succeeded`, or `failed`. The adapter enforces
+monotonic progress within the task budget and available CPU units. It prepares
+the panel and rechecks the connection and captured difficulty before publishing.
+
+The selected `hacker-elite:tasks.lan-spoof` still provides the target budget
+through `required() -> integer` and the result through
+`succeeds(version: number, difficulty: integer) -> boolean`. It requires
+`lan-spoof-v1`, `behaviors-v1`, API 1 and a null state schema.
+The default adds available work up to the 70-unit budget and calls
+`host.succeeds()` at completion. That operation uses the selected outcome
+provider, which by default succeeds when the installed version is at least the
+captured target's difficulty. Success sets the monitor's spoofed node ID from
+that target. The connected LAN uses that ID for its own subnet
 checks. Failure and closing the tool preserve the last successful ID. Reset
 and disconnect clear it. A matching ID allows a new route step and the probe's
 link stage at a restricted node. Replacing that ID preserves already staged

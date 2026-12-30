@@ -39,7 +39,8 @@ std::string kindId(LanDiscoveryKind kind) {
 
 std::unique_ptr<BehaviorInstance> activateDecisionRule(const ContentSet &content, std::string_view target,
                                                        std::string_view feature, std::initializer_list<ScriptKind> args,
-                                                       const ScriptCancellation &cancel) {
+                                                       const ScriptCancellation &cancel,
+                                                       std::vector<ScriptHostFunction> hosts = {}) {
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto choose = exports.find("choose");
@@ -48,7 +49,7 @@ std::unique_ptr<BehaviorInstance> activateDecisionRule(const ContentSet &content
             exports.size() == 1 && choose != exports.end() &&
             std::ranges::equal(choose->second.arguments, args) &&
             choose->second.result == String);
-    return content.activate(target, {}, cancel);
+    return content.activate(target, std::move(hosts), cancel);
 }
 }
 
@@ -83,6 +84,20 @@ public:
         if (_spoof) {
             require(selected.requirements.contains("lan-spoof-v1") &&
                     matches("succeeds", {ScriptKind::Number, ScriptKind::Integer}, ScriptKind::Boolean));
+            _spoofFlow = activateDecisionRule(content, "hacker-elite:tasks.lan-spoof-flow", "lan-spoof-flow-v1",
+                {Integer, Integer, Integer, Number, Integer}, _cancel, {
+                    {"set_completed", {Integer}, Nil, [this](auto args) -> ScriptValue {
+                        require(_spoofDispatch && !_spoofDispatch->completed);
+                        _spoofDispatch->completed = std::get<std::int64_t>(args[0]);
+                        return {};
+                    }},
+                    {"succeeds", {}, Boolean, [this](auto) {
+                        require(_spoofDispatch.has_value());
+                        const auto rule = _content.activate(_behavior, {}, _cancel);
+                        const std::array<ScriptValue, 2> args{double(_version), std::int64_t(_spoofDispatch->difficulty)};
+                        return rule->invoke("succeeds", args, _cancel);
+                    }},
+                });
             return;
         }
         auto advanceArguments = std::vector{ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Number};
@@ -322,6 +337,30 @@ private:
             if (linkResult[i]) candidate.links[i].visibility = *linkResult[i];
         return cues;
     }
+    struct SpoofDispatch {
+        std::int32_t difficulty;
+        std::optional<std::int64_t> completed;
+    };
+    LanDiscoveryState advanceSpoof(LanDiscoveryState next, std::int32_t units, std::int32_t difficulty) {
+        _spoofDispatch.emplace(SpoofDispatch{difficulty, {}});
+        struct Clear {
+            std::optional<SpoofDispatch> &dispatch;
+            ~Clear() { dispatch.reset(); }
+        } clear{_spoofDispatch};
+        const std::array<ScriptValue, 5> args{std::int64_t(next.required), std::int64_t(next.completed),
+            std::int64_t(units), double(_version), std::int64_t(difficulty)};
+        const auto result = std::get<std::string>(_spoofFlow->invoke("choose", args, _cancel));
+        const auto completed = _spoofDispatch->completed;
+        if (!completed || *completed < next.completed || *completed > next.required ||
+            *completed - next.completed > units)
+            throw std::runtime_error("Invalid LAN Spoof work result");
+
+        next.completed = static_cast<std::int32_t>(*completed);
+        if (result == "succeeded") next.phase = LanDiscoveryPhase::Finished;
+        else if (result == "failed") next.phase = LanDiscoveryPhase::Failed;
+        else if (result != "continue") throw std::runtime_error("Invalid LAN Spoof phase action");
+        return next;
+    }
     void force(const std::shared_ptr<LanDiscoveryPresentation> &view, LanDiscoveryState next, std::int32_t units,
                std::uint64_t access) {
         // The captured lock and the Player's current connection have separate lifetimes.
@@ -452,13 +491,7 @@ private:
         } else if (_spoof) {
             require(capturedNode && capturedNode->scan);
             spoofDifficulty = capturedNode->scan->difficulty;
-            next.completed += std::min(units, next.required - next.completed);
-            if (next.completed == next.required) {
-                const auto rule = _content.activate(_behavior, {}, _cancel);
-                const std::array<ScriptValue, 2> args{double(_version), std::int64_t(*spoofDifficulty)};
-                const auto succeeded = std::get<bool>(rule->invoke("succeeds", args, _cancel));
-                next.phase = succeeded ? LanDiscoveryPhase::Finished : LanDiscoveryPhase::Failed;
-            }
+            next = advanceSpoof(next, units, *spoofDifficulty);
         } else {
             const auto *capturedSystem = target ? target->find(_node) : nullptr;
             require(capturedSystem);
@@ -539,7 +572,8 @@ private:
     LanDiscoveryKind _kind;
     bool _probe, _spoof, _force;
     bool _probeUsesMonitor = false;
-    std::unique_ptr<BehaviorInstance> _admission, _targetAdmission, _scanFlow, _probeFlow;
+    std::optional<SpoofDispatch> _spoofDispatch;
+    std::unique_ptr<BehaviorInstance> _admission, _targetAdmission, _scanFlow, _probeFlow, _spoofFlow;
     TaskHandle _handle;
     LanDiscoveryState _state;
     bool _scanCompleting = false;

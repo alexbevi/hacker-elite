@@ -31,6 +31,7 @@ def selected_lan_cases(arguments):
         'lan-force-redial', 'lan-force-public-redial'))
     groups.add_argument('--lan-subnet', dest='cases', action='store_const', const=(
         'lan-generated-subnet', 'lan-generated-subnet-refused', 'lan-spoof-lan-redial', 'lan-spoof-public-redial',
+        'lan-spoof-work-redial', 'lan-spoof-work-error',
         'lan-probe-redial', 'lan-probe-redial-public', 'lan-probe-redial-legacy', 'lan-probe-redial-custom',
         'lan-hop-default', 'lan-hop-custom', 'lan-hop-error'))
     parser.add_argument('--case')
@@ -525,6 +526,19 @@ end}}
                 ('tasks.lan-spoof', 'lan-spoof-v1',
                  'return {required=function() return 113 end, succeeds=function() return false end}'),
             ])
+            shutil.copyfile(Path(__file__).parent / 'lua/scenarios/lan_spoof_work.lua', root / 'lan_spoof_work.lua')
+            for name, final_work in (('lan-spoof-work-redial', 35), ('lan-spoof-work-error', 70)):
+                replacement(root, base, name, [('tasks.lan-spoof-flow', 'lan-spoof-flow-v1', f'''
+                    return {{ choose = function(required, completed, units, version, difficulty)
+                        assert(required == 70 and version == 1 and difficulty == 1)
+                        if completed < 30 then
+                            host.set_completed(completed + units // 2)
+                            return "continue"
+                        end
+                        host.set_completed({final_work})
+                        return host.succeeds() and "succeeded" or "failed"
+                    end }}
+                ''')])
             replacement(root, base, 'lan-probe-redial-legacy', [('tasks.lan-probe', 'lan-probe-v1', """
                 return {
                     required=function(stage) return stage == "system" and 70 or 100 end,

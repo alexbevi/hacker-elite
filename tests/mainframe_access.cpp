@@ -5084,17 +5084,26 @@ void lanProbeRedialJourney(Fixture &f, SDL_Renderer &renderer) {
 void lanSpoofRedialJourney(Fixture &f, SDL_Renderer &renderer) {
     auto &game = f.session;
     const bool publicServer = f.name == "lan-spoof-public-redial";
+    const bool replacement = f.name.starts_with("lan-spoof-work-");
+    const bool badWork = f.name == "lan-spoof-work-error";
     std::optional<std::uint32_t> heldCpuTime;
     Tour t(f, renderer, [&] { return heldCpuTime.value_or(f.now); });
     t.dial("messagescreen_maintitle");
     t.click("hud_lanview");
     const auto tool = t.launch("LAN_Spoof", 6);
     const auto work = [&] { return game.lanDiscovery(tool); };
+    const auto checkWork = [&](std::string_view phase) {
+        using namespace Test::Scenario;
+        lanScenario(t, "lan_spoof_work.lua", phase, {
+            {"phase", {}, String, [&](Args) { return work() ? lanDiscoveryPhaseId(work()->phase) : std::string{}; }},
+            {"completed", {}, Integer, [&](Args) { return work() ? std::int64_t(work()->completed) : -1; }},
+            {"replacement", {}, Boolean, [&](Args) { return replacement; }},
+        });
+    };
     t.click("lansystem 7");
     game.state()->speed = 1;
     t.frames(7);
-    require(work() && work()->phase == LanDiscoveryPhase::Scanning && work()->completed == 60,
-            "Spoof did not reach partial work on the first LAN");
+    checkWork("partial");
 
     const auto disconnect = [&] {
         t.click("worldmap_connect");
@@ -5114,17 +5123,24 @@ void lanSpoofRedialJourney(Fixture &f, SDL_Renderer &renderer) {
         require(game.lanPath().back() == expectedTail, "The guard used the wrong spoof identity");
     };
     redial(publicServer ? Test::companyPublic : secondTestLan);
-    require(work() && work()->phase == LanDiscoveryPhase::Scanning && work()->completed == 60,
-            "The redial did not hold Spoof between work ticks");
+    checkWork("partial");
     if (publicServer) require(game.lanPath().empty(), "The public-server dial opened a LAN");
     else {
         inspectGuard(7);
         t.click("lan_title");
     }
     game.state()->speed = 1;
+    if (badWork) {
+        t.frame(false);
+        const auto error = t.desktop.takeError();
+        require(error && error->find("Invalid LAN Spoof work result") != std::string::npos && !work(),
+                "Spoof accepted a replacement counter above the CPU budget");
+        t.pressReturn();
+        inspectGuard(7);
+        return;
+    }
     t.frame();
-    require(work() && work()->phase == LanDiscoveryPhase::Finished && work()->completed == 70,
-            "Spoof did not finish with the captured target's difficulty");
+    checkWork("finished");
     if (!publicServer) {
         inspectGuard(15);
         t.click("lan_title");
@@ -5132,8 +5148,7 @@ void lanSpoofRedialJourney(Fixture &f, SDL_Renderer &renderer) {
     redial(secondTestLan);
     game.state()->speed = 1;
     t.frame();
-    require(work() && work()->phase == LanDiscoveryPhase::Finished && work()->completed == 70,
-            "The finished Spoof strip did not survive redial");
+    checkWork("finished");
     inspectGuard(7);
     disconnect();
     require(!work(), "Spoof retained its finished strip on a disconnected work tick");

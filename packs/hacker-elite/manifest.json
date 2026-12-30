@@ -147,6 +147,7 @@
     "lan-probe-v2",
     "lan-probe-flow-v1",
     "lan-spoof-v1",
+    "lan-spoof-flow-v1",
     "lan-force-v1",
     "lan-pursuit-v1",
     "lan-locks-v1",
@@ -4329,6 +4330,17 @@
         "heap_bytes": 1048576,
         "instructions": 200000,
         "host_calls": 8192
+      },
+      "state_schema": null
+    },
+    "tasks.lan-spoof-flow": {
+      "script": "src/game/lan/spoof_flow.lua",
+      "exports": {
+        "choose": {
+          "function": "choose",
+          "arguments": ["integer", "integer", "integer", "number", "integer"],
+          "result": "string"
+        }
       },
       "state_schema": null
     },

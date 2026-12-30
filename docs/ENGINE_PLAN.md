@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN Spoof work progression into Lua.**
-Let the pack choose CPU work and the result to publish against the captured
-target. Preserve difficulty lookup, active-monitor checks and the accepted
-spoof identity across redials. Verify replacement work and the subnet replay.
+**Move LAN Force completion decisions into Lua.**
+Let the pack decide when its work finishes and whether it requests a success
+or failure result. Keep captured lock checks and atomic lock, pursuit, and
+panel publication. Verify a replacement and the Force redial contracts.
 
 ## Desktop and core simulation priorities
 
