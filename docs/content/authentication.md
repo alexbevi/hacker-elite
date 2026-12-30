@@ -1564,6 +1564,15 @@ Inside `overview`, `fitted` encloses the projected node rectangles from the
 first origin to the last node's far edge. Inside `full`, `viewport` clips
 nodes and wires. Each inner area must fit a whole node.
 
+Call `host.frame_nodes(minimum_visibility)` once during composition to
+choose which captured nodes set the fitted extent. The default uses 0 to
+include the whole captured graph. Use 1 for discovered nodes or 2 for
+identified nodes. The entry always contributes. The host updates the
+fitted extent as discoveries change and clips all nodes and wires at the
+map edge. Target admission uses the live discovery state. Reload may
+replace this choice while retaining the open map and route.
+Full-size panning keeps the captured graph's limits.
+
 Call `host.layer(name)` once for each map layer. The default order is
 `panel`, `pursuit`, `links`, `nodes`, `preview` and `controls`.
 The panel must come first. Within the node pass, call

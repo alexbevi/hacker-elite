@@ -141,7 +141,12 @@ def lan_preview_fixture(root):
     palette = palette.replace("administrator = 0xaa44cc", "administrator = 0xf1a049")
     (screens / "map_palette.lua").write_text(palette)
     (screens / "invalid_palette.lua").write_text(palette.replace("0xaa44cc", "0x1000000"))
+    frame = "  host.frame_nodes(0)"
+    assert source.count(frame) == 1
+    (screens / "discovered_frame.lua").write_text(source.replace(frame, "  host.frame_nodes(1)"))
+    (screens / "duplicate_frame.lua").write_text(source.replace(frame, frame + "\n  host.frame_nodes(1)"))
     for name, script in (
+        ("discovered-frame", "discovered_frame"), ("duplicate-frame", "duplicate_frame"),
         ("preview", "lan_preview"), ("bad-preview", "incomplete"), ("bad-area", "invalid_viewport"),
         ("preview-regions", "preview_regions"), ("preview-conflict", "preview_conflict"),
         ("pursuit-notices", "pursuit_notices"), ("bad-notice", "invalid_notice"),

@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN map framing policy into Lua.**
-Let the pack choose which nodes contribute to the fitted map bounds. Keep
-projection and clipping in C++. Preserve the default framing and discovery
-rules. Verify alternate framing on a synthetic LAN without exposing hidden
-nodes or changing the active route.
+**Move gateway exchange removal notice delivery into Lua.**
+Let the gateway installation rule publish its prepared hardware removal
+notice through a checked command. Exercise the default order across a
+pending exchange restore and verify that a rejected replacement leaves the
+saved order and installed hardware intact.
 
 ## Desktop and core simulation priorities
 

@@ -3,6 +3,7 @@ local navigation = (...).lan_navigation
 local prefix = "hacker-elite:public-service.lan-router.view."
 
 local function map()
+  host.frame_nodes(0)
   host.region("node", 0, 0, 85, 27, "", "")
   host.region("overview", 48, 75, 415, 386, "", "")
   host.region("full", 48, 75, 415, 417, "", "")

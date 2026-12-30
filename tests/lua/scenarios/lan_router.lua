@@ -173,7 +173,31 @@ local function replace_wires()
   anchored_wires(0x7b949f, 0xf5b142)
 end
 
+local function replace_framing()
+  local path, node, saved = host.lan_path(), host.lan_node(), host.record()
+  local neighbor = "lansystem 17"
+  local identity = host.control(neighbor)
+  reload("preview")
+  assert(not host.modal(), host.diagnostic())
+  local original_y = host.bounds(neighbor, "y")
+  reload("discovered-frame")
+  assert(not host.modal() and host.control(neighbor) == identity, host.diagnostic())
+  local fitted_y = host.bounds(neighbor, "y")
+  assert(fitted_y == 127 + 242 - 31 and fitted_y > original_y,
+    "The hidden outlier still contributed to the fitted map")
+  assert(node_bounds(51).w == 0)
+
+  reload("duplicate-frame")
+  assert(host.modal() and host.contains(host.diagnostic(), "Duplicate LAN framing policy"), host.diagnostic())
+  host.dismiss()
+  assert(host.control(neighbor) == identity and host.bounds(neighbor, "y") == fitted_y)
+  assert(node_bounds(51).w == 0 and host.lan_path() == path and host.lan_node() == node and host.record() == saved)
+  reload("original")
+  assert(not host.modal(), host.diagnostic())
+end
+
 local function zoom()
+  replace_framing()
   local path, saved = host.lan_path(), host.record()
   local router, hub = "lansystem 3", "lansystem 7"
   local button = host.control(router)

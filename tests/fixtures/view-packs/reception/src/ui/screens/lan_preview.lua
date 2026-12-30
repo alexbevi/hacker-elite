@@ -45,6 +45,7 @@ end
 local function compose(state, address, initial, count, selected, changed, bridge)
   assert((count == 2 or count == 3) and not bridge)
   local width, height = 89, 31
+  host.frame_nodes(0)
   host.region("node", 0, 0, width, height, "", "")
   host.region("overview", 58, 75, 425, 386, "", "")
   host.region("full", 58, 75, 425, 420, "", "")

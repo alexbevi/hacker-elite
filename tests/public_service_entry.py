@@ -251,7 +251,7 @@ def lan_router_entry(command, root):
             nodes = {node['id']: node for node in router['lan_topology']['nodes']}
             expected_ids = [3, 7, 17, 20, 31, 49]
             if name == 'lan-anchors':
-                expected_ids.append(50)
+                expected_ids.extend([50, 51])
             assert list(nodes) == expected_ids
             if name == 'lan-hubs':
                 assert nodes[3]['authored_note'] == "East wing · étage 2"
@@ -265,6 +265,7 @@ def lan_router_entry(command, root):
                                    {'from': [1.0, 1.0], 'to': [1.0, 0.0]},
                                    {'from': [1.0, 1.0], 'to': [0.5, 0.0]}]
                 assert nodes[49]['visibility'] == 0 and nodes[50]['visibility'] == 2
+                assert nodes[51]['visibility'] == 0
             else:
                 assert all(value is None for value in anchors)
         saved.update({p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir() if p.is_file()})

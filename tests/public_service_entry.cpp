@@ -315,6 +315,8 @@ struct Fixture {
                     }
                     if (name == "lan-anchors") {
                         computer.lanTopology->nodes.push_back({50, LanNodeKind::Hub, 343, 45, 2});
+                        computer.lanTopology->nodes.push_back(
+                            {51, LanNodeKind::Hub, 300, 250, 0, LanDiscoveryParameters{0, 1}});
                         auto &links = computer.lanTopology->links;
                         links[0].anchors = LanLinkAnchors{{1, 0}, {0, 0}};
                         links[1].anchors = LanLinkAnchors{{0.25f, 1}, {1, 0}};

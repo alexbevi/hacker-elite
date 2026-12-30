@@ -255,6 +255,14 @@ struct PublicServicePage::State {
         struct WireStyle {
             std::optional<Ink> line, endpoint;
         };
+        struct Extent {
+            SDL_Point minimum, maximum;
+
+            void include(const LanNode &node) {
+                minimum = {std::min(minimum.x, node.x), std::min(minimum.y, node.y)};
+                maximum = {std::max(maximum.x, node.x), std::max(maximum.y, node.y)};
+            }
+        };
         struct Layout {
             struct Region {
                 std::size_t slot;
@@ -278,6 +286,7 @@ struct PublicServicePage::State {
                 check(SDL_SetRenderDrawColor(&renderer, rgb.r, rgb.g, rgb.b, 255));
             }
             SDL_Rect overview, full, fitted, viewport, nodeBounds;
+            std::optional<unsigned> frameVisibility;
             std::map<std::string, std::vector<Region>, std::less<>> pursuit;
             std::size_t firstPursuitSlot = 0;
 
@@ -301,7 +310,8 @@ struct PublicServicePage::State {
         LanTopology topology;
         std::uint32_t root, current, selected, inspected;
         bool open = false, parked = false, fullSize = false, openingFailed = false;
-        SDL_Point center{}, minimum{}, maximum{};
+        SDL_Point center{};
+        Extent extent{};
         std::vector<NodeControl> nodes;
         struct Preview {
             std::size_t row;
@@ -362,11 +372,23 @@ struct PublicServicePage::State {
         }
         SDL_Point offsetCamera(SDL_Point origin, int x, int y) const {
             return {static_cast<int>(std::clamp(std::int64_t{origin.x} + x,
-                                               std::int64_t{minimum.x}, std::int64_t{maximum.x})),
+                                               std::int64_t{extent.minimum.x}, std::int64_t{extent.maximum.x})),
                     static_cast<int>(std::clamp(std::int64_t{origin.y} + y,
-                                               std::int64_t{minimum.y}, std::int64_t{maximum.y}))};
+                                               std::int64_t{extent.minimum.y}, std::int64_t{extent.maximum.y}))};
         }
-        void project(NodeControl &control) const {
+        Extent fittedExtent() const {
+            const auto level = *layout.frameVisibility;
+            if (!level) return extent;
+            const auto &entry = *topology.find(root);
+            const SDL_Point origin{entry.x, entry.y};
+            Extent result{origin, origin};
+            for (const auto &control : nodes)
+                if (visibility(*control.node) >= level) result.include(*control.node);
+            return result;
+        }
+        SDL_Rect projectionClip() const { return fullSize ? layout.viewport : layout.overview; }
+
+        void project(NodeControl &control, const Extent &fitExtent, SDL_Rect clip) const {
             const auto &node = *control.node;
             const auto w = layout.nodeBounds.w;
             const auto h = layout.nodeBounds.h;
@@ -374,18 +396,19 @@ struct PublicServicePage::State {
                 const auto &area = layout.viewport;
                 control.x = area.x + (area.w - w) / 2 + (std::int64_t{node.x} - center.x);
                 control.y = area.y + (area.h - h) / 2 + (std::int64_t{node.y} - center.y);
-                if (control.x <= area.x - w || control.x >= area.x + area.w ||
-                    control.y <= area.y - h || control.y >= area.y + area.h) {
-                    control.bounds = {};
-                    return;
-                }
             } else {
-                const auto fit = [](int value, int low, int high, int span) {
-                    return low == high ? span / 2 : int(span * (double(value) - low) / (double(high) - low));
+                const auto fit = [](int value, int low, int high, int span) -> std::int64_t {
+                    if (low == high) return span / 2 + (std::int64_t{value} - low);
+                    return static_cast<std::int64_t>(span * (double(value) - low) / (double(high) - low));
                 };
                 const auto &area = layout.fitted;
-                control.x = area.x + fit(node.x, minimum.x, maximum.x, area.w - w);
-                control.y = area.y + fit(node.y, minimum.y, maximum.y, area.h - h);
+                control.x = area.x + fit(node.x, fitExtent.minimum.x, fitExtent.maximum.x, area.w - w);
+                control.y = area.y + fit(node.y, fitExtent.minimum.y, fitExtent.maximum.y, area.h - h);
+            }
+            if (control.x <= clip.x - w || control.x >= clip.x + clip.w ||
+                control.y <= clip.y - h || control.y >= clip.y + clip.h) {
+                control.bounds = {};
+                return;
             }
             control.bounds = {static_cast<int>(control.x), static_cast<int>(control.y), w, h};
         }
@@ -1232,12 +1255,14 @@ struct PublicServicePage::State {
         if (lan->open) buttons.bringToFront(lan->overlay->id());
         std::optional<std::size_t> inspected;
         const auto &bridge = lan->topology.find(lan->inspected)->isolationBridge;
+        const auto clip = lan->projectionClip();
+        const auto fitExtent = lan->open && !lan->fullSize ? lan->fittedExtent() : lan->extent;
         for (auto &node : lan->nodes) {
             const auto level = lan->visibility(*node.node);
             const bool visible = lan->open && level;
             const auto slots = lan->open ? LanView::bridgeSlots(*node.node, bridge) : 0;
             const auto *caption = lan->layout.nodeCaption(node.row, level, slots);
-            if (lan->open) lan->project(node);
+            if (lan->open) lan->project(node, fitExtent, clip);
             const auto &area = node.bounds;
             if (lan->open && caption) node.caption = positioned(*caption, area);
             else node.caption.reset();
@@ -1245,11 +1270,12 @@ struct PublicServicePage::State {
             else node.button->caption.clear();
             auto bounds = area;
             bool hittable = visible;
-            if (visible && lan->fullSize) {
+            if (visible) {
                 SDL_Rect clipped;
-                hittable = SDL_GetRectIntersection(&bounds, &lan->layout.viewport, &clipped);
+                hittable = SDL_GetRectIntersection(&bounds, &clip, &clipped);
                 // ButtonManager treats the last pixel as inclusive, even for a one-pixel hit area.
-                if (hittable) bounds = {clipped.x, clipped.y, clipped.w - 1, clipped.h - 1};
+                if (hittable && (lan->fullSize || !SDL_RectsEqual(&bounds, &clipped)))
+                    bounds = {clipped.x, clipped.y, clipped.w - 1, clipped.h - 1};
             }
             node.button->bounds = hittable ? bounds : hidden;
             if (hittable) buttons.bringToFront(node.button->id());
@@ -1955,6 +1981,11 @@ struct PublicServicePage::State {
             slot = ViewArguments::packedColor(args[1]);
             return {};
         }});
+        model.bindings.push_back({"frame_nodes", {Integer}, Nil, [&](auto args) -> ScriptValue {
+            if (layout.frameVisibility) throw std::runtime_error("Duplicate LAN framing policy");
+            layout.frameVisibility = ViewArguments::number(args[0], 0, 2);
+            return {};
+        }});
         canvas.compose(form.page, route.back(), model, now);
         std::set<std::string> consumed;
         const auto take = [&](const std::string &id) {
@@ -1991,6 +2022,7 @@ struct PublicServicePage::State {
         layout.full = region("full");
         layout.fitted = region("fitted");
         layout.viewport = region("viewport");
+        if (!layout.frameVisibility) throw std::runtime_error("Missing LAN framing policy");
         const auto checkArea = [&](const SDL_Rect &panel, const SDL_Rect &area) {
             SDL_Rect inside;
             if (area.w < bounds.w || area.h < bounds.h || !SDL_GetRectIntersection(&panel, &area, &inside) ||
@@ -2093,11 +2125,11 @@ struct PublicServicePage::State {
                            (link.to == node.id && (link.probe || (link.visibility & 2)));
                 });
         });
-        const auto [minX, maxX] = std::ranges::minmax(eligible, {}, &LanNode::x);
-        const auto [minY, maxY] = std::ranges::minmax(eligible, {}, &LanNode::y);
-        lan->minimum = {minX.x, minY.y};
-        lan->maximum = {maxX.x, maxY.y};
+        const auto &entry = *lan->topology.find(lan->root);
+        const SDL_Point origin{entry.x, entry.y};
+        lan->extent = {origin, origin};
         for (auto &node : eligible) {
+            lan->extent.include(node);
             const LanView::Variant variant{node.kind, !node.validSubnets.empty()};
             const auto row = std::size_t(std::ranges::find(lan->variants, variant) - lan->variants.begin());
             if (row == lan->variants.size()) lan->variants.push_back(variant);
@@ -2168,7 +2200,7 @@ void PublicServicePage::State::LanView::drawLinks(SDL_Renderer &renderer, SDL_Re
             marker(b);
         }
         if (style->second.line &&
-            (!fullSize || SDL_GetRectAndLineIntersectionFloat(&wireClip, &a.x, &a.y, &b.x, &b.y))) {
+            SDL_GetRectAndLineIntersectionFloat(&wireClip, &a.x, &a.y, &b.x, &b.y)) {
             layout.setInk(renderer, *style->second.line);
             check(SDL_RenderLine(&renderer, a.x, a.y, b.x, b.y));
         }
@@ -2236,7 +2268,7 @@ void PublicServicePage::State::LanView::draw(SDL_Renderer &renderer, ButtonBackg
                                              std::optional<std::uint32_t> administratorNode,
                                              std::span<const Layout::Region> pursuit) const {
     const auto panel = overlay->bounds;
-    const auto mapClip = fullSize ? layout.viewport : panel;
+    const auto mapClip = projectionClip();
     for (const auto layer : layout.layers) {
         switch (layer) {
         case Layer::Panel:
