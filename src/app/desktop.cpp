@@ -758,7 +758,7 @@ void Desktop::handleAction(const PublicServicePage::Request &request, FailureRou
     const bool fromMap = request.action == LanConnect || request.action == LanReset;
     auto *service = fromMap && _lanNavigation ? _lanNavigation.get() : publicService();
     const auto *state = _session->state();
-    if (!service || !state->connected || !publicServiceKind(*state, state->route.back()))
+    if (!service || !service->currentConnection())
         throw std::logic_error("Public service requires its current connection");
     const auto kind = service->kind();
     const auto topics = PublicServicePage::topicSite(kind);
@@ -980,7 +980,7 @@ void Desktop::preparePasswordSubmission(std::string_view attempt) {
     const auto &state = *_session->state();
     const auto &address = state.route.back();
     const auto site = dialSite(address);
-    const auto kind = publicServiceKind(state, address);
+    const auto kind = publicServiceKind(*_shared->content, state, address);
     const auto topics = kind ? PublicServicePage::topicSite(*kind) : std::nullopt;
     std::string_view scope = "standalone";
     std::string_view available = "administration";
@@ -2288,23 +2288,22 @@ Desktop::DialSite Desktop::dialSite(std::string_view address) const {
         return unavailable;
     };
     const auto publicService = [&]() -> DialSite {
-        if (const auto kind = publicServiceKind(*model, address)) {
-            switch (*kind) {
-            case PublicServiceKind::InterNic: return {Destination::InterNic, "internic"};
-            case PublicServiceKind::Company: return {Destination::PublicService, "company-public"};
-            case PublicServiceKind::LanRouter: return {Destination::PublicService, "lan-router"};
-            case PublicServiceKind::AccessTerminal: return {Destination::PublicService, "access-terminal"};
-            case PublicServiceKind::FixedNotice: return {Destination::PublicService, "fixed-notice"};
-            case PublicServiceKind::Introversion: return {Destination::PublicService, "introversion"};
-            case PublicServiceKind::Protovision: return {Destination::Protovision, "protovision"};
-            case PublicServiceKind::Andromeda:
-                return {Destination::PublicService, PublicServicePage::topicSite(*kind)->name};
-            case PublicServiceKind::Bank: return {Destination::BankPublic, "bank"};
-            case PublicServiceKind::StockMarket: return {Destination::StockMarket, "stock-market"};
-            case PublicServiceKind::PlotPersonal: return {Destination::PlotPersonal, "plot-personal"};
-            }
+        std::optional<PublicServiceKind> kind;
+        try {
+            kind = publicServiceKind(*_shared->content, *model, address);
+        } catch (const std::exception &) {
+            throw DialSiteError("Public service selection failed");
         }
-        return unavailable;
+        if (!kind) return unavailable;
+        const auto key = publicServiceKey(*kind);
+        switch (*kind) {
+        case PublicServiceKind::InterNic: return {Destination::InterNic, key};
+        case PublicServiceKind::Protovision: return {Destination::Protovision, key};
+        case PublicServiceKind::Bank: return {Destination::BankPublic, key};
+        case PublicServiceKind::StockMarket: return {Destination::StockMarket, key};
+        case PublicServiceKind::PlotPersonal: return {Destination::PlotPersonal, key};
+        default: return {Destination::PublicService, key};
+        }
     };
 
     const std::array sites{
@@ -2412,7 +2411,7 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
         prepareAudio();
         installPasswordScreen(now, PreparedConnection{connection}, operation);
     } else if (adapter == "public-service") {
-        const auto kind = publicServiceKind(connection.candidate, connection.candidate.route.back());
+        const auto kind = publicServiceKind(*_shared->content, connection.candidate, connection.candidate.route.back());
         const bool admitted = site.kind == Destination::BankPublic || site.kind == Destination::InterNic ||
                               site.kind == Destination::StockMarket || site.kind == Destination::PublicService;
         const auto form = admitted && kind ? PublicServicePage::connectionLanding(*kind, operation) : std::nullopt;

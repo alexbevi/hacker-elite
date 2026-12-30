@@ -399,6 +399,7 @@
     "authentication-audio": {"script": "src/app/authentication_audio.lua"},
     "remote-return": {"script": "src/app/remote_return.lua"},
     "remote-return-source": {"script": "src/app/desktop/remote_return_source.lua"},
+    "public-service-kind": {"script": "src/app/desktop/public_service_kind.lua"},
     "remote-computer-kind": {"script": "src/app/desktop/remote_computer_kind.lua"},
     "desktop-dial-site": {"script": "src/app/desktop/dial_site.lua"},
     "remote-return-eligibility": {"script": "src/app/remote_return_eligibility.lua"},

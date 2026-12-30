@@ -428,6 +428,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"step_decypher_progress", {Boolean, Boolean, Integer, Integer}, String, callExtendedView},
         {"step_text", {String, String, String}, String, callView},
         {"step_text_with_options", {String, String, String, String, String, String}, String, callView},
+        {"step_text_choices", {String, String, String, String, String, String, String, String, String}, String, callView},
         {"step_menu_child_routes", {String, Boolean, String, String, String, String, String}, String, [&](Args args) {
             return callRetainedView("handle", args);
         }},

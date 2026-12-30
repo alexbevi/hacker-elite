@@ -7639,7 +7639,7 @@ void verifyInquiryVisit(const ContentSet &content, const Resources::Reader &read
                 world.messages.back().subject.key == "hacker-elite:plot.inquiry.arc-visit-subject" &&
                 world.messages.back().body.key == "hacker-elite:plot.inquiry.arc-visit-body" &&
                 world.messages.back().body.arguments == MessageArguments{{"player", world.profile.registration.name}} &&
-                publicServiceKind(world, home) == PublicServiceKind::FixedNotice &&
+                publicServiceKind(content, world, home) == PublicServiceKind::FixedNotice &&
                 campaignEvent(world, {2, 2}).date >= world.date + 7 * 86400,
             "The saved visit did not lead to ARC's recruitment message and the closed home");
     game.save(storage, content);
@@ -7647,7 +7647,7 @@ void verifyInquiryVisit(const ContentSet &content, const Resources::Reader &read
     require(closed.state()->sameWorld(world), "ARC's visit-only recruitment or the next scene changed on reopen");
 }
 
-void checkClosedInquiryHome(const SessionState &candidate, const SessionState &before, std::string_view home) {
+void checkClosedInquiryHome(const ContentSet &content, const SessionState &candidate, const SessionState &before, std::string_view home) {
     const auto *computer = candidate.findComputer(home);
     const auto *host = candidate.findHost(home);
     const auto *previousComputer = before.findComputer(home);
@@ -7656,7 +7656,7 @@ void checkClosedInquiryHome(const SessionState &candidate, const SessionState &b
                 computer->company == previousComputer->company && host->location == previousHost->location &&
                 computer->security == SecurityComputer{16, 0, 1, {}} && computer->siteNotice &&
                 computer->siteNotice->body.key == "hacker-elite:plot.inquiry.closed-body" &&
-                publicServiceKind(candidate, home) == PublicServiceKind::FixedNotice &&
+                publicServiceKind(content, candidate, home) == PublicServiceKind::FixedNotice &&
                 !computer->layout && !computer->passwordChallenge && !computer->highSecurity &&
                 computer->records.entries().empty() && computer->logs && computer->logs->entries().empty() &&
                 host->targetable == false && host->files == FileBank{} && host->recentHacks == RecentHacks{} &&
@@ -7737,7 +7737,7 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
         const auto date = candidate.date + 7 * 86400 + 3600 * scaledCampaignDraw(random, 12);
         const auto sequence = candidate.worldSchedule->nextSequence;
         const auto schedule = dispatch(candidate);
-        checkClosedInquiryHome(candidate, world, home);
+        checkClosedInquiryHome(content, candidate, world, home);
         require(candidate.campaignState.get(baseCampaignOwner, "inquiry-warning-cancelled").has_value() == warningCancelled,
                 "Home closure did not preserve the cancellation independently of ARC's reply");
         if (branch == "cancelled" && binding == LeadBinding::MissingPerson) {
@@ -7770,7 +7770,7 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
     auto pending = game.prepareWorldUpdate();
     require(world.sameWorld(before), "The inquiry home changed before world publication");
     game.commitSecurity(pending);
-    checkClosedInquiryHome(world, before, home);
+    checkClosedInquiryHome(content, world, before, home);
     require(&*world.findHost(home)->files == bank && world.gateway.files == before.gateway.files &&
                 world.campaignProgramVersion("revelation") == 1.0f &&
                 world.messages.size() == before.messages.size() + 1 &&
@@ -7866,7 +7866,7 @@ void verifyInquiryClosureOrdinaryNotifications(const ContentSet &content, const 
                 checkpoint.findComputer(home)->revelationVersion > 0.0f,
             "Closure needs a cancelled warning row and an infected home before the marker is saved");
     const auto checkEffects = [&](const SessionState &published, const SessionState &ordinary, bool) {
-        checkClosedInquiryHome(published, checkpoint, home);
+        checkClosedInquiryHome(content, published, checkpoint, home);
         const auto *closed = published.findComputer(home);
         const auto *otherComputer = published.findComputer(otherAddress);
         const auto *otherHost = published.findHost(otherAddress);
@@ -7998,7 +7998,7 @@ void verifyInquiryCancellation(const ContentSet &content, const Resources::Reade
                 world.messages.back().subject.key == "hacker-elite:plot.inquiry.arc-cancelled-subject" &&
                 world.messages.back().body.arguments == MessageArguments{{"player", world.profile.registration.name}, {"alias", alias}} &&
                 std::ranges::none_of(world.personalMail, [&](const auto &row) { return row.computer == home; }) &&
-                publicServiceKind(world, home) == PublicServiceKind::FixedNotice &&
+                publicServiceKind(content, world, home) == PublicServiceKind::FixedNotice &&
                 campaignEvent(world, {2, 2}).date >= world.date + 7 * 86400,
             "The cancelled inquiry did not publish ARC's alternate reply and close the home");
     require(world.findComputer(home)->revelationVersion == 0.0f && !world.findComputer(home)->revelationDate &&

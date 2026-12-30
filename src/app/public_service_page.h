@@ -11,7 +11,8 @@
 namespace HackerElite {
 enum class PublicServiceKind { InterNic, Bank, Company, LanRouter, AccessTerminal, StockMarket, FixedNotice, Introversion,
                                Protovision, Andromeda, PlotPersonal };
-std::optional<PublicServiceKind> publicServiceKind(const SessionState &state, std::string_view address);
+std::string_view publicServiceKey(PublicServiceKind kind);
+std::optional<PublicServiceKind> publicServiceKind(const ContentSet &content, const SessionState &state, std::string_view address);
 enum class PublicServiceRequest { Menu, Browse, About, Manage, Password, Logs, Records, Unavailable, Administration, LanAuthenticate, LanNodePassword, LanConnect, LanReset,
                                   LanEnableLocks, LanDisableLocks, StockLogin, StockRegister, StockInformation, BankOpen,
                                   Topic, OpenSimulation, CloseSimulation, ViewPersonalMail, CancelPersonalMail, BackToPersonalMail,
@@ -54,6 +55,7 @@ public:
     PublicServicePage &operator=(const PublicServicePage &) = delete;
     void start() noexcept;
     PublicServiceKind kind() const;
+    bool currentConnection() const;
     bool currentLan() const;
     bool lanViewOpen() const;
     void setLanViewOpen(bool open);

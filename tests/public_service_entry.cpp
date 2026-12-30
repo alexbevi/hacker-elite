@@ -72,7 +72,7 @@ struct Fixture {
         const bool prepareUnknown=restore && restore->prepareMissing;
         const auto home=root/(name+"-profiles");fs::create_directory(home);
         std::vector<std::string> args{"test","--login",retail.empty()?"macos":"windows-linux",path(retail.empty()?root:retail),path(data),path(base),"--profiles",path(home),"--fallback",path(font)};
-        if(name=="named-bank"||name=="catalog"||name=="bad-body"||name=="private-bank" ||
+        if(name=="named-bank"||name=="catalog"||name=="bad-body"||name=="private-bank" || name=="service-classification" ||
             name=="stock-restricted" || name=="stock-registration-custom" || name=="stock-trading-custom" ||
             name=="bank-opening-custom" ||
             name=="fixed-notices-custom" || name=="plot-personal" ||
@@ -1891,7 +1891,14 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         publicScenario(t, root, "visit", name, f.internic);
         require(f.sameOutsideConnectionLogs(original),std::string("Public entry, cancellation or unsupported actions changed persistent world data: ")+name);
         if(std::string_view(name)=="unknown") {t.desktop.storeState();f.session.save(*f.shared->sessions,*f.shared->content);}
-        if(std::string_view(name)=="relocated")require(!publicServiceKind(*f.session.state(),"458.615.48.651"),"Known InterNIC role revived legacy IP routing");
+        if(std::string_view(name)=="relocated")require(!publicServiceKind(*f.shared->content, *f.session.state(),"458.615.48.651"),"Known InterNIC role revived legacy IP routing");
+    }
+    {
+        Fixture f(root, data, base, font, "service-classification");
+        Tour tour(*renderer, f);
+        const auto original = f.record();
+        publicScenario(tour, root, "classification", {}, f.internic);
+        require(f.sameOutsideConnectionLogs(original), "Replacement classification changed durable state");
     }
     for (const auto name : {"private-bank", "bad-body", "bad-image"}) {
         Fixture f(root, data, base, font, name);

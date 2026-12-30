@@ -239,7 +239,7 @@ void contacts(SDL_Renderer &renderer, const fs::path &root, Fixture &f, const st
             return location->display;
         }},
         {"service", {String}, String, [&](Args a) -> std::string {
-            const auto kind = publicServiceKind(*game.state(), text(a[0]));
+            const auto kind = publicServiceKind(*f.shared->content, *game.state(), text(a[0]));
             if (kind == PublicServiceKind::Company) return "company";
             if (kind == PublicServiceKind::Bank) return "bank";
             return "";

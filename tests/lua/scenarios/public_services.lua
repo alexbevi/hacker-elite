@@ -54,6 +54,22 @@ local function visit(name, directory, bank_address)
     return nil
 end
 
+local function classification(_, directory, bank_address)
+    local link = "linksscreen_link " .. host.link(directory)
+    local before, source = host.record(), host.control(link)
+    host.click(link)
+    assert(host.modal() and not host.exists("dialler.number") and host.control(link) == source)
+    assert(host.record() == before and not host.connected() and not host.authorized())
+    assert(host.contains(host.diagnostic(), "Public service selection failed"))
+    host.dismiss()
+
+    host.connect(bank_address, false)
+    host.frames(12)
+    assert(host.caption(menu) == "Uplink" and not host.authorized())
+    host.home()
+    return nil
+end
+
 local function failed_entry(name, directory, bank_address)
     if name == "private-bank" then
         host.click("linksscreen_link " .. host.link(bank_address))
@@ -237,4 +253,4 @@ local function terminals(name)
   return nil
 end
 
-return {visit = visit, failed_entry = failed_entry, market = market, notices = notices, terminals = terminals}
+return {visit = visit, classification = classification, failed_entry = failed_entry, market = market, notices = notices, terminals = terminals}

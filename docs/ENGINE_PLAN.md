@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move public-service classification precedence into Lua.**
-Let the desktop pack choose among eligible public service adapters from
-captured host roles and layouts. Preserve initialized-role precedence,
-compatibility aliases, and checked landing and operation authority. Verify
-ordinary, bank, and LAN service routing and a replacement selection.
+**Consolidate public-service landing selection in Lua.**
+Use the pack's landing definitions for public welcome and menu operations,
+including the bank and read-only topic forms. Remove the duplicate selection
+table in the public-service controller while keeping its destination and
+operation checks. Verify custom landings and cross-site rejection.
 
 ## Desktop and core simulation priorities
 

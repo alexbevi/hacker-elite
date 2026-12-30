@@ -29,43 +29,106 @@ RemoteText positioned(RemoteText value, SDL_Rect bounds) {
     }
     return value;
 }
+using Service = PublicServiceKind;
+
+std::optional<Service> roleService(InitializedComputerRole role) {
+    using enum InitializedComputerRole;
+    if (isFixedNoticeRole(role)) return Service::FixedNotice;
+    switch (role) {
+    case InterNic: return Service::InterNic;
+    case PlayerBank: return Service::Bank;
+    case StockMarket: return Service::StockMarket;
+    case Introversion: return Service::Introversion;
+    case Protovision: return Service::Protovision;
+    default: return {};
+    }
 }
-std::optional<PublicServiceKind> publicServiceKind(const SessionState &state,std::string_view address) {
+
+struct PublicServiceFacts {
+    std::optional<Service> bank, role, legacyInterNic, legacyBank;
+    bool hasRole = false;
+    std::array<std::optional<Service>, 6> layouts;
+
+    bool operator==(const PublicServiceFacts &) const = default;
+};
+
+PublicServiceFacts publicServiceFacts(const SessionState &state, std::string_view address) {
     const auto *host = state.findHost(address);
     if (!host) return {};
-    if (state.findFinancialBank(address))
-        return PublicServiceKind::Bank;
-    if (state.initializedWorld) {
-        const auto role=state.initializedWorld->role(address);
-        if (role==InitializedComputerRole::InterNic) return PublicServiceKind::InterNic;
-        if (role==InitializedComputerRole::StockMarket) return PublicServiceKind::StockMarket;
-        if (role==InitializedComputerRole::Introversion) return PublicServiceKind::Introversion;
-        if (role==InitializedComputerRole::Protovision) return PublicServiceKind::Protovision;
-        if (role && isFixedNoticeRole(*role)) return PublicServiceKind::FixedNotice;
-        if (role == InitializedComputerRole::PlayerBank)
-            return PublicServiceKind::Bank;
-        if (role) return {};
-    } else {
-        if (address=="458.615.48.651") return PublicServiceKind::InterNic;
-        if (address == state.account.bank)
-            return PublicServiceKind::Bank;
+    const auto role = state.initializedWorld ? state.initializedWorld->role(address) : std::nullopt;
+    const auto *computer = state.computerAt(address);
+    const auto offer = [](bool available, Service kind) -> std::optional<Service> {
+        return available ? std::optional{kind} : std::nullopt;
+    };
+    return {
+        offer(state.findFinancialBank(address) != nullptr, Service::Bank),
+        role ? roleService(*role) : std::nullopt,
+        offer(!state.initializedWorld && address == "458.615.48.651", Service::InterNic),
+        offer(!state.initializedWorld && address == state.account.bank, Service::Bank),
+        role.has_value(),
+        {
+            offer(computer && computer->layout == ComputerLayout::AccessTerminal, Service::AccessTerminal),
+            offer(computer && host->targetable == false && computer->security.type == 0 && !computer->layout &&
+                      computer->name == "Andromeda Access Terminal" && computer->company == "ARC", Service::Andromeda),
+            offer(computer && computer->security.type == 1 && state.companyWorld &&
+                      std::ranges::find(state.companyWorld->companies, computer->company, &SessionCompany::name) !=
+                          state.companyWorld->companies.end(), Service::Company),
+            offer(computer && computer->siteNotice, Service::FixedNotice),
+            offer(computer && computer->layout == ComputerLayout::LanRouter && computer->security.type == 0x40,
+                  Service::LanRouter),
+            offer(computer && computer->layout == ComputerLayout::PlotPersonal, Service::PlotPersonal),
+        },
+    };
+}
+
+}
+
+std::string_view publicServiceKey(PublicServiceKind kind) {
+    switch (kind) {
+    case Service::AccessTerminal: return "access-terminal";
+    case Service::Andromeda: return "andromeda";
+    case Service::Bank: return "bank";
+    case Service::Company: return "company-public";
+    case Service::FixedNotice: return "fixed-notice";
+    case Service::InterNic: return "internic";
+    case Service::Introversion: return "introversion";
+    case Service::LanRouter: return "lan-router";
+    case Service::PlotPersonal: return "plot-personal";
+    case Service::Protovision: return "protovision";
+    case Service::StockMarket: return "stock-market";
     }
-    if (const auto *computer = state.computerAt(address)) {
-        if (computer->siteNotice) return PublicServiceKind::FixedNotice;
-        if (computer->layout == ComputerLayout::PlotPersonal) return PublicServiceKind::PlotPersonal;
-        if (host->targetable == false && computer->security.type == 0 && !computer->layout &&
-            computer->name == "Andromeda Access Terminal" && computer->company == "ARC")
-            return PublicServiceKind::Andromeda;
-        if (computer->layout == ComputerLayout::LanRouter && computer->security.type == 0x40)
-            return PublicServiceKind::LanRouter;
-        if (computer->layout == ComputerLayout::AccessTerminal)
-            return PublicServiceKind::AccessTerminal;
-        if (computer->security.type == 1 && state.companyWorld &&
-            std::ranges::find(state.companyWorld->companies, computer->company, &SessionCompany::name) !=
-                state.companyWorld->companies.end())
-            return PublicServiceKind::Company;
-    }
-    return {};
+    throw std::logic_error("Unknown public service adapter");
+}
+
+namespace {
+std::optional<Service> selectPublicService(const ContentSet &content, const PublicServiceFacts &facts) {
+    const std::array direct{facts.bank, facts.role, facts.legacyInterNic, facts.legacyBank};
+    const auto offered = [](const auto &adapters) {
+        return std::ranges::any_of(adapters, [](const auto &kind) { return kind.has_value(); });
+    };
+    if (!offered(direct) && !offered(facts.layouts)) return {};
+    const auto key = [](std::optional<Service> kind) {
+        return kind ? std::string(publicServiceKey(*kind)) : std::string{};
+    };
+    std::vector<ScriptValue> args{
+        key(facts.bank), facts.hasRole && !facts.role ? "other" : key(facts.role),
+        key(facts.legacyInterNic), key(facts.legacyBank),
+    };
+    for (const auto &kind : facts.layouts)
+        args.emplace_back(key(kind));
+
+    const auto selected = content.invokeView("hacker-elite:public-service-kind", "handle", args, {});
+    if (selected.empty()) return {};
+    const auto matches = [&](const auto &kind) { return kind && publicServiceKey(*kind) == selected; };
+    if (const auto found = std::ranges::find_if(direct, matches); found != direct.end()) return *found;
+    if (const auto found = std::ranges::find_if(facts.layouts, matches); found != facts.layouts.end()) return *found;
+    throw std::runtime_error("Unavailable public service adapter");
+}
+}
+
+std::optional<PublicServiceKind> publicServiceKind(const ContentSet &content, const SessionState &state,
+                                                  std::string_view address) {
+    return selectPublicService(content, publicServiceFacts(state, address));
 }
 std::optional<PublicServicePage::TopicSite> PublicServicePage::topicSite(PublicServiceKind kind) {
     if (kind == PublicServiceKind::Andromeda) return TopicSite{"andromeda", {}};
@@ -308,6 +371,7 @@ struct PublicServicePage::State {
     std::weak_ptr<State> self;
     std::vector<std::string> route;
     std::optional<SessionInitializedWorld> roles;
+    PublicServiceFacts serviceFacts;
     std::uint64_t revision,access=0;
     std::optional<std::uint64_t> lanEpoch;
     std::uint32_t now,startedAt;
@@ -386,8 +450,11 @@ struct PublicServicePage::State {
           painter(r,s.assets->fonts,s.assets->theme),backgrounds(r,s.assets->theme),route(snapshot.route),
           roles(snapshot.initializedWorld),revision(game.revision()),now(time),startedAt(time),
           landing(entry), landingOperation(operation), contact(std::move(retainedContact)) {
-        const auto target=publicServiceKind(snapshot,route.empty()?"":route.back());
-        if (!snapshot.connected || route.size() < 2 || !target)
+        if (!snapshot.connected || route.size() < 2)
+            throw std::logic_error("Public service page requires its prepared destination");
+        serviceFacts = publicServiceFacts(snapshot, route.back());
+        const auto target = selectPublicService(*s.content, serviceFacts);
+        if (!target)
             throw std::logic_error("Public service page requires its prepared destination");
         kind = *target;
         welcome = entry == Entry::Welcome;
@@ -452,7 +519,7 @@ struct PublicServicePage::State {
         if (!(state && state->bootComplete && session.revision() == revision && state->connected &&
                (lan ? lanEpoch && session.lanConnectionEpoch() == lanEpoch : session.remoteAccessEpoch() == access) &&
                state->route == route &&
-               state->initializedWorld == roles && publicServiceKind(*state, route.back()) == kind)) return false;
+               state->initializedWorld == roles && publicServiceFacts(*state, route.back()) == serviceFacts)) return false;
         if (contact && state->obituary) return false;
         if (!administrationAccess && (!topicAccess || !topicAccess->principal)) return true;
         const auto *principal=session.remotePrincipal();
@@ -1874,6 +1941,7 @@ void PublicServicePage::start() noexcept {
     _state->started=true;
 }
 PublicServiceKind PublicServicePage::kind() const { return _state->kind; }
+bool PublicServicePage::currentConnection() const { return _state->current(); }
 bool PublicServicePage::currentLan() const {
     return _state->lan && _state->current();
 }

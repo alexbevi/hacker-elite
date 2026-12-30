@@ -3058,6 +3058,18 @@ at arrival. A key outside the offered set raises a recoverable error. An invalid
 choice at launch preserves the accepted map, connection, and any pending dial.
 Account dials use the captured account reference.
 
+The [public-service classifier](../../packs/hacker-elite/src/app/desktop/public_service_kind.lua)
+receives `handle(bank, role, legacy_internic, legacy_bank, ...)`. Each argument
+is an offered adapter key or an empty string. The role is `other` for a host
+with an initialized role that has no public adapter. The remaining offers
+describe the host's compatible layouts and site types. Legacy aliases are
+offered only before initialized roles are known. The bundled view gives the
+financial bank and initialized role priority, then checks the legacy aliases
+and layout offers. Return an offered key or an empty string to decline.
+Desktop checks the selection for dial and page preparation. An open page
+retains its classified adapter and rechecks its captured routing facts and
+connection authority before use.
+
 The selected
 [`hacker-elite:desktop-dialler-launch`](../../packs/hacker-elite/src/app/desktop/dialler_launch.lua)
 view receives `handle(source, expanded)` after Desktop validates the dial

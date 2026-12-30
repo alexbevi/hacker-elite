@@ -1398,6 +1398,15 @@ end }
             fixed_notice_entry(command, root, base)
             for site, operation, secret in topical_services:
                 topical_service_entry(command, root, base, site, operation, secret)
+        classifier = view_pack(root, "0.1.0", "service-classification", "public-service-kind")
+        (classifier / "layout.lua").write_text("""
+local function empty() return "" end
+local function handle(bank, role)
+    if role == "internic" then return "stock-market" end
+    return bank ~= "" and bank or role
+end
+return {open = empty, compose = empty, handle = handle}
+""", encoding="utf-8")
         reload_fixture(root, "bulletin")
         retail = [str(Path(sys.argv[sys.argv.index('--retail') + 1]).resolve(strict=True))] if '--retail' in sys.argv else []
         result = subprocess.run([str(binary), str(root), str(data), str(base), str(font), *retail],
