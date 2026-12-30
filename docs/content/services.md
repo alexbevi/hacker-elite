@@ -648,13 +648,21 @@ The signed charge posts against the current account. Negative quotes credit it.
 returns a future integer deadline, 0 for insufficient credits, -1 for an
 existing order, or -2 for a declined order. `random_minute()` provides at most
 one draw from 0 to 59 on the candidate. The default schedules preparation for
-24 game hours plus that draw in minutes. An order provider declaring
-`gateway-order-notice-v1` calls `host.order_notice(from_key, subject_key, body_key)`
-once before returning a positive deadline. The keys must be qualified and
-available to the selected provider. Older providers use the original purchase
-notice recipe. C++ assigns the gateway service sender identity. An accepted
-purchase publishes the signed account change, RNG, scheduled definition and
-purchase mail together. A rejected, stale or invalid candidate leaves them intact.
+24 game hours plus that draw in minutes.
+
+With `gateway-order-effects-v1`, an accepted order calls
+`host.charge_gateway()`, `host.queue_gateway_exchange(deadline)` and
+`host.order_notice(from_key, subject_key, body_key)` once each in that order,
+then returns the same future deadline. Draw the random minute before charging.
+The host binds the charge and queue operations to the confirmed quote and
+captured definition. The notice keys must be qualified and readable by the
+selected provider. C++ assigns the gateway service sender identity and publishes
+the charge, RNG, scheduled definition and mail together. A refusal must return
+before staging effects. An error discards the candidate, including any staged mail.
+
+For earlier providers, C++ stages the effects after a positive result.
+Providers declaring `gateway-order-notice-v1` supply the notice recipe
+through the same three-key call. Older providers use the original recipe.
 
 On a world update strictly after the deadline, the shared queue dispatches
 the order by pack and event name. The

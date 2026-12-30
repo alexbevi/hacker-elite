@@ -18,6 +18,7 @@ from tiff_probe import tiff
 def variants(root, base):
     for name, version in (("exchange-custom", 1), ("exchange-retry", 2), ("exchange-install-error", 1),
                           ("exchange-order-authored", 2), ("exchange-order-invalid", 2),
+                          ("exchange-order-interrupted", 2),
                           ("exchange-install-incomplete", 2), ("exchange-install-notice-legacy", 2),
                           ("exchange-install-notice-silent", 2), ("exchange-install-notice-error", 2)):
         folder = root / name
@@ -33,6 +34,13 @@ def variants(root, base):
         else:
             declaration["exports"]["deliver"].pop("optional")
             script = behavior_script(base, "gateway.exchange").read_text()
+            if name in ("exchange-order-invalid", "exchange-order-interrupted"):
+                manifest["requires"].append("gateway-order-effects-v1")
+            else:
+                script = script.replace("    host.charge_gateway()\n", "")
+                script = script.replace("    host.queue_gateway_exchange(deadline)\n", "")
+            if name == "exchange-order-interrupted":
+                script = script.replace("    return deadline", '    error("Gateway confirmation interrupted")')
             if name.startswith("exchange-install-"):
                 manifest["requires"].append("gateway-install-effects-v1")
             else:
@@ -59,9 +67,9 @@ def variants(root, base):
                 entries = json.loads(catalog.read_text())
                 entries["messages"]["exchange.ordered.subject"] = message("Your gateway purchase is confirmed")
                 write_json(catalog, entries)
-                subject = ("org.example.flow:exchange.ordered.subject" if name == "exchange-order-authored"
-                           else "undeclared:exchange.ordered.subject")
-                script = script.replace('catalog .. "ordered.subject"', json.dumps(subject))
+                if name in ("exchange-order-authored", "exchange-order-invalid"):
+                    owner = "org.example.flow" if name == "exchange-order-authored" else "undeclared"
+                    script = script.replace('catalog .. "ordered.subject"', json.dumps(f"{owner}:exchange.ordered.subject"))
         manifest["behaviors"] = {"exchange": declaration}
         manifest["replacements"] = {"hacker-elite:gateway.exchange": "exchange"}
         write_json(folder / "manifest.json", manifest)

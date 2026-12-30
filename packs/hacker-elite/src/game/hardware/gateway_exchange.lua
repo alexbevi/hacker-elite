@@ -5,6 +5,8 @@ local function order(price, balance, date, pending)
     if price > balance then return 0 end
     if pending then return -1 end
     local deadline = date + (1440 + host.random_minute()) * 60
+    host.charge_gateway()
+    host.queue_gateway_exchange(deadline)
     host.order_notice(catalog .. "sender", catalog .. "ordered.subject", catalog .. "ordered.body")
     return deadline
 end

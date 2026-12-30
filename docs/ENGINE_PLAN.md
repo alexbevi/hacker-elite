@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move gateway purchase confirmation effects into Lua.**
-Have the rule stage the debit, saved order and confirmation mail through
-checked commands after accepting the quote. Preserve the one RNG draw and
-the captured definition. Verify that a failed confirmation retains the
-original balance and the pending queue.
+**Move the gateway catalogue's pending-order redirect into Lua.**
+Let the view select where to return after a confirmed quote reports an
+already queued order. Preserve the default pending confirmation and its
+disabled purchase action. Verify that a replacement can return to the
+catalogue with the existing order and selection intact.
 
 ## Desktop and core simulation priorities
 

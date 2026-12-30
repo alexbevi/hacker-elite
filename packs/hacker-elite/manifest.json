@@ -87,6 +87,7 @@
     "gateway-install-effects-v1",
     "gateway-install-notice-v1",
     "gateway-order-notice-v1",
+    "gateway-order-effects-v1",
     "gateway-removal-notice-v1",
     "gateway-restore-v1",
     "hardware-market-v2",

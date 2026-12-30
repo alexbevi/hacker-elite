@@ -322,17 +322,60 @@ SessionGatewayPurchase GameSession::prepareGatewayPurchase(std::string_view defi
                                        before->gateway.snapshot ? &*before->gateway.snapshot : nullptr);
     auto outcome = GatewayPurchaseOutcome::QuoteChanged;
     if (quote == acceptedQuote) {
+        const auto selected = content.behavior(gatewayExchangeTarget);
+        const bool authoredNotice = selected.requirements.contains("gateway-order-notice-v1");
+        const bool scriptedEffects = selected.requirements.contains("gateway-order-effects-v1");
         SessionRandom random(after->randomSeed);
         bool running = false, drawn = false;
+        enum class Stage { Offer, Charged, Queued, Confirmed };
+        Stage stage = Stage::Offer;
+        std::int64_t scheduledDate = 0;
         std::optional<MailResponse> orderNotice;
-        const bool authoredNotice = content.behavior(gatewayExchangeTarget).requirements.contains("gateway-order-notice-v1");
-        std::vector<ScriptHostFunction> hosts{{"random_minute", {}, Kind::Integer, [&](auto) -> ScriptValue {
-            require(running && !drawn, "Gateway exchange requires at most one preparation draw");
+        std::exception_ptr effectFailure;
+
+        const auto charge = [&] {
+            after->randomSeed = random.state();
+            *after = preparePlayerBalanceChange(content, *after, negate(quote), exchangeText("charge"), cancellation);
+        };
+        const auto queue = [&](std::int64_t date) {
+            require(date > after->date && date <= UINT32_MAX, "Invalid gateway exchange deadline");
+            queueGatewayExchange(*after->worldSchedule, std::uint32_t(date), order);
+            scheduledDate = date;
+        };
+        const auto sendNotice = [&](MailResponse notice) {
+            *after = prepareActorNotice(content, *after, PlayerActor{}, std::move(notice), cancellation);
+        };
+        const auto apply = [&](Stage expected, Stage next, auto effect) -> ScriptValue {
+            require(running && !effectFailure && stage == expected, "Gateway purchase effect is out of order");
+            try {
+                effect();
+            } catch (...) {
+                effectFailure = std::current_exception();
+                throw;
+            }
+            stage = next;
+            return {};
+        };
+
+        using enum ScriptKind;
+        std::vector<ScriptHostFunction> hosts{{"random_minute", {}, Integer, [&](auto) -> ScriptValue {
+            require(running && stage == Stage::Offer && !drawn, "Gateway exchange requires at most one preparation draw");
             drawn = true;
-            return std::int64_t(random.draw(0,59));
+            return std::int64_t(random.draw(0, 59));
         }}};
-        if (authoredNotice) {
-            using enum ScriptKind;
+        if (scriptedEffects) {
+            hosts.push_back({"charge_gateway", {}, Nil, [&](auto) {
+                return apply(Stage::Offer, Stage::Charged, charge);
+            }});
+            hosts.push_back({"queue_gateway_exchange", {Integer}, Nil, [&](auto args) {
+                return apply(Stage::Charged, Stage::Queued, [&] { queue(std::get<std::int64_t>(args[0])); });
+            }});
+            hosts.push_back({"order_notice", {String, String, String}, Nil, [&](auto args) {
+                return apply(Stage::Queued, Stage::Confirmed, [&] {
+                    sendNotice(authoredExchangeNotice(gatewayExchangeTarget, args));
+                });
+            }});
+        } else if (authoredNotice) {
             hosts.push_back({"order_notice", {String, String, String}, Nil, [&](auto args) -> ScriptValue {
                 require(running && !orderNotice, "Gateway purchase requires one confirmation notice");
                 orderNotice = authoredExchangeNotice(gatewayExchangeTarget, args);
@@ -343,24 +386,36 @@ SessionGatewayPurchase GameSession::prepareGatewayPurchase(std::string_view defi
         const auto balance = after->financial && after->financial->playerAccounts ?
             playerBalance(content, *after, cancellation) : after->account.balance;
         const bool pending = std::ranges::any_of(after->worldSchedule->events, isGatewayExchangeEvent);
-        const std::array<ScriptValue,4> args{std::int64_t(quote), std::int64_t(balance),
+        const std::array<ScriptValue, 4> args{std::int64_t(quote), std::int64_t(balance),
             std::int64_t(after->date), pending};
         running = true;
-        const auto date = std::get<std::int64_t>(rule->invoke("order", args, cancellation));
+        std::int64_t date;
+        try {
+            date = std::get<std::int64_t>(rule->invoke("order", args, cancellation));
+        } catch (...) {
+            if (effectFailure) std::rethrow_exception(effectFailure);
+            throw;
+        }
         running = false;
+        if (effectFailure) std::rethrow_exception(effectFailure);
         require(date >= -2 && date <= UINT32_MAX, "Gateway exchange provider returned an invalid order result");
-        if (authoredNotice)
+        if (scriptedEffects) {
+            require(date > 0 ? stage == Stage::Confirmed && scheduledDate == date : stage == Stage::Offer,
+                    "Gateway purchase effects must match the order result");
+        } else if (authoredNotice) {
             require(orderNotice.has_value() == (date > 0), "Gateway confirmation notice must match an accepted order");
+        }
+
         if (date == -2) outcome = GatewayPurchaseOutcome::Denied;
         else if (date == -1) outcome = GatewayPurchaseOutcome::Pending;
         else if (!date) outcome = GatewayPurchaseOutcome::Credits;
         else {
-            require(date > after->date, "Gateway exchange deadline must follow the order");
-            after->randomSeed = random.state();
-            *after = preparePlayerBalanceChange(content, *after, negate(quote), exchangeText("charge"), cancellation);
-            queueGatewayExchange(*after->worldSchedule, std::uint32_t(date), order);
-            auto confirmation = orderNotice ? std::move(*orderNotice) : legacyExchangeNotice("ordered");
-            *after = prepareActorNotice(content, *after, PlayerActor{}, std::move(confirmation), cancellation);
+            if (!scriptedEffects) {
+                require(date > after->date, "Gateway exchange deadline must follow the order");
+                charge();
+                queue(date);
+                sendNotice(orderNotice ? std::move(*orderNotice) : legacyExchangeNotice("ordered"));
+            }
             outcome = GatewayPurchaseOutcome::Ordered;
         }
     }

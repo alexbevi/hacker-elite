@@ -116,13 +116,13 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     // Keep offset cases last: native baseOffset survives page and session replacement.
     for (const auto scenario : {"default", "custom", "fallback", "translated", "single", "empty", "bad-entry",
                                 "bad-details", "bad-image", "access", "rule-error", "exchange-custom", "exchange-retry",
-                                "exchange-order-authored", "exchange-order-invalid", "dynamic",
+                                "exchange-order-authored", "exchange-order-invalid", "exchange-order-interrupted", "dynamic",
                                 "dynamic-custom", "missing", "scroll", "short", "offset-retained"}) {
         const std::string test = scenario;
         const bool dynamic = test == "dynamic", dynamicCustom = test == "dynamic-custom";
         const bool retryDelivery = test == "exchange-retry";
         const bool authoredPurchase = test == "exchange-order-authored";
-        const bool invalidPurchase = test == "exchange-order-invalid";
+        const bool failedPurchase = test == "exchange-order-invalid" || test == "exchange-order-interrupted";
         if (!synthetic && (dynamic || dynamicCustom || test == "bad-image" || test == "missing" ||
                            test == "scroll" || test == "short" || test == "offset-retained")) continue;
         std::cout << "Checking " << test << std::endl;
@@ -141,7 +141,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         if (custom) arguments.insert(arguments.end(), {"--pack", utf8(examples / "org.example.gateway-catalogue")});
         if (test == "translated" || test == "single" || test == "empty" || test == "bad-entry" ||
             test == "bad-details" || test == "scroll" || test == "rule-error" || test == "exchange-custom" ||
-            retryDelivery || dynamicCustom || authoredPurchase || invalidPurchase)
+            retryDelivery || dynamicCustom || authoredPurchase || failedPurchase)
             arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
         std::vector<char *> argv;
         for (auto &value : arguments)
@@ -441,7 +441,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
         require(bool(desktop.buttons().get(menu->id())), "Positive-speed Escape failed to return");
         if (test != "default" && test != "exchange-custom" && !retryDelivery && !dynamic &&
-            !authoredPurchase && !invalidPurchase) continue;
+            !authoredPurchase && !failedPurchase) continue;
 
         advance(1500);
         session.state()->account.balance = 30000;
@@ -540,10 +540,15 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         const auto initialMessages = session.state()->messages.size();
         const auto savedBeforePurchase = diskSnapshot(home);
         click("changegateway_buy");
-        if (invalidPurchase) {
+        if (failedPurchase) {
+            if (test == "exchange-order-interrupted") {
+                const auto error = desktop.takeError().value_or("no diagnostic");
+                require(error.find("Gateway confirmation interrupted") != error.npos,
+                        "Interrupted confirmation did not reach the scripted error after mailing");
+            }
             require(desktop.messages().visible() && snapshot() == orderBase && !pendingGatewayExchange(*session.state()) &&
                         diskSnapshot(home) == savedBeforePurchase,
-                    "Invalid confirmation published the order, debit, random draw or save");
+                    "Failed confirmation published the order, debit, random draw or save");
             continue;
         }
         if (test == "exchange-custom") {

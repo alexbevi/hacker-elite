@@ -10,10 +10,13 @@ local function cases()
 end
 
 local function accepted_order()
+  local deadline = 100 + (1440 + 12) * 60
   host.expect_count("random_minute", 12)
+  host.expect_call("charge_gateway")
+  host.expect_integer("queue_gateway_exchange", deadline)
   host.expect_three_strings("order_notice", catalog .. "sender",
     catalog .. "ordered.subject", catalog .. "ordered.body")
-  assert(host.order(500, 500, 100, false) == 100 + (1440 + 12) * 60)
+  assert(host.order(500, 500, 100, false) == deadline)
   return nil
 end
 
