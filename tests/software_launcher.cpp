@@ -711,8 +711,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.update(2005);
         require(session.tasks()->snapshot().empty(), "Pack file utility survived Close");
     }
-    for (const bool custom : {false, true}) {
-        auto shared = sharedData(custom ? "task-launch" : "");
+    for (const std::string_view variant : {"", "task-launch", "legacy-lan-launch", "alternate-lan-launch"}) {
+        const bool custom = variant == "task-launch";
+        const bool alternateLan = variant == "alternate-lan-launch";
+        const bool otherTools = variant.empty() || custom;
+        auto shared = sharedData(variant);
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
@@ -760,14 +763,24 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             }},
             {"task_count", {}, Integer, [&](auto) { return std::int64_t(session.tasks()->snapshot().size()); }},
         };
-        auto now = launch("play", desktop, *shared, 1000, inspection);
-        now = launch("password_tools", desktop, *shared, now, inspection);
-        now = launch("lan_without_view", desktop, *shared, now, inspection);
-        model.gateway.upgrades.emplace_back("HUD_LANView");
-        now = launch("lan_with_view", desktop, *shared, now, inspection);
-        now = launch("bypass_without_analyser", desktop, *shared, now, inspection);
-        model.gateway.upgrades.emplace_back("HUD_ConnectionAnalysis");
-        launch("bypass_with_analyser", desktop, *shared, now, inspection);
+        std::uint32_t now = 1000;
+        if (otherTools) {
+            now = launch("play", desktop, *shared, now, inspection);
+            now = launch("password_tools", desktop, *shared, now, inspection);
+        }
+        now = launch("lan_declined", desktop, *shared, now, inspection);
+        if (alternateLan) {
+            model.gateway.upgrades.emplace_back("HUD_LANView");
+            now = launch("lan_declined", desktop, *shared, now, inspection);
+            model.gateway.upgrades.pop_back();
+        }
+        model.gateway.upgrades.emplace_back(alternateLan ? "HUD_ConnectionAnalysis" : "HUD_LANView");
+        now = launch("lan_admitted", desktop, *shared, now, inspection);
+        if (otherTools) {
+            now = launch("bypass_without_analyser", desktop, *shared, now, inspection);
+            model.gateway.upgrades.emplace_back("HUD_ConnectionAnalysis");
+            launch("bypass_with_analyser", desktop, *shared, now, inspection);
+        }
     }
     for (const float version : {2.f, 5.f}) {
         auto shared = sharedData("task-launch");

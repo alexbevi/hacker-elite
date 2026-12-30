@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select installed LAN tool launch admission in Lua.** Pass gateway upgrade
-and installed task facts to the pack's launch policy. Keep native task
-construction and checked resource access. Verify the default prerequisite
-and a replacement policy through an actual tool launch.
+**Group LAN gameplay scripts in the pack source tree.** Move the remaining
+root-level LAN task and connection rules into a shared `src/game/lan/`
+directory. Keep behavior IDs stable and resolve fixtures from their manifest
+declarations. Verify installed launch, task work and saved LAN state.
 
 ## Desktop and core simulation priorities
 

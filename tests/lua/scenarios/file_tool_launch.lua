@@ -70,12 +70,12 @@ local function lan_title()
   return host.custom() and "Pack_Lan_Scan" or "LAN_Scan"
 end
 
-local function lan_without_view()
+local function lan_declined()
   expect_declined(lan_title(), 6)
   return nil
 end
 
-local function lan_with_view()
+local function lan_admitted()
   launch(lan_title(), 2.5, "lanscan", 6)
   return nil
 end
@@ -97,8 +97,8 @@ end
 return {
   play = play,
   password_tools = password_tools,
-  lan_without_view = lan_without_view,
-  lan_with_view = lan_with_view,
+  lan_declined = lan_declined,
+  lan_admitted = lan_admitted,
   bypass_without_analyser = bypass_without_analyser,
   bypass_with_analyser = bypass_with_analyser,
 }

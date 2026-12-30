@@ -3,6 +3,7 @@
 local function cases()
   host.test("fallback_to_gateway_drivers", "hacker-elite:software.launch-routing", "")
   host.test("unavailable_ends_selection", "hacker-elite:software.launch-routing", "")
+  host.test("delegated_lan_result_requires_view", "hacker-elite:software.launch-routing", "")
   return nil
 end
 
@@ -29,8 +30,16 @@ local function unavailable_ends_selection()
   return nil
 end
 
+local function delegated_lan_result_requires_view()
+  host.stub_string("select_provider", "hacker-elite:software.password-tools", "lan-force")
+  host.stub_flag("has_gateway_upgrade", "HUD_LANView", false)
+  assert(host.select("Fixture_LAN", 1.0, 6) == "unavailable")
+  return nil
+end
+
 return {
   cases = cases,
   fallback_to_gateway_drivers = fallback_to_gateway_drivers,
   unavailable_ends_selection = unavailable_ends_selection,
+  delegated_lan_result_requires_view = delegated_lan_result_requires_view,
 }

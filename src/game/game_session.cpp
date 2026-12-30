@@ -603,7 +603,12 @@ std::size_t softwareSelectorArity(const ResolvedBehavior &selected) {
     throw std::runtime_error("Invalid installed software launch arguments");
 }
 
-std::string softwareTaskCapability(const ContentSet &content, const SessionGateway &gateway, const FileData &program) {
+struct SoftwareLaunch {
+    std::string capability;
+    bool packOwnsLanAdmission;
+};
+
+SoftwareLaunch selectSoftwareLaunch(const ContentSet &content, const SessionGateway &gateway, const FileData &program) {
     using enum ScriptKind;
     const std::array<ScriptValue, 3> args{program.title, double(program.version), std::int64_t(program.softwareType)};
     const auto router = content.behavior(softwareLaunchRouter);
@@ -629,7 +634,7 @@ std::string softwareTaskCapability(const ContentSet &content, const SessionGatew
             return provider->invoke("select", std::span{args}.first(arity));
         }},
     });
-    return std::get<std::string>(rule->invoke("select", args));
+    return {std::get<std::string>(rule->invoke("select", args)), router.requirements.contains("software-lan-launch-v1")};
 }
 
 constexpr std::string_view faithTarget = "hacker-elite:tasks.faith";
@@ -1835,7 +1840,7 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
 std::optional<TaskHandle> GameSession::startInstalledSoftware(const FileData &program, const ContentSet &content,
                                                               std::string locale, const GatewayDefinitions *gateways,
                                                               const TaskClock &launchClock, Resources::Reader resources) {
-    const auto capability = softwareTaskCapability(content, _state->gateway, program);
+    const auto [capability, packOwnsLanAdmission] = selectSoftwareLaunch(content, _state->gateway, program);
     if (capability == "password-breaker")
         return addPasswordTask(content, program, false, resources);
     if (capability == "dictionary-hacker")
@@ -1851,7 +1856,8 @@ std::optional<TaskHandle> GameSession::startInstalledSoftware(const FileData &pr
     };
     const auto lan = std::ranges::find(lanTools, capability, &LanTool::first);
     if (lan != std::end(lanTools)) {
-        if (std::ranges::find(_state->gateway.upgrades, "HUD_LANView") == _state->gateway.upgrades.end())
+        if (!packOwnsLanAdmission &&
+            std::ranges::find(_state->gateway.upgrades, "HUD_LANView") == _state->gateway.upgrades.end())
             return {};
         return addLanDiscoveryTask(content, program, lan->second);
     }

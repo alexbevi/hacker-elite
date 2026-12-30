@@ -52,6 +52,7 @@
     "task-registry-policy-v2",
     "world-authentication-v10",
     "software-launch-v1",
+    "software-lan-launch-v1",
     "trace-tracker-v1",
     "software-market-v1",
     "software-market-quotes-v2",

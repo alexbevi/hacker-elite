@@ -13,13 +13,16 @@ provider with the installed title, version and integer category. The router
 may call `host.select_provider(qualified_target)` up to 16 times per launch.
 The host supplies the same installed file metadata to each selected provider,
 using the provider's two- or three-argument signature. The router can query
-`host.has_gateway_upgrade(installed_id)`. The bundled router checks for LAN View
-before asking the LAN selector, so other providers can still handle the file
-when that upgrade is absent. A delegated provider runs with no host bindings. Self-delegation and incompatible contracts fail the launch.
+`host.has_gateway_upgrade(installed_id)`. The bundled router skips the LAN
+selector without LAN View and checks the upgrade for LAN capabilities from
+any other provider. A delegated provider runs with no host bindings.
+Self-delegation and incompatible contracts fail the launch.
 
 The router and its providers require `software-launch-v1`, a null state
 schema and one string-returning `select` export. A replacement router can
-choose which providers to consult. The bundled router uses the order below.
+choose which providers to consult. A router declaring `software-lan-launch-v1`
+also owns the prerequisite for the four LAN task capabilities. Earlier routers
+retain the native LAN View prerequisite. The bundled router uses the order below.
 
 | Provider | Inputs and bundled selection |
 | --- | --- |
@@ -43,7 +46,7 @@ or `legacy` to ask the next provider. A provider error fails the launch.
 | --- | --- |
 | `password-breaker`, `dictionary-hacker` | Start the corresponding [in-game password task](tasks.md#dictionary-hacker) with the installed title and version. |
 | `firewall-disable`, `proxy-disable` | Start the corresponding [disabler task](security.md#playable-security-disabling-tools-on-canonical-targets). The CPU row identifies the installed program and the progress panel follows the task kind. |
-| `lan-scan`, `lan-probe`, `lan-spoof`, `lan-force` | Start the corresponding [LAN task](tasks.md#lan-scan) after checking LAN View. The CPU row identifies the installed program and the progress panel follows the task kind. |
+| `lan-scan`, `lan-probe`, `lan-spoof`, `lan-force` | Start the corresponding [LAN task](tasks.md#lan-scan) after launch admission. The CPU row identifies the installed program and the progress panel follows the task kind. |
 | `tutorial` | Start a [Tutorial task](tutorial.md) with the installed title and version. Onboarding uses its separate start action. |
 | `decrypter`, `decypher` | Start the corresponding challenge task with its selected gameplay rule. |
 | `log-deleter`, `log-undeleter`, `log-modifier` | Start the corresponding log task with its selected gameplay rule. |

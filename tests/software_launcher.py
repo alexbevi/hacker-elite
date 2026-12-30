@@ -125,6 +125,28 @@ end}
     write_json(folder / "manifest.json", pack)
     (folder / "layout.lua").write_text(custom_trace, encoding="utf-8")
 
+    for variant, owns_admission in (("legacy-lan-launch", False), ("alternate-lan-launch", True)):
+        folder = root / ("software-" + variant)
+        pack = gameplay_pack(folder)
+        pack["requires"].append("software-launch-v1")
+        pack["dependencies"] = {"hacker-elite": manifest["version"]}
+        rule = copy.deepcopy(manifest["behaviors"]["software.launch-routing"])
+        rule["script"] = "scripts/launch.lua"
+        pack["behaviors"] = {"launch": rule}
+        pack["replacements"] = {"hacker-elite:software.launch-routing": "launch"}
+        admission = ""
+        if owns_admission:
+            pack["requires"].append("software-lan-launch-v1")
+            admission = 'if not host.has_gateway_upgrade("HUD_ConnectionAnalysis") then return "unavailable" end'
+        (folder / rule["script"]).write_text(f'''
+return {{select = function(title, version, category)
+  if title ~= "LAN_Scan" or version ~= 2.5 or category ~= 6 then return "legacy" end
+  {admission}
+  return "lan-scan"
+end}}
+''', encoding="utf-8")
+        write_json(folder / "manifest.json", pack)
+
     folder = root / "software-launch-order"
     pack = gameplay_pack(folder)
     pack["id"] = "software-launch-order"
