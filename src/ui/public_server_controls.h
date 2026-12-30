@@ -53,6 +53,12 @@ public:
     void showError(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now) {
         if (_messages.showError(title, body, now)) _dialog = _buttons.get("msgbox_title");
     }
+    bool showErrorWith(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now,
+                       const MessageBox::Callback &publish) {
+        if (!_messages.showErrorWith(title, body, now, publish)) return false;
+        _dialog = _buttons.get("msgbox_title");
+        return true;
+    }
     void cancel() {
         if (auto title = _dialog.lock(); title && _buttons.contains(title))
             _messages.close();

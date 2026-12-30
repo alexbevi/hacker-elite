@@ -192,6 +192,10 @@ bool MessageBox::show(const CatalogSelection &title, const CatalogSelection &bod
 bool MessageBox::showError(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now, Callback callback) {
     return open(title, body, now, Kind::Error, std::move(callback), {});
 }
+bool MessageBox::showErrorWith(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now,
+                               const Callback &publish) {
+    return open(title, body, now, Kind::Error, {}, {}, {}, {}, publish);
+}
 bool MessageBox::showDiagnostic(const CatalogSelection &title, const CatalogSelection &body, std::string_view errorReference,
                                 std::uint32_t now) {
     return open(title, body, now, Kind::Error, {}, {}, errorReference);
@@ -207,7 +211,7 @@ bool MessageBox::showChoices(const CatalogSelection &title, const CatalogSelecti
 }
 bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now,
                       Kind kind, Callback first, Callback second, std::string_view errorReference,
-                      std::vector<Choice> choices) {
+                      std::vector<Choice> choices, const Callback &publish) {
     if (_buttons->get("msgbox_background")) return false;
     close();
     for (const auto id : {"msgbox_box", "msgbox_title", "msgbox_text", "msgbox_close", "msgbox_yes", "msgbox_no"})
@@ -280,6 +284,7 @@ bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &bod
         state->shapedBody->baseline = state->bodyBaseline;
     }
     state->caption.start(body.message.text, now, static_cast<std::uint32_t>(count * layout.revealInterval));
+    if (publish) publish();
     _state = std::move(state);
     HE_DEBUG(kind == Kind::Error ? 1 : 2, Debug::Component::Ui,
              "Message box opened kind=%s bounds=%d,%d,%d,%d title=%s body=%s%s%s",

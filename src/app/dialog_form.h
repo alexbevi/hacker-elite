@@ -27,6 +27,7 @@ public:
     std::string_view operation() const { return _form->operation(); }
     ViewForm &form() { return *_form; }
     void replace(ViewForm::Model model, const std::function<void()> &publish);
+    void showFeedback(const std::string &reason, std::uint32_t now, const std::function<void()> &publish);
     void close(std::string operation) { _return = std::move(operation); }
     std::optional<std::string> takeReturn();
     std::optional<std::string> takeError() { return std::exchange(_error, {}); }

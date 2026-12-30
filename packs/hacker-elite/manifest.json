@@ -594,6 +594,7 @@
     "account-registration": { "script": "src/ui/screens/account_registration.lua" },
     "bank-transfer": { "script": "src/ui/screens/bank_transfer.lua", "imports": ["bank-amount", "loan-payment"] },
     "bank-account": { "script": "src/ui/screens/bank_account.lua" },
+    "bank-payment-feedback": { "script": "src/ui/bank_payment_feedback.lua" },
     "bank-menu": { "script": "src/ui/screens/bank_menu.lua", "imports": ["menu"] },
     "public-topic-form": {"script": "src/app/public_topic_form.lua", "imports": ["service_topics"]},
     "public-topic-navigation": {"script": "src/app/public_topic_navigation.lua"},

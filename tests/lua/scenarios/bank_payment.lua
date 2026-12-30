@@ -328,6 +328,29 @@ local function payment_actions(form)
   assert(host.record() == host.expected())
 end
 
+local function payment_feedback(name, form, destination, number)
+  local before, field = host.record(), host.control(amount)
+  if name == "feedback-modal" then
+    host.expect_entry(6, -17, 6, "3", "17", "Other owner")
+    host.expect_entry(3, 17, 7, "6", "17", "Saved owner é")
+    form.fill()
+    form.send()
+    host.tick(5000)
+    assert(not host.failed() and host.modal() and host.message() == "Payment accepted.")
+    assert(host.control(message) == 0 and host.control(amount) == field)
+    assert(host.record() == host.expected())
+    host.open("transfer")
+    assert(not host.modal() and host.reload() and host.record() == host.expected())
+  else
+    form.fill("6", number, "9999", destination)
+    form.send()
+    assert(host.failed() and not host.modal() and host.control(message) == 0)
+    assert(host.control(amount) == field and host.record() == before)
+    assert(not host.attempt(120, "6", number, 9999))
+    assert(host.reload() and host.record() == before)
+  end
+end
+
 local function run(name, restore, address, destination, number)
   local form = transfer_form(address)
   if name == "default" then
@@ -336,6 +359,8 @@ local function run(name, restore, address, destination, number)
     invalid_transfers(form)
   elseif name == "payment-actions" then
     payment_actions(form)
+  elseif name == "feedback-modal" or name == "feedback-bad-modal" or name == "feedback-reject" then
+    payment_feedback(name, form, destination, number)
   elseif name == "persist" then
     if restore then
       assert(host.balance(6) == 483)

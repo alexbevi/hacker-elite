@@ -109,6 +109,27 @@ void responses(const IcuData &data, const FontSet &fonts, const ContentSet &cont
     rejects([&] { box.show(synthetic(std::string("bad\0", 4)), body, 0); });
     rejects([&] { box.show(title, synthetic(std::string("bad\0", 4)), 0); });
     require(!box.visible(), "Failed preparation published a partial box");
+    const auto original = buttons.add("original", {10, 10, 20, 20});
+    buttons.highlight(original);
+    unsigned attempts = 0;
+    const auto publish = [&] {
+        require(!box.visible(), "Message box published before its action");
+        ++attempts;
+    };
+    rejects([&] { box.showErrorWith(title, synthetic(std::string("bad\0", 4)), 0, publish); });
+    require(attempts == 0, "Failed message preparation published its action");
+    rejects([&] { box.showErrorWith(title, body, 0, [&] {
+        publish();
+        throw std::runtime_error("Publication rejected");
+    }); });
+    require(attempts == 1 && !box.visible() && !buttons.get("msgbox_background") &&
+                buttons.contains(original) && buttons.highlighted() == original,
+            "Failed action left modal registrations or changed existing controls");
+    require(box.showErrorWith(title, body, 0, publish) && attempts == 2 && box.visible(),
+            "Retry did not publish the prepared modal");
+    require(!box.showErrorWith(title, body, 0, publish) && attempts == 2,
+            "An existing modal accepted another action");
+    box.close();
     box.show(title, synthetic(""), 100); box.update(101);
     require(box.visible() && !box.animating() && box.text().empty(), "Empty body did not complete silently");
 }

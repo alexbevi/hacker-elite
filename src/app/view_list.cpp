@@ -70,9 +70,11 @@ ScriptHostFunction ViewList::feedbackBinding() {
     }};
 }
 
-void ViewList::showFeedback(const std::string &reason, std::uint32_t now) {
+void ViewList::showFeedback(const std::string &reason, std::uint32_t now, const MessageBox::Callback &publish) {
     const auto &[title, body] = _feedback.at(reason);
-    showError(title, body, now);
+    if (!publish) return showError(title, body, now);
+    if (!_canvas.showErrorWith(title, body, now, publish))
+        throw std::logic_error("Dialog cannot publish feedback while a message is visible");
 }
 
 void ViewList::showError(const std::string &title, const std::string &body, std::uint32_t now) {

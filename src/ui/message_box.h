@@ -35,6 +35,8 @@ public:
     // A visible box rejects another request before inspecting it. Callbacks replace dismissal.
     bool show(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now, Callback close = {});
     bool showError(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now, Callback close = {});
+    bool showErrorWith(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now,
+                       const Callback &publish);
     bool showDiagnostic(const CatalogSelection &title, const CatalogSelection &body, std::string_view reference,
                         std::uint32_t now);
     bool showYesNo(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now,
@@ -61,7 +63,7 @@ private:
     struct State;
     bool open(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now,
               Kind kind, Callback first, Callback second, std::string_view reference = {},
-              std::vector<Choice> choices = {});
+              std::vector<Choice> choices = {}, const Callback &publish = {});
     ButtonManager *_buttons;
     IcuData _data;
     const FontSet *_fonts;

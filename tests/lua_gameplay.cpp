@@ -177,6 +177,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"payment_form", {String, String, Boolean, String, String, String, String, String, String, String},
          String, handleWithBindings},
         {"expect_transfer", {String, String, String, String, Integer}, Nil, cues.expect()},
+        {"payment_feedback", {String, String, String, Integer, Integer, Boolean}, String, handle},
         {"permissions", {String, String, Boolean, Boolean, Boolean, Boolean}, String, handle},
         {"input", {String, String, Boolean, Integer, Integer}, String, handle},
         {"paged_input", {String, String, Boolean, Boolean, Integer, Integer, Integer}, String, handle},

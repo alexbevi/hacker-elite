@@ -11,7 +11,22 @@ struct Presentation {
     std::string phase;
     std::int32_t paid, principal;
     std::uint32_t start;
+    std::string outcome{};
 };
+
+std::string_view outcomeName(SessionBankTransferOutcome outcome) {
+    using enum SessionBankTransferOutcome;
+    switch (outcome) {
+    case Transferred: return "transferred";
+    case Refused: return "refused";
+    case Unsupported: return "unsupported";
+    case AccessDenied: return "access-denied";
+    case ProxyDenied: return "proxy-denied";
+    case Repaid: return "repaid";
+    case Borrowed: return "borrowed";
+    }
+    throw std::logic_error("Unknown bank payment outcome");
+}
 
 class Payment {
 public:
@@ -84,7 +99,7 @@ public:
     ViewForm::Model model(const Presentation &stage) const {
         ViewForm::Model model{std::string(operation), customer.reference.bank,
             {mode(), stage.phase, customer.company, std::int64_t(customer.balance),
-             std::int64_t(stage.principal), available, std::int64_t(stage.paid)}, {}, stage.start};
+             std::int64_t(stage.principal), available, std::int64_t(stage.paid), stage.outcome}, {}, stage.start};
         if (stage.phase == "edit") {
             if (loan) model.editors = {{"amount"}};
             else model.editors = {{"source", false, std::to_string(customer.reference.number)},
@@ -93,36 +108,43 @@ public:
         return model;
     }
 
-    void publish(DialogForm &dialog, PreparedSessionCommand &change, Presentation result) {
-        dialog.replace(model(result), [&] { change.commit(session); });
-        phase = std::move(result.phase);
+    void present(DialogForm &dialog, std::string_view outcome, std::int32_t amount, std::uint32_t now,
+                 PreparedSessionCommand *change = nullptr) {
+        const auto *preview = change ? change->bank()->state() : nullptr;
+        const auto principalAfter = loan && preview ? preview->account.loan : customer.loan;
+        const std::array<ScriptValue, 6> facts{
+            std::string("feedback"), mode(), std::string(outcome), std::int64_t(amount),
+            std::int64_t(principalAfter), preview != nullptr,
+        };
+        auto choice = handleView(dialog.form().content(), "hacker-elite:bank-payment-feedback", facts).command;
+        if (!choice) throw std::runtime_error("Missing bank payment presentation");
+
+        const auto publish = [&] { if (change) change->commit(session); };
+        if (choice->name == "feedback" && !choice->argument.empty()) {
+            dialog.showFeedback(choice->argument, now, publish);
+        } else if (choice->name == "result" && change &&
+                   (choice->argument == "success" || choice->argument == "failure")) {
+            dialog.replace(model({choice->argument, loan ? amount : 0, principalAfter, now, std::string(outcome)}), publish);
+            phase = std::move(choice->argument);
+        } else {
+            throw std::runtime_error("Invalid bank payment presentation");
+        }
     }
 
     void submitLoan(DialogForm &dialog, std::int32_t amount, std::uint32_t now) {
         if (!session.state()->speed) return;
         const auto account = session.remoteLoanAccount(content, *loan);
         if (!account || *account != customer || session.state()->creditRating != loanRating)
-            return dialog.form().show("stale", now);
+            return present(dialog, "stale-quote", amount, now);
         auto change = prepareSessionCommand(session, SubmitSessionLoan{*loan, customer, loanRating, amount, content, cancellation});
-        const auto success = *loan == LoanOperation::Borrow ? SessionBankTransferOutcome::Borrowed
-                                                            : SessionBankTransferOutcome::Repaid;
-        if (change.bank()->outcome() != success) return dialog.form().show("declined", now);
-        publish(dialog, change, {"success", amount, change.state().account.loan, now});
+        present(dialog, outcomeName(change.bank()->outcome()), amount, now, &change);
     }
 
     void submitTransfer(DialogForm &dialog, BankTransferSubmission submission, std::uint32_t now) {
-        auto &frame = dialog.form();
-        clipTransferEditors(frame);
-        using enum SessionBankTransferOutcome;
+        clipTransferEditors(dialog.form());
+        const auto amount = submission.amount;
         auto change = prepareSessionCommand(session, SubmitSessionTransfer{std::move(submission), content, cancellation});
-        const auto outcome = change.bank()->outcome();
-        if (outcome == Transferred || outcome == Refused) {
-            publish(dialog, change, {outcome == Transferred ? "success" : "failure", 0, customer.loan, now});
-            return;
-        }
-        change.commit(session);
-        if (outcome == ProxyDenied) return frame.show("proxy", now);
-        frame.show(outcome == Unsupported ? "unsupported" : "access", now);
+        present(dialog, outcomeName(change.bank()->outcome()), amount, now, &change);
     }
 
     std::vector<ScriptValue> input(const ViewForm &frame) const {
@@ -169,7 +191,7 @@ public:
             return [this, invalid = name == "invalid"](DialogForm &dialog, std::uint32_t now) {
                 if (loan && !session.state()->speed) return;
                 if (!loan) clipTransferEditors(dialog.form());
-                if (invalid) dialog.form().show("invalid", now);
+                if (invalid) present(dialog, "invalid-amount", 0, now);
             };
         }
         if (name != "submit") throw std::runtime_error("Invalid payment action");

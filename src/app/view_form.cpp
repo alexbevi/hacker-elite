@@ -246,8 +246,8 @@ const std::string &ViewForm::provider() const {
     return content().views().at(_display->form.target);
 }
 
-void ViewForm::show(const std::string &reason, std::uint32_t now) {
-    _display->view->showFeedback(reason, now);
+void ViewForm::show(const std::string &reason, std::uint32_t now, const MessageBox::Callback &publish) {
+    _display->view->showFeedback(reason, now, publish);
 }
 void ViewForm::showError(const std::string &title, const std::string &body, std::uint32_t now) {
     _display->view->showError(title, body, now);

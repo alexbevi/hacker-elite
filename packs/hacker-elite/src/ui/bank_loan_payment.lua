@@ -18,10 +18,14 @@ local function loan_form(id, key, cash, principal, available, mode)
   end
 end
 
-local function loan_result(id, key, paid, principal)
-  host.integer_arg("amount", paid)
-  host.integer_arg("principal", principal)
-  host.text(id .. "result", host.format(key .. "paid"), "body", 105, 145, 430, 55, "", "")
+local function loan_result(id, key, phase, paid, principal)
+  local body = key .. "declined"
+  if phase == "success" then
+    host.integer_arg("amount", paid)
+    host.integer_arg("principal", principal)
+    body = host.format(key .. "paid")
+  end
+  host.text(id .. "result", body, "body", 105, 145, 430, 55, "", "")
   host.text(id .. "done", key .. "done", "button", 105, 230, 160, 24, "done", "")
 end
 
@@ -32,7 +36,7 @@ local function compose(mode, phase, cash, principal, available, paid)
   if phase == "edit" then
     loan_form(id, key, cash, principal, available, mode)
   else
-    loan_result(id, key, paid, principal)
+    loan_result(id, key, phase, paid, principal)
   end
 end
 

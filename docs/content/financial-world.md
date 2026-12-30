@@ -1082,11 +1082,12 @@ The editor handles typing, composition and field shortcuts first. The entry
 forwards control actions, maps unhandled Return and Keypad Enter to `return`
 and Escape to `escape`. The view acknowledges results on `return`.
 
-The [form](runtime.md#sheets-and-forms) receives the bank address and seven
-extra arguments in order. `mode` is `transfer`, `repayment` or `borrowing`.
+The [form](runtime.md#sheets-and-forms) receives the bank address and
+eight extra arguments in order. `mode` is `transfer`, `repayment` or `borrowing`.
 `phase` is `edit`, `success` or `failure`. The remaining arguments are company
-name, opening cash, principal, available credit for borrowing and the amount
-of a completed loan operation. The [loan composer](../../packs/hacker-elite/src/ui/bank_loan_payment.lua)
+name, opening cash, principal, available credit for borrowing, the amount
+of a completed loan operation and the semantic outcome (empty on entry).
+The [loan composer](../../packs/hacker-elite/src/ui/bank_loan_payment.lua)
 chooses the quote summary, labels, editable region and result from those
 facts. Loan results show the new principal.
 
@@ -1114,16 +1115,32 @@ with `bank.customer-menu` and return to management on the same grant.
 An empty menu destination remains supported. The default transfer result
 reveals over 2000 UI milliseconds.
 
+The selected [payment feedback view](../../packs/hacker-elite/src/ui/bank_payment_feedback.lua)
+receives `handle("feedback", mode, outcome, amount, principal, candidate)`.
+`outcome` describes the prepared settlement or form rejection. It is one of
+`transferred`, `refused`, `unsupported`, `access-denied`, `proxy-denied`,
+`repaid`, `borrowed`, `invalid-amount`, or `stale-quote`. The amount is the
+submitted value (zero if parsing failed), principal is the proposed loan
+principal when available, and `candidate` says whether a world preview exists.
+Return `"feedback"` with exactly one command. `host.command("feedback", reason)`
+uses a feedback key declared by the payment form. `host.command("result", phase)`
+requires a prepared transaction and selects `success` or `failure` for
+composition. The default keeps the result page for a settled or refused
+transfer and for a successful loan. Form rejections and access failures
+use a modal.
+
 F5 resolves the operation again and retains the original quote, edits and
-focused field. A pending command prevents replacement. Results keep the
-original reveal deadline and never repeat settlement.
+focused field. A pending command or a modal prevents replacement. Results
+keep the original reveal deadline and never repeat settlement.
 
 The [dialog host](../../src/app/dialog_form.cpp) queues one typed action
 after a successful handler returns its current state. It checks the
 original form and grant before execution. The [payment adapter](../../src/app/bank_payment.cpp)
 checks transfer prefixes against the form and uses the registered
 [session commands](../../src/game/session_command.cpp) to prepare payment.
-It publishes the candidate only after the result form is ready. Protocol
+It publishes the candidate only after the result form or modal is ready. A
+provider or presentation failure discards every proposed effect, including
+scheduled work. Protocol
 prefixes are 23 bytes for destination bank and 15 for account keys. The
 [amount parser](../../packs/hacker-elite/src/ui/bank_amount.lua) reads the
 first 15 bytes of a transfer amount. A signed decimal prefix permits ASCII

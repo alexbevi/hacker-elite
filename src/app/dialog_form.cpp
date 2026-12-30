@@ -69,6 +69,10 @@ void DialogForm::replace(ViewForm::Model model, const std::function<void()> &pub
     _form = std::move(next);
     replacement.commit();
 }
+void DialogForm::showFeedback(const std::string &reason, std::uint32_t now, const std::function<void()> &publish) {
+    if (!current()) throw std::logic_error("Dialog is unavailable");
+    _form->show(reason, now, publish);
+}
 void DialogForm::reload(const ContentSet &content, std::uint32_t now) {
     if (!interactive()) throw std::logic_error("Dialog is unavailable");
     _form->reload(content, now);

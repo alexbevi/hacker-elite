@@ -68,7 +68,7 @@ public:
     Result handle(const Event &event, std::vector<ScriptValue> extra,
                   std::vector<ScriptHostFunction> bindings = {}) const;
     std::optional<ViewCommand> navigate(const Event &event, std::uint32_t now);
-    void show(const std::string &reason, std::uint32_t now);
+    void show(const std::string &reason, std::uint32_t now, const MessageBox::Callback &publish = {});
     void showError(const std::string &title, const std::string &body, std::uint32_t now);
     void showError(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now);
     ViewCanvas::Caption prepareLabel(std::string_view id, const CatalogSelection &value);

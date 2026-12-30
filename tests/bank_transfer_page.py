@@ -90,6 +90,31 @@ return {{
 """, encoding="utf-8")
         write_json(folder / "manifest.json", pack)
 
+    for name, outcome, amount, body in (
+        ("feedback-modal", "transferred", 17, "Payment accepted."),
+        ("feedback-bad-modal", "refused", 9999, "\U0010ffff"),
+        ("feedback-reject", "refused", 9999, "Payment not accepted."),
+    ):
+        folder = view_pack(root, model["version"], f"transfer-{name}", "bank-payment-feedback")
+        path = folder / "manifest.json"
+        manifest = json.loads(path.read_text())
+        key = "desktop.bank.transfer.access.body"
+        manifest["requires"].append("translations-v1")
+        manifest["translations"] = [
+            {"namespace": "hacker-elite", "locale": "en", "path": "feedback.json", "replaces": [key]}
+        ]
+        write_json(path, manifest)
+        write_json(folder / "feedback.json", {"format_version": 1, "locale": "en", "messages": {key: message(body)}})
+        finish = 'error("Rejected bank feedback")' if name == "feedback-reject" else "return state"
+        (folder / "layout.lua").write_text(f"""
+local function empty() return "" end
+return {{open = empty, compose = empty, handle = function(state, mode, outcome, amount, principal, candidate)
+    assert(mode == "transfer" and outcome == "{outcome}" and amount == {amount} and candidate)
+    host.command("feedback", "access")
+    {finish}
+end}}
+""", encoding="utf-8")
+
     original = model["views"]["bank-transfer"]
     for name in ("quote-preview", "transfer-payment-actions"):
         alternate = view_pack(root, model["version"], name, "bank-transfer")

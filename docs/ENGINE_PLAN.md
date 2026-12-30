@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move bank payment feedback selection into the pack.**
-Give the selected view the semantic settlement outcome and let it choose
-the result page or feedback. Keep publication behind successful view
-preparation and verify that a rejected result leaves the transaction and
-its scheduled effects unpublished.
+**Move bank customer menu destination selection into pack routing.**
+Let the pack name the registered account, statement, payment and exit
+destinations. Retain the checked customer grant when replacing pages.
+Verify rejected routes, reload and return navigation on the same grant.
 
 ## Desktop and core simulation priorities
 

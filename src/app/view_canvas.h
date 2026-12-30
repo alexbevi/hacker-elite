@@ -56,6 +56,10 @@ public:
               std::span<const int> samples = {});
     void update(std::uint32_t now, bool animateButtons = true);
     bool animating(std::uint32_t now) const;
+    bool showErrorWith(const std::string &title, const std::string &body, std::uint32_t now,
+                       const MessageBox::Callback &publish) {
+        return _controls.showErrorWith(lookup(title), lookup(body), now, publish);
+    }
     void showError(const std::string &title, const std::string &body, std::uint32_t now) {
         _controls.showError(lookup(title), lookup(body), now);
     }

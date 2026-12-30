@@ -341,6 +341,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     if (!restore) {
         runCase("default");
         runCase("payment-actions", "payment-actions");
+        for (const auto name : {"feedback-modal", "feedback-bad-modal", "feedback-reject"})
+            runCase(name, name);
         runCase("repayment", {}, {.player = true});
         for (const auto name : {"repayment-decline", "repayment-invalid", "repayment-error",
                                 "borrowing-limit", "borrowing-error", "quote-choice", "quote-invalid"})

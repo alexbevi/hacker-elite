@@ -63,7 +63,7 @@ public:
     }
     void publishCaption(ViewCanvas::Caption value) noexcept { _canvas.publishCaption(std::move(value)); }
     ScriptHostFunction feedbackBinding();
-    void showFeedback(const std::string &reason, std::uint32_t now);
+    void showFeedback(const std::string &reason, std::uint32_t now, const MessageBox::Callback &publish = {});
     void showError(const std::string &title, const std::string &body, std::uint32_t now);
     void showError(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now) {
         _canvas._controls.showError(title, body, now);
