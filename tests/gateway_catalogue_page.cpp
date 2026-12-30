@@ -46,6 +46,7 @@ void runDeliveryScenario(const std::filesystem::path &root, const std::filesyste
     Snapshots<std::vector<std::uint8_t>> records;
     Snapshots<std::optional<GatewayExchange>> orders;
     Snapshots<SessionGateway> gateways;
+    Snapshots<std::array<std::string, 4>> notices;
     const auto world = [&]() -> SessionState & { return *session->state(); };
     const auto bytes = Detail::readFile(root / "gateway_exchange_delivery.lua", maxScriptSourceBytes);
     using enum ScriptKind;
@@ -93,6 +94,11 @@ void runDeliveryScenario(const std::filesystem::path &root, const std::filesyste
         {"balance", {}, Integer, [&](Args) -> std::int64_t { return world().account.balance; }},
         {"messages", {}, Integer, [&](Args) -> std::int64_t { return world().messages.size(); }},
         {"subject_key", {}, String, [&](Args) { return world().messages.back().subject.key; }},
+        {"notice", {}, Integer, [&](Args) {
+            const auto &notice = world().messages.back();
+            return notices.capture({notice.sender, formatSessionText(*content, "en", notice.from),
+                formatSessionText(*content, "en", notice.subject), formatSessionText(*content, "en", notice.body)});
+        }},
     });
     suite.invoke("run");
 }

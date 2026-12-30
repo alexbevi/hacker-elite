@@ -746,7 +746,8 @@ before staging effects. An error discards the candidate, including any staged ma
 
 For earlier providers, C++ stages the effects after a positive result.
 Providers declaring `gateway-order-notice-v1` supply the notice recipe
-through the same three-key call. Older providers use the original recipe.
+through the same three-key call. Older providers use the shared recipe for
+`ordered`.
 
 On a world update strictly after the deadline, the shared queue dispatches
 the order by pack and event name. The
@@ -775,7 +776,7 @@ saved name with `host.stage_gateway_exchange(definition)`. Handlers with
 `gateway-ready-notice-v1` can use
 `host.deliver_gateway_exchange(definition, from_key, subject_key, body_key)`.
 Legacy handlers use the one-argument delivery operation or `host.apply()`
-and receive the original notice recipe. These operations use the active
+and receive the shared recipe for `ready`. These operations use the active
 `hacker-elite:gateway.exchange` provider.
 
 The payload retains the purchased order and optional definition snapshot.
@@ -838,10 +839,19 @@ With `gateway-removal-notice-v1`, `compose_notice(count)` returns nil and may ca
 must be qualified and readable by the selected provider. The host supplies
 the `items` body argument, assigns the gateway service sender identity and
 stages the mail with the completed exchange. Older providers return a
-string from `compose(count)` for the original notice recipe. An empty legacy
+string from `compose(count)` for the shared `removed` recipe. An empty legacy
 result or an authored composition that omits the call suppresses mail. An
 error rejects the proposed restore and leaves the saved Ready transfer
 available for retry.
+
+The bundled order, Ready and removal handlers import the same
+[notice recipes](../../packs/hacker-elite/src/game/hardware/gateway_exchange_notices.lua).
+Compatibility calls use the stateless `hacker-elite:gateway.exchange-legacy-notice`
+behavior, which requires `gateway-legacy-notice-v1`. Its `describe(stage)`
+export takes `ordered`, `ready` or `removed`, calls
+`host.notice(from_key, subject_key, body_key)` once, and returns nil.
+Compatibility notices retain the exchange provider's catalog scope, including
+the `items` argument on removal notices.
 
 Body 146 retains the full purchased definition in the pending order, the Ready
 transfer and the installed gateway. After purchase, editing or removing the

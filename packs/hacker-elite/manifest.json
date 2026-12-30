@@ -89,6 +89,7 @@
     "gateway-order-notice-v1",
     "gateway-order-effects-v1",
     "gateway-removal-notice-v1",
+    "gateway-legacy-notice-v1",
     "gateway-restore-v1",
     "hardware-market-v2",
     "hardware-order-effects-v1",
@@ -681,6 +682,7 @@
     "campaign-versions": { "script": "src/ui/screens/campaign_versions.lua" }
   },
   "behavior_modules": {
+    "gateway_exchange_notices": {"script": "src/game/hardware/gateway_exchange_notices.lua"},
     "system_status": {"script": "src/game/security/system_status.lua"},
     "credit-units": {"script": "src/game/bank/credit_units.lua"},
     "fine_expiry_effects": {"script": "src/game/missions/fine_expiry_effects.lua"},
@@ -2149,6 +2151,7 @@
       }
     },
     "gateway.exchange": {
+      "imports": ["gateway_exchange_notices"],
       "script": "src/game/hardware/gateway_exchange.lua",
       "exports": {
         "deliver": {"function": "deliver", "arguments": ["integer", "integer"], "result": "boolean", "optional": true},
@@ -2189,7 +2192,16 @@
         "restore": {"function": "restore", "arguments": ["boolean", "boolean", "boolean"], "result": "string"}
       }
     },
+    "gateway.exchange-legacy-notice": {
+      "script": "src/game/hardware/gateway_exchange_legacy_notice.lua",
+      "imports": ["gateway_exchange_notices"],
+      "state_schema": null,
+      "exports": {
+        "describe": {"function": "describe", "arguments": ["string"], "result": "nil"}
+      }
+    },
     "gateway.exchange-removals": {
+      "imports": ["gateway_exchange_notices"],
       "script": "src/game/hardware/gateway_exchange_removals.lua",
       "state_schema": null,
       "exports": {
@@ -3005,6 +3017,7 @@
       "one_shot": true
     },
     "events.gateway-exchange": {
+      "imports": ["gateway_exchange_notices"],
       "script": "src/game/hardware/gateway_exchange_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},

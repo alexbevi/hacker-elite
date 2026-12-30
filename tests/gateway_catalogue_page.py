@@ -16,6 +16,14 @@ from tiff_probe import tiff
 
 
 def variants(root, base):
+    model = json.loads((base / "manifest.json").read_text())
+
+    def copy_notice_module(folder, manifest):
+        name = "gateway_exchange_notices"
+        path = "scripts/gateway_exchange_notices.lua"
+        shutil.copyfile(base / model["behavior_modules"][name]["script"], folder / path)
+        manifest["behavior_modules"] = {name: {"script": path}}
+
     for name, version in (("exchange-custom", 1), ("exchange-retry", 2), ("exchange-install-error", 1),
                           ("exchange-order-authored", 2), ("exchange-order-invalid", 2),
                           ("exchange-order-interrupted", 2),
@@ -25,13 +33,16 @@ def variants(root, base):
         manifest = gameplay_pack(folder)
         manifest["requires"].append(f"gateway-exchange-v{version}")
         manifest["dependencies"] = {"hacker-elite": "0.1.0"}
-        declaration = json.loads((base / "manifest.json").read_text())["behaviors"]["gateway.exchange"]
+        declaration = dict(model["behaviors"]["gateway.exchange"])
+        declaration["exports"] = {key: dict(value) for key, value in declaration["exports"].items()}
         declaration["script"] = "scripts/flow.lua"
         if version == 1:
+            declaration.pop("imports")
             declaration["exports"].pop("deliver")
             install = 'error("Installation interrupted")' if name == "exchange-install-error" else "return nil"
             script = f"return {{order=function() return -2 end, install=function() {install} end}}"
         else:
+            copy_notice_module(folder, manifest)
             declaration["exports"]["deliver"].pop("optional")
             script = behavior_script(base, "gateway.exchange").read_text()
             if name in ("exchange-order-invalid", "exchange-order-interrupted"):
@@ -69,12 +80,13 @@ def variants(root, base):
                 write_json(catalog, entries)
                 if name in ("exchange-order-authored", "exchange-order-invalid"):
                     owner = "org.example.flow" if name == "exchange-order-authored" else "undeclared"
-                    script = script.replace('catalog .. "ordered.subject"', json.dumps(f"{owner}:exchange.ordered.subject"))
+                    script = script.replace('host.order_notice(notices.recipe("ordered"))',
+                        f'host.order_notice("hacker-elite:gateway.exchange.sender", "{owner}:exchange.ordered.subject", '
+                        '"hacker-elite:gateway.exchange.ordered.body")')
         manifest["behaviors"] = {"exchange": declaration}
         manifest["replacements"] = {"hacker-elite:gateway.exchange": "exchange"}
         write_json(folder / "manifest.json", manifest)
         (folder / declaration["script"]).write_text(script)
-    model = json.loads((base / "manifest.json").read_text())
     for name, body in {
         "gateway-restore-invalid": 'return "exchange"',
         "gateway-restore-recover": 'assert(restored and ready and destroyed); return "recover"',
@@ -126,6 +138,7 @@ def variants(root, base):
             entries["messages"]["exchange.removed.subject"] = message("Hardware removed from your previous gateway")
             write_json(catalog, entries)
         declaration = dict(model["behaviors"][removal_rule], script="scripts/flow.lua")
+        declaration.pop("imports")
         export = "compose_notice" if authored else "compose"
         signature = dict(declaration["exports"][export])
         signature.pop("optional")
@@ -165,12 +178,26 @@ def variants(root, base):
         event = "events.gateway-exchange"
         declaration = dict(model["behaviors"][event], script="scripts/flow.lua")
         declaration.pop("one_shot", None)
+        declaration.pop("imports")
         manifest["behaviors"] = {"event": declaration}
         manifest["replacements"] = {f"hacker-elite:{event}": "event"}
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(
             'return {accepts=function(payload) return #payload > 0 end,'
             f'dispatch=function(_, deadline)\n{body}\nreturn nil end}}', encoding="utf-8")
+    missing_notice = root / "exchange-handler-missing-legacy-recipe"
+    shutil.copytree(root / "exchange-handler-legacy", missing_notice)
+    manifest_path = missing_notice / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["requires"].append("gateway-legacy-notice-v1")
+    rule = "gateway.exchange-legacy-notice"
+    declaration = dict(model["behaviors"][rule], script="scripts/missing.lua")
+    declaration.pop("imports")
+    manifest["behaviors"]["missing"] = declaration
+    manifest["replacements"][f"hacker-elite:{rule}"] = "missing"
+    write_json(manifest_path, manifest)
+    (missing_notice / declaration["script"]).write_text(
+        "return {describe = function() return nil end}", encoding="utf-8")
     for name, rule in {
         "exchange-selected-delivery": "org.example.flow:delivery",
         "exchange-foreign-delivery": "unrelated:delivery",
@@ -184,6 +211,7 @@ def variants(root, base):
             "pack-gateway-delivery-rule-v1", "gateway-delivery-v1",
         ])
         event = "events.gateway-exchange"
+        copy_notice_module(folder, manifest)
         manifest["behaviors"] = {
             "event": dict(model["behaviors"][event], script="scripts/flow.lua"),
             "delivery": {

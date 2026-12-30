@@ -6,6 +6,7 @@ local payload = '{"cpus":1,"definition":"Gateway","memory":8,"security":0,"value
 local function cases()
   host.test("order_payload", target, "")
   host.test("deliver_once", target, "")
+  host.test("legacy_notices", "hacker-elite:gateway.exchange-legacy-notice", "")
   return nil
 end
 
@@ -23,4 +24,14 @@ local function deliver_once()
   return nil
 end
 
-return { cases = cases, order_payload = order_payload, deliver_once = deliver_once }
+local function legacy_notices()
+  local catalog = "hacker-elite:gateway.exchange."
+  for _, stage in ipairs({"ordered", "ready", "removed"}) do
+    host.expect_three_strings("notice", catalog .. "sender", catalog .. stage .. ".subject",
+      catalog .. stage .. ".body")
+    host.describe(stage)
+  end
+  return nil
+end
+
+return { cases = cases, order_payload = order_payload, deliver_once = deliver_once, legacy_notices = legacy_notices }

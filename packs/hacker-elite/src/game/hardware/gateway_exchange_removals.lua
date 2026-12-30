@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
+local notices = (...).gateway_exchange_notices
 local catalog = "hacker-elite:gateway.exchange."
 local label_key = {
     cpu = catalog .. "removed.cpu",
@@ -21,8 +22,8 @@ end
 local function compose_notice(count)
     local items = compose(count)
     if items ~= "" then
-        host.removal_notice(catalog .. "sender", catalog .. "removed.subject",
-            catalog .. "removed.body", items)
+        local sender, subject, body = notices.recipe("removed")
+        host.removal_notice(sender, subject, body, items)
     end
     return nil
 end

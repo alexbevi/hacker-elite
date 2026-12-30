@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move gateway exchange notices into the pack.**
-Trace the bundled and earlier exchange handlers from the paid order to the
-ready and installed notices. Extract the remaining native notice selection
-into Lua and replay the exchange across a save and restore.
+**Put caret servicing in the Lua frontend update sequence.**
+Keep the platform text-input and drawing operations in C++. Let the active
+frontend policy schedule the caret update alongside other frame work.
+Preserve the bundled timing and stop servicing retired fields after screen
+changes or an accepted close.
 
 ## Desktop and core simulation priorities
 

@@ -47,17 +47,40 @@ SessionText exchangeText(std::string_view key, MessageArguments arguments = {}) 
     return {std::string(gatewayExchangeTarget), "hacker-elite:gateway.exchange." + std::string(key),
             std::move(arguments)};
 }
-MailResponse legacyExchangeNotice(std::string_view stage, MessageArguments args = {}) {
-    return {"Uplink Corporation", exchangeText("sender"), exchangeText(std::string(stage) + ".subject"),
-            exchangeText(std::string(stage) + ".body", std::move(args))};
-}
-
 MailResponse authoredExchangeNotice(std::string_view producer, std::span<const ScriptValue> args,
                                     MessageArguments bodyArguments = {}) {
     const auto field = [producer](const ScriptValue &key, MessageArguments arguments = {}) {
         return SessionText{std::string(producer), std::get<std::string>(key), std::move(arguments)};
     };
     return {"Uplink Corporation", field(args[0]), field(args[1]), field(args[2], std::move(bodyArguments))};
+}
+
+MailResponse legacyExchangeNotice(const ContentSet &content, std::string_view stage,
+                                  const ScriptCancellation &cancellation, MessageArguments arguments = {}) {
+    constexpr std::string_view target = "hacker-elite:gateway.exchange-legacy-notice";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto describe = exports.find("describe");
+    require(selected.requirements.contains("gateway-legacy-notice-v1") && !selected.declaration.stateSchema &&
+                exports.size() == 1 && describe != exports.end() &&
+                describe->second.arguments == std::vector{Kind::String} && describe->second.result == Kind::Nil,
+            "Gateway legacy notice provider has an invalid contract");
+
+    std::optional<MailResponse> notice;
+    bool running = false;
+    auto rule = content.activate(target, {
+        {"notice", {Kind::String, Kind::String, Kind::String}, Kind::Nil, [&](auto args) -> ScriptValue {
+            require(running && !notice, "Gateway exchange requires one legacy notice");
+            notice = authoredExchangeNotice(gatewayExchangeTarget, args, std::move(arguments));
+            return {};
+        }},
+    }, cancellation);
+    const std::array<ScriptValue, 1> args{std::string(stage)};
+    running = true;
+    (void)rule->invoke("describe", args, cancellation);
+    running = false;
+    require(notice.has_value(), "Gateway exchange legacy notice is missing");
+    return std::move(*notice);
 }
 
 std::size_t index(const ScriptValue &value, std::size_t size) {
@@ -120,7 +143,7 @@ std::optional<MailResponse> composeRemovalNotice(const ContentSet &content, std:
 
     auto items = std::get<std::string>(std::move(result));
     if (items.empty()) return std::nullopt;
-    return legacyExchangeNotice("removed", {{"items", std::move(items)}});
+    return legacyExchangeNotice(content, "removed", cancellation, {{"items", std::move(items)}});
 }
 
 std::int32_t negate(std::int32_t value) { return std::bit_cast<std::int32_t>(0u - std::uint32_t(value)); }
@@ -169,7 +192,8 @@ void stageGatewayExchange(const ContentSet &content, SessionState &candidate, co
 }
 
 void sendLegacyGatewayReadyNotice(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
-    candidate = prepareActorNotice(content, candidate, PlayerActor{}, legacyExchangeNotice("ready"), cancellation);
+    auto notice = legacyExchangeNotice(content, "ready", cancellation);
+    candidate = prepareActorNotice(content, candidate, PlayerActor{}, std::move(notice), cancellation);
 }
 
 void installGatewayExchange(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
@@ -414,7 +438,7 @@ SessionGatewayPurchase GameSession::prepareGatewayPurchase(std::string_view defi
                 require(date > after->date, "Gateway exchange deadline must follow the order");
                 charge();
                 queue(date);
-                sendNotice(orderNotice ? std::move(*orderNotice) : legacyExchangeNotice("ordered"));
+                sendNotice(orderNotice ? std::move(*orderNotice) : legacyExchangeNotice(content, "ordered", cancellation));
             }
             outcome = GatewayPurchaseOutcome::Ordered;
         }

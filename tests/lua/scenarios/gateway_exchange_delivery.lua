@@ -28,7 +28,8 @@ local function run()
   still_paid()
   reject_at(deadline + 1)
 
-  for _, provider in ipairs({"exchange-foreign-delivery", "exchange-invalid-delivery"}) do
+  for _, provider in ipairs({"exchange-foreign-delivery", "exchange-invalid-delivery",
+                             "exchange-handler-missing-legacy-recipe"}) do
     host.restore(provider)
     reject_at(deadline + 2)
   end
@@ -40,8 +41,16 @@ local function run()
   assert(host.pending() == empty and host.deadline() == 0 and host.ready() == order)
   assert(host.installed() == gateway and host.balance() == balance and host.disk() == disk)
   assert(host.messages() == messages + 1 and host.subject_key() == "hacker-elite:gateway.exchange.ready.subject")
+  local ready_notice = host.notice()
   host.at(deadline + 3)
   assert(host.dispatch() and host.ready() == order and host.messages() == messages + 1)
+
+  host.restore("exchange-handler-legacy")
+  still_paid()
+  host.at(deadline + 2)
+  assert(host.dispatch() and host.pending() == empty and host.ready() == order)
+  assert(host.messages() == messages + 1 and host.notice() == ready_notice)
+  assert(host.installed() == gateway and host.balance() == balance and host.disk() == disk)
   return nil
 end
 

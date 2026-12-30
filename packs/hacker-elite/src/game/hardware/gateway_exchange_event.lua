@@ -4,11 +4,11 @@ local function accepts(payload)
   return #payload > 0
 end
 
-local catalog = "hacker-elite:gateway.exchange."
+local notices = (...).gateway_exchange_notices
 
 local function dispatch()
   host.select_gateway_delivery("hacker-elite:gateway.exchange")
-  host.send_gateway_ready_notice(catalog .. "sender", catalog .. "ready.subject", catalog .. "ready.body")
+  host.send_gateway_ready_notice(notices.recipe("ready"))
   return nil
 end
 

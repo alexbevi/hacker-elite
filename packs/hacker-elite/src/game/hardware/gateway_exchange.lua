@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local catalog = "hacker-elite:gateway.exchange."
+local notices = (...).gateway_exchange_notices
 
 local function order(price, balance, date, pending)
     if price > balance then return 0 end
@@ -7,7 +7,7 @@ local function order(price, balance, date, pending)
     local deadline = date + (1440 + host.random_minute()) * 60
     host.charge_gateway()
     host.queue_gateway_exchange(deadline)
-    host.order_notice(catalog .. "sender", catalog .. "ordered.subject", catalog .. "ordered.body")
+    host.order_notice(notices.recipe("ordered"))
     return deadline
 end
 
