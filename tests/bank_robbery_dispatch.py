@@ -24,6 +24,24 @@ if __name__ == '__main__':
             ('legacy-event','events.bank-robbery',
              'return {accepts=function() return true end, dispatch=function() '
              'assert(host.reschedule == nil); host.apply(); return nil end}'),
+            ('legacy-resolve','events.bank-robbery',
+             'return {accepts=function() return true end, dispatch=function(payload) '
+             'host.resolve_bank_robbery(payload); return nil end}'),
+            ('foreign-rule','events.bank-robbery',
+             'return {accepts=function() return true end, dispatch=function() '
+             'host.select_robbery_outcome("foreign:outcome"); return nil end}'),
+            ('wrong-rule','events.bank-robbery',
+             'return {accepts=function() return true end, dispatch=function() '
+             'host.select_robbery_outcome("bank.robbery"); return nil end}'),
+            ('missing-rule','events.bank-robbery',
+             'return {accepts=function() return true end, dispatch=function() '
+             'host.select_robbery_outcome("bank.absent"); return nil end}'),
+            ('selected','events.bank-robbery',
+             'return {accepts=function() return true end, dispatch=function() '
+             'host.select_robbery_outcome("dispatch-selected:outcome"); return nil end}'),
+            ('selected-caught','events.bank-robbery',
+             'return {accepts=function() return true end, dispatch=function() '
+             'host.select_robbery_outcome("dispatch-selected:outcome"); return nil end}'),
             ('changed-event','events.bank-robbery',
              """local amount = [[{"amount":500]]
              return {
@@ -35,7 +53,7 @@ if __name__ == '__main__':
              }"""),
             ('duplicate-event','events.bank-robbery',
              'return {accepts=function() return true end, dispatch=function(payload) '
-             'host.resolve_bank_robbery(payload); host.apply(); return nil end}'),
+             'host.select_robbery_outcome("bank.robbery-outcome"); host.apply(); return nil end}'),
             ('reselected','bank.robbery','return {evaluate=function(...)return "caught" end}'),
             ('mail-first','world.mail',mail),
         ]:
@@ -49,8 +67,26 @@ if __name__ == '__main__':
             (path/declaration['script']).write_text(source)
             manifest['behaviors']={'rule':declaration}
             manifest['replacements']={'hacker-elite:'+target:'rule'}
+            if name in ('legacy-event', 'legacy-resolve'):
+                manifest['requires'].remove('pack-robbery-outcome-rule-v1')
+            if name in ('selected', 'selected-caught'):
+                manifest['id'] = 'dispatch-selected'
+                outcome = copy.deepcopy(model['behaviors']['bank.robbery-outcome'])
+                outcome['script'] = 'scripts/outcome.lua'
+                effect = 'host.clear(23,2)'
+                if name == 'selected-caught':
+                    effect = 'host.caught("dispatch-selected:reason")'
+                    write_json(path / 'locales/en.json', {
+                        'format_version': 1, 'locale': 'en', 'messages': {
+                            'reason': {'format': 'icu-mf1', 'text': 'Fixture ending at {computer} on {date}',
+                                       'arguments': {'computer': 'string', 'date': 'string'}},
+                        },
+                    })
+                (path / outcome['script']).write_text('return {resolve=function() ' + effect + '; return nil end}')
+                manifest['behaviors']['outcome'] = outcome
             write_json(path/'manifest.json',manifest)
-        result=subprocess.run([str(binary),str(data),str(base),str(root)],capture_output=True,text=True,timeout=180)
+        scenario = Path(__file__).resolve().parent / 'lua/scenarios/bank_robbery_dispatch.lua'
+        result=subprocess.run([str(binary),str(data),str(base),str(root),str(scenario)],capture_output=True,text=True,timeout=180)
         assert all(secret not in result.stdout+result.stderr for secret in ['dispatch-private-key','dispatch-private-error'])
         assert result.returncode==0,result
         print(result.stdout,end='')

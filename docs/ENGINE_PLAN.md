@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move queued bank robbery outcome selection into its Lua handler.**
-Let the event handler choose the outcome rule through the pack contract.
-Keep saved payload decoding and checked settlement native. Verify the default
-and replacement handlers against the same saved event and compare publication
-and retry behavior in Lua.
+**Move clear bank robbery rating composition into Lua.**
+Let the outcome rule request the ordered rating effects. Keep checked rating
+and notice publication atomic with queue consumption. Verify ordering,
+rollback and saved continuation against the Lua dispatch scenarios.
 
 ## Desktop and core simulation priorities
 

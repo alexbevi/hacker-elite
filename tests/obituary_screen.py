@@ -45,6 +45,7 @@ end}
     manifest['replacements'] = {'hacker-elite:' + key: key for key in manifest['behaviors']}
     for behavior in manifest['behaviors'].values():
         behavior['script'] = 'scripts/flow.lua'
+        behavior.pop('imports', None)
     (target / 'scripts/flow.lua').write_text('error("private-terminal-rule-must-not-run")')
     write_json(target / 'manifest.json', manifest)
     translation(root / 'bad-text', {'session.mail.welcome.subject': '\U0010ffff'}, 'en')

@@ -213,6 +213,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "bank-robbery-v1",
     "bank-robbery-admission-v1",
     "bank-robbery-outcome-v1",
+    "pack-robbery-outcome-rule-v1",
     "bank-transfer-v1",
     "bank-transfer-access-v1",
     "caught-immediate-v2",
@@ -730,6 +731,9 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     if (features.contains("pack-fine-followup-rule-v1") &&
         (!features.contains("pack-fine-expiry-effects-v1") || !features.contains("fine-failure-v1")))
         fail(context, "pack-fine-followup-rule-v1 requires pack-fine-expiry-effects-v1 and fine-failure-v1");
+    if (features.contains("pack-robbery-outcome-rule-v1") &&
+        (!features.contains("bank-robbery-outcome-v1") || !features.contains("world-event-handlers-v1")))
+        fail(context, "pack-robbery-outcome-rule-v1 requires bank-robbery-outcome-v1 and world-event-handlers-v1");
     if (features.contains("pack-person-legal-rule-v1") && !features.contains("person-legal-v1"))
         fail(context, "pack-person-legal-rule-v1 requires person-legal-v1");
     if (features.contains("pack-caught-legal-rule-v1") && !features.contains("caught-legal-v1"))
@@ -966,7 +970,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"starter-missions-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1127";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1128";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

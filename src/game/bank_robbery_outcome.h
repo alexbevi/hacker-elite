@@ -12,5 +12,5 @@ struct BankRobberyResolution {
 // Private event effects. Queue consumption, checked publication and terminal
 // presentation belong to the caller; unsupported results preserve all state.
 BankRobberyResolution prepareBankRobberyOutcome(const ContentSet &content, const SessionState &state,
-    const BankRobberyEventData &event, ScriptCancellation cancellation = {});
+    const BankRobberyEventData &event, std::string_view target, ScriptCancellation cancellation = {});
 }

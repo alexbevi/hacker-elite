@@ -1193,7 +1193,7 @@ mechanism and Frontend Disavowed/report route own durable terminal publication.
 [The canonical contract](../content/financial-world.md#live-bank-robbery-dispatch)
 defines ordering, atomic failure and the unchanged script/storage boundary.
 
-[Dispatch checks](../../tests/bank_robbery_dispatch.cpp) cover saved opening,
+[Dispatch checks](../../tests/lua/scenarios/bank_robbery_dispatch.lua) cover saved opening,
 strict due boundaries, ordered repeated/fatal/clear outcomes, mail-first effects,
 changed rule selection, unsupported/late failures, stale publication, failed
 terminal saves and frozen continuation. [UI checks](../../tests/seizure_ending.cpp)

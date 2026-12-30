@@ -22,8 +22,8 @@ BankRobberyEvidence evidence(const SessionState &state, const BankTransferAccoun
 }
 }
 BankRobberyResolution prepareBankRobberyOutcome(const ContentSet &content, const SessionState &state,
-        const BankRobberyEventData &event, ScriptCancellation cancellation) {
-    const auto selected = content.behavior(bankRobberyOutcomeTarget);
+        const BankRobberyEventData &event, std::string_view target, ScriptCancellation cancellation) {
+    const auto selected = content.behavior(target);
     bool running = false, failed = false;
     const auto check = [&](bool value) {
         if (!value) { failed = true; throw std::runtime_error("Invalid bank robbery outcome"); }
@@ -85,7 +85,7 @@ BankRobberyResolution prepareBankRobberyOutcome(const ContentSet &content, const
             {"unsupported", {}, ScriptKind::Nil,
                 [&](std::span<const ScriptValue>) -> ScriptValue { choose(BankRobberyOutcome::Unsupported); return {}; }}
         };
-        auto instance = content.activate(bankRobberyOutcomeTarget, std::move(hosts), cancellation);
+        auto instance = content.activate(target, std::move(hosts), cancellation);
         running = true;
         try { (void)instance->invoke("resolve", {}, cancellation); }
         catch (...) { if (queryError) std::rethrow_exception(queryError); throw; }
@@ -97,7 +97,7 @@ BankRobberyResolution prepareBankRobberyOutcome(const ContentSet &content, const
             after = prepareRatingChange(content, after, PlayerActor{}, RatingScore::Neuromancer, neuromancer, cancellation);
         } else if (*choice == BankRobberyOutcome::Caught) {
             const auto *source = state.findComputer(event.transfer.source.bank); check(source != nullptr);
-            SessionText text{std::string(bankRobberyOutcomeTarget), std::move(reason),
+            SessionText text{std::string(target), std::move(reason),
                 {{"date", formatGameDate(content.catalogs(), "en", GameDate(state.date)).longText.message.text},
                  {"computer", source->name}}};
             after.obituary = captureObituary(content, state, std::move(text), cancellation);

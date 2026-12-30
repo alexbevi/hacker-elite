@@ -12,35 +12,49 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <algorithm>
+#include <array>
 #include <iostream>
 #include <map>
+#include <memory>
 
 namespace {
 using namespace HackerElite;
 namespace fs = std::filesystem;
 std::string stage;
 void require(bool value, const char *why) { if (!value) throw std::runtime_error(why); }
-template<class F> void rejects(F operation) {
-    try { operation(); } catch (const std::exception &error) {
-        require(std::string_view(error.what()).find("dispatch-private") == std::string_view::npos, "Private failure escaped");
-        return;
-    }
-    throw std::runtime_error("Expected dispatch rejection");
-}
 auto files(const fs::path &root) {
     std::map<fs::path,std::vector<std::uint8_t>> values;
     for (const auto &p : fs::directory_iterator(root)) if (p.is_regular_file())
         values[p.path().filename()] = Detail::readFile(p.path(),4*1024*1024);
     return values;
 }
-enum class Scenario {
-    Clear, Caught, Repeated, Custom, Unsupported, Failure, LaterUnsupported, SkippedEvent, ChangedEvent, DuplicateEvent, MailFirst, Reselected
-};
-void run(const fs::path &data, const fs::path &base, const fs::path &root) {
-    IcuData icu(data); const auto defaults = ContentSet::load({base},&icu);
-    const auto exercise = [&](std::string_view name, Scenario scenario, const ContentSet &rules) {
+using enum ScriptKind;
+using Args = std::span<const ScriptValue>;
+
+const std::string &text(Args args, std::size_t index = 0) {
+    return std::get<std::string>(args[index]);
+}
+
+void run(const fs::path &data, const fs::path &base, const fs::path &root, const fs::path &script) {
+    IcuData icu(data);
+    const auto defaults = ContentSet::load({base}, &icu);
+    const auto bytes = Detail::readFile(script, maxScriptSourceBytes);
+    const std::string source(bytes.begin(), bytes.end());
+    std::vector<std::array<std::string, 3>> cases;
+    ScriptProgram registry(source, "bank_robbery_dispatch.lua", {
+        {"case", {String, String, String}, Nil, [&](Args args) -> ScriptValue {
+            cases.push_back({text(args), text(args, 1), text(args, 2)});
+            return {};
+        }},
+    });
+    registry.invoke("cases", {});
+    require(!cases.empty(), "Missing dispatch cases");
+    for (const auto &[name, overlay, fixture] : cases) {
         stage = name;
-        const auto home = root/name; fs::create_directory(home);
+        const auto replacement = overlay.empty() ? std::nullopt
+            : std::optional(ContentSet::load({base, root / overlay}, &icu));
+        const auto &rules = replacement ? *replacement : defaults;
+        const auto home = root / ("profile-" + name); fs::create_directory(home);
         OnboardingProfile profile{{"Agent","dispatch-private-key"},{3,true},
             OnboardingProfile::Stage::GatewaySelected,captureOnboardingIdentity(defaults)};
         OnboardingProfiles profiles(home);
@@ -61,7 +75,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
             seed.worldSchedule->insertPack(seed.date + 1000, Test::basePackEvent(worldEventKindName(kind)));
         const BankTransferSubmission request{{Test::companyInternal,"50"},
             {seed.account.bank,std::to_string(seed.account.number)},500};
-        const auto receipt = scenario == Scenario::Caught || scenario == Scenario::Repeated;
+        const auto receipt = fixture == "receipt" || fixture == "repeated";
         if (receipt) seed.financial->banks[0].accounts.appendLog(50,{seed.date-100,"unknown","Captured",6,0,
             {request.destination.bank+" "+request.destination.account,"500",{}}});
         const BankRobberyEventData event{request,seed.date-120};
@@ -69,23 +83,18 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
         // Equal and later dates must survive the due-prefix pass unchanged.
         queueBankRobberyAttempt(*seed.worldSchedule, seed.date, event);
         queueBankRobberyAttempt(*seed.worldSchedule, seed.date + 5, event);
-        if (receipt || scenario == Scenario::Failure) {
+        if (receipt || fixture == "legacy-save") {
             auto second = event; second.transfer.source.account = "050"; second.transfer.amount = 2;
             queueBankRobberyAttempt(*seed.worldSchedule, seed.date - 1, second);
         }
-        if (scenario == Scenario::Repeated) {
+        if (fixture == "repeated") {
             BankRobberyEventData last{{request.destination,{Test::companyInternal,"3"},777},seed.date-60};
             seed.account.logs.appendRaw({seed.date-50,"unknown","Captured",6,0,{std::string(Test::companyInternal)+" 3","777",{}}});
             queueBankRobberyAttempt(*seed.worldSchedule, seed.date - 1, last);
         }
-        for (const auto &queued : seed.worldSchedule->events) {
-            if (!isBankRobberyEvent(queued)) continue;
-            require(queued.kind == WorldEventKind::Pack &&
-                        isStatelessPackEvent(queued, "hacker-elite", "bank-robbery"),
-                    "Live bank consequence did not use a named pack event");
-        }
-        const auto queue = seed.worldSchedule;
-        if (scenario == Scenario::Failure) {
+
+        const auto queue = *seed.worldSchedule;
+        if (fixture == "legacy-save") {
             for (auto &queued : seed.worldSchedule->events) {
                 auto captured = bankRobberyEventData(queued);
                 if (!captured) continue;
@@ -94,15 +103,20 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
                 queued.pack.reset();
             }
         }
+
         SessionStorage storage(home);
         storage.save(seed, defaults);
         const auto disk = files(home);
-        auto opening = prepareSession(storage,rules,profile,{});
-        require(opening.state()->worldSchedule == queue && files(home) == disk, "Opening consumed a saved robbery or wrote slots");
-        GameSession game; game.publish(opening,rules); auto &state = *game.state();
-        if (scenario == Scenario::LaterUnsupported)
-            state.worldSchedule->insertPack(state.date-1, Test::basePackEvent("npc-dispatch"));
-        if (scenario == Scenario::MailFirst) {
+        const auto *active = &rules;
+        auto game = std::make_unique<GameSession>();
+        const auto reopen = [&] {
+            auto opening = prepareSession(storage, *active, profile, {});
+            game->publish(opening, *active);
+        };
+        reopen();
+        auto &state = *game->state();
+        auto initialQueue = state.worldSchedule;
+        if (fixture == "mail") {
             const auto mailbox = state.companyWorld->companies.front().mailbox;
             const auto actor = state.findActor(mailbox);
             require(actor.has_value(),"Mail fixture has no canonical actor");
@@ -112,81 +126,116 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
             state.mail->pending.push_back({state.mail->nextQueueId++,state.date-1,"PLAYER",mailbox,
                 {mailbox,"Subject","Body",{},{}},0});
         }
-        const auto before = encodeSessionRecord(state,rules);
-        if (scenario == Scenario::Unsupported || scenario == Scenario::Failure || scenario == Scenario::LaterUnsupported ||
-            scenario == Scenario::SkippedEvent || scenario == Scenario::ChangedEvent || scenario == Scenario::DuplicateEvent) {
-            rejects([&] { game.prepareWorldUpdate(); });
-            require(encodeSessionRecord(state,rules) == before && files(home) == disk, "Failed event pass published partial effects");
-            if (scenario == Scenario::Failure) {
-                auto restored = prepareSession(storage, defaults, profile, {});
-                require(restored.state()->worldSchedule == queue, "Rejected dispatch lost a saved event");
-                GameSession retry;
-                retry.publish(restored, defaults);
-                auto change = retry.prepareWorldUpdate();
-                retry.commitSecurity(change);
-                retry.save(storage, defaults);
-                auto kept = queue->events;
-                std::erase_if(kept, [&](const auto &entry) { return entry.date < seed.date; });
-                const auto saved = storage.load(profile, defaults);
-                require(saved && saved->state.sameWorld(*retry.state()) && saved->state.worldSchedule->events == kept &&
-                            saved->state.mail->uplinkScore == 460 && saved->state.uplinkRating == 12,
-                        "A reopened queue did not publish both due outcomes through the active provider");
-                const auto notices = std::ranges::count_if(saved->state.messages, [&](const auto &message) {
-                    return message.id >= state.mail->nextMessageId && message.subject.key == "hacker-elite:mail.uplink.subject";
+
+        if (fixture == "later")
+            state.worldSchedule->insertPack(state.date - 1, Test::basePackEvent("npc-dispatch"));
+        const auto before = encodeSessionRecord(state, rules);
+        const auto firstNotice = state.mail->nextMessageId;
+        std::optional<SessionSecurityChange> pending;
+        std::optional<SessionState> preview;
+        std::string error;
+        const auto attempt = [&](const auto &operation) {
+            try {
+                error.clear();
+                operation();
+                return true;
+            } catch (const std::exception &why) {
+                require(std::string_view(why.what()).find("dispatch-private") == std::string_view::npos,
+                        "Private failure escaped");
+                error = why.what();
+                return false;
+            }
+        };
+        const auto queueMatches = [&](const SessionState &candidate) {
+            auto expected = queue.events;
+            std::erase_if(expected, [&](const auto &event) { return event.date < seed.date; });
+            return candidate.worldSchedule->events == expected &&
+                   candidate.worldSchedule->nextSequence == queue.nextSequence;
+        };
+        const auto saved = [&] { return storage.load(profile, *active); };
+        ScriptProgram suite(source, "bank_robbery_dispatch.lua", {
+            {"named_events", {}, Boolean, [&](Args) {
+                return std::ranges::all_of(queue.events, [](const auto &event) {
+                    return !isBankRobberyEvent(event) || (event.kind == WorldEventKind::Pack &&
+                           isStatelessPackEvent(event, "hacker-elite", "bank-robbery"));
                 });
-                require(notices == 2, "Retried outcomes did not save both rating notices");
-            }
-            return;
-        }
-        auto pending = game.prepareWorldUpdate(); const auto after = pending.state();
-        require(encodeSessionRecord(state,rules) == before && files(home) == disk, "Dispatch preparation published early");
-        auto kept = state.worldSchedule->events;
-        std::erase_if(kept,[&](const auto &entry) { return entry.date < state.date; });
-        require(after.worldSchedule->events == kept && after.worldSchedule->nextSequence == state.worldSchedule->nextSequence,
-            "Dispatch changed exact/future payloads, order or queue identity");
-        require(after.account == state.account && after.financial == state.financial && after.randomSeed == state.randomSeed,
-            "Robbery dispatch changed balances, logs or RNG");
-        const auto fatal = receipt || scenario == Scenario::Reselected;
-        const auto score = scenario == Scenario::Custom ? 167 : scenario == Scenario::MailFirst ? 1050 : scenario == Scenario::Reselected ? 160 : 310;
-        require(after.mail->uplinkScore == score && after.mail->neuromancerScore == (scenario == Scenario::Custom ? -19 : -16),
-            "Dispatch bypassed selected outcomes or mail-first ordering");
-        if (fatal) {
-            require(after.obituary && after.speed == 0, "Fatal dispatch omitted the terminal candidate");
-            if (scenario == Scenario::Caught) {
-                require(after.obituary == prepareBankRobberyOutcome(rules,state,event).state.obituary && after.obituary->uplink == 9,
-                    "Later clear event rewrote the earlier frozen obituary");
-            } else if (scenario == Scenario::Repeated) {
-                require(after.obituary->uplink == 11 &&
-                    std::get<std::string>(after.obituary->reason.arguments.at("computer")) == "Current customer bank",
-                    "Repeated fatal event did not recapture current facts and reason");
-            }
-            rejects([&] { game.commitSecurity(pending); });
-            ++state.account.balance; rejects([&] { game.completeTerminal(pending,storage,rules); }); --state.account.balance;
-            fs::create_directory(home/"Agent.state1");
-            rejects([&] { game.completeTerminal(pending,storage,rules); }); fs::remove(home/"Agent.state1");
-            require(encodeSessionRecord(state,rules) == before && files(home) == disk, "Failed terminal publication changed live state or slots");
-            game.completeTerminal(pending,storage,rules);
-            require(prepareTerminalSession(storage,rules,profile)->obituary() == after.obituary, "Frozen terminal reload reevaluated capture");
-        } else {
-            require(!after.obituary && after.speed == 1, "Clear result invented a terminal state");
-            ++state.account.balance; rejects([&] { game.commitSecurity(pending); }); --state.account.balance;
-            game.commitSecurity(pending); storage.save(state,rules);
-            auto restored = prepareSession(storage,rules,profile,{}); game.publish(restored,rules);
-        }
-        require(game.state()->sameWorld(after) && storage.load(profile,rules)->state.sameWorld(after), "Publication or saved continuation lost event effects");
-    };
-    exercise("clear",Scenario::Clear,defaults);
-    exercise("caught",Scenario::Caught,defaults);
-    exercise("repeated",Scenario::Repeated,defaults);
-    exercise("later-unsupported",Scenario::LaterUnsupported,defaults);
-    for (const auto &[name,scenario] : std::vector<std::pair<std::string,Scenario>>{
-            {"custom",Scenario::Custom},{"unsupported",Scenario::Unsupported},{"failure",Scenario::Failure},
-            {"skipped-event",Scenario::SkippedEvent},{"legacy-event",Scenario::Clear},
-            {"changed-event",Scenario::ChangedEvent},{"duplicate-event",Scenario::DuplicateEvent},
-            {"mail-first",Scenario::MailFirst},{"reselected",Scenario::Reselected}}) {
-        const auto rules = ContentSet::load({base,root/name},&icu); exercise("profile-"+name,scenario,rules);
+            }},
+            {"saved_queue_opened", {}, Boolean, [&](Args) { return initialQueue == queue; }},
+            {"disk_unchanged", {}, Boolean, [&](Args) { return files(home) == disk; }},
+            {"world_unchanged", {}, Boolean, [&](Args) {
+                return encodeSessionRecord(*game->state(), *active) == before;
+            }},
+            {"error", {}, String, [&](Args) { return error; }},
+            {"prepare", {}, Boolean, [&](Args) {
+                return attempt([&] {
+                    pending.emplace(game->prepareWorldUpdate());
+                    preview.emplace(pending->state());
+                });
+            }},
+            {"due_prefix_only", {}, Boolean, [&](Args) { return queueMatches(preview.value()); }},
+            {"finance_unchanged", {}, Boolean, [&](Args) {
+                const auto &after = preview.value();
+                const auto &live = *game->state();
+                return after.account == live.account && after.financial == live.financial &&
+                       after.randomSeed == live.randomSeed;
+            }},
+            {"uplink_score", {}, Integer, [&](Args) { return std::int64_t(preview.value().mail->uplinkScore); }},
+            {"neuromancer_score", {}, Integer, [&](Args) { return std::int64_t(preview.value().mail->neuromancerScore); }},
+            {"uplink_rating", {}, Integer, [&](Args) { return std::int64_t(preview.value().uplinkRating); }},
+            {"speed", {}, Integer, [&](Args) { return std::int64_t(preview.value().speed); }},
+            {"terminal", {}, Boolean, [&](Args) { return preview.value().obituary.has_value(); }},
+            {"obituary_uplink", {}, Integer, [&](Args) { return std::int64_t(preview.value().obituary.value().uplink); }},
+            {"obituary_computer", {}, String, [&](Args) {
+                return std::get<std::string>(preview.value().obituary.value().reason.arguments.at("computer"));
+            }},
+            {"same_initial_obituary", {}, Boolean, [&](Args) {
+                const auto expected = prepareBankRobberyOutcome(*active, *game->state(), event, bankRobberyOutcomeTarget);
+                return preview.value().obituary == expected.state.obituary;
+            }},
+            {"commit", {Boolean}, Boolean, [&](Args args) {
+                return attempt([&] {
+                    if (std::get<bool>(args.front())) game->completeTerminal(pending.value(), storage, *active);
+                    else game->commitSecurity(pending.value());
+                });
+            }},
+            {"balance_delta", {Integer}, Nil, [&](Args args) -> ScriptValue {
+                game->state()->account.balance += static_cast<int>(std::get<std::int64_t>(args.front()));
+                return {};
+            }},
+            {"block_slot", {Boolean}, Nil, [&](Args args) -> ScriptValue {
+                if (std::get<bool>(args.front())) fs::create_directory(home / "Agent.state1");
+                else fs::remove(home / "Agent.state1");
+                return {};
+            }},
+            {"save", {}, Nil, [&](Args) -> ScriptValue { game->save(storage, *active); return {}; }},
+            {"reopen", {Boolean}, Nil, [&](Args args) -> ScriptValue {
+                if (std::get<bool>(args.front())) {
+                    active = &defaults;
+                    game = std::make_unique<GameSession>();
+                }
+                reopen();
+                initialQueue = game->state()->worldSchedule;
+                return {};
+            }},
+            {"published", {}, Boolean, [&](Args) {
+                const auto snapshot = saved();
+                return snapshot && game->state()->sameWorld(preview.value()) && snapshot->state.sameWorld(preview.value());
+            }},
+            {"frozen_reload", {}, Boolean, [&](Args) {
+                const auto restored = prepareTerminalSession(storage, *active, profile);
+                return restored && restored->obituary() == preview.value().obituary;
+            }},
+            {"rating_notices", {}, Integer, [&](Args) {
+                const auto snapshot = saved();
+                return std::int64_t(std::ranges::count_if(snapshot.value().state.messages, [&](const auto &message) {
+                    return message.id >= firstNotice && message.subject.key == "hacker-elite:mail.uplink.subject";
+                }));
+            }},
+        });
+        const std::array<ScriptValue, 1> args{name};
+        suite.invoke("run", args);
     }
-    std::cout << "Saved robbery dispatch, due boundaries, mail/order, frozen captures, private rollback and checked publication passed\n";
+    std::cout << "Lua bank robbery dispatch scenarios passed: " << cases.size() << '\n';
 }
 }
 #ifdef _WIN32
@@ -194,6 +243,6 @@ int wmain(int argc, wchar_t **argv) {
 #else
 int main(int argc, char **argv) {
 #endif
-    try { require(argc == 4,"Expected DATA BASE ROOT"); run(fs::path(argv[1]),fs::path(argv[2]),fs::path(argv[3])); return 0; }
+    try { require(argc == 5,"Expected DATA BASE ROOT SCENARIO"); run(fs::path(argv[1]),fs::path(argv[2]),fs::path(argv[3]), fs::path(argv[4])); return 0; }
     catch (const std::exception &error) { std::cerr << stage << ": " << error.what() << '\n'; return 1; }
 }

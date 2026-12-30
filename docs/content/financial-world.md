@@ -947,12 +947,16 @@ This private composition grants no transfer authority. Captured events use the
 Playable opening retains pending attempts and prepares missing history without
 executing outcomes. The shared queue dispatches by pack and event name.
 The [stateless pack handler](sessions.md#stateless-pack-events)
-`hacker-elite:events.bank-robbery` passes its saved transfer and attempt date
-payload to `host.resolve_bank_robbery(payload)` after queued recipient mail.
-The host checks the original payload and evaluates the selected
-`hacker-elite:bank.robbery-outcome` provider once. Existing replacements can
-use `host.apply()` to resolve the same saved attempt. The handler must consume
-its entry in one application.
+`hacker-elite:events.bank-robbery` runs after queued recipient mail. With
+`pack-robbery-outcome-rule-v1` the handler calls
+`host.select_robbery_outcome(rule)` once. The host applies that rule to the
+captured transfer and attempt date. The rule must implement
+`bank-robbery-outcome-v1` and belong to the event owner or selected handler's
+provider pack. The default handler selects `bank.robbery-outcome` from the
+event owner. An unavailable or incompatible rule rejects the dispatch.
+Older handlers can use `host.apply()` or `host.resolve_bank_robbery(payload)`
+to select the original outcome rule. The explicit payload must match the
+saved attempt exactly. The handler must consume its entry in one application.
 The existing scheduler detaches the due prefix, preserves equal-date insertion
 order and runs at most two passes. Exact-date and future entries stay pending.
 
@@ -979,7 +983,7 @@ Desktop, the live world and accepted slots intact.
 See [saved event payloads](#saved-bank-robbery-events) and the
 [admission rule](#selected-bank-robbery-admission) for how events enter the queue.
 [Native order](../evidence/financial-missions.md#live-bank-robbery-dispatch),
-[dispatch/publication checks](../../tests/bank_robbery_dispatch.cpp),
+[dispatch/publication checks](../../tests/lua/scenarios/bank_robbery_dispatch.lua),
 [terminal UI checks](../../tests/seizure_ending.cpp).
 
 ### Saved bank robbery events

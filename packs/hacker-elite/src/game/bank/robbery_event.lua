@@ -4,8 +4,8 @@ local function accepts(payload)
   return #payload > 0
 end
 
-local function dispatch(payload)
-  host.resolve_bank_robbery(payload)
+local function dispatch()
+  host.select_robbery_outcome("bank.robbery-outcome")
   return nil
 end
 

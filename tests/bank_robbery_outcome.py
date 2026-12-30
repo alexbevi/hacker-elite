@@ -91,7 +91,9 @@ if __name__ == '__main__':
         for name in ['feature', 'schema', 'signature']:
             custom = replacement(name, {OUTCOME: rule('host.unsupported()')})
             manifest = json.loads((custom/'manifest.json').read_text())
-            if name == 'feature': manifest['requires'].remove('bank-robbery-outcome-v1')
+            if name == 'feature':
+                manifest['requires'].remove('pack-robbery-outcome-rule-v1')
+                manifest['requires'].remove('bank-robbery-outcome-v1')
             elif name == 'schema': manifest['behaviors']['replacement0']['state_schema'] = 1
             else: manifest['behaviors']['replacement0']['exports']['resolve']['arguments'] = ['integer']
             write_json(custom/'manifest.json', manifest)

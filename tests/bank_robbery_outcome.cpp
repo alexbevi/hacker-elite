@@ -89,7 +89,7 @@ void run(const IcuData &icu, const fs::path &basePath, const fs::path &root, con
         const auto token = std::make_shared<std::atomic_bool>(test.value("cancelled", false));
         Json result;
         try {
-            const auto value = prepareBankRobberyOutcome(content, state, event, token);
+            const auto value = prepareBankRobberyOutcome(content, state, event, bankRobberyOutcomeTarget, token);
             auto expected = state;
             if (value.outcome == BankRobberyOutcome::Clear) {
                 expected = prepareRatingChange(content, expected, PlayerActor{}, RatingScore::Uplink, test.value("uplink_delta", 150));

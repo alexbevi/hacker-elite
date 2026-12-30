@@ -595,7 +595,8 @@ private:
     void addPlotSceneBindings(std::vector<ScriptHostFunction> &actions, PlotScene scene, bool staged,
                               std::optional<bool> &requiredEffect, std::optional<PreparedPlotScene> &pendingPlotScene);
     void publishPlotScene(PreparedPlotScene prepared);
-    void addBankRobberyBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
+    void addBankRobberyBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
+                                const ResolvedBehavior &handler, std::optional<bool> &requiredEffect);
     void addPersonLegalBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
                                 const ResolvedBehavior &handler, std::optional<bool> &requiredEffect);
     bool missionExpiryAllowed(std::string_view target, const SessionMission &mission, std::uint32_t deadline) const;
@@ -1166,7 +1167,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             addHardwareDeliveryBindings(actions, event, handler, target, requiredEffect, deliveryText,
                                         installStaged, preparedDelivery);
         if (isBankRobberyEvent(event))
-            addBankRobberyBindings(actions, event, requiredEffect);
+            addBankRobberyBindings(actions, event, handler, requiredEffect);
         if (const auto scene = event.plotScene())
             addPlotSceneBindings(actions, *scene, handler.requirements.contains("plot-scene-effects-v1"),
                                  requiredEffect, pendingPlotScene);
@@ -1469,24 +1470,29 @@ void SessionSecurity::ScheduledDispatch::publishPlotScene(PreparedPlotScene prep
 }
 
 void SessionSecurity::ScheduledDispatch::addBankRobberyBindings(std::vector<ScriptHostFunction> &actions,
-                                                                const WorldEvent &event, std::optional<bool> &requiredEffect) {
+                                                                const WorldEvent &event, const ResolvedBehavior &handler,
+                                                                std::optional<bool> &requiredEffect) {
     auto &applied = requiredEffect.emplace(false);
     using enum ScriptKind;
-    const auto resolve = [this, &event, &applied](std::string_view payload) -> ScriptValue {
-        if (payload != event.pack->payload) throw std::runtime_error("Bank robbery requires the saved payload");
+    const auto resolve = [this, &event, &applied](std::string_view target) -> ScriptValue {
         if (applied) throw std::runtime_error("Duplicate pack event effect");
         const auto captured = bankRobberyEventData(event).value();
-        auto resolved = prepareBankRobberyOutcome(*_security._content, _after, captured, _security._cancellation);
+        auto resolved = prepareBankRobberyOutcome(*_security._content, _after, captured, target, _security._cancellation);
         if (resolved.outcome == BankRobberyOutcome::Unsupported)
             throw std::runtime_error("Bank robbery outcome is unavailable");
         _after = std::move(resolved.state);
         applied = true;
         return {};
     };
-    actions.push_back({"resolve_bank_robbery", {String}, Nil, [resolve](auto args) {
-        return resolve(std::get<std::string>(args[0]));
+    if (handler.requirements.contains("pack-robbery-outcome-rule-v1"))
+        actions.push_back(packRuleOperation("select_robbery_outcome", Nil, event.pack->owner, handler,
+                                           "Unavailable bank robbery outcome rule", resolve));
+    actions.push_back({"resolve_bank_robbery", {String}, Nil, [resolve, &event](auto args) {
+        if (std::get<std::string>(args[0]) != event.pack->payload)
+            throw std::runtime_error("Bank robbery requires the saved payload");
+        return resolve(bankRobberyOutcomeTarget);
     }});
-    actions.push_back({"apply", {}, Nil, [resolve, &event](auto) { return resolve(event.pack->payload); }});
+    actions.push_back({"apply", {}, Nil, [resolve](auto) { return resolve(bankRobberyOutcomeTarget); }});
 }
 
 void SessionSecurity::ScheduledDispatch::addPersonLegalBindings(std::vector<ScriptHostFunction> &actions,
