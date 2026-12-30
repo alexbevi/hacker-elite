@@ -24,6 +24,18 @@ def fixtures(root, base):
     manifest["views"]["entry"]["script"] = "src/app/rejected.lua"
     write_json(rejected / "manifest.json", manifest)
 
+    for name, declaration in (
+        ("custom", 'host.window("window-custom:title", 920, 620)'),
+        ("invalid", 'host.window("window-invalid:title", 0, 620)'),
+        ("duplicate", 'host.window("window-duplicate:title", 920, 620)\n'
+                      'host.window("window-duplicate:title", 900, 600)'),
+    ):
+        pack = view_pack(root, "0.1.0", "window-" + name, "application-window",
+                         {"title": "Fenêtre du pack"})
+        (pack / "layout.lua").write_text(
+            "return {compose = function()\n" + declaration + "\nreturn nil\nend}\n", encoding="utf-8",
+        )
+
     for mode, adapter in (("selected", "loading"), ("invalid", "desktop"), ("unavailable", "loading")):
         name = f"startup-adapter-{mode}"
         pack = view_pack(root, "0.1.0", name, "startup-screen-adapter")
@@ -323,6 +335,8 @@ if __name__ == "__main__":
         settings.mkdir()
         args = [
             app,
+            "-vv",
+            "--debug=graphics",
             "--smoke-test",
             "--login",
             "macos",
@@ -345,6 +359,8 @@ if __name__ == "__main__":
             check=False,
         )
         assert result.returncode == 0, result.stderr
+        assert "Window title=Hacker Elite size=1024x768" in result.stderr, result.stderr
+        assert "Logical canvas=1024x768" in result.stderr, result.stderr
         assert (
             json.loads((settings / "preferences.json").read_text())["game_firsttime"]
             is True
@@ -353,3 +369,22 @@ if __name__ == "__main__":
         print(
             "Application startup persists first-time"
         )
+
+        custom = subprocess.run(
+            args + ["--pack", str(root / "window-custom"), "--pack", str(root / "startup-arrival")],
+            cwd=temp, capture_output=True, encoding="utf-8", timeout=30, check=False,
+        )
+        assert custom.returncode == 0, custom.stderr
+        assert "Window title=Fenêtre du pack size=920x620" in custom.stderr, custom.stderr
+        assert "Logical canvas=1024x768" in custom.stderr, custom.stderr
+
+        for name, error in (
+            ("invalid", "View value outside supported range"),
+            ("duplicate", "Duplicate application window declaration"),
+        ):
+            rejected = subprocess.run(
+                args + ["--pack", str(root / ("window-" + name))],
+                cwd=temp, capture_output=True, encoding="utf-8", timeout=30, check=False,
+            )
+            assert rejected.returncode == 1 and error in rejected.stderr, rejected.stderr
+            assert "Window title=" not in rejected.stderr, rejected.stderr

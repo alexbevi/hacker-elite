@@ -2,6 +2,7 @@
   "format_version": 1,
   "locale": "en",
   "messages": {
+    "application.window.title": "Hacker Elite",
     "agent-directory.ui.title": "Agent Directory",
     "agent-directory.ui.handle": "Handle",
     "agent-directory.ui.identity": "Identity",

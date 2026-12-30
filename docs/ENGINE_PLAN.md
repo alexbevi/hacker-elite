@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move window defaults into the pack entry.**
-Let the selected pack declare the title and initial window size before SDL
-creates the window. Keep the existing logical canvas for migrated views and
-the bootstrap window for startup errors. Verify a pack-only override through
-the normal executable without changing input coordinates.
+**Share SDL window creation between the two executables.**
+Use one engine primitive to create the window and renderer and configure the
+logical canvas. Preserve the game’s resizable window, the engine replay
+window and startup error reporting. Verify both launch paths.
 
 ## Desktop and core simulation priorities
 

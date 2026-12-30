@@ -411,6 +411,20 @@ screen can query or submit commands. F5 resolves the operation again and
 retains the last accepted selection per operation. A missing route during
 reload leaves the old view live.
 
+### Initial window
+
+Before creating the SDL window, the executable resolves the pack's
+`hacker-elite:application-window` presentation entry. The selected [window view](../../packs/hacker-elite/src/app/frontend/window.lua)
+exports `compose()`, calls `host.window(title_key, width, height)` once and
+returns nil. The title uses a plain, nonempty catalog string with a limit of
+256 bytes and no ASCII control characters. Each initial window dimension is an
+integer from 1 through 4096.
+
+The physical window size can change while the logical canvas stays at
+1024 × 768 with letterboxing. A window configuration is read on process
+launch. Older packs without this view use the bootstrap defaults. An invalid
+declaration fails startup before creating the game window.
+
 ### First-time startup
 
 When application settings are enabled, Frontend prepares Login and calls

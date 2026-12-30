@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app/catalog_login_options.h"
-#include "app/frontend.h"
 #include "app/default_launch.h"
+#include "app/frontend.h"
+#include "app/view_arguments.h"
 #include "debug/log.h"
 #include "debug/session_encoding.h"
 #include "engine/event_pump.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#include <algorithm>
 #include <chrono>
 #include <ctime>
 
@@ -67,6 +69,44 @@ int fail(const char *operation) {
     return 1;
 }
 
+struct WindowSpec {
+    std::string title;
+    int width;
+    int height;
+};
+
+constexpr int canvasWidth = 1024;
+constexpr int canvasHeight = 768;
+
+WindowSpec windowSpec(const HackerElite::CatalogLoginData *login) {
+    using namespace HackerElite;
+    using enum ScriptKind;
+    const WindowSpec bootstrap{"Hacker Elite", canvasWidth, canvasHeight};
+    if (!login) return bootstrap;
+
+    const auto &content = *login->content;
+    constexpr auto target = "hacker-elite:application-window";
+    if (!content.views().contains(target)) return bootstrap;
+
+    std::optional<WindowSpec> spec;
+    auto view = content.activateView(target, {
+        {"window", {String, Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
+            if (spec) throw std::runtime_error("Duplicate application window declaration");
+            auto title = content.viewText(target, login->locale, ViewArguments::string(args[0])).message.text;
+            if (title.empty() || title.size() > 256 ||
+                std::ranges::any_of(title, [](unsigned char ch) { return ch < 32 || ch == 127; }))
+                throw std::runtime_error("Invalid application window title");
+            const int width = ViewArguments::number(args[1], 1, 4096);
+            const int height = ViewArguments::number(args[2], 1, 4096);
+            spec.emplace(WindowSpec{std::move(title), width, height});
+            return {};
+        }},
+    });
+    if (!std::holds_alternative<std::monostate>(view->invoke("compose")) || !spec)
+        throw std::runtime_error("Expected one application window declaration");
+    return std::move(*spec);
+}
+
 int runApp(int argc, char *argv[]) {
     const bool smokeTest = argc > 1 && std::string_view(argv[1]) == "--smoke-test";
     const int first = smokeTest ? 2 : 1;
@@ -96,6 +136,7 @@ int runApp(int argc, char *argv[]) {
 
     std::unique_ptr<HackerElite::CatalogLoginData> login;
     if (loginMode) login = HackerElite::loadCatalogLogin(argc, argv, first, true);
+    const auto windowDefaults = windowSpec(login.get());
     const SdlLifetime sdl;
     if (loginMode && !SDL_SetHintWithPriority(SDL_HINT_IME_IMPLEMENTED_UI, "composition", SDL_HINT_OVERRIDE))
         return fail("Set IME composition rendering");
@@ -103,9 +144,16 @@ int runApp(int argc, char *argv[]) {
         return fail("Initialize video");
 
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
-        SDL_CreateWindow("Hacker Elite", 1024, 768, SDL_WINDOW_RESIZABLE), SDL_DestroyWindow);
+        SDL_CreateWindow(windowDefaults.title.c_str(), windowDefaults.width, windowDefaults.height,
+                         SDL_WINDOW_RESIZABLE), SDL_DestroyWindow);
     if (!window)
         return fail("Create window");
+    if (HackerElite::Debug::enabled(HackerElite::Debug::Component::Graphics, 2)) {
+        int width = 0, height = 0;
+        const auto *title = SDL_GetWindowTitle(window.get());
+        if (title && SDL_GetWindowSize(window.get(), &width, &height))
+            HE_DEBUG(2, HackerElite::Debug::Component::Graphics, "Window title=%s size=%dx%d", title, width, height);
+    }
 
     std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(
         SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer);
@@ -115,9 +163,10 @@ int runApp(int argc, char *argv[]) {
              SDL_GetCurrentVideoDriver(), SDL_GetRendererName(renderer.get()));
     std::unique_ptr<HackerElite::Frontend> frontend;
     if (login) {
-        if (!SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX))
+        if (!SDL_SetRenderLogicalPresentation(renderer.get(), canvasWidth, canvasHeight, SDL_LOGICAL_PRESENTATION_LETTERBOX))
             return fail("Set game canvas");
-        HE_DEBUG(2, HackerElite::Debug::Component::Graphics, "Logical canvas=1024x768 presentation=letterbox");
+        HE_DEBUG(2, HackerElite::Debug::Component::Graphics, "Logical canvas=%dx%d presentation=letterbox",
+                 canvasWidth, canvasHeight);
         frontend = std::make_unique<HackerElite::Frontend>(*window, *renderer, *login,
             static_cast<std::uint32_t>(SDL_GetTicks()));
     }
