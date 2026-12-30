@@ -21,9 +21,9 @@ void check(bool ok) {
 void draw(SDL_Renderer *renderer, const Frame &frame) {
     check(SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255));
     check(SDL_RenderClear(renderer));
-    for (const auto &r : frame.rectangles) {
-        check(SDL_SetRenderDrawColor(renderer, r.rgb >> 16, (r.rgb >> 8) & 255, r.rgb & 255, 255));
-        const SDL_FRect area{float(r.x), float(r.y), float(r.w), float(r.h)};
+    for (const auto &[bounds, rgb] : frame.rectangles) {
+        check(SDL_SetRenderDrawColor(renderer, rgb >> 16, (rgb >> 8) & 255, rgb & 255, 255));
+        const SDL_FRect area{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
         check(SDL_RenderFillRect(renderer, &area));
     }
 }

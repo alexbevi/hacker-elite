@@ -5,11 +5,21 @@
 #include <memory>
 
 namespace HackerElite::Engine {
+struct CanvasRect {
+    int x, y, w, h;
+};
 struct Rectangle {
-    int x, y, w, h, rgb;
+    CanvasRect bounds;
+    int rgb;
+};
+struct HitRegion {
+    std::string id;
+    CanvasRect bounds;
 };
 struct Frame {
+    static constexpr std::size_t maxHitRegions = 128;
     std::vector<Rectangle> rectangles;
+    std::vector<HitRegion> regions;
 };
 struct Application {
     World world;

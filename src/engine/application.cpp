@@ -66,16 +66,39 @@ Bindings projection(const World &world) {
     return host;
 }
 
+CanvasRect canvasRect(const Pack &pack, Args args) {
+    const int x = number(args[0], 0, pack.width - 1);
+    const int y = number(args[1], 0, pack.height - 1);
+    const int width = number(args[2], 1, pack.width - x);
+    const int height = number(args[3], 1, pack.height - y);
+    return {x, y, width, height};
+}
+
+std::string hitRegion(const Frame &frame, const Input &input) {
+    if (input.kind != "press" && input.kind != "move" && input.kind != "click") return {};
+    for (auto region = frame.regions.rbegin(); region != frame.regions.rend(); ++region) {
+        const auto &r = region->bounds;
+        if (input.x >= r.x && input.x < r.x + r.w && input.y >= r.y && input.y < r.y + r.h)
+            return region->id;
+    }
+    return {};
+}
+
 std::shared_ptr<const Frame> compose(const Pack &pack, const Application &app) {
     auto frame = std::make_shared<Frame>();
     auto host = projection(app.world);
     host.push_back({"rect", {Integer, Integer, Integer, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
-        const int x = number(args[0], 0, pack.width - 1);
-        const int y = number(args[1], 0, pack.height - 1);
-        const int width = number(args[2], 1, pack.width - x);
-        const int height = number(args[3], 1, pack.height - y);
+        const auto bounds = canvasRect(pack, args.first<4>());
         const int rgb = number(args[4], 0, 0xffffff);
-        frame->rectangles.push_back({x, y, width, height, rgb});
+        frame->rectangles.push_back({bounds, rgb});
+        return {};
+    }});
+    host.push_back({"region", {String, Integer, Integer, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
+        const auto &id = std::get<std::string>(args[0]);
+        require(validStateKey(id) && frame->regions.size() < Frame::maxHitRegions, "Invalid or full hit region list");
+        require(std::ranges::find(frame->regions, id, &HitRegion::id) == frame->regions.end(),
+                "Duplicate hit region ID");
+        frame->regions.push_back({id, canvasRect(pack, args.subspan(1))});
         return {};
     }});
     ScriptProgram view(pack.entry.code, pack.entry.path, std::move(host));
@@ -98,6 +121,9 @@ void route(const Pack &pack, Application &app, const Input *input, std::uint64_t
         return {};
     }});
     if (input) {
+        host.push_back({"hit_region", {}, String, [&](Args) -> ScriptValue {
+            return hitRegion(*app.frame, *input);
+        }});
         host.push_back(commandBinding(command));
         host.push_back({"advance", {Integer}, Nil, [&](Args args) -> ScriptValue {
             require(!command && !delta, "Expected one simulation request");

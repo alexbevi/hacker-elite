@@ -126,6 +126,17 @@ with tempfile.TemporaryDirectory(prefix="pack café ") as folder:
     assert frames == [bare, held, moved, bare, held, bare, held, moved, seed]
     assert gesture == planted
 
+    config["entry"]["script"] = "src/app/regions.lua"
+    manifest.write_text(json.dumps(config))
+    regions, frames = launch(
+        "press 0 0", "cancel", "press 12 9", "click 12 9", "press 20 9", "click 20 9",
+        "key Space", "repaint", "press 8 9", "move 9 10", "click 8 9",
+        "press 8 9", "click 8 9", "key C", "press 8 9", "click 8 9", "quit",
+        record=root / "regions.json",
+    )
+    assert frames == [bare, bare, seed, frame((4, 6, 16, 12, 0x443322))]
+    assert regions == planted
+
     # A presentation-only edit leaves the saved rules and queued order intact.
     config["entry"]["script"] = "src/app/overview.lua"
     manifest.write_text(json.dumps(config))
@@ -145,7 +156,15 @@ with tempfile.TemporaryDirectory(prefix="pack café ") as folder:
     broken = pack / "src/app/broken.lua"
     config["entry"]["script"] = "src/app/broken.lua"
     manifest.write_text(json.dumps(config))
-    for failure in ("host.rect(63, 1, 2, 3, 1)", 'host.set_integer("height", 0)', "while true do end"):
+    for failure in (
+        "host.rect(63, 1, 2, 3, 1)",
+        'host.region("outside", 63, 1, 2, 3)',
+        'host.region("invalid id", 0, 0, 1, 1)',
+        'host.region("duplicate", 0, 0, 1, 1); host.region("duplicate", 1, 1, 1, 1)',
+        'for i = 1, 129 do host.region("region." .. i, 0, 0, 1, 1) end',
+        'host.set_integer("height", 0)',
+        "while true do end",
+    ):
         broken.write_text("""
           local function open() host.wake(1) return "start" end
           local function handle()

@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let standalone Lua views declare named hit regions.**
-Build bounded hit regions with the displayed frame. Deliver the topmost
-region's identity with input so Lua can route actions through reusable
-widgets. Verify overlap order and that deferred frames retain their hit
-regions until a replacement frame is published.
+**Add focused, reusable Lua controls to the standalone pack fixture.**
+Use named regions to wire a button and a keyboard action to the same Lua
+command. Keep focus and activation policy in the pack. Verify that Tab and
+pointer input use current frame regions and exercise the same save and
+restore path.
 
 ## Desktop and core simulation priorities
 

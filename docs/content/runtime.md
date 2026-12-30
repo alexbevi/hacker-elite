@@ -40,6 +40,9 @@ and earliest deadline with `host.now()` and `host.deadline()` (zero if none).
 - `compose(screen) -> nil` draws the resulting state. Submit
   `host.rect(x, y, width, height, rgb)` in paint order over black.
   Rectangles must fit the canvas. Colors are 24-bit RGB integers.
+  Declare up to 128 hit regions with `host.region(id, x, y, width, height)`.
+  Region IDs follow the field key syntax and are unique within a frame.
+  Bounds use the same rules as rectangles. Region declarations draw nothing.
 
 An entry that opts into pointer gestures receives `press` for a left press
 inside the canvas and `move` for motion inside it, including hover.
@@ -48,6 +51,13 @@ losing focus sends `cancel` once for an accepted press, with coordinates zero.
 A press outside the canvas cannot start a gesture. Replay applies the same
 clipping and press ownership to logical `press`, `move` and `click` coordinates.
 Replay `cancel` simulates losing focus.
+
+During `handle`, `host.hit_region()` returns the last declared region
+containing the current press, move or click position. Left and top edges
+are inclusive. Right and bottom edges are exclusive. A miss, a cancellation
+or a non-pointer event returns an empty string. Hit tests use the last
+presented frame for both live input and replay. A deferred frame keeps those
+regions until the pack presents a replacement.
 
 Both open and handle may call `host.wake(delayMs)` to replace the pending
 monotonic wake. Zero cancels it. SDL waits while idle, drains input before
