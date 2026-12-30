@@ -189,11 +189,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move remote computer screen classification into Lua.**
-Let the desktop pack select the screen family from captured host, computer and
-connected LAN facts. Keep connection authority and adapter validation in C++.
-Preserve role precedence and verify both default routing and a replacement
-through a real connection.
+**Move dial-site precedence into Lua.**
+Let the desktop pack select among checked physical dial destinations,
+including gateway, phone, remote computer and public-service adapters.
+Preserve legacy aliases and connection and landing validation. Verify
+selection before dialing and rollback when a replacement returns an
+unavailable destination.
 
 ## Desktop and core simulation priorities
 

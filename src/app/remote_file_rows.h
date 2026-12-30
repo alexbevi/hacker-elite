@@ -7,7 +7,7 @@
 namespace HackerElite {
 class RemoteFileRows {
 public:
-    RemoteFileRows(GameSession &session, const SessionAuthentication *pending, const RetainedLanMenuChoice *choice);
+    RemoteFileRows(GameSession &session, const ContentSet &siteContent, const SessionAuthentication *pending, const RetainedLanMenuChoice *choice);
     RemoteFileRows(const RemoteFileRows &previous, const FileBank &bank);
     bool canClose() const { return _site != RemoteComputerKind::FileServer; }
     int count() const { return static_cast<int>(_rows.size()); }

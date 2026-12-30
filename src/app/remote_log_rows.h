@@ -6,7 +6,7 @@
 namespace HackerElite {
 class RemoteLogRows {
 public:
-    RemoteLogRows(GameSession &session, ViewSource source, RemoteOperation operation,
+    RemoteLogRows(GameSession &session, const ContentSet &siteContent, ViewSource source, RemoteOperation operation,
                   const SessionAuthentication *pending, const RetainedLanMenuChoice *choice);
     RemoteLogRows(const RemoteLogRows &previous, ViewSource source);
     bool lanLogServer() const { return _site == "lan-log"; }

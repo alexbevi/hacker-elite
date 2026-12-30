@@ -41,7 +41,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     bool matched = false;
     for (const std::string scenario : {"copy", "reader", "private", "trusted", "offline", "bad-files",
                                        "missing-bank", "admin-deletion", "admin-toggle", "admin-toggle-proxy", "admin-toggle-custom",
-                                       "admin-toggle-observations",
+                                       "admin-toggle-observations", "classify-overlap",
                                        "host-pages", "host-pages-custom"}) {
         if (!selected.empty() && scenario != selected) continue;
         matched = true;
@@ -54,7 +54,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             "--profiles", utf8(home), "--fallback", utf8(font), "--pack", utf8(root / population),
             "--pack", utf8(root / "ordinary-administrators")};
         if (scenario == "bad-files" || scenario == "reader" ||
-            scenario == "host-pages-custom" || scenario == "admin-toggle-custom" || scenario == "admin-toggle-observations")
+            scenario == "host-pages-custom" || scenario == "admin-toggle-custom" || scenario == "admin-toggle-observations" ||
+            scenario == "classify-overlap")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (scenario == "host-pages-custom")
             args.insert(args.end(), {"--pack", utf8(root / "remote-links-map-keep")});
@@ -80,10 +81,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             state.population.emplace();
             state.financial.emplace();
             auto world = prepareCompanyWorld(*shared->content, state, source, token);
-            if (scenario == "admin-toggle-proxy") {
+            if (scenario == "admin-toggle-proxy" || scenario == "classify-overlap") {
                 auto computer = std::ranges::find(world.companyWorld->computers, std::string(target), &SessionComputer::address);
-                require(computer != world.companyWorld->computers.end(), "Missing toggle test endpoint");
-                computer->security.systems.push_back({1, 1, true, false});
+                require(computer != world.companyWorld->computers.end(), "Missing ordinary test endpoint");
+                if (scenario == "admin-toggle-proxy") computer->security.systems.push_back({1, 1, true, false});
+                else computer->layout = ComputerLayout::FileServer;
             }
             return world;
         }, {}, &source, shared->resources->reader());
@@ -228,6 +230,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         }
         require(session.remotePrincipal(), "Company login failed");
         capture("menu");
+        if (scenario == "classify-overlap") {
+            const Test::InspectionScenario classify(*renderer, *window, root, "remote_classification.lua");
+            classify("play", *desktop, *shared, now, {
+                {"may_administer", {}, ScriptKind::Boolean, [&](auto) {
+                    return session.permitsRemote(RemoteOperation::AdministerHost);
+                }},
+            });
+            continue;
+        }
         if (scenario.starts_with("admin")) {
             const auto principal = *session.remotePrincipal();
             click("menuscreentext 3 7 " + std::string(target));

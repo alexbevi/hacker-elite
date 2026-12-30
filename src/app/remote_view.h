@@ -24,7 +24,7 @@ struct RemoteActions {
 
 class RemoteRows;
 struct RemoteBranch {
-    static RemoteBranch devices(GameSession &session);
+    static RemoteBranch devices(GameSession &session, const ContentSet &content);
     std::string name;
     std::function<std::unique_ptr<RemoteRows>(const ViewSource &, const ViewRoute &)> open;
     std::uint32_t *recordScanClock = nullptr;

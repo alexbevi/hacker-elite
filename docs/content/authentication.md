@@ -2614,6 +2614,20 @@ selection in place.
 
 ### Remote computer menus
 
+The [remote computer classifier](../../packs/hacker-elite/src/app/desktop/remote_computer_kind.lua)
+receives `handle(role, ...)`. The role is `initialized` when the host has a
+captured initialized role, or `unassigned` otherwise. The remaining arguments
+are eligible screen keys backed by the captured host and computer facts.
+An active LAN main server offers only `lan-main-server` for its current route.
+Return an offered key or an empty string. The host rejects unavailable keys
+and checks connection, challenge and access authority independently.
+
+The bundled classifier gives file and personal layouts priority, then banks,
+then supported initialized roles. Without a captured role it uses the
+criminal, academic, social security, mainframe and company adapters in that
+order, followed by the legacy internal and test adapters where eligible.
+The classifier uses the desktop's loaded selection across form reloads.
+
 The [menu route policy](../../packs/hacker-elite/src/app/remote_menu_route.lua)
 receives `handle(site, admin)` when a checked transition requests a menu.
 It returns an operation registered through the [game entry](runtime.md#game-entry).

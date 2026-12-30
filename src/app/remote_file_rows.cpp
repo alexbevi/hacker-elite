@@ -3,13 +3,13 @@
 #include "app/remote_data.h"
 
 namespace HackerElite {
-RemoteFileRows::RemoteFileRows(GameSession &session, const SessionAuthentication *pending,
+RemoteFileRows::RemoteFileRows(GameSession &session, const ContentSet &siteContent, const SessionAuthentication *pending,
                                const RetainedLanMenuChoice *choice) {
     const auto permitted = choice ? !pending && session.permitsRetainedLanEntry(*choice, RemoteOperation::ListFiles) :
         pending ? session.permitsRemote(*pending, RemoteOperation::ListFiles) : session.permitsRemote(RemoteOperation::ListFiles);
     if (!permitted) throw std::logic_error("File server requires current remote access");
     const auto &world = *session.state();
-    const auto site = connectedRemoteComputerKind(session, world);
+    const auto site = connectedRemoteComputerKind(siteContent, session, world);
     if (!site) throw std::logic_error("Remote computer has no supported file-server screen");
     switch (*site) {
     case RemoteComputerKind::CompanyInternal:

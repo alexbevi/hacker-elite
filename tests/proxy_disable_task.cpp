@@ -170,9 +170,9 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     }
     {
         Fixture f(root,data,base,font,"initialized-routed");
-        require(remoteComputerKind(*f.session.state(),Test::companyInternal)==RemoteComputerKind::Uplink &&
-                    !remoteComputerKind(*f.session.state(),"128.185.0.8") &&
-                    remoteComputerKind(*f.session.state(),"128.185.0.4")==RemoteComputerKind::TestMachine,
+        require(remoteComputerKind(*f.shared->content, *f.session.state(),Test::companyInternal)==RemoteComputerKind::Uplink &&
+                    !remoteComputerKind(*f.shared->content, *f.session.state(),"128.185.0.8") &&
+                    remoteComputerKind(*f.shared->content, *f.session.state(),"128.185.0.4")==RemoteComputerKind::TestMachine,
                 "Known role routing fell back to TYPE or old Internal IP");
         Desktop desktop(*renderer,*f.shared,f.session,*f.session.state(),0,Desktop::Entry::Restored);desktop.start(0);
         const auto advance=[&]{for(unsigned i=0;i<20;++i)desktop.update(f.now+=100);};

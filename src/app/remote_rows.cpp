@@ -252,11 +252,11 @@ private:
 };
 } // namespace
 
-RemoteBranch RemoteBranch::devices(GameSession &session) {
-    const auto site = connectedRemoteComputerKind(session, *session.state());
+RemoteBranch RemoteBranch::devices(GameSession &session, const ContentSet &content) {
+    const auto site = connectedRemoteComputerKind(content, session, *session.state());
     if (!site) throw std::logic_error("Missing security computer");
-    return {remoteSiteName(*site) + ".security", [&session, kind = *site](const ViewSource &view, const ViewRoute &route) {
-        if (route.collection != "devices" || connectedRemoteComputerKind(session, *session.state()) != kind)
+    return {remoteSiteName(*site) + ".security", [&session, &content, kind = *site](const ViewSource &view, const ViewRoute &route) {
+        if (route.collection != "devices" || connectedRemoteComputerKind(content, session, *session.state()) != kind)
             throw std::runtime_error("Expected devices for the connected computer");
         if (kind == RemoteComputerKind::Criminal && route.parent != "main")
             throw std::runtime_error("Unavailable parent menu");

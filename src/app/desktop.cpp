@@ -899,7 +899,7 @@ void Desktop::handleAction(const PublicServicePage::Request &request, FailureRou
         }
         break;
     case Manage:
-        if (kind != PublicServiceKind::Bank || remoteComputerKind(*state, state->route.back()) != RemoteComputerKind::Bank)
+        if (kind != PublicServiceKind::Bank || remoteComputerKind(*_shared->content, *state, state->route.back()) != RemoteComputerKind::Bank)
             break;
         installComputer(_now, request.operation);
         return;
@@ -1286,7 +1286,7 @@ void Desktop::handleAction(OpenUserId action, FailureRoute &failure) {
     if (!welcome->isWelcome())
         throw std::logic_error("Invalid remote page request");
     const auto source = welcome->presentation();
-    const auto kind = connectedRemoteComputerKind(*_session, *_session->state());
+    const auto kind = connectedRemoteComputerKind(*_shared->content, *_session, *_session->state());
     if (!kind || !source->active())
         throw std::logic_error("Remote sign-in requires its current welcome");
     const auto site = remoteSiteName(*kind);
@@ -1323,7 +1323,7 @@ void Desktop::handleAction(OpenUserId action, FailureRoute &failure) {
         auto change = _session->prepareHighSecurityReview(source);
         installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change}, route);
     } else {
-        auto screen = RemoteComputerPage::Screen::connect(*_session, *_session->state(), operation);
+        auto screen = RemoteComputerPage::Screen::connect(*_shared->content, *_session, *_session->state(), operation);
         installComputer(_now, std::move(screen), nullptr);
     }
 }
@@ -1401,7 +1401,7 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
     }
     using enum RemoteOperation;
     const auto &world = *_session->state();
-    const auto kind = connectedRemoteComputerKind(*_session, world);
+    const auto kind = connectedRemoteComputerKind(*_shared->content, *_session, world);
     if (!kind) throw std::logic_error("Missing remote computer");
 
     const bool internalMain = site == Destination::InternalServices && !admin;
@@ -1525,7 +1525,7 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
     } else if (selected == "administration-menu") {
         installComputerMenu(RemoteMenu::Administration, {}, map);
     } else if (selected == "security") {
-        installRemoteView({.destination = target, .branch = RemoteBranch::devices(*_session), .map = map});
+        installRemoteView({.destination = target, .branch = RemoteBranch::devices(*_session, *_shared->content), .map = map});
     } else if (list) {
         if (!installRemoteView({.destination = target, .branch = std::move(branch), .retainedChoice = lan,
                                 .map = map, .routeSource = routeSource})) {
@@ -1609,7 +1609,7 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
         {"bank-menu", ReturnMenu::Bank},
         {"public-administration", ReturnMenu::PublicAdministration},
     };
-    const bool computerMenu = connectedRemoteComputerKind(*_session, world).has_value();
+    const bool computerMenu = connectedRemoteComputerKind(*_shared->content, *_session, world).has_value();
     const auto *principal = _session->remotePrincipal();
     const auto available = [&](ReturnMenu target) {
         switch (target) {
@@ -2241,9 +2241,11 @@ void Desktop::installBank(Connection &connection, std::uint32_t now) {
         _dialler->raise();
 }
 Desktop::Destination Desktop::destination() const {
-    if (_session->lanMainServerPage())
-        return Destination::LanMainServer;
     const auto *model = _session->state();
+    if (model && _session->lanMainServerPage()) {
+        const auto site = connectedRemoteComputerKind(*_shared->content, *_session, *model);
+        return site == RemoteComputerKind::LanMainServer ? Destination::LanMainServer : Destination::Unavailable;
+    }
     return model && !model->route.empty() ? destination(model->route.back()) : Destination::Unavailable;
 }
 Desktop::DialSite Desktop::dialSite(std::string_view address) const {
@@ -2254,7 +2256,7 @@ Desktop::DialSite Desktop::dialSite(std::string_view address) const {
         return {Destination::Gateway, "gateway"};
     if (const auto *computer = model->findComputer(address); computer && computer->security.type == 32)
         return {Destination::VoicePhone, "phone"};
-    if (const auto kind = remoteComputerKind(*model, address)) {
+    if (const auto kind = remoteComputerKind(*_shared->content, *model, address)) {
         const auto key = remoteSiteKey(*kind);
         switch (*kind) {
         case RemoteComputerKind::Bank: return {Destination::BankPublic, key};
@@ -2403,7 +2405,7 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
                                        Destination::FileServer, Destination::Academic, Destination::SocialSecurity,
                                        Destination::Criminal};
         requireLanding(std::ranges::find(loginSites, site.kind) != loginSites.end());
-        auto screen = RemoteComputerPage::Screen::connect(*_session, connection.candidate, operation);
+        auto screen = RemoteComputerPage::Screen::connect(*_shared->content, *_session, connection.candidate, operation);
         prepareAudio();
         installComputer(now, std::move(screen), &connection);
     } else {
@@ -2830,7 +2832,7 @@ void Desktop::RemoteLogin::commit(GameSession &session) const {
         session.commitAuthentication(*login);
 }
 void Desktop::installComputerMenu(RemoteMenu menu, RemoteLogin login, ExpandedMapHandoff map) {
-    const auto kind = connectedRemoteComputerKind(*_session, *_session->state());
+    const auto kind = connectedRemoteComputerKind(*_shared->content, *_session, *_session->state());
     if (!kind) throw std::logic_error("Missing remote computer");
     const std::array<ScriptValue, 2> inputs{remoteSiteName(*kind), menu == RemoteMenu::Administration};
     auto policy = _shared->content->activateView("hacker-elite:remote-menu-route");
@@ -2841,7 +2843,7 @@ void Desktop::installComputerMenu(RemoteMenu menu, RemoteLogin login, ExpandedMa
 }
 void Desktop::installComputer(std::uint32_t now, std::string_view operation) {
     if (!live()) throw std::logic_error("Remote login requires an active session");
-    auto screen = RemoteComputerPage::Screen::login(*_session, *_session->state());
+    auto screen = RemoteComputerPage::Screen::login(*_shared->content, *_session, *_session->state());
     if (!operation.empty()) screen.operation = operation;
     installComputer(now, std::move(screen), nullptr);
 }
@@ -5652,7 +5654,7 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
     const bool closed = change.dispatchesWorld() && afterSite && afterSite->siteNotice && !beforeSite->siteNotice;
     const bool revoked = change.revokesAuthentication();
     if (closed || revoked) {
-        const auto site = connectedRemoteComputerKind(*_session, after);
+        const auto site = connectedRemoteComputerKind(*_shared->content, *_session, after);
         const bool hadPrincipal = bool(_session->remotePrincipal());
         const std::array<ScriptValue, 4> args{
             site ? std::string(remoteSiteKey(*site)) : std::string{}, closed, revoked, hadPrincipal
@@ -5679,7 +5681,7 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
                     HighSecurityPage::Kind::Parent, _now, 0, CypherGrid::Clock{}, selectView, route);
             });
         } else if (signIn) {
-            auto screen = RemoteComputerPage::Screen::login(*_session, after);
+            auto screen = RemoteComputerPage::Screen::login(*_shared->content, *_session, after);
             if (operation != screen.operation)
                 throw std::runtime_error("Invalid remote sign-in replacement");
             replace([&] {

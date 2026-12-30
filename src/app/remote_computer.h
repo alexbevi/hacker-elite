@@ -29,14 +29,15 @@ inline std::string remoteSiteName(RemoteComputerKind kind) {
     return std::string(remoteSiteKey(kind));
 }
 std::string remoteTitleArgument(RemoteComputerKind kind, const SessionState &world, std::string_view address);
-std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, std::string_view address);
-std::optional<RemoteComputerKind> connectedRemoteComputerKind(const GameSession &session, const SessionState &state);
+std::optional<RemoteComputerKind> remoteComputerKind(const ContentSet &content, const SessionState &state, std::string_view address);
+std::optional<RemoteComputerKind> connectedRemoteComputerKind(const ContentSet &content, const GameSession &session,
+                                                              const SessionState &state);
 class RemoteComputerPage final : public PanePresentation {
   public:
     enum class Entry { UserId, Welcome };
     struct Screen {
-        static Screen connect(const GameSession &session, const SessionState &snapshot, std::string_view operation);
-        static Screen login(const GameSession &session, const SessionState &snapshot);
+        static Screen connect(const ContentSet &content, const GameSession &session, const SessionState &snapshot, std::string_view operation);
+        static Screen login(const ContentSet &content, const GameSession &session, const SessionState &snapshot);
         Entry entry;
         RemoteComputerKind kind;
         std::string operation;

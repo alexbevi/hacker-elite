@@ -70,6 +70,7 @@ struct RemoteView::State final : RemotePanels {
           const RetainedLanMenuChoice *choice)
         : renderer(&r), shared(s), session(&game), buttons(&b), messages(&m), destination(dest),
           branch(std::move(child)), target(view.target), revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
+        const auto &siteContent = purchases ? purchases->rules : s.content;
         const auto *operation = std::get_if<RemoteOperation>(&destination);
         const bool devices = branch.open && operation && *operation == RemoteOperation::AdministerHost;
         const bool records = operation && *operation == RemoteOperation::ReadRecords;
@@ -128,7 +129,7 @@ struct RemoteView::State final : RemotePanels {
                 throw std::runtime_error("Cannot change a data source during reload");
         }
         if (!operation) {
-            menuSite = connectedRemoteComputerKind(game, *state);
+            menuSite = connectedRemoteComputerKind(siteContent, game, *state);
             const auto menu = std::get<RemoteMenu>(destination);
             if (!menuSite || !matchesMenuRoute(*menuSite, menu, branch.name))
                 throw std::logic_error("Menu does not match the current computer");
@@ -144,7 +145,7 @@ struct RemoteView::State final : RemotePanels {
                     throw std::logic_error("Logs are unavailable");
                 logs.emplace(*previous->logs, shared);
             } else {
-                logs.emplace(game, shared, *operation, login, choice);
+                logs.emplace(game, siteContent, shared, *operation, login, choice);
             }
             return;
         }
@@ -155,7 +156,7 @@ struct RemoteView::State final : RemotePanels {
                     throw std::logic_error("File Server is unavailable");
                 files = previous->files;
             } else {
-                files.emplace(game, login, choice);
+                files.emplace(game, siteContent, login, choice);
             }
             return;
         }

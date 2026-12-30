@@ -40,41 +40,56 @@ std::string remoteTitleArgument(RemoteComputerKind kind, const SessionState &wor
     default: return {};
     }
 }
-std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, std::string_view address) {
-    if (!state.findHost(address)) return {};
-    if (const auto *computer = state.findComputer(address)) {
-        if (computer->layout == ComputerLayout::FileServer) return RemoteComputerKind::FileServer;
-        if (computer->layout == ComputerLayout::PlotPersonal) return RemoteComputerKind::PlotPersonal;
-    }
-    if (state.findFinancialBank(address))
-        return RemoteComputerKind::Bank;
-    if (state.initializedWorld) if (const auto role = state.initializedWorld->role(address)) {
-        if (*role == InitializedComputerRole::UplinkInternal) return RemoteComputerKind::Uplink;
-        if (*role == InitializedComputerRole::UplinkTest) return RemoteComputerKind::TestMachine;
-        if (*role == InitializedComputerRole::StockMarket) return RemoteComputerKind::StockMarket;
-        return {};
-    }
-    if (const auto *computer = state.findComputer(address)) {
-        if (state.criminal && state.criminal->host == address) return RemoteComputerKind::Criminal;
-        if (state.population && state.population->academicHost == address) return RemoteComputerKind::Academic;
-        if (state.socialSecurity && state.socialSecurity->host == address) return RemoteComputerKind::SocialSecurity;
-        if (computer->security.type == 4 && computer->highSecurity) return RemoteComputerKind::Mainframe;
-        return computer->security.type == 2 ? std::optional(RemoteComputerKind::CompanyInternal) : std::nullopt;
-    }
-    if (!state.initializedWorld) {
-        if (state.isInternalServices(address)) return RemoteComputerKind::Uplink;
-        if (address == "128.185.0.4") return RemoteComputerKind::TestMachine;
-    }
-    return {};
+namespace {
+std::optional<RemoteComputerKind> selectRemoteComputer(const ContentSet &content, bool initializedRole,
+                                                       std::span<const RemoteComputerKind> available) {
+    if (available.empty()) return {};
+    std::vector<ScriptValue> facts{std::string(initializedRole ? "initialized" : "unassigned")};
+    for (const auto kind : available) facts.emplace_back(remoteSiteName(kind));
+    const auto selected = content.invokeView("hacker-elite:remote-computer-kind", "handle", facts, {});
+    if (selected.empty()) return {};
+    const auto found = std::ranges::find(available, selected, remoteSiteKey);
+    if (found == available.end()) throw std::runtime_error("Unavailable remote computer screen");
+    return *found;
 }
-std::optional<RemoteComputerKind> connectedRemoteComputerKind(const GameSession &session, const SessionState &state) {
-    if (state.connected && session.lanMainServerPage() && state.route == session.state()->route)
-        return RemoteComputerKind::LanMainServer;
-    return remoteComputerKind(state, state.route.empty() ? "" : state.route.back());
+} // namespace
+
+std::optional<RemoteComputerKind> remoteComputerKind(const ContentSet &content, const SessionState &state,
+                                                     std::string_view address) {
+    if (!state.findHost(address)) return {};
+    using enum RemoteComputerKind;
+    std::vector<RemoteComputerKind> available;
+    const auto role = state.initializedWorld ? state.initializedWorld->role(address) : std::nullopt;
+    if (state.findFinancialBank(address)) available.push_back(Bank);
+    if (role == InitializedComputerRole::UplinkInternal) available.push_back(Uplink);
+    if (role == InitializedComputerRole::UplinkTest) available.push_back(TestMachine);
+    if (role == InitializedComputerRole::StockMarket) available.push_back(StockMarket);
+    if (const auto *computer = state.findComputer(address)) {
+        if (computer->layout == ComputerLayout::FileServer) available.push_back(FileServer);
+        if (computer->layout == ComputerLayout::PlotPersonal) available.push_back(PlotPersonal);
+        if (state.criminal && state.criminal->host == address) available.push_back(Criminal);
+        if (state.population && state.population->academicHost == address) available.push_back(Academic);
+        if (state.socialSecurity && state.socialSecurity->host == address) available.push_back(SocialSecurity);
+        if (computer->security.type == 4 && computer->highSecurity) available.push_back(Mainframe);
+        if (computer->security.type == 2) available.push_back(CompanyInternal);
+    } else if (!state.initializedWorld) {
+        if (state.isInternalServices(address)) available.push_back(Uplink);
+        if (address == "128.185.0.4") available.push_back(TestMachine);
+    }
+    return selectRemoteComputer(content, role.has_value(), available);
+}
+
+std::optional<RemoteComputerKind> connectedRemoteComputerKind(const ContentSet &content, const GameSession &session,
+                                                              const SessionState &state) {
+    if (state.connected && session.lanMainServerPage() && state.route == session.state()->route) {
+        const std::array available{RemoteComputerKind::LanMainServer};
+        return selectRemoteComputer(content, false, available);
+    }
+    return remoteComputerKind(content, state, state.route.empty() ? "" : state.route.back());
 }
 namespace {
-RemoteComputerKind requireSite(const GameSession &session, const SessionState &snapshot) {
-    const auto site = connectedRemoteComputerKind(session, snapshot);
+RemoteComputerKind requireSite(const ContentSet &content, const GameSession &session, const SessionState &snapshot) {
+    const auto site = connectedRemoteComputerKind(content, session, snapshot);
     if (!snapshot.connected || snapshot.route.size() < 2 || !site || *site == RemoteComputerKind::LanMainServer)
         throw std::logic_error("Remote page requires its prepared connection and screen");
     return *site;
@@ -84,9 +99,10 @@ RemoteComputerKind requireSite(const GameSession &session, const SessionState &s
 RemoteComputerPage::Screen::Screen(Entry role, RemoteComputerKind site, std::string route)
     : entry(role), kind(site), operation(std::move(route)) {}
 
-RemoteComputerPage::Screen RemoteComputerPage::Screen::connect(const GameSession &session, const SessionState &snapshot,
+RemoteComputerPage::Screen RemoteComputerPage::Screen::connect(const ContentSet &content, const GameSession &session,
+                                                              const SessionState &snapshot,
                                                               std::string_view requested) {
-    const auto site = requireSite(session, snapshot);
+    const auto site = requireSite(content, session, snapshot);
     const auto prefix = remoteSiteName(site) + ".";
     const auto form = requested.starts_with(prefix) ? requested.substr(prefix.size()) : std::string_view{};
     if (form != "welcome" && form != "userid")
@@ -97,8 +113,9 @@ RemoteComputerPage::Screen RemoteComputerPage::Screen::connect(const GameSession
     return {entry, site, std::string(requested)};
 }
 
-RemoteComputerPage::Screen RemoteComputerPage::Screen::login(const GameSession &session, const SessionState &snapshot) {
-    const auto site = requireSite(session, snapshot);
+RemoteComputerPage::Screen RemoteComputerPage::Screen::login(const ContentSet &content, const GameSession &session,
+                                                            const SessionState &snapshot) {
+    const auto site = requireSite(content, session, snapshot);
     return {Entry::UserId, site, remoteSiteName(site) + ".userid"};
 }
 
@@ -362,7 +379,7 @@ std::string_view RemoteComputerPage::routeName() const { return _state->screen.o
 void RemoteComputerPage::reload(const ContentSet &content, std::uint32_t now) {
     auto &s = *_state;
     if (!s.live() || s.controls.messages().visible() ||
-        connectedRemoteComputerKind(*s.session, *s.session->state()) != s.screen.kind)
+        connectedRemoteComputerKind(*s.shared->content, *s.session, *s.session->state()) != s.screen.kind)
         throw std::logic_error("Remote view is no longer current");
     ButtonManager::Replacement replacement(*s.buttons, registrations());
     RemoteComputerPage next(*s.renderer, *s.shared, *s.buttons, s.controls.messages(), *s.session,

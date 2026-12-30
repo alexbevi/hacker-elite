@@ -14,12 +14,26 @@ from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
-from view_fixture import links_scenario, record_scenario, entry_fixture, reload_fixture
+from view_fixture import links_scenario, record_scenario, entry_fixture, reload_fixture, view_pack
 
 
 def variants(root, base):
     repository = Path(__file__).resolve().parent.parent
     model = json.loads((base / "manifest.json").read_text())
+    folder = view_pack(root, model["version"], "classify-overlap", "remote-computer-kind")
+    (folder / "layout.lua").write_text('''
+local function empty() return "" end
+local function handle(role, ...)
+  local available = {}
+  for i = 1, select("#", ...) do available[select(i, ...)] = true end
+  if available.company then
+    assert(available.files, "Expected overlapping screen adapters")
+    return "company"
+  end
+  return (...) or ""
+end
+return {open = empty, compose = empty, handle = handle}
+''', encoding="utf-8")
     # This company-only file/UI fixture does not exercise person creation.
     folder = root / "ordinary-administrators"
     manifest = gameplay_pack(folder)
@@ -147,6 +161,7 @@ if __name__ == "__main__":
             environment["HE_ORDINARY_TARGET_CAPTURE"] = str(capture)
         tests = Path(__file__).resolve().parent
         shutil.copyfile(tests / "lua/scenarios/device_toggle.lua", root / "device_toggle.lua")
+        shutil.copyfile(tests / "lua/scenarios/remote_classification.lua", root / "remote_classification.lua")
         command = [binary, root, data, base, tests / "fixtures/calendar-fallback.ttf"]
         if "--menus" in sys.argv:
             entry_fixture(root, "signin")

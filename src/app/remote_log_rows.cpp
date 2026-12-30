@@ -7,7 +7,7 @@
 #include <algorithm>
 
 namespace HackerElite {
-RemoteLogRows::RemoteLogRows(GameSession &game, ViewSource source, RemoteOperation operation,
+RemoteLogRows::RemoteLogRows(GameSession &game, const ContentSet &siteContent, ViewSource source, RemoteOperation operation,
                              const SessionAuthentication *pending, const RetainedLanMenuChoice *choice)
     : _session(game), _source(std::move(source)) {
     if (operation == RemoteOperation::ReadBankStatement) {
@@ -24,7 +24,7 @@ RemoteLogRows::RemoteLogRows(GameSession &game, ViewSource source, RemoteOperati
         if (!snapshot) throw std::logic_error("Logs require an authenticated computer bank");
         _address = std::move(snapshot->address);
         _title = std::move(snapshot->title);
-        const auto kind = connectedRemoteComputerKind(game, *game.state());
+        const auto kind = connectedRemoteComputerKind(siteContent, game, *game.state());
         if (kind == RemoteComputerKind::CompanyInternal || kind == RemoteComputerKind::Mainframe)
             _title = game.state()->findComputer(_address)->company;
         if (game.lanLogServerPage()) _site = "lan-log";
