@@ -4,6 +4,7 @@
 #include "game/session_random.h"
 
 namespace HackerElite {
+struct SecuritySystemState;
 struct DecypherTarget {
     std::int32_t required;
     bool trace;
@@ -28,7 +29,7 @@ class DecypherRule {
     explicit DecypherRule(const ContentSet &content, ScriptCancellation cancellation = {});
     DecypherRule(const DecypherRule &) = delete;
     DecypherRule &operator=(const DecypherRule &) = delete;
-    DecypherTarget target(std::int32_t difficulty, bool monitor, SessionRandom random);
+    DecypherTarget target(std::int32_t difficulty, std::span<const SecuritySystemState> systems, SessionRandom random);
     DecypherProgress advance(const DecypherWork &work);
     bool checkActive();
 
@@ -36,6 +37,7 @@ class DecypherRule {
     const ContentSet *_content;
     std::string _provider;
     ScriptCancellation _cancellation;
+    bool _readsSystems = false;
     bool _failed = false;
 };
 } // namespace HackerElite

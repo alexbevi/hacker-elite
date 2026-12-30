@@ -93,7 +93,10 @@ def fixtures(root, base):
     wrap = lambda target, work: ('return {target=function(d,m) '+target+
         ' end, advance=function(r,c,u,v,l) '+work+' end}')
     scripts = {
-        'custom': wrap('host.random31(); host.required(7,false); return nil', 'host.publish(-3,"complete",l); return nil'),
+        'custom': wrap('assert(m and host.system_count() == 1 and host.system_type(0) == 4 and host.system_enabled(0)'
+                       ' and not host.system_bypassed(0)); host.random31(); host.required(7,false); return nil',
+                       'host.publish(-3,"complete",l); return nil'),
+        'bad-index': wrap('host.required(1,host.system_enabled(host.system_count())); return nil', normal_work),
         'hold': wrap(normal_target, 'host.publish(r+1,"progress",l); return nil'),
         'fresh': 'local n=0; '+wrap('n=n+1; host.required(n,m); return nil', 'n=n+1; host.publish(n,"progress",l); return nil'),
         'target-missing': wrap('return nil', normal_work),
@@ -126,6 +129,8 @@ def fixtures(root, base):
         model['dependencies'] = {'hacker-elite':manifest['version']}
         declaration = copy.deepcopy(manifest['behaviors']['tasks.decypher'])
         declaration['script'] = 'scripts/flow.lua'
+        if name in ('custom', 'bad-index'):
+            model['requires'].append('decypher-target-systems-v1')
         if name == 'schema': declaration['state_schema'] = 1
         if name == 'signature': declaration['exports']['target']['arguments'] = ['integer']
         if name == 'extra-export': declaration['exports']['extra'] = declaration['exports']['target']

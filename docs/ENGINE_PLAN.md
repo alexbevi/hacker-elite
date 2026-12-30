@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Decypher's trace eligibility into Lua.**
-Expose the current target's checked security system facts to the Decypher rule
-and let the pack select when to request a trace. Preserve target authority,
-random draw order and atomic publication. Check the default behavior for active,
-bypassed and disabled monitors and a replacement rule.
+**Move high-security review's trace eligibility into Lua.**
+Give the review rule the current target's checked system facts at mainframe
+entry and child challenge return. Share the pack's Monitor predicate and
+preserve challenge review order and atomic publication. Verify the default and
+replacement behavior at both entry points.
 
 ## Desktop and core simulation priorities
 

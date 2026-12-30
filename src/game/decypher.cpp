@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/decypher.h"
+#include "game/world_security.h"
 #include "scripts/extended_math.h"
 #include <array>
 #include <cmath>
+#include <iterator>
 #include <utility>
 
 namespace HackerElite {
 namespace {
 constexpr std::string_view behavior = "hacker-elite:tasks.decypher";
+constexpr std::string_view monitorBehavior = "hacker-elite:tasks.decypher-monitor";
 void require(bool value) {
     if (!value)
         throw std::runtime_error("Invalid Decypher contract or candidate");
@@ -22,6 +25,7 @@ DecypherRule::DecypherRule(const ContentSet &content, ScriptCancellation cancell
     : _content(&content), _cancellation(std::move(cancellation)) {
     const auto selected = content.behavior(behavior);
     _provider = selected.provider;
+    _readsSystems = selected.requirements.contains("decypher-target-systems-v1");
     const auto &exports = selected.declaration.exports;
     const auto matches = [&](std::string_view name, std::vector<ScriptKind> args) {
         const auto found = exports.find(std::string(name));
@@ -38,16 +42,47 @@ bool DecypherRule::checkActive() {
         _failed = true;
     return !_failed;
 }
-DecypherTarget DecypherRule::target(std::int32_t difficulty, bool monitor, SessionRandom random) {
-    if (difficulty < 0)
-        throw std::invalid_argument("Decypher requires a nonnegative difficulty");
+DecypherTarget DecypherRule::target(std::int32_t difficulty, std::span<const SecuritySystemState> systems,
+                                   SessionRandom random) {
+    if (difficulty < 0 || systems.size() > WorldSecurity::maxSystems)
+        throw std::invalid_argument("Invalid Decypher target inputs");
     if (!checkActive())
         throw std::runtime_error("Decypher rule is inactive");
     try {
         bool running = false;
         std::optional<DecypherTarget> pending;
+        using enum ScriptKind;
+        std::vector<ScriptHostFunction> systemHosts{
+            {"system_count", {}, Integer, [&](auto) -> ScriptValue {
+                require(running && !pending);
+                return std::int64_t(systems.size());
+            }},
+        };
+        const auto system = [&](std::string name, ScriptKind kind, auto read) {
+            systemHosts.push_back({std::move(name), {Integer}, kind, [&, read](auto args) -> ScriptValue {
+                require(running && !pending);
+                const auto index = integer(args[0]);
+                require(index >= 0 && std::size_t(index) < systems.size());
+                return read(systems[index]);
+            }});
+        };
+        system("system_type", Integer, [](const auto &s) { return std::int64_t(s.type); });
+        system("system_enabled", Boolean, [](const auto &s) { return s.enabled; });
+        system("system_bypassed", Boolean, [](const auto &s) { return s.bypassed; });
+
+        bool monitor;
+        {
+            auto selectorHosts = _readsSystems ? systemHosts : std::move(systemHosts);
+            auto selector = _content->activate(monitorBehavior, std::move(selectorHosts), _cancellation);
+            running = true;
+            monitor = std::get<bool>(selector->invoke("active", {}, _cancellation));
+            running = false;
+        }
         ScriptExtendedMath math;
         auto hosts = math.bindings();
+        if (_readsSystems)
+            hosts.insert(hosts.end(), std::make_move_iterator(systemHosts.begin()),
+                         std::make_move_iterator(systemHosts.end()));
         hosts.push_back(math.binary32StoreBinding());
         hosts.push_back(
             {"random31", {}, ScriptKind::Integer, [&](std::span<const ScriptValue>) -> ScriptValue {

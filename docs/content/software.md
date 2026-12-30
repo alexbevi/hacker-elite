@@ -392,8 +392,8 @@ reference geometry and input behavior.
 
 ## Decypher work candidates
 
-hacker-elite:tasks.decypher requires decypher-v1, behaviors-v1 and null
-state_schema and these exports:
+`hacker-elite:tasks.decypher` requires `decypher-v1`, `behaviors-v1` and a null
+state schema. Its exports are:
 
 ~~~text
 target(difficulty: integer, monitor_running: boolean) -> nil
@@ -402,14 +402,26 @@ advance(required: integer, completed: integer, units: integer,
 ~~~
 
 [DecypherRule](../../src/game/decypher.h) activates a fresh selected VM for each
-query. Target receives a nonnegative signed-32 difficulty and a copied session
-RNG. Its domain hosts are random31() -> integer and
-required(work: integer, trace: boolean) -> nil. Required must be called exactly
-once; further random draws after it reject. Its owned result includes the final
-RNG candidate. Neither the input RNG nor a live session changes on preparation,
-failure or discard. The default multiplies difficulty by 42, truncates to signed
-32 bits, then evaluates native fifteen-percent variance with twelve ordered
-draws. The selected trace request defaults to the captured Monitor observation.
+query. Target evaluation first invokes `active() -> boolean` on the selected
+[`tasks.decypher-monitor` behavior](../../packs/hacker-elite/src/game/security/monitor_active.lua),
+which uses a null state schema. The selector reads up to 64
+captured systems in target order through `system_count()`, `system_type(index)`,
+`system_enabled(index)` and `system_bypassed(index)`. Indices start at zero.
+The bundled behavior recognizes a type-4 Monitor with its enabled flag set and
+bypass flag clear.
+
+Target receives a nonnegative signed-32 difficulty, the selected Monitor
+observation and a copied session RNG. It can call `random31()` and must call
+`required(work, trace)` exactly once. Providers requiring
+`decypher-target-systems-v1` can also read the same system snapshot during
+target evaluation. Further system reads or RNG draws reject after `required`.
+The owned result includes the final RNG candidate. Neither preparation nor discard
+changes the input RNG or live session.
+
+The default multiplies difficulty by 42, truncates to signed 32 bits and
+evaluates native fifteen-percent variance with twelve ordered draws. It uses
+the selected Monitor observation to request a trace. The checked task
+coordinator owns trace publication.
 
 Advance has no RNG host. publish(completed: integer, outcome: string,
 locked: integer) -> nil supplies exactly one progress or complete candidate.

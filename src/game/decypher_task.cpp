@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/decypher_task.h"
 #include "game/game_session.h"
-#include <algorithm>
 #include <array>
 
 namespace HackerElite {
@@ -112,10 +111,7 @@ class GameSession::DecypherTask final : public Task {
                 const auto *description = _session.securityComputer();
                 require(difficulty && description,
                         "Decypher target metadata is unavailable");
-                const bool monitor = std::ranges::any_of(description->systems, [](const auto &s) {
-                    return s.type == 4 && s.enabled && !s.bypassed;
-                });
-                const auto result = _rule.target(*difficulty, monitor, SessionRandom(random));
+                const auto result = _rule.target(*difficulty, description->systems, SessionRandom(random));
                 next = {DecypherPhase::Work, result.required, 0};
                 random = result.random.state();
                 position = grid->anchor();
