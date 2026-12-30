@@ -1699,21 +1699,24 @@ registered top-level route.
 ### Frontend input routing
 
 The retained [`hacker-elite:frontend-input`](../../packs/hacker-elite/src/app/frontend/input.lua)
-view receives `handle(event, screen, operation, key, repeated)` with the
+view receives `handle(event, screen, operation, key, repeated, interactive)` with the
 [active screen identity](#frontend-screen-identity). The event is
 `close-request` for platform quit or this window's close request,
 `function-key` for an F1 through F24 key-down on this window, or `event`
 for other input. The shared [SDL event pump](../../src/engine/event_pump.h)
 identifies close requests for other windows so the frontend can discard them
 before calling Lua. Only function-key events carry a key name and repeat state.
-For other events, the key is empty and repeat is false.
+For other events, the key is empty and repeat is false. The final flag marks
+keyboard, pointer, text or focus input. Earlier scripts may omit that argument.
 
 The default returns `"close"` on a platform request or the first F12 press.
-It ignores held F12 and returns the current screen for other input. A view
+It ignores held F12 and requests frames for other interactive input. A view
 may return `"close"` for a platform request or any non-repeated function-key
-press. Other input may be ignored or delivered to the current owner. The
-frontend delivers the original SDL event to that owner's focus, capture and
-command handlers. The Lua view receives no text input or credentials.
+press. Return the current screen to deliver input and request a frame.
+Return `"deliver-quietly"` to deliver without requesting a frame, or
+`"ignore"` to skip delivery and the frame request. The default delivers
+non-interactive events quietly. The frontend supplies the original SDL event
+to the owning screen. The Lua routing view receives no typed text.
 
 An invalid route retires the view. Native recovery handles platform close
 and delivers other events to the current screen. All accepted close requests
@@ -2017,9 +2020,11 @@ when it collects the worker's result. The bundled policy requests a frame for
 either save fact. A replacement can skip intermediate frames while the
 host continues to collect and publish saves.
 
-The first frame and SDL events (including input and window changes) request a
-redraw directly. Desktop reads wake delays and drains pending redraw requests
-through the [current pane's presentation interface](../../src/ui/pane_presentation.h).
+The first frame, window exposure, drawable size changes and renderer resets
+request redraw directly. On input wakes, the loop checks animation before
+dispatch and takes the frame requests from [input routing](#frontend-input-routing).
+Desktop reads wake delays and drains pending redraw requests through the
+[current pane's presentation interface](../../src/ui/pane_presentation.h).
 Replacing the pane or ending the session drops that source. If the redraw view
 fails, the host retires it, reports the failure once and restores the bundled
 timeout and save redraw rules.

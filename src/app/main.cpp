@@ -214,16 +214,18 @@ int runApp(int argc, char *argv[]) {
 
         // Check before update so the last frame of an animation is presented.
         const bool received = wait == EventWait::Received;
-        redraw = received || !frontend || frontend->redrawOnTimeout();
+        redraw = !frontend || (received ? frontend->animating() : frontend->redrawOnTimeout());
         if (received) input.run([&] {
             HackerElite::Engine::dispatchPendingEvents(event, [&](const SDL_Event &next) {
                 if (next.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED && next.window.windowID == windowId)
                     HE_DEBUG(2, HackerElite::Debug::Component::Graphics, "Window pixel size=%dx%d", next.window.data1, next.window.data2);
-                if (frontend)
-                    frontend->event(next, static_cast<std::uint32_t>(SDL_GetTicks()));
-                else if (classifyCloseEvent(next, windowId) == CloseEvent::Requested)
+                if (HackerElite::Engine::windowNeedsRedraw(next, windowId)) redraw = true;
+                if (frontend) {
+                    if (frontend->event(next, static_cast<std::uint32_t>(SDL_GetTicks()))) redraw = true;
+                    running = !frontend->closeRequested();
+                } else if (classifyCloseEvent(next, windowId) == CloseEvent::Requested) {
                     running = false;
-                if (frontend && frontend->closeRequested()) running = false;
+                }
                 return running;
             });
         });

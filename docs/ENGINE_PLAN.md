@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua choose when input requests a new frame.**
-Pass event facts from the SDL boundary to the frontend redraw policy. Preserve
-redraw after visible input, window exposure and the final animation frame.
-Check that ignored input can leave an idle view undrawn.
+**Give standalone pack views control over event-driven presentation.**
+Let the pack skip a frame when handling input or a wake that leaves the view
+unchanged. Preserve the last validated display list for platform repaint
+events. Check ordinary and deferred frames in deterministic replay.
 
 ## Desktop and core simulation priorities
 

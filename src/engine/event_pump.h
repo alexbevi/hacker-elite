@@ -18,6 +18,23 @@ inline CloseEvent classifyCloseEvent(const SDL_Event &event, SDL_WindowID window
     return CloseEvent::Unrelated;
 }
 
+inline bool windowNeedsRedraw(const SDL_Event &event, SDL_WindowID window) {
+    switch (event.type) {
+    case SDL_EVENT_WINDOW_EXPOSED:
+    case SDL_EVENT_WINDOW_SHOWN:
+    case SDL_EVENT_WINDOW_RESTORED:
+    case SDL_EVENT_WINDOW_RESIZED:
+    case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+    case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+        return event.window.windowID == window;
+    case SDL_EVENT_RENDER_TARGETS_RESET:
+    case SDL_EVENT_RENDER_DEVICE_RESET:
+        return event.render.windowID == window;
+    default:
+        return false;
+    }
+}
+
 enum class EventWait { Received, TimedOut, Failed };
 
 inline EventWait waitForEvent(SDL_Event &event, std::optional<int> timeout) {

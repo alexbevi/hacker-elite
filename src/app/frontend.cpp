@@ -31,6 +31,26 @@ constexpr std::array functionKeyRanges{
     std::pair{SDLK_F1, SDLK_F12}, std::pair{SDLK_F13, SDLK_F24},
 };
 
+bool interactiveEvent(const SDL_Event &event) {
+    switch (event.type) {
+    case SDL_EVENT_KEY_DOWN:
+    case SDL_EVENT_KEY_UP:
+    case SDL_EVENT_TEXT_EDITING:
+    case SDL_EVENT_TEXT_INPUT:
+    case SDL_EVENT_MOUSE_MOTION:
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_UP:
+    case SDL_EVENT_MOUSE_WHEEL:
+    case SDL_EVENT_WINDOW_MOUSE_ENTER:
+    case SDL_EVENT_WINDOW_MOUSE_LEAVE:
+    case SDL_EVENT_WINDOW_FOCUS_GAINED:
+    case SDL_EVENT_WINDOW_FOCUS_LOST:
+        return true;
+    default:
+        return false;
+    }
+}
+
 struct FrontendPolicy {
     std::string_view target;
     std::string_view entry;
@@ -504,7 +524,8 @@ void Frontend::reloadLogin(std::uint32_t now) {
         auto candidate = prepareDevelopmentViews();
         {
             auto probe = activatePolicy(*candidate, inputPolicy);
-            evaluateInputRoute(*probe, InputKind::Event, Screen::Login);
+            for (const bool interactive : {false, true})
+                evaluateInputRoute(*probe, InputKind::Event, Screen::Login, {}, false, interactive);
             for (const auto &[first, last] : functionKeyRanges) {
                 for (auto code = first; code <= last; ++code) {
                     for (const bool repeated : {false, true}) {
@@ -2255,26 +2276,28 @@ void Frontend::reportInputFailure() {
 }
 
 Frontend::InputRoute Frontend::evaluateInputRoute(ScriptProgram &view, InputKind kind, Screen screen,
-                                                  std::string_view key, bool repeated) const {
+                                                  std::string_view key, bool repeated, bool interactive) const {
     using enum InputKind;
     using enum InputRoute;
     static constexpr std::array<std::string_view, 3> kinds{"event", "close-request", "function-key"};
     const auto owner = screenName(screen);
-    const std::array<ScriptValue, 5> args{
+    const std::array<ScriptValue, 6> args{
         std::string(kinds[static_cast<std::size_t>(kind)]), std::string(owner),
-        std::string(screenOperation(screen)), std::string(key), repeated,
+        std::string(screenOperation(screen)), std::string(key), repeated, interactive,
     };
     const auto route = std::get<std::string>(view.invoke(inputPolicy.entry, args));
     if (route == "close" && (kind == CloseRequest || (kind == FunctionKey && !repeated))) return Close;
     if (kind != CloseRequest && route == "ignore") return Ignore;
+    if (kind != CloseRequest && route == "deliver-quietly") return DeliverQuietly;
     if (kind != CloseRequest && route == owner) return Deliver;
     throw std::runtime_error("Invalid frontend input destination");
 }
 
-Frontend::InputRoute Frontend::selectInputRoute(InputKind kind, Screen screen, std::string_view key, bool repeated) {
+Frontend::InputRoute Frontend::selectInputRoute(InputKind kind, Screen screen, std::string_view key,
+                                                bool repeated, bool interactive) {
     if (_inputView) {
         try {
-            return evaluateInputRoute(*_inputView, kind, screen, key, repeated);
+            return evaluateInputRoute(*_inputView, kind, screen, key, repeated, interactive);
         } catch (const std::exception &) {
             reportInputFailure();
         }
@@ -2282,15 +2305,15 @@ Frontend::InputRoute Frontend::selectInputRoute(InputKind kind, Screen screen, s
     return kind == InputKind::CloseRequest ? InputRoute::Close : InputRoute::Deliver;
 }
 
-void Frontend::event(const SDL_Event &event, std::uint32_t now) {
-    if (_close) return;
+bool Frontend::event(const SDL_Event &event, std::uint32_t now) {
+    if (_close) return false;
     const auto window = SDL_GetWindowID(_window);
     const auto close = Engine::classifyCloseEvent(event, window);
-    if (close == Engine::CloseEvent::OtherWindow) return;
+    if (close == Engine::CloseEvent::OtherWindow) return false;
     const auto screen = activeScreen();
     if (screen == Screen::Login && !_shared->developmentPacks.empty() && ViewReload::isShortcut(event, window)) {
         reloadLogin(now);
-        return;
+        return true;
     }
 
     auto kind = InputKind::Event;
@@ -2309,16 +2332,15 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
         }
     }
 
-    switch (selectInputRoute(kind, screen, key, repeated)) {
-    case InputRoute::Close:
+    const auto route = selectInputRoute(kind, screen, key, repeated, interactiveEvent(event));
+    if (route == InputRoute::Close) {
         requestClose(now);
-        break;
-    case InputRoute::Deliver:
-        deliverInput(screen, event, now);
-        break;
-    case InputRoute::Ignore:
-        break;
+        return !_close;
     }
+    if (route == InputRoute::Ignore) return false;
+
+    deliverInput(screen, event, now);
+    return route == InputRoute::Deliver;
 }
 
 void Frontend::deliverInput(Screen screen, const SDL_Event &event, std::uint32_t now) {

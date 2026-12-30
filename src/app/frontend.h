@@ -28,7 +28,7 @@ public:
     // shared startup services outlive the screens and autosave job.
     Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData &shared, std::uint32_t now,
              AutosaveWriter autosaveWriter = &SessionStorage::save, OpeningRandom openingRandom = acquireSessionRandom);
-    void event(const SDL_Event &event, std::uint32_t now);
+    bool event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
     void draw(std::int64_t unixSeconds);
     bool animating() const;
@@ -81,7 +81,7 @@ private:
         }
     };
     enum class InputKind { Event, CloseRequest, FunctionKey };
-    enum class InputRoute { Close, Deliver, Ignore };
+    enum class InputRoute { Close, Deliver, DeliverQuietly, Ignore };
     enum class UpdatePhase { Startup, OpeningClock, SessionClock, Screen, Music, Autosave, Preferences, Caret };
     static constexpr std::array recoveryUpdateOrder{
         UpdatePhase::Startup, UpdatePhase::OpeningClock, UpdatePhase::SessionClock,
@@ -93,8 +93,8 @@ private:
     const void *screenOwner(Screen screen) const;
     std::string_view screenOperation(Screen screen) const;
     InputRoute evaluateInputRoute(ScriptProgram &view, InputKind kind, Screen screen,
-                                  std::string_view key = {}, bool repeated = false) const;
-    InputRoute selectInputRoute(InputKind kind, Screen screen, std::string_view key, bool repeated);
+                                  std::string_view key = {}, bool repeated = false, bool interactive = true) const;
+    InputRoute selectInputRoute(InputKind kind, Screen screen, std::string_view key, bool repeated, bool interactive);
     void reportInputFailure();
     void deliverInput(Screen screen, const SDL_Event &event, std::uint32_t now);
     void deliverLoginInput(const SDL_Event &event, std::uint32_t now);

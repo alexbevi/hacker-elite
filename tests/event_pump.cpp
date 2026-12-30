@@ -59,6 +59,20 @@ void exercisePresentationDeadlines() {
             "Cancelling an owner's timers did not keep another owner's deadline");
 }
 
+void exerciseWindowRedraw() {
+    constexpr SDL_WindowID window = 1;
+    SDL_Event event{};
+    event.type = SDL_EVENT_WINDOW_EXPOSED;
+    event.window.windowID = window;
+    require(windowNeedsRedraw(event, window), "Exposure did not request a frame");
+    require(!windowNeedsRedraw(event, window + 1), "Exposure of another window requested a frame");
+    event.type = SDL_EVENT_RENDER_TARGETS_RESET;
+    event.render.windowID = window;
+    require(windowNeedsRedraw(event, window), "Renderer reset did not request a frame");
+    event.type = SDL_EVENT_CLIPBOARD_UPDATE;
+    require(!windowNeedsRedraw(event, window), "Unrelated input required a frame");
+}
+
 void exerciseCloseRequests() {
     constexpr SDL_WindowID window = 1;
     SDL_Event close{};
@@ -135,6 +149,7 @@ int main(int, char **) {
         const struct Lifetime {
             ~Lifetime() { SDL_Quit(); }
         } lifetime;
+        exerciseWindowRedraw();
         exercisePump();
         exerciseCloseRequests();
     } catch (const std::exception &error) {

@@ -94,7 +94,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         e.button.button = SDL_BUTTON_LEFT;
         check(SDL_RenderCoordinatesToWindow(renderer.get(), b->bounds.x + b->bounds.w / 2.f,
                                             b->bounds.y + b->bounds.h / 2.f, &e.button.x, &e.button.y));
-        frontend.event(e, now);
+        return frontend.event(e, now);
     };
     const auto draw = [&](Frontend &frontend) {
         frontend.draw(0);
@@ -296,11 +296,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 draw(frontend);
                 return {};
             }},
-            {"click", {String, Integer}, Nil, [&](Args args) -> ScriptValue {
+            {"click", {String, Integer}, Boolean, [&](Args args) {
                 const auto &buttons = frontend.menu() ? frontend.menu()->buttons : frontend.login()->controls.buttons;
-                click(frontend, buttons, std::get<std::string>(args[0]).c_str(),
-                      static_cast<std::uint32_t>(std::get<std::int64_t>(args[1])));
-                return {};
+                return click(frontend, buttons, std::get<std::string>(args[0]).c_str(),
+                             static_cast<std::uint32_t>(std::get<std::int64_t>(args[1])));
+            }},
+            {"idle_input", {Integer}, Boolean, [&](Args args) {
+                SDL_Event event{};
+                event.type = SDL_EVENT_CLIPBOARD_UPDATE;
+                return frontend.event(event, static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
             }},
             {"update", {Integer}, Nil, [&](Args args) -> ScriptValue {
                 frontend.update(static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
