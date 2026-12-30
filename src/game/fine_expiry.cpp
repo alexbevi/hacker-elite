@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/fine_expiry.h"
-#include "game/schedule_policy.h"
 #include "game/fine_failure.h"
 #include <algorithm>
 #include <array>
@@ -143,7 +142,7 @@ SessionState prepareFineExpiry(const ContentSet &content, const SessionState &st
     auto detached = state;
     auto schedule = std::move(*detached.worldSchedule);
     detached.worldSchedule.reset();
-    schedule.selectInsertion(content, worldQueuePolicy);
+    schedule.selectInsertion(content);
     stageFineExpiry(content, detached, schedule, cancellation);
     detached.worldSchedule = std::move(schedule);
     detached.validate(content); return detached;

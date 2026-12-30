@@ -31,6 +31,7 @@
     "disconnected-sweep-selection-v1",
     "opening-sweep-selection-v1",
     "world-queue-policy-v1",
+    "queue-policy-selection-v1",
     "opening-finalization-v1",
     "opening-actors-v1",
     "opening-missions-v1",
@@ -1588,6 +1589,13 @@
       "state_schema": null,
       "exports": {
         "prepare": { "function": "prepare", "arguments": [], "result": "nil" }
+      }
+    },
+    "world.queue-policy-selector": {
+      "script": "src/game/world/queue_policy_selector.lua",
+      "state_schema": null,
+      "exports": {
+        "select": { "function": "select", "arguments": [], "result": "nil" }
       }
     },
     "world.queue-policy": {

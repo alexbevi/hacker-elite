@@ -29,7 +29,6 @@
 #include "game/bank_loan_interest.h"
 #include "game/company_world.h"
 #include "game/pack_simulation.h"
-#include "game/schedule_policy.h"
 #include "game/plot.h"
 #include "game/company_administrators.h"
 #include "game/person_legal.h"
@@ -985,7 +984,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     if (state->obituary) throw std::runtime_error("Terminal session presentation is unavailable");
     if (state->worldSchedule) {
         state->worldSchedule->migrateLegacyPackEvents();
-        state->worldSchedule->selectInsertion(content, worldQueuePolicy);
+        state->worldSchedule->selectInsertion(content);
     }
     const auto fine = [](const SessionMission &mission) { return mission.type == 20; };
     if ((state->missionBoard && std::ranges::any_of(state->missionBoard->offers,

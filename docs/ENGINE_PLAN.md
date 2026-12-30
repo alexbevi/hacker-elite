@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select queue insertion policy from the pack.**
-Share the selected policy across new schedules, restored schedules and due
-dispatch. Preserve insertion order for equal dates and reject an unavailable
-policy before publishing a queue or its effects.
+**Move Desktop dialler sequencing into a retained Lua view.**
+Keep the keypad phase and completion decision in Lua and use native timer,
+control and audio operations. Preserve equality at timer boundaries, pause,
+cancellation, and the handoff before retiring the controls.
 
 ## Desktop and core simulation priorities
 

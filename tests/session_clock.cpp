@@ -4,7 +4,6 @@
 #include "game/game_session.h"
 #include "game/plot.h"
 #include "game/session_command.h"
-#include "game/schedule_policy.h"
 #include "game/session_creation.h"
 #include "game/session_random.h"
 #include "game/session_record_codec.h"
@@ -185,7 +184,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         for (unsigned i = 0; i < 256; ++i)
             full.insertPack(400, Test::basePackEvent("security-reset"));
         auto bundled = full;
-        bundled.selectInsertion(content, worldQueuePolicy);
+        bundled.selectInsertion(content);
         for (const auto kind : {WorldEventKind::RecentHackCheck, WorldEventKind::MembershipFee,
                                WorldEventKind::CompanyGrowth})
             bundled.insertPack(400, Test::basePackEvent(worldEventKindName(kind)));
@@ -202,13 +201,13 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         detached.insertPack(400, notice);
         detached.validate();
 
-        full.selectInsertion(selected, worldQueuePolicy);
+        full.selectInsertion(selected);
         const auto unreserved = ContentSet::load({base, root / "unreserved-event"}, &data);
-        full.selectInsertion(unreserved, worldQueuePolicy);
+        full.selectInsertion(unreserved);
         rejects([&] { full.insertPack(400, notice); });
-        full.selectInsertion(selected, worldQueuePolicy);
+        full.selectInsertion(selected);
         full.insertPack(400, notice);
-        rejects([&] { full.selectInsertion(unreserved, worldQueuePolicy); });
+        rejects([&] { full.selectInsertion(unreserved); });
         full.validate();
         require(full.events.size() == 257 && full.events.back().pack == notice && full == detached,
                 "Detached and selected queues disagreed on valid reserved entries");
@@ -217,7 +216,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         for (const auto name : {"duplicate-reservation", "excess-reservations", "missing-queue-policy",
                                 "duplicate-queue-policy", "foreign-queue-policy"}) {
             const auto invalid = ContentSet::load({base, root / name, root / "unrelated-queue"}, &data);
-            rejects([&] { full.selectInsertion(invalid, worldQueuePolicy); });
+            rejects([&] { full.selectInsertion(invalid); });
             full.validate();
         }
 
@@ -225,8 +224,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         const auto wire = scheduleJson(full);
         auto restored = scheduleValue(wire, statelessEventRecordVersion);
         require(restored == full, "Reservation-dependent queue changed while decoding");
-        rejects([&] { restored.selectInsertion(content, worldQueuePolicy); });
-        restored.selectInsertion(selected, worldQueuePolicy);
+        rejects([&] { restored.selectInsertion(content); });
+        restored.selectInsertion(selected);
         require(restored.detachDue(400).empty(), "Restored event ran at its deadline");
         const auto due = restored.detachDue(401);
         require(due == full.events && restored.nextSequence == full.nextSequence,
@@ -505,10 +504,28 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
                 queue = *reopened.state()->worldSchedule;
                 return {};
             }},
+            {"restore_unavailable", {}, Boolean, [&](Args) {
+                const auto invalid = ContentSet::load({base, root / "unavailable-named-policy"}, &data);
+                return accepted([&] {
+                    auto reopened = prepareSession(storage, invalid, profile, {});
+                    queue = *reopened.state()->worldSchedule;
+                });
+            }},
+            {"dispatch_interest", {}, Integer, [&](Args) {
+                state.bootComplete = true;
+                state.worldNextUpdate = state.date - 1;
+                state.loanInterestNext = state.date - 1;
+                state.worldSchedule.emplace();
+                state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("loan-interest"));
+                auto update = game.prepareWorldUpdate();
+                game.commitSecurity(update);
+                queue = *state.worldSchedule;
+                return std::int64_t(state.loanInterestNext.value());
+            }},
             {"storage_unchanged", {}, Boolean, [&](Args) { return snapshot(sceneHome) == saved; }},
             {"invalid_retained_policy", {}, Nil, [&](Args) -> ScriptValue {
                 const auto invalid = ContentSet::load({base, root / "retained-invalid-position"}, &data);
-                queue.selectInsertion(invalid, worldQueuePolicy);
+                queue.selectInsertion(invalid);
                 return {};
             }},
         }, {.hostCalls = 4096});

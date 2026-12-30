@@ -3,7 +3,6 @@
 #include "administrator_world_fixture.h"
 #include "game/caught_legal.h"
 #include "game/game_session.h"
-#include "game/schedule_policy.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include <algorithm>
@@ -79,7 +78,7 @@ void vectors(const ContentSet &content, const fs::path &root) {
         if (test.value("full",false)) {
             while (state.worldSchedule->events.size()<255)
                 state.worldSchedule->insertLegal(shootingEventName,state.date,{"Saved unrelated",state.messages.front().from,{},{}});
-            state.worldSchedule->selectInsertion(content, worldQueuePolicy);
+            state.worldSchedule->selectInsertion(content);
         }
         if (test.value("last_sequence",false)) state.worldSchedule->nextSequence = UINT64_MAX-1;
         const auto original = state;

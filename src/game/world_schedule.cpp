@@ -352,24 +352,25 @@ void GatewayExchange::validate() const {
 
 struct WorldSchedule::InsertionRule {
     std::shared_ptr<const void> selection;
-    std::string selector;
     ContentSet::BehaviorActivator active, retained;
     std::vector<QueueReservation> reservations;
 };
 
-void WorldSchedule::selectInsertion(const ContentSet &content, std::string_view selector) {
+void WorldSchedule::selectInsertion(const ContentSet &content) {
     auto selection = content.selectionIdentity();
-    if (_insertion && _insertion->selection == selection && _insertion->selector == selector) return;
+    if (_insertion && _insertion->selection == selection) return;
     require(std::ranges::all_of(events, [](const WorldEvent &event) { return event.pack.has_value(); }));
 
+    std::array<std::string, 1> policy;
+    selectPackPolicyTargets(content, "hacker-elite:world.queue-policy-selector", "queue-policy-selection-v1", policy);
     std::array<std::string, 3> targets;
-    selectPackPolicyTargets(content, selector, "world-queue-policy-v1", targets);
+    selectPackPolicyTargets(content, policy.front(), "world-queue-policy-v1", targets);
     const auto &[reservationTarget, activeTarget, retainedTarget] = targets;
     auto reservations = loadQueueReservations(content, reservationTarget, queueCapacity.reserved, retainedPlot);
     const auto total = events.size() + pendingPlots.size();
     require(allowsQueueSize(*this, total, reservations));
     _insertion = std::make_shared<const InsertionRule>(InsertionRule{
-        std::move(selection), std::string(selector), retainQueuePosition(content, activeTarget),
+        std::move(selection), retainQueuePosition(content, activeTarget),
         retainQueuePosition(content, retainedTarget), std::move(reservations)});
 }
 

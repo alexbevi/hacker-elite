@@ -143,6 +143,19 @@ def fixtures(root, base):
     (folder / "scripts/flow.lua").write_text(
         f"return {{reserve = function() {reserve_notice}; return nil end}}", encoding="utf-8")
 
+    queue_selector = "world.queue-policy-selector"
+    folder = root / "unavailable-named-policy"
+    manifest = gameplay_pack(folder)
+    manifest["id"] = "unavailable-named-policy"
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
+    manifest["requires"].append("queue-policy-selection-v1")
+    manifest["behaviors"] = {"selector": dict(model["behaviors"][queue_selector], script="scripts/select.lua")}
+    manifest["replacements"] = {f"hacker-elite:{queue_selector}": "selector"}
+    write_json(folder / "manifest.json", manifest)
+    (folder / "scripts/select.lua").write_text(
+        'return {select = function() host.bind("unavailable-named-policy:missing"); return nil end}', encoding="utf-8"
+    )
+
     target = "world.retained-scene-insertion"
     for name, source in (
         ("retained-first-on-tie", """
@@ -175,12 +188,15 @@ return {enter = function()
 end}
 """, encoding="utf-8")
             manifest["id"] = "org.example.queue"
-            manifest["requires"].append("world-queue-policy-v1")
+            manifest["requires"].extend(("world-queue-policy-v1", "queue-policy-selection-v1"))
             manifest["behaviors"]["policy"] = dict(model["behaviors"]["world.queue-policy"], script="scripts/policy.lua")
             manifest["behaviors"]["reserve"] = dict(model["behaviors"]["world.scheduler-reservations"],
                                                      script="scripts/reserve.lua")
-            manifest["replacements"] = {"hacker-elite:world.queue-policy": "policy"}
+            manifest["behaviors"]["selector"] = dict(model["behaviors"][queue_selector], script="scripts/select.lua")
+            manifest["replacements"] = {f"hacker-elite:{queue_selector}": "selector"}
             write_json(folder / "manifest.json", manifest)
+            (folder / "scripts/select.lua").write_text(
+                'return {select = function() host.bind("org.example.queue:policy"); return nil end}', encoding="utf-8")
             (folder / "scripts/policy.lua").write_text(
                 'return {select = function() host.bind("org.example.queue:reserve", '
                 '"org.example.queue:position", "org.example.queue:position"); return nil end}', encoding="utf-8")

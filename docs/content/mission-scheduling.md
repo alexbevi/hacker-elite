@@ -37,8 +37,18 @@ checks reservations and capacity against the event identities the game supplies.
 
 The decoder and detached queue enforce structural limits, including the hard
 capacity. Session preparation validates and converts older typed rows in
-place before binding the Lua policies. The [queue policy selector](../../packs/hacker-elite/src/game/world/queue_policy.lua)
-`hacker-elite:world.queue-policy` requires `world-queue-policy-v1` and exports
+place before binding the Lua policies. The stateless
+[queue policy selector](../../packs/hacker-elite/src/game/world/queue_policy_selector.lua)
+requires `queue-policy-selection-v1` and exports `select() -> nil`. It calls
+`host.bind(policy)` once with a bare Hacker Elite behavior ID or a qualified
+ID in Hacker Elite or the selector provider's pack. This choice applies
+whenever a queue binds to an active content selection, including opening,
+restore, and dispatch from an unbound queue.
+
+The default selects the
+[bundled queue policy](../../packs/hacker-elite/src/game/world/queue_policy.lua)
+`hacker-elite:world.queue-policy`, which still supports direct replacements.
+The selected policy requires `world-queue-policy-v1` and exports
 stateless `select() -> nil`. It calls `host.bind(reservations, activeInsertion,
 retainedInsertion)` once. Bare behavior IDs use the selector target's pack.
 Qualified IDs can use that pack or the selected provider's pack. The host

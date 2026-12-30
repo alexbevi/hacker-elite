@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduled_event_fixture.h"
 #include "administrator_world_fixture.h"
-#include "game/schedule_policy.h"
 #include "game/fine_failure.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
@@ -36,7 +35,7 @@ SessionState fixture(const ContentSet &content) {
     state.actorWorld->mailboxes[0].status=INT32_MAX;state.population->people[0].ratings.uplink=0;
     state.gateway.instanceId=INT32_MIN;state.news.emplace();state.bootComplete=true;state.speed=1;state.generation=1;
     state.worldSchedule.emplace();state.loanInterestNext=state.date+30000;
-    state.worldSchedule->selectInsertion(content, worldQueuePolicy);
+    state.worldSchedule->selectInsertion(content);
     state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("loan-interest"));
     state.validate(content);return state;
 }

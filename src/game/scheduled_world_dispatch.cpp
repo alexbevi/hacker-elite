@@ -23,7 +23,6 @@
 #include "game/obituary.h"
 #include "engine/legacy_recurring_event.h"
 #include "game/pack_simulation.h"
-#include "game/schedule_policy.h"
 #include "game/person_legal.h"
 #include "game/session_creation.h"
 #include "game/world_dispatch_timing.h"
@@ -417,7 +416,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     if (!result.worldSchedule) result.worldSchedule.emplace();
     auto &queue = *result.worldSchedule;
     queue.migrateLegacyPackEvents();
-    queue.selectInsertion(content, worldQueuePolicy);
+    queue.selectInsertion(content);
     const bool finePhaseKnown = queue.missionDueEnabled.has_value();
     const auto hasPackEvent = [&](std::string_view owner, std::string_view name) {
         return std::ranges::any_of(queue.events, [&](const auto &event) {
@@ -568,7 +567,7 @@ public:
                       LoanInterestAccounts interestAccounts)
         : _security(security), _after(after), _breaches(breaches), _disconnectPlayer(disconnectPlayer),
           _interestAccounts(interestAccounts), _schedule(detachSchedule(after)), _source(source) {
-        _schedule.selectInsertion(*_security._content, worldQueuePolicy);
+        _schedule.selectInsertion(*_security._content);
     }
 
     EventEffects run(std::string_view target);

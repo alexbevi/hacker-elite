@@ -35,6 +35,10 @@ local function run()
   capacity(deadline + 60)
   assert(host.storage_unchanged())
 
+  local selected_order = host.active(deadline)
+  assert(not host.restore_unavailable(), "Restored with an unavailable named queue policy")
+  assert(host.active(deadline) == selected_order and host.storage_unchanged())
+
   host.restore("bundled")
   local later = "security-reset:" .. (first + 5)
   assert(host.retained(deadline) == remaining)
@@ -47,6 +51,14 @@ local function run()
   sequence = host.next_sequence()
   assert(not host.scene(deadline + 60, 9, 3))
   assert(host.retained(deadline) == before and host.next_sequence() == sequence)
+
+  assert(host.dispatch_interest() > host.date(), "Due dispatch did not schedule interest again")
+  sequence = host.next_sequence()
+  assert(host.insert("security-reset", deadline))
+  assert(host.insert("offer-expiry", deadline))
+  assert(host.active(deadline) == string.format("offer-expiry:%d security-reset:%d", sequence + 1, sequence),
+    "Due dispatch lost the named insertion policy")
+  assert(host.storage_unchanged())
   return nil
 end
 
