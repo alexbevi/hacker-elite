@@ -36,6 +36,7 @@ struct FrontendPolicy {
 };
 constexpr FrontendPolicy inputPolicy{"hacker-elite:frontend-input", "handle"};
 constexpr FrontendPolicy updatePolicy{"hacker-elite:frontend-update", "update"};
+constexpr FrontendPolicy screenUpdatePolicy{"hacker-elite:frontend-screen-update", "update"};
 constexpr FrontendPolicy wakePolicy{"hacker-elite:frontend-wake", "wake"};
 constexpr FrontendPolicy caretPolicy{"hacker-elite:frontend-caret", "interval"};
 constexpr FrontendPolicy workerWakePolicy{"hacker-elite:frontend-worker-wake", "wake"};
@@ -287,6 +288,11 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData 
         reportUpdateFailure(now);
     }
     try {
+        _screenUpdateView = activatePolicy(*shared.content, screenUpdatePolicy);
+    } catch (const std::exception &) {
+        reportScreenUpdateFailure(now);
+    }
+    try {
         _wakeView = activatePolicy(*shared.content, wakePolicy);
     } catch (const std::exception &) {
         reportWakeFailure();
@@ -498,6 +504,7 @@ void Frontend::reloadLogin(std::uint32_t now) {
         validateLoginTiming(*candidate, now);
         auto input = activatePolicy(*candidate, inputPolicy);
         auto update = activatePolicy(*candidate, updatePolicy);
+        auto screenPlan = activatePolicy(*candidate, screenUpdatePolicy);
         auto wake = activatePolicy(*candidate, wakePolicy);
         auto workerWake = activatePolicy(*candidate, workerWakePolicy);
         auto saveWake = activatePolicy(*candidate, saveWakePolicy);
@@ -524,6 +531,7 @@ void Frontend::reloadLogin(std::uint32_t now) {
         _login = std::move(next);
         _inputView = std::move(input);
         _updateView = std::move(update);
+        _screenUpdateView = std::move(screenPlan);
         _wakeView = std::move(wake);
         _workerWakeView = std::move(workerWake);
         _saveWakeView = std::move(saveWake);
@@ -534,6 +542,7 @@ void Frontend::reloadLogin(std::uint32_t now) {
         _musicRequestView = std::move(musicRequest);
         _foregroundOrder = foreground;
         _plannedScreen.reset();
+        _plannedScreenUpdate.reset();
         _loginViews = std::move(candidate);
     } catch (const std::exception &) {
         showReloadFailure(_login->controls.messages, now);
@@ -2096,6 +2105,7 @@ bool Frontend::evaluateRedraw(ScriptProgram &view, Screen screen, bool animation
 void Frontend::validateLoginTiming(const ContentSet &content, std::uint32_t now) const {
     const auto update = activatePolicy(content, updatePolicy);
     evaluateUpdateOrder(*update, Screen::Login);
+    evaluateScreenUpdate(*activatePolicy(content, screenUpdatePolicy), Screen::Login, false);
     const auto wake = activatePolicy(content, wakePolicy);
     for (const auto policy : {workerWakePolicy, saveWakePolicy})
         evaluatePollWake(*activatePolicy(content, policy));
@@ -2159,22 +2169,23 @@ Frontend::ScreenOrder Frontend::selectForegroundOrder(const ContentSet &content)
     return candidate;
 }
 
-Frontend::Screen Frontend::activeScreen() const {
+const void *Frontend::screenOwner(Screen screen) const {
     using enum Screen;
-    const auto present = [this](Screen screen) {
-        switch (screen) {
-        case Terminal: return bool(_terminal);
-        case Desktop: return bool(_desktop);
-        case Boot: return bool(_boot);
-        case Menu: return bool(_menu);
-        case Login: return bool(_login);
-        case Connection: return bool(_connection);
-        case Public: return bool(_publicScreen);
-        case Loading: return bool(_loading);
-        }
-        return false;
-    };
-    const auto screen = std::ranges::find_if(_foregroundOrder, present);
+    switch (screen) {
+    case Terminal: return _terminal.get();
+    case Desktop: return _desktop.get();
+    case Boot: return _boot.get();
+    case Menu: return _menu.get();
+    case Login: return _login.get();
+    case Connection: return _connection.get();
+    case Public: return _publicScreen.get();
+    case Loading: return _loading.get();
+    }
+    return nullptr;
+}
+
+Frontend::Screen Frontend::activeScreen() const {
+    const auto screen = std::ranges::find_if(_foregroundOrder, [this](Screen screen) { return screenOwner(screen); });
     if (screen != _foregroundOrder.end()) return *screen;
     throw std::logic_error("Frontend has no active screen");
 }
@@ -2360,6 +2371,10 @@ void Frontend::reportUpdateFailure(std::uint32_t now) {
     _updateOrder.assign(recoveryUpdateOrder.begin(), recoveryUpdateOrder.end());
     _failed = true;
     std::fputs("Hacker Elite: Frontend update policy failed; using native recovery order\n", stderr);
+    showUpdateFailure(now);
+}
+
+void Frontend::showUpdateFailure(std::uint32_t now) {
     try {
         auto &messages = activeMessages();
         if (!messages.visible()) {
@@ -2435,43 +2450,88 @@ bool Frontend::updateClock(UpdatePhase phase, std::uint32_t now) {
     }
 }
 
+Frontend::ScreenUpdate Frontend::screenUpdate(Screen screen) {
+    using enum Screen;
+    switch (screen) {
+    case Terminal:
+        return {[](Frontend &self, auto now) { self._terminal->update(now); }, &Frontend::consumeTerminal};
+    case Desktop:
+        return {[](Frontend &self, auto now) { self._desktop->update(now); }, &Frontend::consumeDesktop};
+    case Boot:
+        return {[](Frontend &self, auto now) { self._boot->update(now); }, &Frontend::consumeBoot};
+    case Menu:
+        return {[](Frontend &self, auto now) { self._menu->update(now); }};
+    case Login:
+        return {[](Frontend &self, auto now) { self._login->update(now); }};
+    case Connection:
+        return {[](Frontend &self, auto now) { self._connection->update(now); }, &Frontend::consumeConnection};
+    case Public:
+        return {[](Frontend &self, auto now) { self._publicScreen->update(now, self._optionsPreferences.buttonAnimation); },
+                &Frontend::consumePublicScreen};
+    case Loading:
+        return {[](Frontend &self, auto now) { self._loading->update(now); }, &Frontend::consumeLoading};
+    }
+    throw std::logic_error("Unknown frontend screen");
+}
+
+void Frontend::consumeLoading(std::uint32_t now) {
+    serviceSounds(_loading->takeSoundCommands());
+    if (_loading->takeError()) {
+        _failed = true;
+        std::fputs("Hacker Elite: Initial loading failed\n", stderr);
+    }
+    if (_loading->takeCompletionRequest()) leaveSequence(*_loading, SequenceExit::Complete, now);
+}
+
+Frontend::ScreenUpdateOrder Frontend::evaluateScreenUpdate(ScriptProgram &view, Screen screen, bool hasTransition) const {
+    using enum ScreenUpdateOrder;
+    const std::array<ScriptValue, 3> args{
+        std::string(screenName(screen)), std::string(screenOperation(screen)), hasTransition,
+    };
+    const auto plan = std::get<std::string>(view.invoke(screenUpdatePolicy.entry, args));
+    if (!hasTransition && plan == "advance") return Advance;
+    if (hasTransition && plan == "advance transition") return AdvanceThenTransition;
+    if (hasTransition && plan == "transition advance") return TransitionThenAdvance;
+    throw std::runtime_error("Invalid frontend screen update plan");
+}
+
+void Frontend::reportScreenUpdateFailure(std::uint32_t now) {
+    _screenUpdateView.reset();
+    _failed = true;
+    std::fputs("Hacker Elite: Frontend screen update policy failed; using native recovery on the next update\n", stderr);
+    showUpdateFailure(now);
+}
+
 void Frontend::updateScreen(std::uint32_t now) {
-    switch (activeScreen()) {
-    case Screen::Terminal:
-        _terminal->update(now);
-        consumeTerminal(now);
-        break;
-    case Screen::Desktop:
-        _desktop->update(now);
-        consumeDesktop(now);
-        break;
-    case Screen::Boot:
-        _boot->update(now);
-        consumeBoot(now);
-        break;
-    case Screen::Menu:
-        _menu->update(now);
-        break;
-    case Screen::Login:
-        _login->update(now);
-        break;
-    case Screen::Connection:
-        _connection->update(now);
-        consumeConnection(now);
-        break;
-    case Screen::Public:
-        _publicScreen->update(now, _optionsPreferences.buttonAnimation);
-        consumePublicScreen(now);
-        break;
-    case Screen::Loading:
-        _loading->update(now);
-        serviceSounds(_loading->takeSoundCommands());
-        if (_loading->takeError()) {
-            _failed = true;
-            std::fputs("Hacker Elite: Initial loading failed\n", stderr);
+    using enum ScreenUpdateOrder;
+    const auto screen = activeScreen();
+    const auto *owner = screenOwner(screen);
+    const auto update = screenUpdate(screen);
+    auto order = update.transition ? AdvanceThenTransition : Advance;
+    if (_screenUpdateView) {
+        const auto operation = screenOperation(screen);
+        if (!_plannedScreenUpdate || !_plannedScreenUpdate->matches(screen, operation)) {
+            try {
+                ScreenIdentity current{screen, std::string(operation)};
+                _screenUpdateOrder = evaluateScreenUpdate(*_screenUpdateView, screen, bool(update.transition));
+                _plannedScreenUpdate = std::move(current);
+            } catch (const std::exception &) {
+                reportScreenUpdateFailure(now);
+                return;
+            }
         }
-        if (_loading->takeCompletionRequest()) leaveSequence(*_loading, SequenceExit::Complete, now);
-        break;
+        order = _screenUpdateOrder;
+    }
+
+    const auto stillActive = [&] {
+        return !_close && activeScreen() == screen && screenOwner(screen) == owner;
+    };
+    if (order == TransitionThenAdvance) {
+        (this->*update.transition)(now);
+        if (stillActive()) update.advance(*this, now);
+    } else {
+        update.advance(*this, now);
+        if (order == AdvanceThenTransition && stillActive()) (this->*update.transition)(now);
     }
 }
 

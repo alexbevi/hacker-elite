@@ -1776,6 +1776,20 @@ clock during a pending Desktop worker and handles screen publication,
 audio output, and checked autosave and preference writes. An invalid view
 or sequence reports an error once and uses the native recovery order.
 
+The [screen phase policy](../../packs/hacker-elite/src/app/frontend/screen_update.lua)
+receives `update(screen, operation, has_transition)` using the identity
+active when that phase begins. Return `advance` if the controller only
+updates, or `advance transition` or `transition advance` if it also handles
+pending transitions. The default updates first. Going transition-first can
+defer a transition requested by that update to the next frame.
+
+Frontend checks the whole plan before using it and retains it for the current
+screen identity. Each step applies only to the screen instance captured at
+the start of the phase. A transition can replace it and end the phase without
+updating the retired owner. A rejected plan skips that screen phase, shows
+an error, and retires the policy. The next frame uses the native recovery
+order. Login reload checks the replacement Login plan before publishing it.
+
 ### Menu music
 
 The [frontend music request policy](../../packs/hacker-elite/src/app/frontend/music_request.lua)

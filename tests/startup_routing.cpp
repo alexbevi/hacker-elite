@@ -262,22 +262,27 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     std::string_view(name) == "retired-feature" ? "onboarding-startup-v1" : "onboarding.startup");
     }
     for (const std::string_view entry : {"empty", "returning", "retry", "form_input", "platform_close",
-                                         "form_update", "form_redraw"}) {
-        auto variant = "form";
+                                         "form_update", "form_redraw", "screen_default", "screen_reverse",
+                                         "screen_unavailable", "screen_duplicate"}) {
+        std::string variant = "form";
         if (entry == "form_input" || entry == "platform_close") variant = "form-input";
         if (entry == "form_update") variant = "form-update";
         if (entry == "form_redraw") variant = "form-redraw";
+        if (entry.starts_with("screen_")) variant = "screen-" + std::string(entry.substr(7));
         auto f = fixture(entry == "returning", variant);
         const auto opaque = f.active / "Opaque.usr";
         if (entry == "retry") std::ofstream(opaque) << "opaque";
-        const auto before = snapshot(f.config);
+        auto before = snapshot(f.config);
         Frontend frontend(*window, *renderer, *f.shared, 0);
+        if (entry.starts_with("screen_")) before = snapshot(f.config);
         const auto bytes = Detail::readFile(root / "startup_forms.lua", 65536);
         using enum ScriptKind;
         using Args = std::span<const ScriptValue>;
         ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "startup_forms.lua", {
             {"screen", {}, String, [&](Args) -> std::string {
                 if (frontend.menu()) return std::string(frontend.menu()->form.operation());
+                if (frontend.loading()) return std::string(frontend.loading()->operation());
+                if (frontend.about()) return std::string(frontend.about()->form.operation());
                 return frontend.login() ? "login" : "";
             }},
             {"draw", {}, Nil, [&](Args) -> ScriptValue {
@@ -313,6 +318,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             {"closed", {}, Boolean, [&](Args) { return frontend.closeRequested(); }},
             {"failed", {}, Boolean, [&](Args) { return frontend.failed(); }},
             {"timeout_redraw", {}, Boolean, [&](Args) { return frontend.redrawOnTimeout(); }},
+            {"loading_control", {String}, Boolean, [&](Args args) {
+                const auto *loading = frontend.loading();
+                return loading && bool(loading->buttons.get(std::get<std::string>(args[0])));
+            }},
             {"preferences_unchanged", {}, Boolean, [&](Args) {
                 return snapshot(f.config) == before;
             }},

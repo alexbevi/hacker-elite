@@ -63,6 +63,47 @@ def fixtures(root, base):
     return {update = update}
 """, encoding="utf-8")
 
+    for mode, plan in (
+        ("default", "advance transition"),
+        ("reverse", "transition advance"),
+        ("unavailable", "advance transition login"),
+        ("duplicate", "advance transition transition"),
+    ):
+        pack = view_pack(root, "0.1.0", f"startup-screen-{mode}", "initial-loading")
+        (pack / "layout.lua").write_text("""
+local function open() return "waiting" end
+local function compose()
+    host.wait(10)
+    return "waited"
+end
+local function handle(state)
+    assert(state == "waited")
+    host.label("sequence_update_marker", "", 10, 738, 1004, 20)
+    host.finish()
+    return ""
+end
+return {open = open, compose = compose, handle = handle}
+""", encoding="utf-8")
+        if mode != "default":
+            manifest = json.loads((pack / "manifest.json").read_text())
+            manifest["views"]["screen-plan"] = {
+                "script": "screen_plan.lua",
+                "replaces": "hacker-elite:frontend-screen-update",
+            }
+            write_json(pack / "manifest.json", manifest)
+            (pack / "screen_plan.lua").write_text(f"""
+local function update(screen, operation, has_transition)
+    assert(has_transition)
+    if screen == "loading" then
+        assert(operation == "onboarding.connect")
+        return "{plan}"
+    end
+    assert(screen == "public" and operation == "public-server.about")
+    return "advance transition"
+end
+return {{update = update}}
+""", encoding="utf-8")
+
     for name, source in [
         ("startup-input-shortcut", """return { handle = function(event, screen, _, key)
             if event == "close-request" or (event == "function-key" and key == "F12") then

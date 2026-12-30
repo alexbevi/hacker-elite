@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move frontend screen update sequencing into Lua.**
-Let the pack request the active screen's update and transition handling.
-Keep native controllers behind checked operations while they remain.
-Verify default transitions and a replacement update sequence. Reject work
-for an inactive screen and avoid duplicate transitions after an error.
+**Let Lua select the disconnected world sweep rule.**
+Resolve the sweep from the pack after checked disconnected admission. Use
+the same rule on the main thread and the detached worker. Verify a replacement
+can reorder admitted effects, and check rollback and worker parity.
 
 ## Desktop and core simulation priorities
 

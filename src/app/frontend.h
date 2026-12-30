@@ -90,6 +90,7 @@ private:
     static std::string_view screenName(Screen screen);
     static ScreenOrder selectForegroundOrder(const ContentSet &content);
     Screen activeScreen() const;
+    const void *screenOwner(Screen screen) const;
     std::string_view screenOperation(Screen screen) const;
     InputRoute evaluateInputRoute(ScriptProgram &view, InputKind kind, Screen screen,
                                   std::string_view key = {}, bool repeated = false) const;
@@ -110,6 +111,7 @@ private:
     bool selectRedraw(bool savePending, bool saveCompleted);
     void validateLoginTiming(const ContentSet &content, std::uint32_t now) const;
     void reportUpdateFailure(std::uint32_t now);
+    void showUpdateFailure(std::uint32_t now);
     void reportWakeFailure();
     int pollWakeDelay(std::unique_ptr<ScriptProgram> &view, const char *source);
     void reportPollWakeFailure(std::unique_ptr<ScriptProgram> &view, const char *source);
@@ -117,7 +119,16 @@ private:
     void updateCaret(std::uint32_t now);
     std::optional<int> caretWakeDelay(std::uint32_t now);
     bool updateClock(UpdatePhase phase, std::uint32_t now);
+    struct ScreenUpdate {
+        void (*advance)(Frontend &, std::uint32_t);
+        void (Frontend::*transition)(std::uint32_t) = nullptr;
+    };
+    enum class ScreenUpdateOrder { Advance, AdvanceThenTransition, TransitionThenAdvance };
+    static ScreenUpdate screenUpdate(Screen screen);
+    ScreenUpdateOrder evaluateScreenUpdate(ScriptProgram &view, Screen screen, bool hasTransition) const;
+    void reportScreenUpdateFailure(std::uint32_t now);
     void updateScreen(std::uint32_t now);
+    void consumeLoading(std::uint32_t now);
     std::optional<Screen> pendingMusicScreen() const;
     void serviceMusic();
     void reportMusicRequestFailure();
@@ -281,7 +292,7 @@ private:
     std::unique_ptr<PublicServerForm> _publicScreen;
     std::unique_ptr<ScriptProgram> _publicTransition;
     std::unique_ptr<ScriptProgram> _inputView;
-    std::unique_ptr<ScriptProgram> _updateView;
+    std::unique_ptr<ScriptProgram> _updateView, _screenUpdateView;
     std::unique_ptr<ScriptProgram> _wakeView;
     std::unique_ptr<ScriptProgram> _workerWakeView;
     std::unique_ptr<ScriptProgram> _saveWakeView;
@@ -290,7 +301,8 @@ private:
     std::optional<std::uint32_t> _caretCycle;
     std::uint32_t _caretSample = 0, _caretDelay = 0;
     bool _caretRedraw = false;
-    std::optional<ScreenIdentity> _plannedScreen;
+    std::optional<ScreenIdentity> _plannedScreen, _plannedScreenUpdate;
+    ScreenUpdateOrder _screenUpdateOrder = ScreenUpdateOrder::Advance;
     std::vector<UpdatePhase> _updateOrder{recoveryUpdateOrder.begin(), recoveryUpdateOrder.end()};
     ScreenOrder _foregroundOrder = recoveryScreenOrder;
     bool _close = false, _failed = false;

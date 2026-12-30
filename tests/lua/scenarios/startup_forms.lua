@@ -88,7 +88,37 @@ local function form_redraw()
     return nil
 end
 
+local function screen_default()
+    assert(host.screen() == "onboarding.connect" and host.preferences_unchanged())
+    host.update(10)
+    assert(host.screen() == "onboarding.connect" and not host.loading_control("sequence_update_marker"))
+    host.update(11)
+    assert(host.screen() == "public-server.about" and not host.failed())
+    return nil
+end
+
+local function screen_reverse()
+    host.update(11)
+    assert(host.screen() == "onboarding.connect" and host.loading_control("sequence_update_marker"))
+    host.update(12)
+    assert(host.screen() == "public-server.about" and not host.failed())
+    host.update(13)
+    assert(host.screen() == "public-server.about" and not host.failed())
+    return nil
+end
+
+local function screen_rejected()
+    host.update(11)
+    assert(host.screen() == "onboarding.connect" and host.failed() and host.preferences_unchanged())
+    assert(not host.loading_control("sequence_update_marker"), "A rejected plan advanced its screen")
+    host.update(12)
+    assert(host.screen() == "public-server.about", "Native recovery did not handle completion")
+    return nil
+end
+
 return {
+    screen_default = screen_default, screen_reverse = screen_reverse,
+    screen_unavailable = screen_rejected, screen_duplicate = screen_rejected,
     empty = empty, returning = returning, retry = retry, form_input = form_input,
     platform_close = platform_close, form_update = form_update, form_redraw = form_redraw,
 }
