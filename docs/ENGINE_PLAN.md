@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move public-menu action aliases into Lua.**
-Let the pack resolve legacy commands and canonical menu operations against the
-current page's offered actions. Keep the native checks for contacts, account
-management, logs and records. Verify default and replacement navigation with
-the corresponding authority granted and withheld.
+**Move default public form selection into Lua.**
+Let the pack choose welcome, public menu and administration forms when a
+checked public-service transition has no explicit operation. Reuse the pack's
+landing definitions and preserve native authority, legacy alias behavior and
+return to the accepted provider after closing a child form.
 
 ## Desktop and core simulation priorities
 

@@ -33,6 +33,8 @@ local function cases(synthetic)
         add("admin-legacy-logs", "admin-legacy-logs")
         add("admin-wrong-records", "admin-wrong-records")
         add("internic-navigation", "internic-navigation")
+        add("internic-command", "internic-command")
+        host.scenario("internic-command-denied", "en", "internic-command", "password-denied", "", 12345, false)
         host.scenario("internic-navigation-denied", "en", "internic-navigation", "password-denied", "", 12345, false)
         add("password-legacy-menu", "password-legacy-menu")
         add("password-cross-site-menu", "password-cross-site-menu")
@@ -341,12 +343,14 @@ local function administration(name, count)
     local capture = name == "password-default" or name == "password-retail"
     if capture then host.capture("internic-admin-" .. name) end
     local authenticated, row, access = host.record(), host.control(logs), host.fact("access")
-    if replacement_navigation(name) then
+    local alias = name == "internic-command" or name == "internic-command-denied"
+    if replacement_navigation(name) or alias then
         local exit = host.control(admin_exit)
         click(admin_exit)
-        if name == "internic-navigation-denied" then
+        if name == "internic-navigation-denied" or name == "internic-command-denied" then
             local error = host.diagnostic()
-            assert(host.contains(error, "Unavailable public menu navigation destination"), error)
+            local expected = alias and "Invalid public menu destination" or "Unavailable public menu navigation destination"
+            assert(host.contains(error, expected), error)
             assert(host.modal() and host.control(admin_exit) == exit and not host.exists("logscreen_close"))
             host.dismiss()
         else

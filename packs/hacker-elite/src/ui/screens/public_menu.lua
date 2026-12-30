@@ -3,31 +3,31 @@ local menu = (...).menu
 
 local menus = {
   bank = {
-    {name = "about", page = 1, destination = "contacts", operation = "bank.contacts"},
-    {name = "create", page = 4, destination = "open-account", operation = "bank.registration"},
-    {name = "manage", page = 2, destination = "customer", operation = "bank.userid"},
-    {name = "admin", page = 6, destination = "administration"},
+    {name = "about", page = 1, operation = "bank.contacts"},
+    {name = "create", page = 4, operation = "bank.registration"},
+    {name = "manage", page = 2, operation = "bank.userid"},
+    {name = "admin", page = 6, operation = "administration"},
   },
   internic = {
-    {name = "browse", page = 2, destination = "directory", operation = "internic.directory"},
-    {name = "admin", page = 3, destination = "password", operation = "internic.password"},
+    {name = "browse", page = 2, operation = "internic.directory"},
+    {name = "admin", page = 3, operation = "internic.password"},
   },
   ["stock-market"] = {
-    {name = "login", page = 4, destination = "login", operation = "stock-market.userid"},
-    {name = "register", page = 2, destination = "register", operation = "stock-market.registration"},
-    {name = "information", page = 0, destination = "information", operation = "stock-market.public-welcome"},
+    {name = "login", page = 4, operation = "stock-market.userid"},
+    {name = "register", page = 2, operation = "stock-market.registration"},
+    {name = "information", page = 0, operation = "stock-market.public-welcome"},
   },
 }
 
 local administration = {
   bank = {
-    {name = "accounts", page = 17, destination = "records", operation = "records.read", opacity = 85},
-    {name = "logs", page = 18, destination = "logs", operation = "logs.read"},
-    {name = "exit", page = 0, destination = "menu"},
+    {name = "accounts", page = 17, operation = "records.read", opacity = 85},
+    {name = "logs", page = 18, operation = "logs.read"},
+    {name = "exit", page = 0, operation = "menu"},
   },
   internic = {
-    {name = "logs", page = 5, destination = "logs", operation = "logs.read"},
-    {name = "exit", page = 1, destination = "menu"},
+    {name = "logs", page = 5, operation = "logs.read"},
+    {name = "exit", page = 1, operation = "menu"},
   },
 }
 
@@ -46,7 +46,7 @@ local function handle(state, action, running, site, admin)
   end
   for _, option in ipairs(options(site, admin) or {}) do
     if option.name == action then
-      host.command("select", option.operation or option.destination)
+      host.command("select", option.operation)
       return state
     end
   end
@@ -66,7 +66,7 @@ local function compose(state, address, initial, count, selected, changed, site, 
   for i, option in ipairs(options(site, admin)) do
     local key = prefix .. option.name
     local action = option.name
-    if not host.permitted(option.destination) then action = admin and "" or "unavailable" end
+    if not host.permitted(option.operation) then action = admin and "" or "unavailable" end
     rows[i] = {page = option.page, label = key .. ".label", tip = key .. ".tooltip",
                action = action, opacity = option.opacity}
   end

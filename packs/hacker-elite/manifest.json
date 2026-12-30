@@ -657,6 +657,7 @@
     "personal-mail-delivery": {"script": "src/app/personal_mail_delivery.lua"},
     "service-topic": { "script": "src/ui/screens/service_topic.lua", "imports": ["welcome"] },
     "public-menu": { "script": "src/ui/screens/public_menu.lua", "imports": ["menu"] },
+    "public-menu-command": {"script": "src/app/public_menu_command.lua"},
     "public-menu-navigation": {"script": "src/app/public_menu_navigation.lua"},
     "remote-menu": { "script": "src/ui/screens/remote_menu.lua", "imports": ["remote", "menu", "remote_menus"] },
     "help": { "script": "src/ui/screens/help.lua" },

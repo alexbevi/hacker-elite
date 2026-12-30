@@ -687,7 +687,6 @@ struct PublicServicePage::State {
     }
     struct ServiceDestination {
         std::string_view operation;
-        std::string_view legacy;
         PublicServiceRequest action;
 
         Request request(bool canonical) const {
@@ -699,39 +698,39 @@ struct PublicServicePage::State {
     std::span<const ServiceDestination> destinations() const {
         using enum PublicServiceRequest;
         static constexpr ServiceDestination bank[]{
-            {"bank.contacts", "contacts", About},
-            {"bank.registration", "open-account", BankOpen},
-            {"bank.userid", "customer", Manage},
-            {"administration", "", Administration},
+            {"bank.contacts", About},
+            {"bank.registration", BankOpen},
+            {"bank.userid", Manage},
+            {"administration", Administration},
         };
         static constexpr ServiceDestination market[]{
-            {"stock-market.userid", "login", StockLogin},
-            {"stock-market.registration", "register", StockRegister},
-            {"stock-market.public-welcome", "information", StockInformation},
+            {"stock-market.userid", StockLogin},
+            {"stock-market.registration", StockRegister},
+            {"stock-market.public-welcome", StockInformation},
         };
         static constexpr ServiceDestination directory[]{
-            {"internic.directory", "directory", Browse},
-            {"internic.password", "password", Password},
+            {"internic.directory", Browse},
+            {"internic.password", Password},
         };
         static constexpr ServiceDestination administrator[]{
-            {"menu", "", Menu},
-            {"logs.read", "logs", Logs},
-            {"records.read", "records", Records},
+            {"menu", Menu},
+            {"logs.read", Logs},
+            {"records.read", Records},
         };
         static constexpr ServiceDestination companyWelcome[]{
-            {"company.contacts", "contacts", About},
+            {"company.contacts", About},
         };
         static constexpr ServiceDestination directoryWelcome[]{
-            {"internic.public-menu", "menu", Menu},
+            {"internic.public-menu", Menu},
         };
         static constexpr ServiceDestination marketWelcome[]{
-            {"stock-market.public-menu", "menu", Menu},
+            {"stock-market.public-menu", Menu},
         };
         static constexpr ServiceDestination notebookWelcome[]{
-            {"introversion.password", "password", Password},
+            {"introversion.password", Password},
         };
         static constexpr ServiceDestination bulletinWelcome[]{
-            {"menu", "", Menu},
+            {"menu", Menu},
         };
         if (welcome) {
             if (kind == PublicServiceKind::Company) return companyWelcome;
@@ -760,25 +759,31 @@ struct PublicServicePage::State {
         default: return true;
         }
     }
-    std::optional<Request> destination(std::string_view name) const {
-        if (staticNotice()) return {};
-        using enum PublicServiceRequest;
-        if (name == "unavailable" && !welcome && !administrationAccess) return Unavailable;
-        for (const auto &route : destinations()) {
-            if (!destinationAvailable(route.action)) continue;
-            if (name == route.operation) return route.request(true);
-            if (!name.empty() && name == route.legacy) return route.request(false);
+    bool unavailableCommand(std::string_view name) const {
+        return name == "unavailable" && !welcome && !administrationAccess && !staticNotice();
+    }
+    const ServiceDestination *destination(std::string_view name) const {
+        const auto routes = destinations();
+        if (routes.empty() || name.empty() || name == "unavailable") return nullptr;
+        auto found = std::ranges::find(routes, name, &ServiceDestination::operation);
+        if (found == routes.end()) {
+            const auto menuPhase = administrationAccess ? "administration" : "public";
+            const auto phase = welcome ? "welcome" : menuPhase;
+            const std::array<ScriptValue, 3> args{viewSite(), std::string(phase), std::string(name)};
+            const auto resolver = form->content.activateView("hacker-elite:public-menu-command");
+            const auto operation = std::get<std::string>(resolver->invoke("handle", args));
+            found = std::ranges::find(routes, operation, &ServiceDestination::operation);
         }
-        return {};
+        return found != routes.end() && destinationAvailable(found->action) ? &*found : nullptr;
     }
     std::optional<Request> selectDestination(std::string_view name) const {
-        auto requested = destination(name);
-        const auto routes = destinations();
-        if (!requested || routes.empty()) return requested;
-
         using enum PublicServiceRequest;
-        const auto source = std::ranges::find(routes, requested->action, &ServiceDestination::action);
-        const auto operation = source == routes.end() ? "unavailable" : source->operation;
+        const auto *requested = destination(name);
+        if (!requested && !unavailableCommand(name)) return {};
+        const auto routes = destinations();
+        if (routes.empty()) return Unavailable;
+
+        const auto operation = requested ? requested->operation : "unavailable";
         std::vector<ScriptValue> facts{viewSite(), std::string(operation)};
         for (const auto &route : routes) {
             if (destinationAvailable(route.action))
@@ -792,8 +797,7 @@ struct PublicServicePage::State {
         if (target == routes.end() || !destinationAvailable(target->action))
             throw std::runtime_error("Unavailable public menu navigation destination");
 
-        if (target->action == requested->action) return requested;
-        return target->request(true);
+        return target->request(&*target != requested || name == target->operation);
     }
     std::array<bool, 2> contactControls(std::span<const ScriptValue> args) const {
         const auto state = form->content.invokeView("hacker-elite:company-contact-controls", "handle", args, {});
@@ -946,7 +950,8 @@ struct PublicServicePage::State {
             form.emplace(*shared.content, select, operation, "", "Public menu");
             model.extra = {site, administrationAccess.has_value(), company};
             model.bindings.push_back({"permitted", {ScriptKind::String}, ScriptKind::Boolean, [this](auto args) {
-                return destination(std::get<std::string>(args[0])).has_value();
+                const auto &name = std::get<std::string>(args[0]);
+                return unavailableCommand(name) || destination(name);
             }});
         }
         view = std::make_unique<ViewList>(renderer, ViewSource(shared, form->content), buttons, controls.messages(),

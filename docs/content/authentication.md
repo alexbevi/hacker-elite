@@ -1363,11 +1363,15 @@ label use the same action. Native page numbers identify controls only.
 `handle(state, action, running, site, admin)` requests
 `host.command("select", destination)`. [PublicServicePage](../../src/app/public_service_page.cpp)
 checks the destination against the current site and access before Desktop
-prepares navigation. Older public views can still return `contacts`,
-`open-account`, `customer`, `directory`, `password`, `login`, `register` and
-`information` for their corresponding sites. Administrator views can still
-return `logs` and, at Bank, `records`. The host checks the live grant again before
-opening either form. Bank About requires a canonical company. Manage requires a financial bank.
+prepares navigation. For commands outside the native page's canonical operation
+IDs, the [command resolver](../../packs/hacker-elite/src/app/public_menu_command.lua)
+receives `handle(site, phase, command)`. Phase is `welcome`, `public` or
+`administration`. The bundled resolver maps older commands such as
+`contacts`, `directory`, `open-account` and `logs` to their canonical
+operations. Return an operation for that page or an empty string to decline.
+`host.permitted` uses the same resolution and permission checks. The host
+checks the live grant again before opening Logs or Records. Bank About
+requires a canonical company. Manage requires a financial bank.
 [Create](financial-world.md#opening-an-additional-bank-account)
 checks that the bank can open another account. InterNIC Admin needs a known
 password challenge. A failed transition keeps the current menu and connection.
@@ -1375,14 +1379,15 @@ password challenge. A failed transition keeps the current menu and connection.
 Public welcome screens, ordinary public menus and public administrator
 menus call the
 [public navigation policy](../../packs/hacker-elite/src/app/public_menu_navigation.lua)
-after validating the view command. `handle(site, requested, ...)` receives
+after resolving and validating the view command. `handle(site, requested, ...)` receives
 the canonical requested operation, or `unavailable`, and the available
 operations as trailing arguments. Administrator menus offer `menu` and only
 the granted Logs and Records operations. The policy can select an available
 operation or return an empty string to show the unavailable notice. A
 cross-site or unavailable selection fails before navigation. The host
-rechecks the prepared menu scope before taking the request and keeps the
-destination's own connection and permission checks at publication.
+rechecks the prepared menu scope before taking the request. A resolved alias
+that keeps its destination still uses the legacy form preparation path. The
+host keeps the destination's own connection and permission checks at publication.
 
 F5 preserves elapsed motion and the administrator grant. Returning from a
 child uses the last accepted menu provider.

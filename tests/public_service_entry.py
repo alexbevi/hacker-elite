@@ -744,6 +744,14 @@ return {handle = handle}
     menu_scenarios(command, root, "stock_market_menu.lua")
 
 
+def public_menu_commands(source, replacements):
+    marker = '      host.command("select", option.operation)'
+    assert source.count(marker) == 1
+    commands = ", ".join(f'[{json.dumps(key)}] = {json.dumps(value)}' for key, value in replacements.items())
+    return source.replace(marker, f'      local commands = {{{commands}}}\n'
+                                  '      host.command("select", commands[option.operation] or option.operation)')
+
+
 def password_packs(root, base):
     reload_fixture(root, "passcode", routing=True)
     pack = root / "passcode"
@@ -814,16 +822,30 @@ return {{open = empty, compose = empty, handle = handle}}
     menu = model["views"]["public-menu"]
     source = (base / menu["script"]).read_text(encoding="utf-8")
     modules = {name: base / model["view_modules"][name]["script"] for name in menu["imports"]}
-    marker = 'operation = "internic.password"'
-    assert source.count(marker) == 1
-    for name, operation in (("password-legacy-menu", "password"), ("password-cross-site-menu", "introversion.password")):
+    for name, current, operation in (
+        ("password-legacy-menu", "internic.password", "password"),
+        ("password-cross-site-menu", "internic.password", "introversion.password"),
+        ("admin-legacy-logs", "logs.read", "logs"),
+        ("admin-wrong-records", "logs.read", "records.read"),
+    ):
         pack = view_pack(root, model["version"], name, "public-menu", modules=modules)
-        (pack / "layout.lua").write_text(source.replace(marker, f'operation = "{operation}"'), encoding="utf-8")
-    marker = 'operation = "logs.read"'
-    assert source.count(marker) == 2
-    for name, operation in (("admin-legacy-logs", "logs"), ("admin-wrong-records", "records.read")):
-        pack = view_pack(root, model["version"], name, "public-menu", modules=modules)
-        (pack / "layout.lua").write_text(source.replace(marker, f'operation = "{operation}"'), encoding="utf-8")
+        (pack / "layout.lua").write_text(public_menu_commands(source, {current: operation}), encoding="utf-8")
+
+    alias = view_pack(root, model["version"], "internic-command", "public-menu", modules=modules)
+    (alias / "layout.lua").write_text(public_menu_commands(source, {"menu": "office-log"}), encoding="utf-8")
+    manifest = json.loads((alias / "manifest.json").read_text())
+    manifest["views"]["command"] = {"script": "command.lua", "replaces": "hacker-elite:public-menu-command"}
+    write_json(alias / "manifest.json", manifest)
+    (alias / "command.lua").write_text("""
+local function handle(site, phase, command)
+    assert(site == "internic")
+    if phase == "welcome" and command == "menu" then return "internic.public-menu" end
+    if phase == "administration" and command == "office-log" then return "logs.read" end
+    return ""
+end
+return {handle = handle}
+""", encoding="utf-8")
+
     navigation = view_pack(root, model["version"], "internic-navigation", "public-menu-navigation")
     (navigation / "layout.lua").write_text("""
 local function handle(site, requested, ...)
@@ -1239,12 +1261,8 @@ return {handle = handle}
                 ("cross-site-registration-menu", "stock-market.registration", "bank.registration"),
             ):
                 script = f"src/ui/screens/{name}.lua"
-                marker_bank = 'operation = "bank.registration"'
-                marker_market = 'operation = "stock-market.registration"'
-                assert source.count(marker_bank) == source.count(marker_market) == 1
-                routed = source.replace(marker_bank, 'operation = "BANK_OPERATION"')
-                routed = routed.replace(marker_market, f'operation = "{market}"')
-                (pack / script).write_text(routed.replace("BANK_OPERATION", bank), encoding="utf-8")
+                routed = public_menu_commands(source, {"bank.registration": bank, "stock-market.registration": market})
+                (pack / script).write_text(routed, encoding="utf-8")
                 original["views"]["registration-menu"] = {
                     "script": script, "imports": menu["imports"], "replaces": "hacker-elite:public-menu",
                 }
