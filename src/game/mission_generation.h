@@ -77,6 +77,12 @@ class MissionGeneration {
     std::string _provider;
     bool _failed = false;
 };
+struct InitialMissionOfferRules {
+    std::string_view generation, contacts;
+};
+SessionState prepareInitialMissionOffers(const ContentSet &content, const SessionState &state,
+                                        InitialMissionOfferRules rules, const ScriptCancellation &cancellation,
+                                        const CompanyWorldSource *source);
 // Opening a newly created world calls this once, after company/board preparation.
 // Restoring an existing world never replays its initial population.
 SessionState prepareInitialMissionOffers(const ContentSet &content, const SessionState &state,

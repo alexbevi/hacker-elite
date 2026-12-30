@@ -17,15 +17,20 @@ public:
         : _name(name), _required(required), _cancellation(cancellation) {}
 
     ScriptHostFunction bind(std::string name, unsigned operation, unsigned prerequisites, auto apply) {
-        return {std::move(name), {}, ScriptKind::Nil,
-            [this, operation, prerequisites, apply](auto) -> ScriptValue {
+        return bind(std::move(name), operation, prerequisites, {}, [apply](auto) { apply(); });
+    }
+
+    ScriptHostFunction bind(std::string name, unsigned operation, unsigned prerequisites,
+                            std::vector<ScriptKind> arguments, auto apply) {
+        return {std::move(name), std::move(arguments), ScriptKind::Nil,
+            [this, operation, prerequisites, apply](auto args) -> ScriptValue {
                 if (_failure) std::rethrow_exception(_failure);
                 try {
                     checkOpeningCancellation(_cancellation);
                     if (!_invoking || !(_required & operation) || (_completed & operation) ||
                         (_completed & prerequisites) != prerequisites)
                         throw std::runtime_error(std::string(_name) + " step is unavailable");
-                    apply();
+                    apply(args);
                     _completed |= operation;
                     return {};
                 } catch (...) {

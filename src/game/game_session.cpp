@@ -6,6 +6,7 @@
 #include "game/access_log_rule.h"
 #include "game/session_creation.h"
 #include "game/opening_steps.h"
+#include "engine/pack_rule.h"
 #include "game/terminal_session.h"
 #include "game/high_security.h"
 #include "game/lan_script_facts.h"
@@ -196,7 +197,7 @@ void prepareOpeningActors(const ContentSet &content, SessionState &state, ActorW
     actors.finish();
 }
 
-void prepareOpeningMissions(const ContentSet &content, SessionState &state, const CompanyWorldSource *source,
+std::string prepareOpeningMissions(const ContentSet &content, SessionState &state, const CompanyWorldSource *source,
                             const Resources::Reader &resources, const InitialOfferObserver &beforeInitialOffers,
                             const ScriptCancellation &cancellation) {
     using enum ScriptKind;
@@ -212,22 +213,36 @@ void prepareOpeningMissions(const ContentSet &content, SessionState &state, cons
     constexpr unsigned board = 1u << 0, offers = 1u << 1;
     const bool canGenerate = state.companyWorld.has_value();
     OpeningSteps steps("Opening missions", board | (canGenerate ? offers : 0), cancellation);
-    auto rule = content.activate(target, {
+    const bool selectsRules = selected.requirements.contains("opening-mission-rules-v1");
+    std::string contactRule(missionContactFactsTarget);
+    std::vector<ScriptHostFunction> hosts{
         steps.bind("prepare_board", board, 0, [&] {
             state = prepareMissionBoard(content, state, cancellation);
         }),
-        steps.bind("generate_initial_offers", offers, board, [&] {
-            std::optional<Image> mask;
-            const CompanyWorldSource generationSource{[&] {
-                if (!mask) mask = loadSessionMask(resources, state.profile.gateway.defcon);
-                return *mask;
-            }, [&](std::string_view key) { return resources.read(key); }};
-            if (beforeInitialOffers) beforeInitialOffers(state);
-            state = prepareInitialMissionOffers(content, state, cancellation, source ? source : &generationSource);
-        }),
-    }, cancellation);
+    };
+    const auto generate = [&](std::span<const ScriptValue> args) {
+        std::optional<Image> mask;
+        const CompanyWorldSource generationSource{[&] {
+            if (!mask) mask = loadSessionMask(resources, state.profile.gateway.defcon);
+            return *mask;
+        }, [&](std::string_view key) { return resources.read(key); }};
+        const auto *worldSource = source ? source : &generationSource;
+
+        const auto resolve = [&](const auto &arg) {
+            return requirePackBehavior(std::get<std::string>(arg), "hacker-elite", selected.provider,
+                                       "Unavailable initial mission rule");
+        };
+        const auto generationRule = selectsRules ? resolve(args[0]) : std::string(missionGenerationTarget);
+        if (selectsRules) contactRule = resolve(args[1]);
+        if (beforeInitialOffers) beforeInitialOffers(state);
+        state = prepareInitialMissionOffers(content, state, {generationRule, contactRule}, cancellation, worldSource);
+    };
+    hosts.push_back(steps.bind("generate_initial_offers", offers, board,
+        selectsRules ? std::vector{String, String} : std::vector<ScriptKind>{}, generate));
+    auto rule = content.activate(target, std::move(hosts), cancellation);
     const std::array<ScriptValue, 1> args{canGenerate};
     steps.invoke(*rule, "prepare", args);
+    return contactRule;
 }
 
 void prepareLateOpeningWorld(const ContentSet &content, SessionState &state, const CompanyWorldSource &source,
@@ -363,9 +378,9 @@ void prepareSessionSecurityAndMail(const ContentSet &content, SessionState &stat
 }
 
 void prepareSessionContacts(const ContentSet &content, SessionState &state, bool newWorld,
-                            const ScriptCancellation &cancellation) {
+                            const ScriptCancellation &cancellation, std::string_view rule = missionContactFactsTarget) {
     if (!state.news) state = prepareLegalNews(content, state, newWorld, cancellation);
-    state = prepareMissionContactFacts(content, std::move(state), cancellation);
+    state = prepareMissionContactFacts(content, std::move(state), cancellation, rule);
 }
 
 void finishSessionSchedule(SessionState &state) {
@@ -543,6 +558,7 @@ std::chrono::steady_clock::duration prepareNewSessionWorld(const ContentSet &con
         (hasLateWorld ? lateWorld : 0) | (hasWarmup ? finalization : 0) | (hasContributions ? contributions : 0);
 
     std::chrono::steady_clock::duration actorElapsed{};
+    std::string contactRule(missionContactFactsTarget);
     OpeningSteps steps("New session world", required, cancellation);
     auto rule = content.activate(target, {
         steps.bind("prepare_actors", actors, 0, [&] {
@@ -556,8 +572,8 @@ std::chrono::steady_clock::duration prepareNewSessionWorld(const ContentSet &con
             (void)restoreGateway(content, state, SessionOrigin::Created, cancellation);
         }),
         steps.bind("prepare_missions", missions, services, [&] {
-            prepareOpeningMissions(content, state, context.worldSource, context.resources,
-                                   context.beforeInitialOffers, cancellation);
+            contactRule = prepareOpeningMissions(content, state, context.worldSource, context.resources,
+                                                 context.beforeInitialOffers, cancellation);
         }),
         steps.bind("assign_company_officials", officials, missions, [&] {
             state = prepareCompanyAdministrators(content, state,
@@ -567,7 +583,7 @@ std::chrono::steady_clock::duration prepareNewSessionWorld(const ContentSet &con
             prepareLateOpeningWorld(content, state, *context.worldSource, context.resources, cancellation);
         }),
         steps.bind("prepare_contacts", contacts, officials | (required & lateWorld), [&] {
-            prepareSessionContacts(content, state, true, cancellation);
+            prepareSessionContacts(content, state, true, cancellation, contactRule);
         }),
         steps.bind("prepare_schedule", schedule, contacts, [&] {
             prepareOpeningSchedule(content, state, hasLateWorld, cancellation);

@@ -7,7 +7,7 @@ end
 
 local function board_precedes_initial_offers()
   host.expect_call("prepare_board")
-  host.expect_call("generate_initial_offers")
+  host.expect_strings("generate_initial_offers", "hacker-elite:missions.generate", "hacker-elite:missions.contact-facts")
   host.prepare(true)
 
   host.expect_call("prepare_board")

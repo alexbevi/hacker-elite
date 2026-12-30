@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua select the initial mission offer and Contact rules.**
-Use the opening mission flow to choose the providers for the first mission
-board, as the scheduled offer handler already does for recurring offers.
-Preserve offer and Contact publication in the opening candidate. Verify a
-replacement from New Game and confirm that reopening keeps the accepted board.
+**Let Lua choose the gateway destination policy for each request.**
+Resolve gateway, dialog and tutorial destinations through a pack policy.
+Keep connection eligibility and checked page publication in C++. Verify a
+replacement through the gateway controls and preserve the active page when
+a destination fails preparation.
 
 ## Desktop and core simulation priorities
 

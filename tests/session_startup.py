@@ -174,6 +174,7 @@ end}
     host.schedule_scene_two(host.date(2010, 3, 24, 0))
     return nil
 end}""")
+    initial_offer_fixtures(root, model)
     custom_start = root / "boot-fixtures/custom-opening-deadlines"
     manifest = gameplay_pack(custom_start)
     manifest["id"] = "org.example.opening-deadlines"
@@ -364,6 +365,90 @@ end}}''')
         (root / f"graphics/{name}.tif").write_bytes(tiff(594, 315, 3, pixels))
 
 
+def initial_offer_fixtures(root, model):
+    source = Path(__file__).parent / "lua/scenarios/initial_offer_rules.lua"
+    shutil.copyfile(source, root / source.name)
+    for fixture, contact, result in (
+        ("opening-offer-rules", "org.example.opening-offers:contacts", "return true"),
+        ("opening-offer-restore", "org.example.opening-offers:contacts", "return true"),
+        ("opening-offer-contact-error", "org.example.opening-offers:contacts", 'error("Opening Contact failed")'),
+        ("opening-offer-foreign", "unrelated:contacts", "return true"),
+    ):
+        pack = root / "boot-fixtures" / fixture
+        manifest = gameplay_pack(pack)
+        manifest["id"] = "org.example.opening-offers"
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["requires"] += ["opening-missions-v1", "opening-mission-rules-v1",
+                                 "mission-generation-v15", "mission-contact-facts-v1"]
+        flow = "session.opening-missions"
+        manifest["behaviors"] = {
+            "opening": dict(model["behaviors"][flow], script="scripts/flow.lua"),
+            "offers": dict(model["behaviors"]["missions.generate"], script="scripts/offers.lua"),
+            "contacts": {
+                "script": "scripts/contacts.lua",
+                "state_schema": None,
+                "exports": {
+                    "convictions": {"function": "convictions", "arguments": [], "result": "string"},
+                    "mission": {"function": "mission", "arguments": [], "result": "boolean"},
+                },
+            },
+        }
+        manifest["replacements"] = {} if fixture == "opening-offer-restore" else {f"hacker-elite:{flow}": "opening"}
+        write_json(pack / "manifest.json", manifest)
+        (pack / "scripts/flow.lua").write_text(f"""
+return {{prepare = function(available)
+    host.prepare_board()
+    if available then host.generate_initial_offers("org.example.opening-offers:offers", "{contact}") end
+    return nil
+end}}
+""", encoding="utf-8")
+        (pack / "scripts/offers.lua").write_text("""
+local function initialize(date)
+    for target = 1, host.computer_count() do
+        if host.computer_integer(target, "type") == 2 and host.computer_flag(target, "bank")
+                and host.bank_fits(target, 1) then
+            local id = host.file_offer(1, 1, target, "Opening survey", 1, 0, 0, 2, 777, 65535, 65535, date,
+                "hacker-elite:world.company.name", "hacker-elite:missions.theft.description.rival",
+                "hacker-elite:missions.theft.public", "hacker-elite:missions.theft.details")
+            local employer = host.company_name(1)
+            host.offer_text(id, "employer", "company", employer)
+            host.offer_text(id, "details", "employer", employer)
+            host.offer_text(id, "details", "location", host.computer_text(target, "name"))
+            host.offer_text(id, "details", "address", host.computer_text(target, "address"))
+            host.offer_integer(id, "details", "storage", 1)
+            host.offer_integer(id, "public-details", "payment", 777)
+            host.offer_integer(id, "public-details", "storage", 1)
+            host.offer_integer(id, "public-details", "difficulty", 2)
+            host.offer_text(id, "public-details", "rank", "65535")
+            return nil
+        end
+    end
+    error("Opening survey has no target bank")
+end
+
+local function declined() return "declined" end
+return {
+    initialize = initialize,
+    generate = function() error("Opening rules received recurring generation") end,
+    next_deadline = function() error("Opening rules received recurring cadence") end,
+    computer_hacked = declined,
+    file_completed = declined,
+    money_transferred = declined,
+}
+""", encoding="utf-8")
+        (pack / "scripts/contacts.lua").write_text(f"""
+return {{
+    convictions = function() return "" end,
+    mission = function()
+        if host.mission_text("file") ~= "Opening survey" then return false end
+        assert(host.mission_integer("payment") == 777)
+        host.terms(809, "", "", "")
+        {result}
+    end,
+}}
+""", encoding="utf-8")
+
+
 if __name__ == "__main__":
     contract, data, base = [str(Path(value).resolve()) for value in sys.argv[1:4]]
     scope = sys.argv[4:]
@@ -381,10 +466,10 @@ if __name__ == "__main__":
              "act5-close-window-notifications", "act6-investigation-notifications")
     if len(scope) == 3 and scope[:2] == ["--campaign", "--case"] and scope[2] in cases:
         scope = ["--" + scope[2]]
-    timeouts = {(): 900, ("--authored-lan",): 300, ("--campaign",): 1320}
+    timeouts = {(): 900, ("--authored-lan",): 300, ("--campaign",): 1320, ("--initial-mission-rules",): 120}
     timeouts.update({("--" + case,): 420 for case in cases})
     if tuple(scope) not in timeouts:
-        raise SystemExit(f"Expected CONTRACT DATA BASE [--authored-lan | --campaign [--case {'|'.join(cases)}]]")
+        raise SystemExit(f"Expected CONTRACT DATA BASE [--authored-lan | --initial-mission-rules | --campaign [--case {'|'.join(cases)}]]")
     child_env = os.environ.copy()
     capture = []
     resume = None

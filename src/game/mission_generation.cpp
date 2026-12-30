@@ -1259,6 +1259,12 @@ static void validateGenerationProvider(const ResolvedBehavior &selected) {
             "Invalid mission-generation-v15 through v25 provider");
 }
 
+static void prepareOfferCandidate(const ContentSet &content, SessionState &candidate,
+                                  const GenerationRequest &request, const ScriptCancellation &cancellation) {
+    candidate.validate(content);
+    (void)runOffers(content, candidate, request, cancellation);
+}
+
 MissionGeneration::MissionGeneration(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)) {
     const auto selected = content.behavior(missionGenerationTarget);
@@ -1297,8 +1303,7 @@ void MissionGeneration::prepareOffers(SessionState &candidate, bool initial, con
             provider = selected.provider;
             validateGenerationProvider(selected);
         }
-        candidate.validate(*_content);
-        (void)runOffers(*_content, candidate,
+        prepareOfferCandidate(*_content, candidate,
             {.operation = initial ? GenerationOperation::Initialize : GenerationOperation::Generate,
              .worldSource = source, .connectedSystems = connectedSystems, .observations = observations,
              .target = target}, _cancellation);
@@ -1521,6 +1526,16 @@ std::uint32_t MissionGeneration::nextDeadline(std::uint32_t date, bool initial) 
         cancel();
         throw std::runtime_error("Mission generation deadline failed: " + _content->behavior(missionGenerationTarget).provider);
     }
+}
+SessionState prepareInitialMissionOffers(const ContentSet &content, const SessionState &state,
+                                        InitialMissionOfferRules rules, const ScriptCancellation &cancellation,
+                                        const CompanyWorldSource *source) {
+    const auto selected = content.behavior(rules.generation);
+    validateGenerationProvider(selected);
+    auto candidate = state;
+    prepareOfferCandidate(content, candidate,
+        {.operation = GenerationOperation::Initialize, .worldSource = source, .target = rules.generation}, cancellation);
+    return prepareMissionContactFacts(content, std::move(candidate), cancellation, rules.contacts);
 }
 SessionState prepareInitialMissionOffers(const ContentSet &content, const SessionState &state,
                                         ScriptCancellation cancellation, const CompanyWorldSource *source) {

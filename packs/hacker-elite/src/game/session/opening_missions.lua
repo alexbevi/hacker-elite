@@ -3,7 +3,7 @@
 local function prepare(can_generate_offers)
   host.prepare_board()
   if can_generate_offers then
-    host.generate_initial_offers()
+    host.generate_initial_offers("hacker-elite:missions.generate", "hacker-elite:missions.contact-facts")
   end
   return nil
 end

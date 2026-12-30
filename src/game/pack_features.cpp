@@ -105,6 +105,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "opening-finalization-v1",
     "opening-actors-v1",
     "opening-missions-v1",
+    "opening-mission-rules-v1",
     "new-session-world-v1",
     "restore-session-world-v1",
     "restore-world-repairs-v1",
@@ -717,6 +718,8 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     if (features.contains("pack-hardware-delivery-rule-v1") &&
         (!features.contains("hardware-delivery-effects-v1") || !features.contains("world-event-handlers-v1")))
         fail(context, "pack-hardware-delivery-rule-v1 requires hardware-delivery-effects-v1 and world-event-handlers-v1");
+    if (features.contains("opening-mission-rules-v1") && !features.contains("opening-missions-v1"))
+        fail(context, "opening-mission-rules-v1 requires opening-missions-v1");
     requireGameplay({"hardware-delivery-v1"});
     if (features.contains("world-schedule-deadlines-v1") && !features.contains("world-schedule-facts-v1"))
         fail(context, "world-schedule-deadlines-v1 requires world-schedule-facts-v1");
@@ -991,7 +994,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"starter-missions-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1143";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1144";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

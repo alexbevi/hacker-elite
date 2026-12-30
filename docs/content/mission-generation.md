@@ -41,8 +41,9 @@ queries, and the repository has no fixture selecting v22 as its highest version.
 The newer versions still use those queries. External packs may require v22
 exactly, so retain it unless an explicit support policy allows retirement.
 [Session restore](sessions.md#saves-and-compatibility) reads saved mission
-records independently of the active generation feature. Its diagnostic
-fingerprint captures the original selection, while further generation uses
+records independently of the active generation feature. Packs referenced
+by the saved records must remain available. The diagnostic fingerprint captures
+the original selection, while further generation uses
 the provider selected at login. Pack releases and save body versions have
 their own compatibility rules.
 
@@ -58,12 +59,19 @@ Generation v7 and earlier reject at load.
 New sessions run the selected stateless
 `hacker-elite:session.opening-missions.prepare(can_generate_offers: boolean) -> nil`
 with `opening-missions-v1`. After company and mail preparation, the bundled
-script calls `prepare_board()` and, when company facts are known,
-`generate_initial_offers()`. That host invokes the caller's before-offers
-observer if supplied, with the prepared board. It then runs the selected mission
-generator on the private world and RNG before company officials are assigned. Missing, repeated
-or out-of-order steps reject the candidate. Tools with an unknown company
-world prepare the board alone.
+script calls `prepare_board()`. When company facts are known, its
+`opening-mission-rules-v1` surface takes
+`generate_initial_offers(generation, contacts)`. Both behavior IDs must belong
+to Hacker Elite or to the selected opening provider. The bundled flow names
+`hacker-elite:missions.generate` and `hacker-elite:missions.contact-facts`.
+Earlier opening providers keep the zero-argument call with these defaults.
+
+The host invokes the caller's before-offers observer if supplied, with the
+prepared board. It runs the selected generator on the private world and RNG
+before company officials are assigned. The selected Contact rule captures
+facts for the offers and supplies any later Contact preparation in that
+opening. Missing, repeated or out-of-order steps and rule failures reject
+the candidate. Tools with an unknown company world prepare the board alone.
 
 Restoring a save bypasses the opening flow. Board preparation may fill an
 unknown board. Saved boards and their offers keep their captured state,
