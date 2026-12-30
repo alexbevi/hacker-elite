@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/decypher_window.h"
+#include "content/content_set.h"
 #include "ui/panel_motion.h"
 #include "ui/task_progress_view.h"
 #include <algorithm>
@@ -14,6 +15,28 @@ struct Commit final : DecypherPresentationCommit {
     bool current() const noexcept override { return valid(); }
     void publish() noexcept override { operation(); }
 };
+
+struct PointerFollow {
+    std::optional<SDL_Point> running, paused;
+};
+
+PointerFollow composePointerFollow(const ContentSet &content) {
+    using namespace ViewArguments;
+    using enum ScriptKind;
+    PointerFollow follow;
+    const auto result = content.invokeView("hacker-elite:decypher-pointer-follow", "compose", {}, {
+        {"follow", {String, Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
+            const auto &mode = string(args[0]);
+            if (mode != "running" && mode != "paused") throw std::runtime_error("Unknown Decypher follow mode");
+            auto &offset = mode == "running" ? follow.running : follow.paused;
+            if (offset) throw std::runtime_error("Duplicate Decypher follow mode");
+            offset = SDL_Point{number(args[1], -1024, 1024), number(args[2], -768, 768)};
+            return {};
+        }},
+    });
+    if (result != "pointer-follow") throw std::runtime_error("Invalid Decypher pointer follow composition");
+    return follow;
+}
 } // namespace
 struct DecypherWindow::State final : DecypherPresentation, std::enable_shared_from_this<State> {
     const ContentSet &base;
@@ -31,6 +54,7 @@ struct DecypherWindow::State final : DecypherPresentation, std::enable_shared_fr
     TaskWindowActionHandler routeAction;
     std::array<SDL_Point, ControlCount> offsets;
     std::optional<std::array<PanelMotion, ControlCount>> movement;
+    PointerFollow follow;
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string l, const FontSet &f,
           const Resources &assets, ButtonManager &b, GameSession &s, TaskHandle h, std::uint32_t time,
           bool local, std::string view, std::function<std::shared_ptr<DecypherGrid>()> resolve,
@@ -131,12 +155,15 @@ struct DecypherWindow::State final : DecypherPresentation, std::enable_shared_fr
                                                 self->retire();
                                         });
     }
-    void moveTo(SDL_Point point) noexcept {
+    void moveTo(SDL_Point point) {
+        std::array<SDL_Point, ControlCount> positions;
+        for (unsigned i = 0; i < ControlCount; ++i)
+            positions[i] = offsetPanelPoint(point, offsets[i].x, offsets[i].y);
         positioned = true;
         for (unsigned i = 0; i < ControlCount; ++i) {
             auto &bounds = panel->controls()[i]->bounds;
-            bounds.x = point.x + offsets[i].x;
-            bounds.y = point.y + offsets[i].y;
+            bounds.x = positions[i].x;
+            bounds.y = positions[i].y;
         }
     }
 };
@@ -155,6 +182,7 @@ DecypherWindow::DecypherWindow(SDL_Renderer &renderer, const IcuData &data, cons
     ButtonManager::Replacement replacement(buttons, {});
     s.offsets = s.compose(*s.panel);
     s.policy = s.activatePolicy(s.content());
+    s.follow = composePointerFollow(s.content());
     session.attachDecypher(task, _state);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
@@ -181,6 +209,7 @@ void DecypherWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     const auto offsets = s.compose(*next);
     next->restorePresentation(*s.panel, now, false);
     auto policy = s.activatePolicy(*content);
+    const auto follow = composePointerFollow(*content);
     auto movement = s.movement;
     if (s.positioned) {
         const SDL_Point anchorDelta{offsets[Title].x - s.offsets[Title].x, offsets[Title].y - s.offsets[Title].y};
@@ -198,6 +227,7 @@ void DecypherWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
 
     s.panel = std::move(next);
     s.policy = std::move(policy);
+    s.follow = follow;
     s.accepted = std::move(content);
     s.offsets = offsets;
     s.movement = movement;
@@ -240,9 +270,10 @@ void DecypherWindow::update(std::uint32_t now, bool blocked) {
             }
             if (s.movement->front().finished(now)) s.movement.reset();
         }
-        if (!blocked && s.session.state()->speed && s.session.tasks()->selected() == s.handle) {
+        const auto &follow = s.session.state()->speed ? s.follow.running : s.follow.paused;
+        if (!blocked && follow && s.session.tasks()->selected() == s.handle) {
             if (const auto p = s.buttons.pointerPosition()) {
-                const auto origin = taskPickupOrigin(*p);
+                const auto origin = offsetPanelPoint(*p, follow->x, follow->y);
                 s.movement.reset();
                 s.moveTo(origin);
                 raise();

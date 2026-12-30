@@ -150,6 +150,23 @@ end }
         write_json(pack / (name + ".json"), manifest)
         (pack / (name + ".lua")).write_text(layout, encoding="utf-8")
     shutil.copyfile(pack / "moved.json", pack / "manifest.json")
+    manifest["views"]["window"]["script"] = "original.lua"
+    (pack / "original.lua").write_text(source, encoding="utf-8")
+    del manifest["views"]["progress"]
+    follow = '''local function empty() return "" end
+local function compose()
+  host.follow("running", %d, 4)
+  host.follow("paused", 2, 9)
+  return "pointer-follow"
+end
+return {open = empty, compose = compose, handle = empty}
+'''
+    for name, offset in (("follow", -8), ("invalid-follow", 1025)):
+        manifest["views"]["follow"] = {
+            "script": name + ".lua", "replaces": "hacker-elite:decypher-pointer-follow",
+        }
+        (pack / (name + ".lua")).write_text(follow % offset, encoding="utf-8")
+        write_json(pack / (name + ".json"), manifest)
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/decypher_panel_reload.lua",
                     root / "decypher_panel_reload.lua")
 

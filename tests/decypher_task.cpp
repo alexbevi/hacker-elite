@@ -702,6 +702,31 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
                 "Initial selected Decypher controls differ");
         t.click("decypher_border" + suffix);
         require(f.session.tasks()->selected() == h, "Border did not select Decypher");
+        std::optional<Test::InspectionScenario> panel;
+        if (reloadingPanel) panel.emplace(renderer, window, root, "decypher_panel_reload.lua");
+        const auto inspect = [&](const Test::InspectionScenario &scenario, const std::string &phase) {
+            const auto before = *f.session.decypher(h);
+            const auto selected = f.session.tasks()->selected();
+            const auto grid = desktop.currentCypher()->decypherGrid();
+            const auto cells = desktop.currentCypher()->unlocked();
+            const auto record = f.record();
+            t.now = scenario(phase, desktop, *f.shared, t.now, {
+                {"instance", {}, ScriptKind::String, [&](auto) { return std::to_string(h.instance); }},
+                {"pause", {ScriptKind::Boolean}, ScriptKind::Nil, [&](auto args) -> ScriptValue {
+                    f.session.state()->speed = std::get<bool>(args[0]) ? 0 : 1;
+                    return {};
+                }},
+                {"same_work", {}, ScriptKind::Boolean, [&](auto) {
+                    return f.session.decypher(h) && *f.session.decypher(h) == before &&
+                           f.session.tasks()->selected() == selected && f.record() == record &&
+                           desktop.currentCypher()->decypherGrid() == grid && desktop.currentCypher()->unlocked() == cells;
+                }},
+            });
+        };
+        if (panel) {
+            inspect(*panel, "following");
+            inspect(*panel, "replace_follow");
+        }
         const auto before = f.record();
         t.click("cypherscreen_cypher");
         if (name == "bad-caption") {
@@ -726,29 +751,13 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
         require(f.session.decypher(h)->completed > 0 && desktop.currentCypher()->unlocked() < 420 &&
                     t.button("decypher_title" + suffix)->bounds.x != 130,
                 "Work waited for movement or lost cells");
-        if (reloadingPanel) {
-            const Test::InspectionScenario panel(renderer, window, root, "decypher_panel_reload.lua");
-            const auto inspect = [&](const std::string &phase) {
-                const auto before = *f.session.decypher(h);
-                const auto selected = f.session.tasks()->selected();
-                const auto grid = desktop.currentCypher()->decypherGrid();
-                const auto cells = desktop.currentCypher()->unlocked();
-                const auto record = f.record();
-                t.now = panel(phase, desktop, *f.shared, t.now, {
-                    {"instance", {}, ScriptKind::String, [&](auto) { return std::to_string(h.instance); }},
-                    {"same_work", {}, ScriptKind::Boolean, [&](auto) {
-                        return f.session.decypher(h) && *f.session.decypher(h) == before &&
-                               f.session.tasks()->selected() == selected && f.record() == record &&
-                               desktop.currentCypher()->decypherGrid() == grid && desktop.currentCypher()->unlocked() == cells;
-                    }},
-                });
-            };
-            inspect("moving");
+        if (panel) {
+            inspect(*panel, "moving");
             t.advance(300);
-            inspect("approaching");
+            inspect(*panel, "approaching");
             t.advance(600);
-            inspect("landed");
-            inspect("rejected");
+            inspect(*panel, "landed");
+            inspect(*panel, "rejected");
             t.click("decypher_dismiss" + suffix);
             require(!f.session.decypher(h) && !desktop.buttons().get("svb_priority 0"),
                     "Reloaded Decypher did not close");

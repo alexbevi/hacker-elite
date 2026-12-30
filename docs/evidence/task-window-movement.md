@@ -36,8 +36,8 @@ state and computes a requested origin. TutorialDaemon validates the session
 revision, registry and task handle, then moves the controls and shaped text.
 [PanelMotion](../../src/ui/panel_motion.h) samples movement for Bypass, file
 tools, Voice Analyser, Decypher and LAN progress. Its callers keep their
-existing rounding, duration, target and reload semantics. Panels that follow
-the pointer use the same checked pickup offset.
+existing rounding, duration, target and reload semantics. Decypher declares
+its pickup offset through the [pointer-follow policy](../content/software.md#decypher-task-and-current-page-publication).
 
 Native click pickup retains x+3/y and recovered MoveTo offsets, including chapter
 controls. The [bundled pointer policy](../content/runtime.md#desktop-pointer-release-policy)

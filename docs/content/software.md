@@ -497,8 +497,17 @@ ignores focus and close requests. The selected [Decypher view](../../packs/hacke
 uses the [progress panel bindings](security.md#progress-tool-view) for its
 four controls, artwork, tooltips and captions. The view declares the `title`
 and `working` caption phases and can adjust control offsets when the window
-follows the pointer or lands on the challenge. The separate
-[progress policy](../../packs/hacker-elite/src/ui/tasks/decypher_progress.lua)
+follows the pointer or lands on the challenge.
+
+The [pointer-follow policy](../../packs/hacker-elite/src/ui/tasks/decypher_pointer_follow.lua)
+receives `compose()` and returns `"pointer-follow"`. It can call
+`follow(mode, dx, dy)` once per `running` or `paused` mode to place the
+panel relative to the pointer. The host bounds offsets to ±1024 horizontally
+and ±768 vertically. It applies a declared offset only for a selected task
+with a known pointer in an unblocked view. The bundled policy follows at
+positive game speed with offset (3, 0).
+
+The [progress policy](../../packs/hacker-elite/src/ui/tasks/decypher_progress.lua)
 receives `handle(work, landing, required, completed)` during prepared work or
 target placement. It may set one signed 32-bit width with `host.set_width(width)`
 and returns a declared caption or an empty string to keep the current one.
@@ -508,8 +517,8 @@ for the 120-pixel bar and selects the `working` caption and 1000 ms when landing
 The native adapter samples that movement and checks grid, work and panel publication.
 
 With development reload enabled, F5 over the panel updates the layout and
-progress policy while preserving live work, progress width, motion timing and
-challenge grid. The next update uses the accepted policy. A rejected candidate
+its policies while preserving live work, progress width, motion timing and
+challenge grid. The next update uses the accepted policies. A rejected candidate
 leaves the accepted panel available.
 Cell/work/window state is transient. Reopening restores disconnected, with no
 task, cells or grant, while canonical challenge levels and the score retain

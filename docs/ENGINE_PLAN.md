@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua place the Decypher panel while targeting.**
-Move the pointer-follow decision and pickup offset into the pack. Keep
-pointer sampling, control placement and motion interpolation in C++.
-Check the default behavior during targeting, pause and landing, and a replacement
-that changes the offset during live reload.
+**Move Decypher's trace eligibility into Lua.**
+Expose the current target's checked security system facts to the Decypher rule
+and let the pack select when to request a trace. Preserve target authority,
+random draw order and atomic publication. Check the default behavior for active,
+bypassed and disabled monitors and a replacement rule.
 
 ## Desktop and core simulation priorities
 

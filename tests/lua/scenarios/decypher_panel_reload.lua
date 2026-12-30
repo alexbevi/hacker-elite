@@ -1,5 +1,59 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
+local function expect_position(title, x, y)
+  local actual_x, actual_y = host.bounds(title, "x"), host.bounds(title, "y")
+  assert(actual_x == x and actual_y == y,
+    ("Expected Decypher at (%d, %d), got (%d, %d)"):format(x, y, actual_x, actual_y))
+end
+
+local function move(x, y)
+  host.move_at(x, y)
+  host.tick(1)
+end
+
+local function following()
+  local title = "decypher_title " .. host.instance()
+  move(350, 490)
+  expect_position(title, 353, 490)
+  host.pause(true)
+  move(430, 501)
+  expect_position(title, 353, 490)
+  return nil
+end
+
+local function replace_follow()
+  local title = "decypher_title " .. host.instance()
+  local function reload(manifest)
+    host.select_manifest("decypher-panel-reload", manifest)
+    host.point_at(title)
+    host.key("F5", false)
+  end
+
+  local x, y = host.bounds(title, "x"), host.bounds(title, "y")
+  local accepted = host.control(title)
+  reload("invalid-follow")
+  assert(host.modal() and host.contains(host.diagnostic(), "View value outside supported range"))
+  assert(host.control(title) == accepted and host.same_work())
+  host.dismiss()
+  move(370, 490)
+  expect_position(title, x, y)
+
+  reload("follow")
+  assert(not host.modal() and host.diagnostic() == "")
+  assert(host.control(title) ~= accepted, "Reload did not replace the Decypher panel")
+  move(440, 540)
+  expect_position(title, 442, 549)
+  host.pause(false)
+  move(420, 510)
+  expect_position(title, 412, 514)
+  host.show_modal()
+  move(460, 515)
+  expect_position(title, 412, 514)
+  host.dismiss()
+
+  return nil
+end
+
 local function moving()
   local suffix = " " .. host.instance()
   local title = "decypher_title" .. suffix
@@ -13,6 +67,7 @@ local function moving()
   local cpu = host.control("svb_priority 0")
   local retired = host.control(close)
 
+  host.select_manifest("decypher-panel-reload", "moved")
   host.key("F5", false)
   assert(not host.modal() and host.diagnostic() == "")
   assert(host.same_work() and host.control("svb_priority 0") == cpu)
@@ -61,4 +116,7 @@ local function rejected()
   return nil
 end
 
-return {moving = moving, approaching = approaching, landed = landed, rejected = rejected}
+return {
+  following = following, replace_follow = replace_follow, moving = moving,
+  approaching = approaching, landed = landed, rejected = rejected,
+}
