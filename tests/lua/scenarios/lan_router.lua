@@ -136,10 +136,48 @@ local function replace_preview(full_size)
   assert(host.lan_path() == path and host.lan_node() == active and host.record() == saved)
 end
 
+local function node_bounds(id)
+  local control = "lansystem " .. id
+  return {x = host.bounds(control, "x"), y = host.bounds(control, "y"),
+          w = host.bounds(control, "w"), h = host.bounds(control, "h")}
+end
+
+local function anchored_wires(line, partial_ink)
+  local router, hub = node_bounds(3), node_bounds(7)
+  local legacy, unknown, neighbor = node_bounds(20), node_bounds(31), node_bounds(17)
+  local gap = (router.x + router.w + hub.x) // 2
+  assert(router.y == hub.y and router.x + router.w < hub.x)
+  assert(host.rgb(gap, router.y) == line and host.rgb(gap, router.y + router.h // 2) ~= line)
+  assert(host.rgb(router.x + router.w // 4, router.y + router.h + 1) == partial_ink)
+  assert(host.rgb(unknown.x + unknown.w, unknown.y - 1) == partial_ink)
+  assert(host.rgb(router.x + router.w // 2, router.y + router.h + 16) ~= partial_ink)
+  assert(host.rgb(hub.x + hub.w, hub.y + hub.h + 1) ~= partial_ink)
+  assert(host.rgb(legacy.x + legacy.w // 2, legacy.y + legacy.h + 1) == partial_ink)
+  assert(host.rgb(legacy.x + legacy.w // 2, legacy.y + legacy.h + 16) ~= partial_ink)
+  assert(host.rgb(legacy.x + legacy.w, (legacy.y + legacy.h + unknown.y) // 2) == line)
+  assert(host.rgb(legacy.x + legacy.w // 2, unknown.y - 1) == partial_ink)
+  assert(host.rgb(neighbor.x + neighbor.w, neighbor.y + neighbor.h + 1) ~= partial_ink)
+end
+
+local function replace_wires()
+  anchored_wires(0x7b949f, 0x74808a)
+  local identity = host.control("lansystem 3")
+  reload("wire-styles")
+  assert(not host.modal() and host.control("lansystem 3") == identity, host.diagnostic())
+  anchored_wires(0x7b949f, 0xf5b142)
+  local router = node_bounds(3)
+  assert(host.rgb(router.x + router.w + 1, router.y - 1) == 0x65c8f1)
+  reload("bad-wire-styles")
+  assert(host.modal() and host.contains(host.diagnostic(), "Invalid LAN wire style case"))
+  host.dismiss()
+  anchored_wires(0x7b949f, 0xf5b142)
+end
+
 local function zoom()
   local path, saved = host.lan_path(), host.record()
   local router, hub = "lansystem 3", "lansystem 7"
   local button = host.control(router)
+  replace_wires()
   reload("map-palette")
   assert(not host.modal() and host.control(router) == button, host.diagnostic())
   local x, y = host.bounds(router, "x"), host.bounds(router, "y")

@@ -93,6 +93,18 @@ local function check_palette(hub)
   colors()
 end
 
+local function check_wire_styles(hub)
+  reload("wire-styles")
+  assert(not host.modal() and host.control("lansystem 7") == hub, host.diagnostic())
+  local x, y = host.bounds("lansystem 7", "x"), host.bounds("lansystem 7", "y")
+  local mid = y + host.bounds("lansystem 7", "h") // 2
+  local entry_end = host.bounds("lansystem 3", "x") + host.bounds("lansystem 3", "w")
+  local hub_end = x + host.bounds("lansystem 7", "w")
+  local followed_x = (entry_end + x) // 2
+  local staged_x = (hub_end + host.bounds("lansystem 15", "x")) // 2
+  assert(host.rgb(followed_x, mid) == 0x74808a and host.rgb(staged_x, mid) == 0x5cd394)
+end
+
 local function check_node_styles(hub)
   reload("preview")
   assert(not host.modal(), host.diagnostic())
@@ -140,6 +152,7 @@ local function replace_map()
   host.dismiss()
   check_layer_order(hub)
   check_palette(hub)
+  check_wire_styles(hub)
   check_node_styles(hub)
   reload("original")
   assert(not host.modal() and host.control(status) == warning and host.caption(status) == following)

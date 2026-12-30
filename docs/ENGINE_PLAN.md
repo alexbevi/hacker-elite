@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN wire styles into Lua.**
-Let the pack choose line and endpoint styles from projected discovery, route
-and pursuit facts. Keep clipping and anchor geometry in C++.
-Verify discovered and partial wires, and replace styles mid-pursuit with F5.
+**Move LAN map open and reopen policy into Lua.**
+Let the pack select the initial inspection, eligible staged route and camera
+target when the overlay opens. Keep route validation and input ownership in
+the host. Verify reopening over an active or retained remote page, including
+a rejected command that keeps the current map and route intact.
 
 ## Desktop and core simulation priorities
 

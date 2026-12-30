@@ -243,6 +243,17 @@ struct PublicServicePage::State {
             if (found == inkNames.end()) throw std::runtime_error("Unknown LAN ink " + std::string(name));
             return static_cast<Ink>(found - inkNames.begin());
         }
+        static std::optional<Ink> optionalInk(std::string_view name) {
+            if (name.empty()) return std::nullopt;
+            return inkRole(name);
+        }
+        struct WireCase {
+            bool complete, anchored, staged, followed;
+            auto operator<=>(const WireCase &) const = default;
+        };
+        struct WireStyle {
+            std::optional<Ink> line, endpoint;
+        };
         struct Layout {
             struct Region {
                 std::size_t slot;
@@ -258,6 +269,7 @@ struct PublicServicePage::State {
             std::vector<NodeLayer> nodeLayers;
             std::map<std::array<bool, 2>, std::optional<ButtonState>> backgrounds;
             std::map<std::array<bool, 3>, NodeMarkers> markers;
+            std::map<WireCase, WireStyle> wires;
             std::array<std::optional<Rgb>, inkNames.size()> palette;
 
             void setInk(SDL_Renderer &renderer, Ink ink) const {
@@ -1743,13 +1755,26 @@ struct PublicServicePage::State {
             const std::array facts{std::get<bool>(args[0]), std::get<bool>(args[1]), std::get<bool>(args[2])};
             if (!facts[0] && !facts[1] && !facts[2])
                 throw std::runtime_error("LAN node markers require a visible relationship");
-            const auto role = [](const std::string &name) -> std::optional<LanView::Ink> {
-                if (name.empty()) return std::nullopt;
-                return LanView::inkRole(name);
+            const LanView::NodeMarkers markers{
+                LanView::optionalInk(std::get<std::string>(args[3])),
+                LanView::optionalInk(std::get<std::string>(args[4])),
             };
-            const LanView::NodeMarkers markers{role(std::get<std::string>(args[3])), role(std::get<std::string>(args[4]))};
             if (!layout.markers.emplace(facts, markers).second)
                 throw std::runtime_error("Duplicate LAN node marker case");
+            return {};
+        }});
+        model.bindings.push_back({"wire_style", {Boolean, Boolean, Boolean, Boolean, String, String}, Nil,
+                                  [&](auto args) -> ScriptValue {
+            const LanView::WireCase facts{std::get<bool>(args[0]), std::get<bool>(args[1]),
+                                         std::get<bool>(args[2]), std::get<bool>(args[3])};
+            const LanView::WireStyle style{
+                LanView::optionalInk(std::get<std::string>(args[4])),
+                LanView::optionalInk(std::get<std::string>(args[5])),
+            };
+            if ((!facts.complete && (facts.staged || style.line)) || (facts.followed && !facts.staged))
+                throw std::runtime_error("Invalid LAN wire style case");
+            if (!layout.wires.emplace(facts, style).second)
+                throw std::runtime_error("Duplicate LAN wire style case");
             return {};
         }});
         model.bindings.push_back({"ink", {String, Integer}, Nil, [&](auto args) -> ScriptValue {
@@ -1947,34 +1972,36 @@ void PublicServicePage::State::LanView::drawLinks(SDL_Renderer &renderer, SDL_Re
             if (SDL_HasRectIntersectionFloat(&wireClip, &square))
                 check(SDL_RenderFillRect(&renderer, &square));
         };
+        const bool anchored = link.anchors.has_value();
         if (link.visibility < 3) {
+            const auto style = layout.wires.find({false, anchored, false, false});
+            if (style == layout.wires.end() || !style->second.endpoint) continue;
             const bool first = link.visibility == 1;
             const auto origin = first ? from : to;
             if (origin == nodes.end()) continue;
-            layout.setInk(renderer, Ink::PartialLink);
+            layout.setInk(renderer, *style->second.endpoint);
             marker(endpoint(*origin, first));
             continue;
         }
         if (from == nodes.end() || to == nodes.end()) continue;
-        const auto a = endpoint(*from, true), b = endpoint(*to, false);
         const auto fromStep = std::ranges::find(path, link.from);
         const auto toStep = std::ranges::find(path, link.to);
         const bool staged = fromStep != path.end() && toStep != path.end() &&
             (fromStep + 1 == toStep || toStep + 1 == fromStep);
-        if (staged && administratorStep != path.end() && administratorStep >= std::max(fromStep, toStep))
-            layout.setInk(renderer, Ink::FollowedLink);
-        else if (staged)
-            layout.setInk(renderer, Ink::StagedLink);
-        else
-            layout.setInk(renderer, Ink::DiscoveredLink);
-        if (link.anchors) {
+        const bool followed = staged && administratorStep != path.end() && administratorStep >= std::max(fromStep, toStep);
+        const auto style = layout.wires.find({true, anchored, staged, followed});
+        if (style == layout.wires.end()) continue;
+        auto a = endpoint(*from, true), b = endpoint(*to, false);
+        if (style->second.endpoint) {
+            layout.setInk(renderer, *style->second.endpoint);
             marker(a);
             marker(b);
         }
-        auto start = a, end = b;
-        if (!fullSize ||
-            SDL_GetRectAndLineIntersectionFloat(&wireClip, &start.x, &start.y, &end.x, &end.y))
-            check(SDL_RenderLine(&renderer, start.x, start.y, end.x, end.y));
+        if (style->second.line &&
+            (!fullSize || SDL_GetRectAndLineIntersectionFloat(&wireClip, &a.x, &a.y, &b.x, &b.y))) {
+            layout.setInk(renderer, *style->second.line);
+            check(SDL_RenderLine(&renderer, a.x, a.y, b.x, b.y));
+        }
     }
 }
 

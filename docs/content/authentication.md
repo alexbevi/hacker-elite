@@ -1587,6 +1587,17 @@ hide it. An omitted case draws no markers. The default gives the administrator
 outline priority and draws the subnet underline independently. A hidden
 node can show related or subnet markers while its hit area stays inactive.
 
+Assign wire ink with
+`host.wire_style(complete, anchored, staged, followed, line_ink, endpoint_ink)`.
+A partial wire has one discovered end. It can draw an endpoint mark there
+and must leave the line ink empty. A complete wire has two discovered ends
+and may draw a line and endpoint marks with independent inks. `anchored`
+means the link supplies authored endpoint offsets. A complete link is staged
+when its endpoints first appear next to each other in the staged path.
+It is followed when the later endpoint is at or before the administrator's
+first position on that path. Use empty ink names or omit a case to leave
+its geometry undrawn. Wire styling never reveals a node or changes a route.
+
 Call `host.ink(role, rgb)` once for each role. The value is an opaque
 24-bit RGB integer from `0x000000` to `0xffffff`.
 
@@ -1897,10 +1908,8 @@ cue again. This announcement also runs on a public connection after
 [LAN Force](tasks.md#lan-force) wakes the inactive monitor. While open, LAN View
 marks the administrator's visible node and displays
 [pack-declared warnings](#lan-view-labels-and-previews) for the committed pursuit
-phase. A discovered wire highlights as part of the staged route when its
-endpoints first appear in adjacent positions. LAN View uses the `followed-link`
-color when the later endpoint is at or before the administrator's first
-position on the route.
+phase. The default [wire style](#lan-view-labels-and-previews) highlights
+the part of the staged route that the administrator has already followed.
 The default [security rule](security.md#security-rule) runs the monitor before
 pursuit and advances the physical trace afterward while still connected. A
 trace started by the monitor can therefore affect the LAN catch's disconnect logs.

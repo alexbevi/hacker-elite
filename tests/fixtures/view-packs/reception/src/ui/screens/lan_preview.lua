@@ -32,6 +32,16 @@ local function node_styles()
   end
 end
 
+local function wire_styles()
+  for _, anchored in ipairs({false, true}) do
+    host.wire_style(false, anchored, false, false, "", "partial-link")
+    for _, role in ipairs({"discovered-link", "staged-link", "followed-link"}) do
+      host.wire_style(true, anchored, role ~= "discovered-link", role == "followed-link",
+                      role, anchored and role or "")
+    end
+  end
+end
+
 local function compose(state, address, initial, count, selected, changed, bridge)
   assert((count == 2 or count == 3) and not bridge)
   local width, height = 89, 31
@@ -99,6 +109,7 @@ local function compose(state, address, initial, count, selected, changed, bridge
     host.layer(layer)
   end
   node_styles()
+  wire_styles()
   for _, layer in ipairs({"background", "caption", "markers"}) do
     host.node_layer(layer)
   end
