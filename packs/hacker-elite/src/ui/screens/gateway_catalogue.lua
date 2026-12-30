@@ -22,6 +22,8 @@ local function handle(state, action, running, value, count, selected, offset, qu
     else
       return ""
     end
+  elseif action == "catalogue-opening" then
+    host.command("select-initial", tostring(value))
   elseif action == "refresh" then
     return state
   elseif action == "scroll" then

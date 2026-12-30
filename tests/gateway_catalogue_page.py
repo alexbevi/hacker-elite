@@ -363,6 +363,15 @@ if __name__ == "__main__":
             shutil.copytree(repository / "tests/fixtures/view-packs/exchange", exchange)
             manifest = exchange / "manifest.json"
             shutil.copyfile(manifest, root / "replacement.json")
+            invalid = json.loads(manifest.read_text())
+            invalid["views"]["exchange"]["script"] = "src/ui/screens/bad_selection.lua"
+            screens = exchange / "src/ui/screens"
+            source = (screens / "exchange.lua").read_text()
+            selection = 'host.command("select-initial", "2")'
+            assert source.count(selection) == 1
+            (screens / "bad_selection.lua").write_text(source.replace(
+                selection, 'host.command("select-initial", tostring(count + 1))'))
+            write_json(root / "bad-selection.json", invalid)
             original = json.loads(manifest.read_text())
             del original["views"]["exchange"]["replaces"]
             write_json(manifest, original)

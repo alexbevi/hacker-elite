@@ -25,6 +25,15 @@ std::string outcomeName(GatewayPurchaseOutcome outcome) {
     }
     throw std::logic_error("Unknown gateway exchange outcome");
 }
+int offerIndex(std::string_view value) {
+    int index = 0;
+    const auto end = value.data() + value.size();
+    const auto parsed = std::from_chars(value.data(), end, index);
+    if (parsed.ec != std::errc{} || parsed.ptr != end)
+        throw std::runtime_error("Expected a gateway offer index");
+    return index;
+}
+
 bool hasPendingOrder(const SessionState &world) {
     return world.worldSchedule && std::ranges::any_of(world.worldSchedule->events, isGatewayExchangeEvent);
 }
@@ -69,7 +78,6 @@ public:
         for (const auto &offer : catalogue.offers()) {
             const auto &model = catalogue.definition(offer.definitionIndex);
             entries.push_back({caption(offer.name, model.name), caption(offer.description, model.description)});
-            if (!selected && model.name == world.gateway.definition) selected = int(entries.size());
             const auto measured = [](const CatalogSelection &text) {
                 return (!text.provider.empty() && text.provider != "hacker-elite") || text.message.locale != "en" ||
                        std::ranges::any_of(text.message.text, [](unsigned char c) { return c >= 128; });
@@ -124,15 +132,13 @@ public:
         if (!command) {
             const bool initial = list.registrations().empty();
             const int previous = offset;
-            render(list, page, selected, initial, "");
+            const int index = tradeIn ? selected : initialSelection(page);
+            render(list, page, index, initial, "");
+            selected = index;
             if (!initial && offset != previous) baseOffset = offset;
         } else if (command->name == "inspect") {
-            const auto &arg = command->argument;
-            int index = 0;
-            const auto end = arg.data() + arg.size();
-            const auto parsed = std::from_chars(arg.data(), end, index);
-            if (parsed.ec != std::errc{} || parsed.ptr != end || !list.slot(index))
-                throw std::runtime_error("Expected a visible gateway slot");
+            int index = offerIndex(command->argument);
+            if (!list.slot(index)) throw std::runtime_error("Expected a visible gateway slot");
             if (index > int(entries.size())) index = 0;
             render(list, page, index, true, "");
             selected = index;
@@ -159,6 +165,26 @@ private:
     std::string panel;
     int acceptedQuote = 0;
     bool paused = false;
+
+    int initialSelection(const Page &page) const {
+        const auto &world = *session.state();
+        const auto &offers = catalogue.offers();
+        const auto installed = std::ranges::find_if(offers, [&](const auto &offer) {
+            return catalogue.definition(offer.definitionIndex).name == world.gateway.definition;
+        });
+        const auto row = installed == offers.end() ? 0 : std::int64_t(installed - offers.begin() + 1);
+        std::vector<ScriptValue> args{page.state, std::string("catalogue-opening"), world.speed > 0, row};
+        arguments(args);
+        const auto [state, command] = handleView(source.content, target, args);
+        if (!state.empty() && state != page.state)
+            throw std::runtime_error("Unexpected gateway catalogue opening state");
+        if (!command) return 0;
+        if (command->name != "select-initial") throw std::runtime_error("Invalid gateway catalogue opening command");
+        const int index = offerIndex(command->argument);
+        if (index < 0 || index > std::ssize(entries))
+            throw std::runtime_error("Initial gateway offer is outside the catalogue");
+        return index;
+    }
 
     int balance(const SessionState &world) const {
         return world.financial && world.financial->playerAccounts ? playerBalance(checkout.rules, world) : world.account.balance;

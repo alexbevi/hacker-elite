@@ -20,6 +20,10 @@ end
 
 local function selection()
   local page = host.open()
+  for _, installed in ipairs({0, 4}) do
+    local result = host.review(page, "catalogue-opening", true, installed, 12, 0, 0, 0, 3000, "", false)
+    assert(result == page and host.command() == "select-initial" and host.argument() == tostring(installed))
+  end
   local scrolled = host.review(page, "scroll", true, 5, 12, 1, 0, 3750, 3000, "", false)
   assert(scrolled == "2" and host.command() == "")
   assert(host.review(scrolled, "select", true, 10, 12, 1, 2, 3750, 3000, "", false) == scrolled)

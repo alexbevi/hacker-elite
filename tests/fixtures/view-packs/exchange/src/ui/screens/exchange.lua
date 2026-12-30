@@ -6,7 +6,10 @@ local function open()
 end
 
 local function handle(state, action, running, value, count, selected, offset, quote, balance, mode, pending)
-  if action == "choose" then
+  if action == "catalogue-opening" then
+    assert(value == 1, "Initial catalogue facts lost the installed model")
+    host.command("select-initial", "2")
+  elseif action == "choose" then
     host.command("inspect", "2")
   elseif action == "review" and pending then
     assert(selected == 2, "Pending upgrade lost the selected model")
@@ -30,6 +33,7 @@ local function compose(state, address, initial, count, selected, changed, mode, 
     host.text("review", ui .. "upgrade.label", "button", 40, 180, 160, 20, "review", "")
   end
   host.range(count, 1)
+  if initial then assert(host.selected(2), "Opening did not highlight the replacement's selected offer") end
   host.record(1, false, "", "", "PanelBorder", host.selected(2))
   if outcome == "ordered" then error("rejected exchange preview") end
   if outcome == "pending" then assert(host.selected(2), "Pending checkout lost the selected model") end

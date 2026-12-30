@@ -600,10 +600,10 @@ The [offer adapter](../../src/app/gateway_offers.cpp) uses the session's
 selected catalogue and exchange rules across view reloads.
 
 `handle(state, action, running, value, count, selected, offset, quote, balance, mode, pending)`
-receives a one-based slot or a zero-based scrollbar position. The selected
-offer is a one-based index or zero. `pending` reports a queued order. On
-Upgrade the default opens the matching confirmation for an affordable
-selection. A view can leave the catalogue open by returning without a
+receives a one-based slot or a zero-based scrollbar position during input.
+The selected offer is a one-based index or zero. `pending` reports a queued
+order. On Upgrade the default opens the matching confirmation for an
+affordable selection. A view can leave the catalogue open by returning without a
 command. The default view ignores Return and paused Escape. Pointer Close
 works while paused. Use these commands.
 
@@ -616,13 +616,21 @@ works while paused. Use these commands.
 | `purchase` | Recheck the reviewed quote and prepare an [exchange](#gateway-exchanges). Only available on confirmation. |
 | `close` | Return to the same host menu. |
 
-All commands except `inspect` take an empty argument.
+All commands in the table except `inspect` take an empty argument.
+Before the first composition on open or reload, `handle` receives
+`catalogue-opening`. For this event, `value` is the installed model's
+one-based offer index, matched by exact saved name, or zero if absent.
+Use `host.command("select-initial", index)` with the chosen index as decimal
+text. The default selects the installed offer. Zero or an omitted command
+starts with an empty selection. The host checks the index against the
+catalogue before publishing controls.
+
 `compose(state, address, initial, count, selected, changed, mode, previous, balance, outcome)`
 uses the [sheet and form bindings](runtime.md#sheets-and-forms). Return
 `"list"` in the empty mode and `"form"` in `review` or `pending`. The selection
-flags are booleans. The installed model matches by raw name including padding.
-`previous` is the process-local row offset, retained across visits and
-session replacement. Scrolling leaves the selected gateway unchanged.
+flags are booleans. `previous` is the process-local row offset, retained
+across visits and session replacement. Scrolling leaves the selected gateway
+unchanged.
 
 The host sends `refresh` when the visible catalogue's account data or
 installed gateway changes. The bundled view returns its current state to

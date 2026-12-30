@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the initial gateway catalogue selection into Lua.**
-Expose the installed model's catalogue position as a fact. Let the view
-choose an available row or an empty selection before composing controls.
-Verify the default and a replacement that highlights a different offer
-while preserving the installed gateway.
+**Move hardware market refresh decisions into Lua.**
+Use the remote-view refresh action to inform hardware offer sheets about
+changes in funds. Preserve live checkout validation. Verify stock updates
+and a replacement that defers redraw without permitting an unaffordable
+purchase.
 
 ## Desktop and core simulation priorities
 

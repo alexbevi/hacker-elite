@@ -471,11 +471,21 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                                      {"Concurrent gateway", 1, 16, 0, 15000});
                 return snapshot();
             };
+            const auto beforeSelection = snapshot();
+            replace("bad-selection.json");
+            const auto badSelection = desktop.takeError().value_or("no diagnostic");
+            require(badSelection.find("Initial gateway offer is outside the catalogue") != badSelection.npos &&
+                        desktop.messages().visible() && desktop.buttons().contains(original) &&
+                        snapshot() == beforeSelection && diskSnapshot(home) == disk,
+                    "Invalid opening selection replaced the catalogue or changed the session");
+            click("msgbox_close");
             replace("replacement.json");
+            if (const auto error = desktop.takeError())
+                throw std::runtime_error("Valid opening selection failed: " + *error);
             require(!desktop.buttons().contains(original) && button("model_0")->bounds.x == 40 &&
-                        button("model_0")->caption.find("8750") != std::string::npos,
+                        button("model_0")->caption.find("8750") != std::string::npos &&
+                        snapshot() == beforeSelection,
                     "Gateway reload did not select the replacement window and price column");
-            click("model_0");
             repriceTradeIn();
             advance(1);
             advance(1);
