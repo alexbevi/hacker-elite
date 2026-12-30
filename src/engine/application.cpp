@@ -91,7 +91,13 @@ std::shared_ptr<const Frame> compose(const Pack &pack, const Application &app) {
     host.push_back({"rect", {Integer, Integer, Integer, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
         const auto bounds = canvasRect(pack, args.first<4>());
         const int rgb = number(args[4], 0, 0xffffff);
-        frame->rectangles.push_back({bounds, rgb});
+        frame->draws.emplace_back(Rectangle{bounds, rgb});
+        return {};
+    }});
+    host.push_back({"image", {String, Integer, Integer, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
+        const auto &id = std::get<std::string>(args[0]);
+        require(pack.images.contains(id), "Unknown entry image");
+        frame->draws.emplace_back(ImageDraw{canvasRect(pack, args.subspan(1)), id});
         return {};
     }});
     host.push_back({"region", {String, Integer, Integer, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {

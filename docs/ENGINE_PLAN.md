@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Expose pack-local image drawing to standalone views.**
-Add a bounded image primitive to the display list using the engine's
-resource and rendering boundary. Let Lua choose the asset and destination.
-Verify asset confinement and the rendered frame in an engine-only replay.
+**Expose text measurement and drawing to standalone views.**
+Give Lua the metrics it needs to place text and keep font loading and glyph
+rendering native. Verify alignment, clipping and paint order in an engine-only
+replay.
 
 ## Desktop and core simulation priorities
 

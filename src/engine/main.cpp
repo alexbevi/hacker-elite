@@ -7,9 +7,11 @@
 #include "scripts/program.h"
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#include <cstring>
 #include <iostream>
 #include <memory>
 #include <sstream>
+#include <type_traits>
 
 namespace {
 using namespace HackerElite::Engine;
@@ -18,13 +20,59 @@ void check(bool ok) {
     if (!ok) throw std::runtime_error(SDL_GetError());
 }
 
-void draw(SDL_Renderer *renderer, const Frame &frame) {
+using Texture = std::unique_ptr<SDL_Texture, decltype(&SDL_DestroyTexture)>;
+using Textures = std::map<std::string, Texture, std::less<>>;
+
+std::uint32_t bmpWord(std::string_view bytes, std::size_t offset) {
+    std::uint32_t value;
+    std::memcpy(&value, bytes.data() + offset, sizeof(value));
+    return SDL_Swap32LE(value);
+}
+
+bool supportedBmp(std::string_view bytes) {
+    constexpr std::uint32_t headerSize = 54;
+    if (bytes.size() < headerSize || !bytes.starts_with("BM") ||
+        bmpWord(bytes, 10) != headerSize || bmpWord(bytes, 14) != 40 ||
+        bmpWord(bytes, 26) != 0x00180001 || bmpWord(bytes, 30) != 0)
+        return false;
+    const auto width = bmpWord(bytes, 18);
+    const auto height = bmpWord(bytes, 22);
+    if (width < 1 || width > 2048 || height < 1 || height > 2048) return false;
+    const auto rowBytes = (width * 3 + 3) & ~3u;
+    return bytes.size() == headerSize + rowBytes * height;
+}
+
+Textures loadTextures(SDL_Renderer *renderer, const Pack &pack) {
+    Textures textures;
+    for (const auto &[id, bytes] : pack.images) {
+        if (!supportedBmp(bytes)) throw std::runtime_error("Unsupported BMP for entry image " + id);
+        auto *io = SDL_IOFromConstMem(bytes.data(), bytes.size());
+        check(io != nullptr);
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> surface(SDL_LoadBMP_IO(io, true), SDL_DestroySurface);
+        check(bool(surface));
+        Texture texture(SDL_CreateTextureFromSurface(renderer, surface.get()), SDL_DestroyTexture);
+        check(bool(texture));
+        check(SDL_SetTextureScaleMode(texture.get(), SDL_SCALEMODE_NEAREST));
+        textures.emplace(id, std::move(texture));
+    }
+    return textures;
+}
+
+void draw(SDL_Renderer *renderer, const Frame &frame, const Textures &textures) {
     check(SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255));
     check(SDL_RenderClear(renderer));
-    for (const auto &[bounds, rgb] : frame.rectangles) {
-        check(SDL_SetRenderDrawColor(renderer, rgb >> 16, (rgb >> 8) & 255, rgb & 255, 255));
-        const SDL_FRect area{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
-        check(SDL_RenderFillRect(renderer, &area));
+    for (const auto &command : frame.draws) {
+        std::visit([&](const auto &item) {
+            const auto &bounds = item.bounds;
+            const SDL_FRect area{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
+            if constexpr (std::is_same_v<std::decay_t<decltype(item)>, Rectangle>) {
+                const int rgb = item.rgb;
+                check(SDL_SetRenderDrawColor(renderer, rgb >> 16, (rgb >> 8) & 255, rgb & 255, 255));
+                check(SDL_RenderFillRect(renderer, &area));
+            } else {
+                check(SDL_RenderTexture(renderer, textures.at(item.id).get(), nullptr, &area));
+            }
+        }, command);
     }
 }
 
@@ -93,6 +141,7 @@ void run(const Pack &pack, SaveFile &save, bool scripted) {
     auto *window = display.window();
     const auto windowId = SDL_GetWindowID(window);
     auto *renderer = display.renderer();
+    const auto textures = loadTextures(renderer, pack);
 
     std::uint64_t ticks = scripted ? 0 : SDL_GetTicks();
     auto app = open(pack, save.restore(pack), ticks);
@@ -102,14 +151,14 @@ void run(const Pack &pack, SaveFile &save, bool scripted) {
         check(SDL_RenderPresent(renderer));
     };
     const auto repaint = [&] {
-        draw(renderer, *app.frame);
+        draw(renderer, *app.frame, textures);
         present();
     };
     repaint();
     const auto dispatch = [&](const Input &input) {
         auto next = prepare(pack, app, input, ticks);
         const bool redraw = next.frame != app.frame;
-        if (redraw) draw(renderer, *next.frame);
+        if (redraw) draw(renderer, *next.frame, textures);
         if (next.closing) {
             try {
                 save.commit(pack, next.world);

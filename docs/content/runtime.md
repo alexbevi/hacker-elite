@@ -15,7 +15,7 @@ Version 1 requires exactly `format_version`, `id`, `entry` and `simulation`.
 The ID starts with a lowercase letter. IDs, field keys, commands and event names
 use 1–64 ASCII letters, digits, dots, hyphens or underscores. Both modules
 specify a `script` under `src/` ending in `.lua`. Links and parent traversal
-are rejected. Each file is limited to 1 MiB. The entry specifies `width` and
+are rejected. Each script is limited to 1 MiB. The entry specifies `width` and
 `height` in pixels (1–4096). Simulation declares a positive `state_schema`.
 
 ### Application entry
@@ -34,6 +34,13 @@ by name in its first chunk argument, for example `local controls = (...).control
 Imports are scoped to the entry and have no further imports. The host caches
 compiled code and creates fresh module tables for each invocation.
 
+The optional `entry.images` object maps up to 32 IDs to files inside
+`assets/`. IDs use the field key syntax. Images share a 12 MiB file budget.
+The host accepts uncompressed 24-bit bottom-up `.bmp` files with a 40-byte
+DIB header and dimensions from 1 to 2048 pixels per axis. Links and parent
+traversal are rejected. The host validates and uploads declared images before
+opening the application.
+
 - `open() -> string` chooses the initial screen after restore and validation.
   Call `host.pointer_events()` here to receive pointer gestures for this run.
 - `handle(screen, event, key, x, y) -> string` handles a key press (`key`,
@@ -46,8 +53,10 @@ compiled code and creates fresh module tables for each invocation.
   Call `host.defer_frame()` to keep the last display list for this event.
   The host still applies and validates requested commands and clock advances.
 - `compose(screen) -> nil` draws the resulting state. Submit
-  `host.rect(x, y, width, height, rgb)` in paint order over black.
-  Rectangles must fit the canvas. Colors are 24-bit RGB integers.
+  `host.rect(x, y, width, height, rgb)` and `host.image(id, x, y, width, height)`
+  in paint order over black. Both must fit the canvas. Colors are 24-bit RGB
+  integers. Images use a declared ID and scale to the destination rectangle
+  with nearest-neighbor filtering.
   Declare up to 128 hit regions with `host.region(id, x, y, width, height)`.
   Region IDs follow the field key syntax and are unique within a frame.
   Bounds use the same rules as rectangles. Region declarations draw nothing.

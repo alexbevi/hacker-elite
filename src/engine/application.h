@@ -3,6 +3,7 @@
 #include "engine/pack.h"
 #include "engine/view.h"
 #include <memory>
+#include <variant>
 
 namespace HackerElite::Engine {
 struct CanvasRect {
@@ -12,13 +13,17 @@ struct Rectangle {
     CanvasRect bounds;
     int rgb;
 };
+struct ImageDraw {
+    CanvasRect bounds;
+    std::string id;
+};
 struct HitRegion {
     std::string id;
     CanvasRect bounds;
 };
 struct Frame {
     static constexpr std::size_t maxHitRegions = 128;
-    std::vector<Rectangle> rectangles;
+    std::vector<std::variant<Rectangle, ImageDraw>> draws;
     std::vector<HitRegion> regions;
 };
 struct Application {

@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -187,6 +188,58 @@ with tempfile.TemporaryDirectory(prefix="pack café ") as folder:
     assert equal == {**planted, "now": 1}
     assert frames == [frame((20, 12, 8, 1, 0x00AAFF))] * 3
 
+    # A declared image shares paint order with rectangles and survives a deferred frame.
+    images = pack / "src/app/images.lua"
+    images.write_text("""
+        local function handle(screen, event)
+          if event == "key" then host.defer_frame() end
+          if event == "quit" then host.close() end
+          return screen
+        end
+        local function compose()
+          host.rect(9, 8, 6, 2, 0xffffff)
+          host.image("swatches", 10, 8, 4, 2)
+          host.rect(13, 8, 1, 2, 0x0000ff)
+          return nil
+        end
+        return { open = function() return "images" end, handle = handle, compose = compose }
+    """)
+    assets = pack / "assets"
+    assets.mkdir()
+    image = assets / "swatches.bmp"
+    # One padded BGR row, red then green.
+    bmp = (struct.pack("<2sIHHI", b"BM", 62, 0, 0, 54)
+           + struct.pack("<IiiHHIIIIII", 40, 2, 1, 1, 24, 0, 8, 0, 0, 0, 0)
+           + bytes.fromhex("0000ff 00ff00 0000"))
+    image.write_bytes(bmp)
+    config["entry"]["script"] = "src/app/images.lua"
+    config["entry"]["images"] = {"swatches": "assets/swatches.bmp"}
+    manifest.write_text(json.dumps(config))
+    unchanged, frames = launch("key Space", "repaint", "quit")
+    assert unchanged == equal
+    expected = frame((9, 8, 1, 2, 0xFFFFFF), (10, 8, 2, 2, 0xFF0000),
+                     (12, 8, 1, 2, 0x00FF00), (13, 8, 1, 2, 0x0000FF), (14, 8, 1, 2, 0xFFFFFF))
+    assert frames == [expected] * 3
+
+    for invalid in (bmp[:-1], bmp[:18] + struct.pack("<i", 100000) + bmp[22:]):
+        image.write_bytes(invalid)
+        frames, error = launch("quit", rejected=True)
+        assert not frames and "Unsupported BMP for entry image swatches" in error
+    image.write_bytes(bmp)
+    outside_assets = root / "outside-assets"
+    outside_assets.mkdir()
+    (outside_assets / image.name).write_bytes(bmp)
+    unsafe_paths = ["assets/../../outside-assets/swatches.bmp"]
+    if sys.platform != "win32":
+        (assets / "alias").symlink_to(outside_assets, target_is_directory=True)
+        unsafe_paths.append("assets/alias/swatches.bmp")
+    for path in unsafe_paths:
+        config["entry"]["images"]["swatches"] = path
+        manifest.write_text(json.dumps(config))
+        frames, error = launch("quit", rejected=True)
+        assert not frames and "pack file path" in error.lower()
+    del config["entry"]["images"]
+
     config["simulation"] = {"script": "src/game/harvest.lua", "state_schema": 2}
     manifest.write_text(json.dumps(config))
     bad = root / "bad.json"
@@ -201,6 +254,7 @@ with tempfile.TemporaryDirectory(prefix="pack café ") as folder:
     manifest.write_text(json.dumps(config))
     for failure in (
         "host.rect(63, 1, 2, 3, 1)",
+        'host.image("undeclared", 0, 0, 1, 1)',
         'host.region("outside", 63, 1, 2, 3)',
         'host.region("invalid id", 0, 0, 1, 1)',
         'host.region("duplicate", 0, 0, 1, 1); host.region("duplicate", 1, 1, 1, 1)',

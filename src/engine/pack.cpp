@@ -15,7 +15,7 @@ namespace HackerElite::Engine {
 namespace {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
-constexpr std::string_view scriptRuntimeContract = "pack-engine.lua-5.5.1.v5";
+constexpr std::string_view scriptRuntimeContract = "pack-engine.lua-5.5.1.v6";
 constexpr std::size_t maxRecordBytes = 1024 * 1024;
 
 void require(bool condition, const char *message) {
@@ -48,18 +48,35 @@ std::uint32_t number(const Json &value, std::uint32_t minimum = 1, std::uint32_t
     return static_cast<std::uint32_t>(n);
 }
 
-Source source(const fs::path &root, const std::string &path) {
-    require(path.starts_with("src/") && path.ends_with(".lua") && path.size() <= 256 &&
+fs::path packFile(const fs::path &root, const std::string &path, std::string_view directory,
+                  std::string_view extension) {
+    require(path.starts_with(directory) && path.ends_with(extension) && path.size() <= 256 &&
             path.find_first_of("\\:") == path.npos && path.find("//") == path.npos,
-            "Expected a pack Lua source");
+            "Invalid pack file path");
     fs::path file = root;
     for (const auto &part : fs::path(path)) {
         const auto name = part.string();
-        require(validStateKey(name) && name.front() != '.' && name.back() != '.', "Invalid pack source path");
+        require(validStateKey(name) && name.front() != '.' && name.back() != '.', "Invalid pack file path");
         file /= part;
-        require(!fs::is_symlink(fs::symlink_status(file)), "Pack source path contains a link");
+        require(!fs::is_symlink(fs::symlink_status(file)), "Pack file path contains a link");
     }
-    return {path, read(file, maxScriptSourceBytes)};
+    return file;
+}
+
+Source source(const fs::path &root, const std::string &path) {
+    return {path, read(packFile(root, path, "src/", ".lua"), maxScriptSourceBytes)};
+}
+
+void loadImages(Pack &pack, const fs::path &root, const Json &declarations) {
+    require(declarations.is_object() && declarations.size() <= 32, "Expected at most 32 entry images");
+    std::size_t remainingBytes = 12 * 1024 * 1024;
+    for (const auto &[id, value] : declarations.items()) {
+        require(validStateKey(id), "Invalid entry image ID");
+        const auto path = packFile(root, value.get<std::string>(), "assets/", ".bmp");
+        auto bytes = read(path, remainingBytes);
+        remainingBytes -= bytes.size();
+        pack.images.emplace(id, std::move(bytes));
+    }
 }
 
 std::shared_ptr<const EntryScript> entryScript(const fs::path &root, const Json &entry) {
@@ -108,7 +125,7 @@ Pack loadPack(const fs::path &root) {
             "Invalid application manifest");
     const auto &entry = manifest.at("entry");
     const auto &simulation = manifest.at("simulation");
-    const auto entryFields = entry.contains("imports") ? 4u : 3u;
+    const auto entryFields = 3u + entry.contains("imports") + entry.contains("images");
     require(entry.is_object() && entry.size() == entryFields && simulation.is_object() && simulation.size() == 2,
             "Invalid entry or simulation");
     Pack pack;
@@ -118,6 +135,7 @@ Pack loadPack(const fs::path &root) {
     pack.height = number(entry.at("height"), 1, 4096);
     pack.schema = number(simulation.at("state_schema"));
     pack.entry = entryScript(root, entry);
+    if (entry.contains("images")) loadImages(pack, root, entry.at("images"));
     pack.simulation = source(root, simulation.at("script").get<std::string>());
     const Json identity{{"runtime", scriptRuntimeContract}, {"id", pack.id}, {"simulation", simulation},
                         {"source", ContentDetail::sha256(pack.simulation.code)}};

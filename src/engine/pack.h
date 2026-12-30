@@ -2,6 +2,7 @@
 #pragma once
 #include "engine/record.h"
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -17,6 +18,7 @@ struct Pack {
     std::uint32_t schema;
     std::shared_ptr<const EntryScript> entry;
     Source simulation;
+    std::map<std::string, std::string, std::less<>> images;
     std::string gameplay;
 };
 struct Event {
