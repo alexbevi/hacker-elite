@@ -319,13 +319,29 @@ return {
     progress_manifest["views"]["captions"] = {
         "script": "captions.lua", "replaces": "hacker-elite:progress-panel-caption-requirements",
     }
-    (progress_pack / "update.lua").write_text('''return {
+    progress_update = '''return {
   handle = function()
-    host.set_width(111)
+    host.set_width(%d)
     return "updated"
   end,
 }
-''', encoding="utf-8")
+'''
+    (progress_pack / "update.lua").write_text(progress_update % 111, encoding="utf-8")
+    progress_manifest["views"]["palette"] = {
+        "script": "palette.lua", "replaces": "hacker-elite:progress-panel-palette",
+    }
+    progress_palette = '''local function empty() return "" end
+local function compose(program)
+  assert(program == "Proxy_Disable")
+  host.border_outline(1.0, 1.0, 0.0, 1.0)
+  host.border_opacity(255)
+  host.progress_fill(-1, 0.0, 1.0, 1.0, 1.0, 0.0, 1.0, 1.0, 1.0)
+  host.progress_fill(0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.0, 1.0)
+  return "palette"
+end
+return { open = empty, compose = compose, handle = empty }
+'''
+    (progress_pack / "palette.lua").write_text(progress_palette, encoding="utf-8")
     (progress_pack / "captions.lua").write_text('''return {
   open = function() return "caption-requirements" end,
   compose = function(program)
@@ -354,6 +370,15 @@ return {
         progress_route.replace("software-progress-reload:update", "software-progress-reload:missing"),
         encoding="utf-8")
     write_json(progress_pack / "missing-update-route.json", progress_manifest)
+    progress_manifest["views"]["route"]["script"] = "route.lua"
+    progress_manifest["views"]["palette"]["script"] = "invalid-palette.lua"
+    (progress_pack / "invalid-palette.lua").write_text(
+        progress_palette.replace("progress_fill(0,", "progress_fill(1,"), encoding="utf-8")
+    write_json(progress_pack / "invalid-palette.json", progress_manifest)
+    progress_manifest["views"]["palette"]["script"] = "palette.lua"
+    progress_manifest["views"]["update"]["script"] = "negative-update.lua"
+    (progress_pack / "negative-update.lua").write_text(progress_update % -24, encoding="utf-8")
+    write_json(progress_pack / "negative-update.json", progress_manifest)
     shutil.copyfile(progress_pack / "moved.json", progress_pack / "manifest.json")
 
     keep_open = view_pack(root, manifest["version"], "software-task-keep-open", router)

@@ -4,6 +4,7 @@
 #include "scripts/extended_math.h"
 #include "ui/button_manager.h"
 #include "ui/caption_reveal.h"
+#include "ui/progress_fills.h"
 #include "ui/text_box.h"
 #include "ui/text_renderer.h"
 #include <array>
@@ -98,6 +99,9 @@ private:
     std::array<SDL_Point, ControlCount> _motionAdjustments{};
     std::unique_ptr<ImageTexture> _icon;
     std::array<std::unique_ptr<ImageTexture>, 3> _close, _borders;
+    ProgressFills _fills;
+    SDL_FColor _borderOutline{};
+    std::uint8_t _borderOpacity{};
     TextRenderer _legacy, _shaped;
     std::map<std::string, CaptionSpec, std::less<>> _captions;
     std::unique_ptr<Caption> _caption;

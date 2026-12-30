@@ -8,6 +8,7 @@
 #include "ui/caption_reveal.h"
 #include "ui/login_input.h"
 #include "ui/panel_motion.h"
+#include "ui/progress_fills.h"
 #include "ui/text_box.h"
 #include "ui/view_image.h"
 #include <algorithm>
@@ -182,22 +183,6 @@ ThemeColor borderColor(std::span<const ScriptValue> values) {
     return {colorChannel(values[0]), colorChannel(values[1]), colorChannel(values[2])};
 }
 
-SDL_FColor fillColor(std::span<const ScriptValue> values) {
-    const auto rgb = borderColor(values.first(3));
-    return {rgb.red, rgb.green, rgb.blue, colorChannel(values[3])};
-}
-
-struct ProgressFills {
-    int firstWidth = 0;
-    std::vector<std::array<SDL_FColor, 2>> colors;
-
-    SDL_FColor at(int width, bool hovered) const {
-        const auto offset = std::int64_t(width) - firstWidth;
-        const auto index = std::clamp(offset, std::int64_t{0}, std::int64_t(colors.size() - 1));
-        return colors[index][hovered];
-    }
-};
-
 struct FileToolPalette {
     std::array<std::optional<BorderColors>, 3> borderColors;
     std::optional<ThemeColor> borderOutline;
@@ -205,7 +190,7 @@ struct FileToolPalette {
 
     bool complete() const {
         return std::ranges::all_of(borderColors, [](const auto &color) { return color.has_value(); }) &&
-               borderOutline.has_value() && !progressFills.colors.empty();
+               borderOutline.has_value() && !progressFills.empty();
     }
 
     void fillMissing(FileToolPalette defaults) {
@@ -213,7 +198,7 @@ struct FileToolPalette {
             if (!borderColors[i]) borderColors[i] = defaults.borderColors[i];
         }
         if (!borderOutline) borderOutline = defaults.borderOutline;
-        if (progressFills.colors.empty()) progressFills = std::move(defaults.progressFills);
+        if (progressFills.empty()) progressFills = std::move(defaults.progressFills);
     }
 
     std::vector<ScriptHostFunction> bindings() {
@@ -231,16 +216,7 @@ struct FileToolPalette {
                 borderOutline = borderColor(values);
                 return {};
             }},
-            {"progress_fill", {Integer, Number, Number, Number, Number, Number, Number, Number, Number},
-             Nil, [this](auto values) -> ScriptValue {
-                const auto width = number(values[0], INT32_MIN, INT32_MAX);
-                auto &fills = progressFills;
-                if (fills.colors.empty()) fills.firstWidth = width;
-                if (width != std::int64_t(fills.firstWidth) + std::int64_t(fills.colors.size()))
-                    throw std::runtime_error("File window progress fills must use consecutive widths");
-                fills.colors.push_back({fillColor(values.subspan(1, 4)), fillColor(values.subspan(5, 4))});
-                return {};
-            }},
+            progressFills.binding(),
         };
     }
 };
@@ -1074,18 +1050,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         check(SDL_RenderRect(&renderer, &outline));
     }
     void drawProgress() {
-        const auto &progress = controls[2]->bounds;
-        const auto fill = progressFills.at(progress.w, buttons.state(controls[2]) == ButtonState::Highlighted);
-        SDL_Rect viewport{};
-        check(SDL_GetRenderViewport(&renderer, &viewport));
-        const auto edge = std::int64_t(progress.x) + progress.w;
-        const auto left = std::max<std::int64_t>(0, std::min<std::int64_t>(progress.x, edge));
-        const auto right = std::min<std::int64_t>(viewport.w, std::max<std::int64_t>(progress.x, edge));
-        if (right <= left) return;
-        check(SDL_SetRenderDrawBlendMode(&renderer, SDL_BLENDMODE_BLEND));
-        check(SDL_SetRenderDrawColorFloat(&renderer, fill.r, fill.g, fill.b, fill.a));
-        const SDL_FRect rectangle{float(left), float(progress.y), float(right - left), float(progress.h)};
-        check(SDL_RenderFillRect(&renderer, &rectangle));
+        progressFills.draw(renderer, controls[2]->bounds, buttons.state(controls[2]) == ButtonState::Highlighted);
     }
     void drawProgressCaption() {
         const auto &progress = controls[2]->bounds;

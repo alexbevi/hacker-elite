@@ -3,6 +3,7 @@
 local function play()
   local suffix = " " .. host.instance()
   local title = "proxydisable_title" .. suffix
+  local border = "proxydisable_border" .. suffix
   local bar = "proxydisable_progress" .. suffix
   local close = "proxydisable_close" .. suffix
   local dismiss = "proxydisable_dismiss" .. suffix
@@ -11,6 +12,12 @@ local function play()
   local cpu = host.control("svb_priority 0")
   local old_close = host.control(close)
   assert(work ~= "" and width > 0 and host.bounds(title, "x") == 265)
+  local bar_x, bar_y = host.bounds(bar, "x"), host.bounds(bar, "y")
+  local function fill_rgb(dx)
+    return host.rgb(bar_x + dx, bar_y + 2)
+  end
+  local default = fill_rgb(0)
+  assert((default >> 8 & 255) > (default & 255), "Default fill lost its early green")
 
   host.point_at(title)
   host.key("F5", false)
@@ -18,6 +25,12 @@ local function play()
   assert(host.progress() == work and host.bounds(bar, "w") == width)
   assert(host.control("svb_priority 0") == cpu and host.bounds(title, "x") == 254)
   assert(host.caption(bar) == "Reloaded work" and host.exists(dismiss) and not host.exists(close))
+  assert(fill_rgb(0) == 0xff00ff)
+  host.interact("hover", bar)
+  assert(fill_rgb(0) == 0x00ff00)
+  host.interact("hover", border)
+  assert(host.rgb(host.bounds(border, "x") + 4, host.bounds(border, "y")) == 0xffff00)
+  host.interact("reset", border)
   host.activate_retired(old_close)
   host.tick(1)
   assert(host.progress() == work, "The retired Close callback reached the task")
@@ -32,12 +45,14 @@ local function play()
     assert(host.progress() == work and host.bounds(bar, "w") == width)
     assert(host.control("svb_priority 0") == cpu)
     host.dismiss()
+    assert(fill_rgb(0) == 0xff00ff)
   end
 
   reject("bad", "fixture progress layout rejection")
   reject("invalid-update", "handle")
   reject("missing-update-route", "Unavailable progress panel update view")
   reject("missing-caption", "Missing progress tool caption 'updated'")
+  reject("invalid-palette", "Progress fills must use consecutive widths")
 
   host.resume()
   for _ = 1, 12 do
@@ -47,6 +62,17 @@ local function play()
   assert(host.progress() ~= work and host.progress() ~= "", "Work did not continue after reload")
   assert(host.bounds(bar, "w") == 111 and host.caption(bar) == "Named progress",
     "The next update used the old panel policy")
+
+  host.select_manifest("software-progress-reload", "negative-update")
+  host.point_at(title)
+  host.key("F5", false)
+  assert(not host.modal() and host.bounds(bar, "w") == 111)
+  for _ = 1, 12 do
+    if host.bounds(bar, "w") == -24 then break end
+    host.tick(100)
+  end
+  assert(host.bounds(bar, "w") == -24 and fill_rgb(-7) == 0x00ffff)
+  assert(fill_rgb(-25) ~= 0x00ffff and fill_rgb(0) ~= 0x00ffff, "Negative fill drew outside its span")
   host.mouse(dismiss, false)
   host.tick(1)
   assert(host.progress() == "" and not host.exists(dismiss) and not host.exists("svb_priority 0"))

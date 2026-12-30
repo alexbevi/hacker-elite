@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move progress bar appearance into the pack.**
-Let Lua specify the fill and interaction colors of task progress bars. Keep
-clipping and drawing in C++. Check default and replacement appearances with
-positive and negative widths and verify rollback of invalid declarations.
+**Route task progress panel input through Lua.**
+Move the decision to start work, request a target or dismiss the panel into
+the pack. Keep control lifetime checks and typed task commands in C++.
+Check the default routes and a replacement that suppresses an action, including
+the behavior of a control retired by reload.
 
 ## Desktop and core simulation priorities
 

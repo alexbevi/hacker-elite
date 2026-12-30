@@ -188,6 +188,27 @@ void TaskProgressView::compose(const Resources &resources, std::string instance,
     if (required != "caption-requirements")
         throw std::runtime_error("Invalid progress tool caption requirements composition");
 
+    std::optional<SDL_FColor> outline;
+    std::optional<int> opacity;
+    const auto palette = _content.invokeView("hacker-elite:progress-panel-palette", "compose",
+        std::span(args).last<1>(), {
+            _fills.binding(),
+            {"border_outline", {Number, Number, Number, Number}, Nil, [&](auto a) -> ScriptValue {
+                if (outline) throw std::runtime_error("Duplicate progress panel border outline");
+                outline = ProgressFills::color(a);
+                return {};
+            }},
+            {"border_opacity", {Integer}, Nil, [&](auto a) -> ScriptValue {
+                if (opacity) throw std::runtime_error("Duplicate progress panel border opacity");
+                opacity = number(a[0], 0, 255);
+                return {};
+            }},
+        });
+    if (palette != "palette" || _fills.empty() || !outline || !opacity)
+        throw std::runtime_error("Incomplete progress panel palette");
+    _borderOutline = *outline;
+    _borderOpacity = static_cast<std::uint8_t>(*opacity);
+
     _caption = prepareCaption("title", 0);
     _controls[Progress]->caption = _caption->reveal.text();
 }
@@ -277,20 +298,15 @@ void TaskProgressView::draw() {
     const auto &icon = _controls[Title]->bounds, &border = _controls[Border]->bounds, &bar = _controls[Progress]->bounds, &close = _controls[Close]->bounds;
     _icon->draw(icon.x, icon.y, ImageDrawMode::Blend);
     const auto appearance = _buttons.state(_controls[Border]);
-    _borders[unsigned(appearance)]->draw(border.x, border.y, ImageDrawMode::Blend, {255,255,255}, 217);
+    _borders[unsigned(appearance)]->draw(border.x, border.y, ImageDrawMode::Blend, {255, 255, 255}, _borderOpacity);
     check(SDL_SetRenderDrawBlendMode(&_renderer, SDL_BLENDMODE_BLEND));
     if (appearance != ButtonState::Normal) {
-        check(SDL_SetRenderDrawColorFloat(&_renderer,.3f,.3f,.7f,1));
-        const SDL_FRect box{float(border.x),float(border.y),float(border.w),float(border.h)}; check(SDL_RenderRect(&_renderer,&box));
+        const auto &color = _borderOutline;
+        check(SDL_SetRenderDrawColorFloat(&_renderer, color.r, color.g, color.b, color.a));
+        const SDL_FRect box{float(border.x), float(border.y), float(border.w), float(border.h)};
+        check(SDL_RenderRect(&_renderer, &box));
     }
-    float shade = float(bar.w) / 100.f;
-    if (_buttons.state(_controls[Progress]) == ButtonState::Highlighted) shade *= 2;
-    check(SDL_SetRenderDrawColorFloat(&_renderer,0,std::clamp(1.5f-shade,0.f,1.f),std::clamp(shade,0.f,1.f),.6f));
-    SDL_Rect viewport{}; check(SDL_GetRenderViewport(&_renderer,&viewport));
-    const auto edge = std::int64_t(bar.x) + bar.w;
-    const auto left = std::max<std::int64_t>(0,std::min<std::int64_t>(bar.x,edge));
-    const auto right = std::min<std::int64_t>(viewport.w,std::max<std::int64_t>(bar.x,edge));
-    if (right > left) { const SDL_FRect box{float(left),float(bar.y),float(right-left),float(bar.h)}; check(SDL_RenderFillRect(&_renderer,&box)); }
+    _fills.draw(_renderer, bar, _buttons.state(_controls[Progress]) == ButtonState::Highlighted);
     paint(*_caption,bar.x,bar.y);
     _close[unsigned(_buttons.state(_controls[Close]))]->draw(close.x,close.y,ImageDrawMode::Blend);
 }

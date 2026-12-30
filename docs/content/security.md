@@ -1534,6 +1534,17 @@ dependencies. The host checks that the selected updater exports `handle`.
 The task's work contract determines which host operations that updater
 receives. A missing target or export rejects the candidate before publication.
 
+The selected [palette](../../packs/hacker-elite/src/ui/tasks/progress_panel_palette.lua)
+receives `compose(program)`. It declares a border outline with
+`border_outline(r, g, b, a)`, border texture opacity with `border_opacity(alpha)`,
+and at least one `progress_fill(width, r, g, b, a, hoverR, hoverG, hoverB, hoverA)`.
+Use floating-point color channels in [0, 1], byte opacity for the texture,
+and consecutive signed widths in ascending order. Return `"palette"` after
+the declarations.
+The renderer uses the nearest endpoint color outside the declared range and
+clips the rectangle using the actual signed width. Reload validates the
+palette before publishing the candidate.
+
 The bundled view keeps the existing control identities and passive disabler bar.
 Its terminal captions advance by complete graphemes at 50 milliseconds each.
 For a disabler, the registered
