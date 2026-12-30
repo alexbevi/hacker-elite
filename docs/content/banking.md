@@ -31,10 +31,12 @@ notices and any `host.reschedule(date)` request publish together.
 A pack's own event retains its owner, name and payload. Collecting on that
 event leaves the built-in monthly event and its first pending deadline intact.
 The completed queue requires at least one pending built-in interest event.
-Older staged handlers call `host.prepare_loan_interest()` with the bundled
-target. Handlers declaring only `bank-loan-interest-v3` retain
-`host.charge_loan_interest()`, which prepares and settles that target in one
-call. Existing handlers for the built-in event can still use `host.apply()`
+The [banking compatibility adapter](../../src/game/bank_loan_interest.cpp)
+binds the older operations. Older staged handlers call
+`host.prepare_loan_interest()` with the bundled target. Handlers declaring
+only `bank-loan-interest-v3` retain `host.charge_loan_interest()`, which prepares
+and settles that target in one call. Existing handlers for the built-in event
+can still use `host.apply()`
 and `host.next_deadline()` without declaring either capability.
 
 C++ captures up to 256 distinct Player account references in saved list order.

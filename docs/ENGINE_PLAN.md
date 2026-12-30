@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Isolate legacy loan-interest dispatch.**
-The pack handler already chooses the interest rule and reschedules the event.
-Move the implicit rule choice and older bindings into a game compatibility
-adapter. Check both restored legacy deadlines and the Lua-selected rule's
-settlement and recurrence after restore.
+**Let Lua classify the source of remote menu returns.**
+Move the page classification and console policy from the Desktop return
+handler into the pack. Preserve current connection, access and retained parent
+checks. Verify a replacement can classify a source differently and that
+unavailable destinations still leave the source page active.
 
 ## Desktop and core simulation priorities
 

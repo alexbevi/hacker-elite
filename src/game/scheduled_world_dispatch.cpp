@@ -4,6 +4,7 @@
 #include "game/mission_generation_version.h"
 #include "game/all_deletion_news.h"
 #include "game/bank_robbery_outcome.h"
+#include "game/bank_loan_interest_event.h"
 #include "game/company_stock.h"
 #include "game/company_world.h"
 #include "game/computer_activity.h"
@@ -579,9 +580,6 @@ private:
     void evaluate(const WorldEvent &event);
     void addNpcAttemptBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, const ResolvedBehavior &handler,
                                bool &npcAttempted, std::optional<NpcAttemptObservation> &pendingNpcAttempt);
-    void addLoanInterestBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, const ResolvedBehavior &handler,
-                                 std::optional<BankLoanInterest::Settlement> &pending,
-                                 std::optional<std::uint32_t> &nextDeadline);
     void addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
                                      const ResolvedBehavior &handler, const std::string &target,
                                      std::optional<bool> &requiredEffect, std::optional<HardwareDeliveryText> &deliveryText,
@@ -744,56 +742,6 @@ void SessionSecurity::ScheduledDispatch::addNpcAttemptBindings(
         pendingNpcAttempt.reset();
         return {};
     }});
-}
-
-void SessionSecurity::ScheduledDispatch::addLoanInterestBindings(
-    std::vector<ScriptHostFunction> &actions, const WorldEvent &event, const ResolvedBehavior &handler,
-    std::optional<BankLoanInterest::Settlement> &pending, std::optional<std::uint32_t> &nextDeadline) {
-    const bool legacy = isStatelessPackEvent(event, "hacker-elite", loanInterestEventName);
-    if (!legacy && !handler.requirements.contains("bank-loan-interest-v3")) return;
-
-    using enum ScriptKind;
-    const auto prepare = [this, &pending, &nextDeadline, deadline = event.date](std::string_view rule) -> ScriptValue {
-        if (pending || nextDeadline) throw std::runtime_error("Duplicate pack event effect");
-        pending.emplace(_security._interest.stageEvent(_after, deadline, _interestAccounts, rule));
-        return std::int64_t(pending->nextDeadline());
-    };
-    const auto settle = [this, &pending, &nextDeadline](auto) -> ScriptValue {
-        if (!pending) throw std::runtime_error("Loan interest requires one staged settlement");
-        const auto next = pending->nextDeadline();
-        _security._interest.settleEvent(_after, std::move(*pending));
-        pending.reset();
-        nextDeadline = next;
-        return {};
-    };
-    if (handler.requirements.contains("bank-loan-interest-staged-v1")) {
-        if (handler.requirements.contains("pack-loan-interest-rule-v1"))
-            actions.push_back(packRuleOperation("select_loan_interest", Integer, event.pack->owner, handler,
-                                               "Unavailable loan-interest rule", prepare));
-        else
-            actions.push_back({"prepare_loan_interest", {}, Integer, [prepare](auto) {
-                return prepare(loanInterestTarget);
-            }});
-        actions.push_back({"settle_loan_interest", {}, Nil, settle});
-        return;
-    }
-
-    const auto charge = [prepare, settle](auto args) -> ScriptValue {
-        auto next = prepare(loanInterestTarget);
-        settle(args);
-        return next;
-    };
-    actions.push_back({"charge_loan_interest", {}, Integer, charge});
-    if (legacy) {
-        actions.push_back({"apply", {}, Nil, [charge](auto args) -> ScriptValue {
-            (void)charge(args);
-            return {};
-        }});
-        actions.push_back({"next_deadline", {}, Integer, [&nextDeadline](auto) -> ScriptValue {
-            if (!nextDeadline) throw std::runtime_error("Interest deadline requires the event effect");
-            return std::int64_t(*nextDeadline);
-        }});
-    }
 }
 
 void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions,
@@ -1103,8 +1051,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     bool recentHacksApplied = false;
     std::optional<RecentHackCounters> recentCounters;
     std::optional<RecentHackCounters> pendingRecentCounters;
-    std::optional<BankLoanInterest::Settlement> pendingInterest;
-    std::optional<std::uint32_t> interestDeadline;
+    LoanInterestEvent interest(_security._interest, _after, event, _interestAccounts);
     std::optional<MissionExpiryPlan> offerExpiry;
     bool generationApplied = false;
     std::optional<std::size_t> generationPeopleBefore;
@@ -1143,7 +1090,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                     }
                 }));
         }
-        addLoanInterestBindings(actions, event, handler, pendingInterest, interestDeadline);
+        interest.bind(actions, handler);
         if (isStatelessPackEvent(event, "hacker-elite", npcAttemptEventName))
             addNpcAttemptBindings(actions, event, handler, npcAttempted, pendingNpcAttempt);
         if (const auto assignment = missionDeadlineAssignment(event)) {
@@ -1406,7 +1353,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     if (offerExpiry && !offerExpiry->finished()) throw std::runtime_error("Prepared offer expiry was not completed");
     if (actorAccounts && !actorAccounts->finished())
         throw std::runtime_error("Prepared actor account effects were not completed");
-    if (pendingInterest) throw std::runtime_error("Prepared loan interest was not settled");
+    interest.finish();
     if (fineExpiry) {
         if (!fineExpiry->finished()) throw std::runtime_error("Prepared fine expiry was not completed");
         if (fineExpiry->size()) _effects.recordFineExpiryProvider(fineExpiry->provider());

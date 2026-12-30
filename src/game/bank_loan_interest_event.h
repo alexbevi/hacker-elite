@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "game/bank_loan_interest.h"
+
+namespace HackerElite {
+
+class LoanInterestEvent {
+public:
+    LoanInterestEvent(BankLoanInterest &interest, SessionState &candidate, const WorldEvent &event,
+                      LoanInterestAccounts accounts)
+        : _interest(interest), _candidate(candidate), _event(event), _accounts(accounts) {}
+    LoanInterestEvent(const LoanInterestEvent &) = delete;
+    LoanInterestEvent &operator=(const LoanInterestEvent &) = delete;
+
+    void bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler);
+    void finish() const;
+
+private:
+    ScriptValue prepare(std::string_view rule);
+    void settle();
+    void bindLegacy(std::vector<ScriptHostFunction> &actions, bool staged, bool bundledEvent);
+
+    BankLoanInterest &_interest;
+    SessionState &_candidate;
+    const WorldEvent &_event;
+    LoanInterestAccounts _accounts;
+    std::optional<BankLoanInterest::Settlement> _pending;
+    std::optional<std::uint32_t> _nextDeadline;
+};
+
+}
