@@ -12,6 +12,7 @@ namespace HackerElite {
 class Button;
 class ContentSet;
 enum class TaskWindowAction { Select, Close };
+enum class TaskWindowCommand { Select, Raise, SelectAndRaise, Close };
 using TaskWindowActionHandler = std::function<bool(const ContentSet &, TaskWindowAction)>;
 
 class TaskWindow {
@@ -23,11 +24,18 @@ public:
     virtual bool followsPointer() const { return false; }
     std::string_view capability() const { return _capability; }
     void setCapability(std::string capability) noexcept { _capability = std::move(capability); }
+    const ContentSet &actionSelection(const ContentSet &fallback) const {
+        return _actionSelection ? *_actionSelection : fallback;
+    }
+    void setActionSelection(std::shared_ptr<const ContentSet> selection) noexcept {
+        _actionSelection = std::move(selection);
+    }
     virtual void draw() = 0;
     virtual void raise() = 0;
 
 private:
     std::string _capability;
+    std::shared_ptr<const ContentSet> _actionSelection;
 };
 class ReloadableTaskWindow : public TaskWindow {
 public:

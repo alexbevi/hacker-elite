@@ -75,27 +75,26 @@ ViewAction taskWindowRoute(const ContentSet &content, std::string_view capabilit
     return taskWindowRoute(content, args, std::move(bindings));
 }
 
-enum class TaskWindowCommand { Select, Raise, SelectAndRaise, Close };
-
-std::optional<TaskWindowCommand> taskWindowCommand(const ContentSet &content, std::string_view capability,
-                                                   TaskWindowAction action, TaskWindowKind kind = TaskWindowKind::None) {
+TaskWindowCommand taskWindowCommand(const ViewCommand &command, bool closing) {
     using enum TaskWindowCommand;
-    const auto phase = action == TaskWindowAction::Select ? "focus" : "close";
-    const auto choice = taskWindowRoute(content, capability, phase, true);
-    if (!choice.command) return std::nullopt;
-
-    const auto &[name, argument] = *choice.command;
+    const auto &[name, argument] = command;
     if (argument.empty()) {
-        if (action == TaskWindowAction::Close && name == "close") return Close;
-        if (action == TaskWindowAction::Select) {
+        if (closing && name == "close") return Close;
+        if (!closing) {
             if (name == "select") return Select;
-            if (kind == TaskWindowKind::SecurityBypass) {
-                if (name == "raise") return Raise;
-                if (name == "select-and-raise") return SelectAndRaise;
-            }
+            if (name == "raise") return Raise;
+            if (name == "select-and-raise") return SelectAndRaise;
         }
     }
     throw std::runtime_error("Incompatible task window action");
+}
+
+std::optional<TaskWindowCommand> taskWindowCommand(const ContentSet &content, std::string_view capability,
+                                                   TaskWindowAction action) {
+    const bool closing = action == TaskWindowAction::Close;
+    const auto choice = taskWindowRoute(content, capability, closing ? "close" : "focus", true);
+    if (!choice.command) return std::nullopt;
+    return taskWindowCommand(*choice.command, closing);
 }
 
 constexpr auto owner = "Desktop navigation";
@@ -3334,7 +3333,10 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
     }});
     offerContext(taskWindow ? taskWindow->layoutView() : std::string_view{},
                  {"task", [&] { return pressed(taskControl); }, [&] {
-        return publish(taskWindow->layoutView(), [&](const auto &candidate) { taskWindow->reload(candidate, _now); });
+        return publish(taskWindow->layoutView(), [&](const auto &candidate) {
+            taskWindow->reload(candidate, _now);
+            taskWindow->setActionSelection(candidate);
+        });
     }});
     offerContext(_software && _software->visible() ? _software->routeName() : std::string_view{},
                  {"launcher", [&] { return ownsPress(*_software); }, [&] {
@@ -6375,11 +6377,17 @@ void Desktop::presentPasswordBreaker(TaskHandle task, std::uint32_t, std::string
 }
 void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::string target, std::string_view capability) {
     FileToolWindowOptions options;
-    options.allowAction = [this, capability = std::string(capability)](const ContentSet &content, TaskWindowAction action) {
-        if (!live()) return false;
-        const auto expected = action == TaskWindowAction::Select ? TaskWindowCommand::Select : TaskWindowCommand::Close;
-        return taskWindowCommand(content, capability, action) == expected;
+    const auto identity = state.interaction.identity;
+    options.resolveAction = [this, identity, capability = std::string(capability)](
+                                 const ContentSet &content, TaskWindowAction action) -> std::optional<TaskWindowCommand> {
+        auto *tasks = _session->tasks();
+        const auto *window = _taskWindows.find(identity.task);
+        if (!live() || _session->revision() != identity.revision || !tasks || !tasks->active() ||
+            !tasks->contains(identity.task) || !window || !window->active())
+            return std::nullopt;
+        return taskWindowCommand(content, capability, action);
     };
+    options.raise = [this, task = identity.task] { _taskWindows.raiseToFront(task); };
     options.execute = [this](FileToolCommand command) {
         if (!live()) throw std::logic_error("File tool command requires a live Desktop");
         prepareSessionCommand(*_session, std::move(command)).commit(*_session);
@@ -6449,13 +6457,19 @@ TaskWindowActionHandler Desktop::taskWindowActions(TaskHandle task) {
 bool Desktop::applyTaskWindowAction(const ContentSet &content, TaskHandle task, TaskWindowAction action) {
     auto *tasks = _session->tasks();
     if (!live() || !tasks || !tasks->active()) return false;
-    const auto record = tasks->record(task);
     const auto *window = _taskWindows.find(task);
-    if (!record || !window) return false;
-    const auto command = taskWindowCommand(content, window->capability(), action, record->window);
-    if (!command) return false;
+    if (!tasks->contains(task) || !window || !window->active()) return false;
+    const auto command = taskWindowCommand(content, window->capability(), action);
+    return command && applyTaskWindowCommand(task, *command);
+}
+
+bool Desktop::applyTaskWindowCommand(TaskHandle task, TaskWindowCommand command) {
+    auto *tasks = _session->tasks();
+    const auto *window = _taskWindows.find(task);
+    if (!live() || !tasks || !tasks->active() || !tasks->contains(task) || !window || !window->active())
+        return false;
     using enum TaskWindowCommand;
-    if (*command == Close) {
+    if (command == Close) {
         try {
             return tasks->remove(task, TaskRetirement::Closed);
         } catch (...) {
@@ -6463,10 +6477,11 @@ bool Desktop::applyTaskWindowAction(const ContentSet &content, TaskHandle task, 
             throw;
         }
     }
-    if (*command == Select || *command == SelectAndRaise) tasks->select(task);
-    if (*command == Raise || *command == SelectAndRaise) _taskWindows.raiseToFront(task);
+    if (command == Select || command == SelectAndRaise) tasks->select(task);
+    if (command == Raise || command == SelectAndRaise) _taskWindows.raiseToFront(task);
     return true;
 }
+
 void Desktop::presentVoiceAnalyser(TaskHandle task, std::uint32_t now, std::string target) {
     const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<VoiceAnalyserWindow>(
@@ -6597,8 +6612,14 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         if (window && window->capability() != capability)
             throw std::runtime_error("Task window presenter does not match the live window");
 
-        auto choice = taskWindowRoute(*_shared->content, capability, phase, visible, kind, gateway);
+        const auto &views = window && entry == TaskWindowEntry::Reopen
+            ? window->actionSelection(*_shared->content) : *_shared->content;
+        auto choice = taskWindowRoute(views, capability, phase, visible, kind, gateway);
         if (!choice.command) return;
+        if (visible && entry == TaskWindowEntry::Reopen) {
+            applyTaskWindowCommand(handle, taskWindowCommand(*choice.command, false));
+            return;
+        }
         auto &[action, target] = *choice.command;
         if (action == "raise" && visible && target.empty()) {
             _taskWindows.raiseToFront(handle);
@@ -6608,6 +6629,8 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
             throw std::runtime_error("Incompatible task window route");
 
         std::string windowCapability(capability);
+        const auto accepted = _viewSources.find(target);
+        auto actionSelection = accepted == _viewSources.end() ? nullptr : accepted->second;
         using Presenter = void (Desktop::*)(TaskHandle, std::uint32_t, std::string);
         static constexpr DesktopOperation<Presenter> presenters[]{
             {"voice-analyser", &Desktop::presentVoiceAnalyser},
@@ -6639,8 +6662,10 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         } else {
             throw std::logic_error("Task has no registered window presenter");
         }
-        if (auto *installed = _taskWindows.find(handle))
+        if (auto *installed = _taskWindows.find(handle)) {
             installed->setCapability(std::move(windowCapability));
+            installed->setActionSelection(std::move(actionSelection));
+        }
     } catch (const std::exception &error) {
         if (!reopening) throw;
         record(component, error.what());

@@ -9,6 +9,7 @@ local function cases()
   host.scenario("presenter_file_attach_alias", "en", "presenter-file-attach-alias", "", "", 12345, false)
   host.scenario("presenter_post_input_reload", "en", "presenter-file-attach-alias", "", "post-input-development", 12345, false)
   host.scenario("presenter_early_services_reload", "en", "presenter-file-attach-alias", "", "early-services-development", 12345, false)
+  host.scenario("presenter_actions", "en", "presenter-actions", "", "", 12345, false)
   host.scenario("presenter_invalid", "en", "presenter-invalid", "", "", 12345, false)
   return nil
 end
@@ -126,7 +127,37 @@ local function early_services_reload()
   return nil
 end
 
+local function window_actions()
+  click("okbutton 0 0 127.0.0.1")
+  local task, title = launch_file_copier()
+  host.install("IP_Probe", 10)
+  local other = host.run_software("IP_Probe", 1)
+  assert(other > 0 and task ~= other)
+  host.select_task(other)
+  host.tick(1)
+  host.activate("svb_priority 1")
+  host.point_at("hud_sendmail")
+  local window, probe = host.control(title), "ipprobe_display " .. other
+  assert(host.control_above(probe, title), "The probe did not start above the copier")
+
+  host.activate("filecopier_border " .. task)
+  host.tick(1)
+  assert(host.control_above(title, probe), "The selected focus policy did not raise the window")
+  assert(host.selected_task() == other and host.control(title) == window and host.diagnostic() == "",
+    "A raise-only focus request changed selection or replaced the window")
+
+  reopen()
+  assert(host.selected_task() == task and host.control(title) == window, host.diagnostic())
+  host.activate("filecopier_close " .. task)
+  host.tick(1)
+  local diagnostic = host.diagnostic()
+  assert(host.contains(diagnostic, "Incompatible task window action"), diagnostic)
+  assert(host.instance("File_Copier") == task and host.control(title) == window and host.selected_task() == task)
+  return nil
+end
+
 local function run(name)
+  if name == "presenter_actions" then return window_actions() end
   if name == "presenter_early_services_reload" then return early_services_reload() end
   if name == "presenter_post_input_reload" then return post_input_reload() end
   if name == "presenter_file_alias" then return file_alias(false) end

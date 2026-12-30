@@ -397,6 +397,26 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 const auto task = active->tasks()->first(text(a[0]));
                 return task ? task.instance : 0;
             }},
+            {"control_above", {String, String}, Boolean, [&](Args a) {
+                const auto controls = input.desktop->buttons().drawing();
+                const auto find = [&](const auto &id) {
+                    return std::ranges::find_if(controls, [&](const auto &row) { return row.button->id() == id; });
+                };
+                const auto front = find(text(a[0]));
+                const auto back = find(text(a[1]));
+                require(front != controls.end() && back != controls.end(), "Missing stacked controls");
+                return front > back;
+            }},
+            {"selected_task", {}, Integer, [&](Args) { return std::int64_t(active->tasks()->selected().instance); }},
+            {"select_task", {Integer}, Nil, [&](Args a) -> ScriptValue {
+                const auto records = active->tasks()->snapshot();
+                const auto selected = std::ranges::find_if(records, [&](const auto &task) {
+                    return std::int64_t(task.handle.instance) == number(a[0]);
+                });
+                require(selected != records.end(), "Missing task to select");
+                active->tasks()->select(selected->handle);
+                return {};
+            }},
             {"targeted", {String}, Boolean, [&](Args a) {
                 const auto *task = active->passwordBreaker(active->tasks()->first(text(a[0])));
                 return task && task->targeted;

@@ -789,6 +789,23 @@ end}}
 def task_presenter_fixtures(root):
     from view_fixture import view_pack
 
+    actions = view_pack(root, "0.1.0", "presenter-actions", "task-window-routing")
+    (actions / "layout.lua").write_text("""local function empty() return "" end
+
+local function handle(capability, phase, visible)
+    if not visible and (phase == "launch" or phase == "reopen") then
+        host.command("show", host.registered_view())
+    elseif capability == "file-copier" and visible then
+        if phase == "focus" then host.command("raise", "") end
+        if phase == "reopen" then host.command("select-and-raise", "") end
+        if phase == "close" then host.command("select", "") end
+    end
+    return capability
+end
+
+return {open = empty, compose = empty, handle = handle}
+""", encoding="utf-8")
+
     for name, route in (
         ("presenter-registered", 'return offered'),
         ("presenter-reopen", 'return phase == "reopen" and offered or ""'),

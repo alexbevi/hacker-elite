@@ -13,7 +13,8 @@ class MessageBox;
 class Theme;
 struct FileToolWindowOptions {
     std::function<void(FileToolCommand)> execute;
-    std::function<bool(const ContentSet &, TaskWindowAction)> allowAction;
+    std::function<std::optional<TaskWindowCommand>(const ContentSet &, TaskWindowAction)> resolveAction;
+    std::function<void()> raise;
     std::function<void(const SessionState &, const std::function<void()> &)> publishWorld;
     std::function<void(std::optional<std::string_view>, const FileBank &, const std::function<void()> &)> publishFileBank;
     std::function<void(std::string_view, const std::string &)> reportViewFailure;

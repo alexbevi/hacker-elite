@@ -1292,7 +1292,8 @@ struct FileToolWindow::State final : FileToolPresentation,
         if (!isDefrag()) return {};
         return activateControlPolicy(views, defragStartTarget, "start");
     }
-    std::optional<FileToolAction> routeRelease(FileToolAction pending) {
+    std::optional<FileToolAction> routeRelease(FileToolAction pending,
+                                               std::optional<TaskWindowCommand> &windowCommand) {
         const auto &binding = releaseBinding(pending);
         const auto &views = viewContent();
         const bool running = values.interaction.running;
@@ -1307,7 +1308,8 @@ struct FileToolWindow::State final : FileToolPresentation,
                 {"window_allowed", {}, Boolean, [&](auto) {
                     if (!binding.windowAction || permitted.has_value())
                         throw std::runtime_error("Unexpected file tool window permission query");
-                    permitted = options.allowAction(views, *binding.windowAction);
+                    windowCommand = options.resolveAction(views, *binding.windowAction);
+                    permitted = windowCommand.has_value();
                     return *permitted;
                 }},
                 {"start_allowed", {}, Boolean, [&](auto) {
@@ -1741,7 +1743,7 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     s.accepted = std::move(accepted);
     const bool publisherReady = (s.values.kind == FileToolKind::Decrypter || s.isDefrag()) ? bool(s.options.publishFileBank) :
         (s.isCopier() || bool(s.options.publishWorld));
-    if (!s.options.execute || !s.options.allowAction || !s.options.reportViewFailure || !publisherReady)
+    if (!s.options.execute || !s.options.resolveAction || !s.options.raise || !s.options.reportViewFailure || !publisherReady)
         throw std::invalid_argument("File tool publication services are unavailable");
     ButtonManager::Replacement replacement(buttons, {});
     const auto target = layoutView();
@@ -1873,7 +1875,8 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
         return;
     }
     auto action = std::exchange(s.requestedAction, std::nullopt);
-    action = action && !blocked ? s.routeRelease(*action) : std::nullopt;
+    std::optional<TaskWindowCommand> windowCommand;
+    action = action && !blocked ? s.routeRelease(*action, windowCommand) : std::nullopt;
     try {
         if (action == FileToolAction::Close) {
             s.options.execute({s.values.interaction.identity, FileToolAction::Close});
@@ -1890,8 +1893,13 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
         if (s.input)
             s.input->updateCaptions(now, !blocked && s.values.interaction.running);
         if (action) {
-            s.options.execute({s.values.interaction.identity, *action});
-            if (*action == FileToolAction::Select) s.values.interaction.selected = true;
+            using enum TaskWindowCommand;
+            if (windowCommand != Raise) {
+                s.options.execute({s.values.interaction.identity, *action});
+                if (windowCommand) s.values.interaction.selected = true;
+            }
+            if (windowCommand == Raise || windowCommand == SelectAndRaise)
+                s.options.raise();
         }
         if (s.movement) {
             s.moveTo(s.movement->position(now));

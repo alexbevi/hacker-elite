@@ -2431,8 +2431,9 @@ Password Breaker and Dictionary Hacker window submit `focus` where they have a
 selection control.
 These windows and the other progress tools, Trace Tracker, Voice Analyser,
 IP Lookup and Probe, Agent Directory, and Gateway device windows submit
-`close`. Each action uses the requesting window's accepted selection. For windows with F5 support, reloading
-can change the action policy while other tasks stay open. `visible` indicates
+`close`. Window actions and a CPU reopen of a visible window use that window's
+accepted selection. A successful F5 reload changes that selection for the
+reloaded window while other tasks stay open. `visible` indicates
 that this task already has a presentation. Return without a command to leave it as is.
 
 Automatic stacking calls `handle(capability, "foreground", true, following, running)`
@@ -2445,16 +2446,17 @@ for drawing and control order and keeps modals above the task windows.
 | Command | Preconditions and effect |
 | --- | --- |
 | `host.command("show", target)` | Requires a task without a window and a qualified view target compatible with the task's presenter. |
-| `host.command("raise", "")` | Accepts `reopen` or `foreground` for an existing window, or Security Bypass `focus`. Raises the window without changing the selected task. |
-| `host.command("select", "")` | Accepts a `focus` request for the current window and selects its task. |
-| `host.command("select-and-raise", "")` | Accepts a Security Bypass `focus` request, selects its task and raises the window. |
+| `host.command("raise", "")` | Accepts `focus`, `reopen` or `foreground` for an existing window. Raises it without changing the selected task. |
+| `host.command("select", "")` | Accepts `focus` or `reopen` for an existing window and selects its task. |
+| `host.command("select-and-raise", "")` | Accepts `focus` or `reopen` for an existing window. Selects its task and raises the window. |
 | `host.command("close", "")` | Accepts a `close` request for the current window and retires its task and controls. |
 
 Replacement routers that returned `show` with an empty Gateway target must
 supply a qualified view for each device kind. The capability describes the
 admitted task and grants no additional gameplay actions. A rejected launch
 removes the candidate task and its controls, preserves the previous selection,
-and discards its staged sound. A rejected reopen keeps the live task.
+and discards its staged sound. Rejected focus, close and reopen requests keep
+the live task and controls.
 
 ### Software launcher
 

@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move task-window focus and close policy into the pack.**
-Use the task window's selected policy for focus, raising and close requests
-from the window and CPU HUD. Keep task lifetime and stale-control checks
-in the host. Verify that an invalid request leaves the active window intact.
+**Share the security reset cadence choice across registration and dispatch.**
+Let the pack supply one cadence rule to both callers. Preserve the stored
+deadline on restore and schedule recurrence from the prior event date.
+Check a replacement through opening, dispatch and save/reload.
 
 ## Desktop and core simulation priorities
 
