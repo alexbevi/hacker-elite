@@ -2020,9 +2020,15 @@ until a successful reload or the end of the session.
 
 ### Desktop frame order
 
-Desktop retains the selected
-[`hacker-elite:desktop-frame`](../../packs/hacker-elite/src/app/desktop/frame.lua)
-view and calls `update()` once per active frame. The default services
+At entry and layer reload, the
+[Desktop frame selector](../../packs/hacker-elite/src/app/desktop/frame_policies.lua)
+exports `select() -> nil` and calls `host.bind(frame, presentation, services)`
+once with qualified view IDs from its pack or a direct dependency. The default
+binds [frame](../../packs/hacker-elite/src/app/desktop/frame.lua),
+[presentation](../../packs/hacker-elite/src/app/desktop/update.lua) and
+[services](../../packs/hacker-elite/src/app/desktop/services.lua). Existing
+replacements of these views still work. Desktop retains one instance per role
+and calls the frame view's `update()` once per active frame. The default services
 `presentation_timers` and the checked `update_world` before calling
 `update_presentation` and `service_desktop`. Each operation uses the
 same monotonic frame tick, may run once, and returns whether Desktop is

@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let the pack select the Desktop frame policies.**
-Choose the frame, presentation and service views from the active pack.
-Use the same selection on initial entry and live reload. Verify that a selected
-frame still updates the world once and that a rejected reload retains the
-current frame and service instances.
+**Let the pack choose the due-event update flow.**
+Use the selected update flow for live inline, worker and opening dispatch.
+Preserve queue order, terminal publication and rollback. Exercise a named
+replacement on due events without editing C++ or the bundled update flow.
 
 ## Desktop and core simulation priorities
 

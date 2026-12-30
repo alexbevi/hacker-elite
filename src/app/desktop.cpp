@@ -5184,9 +5184,27 @@ std::vector<ScriptHostFunction> Desktop::frameUpdateHosts() {
 }
 
 Desktop::FramePolicies Desktop::selectFramePolicies(const ContentSet &content, bool validate) {
-    constexpr auto frameTarget = "hacker-elite:desktop-frame";
-    constexpr auto serviceTarget = "hacker-elite:desktop-services";
-    constexpr auto presentationTarget = "hacker-elite:desktop-update";
+    constexpr auto selector = "hacker-elite:desktop-frame-policies";
+    using enum ScriptKind;
+    struct Targets {
+        std::string frame, presentation, services;
+    };
+    std::optional<Targets> selected;
+    const auto policy = content.activateView(selector, {{
+        "bind", {String, String, String}, Nil, [&](auto args) -> ScriptValue {
+            if (selected) throw std::runtime_error("Desktop frame policies already selected");
+            for (const auto &argument : args) {
+                if (!content.canReferenceView(selector, std::get<std::string>(argument)))
+                    throw std::runtime_error("Selected Desktop frame policy is unavailable");
+            }
+            selected.emplace(Targets{std::get<std::string>(args[0]), std::get<std::string>(args[1]),
+                                     std::get<std::string>(args[2])});
+            return {};
+        },
+    }});
+    if (!std::holds_alternative<std::monostate>(policy->invoke("select", {})) || !selected)
+        throw std::runtime_error("Desktop frame policies must be selected together");
+
     const auto activate = [&](std::string_view target, const char *entry, std::vector<ScriptHostFunction> hosts = {}) {
         auto view = content.activateView(target, std::move(hosts));
         const std::array<std::string, 1> exports{entry};
@@ -5197,7 +5215,8 @@ Desktop::FramePolicies Desktop::selectFramePolicies(const ContentSet &content, b
         if (view.invoke("update", facts) != ScriptValue{std::string("updated")})
             throw std::runtime_error(std::string(target) + ": invalid live frame result");
     };
-    const auto probeOperations = [&](std::string_view target, std::vector<ScriptHostFunction> hosts) {
+    const auto probeOperations = [&](std::string_view target, std::vector<ScriptHostFunction> hosts,
+                                     bool requireWorldUpdate) {
         std::set<std::string> called;
         for (auto &host : hosts) {
             host.call = [&, name = host.name](auto) -> ScriptValue {
@@ -5209,7 +5228,7 @@ Desktop::FramePolicies Desktop::selectFramePolicies(const ContentSet &content, b
         }
         auto view = activate(target, "update", std::move(hosts));
         checkUpdate(*view, target);
-        if (target == frameTarget && !called.contains("update_world"))
+        if (requireWorldUpdate && !called.contains("update_world"))
             throw std::runtime_error("Desktop frame omitted world update");
     };
 
@@ -5231,14 +5250,14 @@ Desktop::FramePolicies Desktop::selectFramePolicies(const ContentSet &content, b
         const std::array<ScriptValue, 4> facts{
             _session->state()->speed != 0, _expandedActive, bool(_layout), remoteFirst,
         };
-        auto presentation = activate(presentationTarget, "update", presentationUpdateHosts(true));
-        checkUpdate(*presentation, presentationTarget, facts);
-        probeOperations(serviceTarget, serviceUpdateHosts());
-        probeOperations(frameTarget, frameUpdateHosts());
+        auto presentation = activate(selected->presentation, "update", presentationUpdateHosts(true));
+        checkUpdate(*presentation, selected->presentation, facts);
+        probeOperations(selected->services, serviceUpdateHosts(), false);
+        probeOperations(selected->frame, frameUpdateHosts(), true);
     }
-    policies.presentation = activate(presentationTarget, "update", presentationUpdateHosts());
-    policies.services = activate(serviceTarget, "update", serviceUpdateHosts());
-    policies.frame = activate(frameTarget, "update", frameUpdateHosts());
+    policies.presentation = activate(selected->presentation, "update", presentationUpdateHosts());
+    policies.services = activate(selected->services, "update", serviceUpdateHosts());
+    policies.frame = activate(selected->frame, "update", frameUpdateHosts());
     policies.redrawSources = selectFrameActivity(content);
     return policies;
 }

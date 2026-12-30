@@ -15,6 +15,21 @@ local function assert_rejected(reason)
 end
 
 local function run()
+  host.write_policy("layout", [[return {select = function()
+    host.bind("frame-development:desktop-frame", "frame-development:desktop-update", "unknown:services")
+    return nil
+  end}]])
+  host.reload()
+  local diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "Selected Desktop frame policy is unavailable"), diagnostic)
+  host.dismiss()
+  assert(host.sample_frame() == -1, "The rejected selection replaced the active frame")
+  assert(host.sample_frame() >= 0, "The rejected selection replaced the active services")
+
+  host.write_policy("layout", [[return {select = function()
+    host.bind("frame-development:desktop-frame", "frame-development:desktop-update", "frame-development:desktop-services")
+    return nil
+  end}]])
   host.start_worker()
   assert_pending()
   assert(host.animating())
@@ -22,7 +37,7 @@ local function run()
     host.select_redraw_sources("")
     return nil
   end}]])
-  host.write_policy("layout", [[return {update = function()
+  host.write_policy("frame", [[return {update = function()
     host.presentation_timers()
     host.lan_radio_timers()
     host.update_world()
@@ -30,10 +45,10 @@ local function run()
   end}]])
   assert_rejected("Desktop operation already ran this frame")
 
-  host.write_policy("layout", [[return {update = function() return "updated" end}]])
+  host.write_policy("frame", [[return {update = function() return "updated" end}]])
   assert_rejected("Desktop frame omitted world update")
 
-  host.write_policy("layout", [[return {update = function()
+  host.write_policy("frame", [[return {update = function()
     if host.service_desktop() and host.update_presentation() and host.update_world() then
       return "updated"
     end
@@ -56,7 +71,7 @@ local function run()
     return "updated"
   end}]])
   host.reload()
-  local diagnostic = host.diagnostic()
+  diagnostic = host.diagnostic()
   assert(not host.modal() and diagnostic == "", diagnostic)
   assert_pending()
   assert(not host.animating(), "The accepted redraw selection did not take effect")

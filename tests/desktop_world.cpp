@@ -894,13 +894,9 @@ void frameReload(SDL_Renderer &renderer, const fs::path &root, const fs::path &d
     Desktop desktop(renderer, *fixture.shared, fixture.session, state, 0, Desktop::Entry::Restored,
                     [&] { return now; }, WorldUpdateExecution::Background);
     open(desktop, renderer);
-    state.speed = 3;
-    fixture.enqueue();
-    const auto before = fixture.encoded();
-    SessionWorldUpdates serial(fixture.session);
-    const auto proposal = serial.propose(1001);
-    require(proposal.has_value(), "Could not prepare inline frame reload baseline");
-    const auto expected = serial.preview(*proposal).state();
+    state.speed = 1;
+    std::vector<std::uint8_t> before;
+    std::optional<SessionState> expected;
 
     class MissionSample final : public Task {
     public:
@@ -914,19 +910,32 @@ void frameReload(SDL_Renderer &renderer, const fs::path &root, const fs::path &d
     };
 
     std::int64_t sample = -1;
+    fixture.session.tasks()->add("MissionSample", 1, std::make_unique<MissionSample>(state, sample));
     using enum ScriptKind;
     const auto source = Detail::readFile(root / "desktop_frame_reload.lua", maxScriptSourceBytes);
     ScriptProgram scenario(std::string(source.begin(), source.end()), "desktop_frame_reload.lua", {
+        {"sample_frame", {}, Integer, [&](auto) {
+            sample = -1;
+            now += 200;
+            desktop.update(now);
+            return sample;
+        }},
         {"start_worker", {}, Nil, [&](auto) -> ScriptValue {
-            desktop.update(++now);
-            fixture.session.tasks()->add("MissionSample", 1, std::make_unique<MissionSample>(state, sample));
+            state.speed = 3;
+            fixture.enqueue();
+            before = fixture.encoded();
+            SessionWorldUpdates serial(fixture.session);
+            const auto proposal = serial.propose(++now);
+            require(proposal.has_value(), "Could not prepare inline frame reload baseline");
+            expected.emplace(serial.preview(*proposal).state());
+            desktop.update(now);
             return {};
         }},
         {"held", {}, Boolean, [&](auto) { return desktop.worldClockHeld(); }},
         {"worker_pending", {}, Boolean, [&](auto) { return desktop.worldWorkerPending(); }},
         {"animating", {}, Boolean, [&](auto) { return desktop.animating(); }},
         {"same_world", {}, Boolean, [&](auto) { return fixture.encoded() == before; }},
-        {"completed_world", {}, Boolean, [&](auto) { return state.sameWorld(expected); }},
+        {"completed_world", {}, Boolean, [&](auto) { return state.sameWorld(expected.value()); }},
         {"modal", {}, Boolean, [&](auto) { return desktop.messages().visible(); }},
         {"dismiss", {}, Nil, [&](auto) -> ScriptValue { desktop.messages().close(); return {}; }},
         {"contains", {String, String}, Boolean, [](auto args) {
@@ -935,7 +944,7 @@ void frameReload(SDL_Renderer &renderer, const fs::path &root, const fs::path &d
         {"diagnostic", {}, String, [&](auto) { return desktop.takeError().value_or(""); }},
         {"write_policy", {String, String}, Nil, [&](auto args) -> ScriptValue {
             const auto &name = std::get<std::string>(args[0]);
-            require(name == "layout" || name == "services" || name == "update" || name == "frame_activity",
+            require(name == "layout" || name == "frame" || name == "services" || name == "update" || name == "frame_activity",
                     "Unknown frame fixture source");
             std::ofstream file(root / "frame-development" / (name + ".lua"), std::ios::binary);
             file << std::get<std::string>(args[1]);

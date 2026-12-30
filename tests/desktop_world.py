@@ -131,17 +131,39 @@ return {{open = empty, compose = empty, handle = handle}}
         'return { sources = function() host.select_redraw_sources(""); return nil end }\n', encoding="utf-8"
     )
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/desktop_activity.lua", root / "desktop_activity.lua")
-    frame_reload = view_pack(root, manifest["version"], "frame-development", "desktop-frame")
-    (frame_reload / "layout.lua").write_bytes((base / "src/app/desktop/frame.lua").read_bytes())
+    frame_reload = view_pack(root, manifest["version"], "frame-development", "desktop-frame-policies")
+    (frame_reload / "layout.lua").write_text("""return {select = function()
+      host.bind("frame-development:initial-frame", "frame-development:desktop-update", "frame-development:initial-services")
+      return nil
+    end}
+    """, encoding="utf-8")
     frame_manifest_path = frame_reload / "manifest.json"
     frame_manifest = json.loads(frame_manifest_path.read_text())
-    for target, script in (("desktop-update", "update"), ("desktop-services", "services"),
+    for target, script in (("desktop-frame", "frame"), ("desktop-update", "update"), ("desktop-services", "services"),
                            ("desktop-frame-activity", "frame_activity")):
         filename = f"{script}.lua"
         (frame_reload / filename).write_bytes((base / "src/app/desktop" / filename).read_bytes())
-        frame_manifest["views"][script.replace("_", "-")] = {
-            "script": filename, "replaces": f"hacker-elite:{target}",
-        }
+        frame_manifest["views"][target] = {"script": filename}
+        if target == "desktop-frame-activity":
+            frame_manifest["views"][target]["replaces"] = f"hacker-elite:{target}"
+    frame_manifest["views"]["initial-frame"] = {"script": "initial_frame.lua"}
+    (frame_reload / "initial_frame.lua").write_text("""local frames = 0
+    return {update = function()
+      frames = frames + 1
+      if not host.update_world() or not host.update_presentation() then return "retired" end
+      if frames % 2 == 1 and not host.service_desktop() then return "retired" end
+      return "updated"
+    end}
+    """, encoding="utf-8")
+    frame_manifest["views"]["initial-services"] = {"script": "initial_services.lua"}
+    (frame_reload / "initial_services.lua").write_text("""local calls = 0
+    return {update = function()
+      calls = calls + 1
+      if not host.consume_actions() then return "retired" end
+      if calls > 1 and not host.tick_tasks() then return "retired" end
+      return "updated"
+    end}
+    """, encoding="utf-8")
     write_json(frame_manifest_path, frame_manifest)
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/desktop_frame_reload.lua", root / "desktop_frame_reload.lua")
     for name, decision in (("worker-speed", "speed == 2 and mail"), ("worker-invalid", '"invalid"')):
