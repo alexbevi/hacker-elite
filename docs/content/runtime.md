@@ -3099,9 +3099,17 @@ one command.
 
 | Command | Host behavior |
 | --- | --- |
-| `host.command("dialog", operation)` | While disconnected, resolve the requested operation through the Gateway dialog policy. |
-| `host.command("open", operation)` | Resolve the requested operation through the Gateway open policy. |
-| `host.command("tutorial", operation)` | While disconnected, resolve the requested operation through the Gateway Tutorial policy. |
+| `host.command("dialog", operation)` | While disconnected, request a standalone form. |
+| `host.command("open", operation)` | Request a saved Links, public-server or standalone form destination. |
+| `host.command("tutorial", operation)` | While disconnected, request a destination that can start the Tutorial. |
+
+The [Gateway destination selector](../../packs/hacker-elite/src/app/desktop/gateway_destination_policy.lua)
+uses `select(request, source, requested, connected)` to return the qualified
+view ID of the policy that handles the request. It can select a view from
+its own pack or a direct dependency. Desktop checks the registration and
+keeps the connection and destination checks for the original request kind.
+The bundled selector maps the three request kinds to the independently
+replaceable policies below.
 
 The [Gateway dialog policy](../../packs/hacker-elite/src/app/desktop/gateway_dialog_destination.lua)
 receives `handle(source, requested, connected)` and returns the current form
@@ -3140,9 +3148,10 @@ Return `collapse` for the compact map or `keep` to publish Links beneath the
 expanded map. The default collapses. Invalid choices fail before any page,
 map, or task preparation.
 
-The first frame must succeed before boot or restore is published. A failed
-transition keeps the previous controls, reports an error and stops navigation.
-F5 restarts only the current form. The [test pack](../../tests/fixtures/view-packs/prompt/manifest.json)
+The first frame must succeed before boot or restore is published. A rejected
+Gateway destination keeps the previous controls and reports an error. Dismiss
+the error to retry from the retained form. F5 restarts only the current form.
+The [test pack](../../tests/fixtures/view-packs/prompt/manifest.json)
 adds a dialog between Setup and Links without changing C++.
 
 #### Pack actions from Gateway forms

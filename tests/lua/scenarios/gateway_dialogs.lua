@@ -18,6 +18,9 @@ local function cases()
     for _, name in ipairs({"dialog-redirect", "dialog-missing", "dialog-unavailable"}) do
         host.scenario(name, "en", name, "", "", 12345, false)
     end
+    host.scenario("policy-retry", "en", "gateway-policy-retry", "", "", 12345, false)
+    host.scenario("policy-foreign", "en", "gateway-policy-foreign", "gateway-policy-unrelated", "", 12345, false)
+    host.scenario("policy-forbidden-task", "en", "gateway-policy-forbidden-task", "", "", 12345, false)
     for _, name in ipairs({"open-redirect", "open-public-server", "open-unavailable", "open-unregistered"}) do
         host.scenario(name, "en", name, "", "", 12345, false)
     end
@@ -51,10 +54,16 @@ local function failed_setup(name)
     click(started)
     assert(host.modal() and host.diagnostic() ~= "")
     assert(host.control(started) == previous and not host.exists(no))
-    host.dismiss()
-    click(started)
-    assert(not host.modal() and not host.exists(yes))
     if foreign then assert(host.control(body) == foreign) end
+    host.dismiss()
+    if foreign then host.release(body) end
+    click(started)
+    if foreign then
+        assert(not host.modal() and host.exists(yes) and not host.exists(started))
+    else
+        assert(host.modal() and host.diagnostic() ~= "")
+        assert(host.control(started) == previous and not host.exists(yes))
+    end
 end
 
 local function reload(name)
@@ -106,6 +115,34 @@ local function check_dialog(name)
         assert(host.control(started) == previous and not host.exists(login))
         assert(host.control("worldmap_largemap") == expanded and not host.exists("worldmap_smallmap"))
     end
+    assert(host.record() == world and host.fact("tasks") == 0)
+end
+
+local function check_selector(name)
+    local world, previous = host.record(), host.control(login)
+    local retry = name == "policy-retry"
+    if retry then host.reserve(body) end
+
+    click(login)
+    local diagnostic = host.diagnostic()
+    assert(host.modal() and diagnostic ~= "", diagnostic)
+    assert(host.control(login) == previous and not host.exists(links) and not host.exists(no))
+    assert(host.record() == world and host.fact("tasks") == 0)
+    if not retry then
+        local expected = name == "policy-foreign" and "Gateway destination policy is unavailable"
+            or "Invalid gateway destination"
+        assert(host.contains(diagnostic, expected), diagnostic)
+        return
+    end
+
+    host.dismiss()
+    host.release(body)
+    click(login)
+    local retry_error = host.diagnostic()
+    assert(host.exists(no) and not host.exists(login) and not host.exists(links) and retry_error == "",
+        diagnostic .. " / retry: " .. retry_error)
+    click(no)
+    assert(host.exists(links) and not host.modal() and host.diagnostic() == "")
     assert(host.record() == world and host.fact("tasks") == 0)
 end
 
@@ -183,6 +220,12 @@ end
 
 local function run(name)
     local disk = host.disk()
+    if name:sub(1, 7) == "policy-" then
+        host.set("speed", 0)
+        check_selector(name)
+        assert(host.disk() == disk)
+        return nil
+    end
     if name:sub(1, 5) == "open-" then
         host.set("speed", 0)
         check_open(name)

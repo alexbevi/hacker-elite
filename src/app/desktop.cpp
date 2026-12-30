@@ -536,6 +536,7 @@ void Desktop::handleAction(const ViewForm::Event &event, FailureRoute &failure) 
 }
 
 void Desktop::openGatewayDestination(std::string_view source, const ViewCommand &request, FailureRoute &failure) {
+    failure = FailureRoute::Desktop;
     const bool connected = _session->state()->connected;
     const bool tutorial = request.name == "tutorial";
     const bool dialog = request.name == "dialog";
@@ -544,11 +545,16 @@ void Desktop::openGatewayDestination(std::string_view source, const ViewCommand 
     if (dialog && connected)
         throw std::runtime_error("Gateway dialogs require a disconnected session");
 
-    auto target = "hacker-elite:gateway-open-destination";
-    if (tutorial) target = "hacker-elite:gateway-tutorial-destination";
-    if (dialog) target = "hacker-elite:gateway-dialog-destination";
+    const auto &content = *_shared->content;
+    constexpr auto selector = "hacker-elite:gateway-destination-policy";
+    const std::array<ScriptValue, 4> facts{request.name, std::string(source), request.argument, connected};
+    const auto policy = content.activateView(selector);
+    const auto target = std::get<std::string>(policy->invoke("select", facts));
+    if (!content.canReferenceView(selector, target))
+        throw std::runtime_error("Gateway destination policy is unavailable");
+
     const std::array<ScriptValue, 3> args{std::string(source), request.argument, connected};
-    const auto choice = handleView(*_shared->content, target, args).command;
+    const auto choice = handleView(content, target, args).command;
     if (!choice) throw std::runtime_error("Invalid gateway destination");
 
     const bool launchTutorial = tutorial && choice->argument == "tutorial";

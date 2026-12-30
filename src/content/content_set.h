@@ -56,6 +56,7 @@ public:
         if (found == _desktopForms.end()) return {};
         return found->second;
     }
+    bool canReferenceView(std::string_view from, std::string_view target) const;
     bool canReferenceDesktopForm(std::string_view from, std::string_view target) const;
     std::string invokeView(std::string_view target, std::string_view entry, std::span<const ScriptValue> arguments,
                            std::vector<ScriptHostFunction> host, ScriptLimits limits = {}) const;

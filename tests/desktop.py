@@ -390,6 +390,49 @@ return {{open = empty, compose = empty, handle = handle}}
 """, encoding="utf-8")
 
 
+    for name, target in (
+        ("gateway-policy-retry", "gateway-policy-retry:destination"),
+        ("gateway-policy-foreign", "gateway-policy-unrelated:window"),
+        ("gateway-policy-forbidden-task", "hacker-elite:gateway-tutorial-destination"),
+    ):
+        pack = view_pack(root, version, name, "gateway-destination-policy")
+        (pack / "layout.lua").write_text(f"""
+local function select_policy(request, source, requested, connected)
+    assert(request == "open" and requested == "gateway.links" and not connected)
+    if source == "gateway.setup" then return "hacker-elite:gateway-open-destination" end
+    assert(source == "gateway.restore")
+    return "{target}"
+end
+return {{select = select_policy}}
+""", encoding="utf-8")
+        if name == "gateway-policy-retry":
+            path = pack / "manifest.json"
+            manifest = json.loads(path.read_text())
+            manifest["views"]["destination"] = {"script": "destination.lua"}
+            write_json(path, manifest)
+            (pack / "destination.lua").write_text("""
+local function empty() return "" end
+return {open = empty, compose = empty, handle = function(source, requested, connected)
+    assert(source == "gateway.restore" and requested == "gateway.links" and not connected)
+    host.command("form", "gateway.setup")
+    return source
+end}
+""", encoding="utf-8")
+
+    unrelated = view_pack(root, version, "gateway-policy-unrelated", "gateway-open-destination")
+    path = unrelated / "manifest.json"
+    manifest = json.loads(path.read_text())
+    del manifest["views"]["window"]["replaces"]
+    write_json(path, manifest)
+    (unrelated / "layout.lua").write_text("""
+local function empty() return "" end
+return {open = empty, compose = empty, handle = function(source)
+    host.command("saved-links", "")
+    return source
+end}
+""", encoding="utf-8")
+
+
 def gateway_open_fixtures(root, base):
     from view_fixture import view_pack
 

@@ -391,6 +391,7 @@
     "remote-links-map-handoff": {"script": "src/app/desktop/remote_links_map_handoff.lua"},
     "gateway-notice-map-handoff": {"script": "src/app/desktop/gateway_notice_map_handoff.lua", "imports": ["gateway_links_map_handoff"]},
     "gateway-tutorial-map-handoff": {"script": "src/app/desktop/gateway_tutorial_map_handoff.lua", "imports": ["gateway_links_map_handoff"]},
+    "gateway-destination-policy": {"script": "src/app/desktop/gateway_destination_policy.lua"},
     "gateway-dialog-destination": {"script": "src/app/desktop/gateway_dialog_destination.lua"},
     "gateway-open-destination": {"script": "src/app/desktop/gateway_open_destination.lua"},
     "gateway-tutorial-destination": {"script": "src/app/desktop/gateway_tutorial_destination.lua"},

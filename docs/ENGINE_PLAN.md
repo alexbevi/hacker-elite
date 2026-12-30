@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua choose the gateway destination policy for each request.**
-Resolve gateway, dialog and tutorial destinations through a pack policy.
-Keep connection eligibility and checked page publication in C++. Verify a
-replacement through the gateway controls and preserve the active page when
-a destination fails preparation.
+**Let Lua select the campaign opening initializer.**
+Use the opening schedule flow to choose the campaign initializer. Keep the
+initial scene deadline and program facts in the checked opening candidate.
+Verify a replacement from New Game and preserve its saved scene when
+reopening.
 
 ## Desktop and core simulation priorities
 
