@@ -2008,6 +2008,15 @@ The adapter owns input, authority checks and cancellation.
   A changed row count, active IME composition or invalid layout rejects reload.
   Entry and its access log run only when opening the page.
 
+The selected `hacker-elite:console-state` view owns the accepted directory
+and SYS listing flag. `open(directory, sysDeleted)` restores both fields
+and returns nil. The read-only exports `compose()` and `handle()` return
+the directory and flag respectively. On a state change or F5, the host
+seeds a fresh instance and checks that both fields round-trip before
+publishing it. Checked game commands use the current accepted snapshot.
+A rejected snapshot leaves the previous instance and controls active
+during reload.
+
 The selected `hacker-elite:console-update` view's `handle` receives the
 32-bit UI millisecond clock, a reveal-active flag, the pending deadline and
 the delay on the head command. The deadline and head delay are `-1` when

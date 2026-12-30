@@ -117,6 +117,26 @@ ConsoleDirectory directoryFor(const std::string &name) {
     throw std::runtime_error("Invalid Console directory");
 }
 
+struct ConsoleViewState {
+    ConsoleDirectory directory;
+    bool sysDeleted = false;
+
+    bool operator==(const ConsoleViewState &) const = default;
+};
+
+ConsoleViewState readViewState(ScriptProgram &state) {
+    return {directoryFor(std::get<std::string>(state.invoke("compose"))),
+            std::get<bool>(state.invoke("handle"))};
+}
+
+std::unique_ptr<ScriptProgram> prepareViewState(const ContentSet &content, ConsoleViewState snapshot) {
+    auto state = content.activateView("hacker-elite:console-state");
+    const std::array<ScriptValue, 2> args{std::string(consoleDirectoryName(snapshot.directory)), snapshot.sysDeleted};
+    if (!std::holds_alternative<std::monostate>(state->invoke("open", args)) || readViewState(*state) != snapshot)
+        throw std::runtime_error("Console state did not preserve its snapshot");
+    return state;
+}
+
 std::string outcomeName(ConsoleOutcome result) {
     using enum ConsoleOutcome;
     switch (result) {
@@ -142,7 +162,7 @@ struct Display {
     std::string target;
     TutorialRemotePage observation;
     std::unique_ptr<ViewCanvas> canvas;
-    std::unique_ptr<ScriptProgram> update, placement, history;
+    std::unique_ptr<ScriptProgram> update, placement, history, state;
     std::unique_ptr<LoginInput> input;
     std::vector<Control> rows;
     Control field, post;
@@ -195,8 +215,7 @@ struct ConsolePage::State {
     std::shared_ptr<Display> display;
     ConsoleQueue queue;
     CaptionReveal reveal;
-    ConsoleDirectory directory = ConsoleDirectory::Root;
-    bool viewState = false, started = false, failed = false;
+    bool started = false, failed = false;
     struct Delay {
         std::int64_t command;
         std::uint32_t deadline;
@@ -301,7 +320,8 @@ struct ConsolePage::State {
         };
     }
 
-    bool permitsErase(const std::optional<SessionConsoleChange> &change, const std::string &name) const {
+    bool permitsErase(const std::optional<SessionConsoleChange> &change, const std::string &name,
+                      ConsoleDirectory directory) const {
         if (!change) return false;
         if (change->outcome() == ConsoleOutcome::ReadyFormat) return name == "sys" || name == "usr";
         return change->outcome() == ConsoleOutcome::Ready && name == consoleDirectoryName(directory) &&
@@ -312,6 +332,8 @@ struct ConsolePage::State {
         using enum ScriptKind;
         const auto &action = command.action;
         const auto &value = command.value;
+        const auto currentState = readViewState(*display->state);
+        const auto directory = currentState.directory;
         std::vector<Command> pending, tail;
         MessageArguments arguments;
         std::optional<SessionConsoleChange> change;
@@ -355,7 +377,7 @@ struct ConsolePage::State {
             if (request.name == "console.delete" && action == "delete" && argument.empty())
                 return prepareOutcome({ConsoleAction::Delete, directory});
             if (request.name == "console.shutdown" && action == "shutdown" && argument.empty())
-                return prepareOutcome({ConsoleAction::Shutdown, directory, viewState});
+                return prepareOutcome({ConsoleAction::Shutdown, directory, currentState.sysDeleted});
             if (request.name == "console.erase" && action == "erase" && argument == value && value != "sys")
                 return prepareOutcome({ConsoleAction::Erase, directoryFor(value)});
             if (request.name == "console.run-file" && action == "execute") {
@@ -408,7 +430,7 @@ struct ConsolePage::State {
                 const auto &event = string(a[0]), &payload = string(a[1]);
                 if (event.empty() || event.size() > 64 || event == "enter" || event == "submit")
                     throw std::runtime_error("Invalid queued action");
-                if (event == "erase" && (action != "delete" || !permitsErase(change, payload)))
+                if (event == "erase" && (action != "delete" || !permitsErase(change, payload, directory)))
                     throw std::runtime_error("Unapproved erase callback");
                 if (event == "execute" && (action != "run" || payload != value))
                     throw std::runtime_error("Unapproved program callback");
@@ -440,7 +462,9 @@ struct ConsolePage::State {
                 return {};
             }},
         });
-        const std::array<ScriptValue, 4> args{std::string(consoleDirectoryName(directory)), action, value, viewState};
+        const std::array<ScriptValue, 4> args{
+            std::string(consoleDirectoryName(directory)), action, value, currentState.sysDeleted,
+        };
         ScriptLimits limits;
         if (action == "run" || action == "execute") limits.hostCalls = 1024;
         if (action == "dir" || action == "delete") {
@@ -450,6 +474,9 @@ struct ConsolePage::State {
         const auto next = directoryFor(display->content.invokeView(display->target, "handle", args, std::move(host), limits));
         if (!arguments.empty() || (next != directory && action != "cd") || (prompt && !prompt->current()))
             throw std::runtime_error("Invalid Console publication");
+        const ConsoleViewState nextState{next, nextViewState.value_or(currentState.sysDeleted)};
+        std::unique_ptr<ScriptProgram> candidate;
+        if (nextState != currentState) candidate = prepareViewState(display->content, nextState);
         const bool front = !pending.empty() && placementFor(*display->placement, action) == QueuePlacement::Front;
         std::vector<ViewCanvas::Caption> history;
         if (caption) {
@@ -473,8 +500,7 @@ struct ConsolePage::State {
             reveal = std::move(*caption);
             publishHistory(*display, std::move(history));
         }
-        directory = next;
-        if (nextViewState) viewState = *nextViewState;
+        if (candidate) display->state = std::move(candidate);
         request = navigation;
     }
     void bind(const std::shared_ptr<Display> &page, const Control &button, const std::string &role) {
@@ -552,7 +578,9 @@ struct ConsolePage::State {
         placementFor(*placementProbe, "submit");
         page->placement = content.activateView(placementTarget);
         if (display) previous = display->canvas->registrations();
-        else directory = directoryFor(content.invokeView(page->target, "open", {}, {}));
+        const auto snapshot = display ? readViewState(*display->state) :
+            ConsoleViewState{directoryFor(content.invokeView(page->target, "open", {}, {}))};
+        page->state = prepareViewState(content, snapshot);
 
         ButtonManager::Replacement replacement(*buttons, previous);
         page->canvas = std::make_unique<ViewCanvas>(*renderer, ViewSource(*shared, content), *buttons, *messages,
@@ -566,7 +594,7 @@ struct ConsolePage::State {
             legacyOutput = content.viewText(page->target, shared->locale, string(a[0]));
             return {};
         }});
-        const std::array<ScriptValue, 2> args{std::string(consoleDirectoryName(directory)), viewState};
+        const std::array<ScriptValue, 2> args{std::string(consoleDirectoryName(snapshot.directory)), snapshot.sysDeleted};
         const auto prompt = content.invokeView(page->target, "compose", args, std::move(host));
         if (page->rows.empty() || !page->field || !page->post ||
             (display && page->rows.size() != display->rows.size()))

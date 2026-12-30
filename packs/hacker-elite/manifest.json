@@ -578,6 +578,7 @@
     "console-history": { "script": "src/ui/console_history.lua" },
     "console-queue": { "script": "src/ui/console_queue.lua" },
     "console-queue-placement": { "script": "src/ui/console_queue_placement.lua" },
+    "console-state": { "script": "src/ui/console_state.lua" },
     "console-update": { "script": "src/ui/console_update.lua" },
     "remote-console": { "script": "src/ui/screens/remote_console.lua", "imports": ["console_commands"] },
     "stock-market": { "script": "src/ui/screens/stock_market.lua" },

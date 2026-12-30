@@ -10,6 +10,7 @@ local function cases()
         host.scenario(name, false, "", "")
     end
     host.scenario("queue-unissued-id", false, "invalid-queue", "")
+    host.scenario("state-rejected", false, "", "")
     host.scenario("proxy", false, "", "proxy")
     host.scenario("program", false, "selected", "programs")
     host.scenario("program-cancelled", false, "selected", "programs")
@@ -206,6 +207,17 @@ local function unissued_queue_id()
     local error = host.tick(1)
     assert(host.contains(error, "Invalid Console queue insertion"), error)
     assert(host.same_world() and host.running() and not host.animating())
+end
+
+local function rejected_state()
+    command("cd sys")
+    host.reload("rejected-directory", 0)
+    host.snapshot()
+    host.post("cd usr", false)
+    assert(host.caption(field) == "sys:>")
+    local error = host.tick(1)
+    assert(host.contains(error, "Rejected Console directory change"), error)
+    assert(host.caption(field) == "sys:>" and host.same_world() and not host.animating())
 end
 
 local function rejected()
@@ -464,7 +476,22 @@ local function preview(menu)
     click("console_post")
     frames(10)
     assert(host.caption(field) == "sys:>")
-    post("delete", 100)
+    post("delete", 1)
+    local latest = "console_text 20"
+    for _ = 1, 20 do
+        if host.caption(latest) == "Deleting boot.sys..." then break end
+        frame()
+    end
+    assert(host.caption(latest) == "Deleting boot.sys...")
+    local pending_field, before_erase = host.control(field), host.record()
+    host.manifest("invalid-state")
+    host.key("F5", false)
+    local state_error = host.diagnostic()
+    assert(host.modal() and host.contains(state_error, "Console state did not preserve its snapshot"), state_error)
+    assert(host.control(field) == pending_field and host.caption(field) == "sys:>")
+    assert(host.caption(latest) == "Deleting boot.sys..." and host.record() == before_erase)
+    click("msgbox_close")
+    frames(100)
     local accepted, after_erase = host.control(field), host.record()
     reload("invalid")
     assert(host.control(field) == accepted and host.record() == after_erase)
@@ -622,7 +649,7 @@ end
 local pages = {
     parser = parser, ["output-style"] = output_style, timed = timed, rejected = rejected, cancel = cancel, stale = cancel, proxy = proxy,
     ["queue-back"] = queue_order, ["queue-front"] = queue_order, ["queue-invalid"] = invalid_placement,
-    ["queue-unissued-id"] = unissued_queue_id,
+    ["queue-unissued-id"] = unissued_queue_id, ["state-rejected"] = rejected_state,
     program = program, ["program-cancelled"] = cancelled_program, ["program-changed"] = changed_program,
     ["program-slot-mismatch"] = rejected_program_request, ["program-command-scope"] = rejected_program_request,
     ["program-feedback-failure"] = failed_feedback,

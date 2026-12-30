@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Console view state into the pack.** Keep the active directory and
-SYS listing state with the Lua Console instance. Pass validated directory
-and action context to checked game commands. Verify reload while a delayed
-erase is pending and confirm that a failed handler preserves the previously
-published state.
+**Share remote data access for Console.** Move Console's file and log reads
+onto the same bounded read operations as other remote views. Keep sparse
+slot identity and the captured remote authority available for checked
+commands. Exercise listing, deletion, delayed launch and retained LAN
+access through the shared path.
 
 ## Desktop and core simulation priorities
 

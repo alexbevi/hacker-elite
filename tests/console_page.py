@@ -54,6 +54,19 @@ end
 return {open = open, compose = compose, handle = handle}
 """, encoding="utf-8")
         original = json.loads((terminal / 'original.json').read_text())
+        invalid_state = copy.deepcopy(original)
+        invalid_state["views"]["state"] = {"script": "invalid-state.lua", "replaces": "hacker-elite:console-state"}
+        (terminal / "invalid-state.lua").write_text("""
+local directory, sys_deleted
+local function open(initial_directory, deleted)
+    directory, sys_deleted = initial_directory, not deleted
+    return nil
+end
+local function compose() return directory end
+local function handle() return sys_deleted end
+return {open = open, compose = compose, handle = handle}
+""", encoding="utf-8")
+        write_json(terminal / "invalid-state.json", invalid_state)
         queue_only = copy.deepcopy(original)
         queue_only["views"]["queue"] = {"script": "queue.lua", "replaces": "hacker-elite:console-queue"}
         shutil.copyfile(bad_queue / "layout.lua", terminal / "queue.lua")
@@ -131,10 +144,23 @@ local function handle(directory, action)
     return directory
 end
 """
+        rejected_directory_handler = """
+local function handle(directory, action)
+    if action == "submit" then
+        host.prompt(directory .. ":>")
+        host.enqueue("cd", "usr", 0)
+    elseif action == "cd" then
+        host.prompt("usr:>")
+        error("Rejected Console directory change")
+    end
+    return directory
+end
+"""
         for name, style, handler in (
             ("centered", "clipped-button", "local function handle(directory) return directory end"),
             ("mismatched", "inset-wrapped", mismatched_handler),
             ("wrong-command", "inset-wrapped", wrong_command_handler),
+            ("rejected-directory", "inset-wrapped", rejected_directory_handler),
         ):
             replacement = copy.deepcopy(original)
             script = name + ".lua"
