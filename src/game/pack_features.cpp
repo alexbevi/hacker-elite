@@ -464,6 +464,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "file-deleter-v1",
     "file-deleter-pickup-v2",
     "high-security-v3",
+    "high-security-review-systems-v1",
     "log-deleter-v1",
     "log-modifier-v1",
     "log-tool-reselect-v1",
@@ -852,6 +853,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "social-security-record-v1",
         "criminal-record-v1",
         "high-security-v3",
+        "high-security-review-systems-v1",
         "criminal-world-v1",
         "console-operations-v1",
         "console-program-feedback-v1",
@@ -970,6 +972,8 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     });
     if (features.contains("decypher-target-systems-v1") && !features.contains("decypher-v1"))
         fail(context, "decypher-target-systems-v1 requires decypher-v1");
+    if (features.contains("high-security-review-systems-v1") && !features.contains("high-security-v3"))
+        fail(context, "high-security-review-systems-v1 requires high-security-v3");
     if ((features.contains("hardware-market-v1") || features.contains("hardware-market-v2")) && !gameplay)
         fail(context, "hardware-market-v1/v2 require behaviors-v1");
     requireGameplay({"security-bypass-v1", "gateway-devices-v1"});
@@ -1029,7 +1033,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"starter-missions-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1180";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1181";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

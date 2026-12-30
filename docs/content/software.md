@@ -403,7 +403,7 @@ advance(required: integer, completed: integer, units: integer,
 
 [DecypherRule](../../src/game/decypher.h) activates a fresh selected VM for each
 query. Target evaluation first invokes `active() -> boolean` on the selected
-[`tasks.decypher-monitor` behavior](../../packs/hacker-elite/src/game/security/monitor_active.lua),
+[`tasks.decypher-monitor` behavior](../../packs/hacker-elite/src/game/software/decypher_monitor.lua),
 which uses a null state schema. The selector reads up to 64
 captured systems in target order through `system_count()`, `system_type(index)`,
 `system_enabled(index)` and `system_bypassed(index)`. Indices start at zero.
@@ -613,6 +613,16 @@ write only the returned child's matching requirement. Empty returned_kind means
 no returning child. C++ validates this binding from a supported kind; it does
 not decide whether a level completes that challenge. The default captures
 returned levels below 10, preserving older completion on Guest/10 reentry.
+
+At mainframe entry and child challenge return, the selected
+[`world.high-security-monitor` behavior](../../packs/hacker-elite/src/game/security/high_security_monitor.lua)
+receives the checked target snapshot in `active() -> boolean`. It exposes
+`system_count()` and the zero-based `system_type(index)`, `system_enabled(index)`
+and `system_bypassed(index)` reads. The default shares the pack's
+[Monitor predicate](../../packs/hacker-elite/src/game/security/monitor_active.lua) with Decypher.
+Its result supplies the existing `monitor_running` argument. Review providers
+requiring `high-security-review-systems-v1` can also read the same snapshot.
+Initialization, finish and satisfaction have no system observations.
 
 Review additionally exposes trace(index: integer) -> nil, once per requirement.
 The result retains the request count for later checked world publication.

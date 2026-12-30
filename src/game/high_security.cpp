@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/high_security.h"
+#include "game/security_system_facts.h"
 #include <algorithm>
 #include <array>
 #include <set>
@@ -21,6 +22,7 @@ std::string_view securityChallengeName(SecurityChallengeKind kind) {
 }
 namespace {
 constexpr std::string_view target = "hacker-elite:world.high-security";
+constexpr std::string_view monitorBehavior = "hacker-elite:world.high-security-monitor";
 void require(bool value) { if (!value) throw std::runtime_error("Invalid high-security policy operation"); }
 void validate(std::span<const SessionSecurityChallenge> challenges) {
     if (challenges.size() > 3) throw std::invalid_argument("Too many high-security requirements");
@@ -41,6 +43,7 @@ struct Query {
     std::array<bool, 3> written{}, traced{};
     unsigned traceRequests = 0;
     std::optional<RemotePrincipal> principal{};
+    std::span<const SecuritySystemState> systems{};
 
     std::size_t index(const ScriptValue &value) const {
         require(active && (phase == Phase::Review || phase == Phase::Finish));
@@ -67,6 +70,8 @@ struct Query {
             !signature("finish", {}) || !signature("satisfied", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Boolean))
             throw std::runtime_error("High-security policy requires high-security-v3 and stateless initialize, review, finish and satisfied");
         std::vector<ScriptHostFunction> hosts;
+        if (phase == Phase::Review && selected.requirements.contains("high-security-review-systems-v1"))
+            hosts = securitySystemFacts(systems, [this] { require(active); });
         hosts.push_back({"cypher", {ScriptKind::Integer}, ScriptKind::Nil,
             [this](std::span<const ScriptValue> a) -> ScriptValue {
                 require(active && phase == Phase::Initialize && !cypherDifficulty);
@@ -158,12 +163,15 @@ HighSecuritySetup initializeHighSecurity(const ContentSet &content, HighSecurity
 }
 HighSecurityReview reviewHighSecurity(const ContentSet &content, std::span<const SessionSecurityChallenge> challenges,
                                      std::optional<SecurityChallengeKind> returnedChild, std::int32_t security,
-                                     bool monitorRunning, ScriptCancellation cancellation) {
+                                     std::span<const SecuritySystemState> systems, ScriptCancellation cancellation) {
     validate(challenges);
-    if (security < 0) throw std::invalid_argument("Invalid returned high-security level");
+    if (security < 0 || systems.size() > WorldSecurity::maxSystems)
+        throw std::invalid_argument("Invalid high-security review inputs");
     const auto kind = returnedChild ? std::string(securityChallengeName(*returnedChild)) : std::string{};
     Query query{Phase::Review, {challenges.begin(), challenges.end()}, returnedChild};
-    const std::array<ScriptValue, 3> arguments{kind, std::int64_t(security), monitorRunning};
+    query.systems = systems;
+    const auto monitor = selectActiveMonitor(content, monitorBehavior, systems, cancellation);
+    const std::array<ScriptValue, 3> arguments{kind, std::int64_t(security), monitor};
     query.run(content, "review", arguments, cancellation);
     return {std::move(query.challenges), query.traceRequests};
 }

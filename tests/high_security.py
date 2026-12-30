@@ -44,6 +44,7 @@ def fixtures(root, base):
     custom = """return {
 initialize=function(family,known) host.require("cypher",27);host.require("password",3);return nil end,
 review=function(child,security,monitor)
+  assert(not monitor and host.system_count() == 0)
   for i=0,host.count()-1 do
     if host.kind(i)==child then host.level(i,security+2) end
     host.trace(i)
@@ -123,6 +124,8 @@ finish=function() calls=calls+1;host.grant("Fresh",calls);return nil end}""",
         manifest = gameplay_pack(folder)
         if name != "feature":
             manifest["requires"].append("high-security-v2" if name=='legacy-feature' else "high-security-v3")
+        if name == "custom":
+            manifest["requires"].append("high-security-review-systems-v1")
         if name == "no-gameplay":
             manifest["requires"].remove("behaviors-v1")
         manifest["dependencies"] = {"hacker-elite": model["version"]}

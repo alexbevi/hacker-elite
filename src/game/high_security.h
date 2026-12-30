@@ -3,6 +3,7 @@
 #include "game/world_authentication.h"
 
 namespace HackerElite {
+struct SecuritySystemState;
 std::string_view securityChallengeName(SecurityChallengeKind kind);
 struct HighSecurityReview {
     std::vector<SessionSecurityChallenge> challenges;
@@ -30,7 +31,7 @@ SessionState prepareHighSecurityFacts(const ContentSet &content, const SessionSt
                                      ScriptCancellation cancellation = {});
 HighSecurityReview reviewHighSecurity(const ContentSet &content, std::span<const SessionSecurityChallenge> challenges,
                                      std::optional<SecurityChallengeKind> returnedChild, std::int32_t security,
-                                     bool monitorRunning, ScriptCancellation cancellation = {});
+                                     std::span<const SecuritySystemState> systems, ScriptCancellation cancellation = {});
 HighSecurityFinish finishHighSecurity(const ContentSet &content, std::span<const SessionSecurityChallenge> challenges,
                                      ScriptCancellation cancellation = {});
 // A rule-owned per-requirement fact. C++ presents it without choosing thresholds.

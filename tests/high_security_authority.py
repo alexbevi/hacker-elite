@@ -67,12 +67,28 @@ def fixtures(root, base):
         "high-review-error": high.replace('review = function(returned_kind, security, monitor_running)', 'review = function(returned_kind, security, monitor_running) host.level(0,3);error("high-authority-private-marker")'),
         "high-finish-error": high.replace('finish = function()', 'finish = function() host.level(0,3);host.grant("Private",1);error("high-authority-private-marker")'),
         "high-reselected": 'return {satisfied=function(k,s)return k=="password" and s==10 end,initialize=function(k)error("high-authority-private-marker") end,review=function(c,s,m)return nil end,finish=function()host.level(0,2);host.grant("Changed é",5);return nil end}',
-        "high-two-traces": 'return {initialize=function(k)return nil end,review=function(c,s,m)host.trace(0);host.trace(1);return nil end,finish=function()host.deny();return nil end}',
+        "high-two-traces": '''
+return {
+  initialize = function() return nil end,
+  review = function(child, security, monitor)
+    assert(monitor and host.system_count() == 2)
+    assert(host.system_type(1) == 4 and host.system_enabled(1) and not host.system_bypassed(1))
+    if child == "cypher" then host.level(1, security) end
+    host.trace(0)
+    host.trace(1)
+    return nil
+  end,
+  finish = function() host.deny(); return nil end,
+}
+''',
     }
     for name, source in high_sources.items():
         folder = root / name
         gameplay_pack(folder)
-        write_json(folder / "manifest.json", manifest)
+        pack = copy.deepcopy(manifest)
+        if name == "high-two-traces":
+            pack["requires"].append("high-security-review-systems-v1")
+        write_json(folder / "manifest.json", pack)
         if "satisfied" not in source:
             source=source.replace('return {','return {satisfied=function(k,s)return s~=10 end,',1)
         (folder / "scripts/flow.lua").write_text(source)

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/high_security.h"
 #include "game/session_creation.h"
+#include "game/world_security.h"
 #include "financial_world_fixture.h"
 #include "profiles/onboarding_identity.h"
+#include <array>
 #include <atomic>
 #include <fstream>
 #include <iostream>
@@ -44,6 +46,8 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
     const std::vector<SessionSecurityChallenge> initial{{SecurityChallengeKind::Password, 10}, {SecurityChallengeKind::Cypher, 10}};
     require(initialize(content, true) == initial, "Default high-security requirements differ from native");
     rejects([&] { initialize(content, false); });
+    const std::array<SecuritySystemState, 1> activeMonitor{{{4, 1, true, false}}};
+    const std::span<const SecuritySystemState> monitored = activeMonitor;
     Json vectors; std::ifstream(root / "vectors.json") >> vectors;
     for (const auto &v : vectors) {
         const auto before = challenges(v.at("before")), expected = challenges(v.at("after"));
@@ -56,8 +60,9 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
                     "Final aggregate, incomplete denial or floor differs from native");
         } else {
             const auto child = v.at("child").get<std::string>();
+            const auto systems = v.at("monitor").get<bool>() ? monitored : std::span<const SecuritySystemState>{};
             const auto result = reviewHighSecurity(content, before, child.empty() ? std::nullopt : std::optional(kind(child)),
-                                                   v.at("security").get<std::int32_t>(), v.at("monitor").get<bool>());
+                                                   v.at("security").get<std::int32_t>(), systems);
             require(result.challenges == expected && result.traceRequests == v.at("traces"),
                     "Returned-child capture or completed-row tracing differs from native");
         }
@@ -132,7 +137,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
         require(initialize(custom, true) ==
                     std::vector<SessionSecurityChallenge>{{SecurityChallengeKind::Cypher, 27}, {SecurityChallengeKind::Password, 3}},
                 "C++ replaced selected requirement order or levels");
-        const auto review = reviewHighSecurity(custom, initial, SecurityChallengeKind::Password, 4, false);
+        const auto review = reviewHighSecurity(custom, initial, SecurityChallengeKind::Password, 4, {});
         require(review.challenges == std::vector<SessionSecurityChallenge>{{SecurityChallengeKind::Password, 6}, {SecurityChallengeKind::Cypher, 10}} &&
                     review.traceRequests == 2, "Custom capture/trace policy fell back to native");
         const auto result = finishHighSecurity(custom, initial);
@@ -153,7 +158,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
         const auto fresh = selected("fresh");
         for (unsigned i = 0; i < 2; ++i) {
             require(initialize(fresh, true).front().security == 1 &&
-                        reviewHighSecurity(fresh, initial, SecurityChallengeKind::Password, 4, false).challenges.front().security == 1 &&
+                        reviewHighSecurity(fresh, initial, SecurityChallengeKind::Password, 4, {}).challenges.front().security == 1 &&
                         finishHighSecurity(fresh, initial).principal->security == 1,
                     "High-security queries retained VM locals");
             require(highSecuritySatisfied(fresh, SecurityChallengeKind::Password, 10), "Satisfaction retained VM locals");
@@ -169,7 +174,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
         rejects([&] {
             if (operation == "initialize") initialize(c, name != "missing-cypher" && name != "duplicate-cypher" &&
                 name != "negative-cypher" && name != "overflow-cypher");
-            else if (operation == "review") reviewHighSecurity(c, before, SecurityChallengeKind::Password, 4, true);
+            else if (operation == "review") reviewHighSecurity(c, before, SecurityChallengeKind::Password, 4, monitored);
             else if (operation == "satisfied") highSecuritySatisfied(c, SecurityChallengeKind::Password, 4);
             else finishHighSecurity(c, before);
         });
@@ -179,13 +184,13 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
                               std::vector<SessionSecurityChallenge>{{SecurityChallengeKind::Password, 1}, {SecurityChallengeKind::Password, 10}},
                               std::vector<SessionSecurityChallenge>{{static_cast<SecurityChallengeKind>(99), 1}}})
         rejects([&] { finishHighSecurity(content, invalid); });
-    rejects([&] { reviewHighSecurity(content, initial, SecurityChallengeKind::Password, -1, false); });
-    rejects([&] { reviewHighSecurity(content, initial, static_cast<SecurityChallengeKind>(99), 1, false); });
+    rejects([&] { reviewHighSecurity(content, initial, SecurityChallengeKind::Password, -1, {}); });
+    rejects([&] { reviewHighSecurity(content, initial, static_cast<SecurityChallengeKind>(99), 1, {}); });
     rejects([&] { highSecuritySatisfied(content, static_cast<SecurityChallengeKind>(99), 1); });
     rejects([&] { highSecuritySatisfied(content, SecurityChallengeKind::Password, -1); });
     auto token = std::make_shared<std::atomic_bool>(true);
     rejects([&] { initialize(content, true, token); });
-    rejects([&] { reviewHighSecurity(content, initial, {}, 10, false, token); });
+    rejects([&] { reviewHighSecurity(content, initial, {}, 10, {}, token); });
     rejects([&] { finishHighSecurity(content, initial, token); });
     rejects([&] { highSecuritySatisfied(content, SecurityChallengeKind::Password, 4, token); });
     token->store(false);

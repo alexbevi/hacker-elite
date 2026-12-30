@@ -1487,11 +1487,8 @@ void GameSession::prepareHighSecurityCapture(SessionHighSecurityChange &result,
     auto &d = *result._change->_data;
     const auto *description = securityComputer();
     if (!description) throw std::logic_error("High-security target has no security authority");
-    const bool monitor = std::ranges::any_of(description->systems, [](const auto &s) {
-        return s.type == 4 && s.enabled && !s.bypassed;
-    });
     auto review = reviewHighSecurity(*_security->_content, *highSecurityRequirements(*d.after),
-                                     returnedChild, security, monitor, cancellation);
+                                     returnedChild, security, description->systems, cancellation);
     setHighSecurityRequirements(*d.after, std::move(review.challenges));
     if (review.traceRequests) {
         d.accounts = securityAccounts(*d.before);
@@ -2010,10 +2007,7 @@ SessionConnectionChange GameSession::prepareMainframeConnection(std::vector<std:
     auto &target = *std::ranges::find(d.after->companyWorld->computers, d.after->route.back(), &SessionComputer::address);
     const auto description = _security->prepareDescription(*d.before->findComputer(target.address), target);
     if (!description) throw std::logic_error("Mainframe entry has no security authority");
-    const bool monitor = std::ranges::any_of(description->systems, [](const auto &system) {
-        return system.type == 4 && system.enabled && !system.bypassed;
-    });
-    const auto review = reviewHighSecurity(content, *target.highSecurity, {}, 10, monitor, _security->_cancellation);
+    const auto review = reviewHighSecurity(content, *target.highSecurity, {}, 10, description->systems, _security->_cancellation);
     target.highSecurity = review.challenges;
     const SecurityContext context{*description, d.accounts, d.after->date, {}};
     for (unsigned i = 0; i < review.traceRequests; ++i) {

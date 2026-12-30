@@ -88,7 +88,7 @@ struct Fixture {
         if (matchingResearch != std::end(researchMissions)) research = matchingResearch;
         std::vector<std::string> args{"test","--login","macos",root.string(),data.string(),base.string(),
             "--profiles",home.string(),"--fallback",font.string()};
-        if (custom || mode.starts_with("bad-") || mode == "review-error" ||
+        if (custom || mode.starts_with("bad-") || mode == "review-error" || mode == "partial-review" ||
             mode == "agent-directory-custom" || mode == "agent-directory-failure" ||
             mode == "agent-directory-view" || mode == "agent-directory-invalid-view" ||
             mode.starts_with("agent-directory-projection") || mode.starts_with("agent-directory-startup-") ||
@@ -359,7 +359,8 @@ struct Fixture {
                 }
             } else {
                 // Gate journeys start after system disabling; the entry guard retains Monitor.
-                for (auto &system : target.security.systems) system.enabled = mode == "partial" && system.type == 4;
+                for (auto &system : target.security.systems)
+                    system.enabled = (mode == "partial" || mode == "partial-review") && system.type == 4;
             }
             if (pursuit()) {
                 target.security.systems = {{1, 5, true, false}, {4, 5, true, false}};
@@ -374,8 +375,9 @@ struct Fixture {
                 target.records.append({{"Name","reader"},{"Password","read-code"},{"Security","3"}});
                 target.records.append({{"Name","limited"},{"Password","limited-code"},{"Security","4"}});
             }
-            if (mode.starts_with("bad-") || mode == "partial" || mode == "review-error")
-                for (auto &row:*target.highSecurity) row.security = mode=="partial" && row.kind==SecurityChallengeKind::Voice ? 10 : 1;
+            const bool partial = mode == "partial" || mode == "partial-review";
+            if (mode.starts_with("bad-") || partial || mode == "review-error")
+                for (auto &row : *target.highSecurity) row.security = partial && row.kind == SecurityChallengeKind::Voice ? 10 : 1;
             auto host = *state.findHost(Test::companyPublic); host.address = phone; host.location={300,100};
             state.companyWorld->companies.push_back({"Speaker",{},{},0,0,0,0,false,"Unlisted","Unlisted"});
             state.companyWorld->computers.push_back({phone,"Speaker phone","Speaker",{32,0,1,{}},0,true,true,{}});
@@ -5493,7 +5495,9 @@ void entryGuards(Fixture &f) {
     ++game.state()->account.balance;rejects([&]{game.commitConnection(pending);});--game.state()->account.balance;
     require(f.record()==before&&!game.remoteIdentity(),"Stale parent entry changed world");
     auto accepted=game.prepareMainframeConnection({"127.0.0.1",Test::companyPublic,f.address},*f.shared->content);game.commitConnection(accepted);
-    require(game.security()->progress.tracing&&!game.remoteIdentity()&&f.level(SecurityChallengeKind::Voice)==10,"Entry did not trace captured partial requirements");
+    require(game.security()->progress.tracing && !game.remoteIdentity() &&
+                f.level(SecurityChallengeKind::Voice) == 10,
+            "Entry lost the physical trace or captured partial requirements");
     rejects([&]{game.commitConnection(accepted);});
 }
 void unknownRequirements(Fixture &f) {
@@ -5726,7 +5730,10 @@ int main(int argc,char **argv) {
             require(admin && admin->field("Password"), "Missing account password fixture");
             Test::highSecurityChildScenario(tour, argv[3], "admin", *admin->field("Password"));
         }
-        {Fixture f(argv[3],argv[1],argv[2],argv[4],"partial");entryGuards(f);}
+        for (const auto name : {"partial", "partial-review"}) {
+            Fixture f(argv[3], argv[1], argv[2], argv[4], name);
+            entryGuards(f);
+        }
         {Fixture f(argv[3],argv[1],argv[2],argv[4],"unknown");unknownRequirements(f);}
         for(const auto name:{"bad-entry","bad-final","review-error"}){Fixture f(argv[3],argv[1],argv[2],argv[4],name);failure(f,*renderer);}
         return 0;

@@ -211,7 +211,7 @@ void childReturns(const ContentSet &content, const fs::path &base, const IcuData
         rejects([&] { f.session.commitHighSecurity(pending); });
     }
     {
-        const auto c = selected("return-order");
+        const auto c = ContentSet::load({base, root / "return-order", root / "high-two-traces"}, &data);
         const std::vector<SessionSecurityChallenge> levels{{SecurityChallengeKind::Password,4},{SecurityChallengeKind::Cypher,10}};
         Fixture f(c,root/"return-cypher",root,{},levels); f.connect();
         auto stop = f.session.prepareSecurity(SecurityEvent::EndTrace); f.session.commitSecurity(stop);

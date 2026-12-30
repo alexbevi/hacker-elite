@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move high-security review's trace eligibility into Lua.**
-Give the review rule the current target's checked system facts at mainframe
-entry and child challenge return. Share the pack's Monitor predicate and
-preserve challenge review order and atomic publication. Verify the default and
-replacement behavior at both entry points.
+**Move administrator device-toggle observations into Lua.**
+Let the pack decide whether a Proxy or another Monitor is running from the
+checked system snapshot and the selected slot. Preserve index validation and
+atomic toggle and trace publication. Verify default denial, trace and no-trace
+paths as well as a replacement rule.
 
 ## Desktop and core simulation priorities
 

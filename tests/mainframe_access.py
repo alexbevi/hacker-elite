@@ -59,6 +59,8 @@ def replacement(root, base, name, sources):
         if target == 'world.central-mainframe':
             manifest['requires'].append('computer-revelation-v1')
         declaration = copy.deepcopy(model['behaviors'][target])
+        if target == 'world.high-security-monitor':
+            declaration.pop('imports')
         declaration['script'] = f'scripts/{key}.lua'
         manifest['behaviors'][key] = declaration
         manifest['replacements']['hacker-elite:' + target] = key
@@ -489,6 +491,23 @@ end}}
              'return {authenticate=function(name) if name=="Speaker" then host.grant("Lua voice",2) else host.deny() end;return nil end}'),
         ])
         high = behavior_script(base, 'world.high-security').read_text()
+        security = behavior_script(base, 'world.security').read_text()
+        trace_request = 'elseif event == "trace-request" then begin_trace()'
+        assert security.count(trace_request) == 1
+        replacement(root, base, 'partial-review', [
+            ('world.high-security-monitor', 'high-security-v3', '''
+return {active = function()
+  for i = 0, host.system_count() - 1 do
+    if host.system_type(i) == 4 and host.system_enabled(i) and not host.system_bypassed(i) then
+      return false
+    end
+  end
+  error("Missing active Monitor in mainframe entry fixture")
+end}
+'''),
+            ('world.security', 'world-security-v10', security.replace(trace_request,
+             'elseif event == "trace-request" then error("Unexpected review trace request")')),
+        ])
         replacement(root, base, 'review-error', [('world.high-security', 'high-security-v3', high.replace(
             'review = function(returned_kind, security, monitor_running)',
             'review = function(returned_kind, security, monitor_running) host.level(0,1);error("mainframe-private-marker")'))])

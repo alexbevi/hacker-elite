@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/decypher.h"
-#include "game/world_security.h"
+#include "game/security_system_facts.h"
 #include "scripts/extended_math.h"
 #include <array>
 #include <cmath>
@@ -51,38 +51,13 @@ DecypherTarget DecypherRule::target(std::int32_t difficulty, std::span<const Sec
     try {
         bool running = false;
         std::optional<DecypherTarget> pending;
-        using enum ScriptKind;
-        std::vector<ScriptHostFunction> systemHosts{
-            {"system_count", {}, Integer, [&](auto) -> ScriptValue {
-                require(running && !pending);
-                return std::int64_t(systems.size());
-            }},
-        };
-        const auto system = [&](std::string name, ScriptKind kind, auto read) {
-            systemHosts.push_back({std::move(name), {Integer}, kind, [&, read](auto args) -> ScriptValue {
-                require(running && !pending);
-                const auto index = integer(args[0]);
-                require(index >= 0 && std::size_t(index) < systems.size());
-                return read(systems[index]);
-            }});
-        };
-        system("system_type", Integer, [](const auto &s) { return std::int64_t(s.type); });
-        system("system_enabled", Boolean, [](const auto &s) { return s.enabled; });
-        system("system_bypassed", Boolean, [](const auto &s) { return s.bypassed; });
-
-        bool monitor;
-        {
-            auto selectorHosts = _readsSystems ? systemHosts : std::move(systemHosts);
-            auto selector = _content->activate(monitorBehavior, std::move(selectorHosts), _cancellation);
-            running = true;
-            monitor = std::get<bool>(selector->invoke("active", {}, _cancellation));
-            running = false;
-        }
+        const auto monitor = selectActiveMonitor(*_content, monitorBehavior, systems, _cancellation);
         ScriptExtendedMath math;
         auto hosts = math.bindings();
-        if (_readsSystems)
-            hosts.insert(hosts.end(), std::make_move_iterator(systemHosts.begin()),
-                         std::make_move_iterator(systemHosts.end()));
+        if (_readsSystems) {
+            auto facts = securitySystemFacts(systems, [&] { require(running && !pending); });
+            hosts.insert(hosts.end(), std::make_move_iterator(facts.begin()), std::make_move_iterator(facts.end()));
+        }
         hosts.push_back(math.binary32StoreBinding());
         hosts.push_back(
             {"random31", {}, ScriptKind::Integer, [&](std::span<const ScriptValue>) -> ScriptValue {

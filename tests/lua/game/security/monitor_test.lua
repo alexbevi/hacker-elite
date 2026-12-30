@@ -1,7 +1,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local function cases()
-  host.test("monitor_eligibility", "hacker-elite:tasks.decypher-monitor", "")
+  host.test("decypher", "hacker-elite:tasks.decypher-monitor", "")
+  host.test("high_security", "hacker-elite:world.high-security-monitor", "")
   return nil
 end
 
@@ -27,4 +28,4 @@ local function monitor_eligibility()
   return nil
 end
 
-return {cases = cases, monitor_eligibility = monitor_eligibility}
+return {cases = cases, decypher = monitor_eligibility, high_security = monitor_eligibility}
