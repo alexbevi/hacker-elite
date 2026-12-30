@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Unify LAN reset preparation.** Use a pack-selected entry decision for
-manual Reset and resets caused by lock changes. Prepare the status or modem
-challenge before publishing the path and lock changes. Verify a modem entry,
-an open LAN map and rollback after a failed layout or rule.
+**Stage the LAN Connect destination before publication.** Prepare the
+Lua-selected status, retained page or password form while the old node
+and access grant remain valid. Publish the route and page together.
+Verify that a failed password layout preserves the staged path and the
+previous page, including when LAN View overlays an open challenge.
 
 ## Desktop and core simulation priorities
 

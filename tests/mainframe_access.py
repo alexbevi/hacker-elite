@@ -340,6 +340,7 @@ end}}
                 ("defer-modem", 'if button == "modem" then destination = "status" end'),
                 ("defer-reset", 'if flag and button == "modem" then destination = "status" end'),
                 ("bad-arrival", 'if button == "modem" then destination = "retain" end'),
+                ("bad-reset-rule", 'if flag and button == "modem" then error("fixture rejected LAN reset") end'),
             ):
                 script = name + ".lua"
                 (pack / "src/ui/screens" / script).write_text(

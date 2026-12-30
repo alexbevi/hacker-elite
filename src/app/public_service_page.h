@@ -12,7 +12,7 @@ namespace HackerElite {
 enum class PublicServiceKind { InterNic, Bank, Company, LanRouter, AccessTerminal, StockMarket, FixedNotice, Introversion,
                                Protovision, Andromeda, PlotPersonal };
 std::optional<PublicServiceKind> publicServiceKind(const SessionState &state, std::string_view address);
-enum class PublicServiceRequest { Menu, Browse, About, Manage, Password, Logs, Records, Unavailable, Administration, LanAuthenticate, LanNodePassword, LanResume,
+enum class PublicServiceRequest { Menu, Browse, About, Manage, Password, Logs, Records, Unavailable, Administration, LanAuthenticate, LanNodePassword, LanResume, LanReset,
                                   LanEnableLocks, LanDisableLocks, StockLogin, StockRegister, StockInformation, BankOpen,
                                   Topic, OpenSimulation, CloseSimulation, ViewPersonalMail, CancelPersonalMail, BackToPersonalMail,
                                   ContactAdd, ContactBack };
@@ -62,8 +62,12 @@ public:
     void resumeLanAfterAuthentication();
     void openLanView();
     std::pair<CatalogSelection, CatalogSelection> lockConfirmation(bool enable) const;
-    bool resetOpensPassword() const;
-    void resetLanView();
+    struct LanReset {
+        bool opensPassword;
+        std::function<void()> publish;
+    };
+    // The prepared publication is valid only during apply.
+    void prepareLanReset(const std::function<void(const LanReset &)> &apply);
     bool isWelcome() const;
     std::string_view routeName() const;
     TutorialRemotePage observation() const;

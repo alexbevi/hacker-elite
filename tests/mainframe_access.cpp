@@ -4890,10 +4890,37 @@ void generatedModemJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     require(game.lanPath().back() == second, "Could not stage the alternate lock from the bridge");
     t.click("lan_title");
     const bool deferred = f.name == "lan-generated-modem-deferred";
+    const bool brokenLayout = f.name == "lan-generated-modem-error";
+    if (deferred || brokenLayout) {
+        const auto before = *game.state();
+        const auto access = game.remoteAccessEpoch();
+        lanScenario(t, "lan_modem.lua", deferred ? "reset_rule_error" : "reset_layout_error");
+        require(game.state()->sameWorld(before) && game.remoteAccessEpoch() == access &&
+                game.currentLanNode()->id == bridge && game.lanPath().back() == second,
+                "Rejected manual Reset published world, access or route changes");
+    }
     if (deferred) lanScenario(t, "lan_modem.lua", "defer_reset");
+    if (!brokenLayout) {
+        const auto range = game.lanPath();
+        const std::vector staged(range.begin(), range.end());
+        lanScenario(t, "lan_modem.lua", "manual_reset");
+        require(locked(first) && !locked(second) && game.currentLanNode()->id == modem &&
+                game.lanPath().size() == 1 && game.lanPasswordNode() &&
+                bool(t.desktop.buttons().get("passwordscreen_password")) != deferred,
+                "Manual Reset did not publish the selected modem entry over the same locks");
+
+        for (const auto id : staged | std::views::drop(1)) clickNode(id);
+        clickNode(bridge);
+        t.click("lan_connect");
+        t.click("hud_lanview");
+        clickNode(second);
+        t.click("lan_title");
+        require(game.currentLanNode()->id == bridge && game.lanPath().back() == second,
+                "Could not restore the staged bridge from the manual Reset");
+    }
     const auto before = *game.state();
     t.click(deferred ? "fixture_open_locks" : "lan_disable_bridge");
-    if (f.name == "lan-generated-modem-error") {
+    if (brokenLayout) {
         require(t.desktop.takeError() && game.state()->sameWorld(before) && game.currentLanNode()->id == bridge &&
                 game.lanPath().back() == second && t.button("lan_disable_bridge")->bounds.w > 0 &&
                 !t.desktop.buttons().get("passwordscreen_password"), "Failed modem page preflight published bridge changes");

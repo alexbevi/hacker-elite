@@ -308,9 +308,14 @@ private:
         Connection &connection;
     };
     struct LanReset {
-        SessionHighSecurityChange &change;
-        const DialogText &confirmation;
+        PublicServicePage &service;
+        const PublicServicePage::LanReset &presentation;
+        SessionHighSecurityChange *change;
+        const DialogText *confirmation;
     };
+    void commitLanReset(const LanReset &reset);
+    void publishLanReset(PublicServicePage &service, SessionHighSecurityChange *change = nullptr,
+                         const DialogText *confirmation = nullptr);
     void publishLanLocks(PublicServicePage &service, SessionHighSecurityChange &change, const DialogText &confirmation);
     using PasswordSource = std::variant<CurrentRemotePage, PreparedConnection, LanReset>;
     void installPasswordScreen(std::uint32_t now, PasswordSource source = CurrentRemotePage{},

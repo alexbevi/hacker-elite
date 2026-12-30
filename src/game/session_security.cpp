@@ -1562,9 +1562,12 @@ void GameSession::commitHighSecurity(SessionHighSecurityChange &change) {
     if (!change._change || change._retired ||
         (change._authentication && !currentAuthentication(*change._authentication)))
         throw std::logic_error("High-security preparation is stale, consumed or retired");
+    const bool reset = change._lanNavigation == SessionHighSecurityChange::LanNavigation::ResetToEntry;
+    if (reset && (!lanEntryNode() || _accessEpoch == UINT64_MAX))
+        throw std::logic_error("LAN lock reset is stale");
     commitSecurity(*change._change);
     if (change._authentication) publishAuthentication(*change._authentication);
-    if (change._lanNavigation == SessionHighSecurityChange::LanNavigation::ResetToEntry) resetLanPath();
+    if (reset) resetLanPath();
     change._change.reset();
 }
 std::vector<std::string> GameSession::preparePlayerDisconnect(SessionSecurityChange::Data &data,

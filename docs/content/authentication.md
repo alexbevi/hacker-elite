@@ -1451,16 +1451,16 @@ After preparing a lock change, Desktop asks the selected status form for
 `authentication` or `bridge`. Return the form state and
 `host.command("confirm", prefix)`, where the qualified catalog prefix has
 `.title` and `.body` messages. Desktop resolves both through the selected
-view and prepares the modal and any reset password form before committing
-the change. A failed preparation leaves the existing page, route and locks
-in place.
+view before committing the lock change.
 
-For a reset to the entry node, preparation asks
-`handle(state, "arrive", true, kind)`. Return the form state and issue
-`status` or `password` with an empty argument. `password` requires a
-captured modem challenge. Reset reopens LAN View. If a bridge reset
-selects the password form, Desktop prepares it before publishing lock
-changes. Direct dial-up starts on the Guest status form.
+Manual Reset and a lock-triggered reset both ask the selected form
+`handle(state, "arrive", true, kind)` at the point of use. Return the form
+state and issue `status` or `password` with an empty argument. `password`
+requires a captured modem challenge. Desktop prepares the entry status
+and LAN map, including the password form when selected, before publishing
+the path reset or any associated lock changes. Either outcome reopens LAN
+View. A rejected decision or failed layout leaves the current page and
+path in place. Direct dial-up starts on the Guest status form.
 
 For ordinary hops, the default form returns its state without a command
 from `handle(state, "arrive", false, kind)` and uses the

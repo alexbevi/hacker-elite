@@ -67,6 +67,39 @@ local function defer_reset()
   return nil
 end
 
+local function reject_manual_reset(expected)
+  local path, node = host.lan_path(), host.lan_node()
+  click("hud_lanview")
+  click("lan_cancel")
+  local diagnostic = host.diagnostic()
+  assert(host.modal() and diagnostic ~= "", "Failed Reset did not report a preparation error")
+  if expected then assert(host.contains(diagnostic, expected), diagnostic) end
+  assert(host.lan_path() == path and host.lan_node() == node, "Failed Reset published the entry path")
+  assert(host.bounds("lan_title", "w") > 0 and not host.exists(field), "Failed Reset displaced the current map")
+  host.dismiss()
+  click("lan_title")
+end
+
+local function reset_rule_error()
+  reload("bad-reset-rule")
+  reject_manual_reset("fixture rejected LAN reset")
+  return nil
+end
+
+local function reset_layout_error()
+  reject_manual_reset()
+  return nil
+end
+
+local function manual_reset()
+  click("hud_lanview")
+  click("lan_cancel")
+  assert(not host.modal(), host.diagnostic())
+  assert(host.bounds("lan_title", "w") > 0 and host.bounds("lan_cancel", "w") == 0,
+         "Reset did not reopen the map at its entry")
+  return nil
+end
+
 local function restore_status()
   reload("original")
   return nil
@@ -156,4 +189,5 @@ return {
   dialled = dialled, wired = wired, deferred = deferred, defer_reset = defer_reset, open_deferred = open_deferred,
   guarded = guarded, retain = retain, accepted = accepted, restore_status = restore_status,
   prompt = prompt, pending = pending, invalid = failed_arrival, error = failed_arrival,
+  manual_reset = manual_reset, reset_rule_error = reset_rule_error, reset_layout_error = reset_layout_error,
 }

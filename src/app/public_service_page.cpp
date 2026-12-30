@@ -366,7 +366,6 @@ struct PublicServicePage::State {
     using Arrival = GameSession::LanArrival;
     struct EntryPages {
         std::map<LanNodeKind, std::optional<Arrival>> legacyHops;
-        Arrival reset = Arrival::Status;
         std::unique_ptr<GameEntry::Form> form;
         std::vector<EntryButton> controls;
         std::map<std::uint32_t, EntryStatus> nodes;
@@ -1014,16 +1013,17 @@ struct PublicServicePage::State {
                     prepareAdmission(pages, node.kind, Admission::Granted);
                 }
             }
-            pages.reset = *chooseArrival(*pages.form, *lan->topology.find(lan->root), true);
         }
         return pages;
     }
-    auto &entryStatus(auto &pages) const {
-        if (!lan) return pages.nodes.at(0);
-        const auto &node = displayedLanNode();
-        const auto selected = pages.variants.find({node.kind, displayedAdmission()});
+    static auto &entryStatus(auto &pages, const LanNode &node, Admission admission) {
+        const auto selected = pages.variants.find({node.kind, admission});
         if (selected != pages.variants.end()) return selected->second;
         return pages.nodes.at(node.id);
+    }
+    auto &entryStatus(auto &pages) const {
+        if (!lan) return pages.nodes.at(0);
+        return entryStatus(pages, displayedLanNode(), displayedAdmission());
     }
     EntryStatus &entryStatus() { return entryStatus(entries); }
     const EntryStatus &entryStatus() const { return entryStatus(entries); }
@@ -1406,33 +1406,26 @@ struct PublicServicePage::State {
         lan->centerOnCurrent();
         lan->open = true;
     }
-    void setLanNode(bool reset) {
-        auto arrival = entries.reset;
-        if (reset) {
-            if (!session.resetLanPath()) return;
-            lan->reset();
-            lan->open = true;
-        } else {
-            const auto path = session.lanPath();
-            const auto afterSelection = std::ranges::find(path | std::views::reverse, lan->selected).base();
-            if (afterSelection == path.begin() || lan->selected == lan->current) return;
-            const auto kind = lan->topology.find(lan->selected)->kind;
-            const auto legacy = entries.legacyHops.at(kind);
-            const auto previousPage = lan->retainedPage.value_or(
-                LanView::RetainedPage{lan->current, displayedAdmission()});
-            const auto selected = session.enterLanNode({path.begin(), afterSelection});
-            if (!selected) return;
-            arrival = *selected;
-            if (legacy && kind == LanNodeKind::Modem && session.lanPasswordNode()) arrival = *legacy;
-            lan->current = lan->selected;
-            if (arrival == Arrival::Retain) {
-                lan->retainedPage = previousPage;
-                setLanControls();
-                return;
-            }
-            lan->retainedPage.reset();
-            lan->open = false;
+    void enterSelectedLanNode() {
+        const auto path = session.lanPath();
+        const auto afterSelection = std::ranges::find(path | std::views::reverse, lan->selected).base();
+        if (afterSelection == path.begin() || lan->selected == lan->current) return;
+        const auto kind = lan->topology.find(lan->selected)->kind;
+        const auto legacy = entries.legacyHops.at(kind);
+        const auto previousPage = lan->retainedPage.value_or(
+            LanView::RetainedPage{lan->current, displayedAdmission()});
+        const auto selected = session.enterLanNode({path.begin(), afterSelection});
+        if (!selected) return;
+        auto arrival = *selected;
+        if (legacy && kind == LanNodeKind::Modem && session.lanPasswordNode()) arrival = *legacy;
+        lan->current = lan->selected;
+        if (arrival == Arrival::Retain) {
+            lan->retainedPage = previousPage;
+            setLanControls();
+            return;
         }
+        lan->retainedPage.reset();
+        lan->open = false;
         if (showsRadioTransmitter()) resetRadio();
         if (arrival == Arrival::Password) {
             request = PublicServiceRequest::LanNodePassword;
@@ -1467,10 +1460,10 @@ struct PublicServicePage::State {
             const auto tail = shorter.back();
             if (session.stageLanPath(shorter)) lan->selected = tail;
         } else if (name == "reset") {
-            if (session.lanPath().size() > 1) setLanNode(true);
+            if (session.lanPath().size() > 1) request = PublicServiceRequest::LanReset;
             return;
         } else if (name == "connect") {
-            return setLanNode(false);
+            return enterSelectedLanNode();
         } else if (name == "full-size" || name == "fit-map") {
             lan->fullSize = name == "full-size";
             lan->centerOnCurrent();
@@ -1910,14 +1903,38 @@ std::pair<CatalogSelection, CatalogSelection> PublicServicePage::lockConfirmatio
     return {form.content.viewText(form.target, s.shared.locale, prefix + ".title"),
             form.content.viewText(form.target, s.shared.locale, prefix + ".body")};
 }
-bool PublicServicePage::resetOpensPassword() const {
-    return _state->entries.reset == State::Arrival::Password;
-}
-void PublicServicePage::resetLanView() {
+void PublicServicePage::prepareLanReset(const std::function<void(const LanReset &)> &apply) {
     auto &s = *_state;
-    s.lan->reset();
-    s.lan->open = true;
-    s.syncLanPage();
+    const auto *entry = s.session.lanEntryNode();
+    if (!s.lan || !s.live() || !entry || entry->id != s.lan->root)
+        throw std::logic_error("LAN reset requires the current entry");
+
+    const bool password = s.chooseArrival(*s.entries.form, *entry, true) == State::Arrival::Password;
+    const auto admission = entry->passwordChallenge &&
+        (entry->kind == LanNodeKind::Modem || entry->kind == LanNodeKind::Terminal)
+            ? State::Admission::Pending : State::Admission::Open;
+    auto &page = s.entryStatus(s.entries, *entry, admission);
+    State::EntryStatus status{page.title, page.subtitle, page.body, page.controls, {}};
+    status.start(s.shared, s.now, s.now);
+
+    std::optional<State::LanView::Preview> preview;
+    const auto control = std::ranges::find_if(s.lan->nodes, [&](const auto &candidate) {
+        return candidate.node->id == entry->id;
+    });
+    if (control != s.lan->nodes.end() && s.lan->visibility(*control->node))
+        preview.emplace(s.shared, s.lan->layout, control->row, s.now, s.now);
+
+    apply({password, [&] {
+        s.lan->reset();
+        s.lan->preview = std::move(preview);
+        s.lan->open = true;
+        s.lan->parked = password;
+        s.startedAt = s.now;
+        page = std::move(status);
+        s.resetRadio();
+        s.publishStatus();
+        s.setLanControls();
+    }});
 }
 bool PublicServicePage::isWelcome() const { return _state->welcome; }
 std::string_view PublicServicePage::routeName() const {
