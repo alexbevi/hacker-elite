@@ -814,6 +814,7 @@ public:
     const LanNode *lanLogServerPage() const noexcept;
     bool beginLanLogServerPassword() noexcept;
     const LanNode *lanPasswordNode() const noexcept;
+    bool usesScopedChallengePassword() const;
     const SessionPasswordChallenge *passwordScreenChallenge() const;
     std::string_view passwordScreenKey() const;
     static std::string_view lanModemPasswordKey(const SessionState &snapshot, std::uint32_t node);

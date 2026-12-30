@@ -14,7 +14,7 @@ from catalog_selection_fixture import translation_fixture
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from public_service_entry import prepare
 from tiff_probe import tiff
-from view_fixture import lan_preview_fixture, reload_fixture, view_pack
+from view_fixture import challenge_child_routes, lan_preview_fixture, reload_fixture, view_pack
 
 
 def voice_analyser_controls(root):
@@ -730,6 +730,7 @@ end}}
 
         (root / 'data').mkdir(exist_ok=True)
         (root / 'data/wordlist.txt').write_text('wren lark crane finch')
+        challenge_child_routes(root, base, "mainframe", "userid")
         for mode in ['reset', 'prepare', 'restore']:
             result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
                 text=True, capture_output=True, timeout=180)

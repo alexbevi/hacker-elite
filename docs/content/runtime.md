@@ -302,9 +302,10 @@ one data source for the authorized operation. It may also declare
 `host.adapter(name)` once, with a nonempty adapter name and a nonempty view
 target. A checked host can use this metadata to resolve a pack-defined
 operation to an existing adapter. The host validates the adapter and current
-access before opening the destination. See [customer bank pages](authentication.md#customer-bank-pages)
-and [remote computer menus](authentication.md#remote-computer-menus) for
-the supported adapters.
+access before opening the destination. See [customer bank pages](authentication.md#customer-bank-pages),
+[remote computer menus](authentication.md#remote-computer-menus) and
+[high-security challenges](software.md#high-security-challenge-view) for the
+supported adapters.
 
 | Operation | Screen | Data request |
 | --- | --- | --- |

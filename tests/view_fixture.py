@@ -204,3 +204,70 @@ def registration_fixture(root):
 def entry_fixture(root, name):
     reload_fixture(root, name, routing=True)
     shutil.copyfile(root / name / "routing.json", root / name / "manifest.json")
+
+
+def challenge_child_routes(root, base, site, adapter):
+    model = json.loads((base / "manifest.json").read_text())
+    folder = view_pack(root, model["version"], "child-routes", "high-security-child-route")
+    manifest = json.loads((folder / "manifest.json").read_text())
+    operation = f"{site}.{adapter}.preview"
+    incompatible = "userid" if adapter == "password" else "password"
+    (folder / "layout.lua").write_text(f"""
+local function empty() return "" end
+local function handle(site, requested, ...)
+    assert(site == "{site}")
+    local offered = {{}}
+    for _, adapter in ipairs({{...}}) do offered[adapter] = true end
+    assert(offered["{adapter}"] and not offered["{incompatible}"])
+    if requested == "voice" then return "{incompatible}" end
+    if requested == "password" then return "{adapter} {operation}" end
+    return requested
+end
+return {{open = empty, compose = empty, handle = handle}}
+""", encoding="utf-8")
+
+    modules = manifest["view_modules"] = {}
+
+    def copy_module(name, module):
+        script = Path(module["script"])
+        destination = folder / script
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(base / script, destination)
+        modules[name] = module
+        for child in module.get("imports", []):
+            if child not in modules:
+                copy_module(child, model["view_modules"][child])
+
+    copy_module("base_entry", model["entry"])
+    for variant, declared in (("original", adapter), ("wrong-adapter", incompatible)):
+        target = "remote-password" if adapter == "password" else "remote-userid"
+        script = f"{variant}.lua"
+        (folder / script).write_text(f"""
+local base = (...).base_entry
+local operation = "{operation}"
+local canonical = "{site}.{adapter}"
+
+local function open(request)
+    if request ~= operation then return base.open(request) end
+    host.collection("codes")
+    host.adapter("{declared}")
+    return "hacker-elite:{target}"
+end
+
+local function handle(request, ...)
+    return base.handle(request == operation and canonical or request, ...)
+end
+
+local function compose(request, role)
+    return base.compose(request == operation and canonical or request, role)
+end
+
+return {{open = open, handle = handle, compose = compose}}
+""", encoding="utf-8")
+        manifest["views"]["entry"] = {
+            "script": script, "replaces": "hacker-elite:entry", "imports": ["base_entry"],
+        }
+        write_json(folder / (variant + ".json"), manifest)
+    shutil.copyfile(folder / "original.json", folder / "manifest.json")
+    scenario = Path(__file__).parent / "lua/scenarios/high_security_child_routes.lua"
+    shutil.copyfile(scenario, root / scenario.name)

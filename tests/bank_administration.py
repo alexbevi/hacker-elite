@@ -12,7 +12,7 @@ from catalog_fixture import message, write_json
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from public_service_entry import prepare
 from tiff_probe import tiff
-from view_fixture import record_scenario, reload_fixture
+from view_fixture import record_scenario, reload_fixture, challenge_child_routes
 
 
 def packs(root, base):
@@ -159,6 +159,7 @@ if __name__ == "__main__":
         prepare(root, base)
         shutil.copyfile(Path(__file__).parent / "lua/scenarios/voice.lua", root / "voice.lua")
         packs(root, base)
+        challenge_child_routes(root, base, "bank", "password")
         for name in ("accessdenied", "accessgranted"):
             color = [140, 0, 0] if name == "accessdenied" else [0, 140, 0]
             (root / f"graphics/{name}.tif").write_bytes(tiff(100, 20, 3, bytes(color) * 2000))

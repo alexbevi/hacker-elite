@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "voice_scenario.h"
+#include "high_security_child_scenario.h"
 #include "record_scenario.h"
 #include "file_bank_fixture.h"
 #include "financial_world_fixture.h"
@@ -53,6 +54,7 @@ struct Fixture {
             args.insert(args.end(), {"--pack", path(root / name)});
         if (name == "default")
             args.insert(args.end(), {"--pack", path(root / "ledger"), "--dev-pack", path(base)});
+        if (name == "child-routes") args.insert(args.end(), {"--dev-pack", path(base)});
         if (custom) args.insert(args.end(), {"--pack", path(root / "waveform"), "--dev-pack", path(base)});
         std::vector<char *> argv;
         for (auto &a : args)
@@ -531,14 +533,22 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     for (const std::string name : {"default", "custom", "bad-parent", "bad-final", "guards", "denied",
                                   "records-denied", "bad-records", "record-log-error", "commit-log-error",
-                                  "proxy-records", "allow-proxy", "empty-records"}) {
+                                  "proxy-records", "allow-proxy", "empty-records", "child-routes"}) {
         if (!selected.empty() && name != selected) continue;
         Fixture f(root, data, base, font, name);
         if (name == "default" || name == "custom") journey(f, *renderer, root, false);
         else if (name == "bad-parent" || name == "bad-final") failures(f, *renderer, name == "bad-parent");
         else if (name == "guards") guards(f, *renderer);
         else if (name == "denied") denied(f, *renderer);
-        else recordFailure(f, *renderer, root, name);
+        else if (name == "child-routes") {
+            Tour tour(f, *renderer);
+            tour.connect();
+            tour.parent();
+            f.session.state()->speed = 0;
+            const auto *challenge = f.session.passwordScreenChallenge();
+            require(challenge, "Missing scoped password fixture");
+            Test::highSecurityChildScenario(tour, root, "", challenge->password);
+        } else recordFailure(f, *renderer, root, name);
         if (!selected.empty()) {
             std::cout << "Bank administration " << name << " passed\n";
             return;

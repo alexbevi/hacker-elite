@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduled_event_fixture.h"
 #include "voice_scenario.h"
+#include "high_security_child_scenario.h"
 #include "financial_world_fixture.h"
 #include "file_bank_fixture.h"
 #include "fixtures/mainframe_native.h"
@@ -96,6 +97,8 @@ struct Fixture {
             args.insert(args.end(), {"--pack", (root / "reception").string(), "--dev-pack", base.string()});
         if (mode == "agent-directory-view")
             args.insert(args.end(), {"--dev-pack", base.string()});
+        if (mode == "child-routes")
+            args.insert(args.end(), {"--pack", (root / mode).string(), "--dev-pack", base.string()});
         if (mode == "lan-log-server-rollback")
             for (const auto pack : {"lan-log-server", "password-logs-failure"})
                 args.insert(args.end(), {"--pack", (root / pack).string()});
@@ -5680,6 +5683,14 @@ int main(int argc,char **argv) {
         }
         if(restore){Fixture f(argv[3],argv[1],argv[2],argv[4],"default",true);require(!f.session.remoteIdentity(),"Restore retained authority");journey(f,*renderer,true);return 0;}
         for(const auto name:{"default","custom","reader"}){Fixture f(argv[3],argv[1],argv[2],argv[4],name);journey(f,*renderer,false);}
+        {
+            Fixture f(argv[3], argv[1], argv[2], argv[4], "child-routes");
+            Tour tour(f, *renderer);
+            tour.connect();
+            const auto *admin = f.session.state()->findComputer(f.address)->records.first("Name", "admin");
+            require(admin && admin->field("Password"), "Missing account password fixture");
+            Test::highSecurityChildScenario(tour, argv[3], "admin", *admin->field("Password"));
+        }
         {Fixture f(argv[3],argv[1],argv[2],argv[4],"partial");entryGuards(f);}
         {Fixture f(argv[3],argv[1],argv[2],argv[4],"unknown");unknownRequirements(f);}
         for(const auto name:{"bad-entry","bad-final","review-error"}){Fixture f(argv[3],argv[1],argv[2],argv[4],name);failure(f,*renderer);}

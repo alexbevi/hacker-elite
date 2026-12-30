@@ -1099,10 +1099,10 @@ void Desktop::openHighSecurityChild(const HighSecurityPage &parent, HighSecurity
     const auto source = parent.presentation();
     const bool bank = destination() == Destination::BankPublic;
     const bool lanMainServer = _session->lanMainServerPage() != nullptr;
-    const bool passwordScreen = bank || lanMainServer || _session->lanAuthenticationPage();
+    const bool scopedPassword = _session->usesScopedChallengePassword();
     const std::array children{
-        Child{"userid", Screen::UserId, Challenge::Password, !passwordScreen},
-        Child{"password", Screen::Password, Challenge::Password, passwordScreen},
+        Child{"userid", Screen::UserId, Challenge::Password, !scopedPassword},
+        Child{"password", Screen::Password, Challenge::Password, scopedPassword},
         Child{"voice", Screen::Voice, Challenge::Voice, bank || lanMainServer || destination() == Destination::Mainframe},
         Child{"cypher", Screen::Cypher, Challenge::Cypher, true},
     };
@@ -1114,17 +1114,35 @@ void Desktop::openHighSecurityChild(const HighSecurityPage &parent, HighSecurity
         if (available(child)) facts.emplace_back(std::string(child.adapter));
     }
     const auto &content = *_shared->content;
-    const auto selected = content.invokeView("hacker-elite:high-security-child-route", "handle", facts, {});
-    if (selected.empty())
-        return;
-    const auto child = std::ranges::find(children, selected, &Child::adapter);
+    const auto chosen = content.invokeView("hacker-elite:high-security-child-route", "handle", facts, {});
+    if (chosen.empty()) return;
+
+    const std::string_view selection = chosen;
+    const auto separator = selection.find(' ');
+    const auto adapter = selection.substr(0, separator);
+    const auto child = std::ranges::find(children, adapter, &Child::adapter);
     if (child == children.end() || !available(*child))
         throw std::runtime_error("Unavailable high-security child adapter");
 
-    const std::array<ScriptValue, 2> args{std::string(site), selected};
-    const auto operation = content.invokeView("hacker-elite:high-security-child", "handle", args, {});
-    if (operation.empty() || operation.size() > 128)
+    std::string operation;
+    const bool named = separator != selection.npos;
+    if (named) {
+        operation = selection.substr(separator + 1);
+        if (operation.find_first_of(" \t\r\n") != operation.npos)
+            throw std::runtime_error("Invalid high-security child view operation");
+    } else {
+        const std::array<ScriptValue, 2> args{std::string(site), std::string(adapter)};
+        operation = content.invokeView("hacker-elite:high-security-child", "handle", args, {});
+    }
+    if (operation.empty() || operation.size() > 128 || operation.find('\0') != operation.npos)
         throw std::runtime_error("Invalid high-security child view operation");
+
+    const auto *selected = selectedView(operation);
+    const auto route = GameEntry::lookup(selected ? *selected : content, operation);
+    if (route.target.empty())
+        throw std::runtime_error("The requested view is no longer registered");
+    if ((named || !route.adapter.empty()) && route.adapter != adapter)
+        throw std::runtime_error("High-security child operation does not match its adapter");
     if (!live() || _remotePage.get<HighSecurityPage>() != &parent || !source->active())
         throw std::logic_error("High-security child source became stale");
     switch (child->screen) {
@@ -1141,6 +1159,7 @@ void Desktop::openHighSecurityChild(const HighSecurityPage &parent, HighSecurity
         installHighSecurity(_now, HighSecurityPage::Kind::Cypher, CurrentRemotePage{}, operation);
         break;
     }
+    _challengeChildAdapter = named ? child->adapter : std::string_view{};
 }
 void Desktop::publishHighSecurityLanding(SessionHighSecurityChange &change, const SessionAuthentication &authentication) {
     const auto site = dialSite(_session->state()->route.back());
@@ -2451,7 +2470,14 @@ std::optional<Desktop::PageReload> Desktop::ActiveRemotePage::reloadTarget(Deskt
             }
             const auto route = operation(*page);
             if (route.empty()) return {};
-            return PageReload{*page, route, [&desktop, page](const ContentSet &candidate) {
+            return PageReload{*page, route, [&desktop, page, route](const ContentSet &candidate) {
+                if (!desktop._challengeChildAdapter.empty()) {
+                    const auto target = GameEntry::lookup(candidate, route);
+                    if (target.target.empty())
+                        throw std::runtime_error("The requested view is no longer registered");
+                    if (target.adapter != desktop._challengeChildAdapter)
+                        throw std::runtime_error("High-security child operation does not match its adapter");
+                }
                 page->reload(candidate, desktop._now);
             }};
         }
@@ -2545,6 +2571,7 @@ void Desktop::ActiveRemotePage::draw() {
         page->draw();
 }
 void Desktop::clearRemote() {
+    _challengeChildAdapter = {};
     if (publicService())
         _remotePage.reset();
     if (_lanNavigation && !_lanNavigation->currentLan()) _lanNavigation.reset();
@@ -2571,7 +2598,7 @@ void Desktop::installPasswordScreen(std::uint32_t now, PasswordSource source, st
     auto *service = preparedLan ? &preparedLan->service : activeService;
     auto *highSecurity = _remotePage.get<HighSecurityPage>();
     const bool protectedChild = highSecurity && highSecurity->kind() == HighSecurityPage::Kind::Parent &&
-        (destination() == Destination::BankPublic || _session->lanMainServerPage() || _session->lanAuthenticationPage());
+        _session->usesScopedChallengePassword();
     const bool logServer = std::holds_alternative<CurrentRemotePage>(source) && service && service->currentLan() &&
         _session->lanLogServerPage();
     const bool lanPassword = !connection && (preparedLan || logServer || _session->lanPasswordNode()) &&

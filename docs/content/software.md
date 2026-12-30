@@ -689,16 +689,22 @@ with other forms.
 - [`hacker-elite:high-security-child-route`](../../packs/hacker-elite/src/app/high_security_child_route.lua)
   receives `handle(site, requested, ...)`. The request is `password`,
   `voice`, or `cypher`. Each following argument is an adapter for a challenge
-  available on the current parent. Return an offered adapter or an empty
-  string to keep the parent open. The default picks the requested challenge,
-  using `userid` for password where that is the offered adapter.
+  available on the current parent. Scoped password challenges offer
+  `password`, and account challenges offer `userid`. Return an offered
+  adapter, an offered adapter and registered operation separated by one
+  space, or an empty string to keep the parent open. For example,
+  `password bank.password.compact` selects a registered Bank form. The
+  default picks the adapter for the requested challenge.
 - [`hacker-elite:high-security-child`](../../packs/hacker-elite/src/app/high_security_child.lua)
-  receives `handle(site, adapter)` for an offered challenge. The adapter is
-  `userid`, `password`, `voice` or `cypher` and describes the host form contract.
-  Return a registered game-entry operation of at most 128 bytes. The default
-  uses `<site>.<adapter>`. The host checks the form against the adapter's
-  collection and bindings before publication. The selected operation stays
-  with the child during F5. An invalid operation preserves the parent and its
+  receives `handle(site, adapter)` when the route policy returns an adapter
+  alone. The adapter is `userid`, `password`, `voice` or `cypher`. The default
+  returns `<site>.<adapter>`. Operations are limited to 128 bytes.
+- A route named directly by the route policy must declare the offered adapter
+  with [`host.adapter`](runtime.md#game-entry). The host checks any declared
+  adapter and validates the collection and bindings before publishing the
+  child. F5 retains the selected operation and checks the adapter again
+  for directly named routes. Legacy routes still reload against their
+  original form contract. Failed preparation keeps the current page and
   progress.
 - [`hacker-elite:high-security-entry`](../../packs/hacker-elite/src/app/challenge_list.lua)
   receives `handle(site, reason)` with `review` when a welcome, bank or LAN

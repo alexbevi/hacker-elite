@@ -598,6 +598,7 @@ private:
                      std::unique_ptr<SnapshotForm>,
                      std::unique_ptr<HostedForm>, std::unique_ptr<PublicServerForm>> _page;
     };
+    std::string_view _challengeChildAdapter;
     std::map<std::string, std::string, std::less<>> _bankRouteAdapters;
     std::map<std::string, std::shared_ptr<const ContentSet>, std::less<>> _viewSources;
     ViewReload _reload;

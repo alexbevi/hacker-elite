@@ -409,7 +409,7 @@ local function run(name, synthetic)
         local parent, before, epoch = host.control(finish), host.record(), host.fact("access")
         click(first)
         local diagnostic = host.diagnostic()
-        assert(host.modal() and host.contains(diagnostic, "requires the codes collection"), diagnostic)
+        assert(host.modal() and host.contains(diagnostic, "High-security child operation does not match its adapter"), diagnostic)
         assert(host.control(finish) == parent and not host.exists(control) and not host.has_identity())
         assert(host.record() == before and host.fact("access") == epoch)
         return nil

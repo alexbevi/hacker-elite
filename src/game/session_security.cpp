@@ -1305,8 +1305,7 @@ std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(
         !_security->_logs.checkActive() || _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX)
         throw std::logic_error("Password authentication requires a live remote connection");
     const auto *computer = _state->computerAt(_state->route.back());
-    const bool protectedChild = computer && (hasBankAdministration(*_state, computer->address) ||
-                                              lanMainServerPage() || lanAuthenticationPage());
+    const bool protectedChild = usesScopedChallengePassword();
     const auto *requirements = highSecurityRequirements(*_state);
     const auto *lanPassword = lanPasswordNode();
     const auto *challenge = passwordScreenChallenge();

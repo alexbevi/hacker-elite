@@ -57,11 +57,11 @@ local function sequence(view, complete)
 end
 
 local welcome = form("hacker-elite:remote-welcome", "welcome", nil, navigation)
-local userid = form("hacker-elite:remote-userid", "user-id", "codes")
-local password = form("hacker-elite:remote-password", "other", "codes")
+local userid = adapted(form("hacker-elite:remote-userid", "user-id", "codes"), "userid")
+local password = adapted(form("hacker-elite:remote-password", "other", "codes"), "password")
 local challenges = form("hacker-elite:remote-challenges", "none", "challenges")
-local cypher = form("hacker-elite:remote-cypher", "none")
-local voice = form("hacker-elite:remote-voice", "none")
+local cypher = adapted(form("hacker-elite:remote-cypher", "none"), "cypher")
+local voice = adapted(form("hacker-elite:remote-voice", "none"), "voice")
 local phone = form("hacker-elite:remote-phone", "none")
 phone.snapshot = "voice-phone"
 local acknowledge = { Return = "return", ["Keypad Enter"] = "return" }

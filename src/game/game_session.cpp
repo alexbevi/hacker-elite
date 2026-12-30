@@ -1279,6 +1279,12 @@ bool GameSession::beginLanLogServerPassword() noexcept {
 const LanNode *GameSession::lanPasswordNode() const noexcept {
     return _lanPasswordPending ? lanPasswordPage() : nullptr;
 }
+bool GameSession::usesScopedChallengePassword() const {
+    if (!_state || !_state->connected || _state->route.size() < 2) return false;
+    const auto *computer = _state->computerAt(_state->route.back());
+    return computer && (lanMainServerPage() || lanAuthenticationPage() ||
+                        hasBankAdministration(*_state, computer->address));
+}
 const SessionPasswordChallenge *GameSession::passwordScreenChallenge() const {
     if (!_state || !_state->connected || _state->route.size() < 2) return nullptr;
     if (const auto *node = lanPasswordNode()) return &*node->passwordChallenge;
@@ -1600,7 +1606,8 @@ std::optional<SessionAuthentication> GameSession::prepareAuthentication(std::str
         const auto *computer = _state->computerAt(_state->route.back());
         if (!passwordChild->active() || !passwordChild->belongsTo(*this) ||
             passwordChild->challenge() != SecurityChallengeKind::Password ||
-            !configured || customer || !computer || !computer->highSecurity || std::ranges::none_of(*computer->highSecurity,
+            !configured || customer || usesScopedChallengePassword() || !computer || !computer->highSecurity ||
+            std::ranges::none_of(*computer->highSecurity,
                 [](const auto &value) { return value.kind == SecurityChallengeKind::Password; }))
             throw std::logic_error("Password authentication requires its current account challenge page");
     } else if (configured && !customer)
