@@ -26,13 +26,14 @@ std::string requirePackBehavior(std::string_view id, std::string_view owner, std
 }
 
 void selectPackPolicyTargets(const ContentSet &content, std::string_view selector, std::string_view feature,
-                             std::span<std::string> targets, ScriptCancellation cancellation) {
+                             std::span<std::string> targets, ScriptCancellation cancellation,
+                             std::span<const ScriptValue> arguments) {
     using enum ScriptKind;
     const auto selected = content.behavior(selector);
     const auto &exports = selected.declaration.exports;
     const auto select = exports.find("select");
     if (!selected.requirements.contains(std::string(feature)) || selected.declaration.stateSchema ||
-        exports.size() != 1 || select == exports.end() || !select->second.arguments.empty() ||
+        exports.size() != 1 || select == exports.end() || select->second.arguments.size() != arguments.size() ||
         select->second.result != Nil)
         throw std::runtime_error("Invalid pack policy selector");
 
@@ -48,7 +49,7 @@ void selectPackPolicyTargets(const ContentSet &content, std::string_view selecto
         selection = std::move(candidate);
         return {};
     }}}, cancellation);
-    rule->invoke("select", {}, std::move(cancellation));
+    rule->invoke("select", arguments, std::move(cancellation));
     if (selection.size() != targets.size()) throw std::runtime_error("Pack policies are missing");
     std::ranges::move(selection, targets.begin());
 }

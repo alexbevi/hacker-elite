@@ -365,6 +365,43 @@ end }
 end }
 ''', encoding='utf-8')
         write_json(folder / 'manifest.json', manifest)
+        for case, work, phase in (
+            ('provider', 'org.example.flow:work', 'org.example.flow:phase'),
+            ('foreign-provider', 'org.example.unrelated:work', 'tasks.lan-scan-flow'),
+            ('wrong-provider', 'tasks.lan-probe', 'tasks.lan-scan-flow'),
+        ):
+            folder = root / f'lan-scan-{case}'
+            manifest = gameplay_pack(folder)
+            name = 'tasks.lan-tool-selector'
+            manifest['dependencies'] = {'hacker-elite': model['version']}
+            manifest['requires'].append('lan-tool-selection-v1')
+            manifest['behaviors'] = {'selector': dict(model['behaviors'][name], script='scripts/select.lua')}
+            manifest['replacements'] = {'hacker-elite:' + name: 'selector'}
+            (folder / 'scripts/select.lua').write_text(f'''return {{ select = function(tool, version)
+  assert(tool == "scan" and version == 3)
+  host.bind("{work}", "{phase}", "tasks.lan-discovery-admission")
+  return nil
+end }}
+''', encoding='utf-8')
+            if case == 'provider':
+                manifest['requires'].extend(['lan-scan-v1', 'lan-scan-flow-v1'])
+                manifest['behaviors']['work'] = dict(model['behaviors']['tasks.lan-scan'], script='scripts/work.lua')
+                manifest['behaviors']['phase'] = dict(model['behaviors']['tasks.lan-scan-flow'], script='scripts/phase.lua')
+                (folder / 'scripts/work.lua').write_text('''return {
+  required = function() return 60 end,
+  advance = function(required, completed, units)
+    if host.node_value(4, "visibility") < 2 then host.reveal(4, 2) end
+    return math.min(required, completed + units)
+  end,
+}
+''', encoding='utf-8')
+                (folder / 'scripts/phase.lua').write_text('''return { choose = function(starting, endpoint, ready, _, _, completed)
+  assert(endpoint == "lan" and ready)
+  if starting then return "start" end
+  return completed >= 20 and "finish" or "discover"
+end }
+''', encoding='utf-8')
+            write_json(folder / 'manifest.json', manifest)
         invalid = view_pack(root, model['version'], 'lan-scan-progress-error', 'lan-tool-progress')
         (invalid / 'layout.lua').write_text('''
 return { handle = function(_, before, after, _, _, _, _, discovered)

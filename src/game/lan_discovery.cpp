@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/lan_discovery.h"
+#include "engine/pack_rule.h"
 #include "game/game_session.h"
 #include "game/lan_script_facts.h"
 #include <algorithm>
@@ -58,19 +59,24 @@ public:
     TaskWindowKind windowKind() const noexcept override { return TaskWindowKind::ProgressTool; }
     LanDiscoveryTask(GameSession &session, const ContentSet &content, float version, LanDiscoveryKind kind)
         : _session(session), _content(content), _registry(session._tasks), _revision(session._revision), _version(version),
-          _behavior(kind == LanDiscoveryKind::Force ? "hacker-elite:tasks.lan-force" :
-                    kind == LanDiscoveryKind::Spoof ? "hacker-elite:tasks.lan-spoof" :
-                    kind == LanDiscoveryKind::Probe ? "hacker-elite:tasks.lan-probe" : "hacker-elite:tasks.lan-scan"),
           _kind(kind), _probe(kind == LanDiscoveryKind::Probe), _spoof(kind == LanDiscoveryKind::Spoof),
           _force(kind == LanDiscoveryKind::Force) {
         using enum ScriptKind;
-        _admission = activateDecisionRule(content, "hacker-elite:tasks.lan-discovery-admission", "lan-discovery-admission-v1",
+        require(std::isfinite(version) && version > 0);
+        const std::array<ScriptValue, 2> facts{kindId(kind), double(version)};
+        const bool scans = kind == LanDiscoveryKind::Scan;
+        std::array<std::string, 4> targets;
+        selectPackPolicyTargets(content, "hacker-elite:tasks.lan-tool-selector", "lan-tool-selection-v1",
+                                std::span(targets).first(scans ? 3 : 4), _cancel, facts);
+        auto &[work, phase, admission, targetAdmission] = targets;
+        _behavior = std::move(work);
+        _admission = activateDecisionRule(content, admission, "lan-discovery-admission-v1",
             {String, String, Boolean, Boolean, Boolean, Integer, Integer}, _cancel);
-        if (kind == LanDiscoveryKind::Scan) {
-            _scanFlow = activateDecisionRule(content, "hacker-elite:tasks.lan-scan-flow", "lan-scan-flow-v1",
+        if (scans) {
+            _scanFlow = activateDecisionRule(content, phase, "lan-scan-flow-v1",
                 {Boolean, String, Boolean, Boolean, Integer, Integer}, _cancel);
         } else {
-            _targetAdmission = activateDecisionRule(content, "hacker-elite:tasks.lan-target-admission", "lan-target-admission-v1",
+            _targetAdmission = activateDecisionRule(content, targetAdmission, "lan-target-admission-v1",
                 {String, String, String, Integer, Integer, Boolean, Boolean}, _cancel);
         }
         const auto selected = content.behavior(_behavior);
@@ -79,12 +85,12 @@ public:
             const auto at = exports.find(std::string(name));
             return at != exports.end() && at->second.arguments == arguments && at->second.result == result;
         };
-        require(std::isfinite(version) && version > 0 && !selected.declaration.stateSchema && exports.size() == (_force ? 3 : 2) &&
+        require(!selected.declaration.stateSchema && exports.size() == (_force ? 3 : 2) &&
                 matches("required", _probe ? std::vector{ScriptKind::String} : std::vector<ScriptKind>{}, ScriptKind::Integer));
         if (_spoof) {
             require(selected.requirements.contains("lan-spoof-v1") &&
                     matches("succeeds", {ScriptKind::Number, ScriptKind::Integer}, ScriptKind::Boolean));
-            _spoofFlow = activateDecisionRule(content, "hacker-elite:tasks.lan-spoof-flow", "lan-spoof-flow-v1",
+            _spoofFlow = activateDecisionRule(content, phase, "lan-spoof-flow-v1",
                 {Integer, Integer, Integer, Number, Integer}, _cancel, {
                     {"set_completed", {Integer}, Nil, [this](auto args) -> ScriptValue {
                         require(_spoofDispatch && !_spoofDispatch->completed);
@@ -102,7 +108,7 @@ public:
         }
         auto advanceArguments = std::vector{ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Number};
         if (_probe) {
-            _probeFlow = activateDecisionRule(content, "hacker-elite:tasks.lan-probe-flow", "lan-probe-flow-v1",
+            _probeFlow = activateDecisionRule(content, phase, "lan-probe-flow-v1",
                 {String, String, Boolean, Boolean, Integer, Integer}, _cancel);
             _probeUsesMonitor = selected.requirements.contains("lan-probe-v2");
             advanceArguments.insert(advanceArguments.begin(), ScriptKind::String);
@@ -113,7 +119,7 @@ public:
                 matches("advance", std::move(advanceArguments), ScriptKind::Integer));
         if (_force) {
             require(matches("succeeds", {Number}, Boolean));
-            _forceFlow = activateDecisionRule(content, "hacker-elite:tasks.lan-force-flow", "lan-force-flow-v1",
+            _forceFlow = activateDecisionRule(content, phase, "lan-force-flow-v1",
                 {Integer, Integer, Number, Boolean, Boolean}, _cancel, {
                     {"succeeds", {}, Boolean, [this](auto) {
                         require(_forceOutcome);
@@ -590,7 +596,7 @@ private:
     std::uint64_t _revision;
     std::string _targetComputer, _scanEndpoint;
     float _version;
-    std::string_view _behavior;
+    std::string _behavior;
     std::uint32_t _node = 0;
     LanDiscoveryKind _kind;
     bool _probe, _spoof, _force;

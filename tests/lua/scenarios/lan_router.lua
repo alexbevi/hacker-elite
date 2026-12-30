@@ -290,6 +290,17 @@ local function scan_gateway(finish, suffix)
   return nil
 end
 
+local function scan_named_provider(_, suffix)
+  local bar = "lanscan_progress" .. suffix
+  host.click("lanscan_title" .. suffix)
+  host.frames(2)
+  assert(host.caption(bar) == "Scanning..." and host.bounds(bar, "w") == 40)
+  host.frames(1)
+  assert(host.caption(bar) == "Finished" and host.bounds(bar, "w") == 40,
+    "Scan did not apply the named work budget and finish policy")
+  return nil
+end
+
 local function scan_declined(_, suffix)
   local bar = "lanscan_progress" .. suffix
   host.click("lanscan_title" .. suffix)
@@ -390,6 +401,7 @@ return {
   scan_progress = scan_progress,
   scan_gateway = scan_gateway,
   scan_declined = scan_declined,
+  scan_named_provider = scan_named_provider,
   scan_disconnected = scan_disconnected,
   probe_progress = probe_progress,
   probe_delayed_transition = probe_delayed_transition,

@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua select the work providers for LAN tools.**
-Choose the task's work and phase rules at launch through the pack. Keep the
-existing typed contracts, checked binding and task lifetime. Verify the
-default providers and a named provider selected by a replacement pack.
+**Let progress panel policies declare their required captions.**
+Move caption requirements for LAN tools, disablers and Decypher into their
+pack policies. Keep validated catalog keys, existing default captions and
+atomic reload. Check a replacement layout and policy with its own caption IDs.
 
 ## Desktop and core simulation priorities
 

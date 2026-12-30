@@ -632,6 +632,22 @@ runs when the Player sends the employer a matching claim. The successful
 award schedules the [status and news follow-up](sessions.md#campaign-agent-status).
 [Native program and launch callback](../evidence/ordinary-missions.md#agent-directory-program-and-data)
 
+## LAN tool providers
+
+At launch the [pack selector](../../packs/hacker-elite/src/game/lan/tool_selector.lua)
+requires `lan-tool-selection-v1` and receives `select(tool, version)`. The
+tool is `scan`, `probe`, `spoof`, or `force`. Version is the installed
+software version. The rule calls `host.bind(work, phase, admission)` for Scan
+or `host.bind(work, phase, admission, target)` for a node tool, exactly once,
+and returns nil.
+
+Unqualified IDs name behaviors in the base pack. Qualified IDs can name
+behaviors in the base pack or in the selected selector provider's pack. Normal
+pack replacements still apply to each bound ID. The host checks the selected
+role's features, argument and result types, and absence of saved state schema
+before it registers the task. A selection or activation error leaves no task
+registered. The selected rules stay with the task for its lifetime.
+
 ## LAN discovery tick admission
 
 Scan, Probe, Spoof and Force share the selected

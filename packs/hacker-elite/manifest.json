@@ -142,6 +142,7 @@
     "firewall-disable-v1",
     "lan-discovery-admission-v1",
     "lan-target-admission-v1",
+    "lan-tool-selection-v1",
     "lan-scan-v1",
     "lan-scan-flow-v1",
     "lan-probe-v2",
@@ -4279,6 +4280,13 @@
         "instructions": 100000,
         "host_calls": 16
       }
+    },
+    "tasks.lan-tool-selector": {
+      "script": "src/game/lan/tool_selector.lua",
+      "exports": {
+        "select": { "function": "select", "arguments": ["string", "number"], "result": "nil" }
+      },
+      "state_schema": null
     },
     "tasks.lan-discovery-admission": {
       "script": "src/game/lan/discovery_admission.lua",

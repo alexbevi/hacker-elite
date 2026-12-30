@@ -978,7 +978,7 @@ void lanRouterJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pa
     std::cout << "Captured LAN router entry, admission and saved reopening passed\n";
 }
 
-TaskHandle launchLanTool(Tour &t, std::string_view title) {
+void clickLanTool(Tour &t, std::string_view title) {
     t.click("hud_software"); t.wait(6);
     t.click("hud_swmenu 6"); t.wait(6);
     std::string launch;
@@ -988,6 +988,10 @@ TaskHandle launchLanTool(Tour &t, std::string_view title) {
     }
     require(!launch.empty(), "LAN tool is missing from the LAN launcher");
     t.click(launch);
+}
+
+TaskHandle launchLanTool(Tour &t, std::string_view title) {
+    clickLanTool(t, title);
     const auto task = t.f.session.tasks()->first(title);
     require(bool(task), "Launcher did not create LAN task");
     return task;
@@ -996,14 +1000,19 @@ TaskHandle launchLanTool(Tour &t, std::string_view title) {
 void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                     const fs::path &base, const fs::path &font, bool restore) {
     for (const std::string_view name : {"lan-scan-default", "lan-scan-custom", "lan-scan-partial",
-                                        "lan-scan-admission", "lan-scan-phase", "lan-scan-admission-error", "lan-scan-error",
-                                        "lan-scan-progress-error", "lan-scan-missing"}) {
+                                        "lan-scan-provider", "lan-scan-foreign-provider", "lan-scan-wrong-provider",
+                                        "lan-scan-admission", "lan-scan-phase", "lan-scan-admission-error",
+                                        "lan-scan-error", "lan-scan-progress-error", "lan-scan-missing"}) {
+        const bool namedProvider = name == "lan-scan-provider";
+        const bool foreignProvider = name == "lan-scan-foreign-provider";
+        const bool wrongProvider = name == "lan-scan-wrong-provider";
         const bool replacementAdmission = name == "lan-scan-admission";
         const bool replacementPhase = name == "lan-scan-phase";
         const bool badAdmission = name == "lan-scan-admission-error";
         const bool badPresentation = name == "lan-scan-progress-error";
         const bool failing = badAdmission || badPresentation || name == "lan-scan-error";
-        if (restore && (failing || replacementPhase || name == "lan-scan-missing")) continue;
+        if (restore && (failing || replacementPhase || namedProvider || foreignProvider || wrongProvider ||
+                        name == "lan-scan-missing")) continue;
         Fixture f(root, data, base, font, std::string(name), {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
         Tour t(renderer, f);
         const auto visibility = [&](std::uint32_t id) {
@@ -1020,6 +1029,15 @@ void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path
         }
         const bool scanAtGateway = (name == "lan-scan-default" || replacementPhase) && !restore;
         if (!scanAtGateway) t.connect(lanAddress);
+        if (foreignProvider || wrongProvider) {
+            clickLanTool(t, "LAN_Scan");
+            const auto error = t.desktop.takeError();
+            const auto expected = foreignProvider ? "Pack policy must belong to the owner or selected provider"
+                                                  : "Invalid LAN discovery rule";
+            require(error && error->find(expected) != std::string::npos && f.session.tasks()->snapshot().empty(),
+                    "Invalid provider selection published a task or lost its diagnostic");
+            continue;
+        }
         const auto task = launchLanTool(t, "LAN_Scan");
         const auto suffix = " " + std::to_string(task.instance);
         const auto progress = [&] { return f.session.lanDiscovery(task); };
@@ -1031,6 +1049,12 @@ void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path
             require(visibility(7) == 0 && visibility(20) == 0 && visibility(31) == 0,
                     "Scanning the gateway revealed nodes in an unrelated LAN");
             t.connect(lanAddress);
+        }
+        if (namedProvider) {
+            publicScenario(t, root, "scan_named_provider", "", suffix, "lan_router.lua");
+            require(visibility(31) == 2 && visibility(7) == 0 && visibility(20) == 0,
+                    "Scan did not publish the named work provider's discovery");
+            continue;
         }
         if (replacementPhase) {
             publicScenario(t, root, "scan_declined", "", suffix, "lan_router.lua");
