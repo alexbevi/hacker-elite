@@ -145,6 +145,7 @@
     "lan-scan-v1",
     "lan-scan-flow-v1",
     "lan-probe-v2",
+    "lan-probe-flow-v1",
     "lan-spoof-v1",
     "lan-force-v1",
     "lan-pursuit-v1",
@@ -4294,6 +4295,17 @@
         "choose": {
           "function": "choose",
           "arguments": ["string", "string", "string", "integer", "integer", "boolean", "boolean"],
+          "result": "string"
+        }
+      },
+      "state_schema": null
+    },
+    "tasks.lan-probe-flow": {
+      "script": "src/game/lan/probe_flow.lua",
+      "exports": {
+        "choose": {
+          "function": "choose",
+          "arguments": ["string", "string", "boolean", "boolean", "integer", "integer"],
           "result": "string"
         }
       },

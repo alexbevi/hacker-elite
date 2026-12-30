@@ -375,6 +375,27 @@ end }
 ''', encoding='utf-8')
 
     if tool == 'probe':
+        for mode in ('flow', 'flow-error'):
+            folder = root / f'lan-probe-{mode}'
+            manifest = gameplay_pack(folder)
+            name = 'tasks.lan-probe-flow'
+            manifest['dependencies'] = {'hacker-elite': model['version']}
+            manifest['requires'].append('lan-probe-flow-v1')
+            manifest['behaviors'] = {'flow': dict(model['behaviors'][name], script='scripts/flow.lua')}
+            manifest['replacements'] = {'hacker-elite:' + name: 'flow'}
+            reject = 'true' if mode == 'flow-error' else 'false'
+            (folder / 'scripts/flow.lua').write_text(f'''return {{ choose = function(moment, stage, identified, ready, required, completed)
+  if moment == "before" then return "discover" end
+  if stage == "system" then
+    if identified and completed >= 20 then return "links" end
+    return "continue"
+  end
+  if {reject} then return "links" end
+  return completed == required and "finish" or "continue"
+end }}
+''', encoding='utf-8')
+            write_json(folder / 'manifest.json', manifest)
+
         folder = root / 'lan-probe-target-admission'
         manifest = gameplay_pack(folder)
         name = 'tasks.lan-target-admission'

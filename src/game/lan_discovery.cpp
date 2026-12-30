@@ -87,6 +87,8 @@ public:
         }
         auto advanceArguments = std::vector{ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Number};
         if (_probe) {
+            _probeFlow = activateDecisionRule(content, "hacker-elite:tasks.lan-probe-flow", "lan-probe-flow-v1",
+                {String, String, Boolean, Boolean, Integer, Integer}, _cancel);
             _probeUsesMonitor = selected.requirements.contains("lan-probe-v2");
             advanceArguments.insert(advanceArguments.begin(), ScriptKind::String);
             advanceArguments.insert(advanceArguments.end(), 2, ScriptKind::Integer);
@@ -458,22 +460,37 @@ private:
                 next.phase = succeeded ? LanDiscoveryPhase::Finished : LanDiscoveryPhase::Failed;
             }
         } else {
-            require(target && target->find(_node));
+            const auto *capturedSystem = target ? target->find(_node) : nullptr;
+            require(capturedSystem);
             before = *target;
-            if (next.phase == LanDiscoveryPhase::ScanningLinks && !probeLinksAvailable(*before, accessible)) {
+            const bool linkWork = next.phase == LanDiscoveryPhase::ScanningLinks;
+            const auto choosePhase = [&](const char *moment, bool identified, bool linksReady) {
+                const std::array<ScriptValue, 6> probeFacts{std::string(moment), std::string(probeStage(next.phase)),
+                    identified, linksReady, std::int64_t(next.required), std::int64_t(next.completed)};
+                return std::get<std::string>(_probeFlow->invoke("choose", probeFacts, _cancel));
+            };
+            const bool canAdvance = !linkWork || probeLinksAvailable(*before, accessible);
+            const auto beforeWork = choosePhase("before", capturedSystem->visibility == 2, canAdvance);
+            if (beforeWork == "unavailable") {
                 next = {LanDiscoveryPhase::Unavailable, 0, 0};
             } else {
+                if (beforeWork != "discover" || !canAdvance)
+                    throw std::runtime_error("Invalid LAN Probe phase action before work");
                 discover();
-                if (next.phase == LanDiscoveryPhase::Scanning && after->find(_node)->visibility == 2) {
-                    const auto *updatedMonitor = monitor == target ? &*after : monitor;
-                    if (probeLinksAvailable(*after, probeCanReach(updatedMonitor, currentNode))) {
-                        finalSystemWork = next;
-                        next = {LanDiscoveryPhase::ScanningLinks, required(LanDiscoveryPhase::ScanningLinks), 0};
-                    } else {
-                        next = {LanDiscoveryPhase::Unavailable, 0, 0};
-                    }
-                } else if (next.completed == next.required) {
+                const bool identified = after->find(_node)->visibility == 2;
+                const auto *updatedMonitor = monitor == target ? &*after : monitor;
+                const bool linksReady = linkWork ||
+                    (identified && probeLinksAvailable(*after, probeCanReach(updatedMonitor, currentNode)));
+                const auto afterWork = choosePhase("after", identified, linksReady);
+                if (afterWork == "links" && !linkWork && identified && linksReady) {
+                    finalSystemWork = next;
+                    next = {LanDiscoveryPhase::ScanningLinks, required(LanDiscoveryPhase::ScanningLinks), 0};
+                } else if (afterWork == "unavailable") {
+                    next = {LanDiscoveryPhase::Unavailable, 0, 0};
+                } else if (afterWork == "finish") {
                     next.phase = LanDiscoveryPhase::Finished;
+                } else if (afterWork != "continue") {
+                    throw std::runtime_error("Invalid LAN Probe phase action after work");
                 }
             }
         }
@@ -522,7 +539,7 @@ private:
     LanDiscoveryKind _kind;
     bool _probe, _spoof, _force;
     bool _probeUsesMonitor = false;
-    std::unique_ptr<BehaviorInstance> _admission, _targetAdmission, _scanFlow;
+    std::unique_ptr<BehaviorInstance> _admission, _targetAdmission, _scanFlow, _probeFlow;
     TaskHandle _handle;
     LanDiscoveryState _state;
     bool _scanCompleting = false;

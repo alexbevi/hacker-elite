@@ -766,6 +766,26 @@ for reuse.
 [Target selection](#lan-tool-target-admission) is shared by the LAN node tools.
 File Copier receives neither a source nor a destination from a LAN node.
 
+The [Probe phase rule](../../packs/hacker-elite/src/game/lan/probe_flow.lua)
+requires `lan-probe-flow-v1` and has no saved schema. It receives
+`choose(moment, stage, identified, links_ready, required, completed)` around
+an admitted work tick. `moment` is `before` or `after`. `stage` is `system`
+or `links`. Before link work, `links_ready` reports whether the reachable
+unresolved links have captured parameters. Before system work it is true
+because identification does not read link parameters. After system work,
+it reflects identification and link readiness in the staged topology.
+
+| Result | Checked effect |
+| --- | --- |
+| `discover` | Before work, prepare observations and updated CPU counters for the current stage. Link work requires valid captured parameters for reachable links. |
+| `unavailable` | Stop work and report unavailable data. If work was already prepared, its valid observations still publish. |
+| `continue` | After work, publish it and retain the current stage. |
+| `links` | After system work, start link work on an identified node with sufficient link data. Display the staged system counter through the transition tick. |
+| `finish` | After work, publish the result and mark the task finished. |
+
+The adapter rejects an incompatible result before it publishes the counters,
+observations, or panel changes.
+
 The selected `hacker-elite:tasks.lan-probe` requires `lan-probe-v2`,
 `behaviors-v1`, API 1, Lua 5.5 and a null state schema. It exports
 `required(stage) -> integer` and

@@ -1099,12 +1099,14 @@ void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path
 void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                      const fs::path &base, const fs::path &font, bool restore) {
     for (const std::string_view name : {"lan-probe-default", "lan-probe-custom", "lan-probe-partial",
-                                        "lan-probe-target-admission", "lan-probe-error",
-                                        "lan-probe-blocked", "lan-probe-missing"}) {
+                                        "lan-probe-target-admission", "lan-probe-flow", "lan-probe-flow-error",
+                                        "lan-probe-error", "lan-probe-blocked", "lan-probe-missing"}) {
         const bool replacementTarget = name == "lan-probe-target-admission";
+        const bool replacementFlow = name == "lan-probe-flow";
+        const bool badFlow = name == "lan-probe-flow-error";
         const bool blocked = name == "lan-probe-blocked";
-        const bool failing = blocked || name == "lan-probe-error", missing = name == "lan-probe-missing";
-        if (restore && (failing || missing || replacementTarget)) continue;
+        const bool failing = blocked || badFlow || name == "lan-probe-error", missing = name == "lan-probe-missing";
+        if (restore && (failing || missing || replacementTarget || replacementFlow)) continue;
         Fixture f(root, data, base, font, std::string(name), {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
         Tour t(renderer, f);
         const auto topology = [&]() -> const LanTopology & { return *f.session.state()->findComputer(lanAddress)->lanTopology; };
@@ -1162,6 +1164,13 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
             require(link(0) == 3 && link(4) == 0, "Declined retargeting changed the captured Probe node");
             continue;
         }
+        if (replacementFlow) {
+            target(3, 70);
+            publicScenario(t, root, "probe_delayed_transition", suffix, lanAddress, "lan_router.lua");
+            finish();
+            require(link(0) == 3 && visibility(7) >= 1, "Delayed link work did not publish its discovery");
+            continue;
+        }
         if (name == "lan-probe-default" && !restore) {
             target(3, 70);
             const auto beforePending = topology();
@@ -1205,16 +1214,20 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
             require(progress()->phase == LanDiscoveryPhase::Idle && link(0) == 0,
                     "Finished Probe did not discard its replacement target");
         }
-        target(blocked ? 20 : 3, custom || failing ? 20 : 70);
+        const auto budget = custom || (failing && !badFlow) ? 20 : 70;
+        target(blocked ? 20 : 3, budget);
         if (failing) {
-            bool failed = false;
-            for (unsigned i = 0; i < 15 && !failed; ++i) {
+            std::optional<std::string> failure;
+            for (unsigned i = 0; i < 15 && !failure; ++i) {
                 t.desktop.update(f.now += 110);
-                failed = t.desktop.takeError().has_value();
+                failure = t.desktop.takeError();
             }
-            require(failed && !progress() && link(0) == 0 && link(4) == 0 &&
+            require(failure && !progress() && link(0) == 0 && link(4) == 0 &&
                         visibility(7) == 0 && visibility(49) == 0,
                     "Failed or inaccessible probe published a staged link or neighbor");
+            if (badFlow)
+                require(failure->find("Invalid LAN Probe phase action after work") != std::string::npos,
+                        "Probe accepted a second transition into link work");
             continue;
         }
         if (missing) {

@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN Probe phase transitions into Lua.**
-Let the pack choose when identification enters link work, reports
-unavailability, or completes. Preserve admission on the captured LAN and
-the system work displayed on the transition tick. Verify replacement
-transitions and the default Probe replay.
+**Move LAN Spoof work progression into Lua.**
+Let the pack choose CPU work and the result to publish against the captured
+target. Preserve difficulty lookup, active-monitor checks and the accepted
+spoof identity across redials. Verify replacement work and the subnet replay.
 
 ## Desktop and core simulation priorities
 

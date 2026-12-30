@@ -325,6 +325,17 @@ local function probe_retarget(suffix)
   return nil
 end
 
+local function probe_delayed_transition(suffix)
+  local bar = "lanprobe_progress" .. suffix
+  host.frames(2)
+  assert(host.caption(bar) == "Identifying node..." and host.bounds(bar, "w") == 8)
+  host.frames(1)
+  assert(host.caption(bar) == "Scanning links..." and host.bounds(bar, "w") == 17)
+  host.frames(1)
+  assert(host.caption(bar) == "Scanning links..." and host.bounds(bar, "w") == 66)
+  return nil
+end
+
 local function probe_progress(stage, bar)
   local widths = { transition = 8, link = 66, retarget = 120 }
   assert(host.bounds(bar, "w") == widths[stage], "Unexpected probe width for " .. stage)
@@ -381,6 +392,7 @@ return {
   scan_declined = scan_declined,
   scan_disconnected = scan_disconnected,
   probe_progress = probe_progress,
+  probe_delayed_transition = probe_delayed_transition,
   probe_retarget = probe_retarget,
   zoom = zoom,
   panned = panned,
