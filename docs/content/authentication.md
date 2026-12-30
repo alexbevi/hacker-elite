@@ -2629,10 +2629,17 @@ grant. Reload uses the published operation. Returning from a child
 selects the menu again and applies that route's accepted reload selection.
 
 When a child requests its parent, the
-[eligibility policy](../../packs/hacker-elite/src/app/remote_return_eligibility.lua)
+[source policy](../../packs/hacker-elite/src/app/desktop/remote_return_source.lua)
+receives `handle(source, branch)`. The source is the current operation ID
+or `remote-menu`. The branch is the active route variant, or empty. Call
+`host.command(page, role)` once and return `source`. The page is a nonempty
+name of up to 128 lowercase ASCII letters, digits, and hyphens. The role is empty or
+`native-child`. The bundled policy uses `native-child` for Links, stock
+quotes, and console requests.
+
+The [eligibility policy](../../packs/hacker-elite/src/app/remote_return_eligibility.lua)
 receives `handle(page, site, parent, native_child, ...)`. The parent is the
-view's declared menu or an empty string. `native_child` is true for Links,
-stock quotes and console requests. The remaining arguments give the
+view's declared menu or an empty string. The remaining arguments give the
 available destinations based on the current connection and access.
 Return a space-separated list of eligible destinations, with each listed
 once. The host rejects an unknown, repeated or unavailable destination.

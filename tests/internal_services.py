@@ -729,6 +729,18 @@ local function handle(page, site, parent, native_child, ...)
 end
 return {{handle = handle}}
 """, encoding="utf-8")
+    for suffix, role in (("main", ""), ("invalid", "unavailable")):
+        name = f"administration-return-source-{suffix}"
+        pack = view_pack(root, model["version"], name, "remote-return-source")
+        (pack / "layout.lua").write_text(f"""
+local function empty() return "" end
+local function handle(source, branch)
+    assert(source == "files.list" and branch == "")
+    host.command("view", "{role}")
+    return source
+end
+return {{open = empty, compose = empty, handle = handle}}
+""", encoding="utf-8")
     for name,key in [("administration-cypher-failure","remote.internal.cypher.subtitle"),
                      ("administration-menu-failure","remote.internal.admin.logs.label"),
                      ("administration-logs-failure","remote.logs.header.action"),

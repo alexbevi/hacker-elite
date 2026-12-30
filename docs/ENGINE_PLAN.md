@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua classify the source of remote menu returns.**
-Move the page classification and console policy from the Desktop return
-handler into the pack. Preserve current connection, access and retained parent
-checks. Verify a replacement can classify a source differently and that
-unavailable destinations still leave the source page active.
+**Move world placement mask selection into Lua.**
+Let the pack choose the placement resource for the active dataset. Keep
+archive precedence, TIFF decoding and mask scaling in C++. Use the same
+selection contract for opening, restore and later world generation. Verify
+the default masks and a replacement through actual world preparation.
 
 ## Desktop and core simulation priorities
 

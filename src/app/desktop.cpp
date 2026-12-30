@@ -1551,10 +1551,9 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
         throw std::runtime_error("Remote menu return requires its current connection");
 
     const auto site = destination();
-    std::string page;
+    std::string_view source, branch;
     std::optional<RemoteMenu> parent;
     auto map = ExpandedMapHandoff::Select;
-    bool nativeChild = action != View;
     switch (action) {
     case LinkList: {
         failure = FailureRoute::Desktop;
@@ -1570,35 +1569,35 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
                 throw std::runtime_error("Invalid remote Links return map handoff");
             map = choice == "keep" ? ExpandedMapHandoff::Keep : ExpandedMapHandoff::Collapse;
         }
-        page = operation == LinkSource::directory ? "directory" : "links";
+        source = operation;
         break;
     }
     case StockQuotes:
         if (!_remotePage.get<StockMarketPage>() || site != Destination::StockMarket)
             throw std::runtime_error("Stock quotes return requires its current connection");
-        page = "quotes";
+        source = "stocks.browse";
         break;
     case View: {
         const auto *view = _remotePage.get<RemoteView>();
         if (!view) throw std::logic_error("Remote view requires its current connection");
         if (view->stopsOnError()) failure = FailureRoute::Desktop;
         parent = view->parentMenu();
-        if (view->consoleView()) {
-            page = "console";
-            nativeChild = true;
-        } else if (view->fileView())
-            page = "files";
-        else if (view->destination() == RemoteRoute{RemoteOperation::ReadBankStatement})
-            page = "statement";
-        else if (view->logView())
-            page = "logs";
-        else if (view->destination() == RemoteRoute{RemoteOperation::ReadRecords})
-            page = "records";
-        else
-            page = "view";
+        const auto *operation = std::get_if<RemoteOperation>(&view->destination());
+        source = operation ? remoteOperationName(*operation) : "remote-menu";
+        branch = view->branch().name;
         break;
     }
     }
+
+    const auto &content = *_shared->content;
+    const std::array<ScriptValue, 2> sourceFacts{std::string(source), std::string(branch)};
+    const auto classification = handleView(content, "hacker-elite:remote-return-source", sourceFacts).command;
+    if (!classification || classification->name.empty() || classification->name.size() > 128 ||
+        classification->name.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789-") != std::string::npos ||
+        (!classification->argument.empty() && classification->argument != "native-child"))
+        throw std::runtime_error("Invalid remote return source classification");
+    const auto &page = classification->name;
+    const bool nativeChild = classification->argument == "native-child";
 
     const std::string siteKey{site == Destination::LanMainServer ? "lan-main-server" : dialSite(world.route.back()).key};
     const std::string parentKey = !parent ? "" : *parent == RemoteMenu::Main ? "main-menu" : "administration";
@@ -1632,7 +1631,6 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
     std::vector<ScriptValue> facts{page, siteKey, parentKey, nativeChild};
     for (const auto &destination : destinations)
         if (available(destination.action)) facts.emplace_back(std::string(destination.name));
-    const auto &content = *_shared->content;
     auto eligibility = content.activateView("hacker-elite:remote-return-eligibility");
     const auto offered = desktopSelection(std::get<std::string>(eligibility->invoke("handle", facts)), destinations);
     if (!std::ranges::all_of(offered, available))

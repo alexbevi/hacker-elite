@@ -27,6 +27,8 @@ local function cases(synthetic)
     add("administration-return-rejected", "administration-return-rejected")
     add("administration-return-eligibility-main", "administration-return-eligibility-main")
     add("administration-return-eligibility-rejected", "administration-return-eligibility-rejected")
+    add("administration-return-source-main", "administration-return-source-main")
+    add("administration-return-source-invalid", "administration-return-source-invalid")
     for _, suffix in ipairs({"custom", "cypher-failure", "menu-failure", "files-failure", "logs-failure"}) do
         local name = "administration-" .. suffix
         add(name, name)
@@ -202,12 +204,14 @@ local function replace_files_return(name, epoch)
     local control, world = host.control(close), host.record()
     assert(host.exists(close) and not host.exists(files))
     click(close)
-    if name == "administration-return-main" or name == "administration-return-eligibility-main" then
+    if name:sub(-#"-main") == "-main" then
         assert(host.exists(entry) and not host.exists(close) and not host.modal())
     else
-        local expected = name == "administration-return-eligibility-rejected" and
-            "Unavailable remote return destination in eligibility policy" or "Unsupported remote return destination"
-        reject(expected, close, control)
+        local diagnostics = {
+            ["administration-return-eligibility-rejected"] = "Unavailable remote return destination in eligibility policy",
+            ["administration-return-source-invalid"] = "Invalid remote return source classification",
+        }
+        reject(diagnostics[name] or "Unsupported remote return destination", close, control)
         assert(not host.exists(files) and not host.exists(entry))
     end
     assert(host.record() == world and host.fact("access") == epoch)
