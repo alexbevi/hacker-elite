@@ -12,6 +12,7 @@ local function cases()
   host.scenario("stacking_replacement", "en", "stacking-layout", "stacking-layout-first", "", 12345, false)
   host.scenario("stacking_invalid", "en", "stacking-layout", "stacking-invalid", "", 12345, false)
   host.scenario("stacking_reload", "en", "stacking-layout", "", "stacking-development", 12345, false)
+  host.scenario("hud_reload_registration", "en", "", "", "hud-reload-development", 12345, false)
   return nil
 end
 
@@ -222,7 +223,81 @@ local function reload_stacking()
   return nil
 end
 
+local function reload_hud()
+  local header, toolbar, pane = "hud_speed 2", "hud_hardware", "hw_showgateway"
+  local key = "Ctrl+Alt+F5"
+  click("okbutton 0 0 127.0.0.1")
+  host.tick(1000)
+  host.set("speed", 0)
+  local function toggle_pane()
+    host.mouse(toolbar, true)
+    host.mouse(toolbar, false)
+  end
+  toggle_pane()
+  local old_header, old_toolbar, old_pane = host.control(header), host.control(toolbar), host.control(pane)
+  local state = host.record()
+
+  host.write_lua_source("registration", [[return {register = function(...)
+    for _, owner in ipairs({...}) do
+      if owner == "hud.header" then host.register(owner, "clock-controls") end
+    end
+    return nil
+  end}]])
+  host.write_lua_source("layout", [[
+  local function empty() return "" end
+  return {open = empty, compose = empty, handle = function(shift, control, alt, ...)
+    local clock
+    for _, id in ipairs({...}) do
+      assert(id ~= "header" and id ~= "toolbar", "Undeclared HUD target")
+      if id == "clock-controls" then clock = id end
+    end
+    if shift and alt and not control then return "layers" end
+    return control and alt and not shift and clock or ""
+  end}]])
+
+  host.key(key, false)
+  local diagnostic = host.diagnostic()
+  assert(diagnostic == "", diagnostic)
+  assert(host.control(header) == old_header)
+  assert(host.control(toolbar) ~= old_toolbar and host.control(pane) == old_pane)
+  old_toolbar = host.control(toolbar)
+  host.key(shortcut, false)
+  assert(host.diagnostic() == "" and host.control(header) == old_header)
+  host.key("Shift+F5", false)
+  assert(host.control(header) == old_header)
+
+  host.mouse(toolbar, true)
+  host.key(key, false)
+  assert(host.control(header) == old_header and host.control(pane) == old_pane)
+  host.mouse(toolbar, false)
+  assert(host.control(header) == old_header and not host.exists(pane))
+  toggle_pane()
+  old_pane = host.control(pane)
+
+  host.mouse(header, true)
+  host.key(key, false)
+  assert(host.control(header) ~= old_header and host.control(toolbar) == old_toolbar)
+  host.mouse(header, false)
+  assert(host.diagnostic() == "" and host.control(pane) == old_pane and host.record() == state)
+
+  local reloaded_header = host.control(header)
+  host.write_lua_source("registration", [[return {register = function()
+    host.register("hud.header", "page")
+    return nil
+  end}]])
+  host.key(shortcut, false)
+  diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "Invalid or duplicate HUD reload registration"), diagnostic)
+  host.dismiss()
+  assert(host.control(header) == reloaded_header and host.control(pane) == old_pane and host.record() == state)
+  host.key(key, false)
+  assert(host.diagnostic() == "" and host.control(header) ~= reloaded_header)
+  assert(host.control(toolbar) == old_toolbar and host.control(pane) == old_pane and host.record() == state)
+  return nil
+end
+
 local function layers(name)
+  if name == "hud_reload_registration" then return reload_hud() end
   if name == "stacking_reload" then return reload_stacking() end
   if name:sub(1, 9) == "stacking_" then return stacking(name) end
   if name == "layers_reload" then return reload_layers() end

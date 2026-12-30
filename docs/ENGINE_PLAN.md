@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Desktop HUD reload registration into Lua.**
-Let the pack declare which HUD surfaces participate in reload and map their
-live owners to reload targets. Keep control lifetime and atomic replacement
-native. Verify that a replacement can change the offered HUD targets while
-keeping the current pane, clock and pending input intact.
+**Let the queued gateway exchange handler select its delivery rule.**
+Activate the rule requested by the handler against the saved order and
+deadline. Keep validation and publication of the Ready state, notice and
+queue native. Verify rule selection and rejected delivery across restore
+with the paid order retained for retry.
 
 ## Desktop and core simulation priorities
 

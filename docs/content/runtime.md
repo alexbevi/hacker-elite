@@ -3247,16 +3247,29 @@ The shortcut runs on the SDL thread between input events. The running
 offered ID or an empty string to leave the view alone. IDs cover `layers`, `quicksaves`,
 `cpu`, `header`, `toolbar`, `notices`, `compact-map`, the pointed `task`,
 `launcher`, `gateway`, `inspection`, `pane`, `expanded-map`, the retained
-`lan-overlay`, and the active remote `page`. The two page candidates each
-supply their own route and replacement operation. The default Lua policy chooses
+`lan-overlay`, and the active remote `page` in the bundled pack.
+
+[HUD reload registration](../../packs/hacker-elite/src/app/desktop/hud_reload_registration.lua)
+receives `register(...)` with the live owners among `quicksaves`, `hud.cpu`,
+`hud.header`, `hud.toolbar`, `hud.notifications` and `compact-map`. Call
+`host.register(owner, id)` at most once for each offered owner and return
+`nil`. Use a unique ID in pack ID format. Non-HUD IDs are reserved even when
+their controls are unavailable. Owners left unregistered are omitted from
+shortcut selection. Changing an ID also requires a shortcut policy that
+can select it.
+
+Each page candidate supplies its own route and replacement operation.
+The default Lua policy chooses
 the LAN candidate first when both are offered. Replacement policies can choose
 either ID explicitly. Reloading the lower page keeps its controls in their
 previous layer. An expanded map suppresses both page candidates. During a held
 press, only the chosen target that owns the pressed control can reload.
 The active shortcut policy selects the
-`layers` reload. Desktop probes the candidate shortcut policy with all eight
-modifier combinations and the currently offered targets. The next shortcut
-uses the accepted policy and checks its result against that event's targets.
+`layers` reload. Desktop validates the candidate registration against the
+live owners, then probes the candidate shortcut policy with all eight
+modifier combinations and its resulting targets. Both policies publish
+with the layers. The next shortcut uses the accepted policies and that
+event's live owners.
 
 Desktop resolves the enabled pack roots again for the selected view and
 requires the running session's gameplay fingerprint.

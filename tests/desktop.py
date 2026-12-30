@@ -583,6 +583,18 @@ return {{order = function() return nil end, visible = visible}}
     manifest["views"]["shortcuts"] = {"script": "shortcuts.lua", "replaces": "hacker-elite:desktop-reload"}
     write_json(manifest_path, manifest)
 
+    pack = view_pack(root, "0.1.0", "hud-reload-development", "desktop-reload")
+    scripts = base / "src/app/desktop"
+    (pack / "layout.lua").write_bytes((scripts / "reload.lua").read_bytes())
+    (pack / "registration.lua").write_bytes((scripts / "hud_reload_registration.lua").read_bytes())
+    manifest_path = pack / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["views"]["registration"] = {
+        "script": "registration.lua",
+        "replaces": "hacker-elite:hud-reload-registration",
+    }
+    write_json(manifest_path, manifest)
+
     layout = view_pack(root, "0.1.0", "stacking-layout", "gateway-layout")
     (layout / "layout.lua").write_text("""
 local function open() return "fixture" end
