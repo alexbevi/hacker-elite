@@ -1689,7 +1689,10 @@ struct PublicServicePage::State {
             std::size_t keep;
             std::uint32_t selection;
         };
-        std::variant<std::monostate, Viewport, Retraction> edit;
+        struct Connect {
+            std::size_t position;
+        };
+        std::variant<std::monostate, Viewport, Retraction, Connect> edit;
         const auto path = session.lanPath();
         const std::array<ScriptValue, 8> args{
             form.page, control->visible->action, lan->fullSize, std::int64_t(lan->current),
@@ -1729,6 +1732,21 @@ struct PublicServicePage::State {
                 edit.emplace<Retraction>(prefix.size(), *selection);
                 return {};
             }},
+            {"path_index", {Integer, Boolean}, Integer, [&](auto a) -> ScriptValue {
+                const auto id = std::get<std::int64_t>(a[0]);
+                if (std::get<bool>(a[1]))
+                    return std::int64_t(std::ranges::find(path | std::views::reverse, id).base() - path.begin());
+                const auto found = std::ranges::find(path, id);
+                return found == path.end() ? std::int64_t{0} : std::int64_t(found - path.begin() + 1);
+            }},
+            {"connect_path", {Integer}, Nil, [&](auto a) -> ScriptValue {
+                requireUnplanned();
+                const auto index = std::get<std::int64_t>(a[0]);
+                if (index < 1 || index > std::ssize(path))
+                    throw std::runtime_error("Invalid LAN destination position");
+                edit.emplace<Connect>(static_cast<std::size_t>(index));
+                return {};
+            }},
         });
         if (edit.index() != 0) {
             if (result.command || result.state != form.page)
@@ -1736,10 +1754,15 @@ struct PublicServicePage::State {
             if (const auto *viewport = std::get_if<Viewport>(&edit)) {
                 lan->fullSize = viewport->fullSize;
                 lan->center = viewport->center;
+            } else if (const auto *retraction = std::get_if<Retraction>(&edit)) {
+                if (!session.stageLanPath(path.first(retraction->keep))) return;
+                lan->selected = retraction->selection;
             } else {
-                const auto &retraction = std::get<Retraction>(edit);
-                if (!session.stageLanPath(path.first(retraction.keep))) return;
-                lan->selected = retraction.selection;
+                const auto route = path.first(std::get<Connect>(edit).position);
+                if (route.back() == lan->current) return;
+                LanDestination destination{{route.begin(), route.end()}, session.remoteAccessEpoch()};
+                request.emplace(PublicServiceRequest::LanConnect).lanDestination = std::move(destination);
+                return;
             }
             setLanControls();
             return;
@@ -1752,9 +1775,6 @@ struct PublicServicePage::State {
             lan->open = false;
         } else if (name == "reset") {
             if (path.size() > 1) request = PublicServiceRequest::LanReset;
-            return;
-        } else if (name == "connect") {
-            request = PublicServiceRequest::LanConnect;
             return;
         } else {
             throw std::runtime_error("Unknown LAN command");
@@ -2286,16 +2306,18 @@ std::pair<CatalogSelection, CatalogSelection> PublicServicePage::lockConfirmatio
     return {form.content.viewText(form.target, s.shared.locale, prefix + ".title"),
             form.content.viewText(form.target, s.shared.locale, prefix + ".body")};
 }
-void PublicServicePage::prepareLanConnect(const LanArrivalPublication &apply) {
+void PublicServicePage::prepareLanConnect(const LanDestination &destination, const LanArrivalPublication &apply) {
     auto &s = *_state;
     if (!s.lan || !s.live() || !s.lan->open)
         throw std::logic_error("LAN Connect requires the current map");
 
     const auto path = s.session.lanPath();
-    const auto selected = s.lan->selected;
-    const auto afterSelection = std::ranges::find(path | std::views::reverse, selected).base();
-    if (afterSelection == path.begin() || selected == s.lan->current) return;
-    s.session.enterLanNode({path.begin(), afterSelection},
+    if (destination.accessEpoch != s.session.remoteAccessEpoch() || destination.path.empty() ||
+        destination.path.size() > path.size() ||
+        !std::ranges::equal(destination.path, path.first(destination.path.size())))
+        throw std::runtime_error("LAN destination is no longer staged");
+
+    s.session.enterLanNode(destination.path,
         [&](State::Arrival arrival, const LanNode &node, const std::function<void()> &commit) {
             s.prepareArrival(arrival, node, commit, apply);
         });

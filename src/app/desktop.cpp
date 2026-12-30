@@ -836,7 +836,8 @@ void Desktop::handleAction(const PublicServicePage::Request &request, FailureRou
     case LanConnect:
         if (!service->currentLan() || !service->lanViewOpen())
             break;
-        service->prepareLanConnect([&](const auto &presentation, const auto &commit) {
+        if (!request.lanDestination) throw std::logic_error("LAN Connect requires a staged destination");
+        service->prepareLanConnect(*request.lanDestination, [&](const auto &presentation, const auto &commit) {
             publishLanArrival(*service, presentation, *_session->state(), commit);
         });
         return;

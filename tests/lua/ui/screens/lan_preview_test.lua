@@ -3,6 +3,7 @@ local function cases()
   host.test("pan", "hacker-elite:lan-preview", "")
   host.test("selection", "hacker-elite:lan-preview", "")
   host.test("retraction", "hacker-elite:lan-preview", "")
+  host.test("connect", "hacker-elite:lan-preview", "")
   return nil
 end
 
@@ -46,10 +47,24 @@ local function retraction()
   local state = host.open()
   assert(host.map_action(state, "back", false, 15, 15, 15, 3, 1) == "")
   host.stub_index_integer("path_node", 2, 7)
-  host.expect_retraction("retract_path", 2, 7)
+  host.expect_integers("retract_path", 2, 7)
   assert(host.map_action(state, "back", false, 15, 15, 15, 3, 3) == state)
   assert(host.command() == "")
   return nil
 end
 
-return {cases = cases, pan = pan, selection = selection, retraction = retraction}
+local function connect()
+  local state = host.open()
+  local function choose(selected)
+    return host.map_action(state, "connect", false, 6, selected, selected, 0, 7)
+  end
+  host.stub_path_index("path_index", 5, true, 6)
+  host.stub_path_index("path_index", 4, true, 0)
+  host.expect_integer("connect_path", 6)
+  assert(choose(5) == state and host.command() == "")
+  assert(choose(4) == state and host.command() == "")
+  assert(choose(6) == state and host.command() == "")
+  return nil
+end
+
+return {cases = cases, pan = pan, selection = selection, retraction = retraction, connect = connect}

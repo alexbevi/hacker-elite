@@ -1681,7 +1681,7 @@ replacement and leaves the previous map active.
 `handle(state, action, full_size, current, selected, inspected, entry, path_size)`
 receives the action, relevant node IDs and the number of nodes in the staged
 path. It can issue one `host.command(name, argument)` and return `state`.
-Use an empty argument for `close`, `reset` or `connect`.
+Use an empty argument for `close` or `reset`.
 
 To change scale or pan, call `host.viewport(full_size, center, dx, dy)`
 once and return `state` without a command. Use a visible node ID for
@@ -1754,8 +1754,16 @@ and a matching spoof when the node is restricted. A refusal or provider
 failure leaves the staged path intact. Retained hops skip this decision.
 [LAN Probe](tasks.md#lan-probe) checks eligibility for its own link work.
 
-Connect opens the selected in-path node and truncates the staged path after
-it. After validating the proposed path, the session invokes the selected
+Connect uses `host.connect_path(index)` with the one-based position of
+the destination in the staged path. Return `state` without a command,
+viewport update or retraction. Use `host.path_index(node, last)` to find the
+first or last occurrence. It returns zero for an absent node. The default
+uses the last occurrence of the selected node and does nothing when it is
+active or absent from the path. The host captures the requested prefix and checks that it is still
+staged under the same access epoch before preparing arrival. The prefix is
+published only when arrival succeeds.
+
+After validating the proposed path, the session invokes the selected
 `hacker-elite:world.lan-arrival` behavior. It requires `lan-arrival-v1`, a
 null state schema and one export
 `select(current_kind, destination_kind, has_challenge) -> string` with no

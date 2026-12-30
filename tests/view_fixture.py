@@ -126,6 +126,10 @@ def lan_preview_fixture(root):
     (screens / "invalid_route_retraction.lua").write_text(short_route.replace(
         'host.retract_path(1, host.path_node(1))',
         'host.retract_path(1, host.path_node(1))\n    error("Fixture rejected route retraction")'))
+    destination = source.replace("host.connect_path(index)", "host.connect_path(2)")
+    (screens / "connect_hub.lua").write_text(destination)
+    (screens / "invalid_connect_hub.lua").write_text(destination.replace(
+        "host.connect_path(2)", 'host.connect_path(2)\n      error("Fixture rejected LAN destination")'))
     palette = source.replace("0x74808a", "0xcc8844").replace("0x7b949f", "0x3cb4d2")
     palette = palette.replace("0x5cd394", "0x44bb88").replace("0xe14b3b", "0xaa44cc")
     palette = palette.replace("administrator = 0xaa44cc", "administrator = 0xf1a049")
@@ -137,6 +141,7 @@ def lan_preview_fixture(root):
         ("pursuit-notices", "pursuit_notices"), ("bad-notice", "invalid_notice"),
         ("front-links", "front_links"), ("duplicate-layer", "duplicate_layer"),
         ("node-styles", "node_styles"), ("bad-node-styles", "invalid_node_styles"),
+        ("connect-hub", "connect_hub"), ("bad-connect-hub", "invalid_connect_hub"),
         ("route-selection", "route_selection"), ("route-retraction", "route_retraction"),
         ("bad-route-retraction", "invalid_route_retraction"),
         ("map-viewport", "map_viewport"), ("bad-map-viewport", "invalid_map_viewport"),

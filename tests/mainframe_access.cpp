@@ -3523,9 +3523,7 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     }
     t.click("lan_back");
     require(std::ranges::equal(game.lanPath(), repeatedPath), "Back could not retain the repeated radio hop");
-    t.click("lan_connect");
-    require(game.currentLanNode()->id == receiver && std::ranges::equal(game.lanPath(), repeatedPath),
-            "Connecting to the selected receiver kept the wrong occurrence");
+    lanScenario(t, "lan_radio.lua", "connect_last_receiver");
     require(receiverBody->caption.empty(), "Reentry did not restart the receiver caption reveal");
     t.click("hud_lanview");
     t.click("lan_cancel");

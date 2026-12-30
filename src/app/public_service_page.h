@@ -72,7 +72,11 @@ public:
     // The prepared publication is valid only during apply.
     void prepareLanReset(const std::function<void(const LanPresentation &)> &apply);
     using LanArrivalPublication = std::function<void(const LanPresentation &, const std::function<void()> &)>;
-    void prepareLanConnect(const LanArrivalPublication &apply);
+    struct LanDestination {
+        std::vector<std::uint32_t> path;
+        std::uint64_t accessEpoch;
+    };
+    void prepareLanConnect(const LanDestination &destination, const LanArrivalPublication &apply);
     bool isWelcome() const;
     std::string_view routeName() const;
     std::string_view reloadRouteName() const;
@@ -105,6 +109,7 @@ public:
         PublicServiceRequest action;
         std::string operation;
         std::optional<CompanyContactRole> contactRole{};
+        std::optional<LanDestination> lanDestination{};
         Request(PublicServiceRequest action, std::string operation = {})
             : action(action), operation(std::move(operation)) {}
     };

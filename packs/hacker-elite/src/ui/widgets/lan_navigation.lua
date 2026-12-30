@@ -4,7 +4,7 @@ local pan = {
   ["pan-left"] = {-100, 0}, ["pan-right"] = {100, 0},
   ["pan-up"] = {0, -100}, ["pan-down"] = {0, 100},
 }
-local commands = {close = true, reset = true, connect = true}
+local commands = {close = true, reset = true}
 
 local function node_action(visibility, in_path)
   if visibility == 1 then return "inspect" end
@@ -14,6 +14,12 @@ end
 local function open_map(current, selected)
   local known = host.node_visibility(current) == 2
   host.open_map(current, known and current or selected, current, known and not host.node_in_path(current))
+end
+
+local function connect(current, selected)
+  if selected == current then return end
+  local index = host.path_index(selected, true)
+  if index ~= 0 then host.connect_path(index) end
 end
 
 local function handle(state, action, full_size, ...)
@@ -32,6 +38,8 @@ local function handle(state, action, full_size, ...)
   local movement = pan[action]
   if movement and full_size then
     host.viewport(true, -1, movement[1], movement[2])
+  elseif action == "connect" then
+    connect(...)
   elseif action == "back" then
     local _, _, _, _, path_length = ...
     if path_length <= 1 then return "" end

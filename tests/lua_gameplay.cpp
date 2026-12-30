@@ -179,7 +179,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"handle_with_bindings", {String, String, Boolean}, String, handleWithBindings},
         {"map_action", {String, String, Boolean, Integer, Integer, Integer, Integer, Integer}, String, handleWithBindings},
         {"expect_viewport", {String, Boolean, Integer, Integer, Integer}, Nil, cues.expect()},
-        {"expect_retraction", {String, Integer, Integer}, Nil, cues.expect()},
+        {"stub_path_index", {String, Integer, Boolean, Integer}, Nil, cues.stub()},
         {"handle_with_flags", {String, String, Boolean, Boolean, Boolean}, String, handle},
         {"handle_site_flags", {String, Boolean, Boolean, Boolean}, String, handle},
         {"handle_with_kind", {String, String, Boolean, Boolean, Boolean, String}, String, handleWithBindings},

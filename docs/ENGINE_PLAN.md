@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the LAN Connect destination choice into Lua.**
-Let the pack select the position on the staged path to connect to.
-Preserve checked arrival, authorization and page publication. Verify the
-choice with repeated radio nodes and a replacement that selects a
-different reachable destination.
+**Use the Lua opening policy for LAN Reset.**
+Let the pack choose inspection and camera placement for the reset overlay.
+Prepare those choices against the reset entry and its retained route before
+publishing the reset. Verify manual Reset and a lock-triggered reset over a
+modem challenge.
 
 ## Desktop and core simulation priorities
 

@@ -308,11 +308,20 @@ local function frontend_wake()
   return nil
 end
 
+local function connect_last_receiver()
+  local path = host.lan_path()
+  assert(path == "0,2,3,5,8,5" and host.lan_node() == 6)
+  click("lan_connect")
+  assert(host.lan_node() == 5 and host.lan_path() == path,
+         "Connecting to the receiver did not keep its last occurrence")
+  return nil
+end
+
 return {
   welcome = welcome, enter_terminal = enter_terminal, notes = notes,
   limits = limits, retune = retune, late_frame = late_frame, miss = miss,
   before_deadline = before_deadline, receiver_region = receiver_region, receiver_layout_rollback = receiver_layout_rollback,
-  frontend_wake = frontend_wake,
+  frontend_wake = frontend_wake, connect_last_receiver = connect_last_receiver,
   finish = function()
     advance()
     return nil
