@@ -41,6 +41,12 @@ DIB header and dimensions from 1 to 2048 pixels per axis. Links and parent
 traversal are rejected. The host validates and uploads declared images before
 opening the application.
 
+The optional `entry.fonts` object maps up to four IDs to declarations such as
+`{"file": "assets/body.ttf", "pixels": 16}`. Use scalable TrueType fonts with
+Unicode character maps and sizes from 1 to 128 pixels. Font paths follow the
+same confinement rules as images and share a separate 4 MiB file budget. The
+host opens each face at startup and caches monochrome glyphs for the renderer.
+
 - `open() -> string` chooses the initial screen after restore and validation.
   Call `host.pointer_events()` here to receive pointer gestures for this run.
 - `handle(screen, event, key, x, y) -> string` handles a key press (`key`,
@@ -60,6 +66,23 @@ opening the application.
   Declare up to 128 hit regions with `host.region(id, x, y, width, height)`.
   Region IDs follow the field key syntax and are unique within a frame.
   Bounds use the same rules as rectangles. Region declarations draw nothing.
+
+During composition, use `host.font_ascent(font)` for the distance above the
+baseline and `host.font_height(font)` for the line height, both in pixels.
+`host.text_width(font, text, direction, script, language)` returns the shaped
+horizontal advance rounded up to whole pixels. It measures the pen movement.
+Glyphs can extend beyond that width. Draw the same run with
+`host.draw_text(font, text, direction, script, language, x, baseline, rgb, clipX, clipY, clipW, clipH)`.
+The clip rectangle must fit the canvas. The origin is the left baseline of
+the visual run and can sit up to one canvas width or height outside the top
+or left edge. Text shares paint order with rectangles and images.
+
+Supply one UTF-8 run with a uniform script and full font coverage. Set the
+direction to `ltr` or `rtl`, supply a four-letter ISO 15924 script such as
+`Latn`, and use a lowercase language tag such as `en`. Lua chooses the run,
+font, line breaks, and position. Tabs and line separators are rejected.
+Measurement and drawing share limits of 512 bytes per run and 4096 bytes
+and shaped glyphs per frame.
 
 An entry that opts into pointer gestures receives `press` for a left press
 inside the canvas and `move` for motion inside it, including hover.

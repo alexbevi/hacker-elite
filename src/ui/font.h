@@ -79,7 +79,9 @@ private:
 
 class Font {
 public:
-    Font(std::vector<std::uint8_t> bytes, unsigned points, unsigned dpi = 96);
+    static constexpr std::size_t defaultMaskBudget = 64 * 1024 * 1024;
+    Font(std::vector<std::uint8_t> bytes, unsigned points, unsigned dpi = 96,
+         std::size_t maskBudget = defaultMaskBudget);
     ~Font();
     Font(const Font &) = delete;
     Font &operator=(const Font &) = delete;

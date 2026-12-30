@@ -3,17 +3,27 @@ target_include_directories(pack-record PUBLIC src)
 target_compile_features(pack-record PUBLIC cxx_std_20)
 
 add_library(pack-runtime STATIC
-    src/engine/pack.cpp src/engine/application.cpp
+    src/engine/pack.cpp src/engine/application.cpp src/ui/font.cpp
     src/scripts/program.cpp src/scripts/detail/context.c
     src/content/json_detail.cpp src/content/sha256.cpp)
-target_link_libraries(pack-runtime PUBLIC pack-record PRIVATE he-lua nlohmann_json::nlohmann_json he-picosha2)
-target_compile_definitions(pack-runtime PRIVATE PACK_VM_NO_DIAGNOSTICS)
+target_link_libraries(pack-runtime PUBLIC pack-record PRIVATE he-lua nlohmann_json::nlohmann_json he-picosha2 freetype harfbuzz)
+target_compile_definitions(pack-runtime PRIVATE PACK_VM_NO_DIAGNOSTICS PACK_ENGINE_NO_GRAPHICS_DIAGNOSTICS)
 set_target_properties(pack-runtime PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
 
-add_executable(pack-engine src/engine/main.cpp)
+add_executable(pack-engine src/engine/main.cpp src/ui/font_cascade.cpp src/ui/text_renderer.cpp
+    src/ui/image_texture.cpp src/resources/detail.cpp src/resources/image.cpp)
+target_compile_definitions(pack-engine PRIVATE PACK_ENGINE_NO_GRAPHICS_DIAGNOSTICS)
 target_link_libraries(pack-engine PRIVATE pack-runtime SDL3::SDL3-static)
 if(PACK_ENGINE_ONLY)
     install(TARGETS pack-engine RUNTIME DESTINATION bin COMPONENT pack-engine)
+    install(FILES LICENSES/FreeType-THIRD-PARTY.txt LICENSES/HarfBuzz-THIRD-PARTY.txt
+        DESTINATION share/licenses/hacker-elite COMPONENT pack-engine)
+    install(FILES "${freetype_source_SOURCE_DIR}/docs/FTL.TXT"
+        DESTINATION share/licenses/hacker-elite RENAME FreeType-FTL.txt COMPONENT pack-engine)
+    install(FILES "${freetype_source_SOURCE_DIR}/LICENSE.TXT"
+        DESTINATION share/licenses/hacker-elite RENAME FreeType-LICENSE.txt COMPONENT pack-engine)
+    install(FILES "${harfbuzz_source_SOURCE_DIR}/COPYING"
+        DESTINATION share/licenses/hacker-elite RENAME HarfBuzz-COPYING.txt COMPONENT pack-engine)
 else()
     install(TARGETS pack-engine RUNTIME DESTINATION bin COMPONENT pack-engine EXCLUDE_FROM_ALL)
 endif()

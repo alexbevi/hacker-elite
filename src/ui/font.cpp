@@ -2,7 +2,9 @@
 
 #include "ui/font.h"
 #include "resources/detail.h"
+#ifndef PACK_ENGINE_NO_GRAPHICS_DIAGNOSTICS
 #include "debug/log.h"
+#endif
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
@@ -25,7 +27,9 @@ namespace {
 
 void check(FT_Error error, const char *operation) {
     if (error) {
+#ifndef PACK_ENGINE_NO_GRAPHICS_DIAGNOSTICS
         HE_DEBUG(1, Debug::Component::Graphics, "Font operation failed stage=%s code=%d", operation, error);
+#endif
         const auto message = FT_Error_String(error);
         throw std::runtime_error(std::string(operation) + ": " + (message ? message : "FreeType error")
                                  + " (" + std::to_string(error) + ")");
@@ -60,9 +64,11 @@ struct Font::Impl {
     FontMetrics metrics{};
     std::array<FT_UInt, 256> byteIndices;
     std::unordered_map<FT_UInt, Glyph> glyphs;
+    const std::size_t maskBudget;
     std::size_t maskBytes = 0;
 
-    Impl(std::vector<std::uint8_t> input, unsigned points, unsigned dpi) : bytes(std::move(input)) {
+    Impl(std::vector<std::uint8_t> input, unsigned points, unsigned dpi, std::size_t maskLimit)
+        : bytes(std::move(input)), maskBudget(maskLimit) {
         if (bytes.empty() || bytes.size() > Detail::maxResourceBytes)
             throw std::invalid_argument("Font input must be nonempty and at most 64 MiB");
         if (!points || points > 256 || !dpi || dpi > 600)
@@ -82,8 +88,10 @@ struct Font::Impl {
         for (std::size_t i = 0; i < byteIndices.size(); ++i)
             byteIndices[i] = FT_Get_Char_Index(face.get(), i);
         loadGlyph(0);
+#ifndef PACK_ENGINE_NO_GRAPHICS_DIAGNOSTICS
         HE_DEBUG(2, Debug::Component::Graphics, "Font prepared family=%s points=%u dpi=%u ppem=%ux%u",
                  face->family_name ? face->family_name : "unknown", points, dpi, size.x_ppem, size.y_ppem);
+#endif
     }
 
     FT_UInt glyphIndex(char32_t codepoint) const {
@@ -105,11 +113,17 @@ struct Font::Impl {
         FT_Outline_Get_CBox(&slot->outline, &bounds);
         Glyph result{index, pixels(bounds.xMin), pixels(bounds.yMin), pixels(bounds.xMax), pixels(bounds.yMax),
                      pixels(slot->advance.x), 0, 0, 0, 0, {}};
+        if (maskBudget < Font::defaultMaskBudget) {
+            const auto width = std::ceil(result.xMax) - std::floor(result.xMin);
+            const auto height = std::ceil(result.yMax) - std::floor(result.yMin);
+            if (double(width) * height > double(maskBudget))
+                throw std::runtime_error("Font glyph exceeds the mask budget");
+        }
         check(FT_Render_Glyph(slot, FT_RENDER_MODE_MONO), "Rasterize font glyph");
         const auto &bitmap = slot->bitmap;
         if (bitmap.pixel_mode != FT_PIXEL_MODE_MONO || bitmap.width > 32767 || bitmap.rows > 32767
-            || std::uint64_t{bitmap.width} * bitmap.rows > Detail::maxResourceBytes - maskBytes)
-            throw std::runtime_error("Font glyph mask exceeds the 64 MiB cache limit or is not monochrome");
+            || std::uint64_t{bitmap.width} * bitmap.rows > maskBudget - maskBytes)
+            throw std::runtime_error("Font glyph mask exceeds the cache limit or is not monochrome");
         result.left = slot->bitmap_left;
         result.top = slot->bitmap_top;
         result.width = bitmap.width;
@@ -127,8 +141,8 @@ struct Font::Impl {
     }
 };
 
-Font::Font(std::vector<std::uint8_t> bytes, unsigned points, unsigned dpi)
-    : _impl(std::make_unique<Impl>(std::move(bytes), points, dpi)) {}
+Font::Font(std::vector<std::uint8_t> bytes, unsigned points, unsigned dpi, std::size_t maskBudget)
+    : _impl(std::make_unique<Impl>(std::move(bytes), points, dpi, maskBudget)) {}
 
 Font::~Font() = default;
 

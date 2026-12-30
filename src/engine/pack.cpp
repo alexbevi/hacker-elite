@@ -15,7 +15,7 @@ namespace HackerElite::Engine {
 namespace {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
-constexpr std::string_view scriptRuntimeContract = "pack-engine.lua-5.5.1.v6";
+constexpr std::string_view scriptRuntimeContract = "pack-engine.lua-5.5.1.v7";
 constexpr std::size_t maxRecordBytes = 1024 * 1024;
 
 void require(bool condition, const char *message) {
@@ -79,6 +79,26 @@ void loadImages(Pack &pack, const fs::path &root, const Json &declarations) {
     }
 }
 
+void loadFonts(Pack &pack, const fs::path &root, const Json &declarations) {
+    require(declarations.is_object() && declarations.size() <= 4, "Expected at most four entry fonts");
+    std::size_t remainingBytes = 4 * 1024 * 1024;
+    for (const auto &[id, value] : declarations.items()) {
+        require(validStateKey(id) && value.is_object() && value.size() == 2, "Invalid entry font");
+        const auto pixels = number(value.at("pixels"), 1, 128);
+        const auto path = packFile(root, value.at("file").get<std::string>(), "assets/", ".ttf");
+        const auto bytes = read(path, remainingBytes);
+        remainingBytes -= bytes.size();
+        try {
+            auto font = std::make_unique<const Font>(
+                std::vector<std::uint8_t>(bytes.begin(), bytes.end()), pixels, 72, 2 * 1024 * 1024);
+            font->shapeRun("", {TextDirection::LeftToRight, "Latn", "und"});
+            pack.fonts.emplace(id, std::move(font));
+        } catch (const std::exception &error) {
+            throw std::runtime_error("Entry font " + id + ": " + error.what());
+        }
+    }
+}
+
 std::shared_ptr<const EntryScript> entryScript(const fs::path &root, const Json &entry) {
     auto script = source(root, entry.at("script").get<std::string>());
     std::vector<EntryScript::Import> imports;
@@ -125,7 +145,7 @@ Pack loadPack(const fs::path &root) {
             "Invalid application manifest");
     const auto &entry = manifest.at("entry");
     const auto &simulation = manifest.at("simulation");
-    const auto entryFields = 3u + entry.contains("imports") + entry.contains("images");
+    const auto entryFields = 3u + entry.contains("imports") + entry.contains("images") + entry.contains("fonts");
     require(entry.is_object() && entry.size() == entryFields && simulation.is_object() && simulation.size() == 2,
             "Invalid entry or simulation");
     Pack pack;
@@ -136,6 +156,7 @@ Pack loadPack(const fs::path &root) {
     pack.schema = number(simulation.at("state_schema"));
     pack.entry = entryScript(root, entry);
     if (entry.contains("images")) loadImages(pack, root, entry.at("images"));
+    if (entry.contains("fonts")) loadFonts(pack, root, entry.at("fonts"));
     pack.simulation = source(root, simulation.at("script").get<std::string>());
     const Json identity{{"runtime", scriptRuntimeContract}, {"id", pack.id}, {"simulation", simulation},
                         {"source", ContentDetail::sha256(pack.simulation.code)}};

@@ -2,6 +2,7 @@
 #pragma once
 #include "engine/pack.h"
 #include "engine/view.h"
+#include "ui/text_paragraph.h"
 #include <memory>
 #include <variant>
 
@@ -17,13 +18,19 @@ struct ImageDraw {
     CanvasRect bounds;
     std::string id;
 };
+struct TextDraw {
+    CanvasRect bounds;
+    std::string font;
+    int x, baseline, rgb;
+    ShapedParagraphRun run;
+};
 struct HitRegion {
     std::string id;
     CanvasRect bounds;
 };
 struct Frame {
     static constexpr std::size_t maxHitRegions = 128;
-    std::vector<std::variant<Rectangle, ImageDraw>> draws;
+    std::vector<std::variant<Rectangle, ImageDraw, TextDraw>> draws;
     std::vector<HitRegion> regions;
 };
 struct Application {

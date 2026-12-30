@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/image_texture.h"
+#ifndef PACK_ENGINE_NO_GRAPHICS_DIAGNOSTICS
 #include "debug/error_report.h"
+#endif
 
 #include <stdexcept>
 #include <string>
 #include <utility>
 
 namespace HackerElite {
+#ifndef PACK_ENGINE_NO_GRAPHICS_DIAGNOSTICS
 namespace {
 
 const char *purposeName(TexturePurpose purpose) {
@@ -20,12 +23,16 @@ const char *purposeName(TexturePurpose purpose) {
 }
 
 } // namespace
+#endif
 
-void ImageTexture::checkSdl(bool success, const char *operation, std::source_location origin) const {
+void ImageTexture::checkSdl(bool success, const char *operation, [[maybe_unused]] std::source_location origin) const {
     if (success)
         return;
 
     const std::string reason = SDL_GetError();
+#ifdef PACK_ENGINE_NO_GRAPHICS_DIAGNOSTICS
+    throw std::runtime_error(std::string(operation) + ": " + reason);
+#else
     const auto *rendererName = SDL_GetRendererName(_renderer);
     auto detail = std::string("texture=") + purposeName(_purpose) + " size=" +
         std::to_string(_width) + "x" + std::to_string(_height) +
@@ -35,6 +42,7 @@ void ImageTexture::checkSdl(bool success, const char *operation, std::source_loc
     report.frames.emplace_back(operation);
     report.log();
     throw std::runtime_error(std::string(operation) + " (" + Debug::errorReferenceText(report.reference) + "): " + reason);
+#endif
 }
 
 ImageTexture::ImageTexture(SDL_Renderer &renderer, const Image &image, ImageSampling sampling, TexturePurpose purpose)

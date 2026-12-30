@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Expose text measurement and drawing to standalone views.**
-Give Lua the metrics it needs to place text and keep font loading and glyph
-rendering native. Verify alignment, clipping and paint order in an engine-only
-replay.
+**Resolve pack text catalogs in standalone views.**
+Give Lua checked lookup and named formatting for declared pack strings.
+Verify that changing a catalog changes rendered text across restart while
+preserving the save and gameplay digest.
 
 ## Desktop and core simulation priorities
 

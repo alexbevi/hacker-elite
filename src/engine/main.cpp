@@ -5,6 +5,7 @@
 #include "engine/sdl_display.h"
 #include "content/sha256.h"
 #include "scripts/program.h"
+#include "ui/text_renderer.h"
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <cstring>
@@ -15,6 +16,8 @@
 
 namespace {
 using namespace HackerElite::Engine;
+using HackerElite::Rgb;
+using HackerElite::TextRenderer;
 
 void check(bool ok) {
     if (!ok) throw std::runtime_error(SDL_GetError());
@@ -58,7 +61,19 @@ Textures loadTextures(SDL_Renderer *renderer, const Pack &pack) {
     return textures;
 }
 
-void draw(SDL_Renderer *renderer, const Frame &frame, const Textures &textures) {
+using TextRenderers = std::map<std::string, TextRenderer, std::less<>>;
+
+void drawText(SDL_Renderer *renderer, TextRenderer &text, const TextDraw &item) {
+    const auto &bounds = item.bounds;
+    const SDL_Rect clip{bounds.x, bounds.y, bounds.w, bounds.h};
+    const Rgb color{static_cast<std::uint8_t>(item.rgb >> 16), static_cast<std::uint8_t>(item.rgb >> 8),
+                    static_cast<std::uint8_t>(item.rgb)};
+    check(SDL_SetRenderClipRect(renderer, &clip));
+    text.drawShaped(std::span(&item.run, 1), item.x, item.baseline, color);
+    check(SDL_SetRenderClipRect(renderer, nullptr));
+}
+
+void draw(SDL_Renderer *renderer, const Frame &frame, const Textures &textures, TextRenderers &text) {
     check(SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255));
     check(SDL_RenderClear(renderer));
     for (const auto &command : frame.draws) {
@@ -69,8 +84,10 @@ void draw(SDL_Renderer *renderer, const Frame &frame, const Textures &textures) 
                 const int rgb = item.rgb;
                 check(SDL_SetRenderDrawColor(renderer, rgb >> 16, (rgb >> 8) & 255, rgb & 255, 255));
                 check(SDL_RenderFillRect(renderer, &area));
-            } else {
+            } else if constexpr (std::is_same_v<std::decay_t<decltype(item)>, ImageDraw>) {
                 check(SDL_RenderTexture(renderer, textures.at(item.id).get(), nullptr, &area));
+            } else {
+                drawText(renderer, text.at(item.font), item);
             }
         }, command);
     }
@@ -142,6 +159,8 @@ void run(const Pack &pack, SaveFile &save, bool scripted) {
     const auto windowId = SDL_GetWindowID(window);
     auto *renderer = display.renderer();
     const auto textures = loadTextures(renderer, pack);
+    TextRenderers text;
+    for (const auto &[id, font] : pack.fonts) text.try_emplace(id, *renderer, *font);
 
     std::uint64_t ticks = scripted ? 0 : SDL_GetTicks();
     auto app = open(pack, save.restore(pack), ticks);
@@ -151,14 +170,14 @@ void run(const Pack &pack, SaveFile &save, bool scripted) {
         check(SDL_RenderPresent(renderer));
     };
     const auto repaint = [&] {
-        draw(renderer, *app.frame, textures);
+        draw(renderer, *app.frame, textures, text);
         present();
     };
     repaint();
     const auto dispatch = [&](const Input &input) {
         auto next = prepare(pack, app, input, ticks);
         const bool redraw = next.frame != app.frame;
-        if (redraw) draw(renderer, *next.frame, textures);
+        if (redraw) draw(renderer, *next.frame, textures, text);
         if (next.closing) {
             try {
                 save.commit(pack, next.world);

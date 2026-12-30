@@ -100,6 +100,47 @@ std::shared_ptr<const Frame> compose(const Pack &pack, const Application &app) {
         frame->draws.emplace_back(ImageDraw{canvasRect(pack, args.subspan(1)), id});
         return {};
     }});
+    const auto findFont = [&](const std::string &id) -> const Font & {
+        const auto font = pack.fonts.find(id);
+        require(font != pack.fonts.end(), "Unknown entry font");
+        return *font->second;
+    };
+    std::size_t textBytes = 4096;
+    std::size_t glyphs = 4096;
+    const auto shape = [&](Args args) {
+        const auto &text = std::get<std::string>(args[1]);
+        require(text.size() <= 512 && text.size() <= textBytes, "Frame exceeds text byte limit");
+        textBytes -= text.size();
+        const auto &direction = std::get<std::string>(args[2]);
+        require(direction == "ltr" || direction == "rtl", "Expected a horizontal text direction");
+        const auto &font = findFont(std::get<std::string>(args[0]));
+        const RunProperties properties{direction == "ltr" ? TextDirection::LeftToRight : TextDirection::RightToLeft,
+                                      std::get<std::string>(args[3]), std::get<std::string>(args[4])};
+        auto run = font.shapeRun(text, properties);
+        require(run.glyphs.size() <= glyphs, "Frame exceeds shaped glyph limit");
+        glyphs -= run.glyphs.size();
+        return ShapedParagraphRun{{0, text.size(), std::uint8_t(direction == "rtl"), properties.script}, std::move(run)};
+    };
+    host.push_back({"font_ascent", {String}, Integer, [&](Args args) -> ScriptValue {
+        return std::int64_t(findFont(std::get<std::string>(args[0])).metrics().ascent);
+    }});
+    host.push_back({"font_height", {String}, Integer, [&](Args args) -> ScriptValue {
+        return std::int64_t(findFont(std::get<std::string>(args[0])).metrics().height);
+    }});
+    host.push_back({"text_width", {String, String, String, String, String}, Integer, [&](Args args) -> ScriptValue {
+        const auto advance = shape(args).shaped.advanceX;
+        return advance / 64 + (advance % 64 > 0);
+    }});
+    host.push_back({"draw_text", {String, String, String, String, String, Integer, Integer, Integer,
+                                  Integer, Integer, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
+        const auto &id = std::get<std::string>(args[0]);
+        const int x = number(args[5], -pack.width, pack.width);
+        const int baseline = number(args[6], -pack.height, pack.height);
+        const int rgb = number(args[7], 0, 0xffffff);
+        const auto clip = canvasRect(pack, args.subspan(8));
+        frame->draws.emplace_back(TextDraw{clip, id, x, baseline, rgb, shape(args)});
+        return {};
+    }});
     host.push_back({"region", {String, Integer, Integer, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
         const auto &id = std::get<std::string>(args[0]);
         require(validStateKey(id) && frame->regions.size() < Frame::maxHitRegions, "Invalid or full hit region list");

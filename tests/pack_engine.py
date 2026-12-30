@@ -240,6 +240,43 @@ with tempfile.TemporaryDirectory(prefix="pack café ") as folder:
         assert not frames and "pack file path" in error.lower()
     del config["entry"]["images"]
 
+    # Center a shaped ligature by its advance and clip its ink before the next draw.
+    text = pack / "src/app/text.lua"
+    text.write_text("""
+        local function open() return "text" end
+        local function handle(screen, event)
+          if event == "quit" then host.close() end
+          return screen
+        end
+        local function compose()
+          local font = "body"
+          local ascent = host.font_ascent(font)
+          assert(ascent == 16 and host.font_height(font) == 20)
+          local width = host.text_width(font, "fi", "ltr", "Latn", "en")
+          assert(width == 10 and host.text_width(font, "", "ltr", "Latn", "en") == 0)
+          host.rect(26, 13, 12, 8, 0xffffff)
+          host.draw_text(font, "fi", "ltr", "Latn", "en", (64 - width) // 2, 8 + ascent,
+                         0xff0000, 25, 14, 8, 6)
+          host.rect(31, 16, 4, 2, 0x0000ff)
+          return nil
+        end
+        return { open = open, handle = handle, compose = compose }
+    """)
+    font = assets / "shaping.ttf"
+    shutil.copyfile(fixture.parents[1] / "shaping.ttf", font)
+    config["entry"]["fonts"] = {"body": {"file": "assets/shaping.ttf", "pixels": 16}}
+    config["entry"]["script"] = "src/app/text.lua"
+    manifest.write_text(json.dumps(config))
+    same, frames = launch("repaint", "quit")
+    assert same == equal
+    assert frames == [frame((26, 13, 12, 8, 0xFFFFFF), (27, 14, 6, 6, 0xFF0000), (31, 16, 4, 2, 0x0000FF))] * 3
+
+    font_bytes = font.read_bytes()
+    font.write_bytes(b"invalid font")
+    frames, error = launch("quit", rejected=True)
+    assert not frames and "Entry font body" in error
+    font.write_bytes(font_bytes)
+
     config["simulation"] = {"script": "src/game/harvest.lua", "state_schema": 2}
     manifest.write_text(json.dumps(config))
     bad = root / "bad.json"
@@ -255,6 +292,8 @@ with tempfile.TemporaryDirectory(prefix="pack café ") as folder:
     for failure in (
         "host.rect(63, 1, 2, 3, 1)",
         'host.image("undeclared", 0, 0, 1, 1)',
+        r'host.text_width("body", "\xff", "ltr", "Latn", "en")',
+        'host.draw_text("body", "A", "ltr", "Latn", "en", 0, 12, 0, 63, 0, 2, 16)',
         'host.region("outside", 63, 1, 2, 3)',
         'host.region("invalid id", 0, 0, 1, 1)',
         'host.region("duplicate", 0, 0, 1, 1); host.region("duplicate", 1, 1, 1, 1)',
@@ -278,6 +317,7 @@ with tempfile.TemporaryDirectory(prefix="pack café ") as folder:
         before, error = launch("wake", rejected=True)
         assert before == [frame()] and "Pack script failed" in error
 
+    del config["entry"]["fonts"]
     config["entry"]["script"] = "src/app/overview.lua"
     manifest.write_text(json.dumps(config))
     lock = root / "garden.json.writing"

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "engine/record.h"
+#include "ui/font.h"
 #include <filesystem>
 #include <map>
 #include <memory>
@@ -19,6 +20,7 @@ struct Pack {
     std::shared_ptr<const EntryScript> entry;
     Source simulation;
     std::map<std::string, std::string, std::less<>> images;
+    std::map<std::string, std::unique_ptr<const Font>, std::less<>> fonts;
     std::string gameplay;
 };
 struct Event {
