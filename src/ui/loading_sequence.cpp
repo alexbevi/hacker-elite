@@ -23,7 +23,7 @@ struct LoadingSequence::Control {
 struct LoadingSequence::State {
     struct RetryControls { Control completion, startup; };
     struct Timer { std::uint32_t start, delay; };
-    const char *operation;
+    std::string operation;
     std::uint32_t preparedAt, paused = 0;
     bool mac;
     std::string view, phase;
@@ -50,8 +50,8 @@ struct LoadingSequence::State {
 
     State(const IcuData &runtime, const ContentSet &packs, const FontSet &faces, std::string language,
           bool force, ButtonManager &controls, MessageBox &dialogs, ScriptCancellation token, const Resources *resources, ResourceVariant variant,
-          const char *route, std::uint32_t now)
-        : operation(route), preparedAt(now), mac(variant == ResourceVariant::MacOS), data(runtime), content(&packs), fonts(&faces), locale(std::move(language)), reference(!force && locale == "en"),
+          std::string route, std::uint32_t now)
+        : operation(std::move(route)), preparedAt(now), mac(variant == ResourceVariant::MacOS), data(runtime), content(&packs), fonts(&faces), locale(std::move(language)), reference(!force && locale == "en"),
           buttons(&controls), messages(&dialogs), cancellation(std::move(token)), scene(resources), group(resources, faces.get(FontRole::Small)) {}
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
     Control prepareControl(std::string_view method, const std::string &argument) const {
@@ -297,12 +297,15 @@ struct LoadingSequence::State {
     }
 };
 LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
-                           bool force, std::uint32_t now, ScriptCancellation cancellation, const Resources *resources, ResourceVariant variant, LoadingSequenceKind kind)
+                           bool force, std::uint32_t now, ScriptCancellation cancellation, const Resources *resources,
+                           ResourceVariant variant, LoadingSequenceKind kind, std::string_view initialOperation)
     : messages(data, buttons, fonts, content, locale, 1024, 768, force) {
-    const char *operation;
+    if (!initialOperation.empty() && kind != LoadingSequenceKind::Initial)
+        throw std::invalid_argument("Only initial loading accepts a selected operation");
+    std::string operation;
     switch (kind) {
     case LoadingSequenceKind::Initial:
-        operation = "onboarding.connect";
+        operation = initialOperation.empty() ? "onboarding.connect" : initialOperation;
         break;
     case LoadingSequenceKind::Gateway:
         operation = "gateway.connect";
@@ -314,10 +317,10 @@ LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content,
         throw std::invalid_argument("Unknown loading sequence kind");
     }
     _state = std::make_shared<State>(data, content, fonts, locale, force, buttons, messages, std::move(cancellation),
-                                     resources, variant, operation, now);
+                                     resources, variant, std::move(operation), now);
     buttons.enableTooltips(data, fonts, locale, selectTooltipLayout(content, "loading", 1024, 768), _state->reference);
     _state->controlsView = GameEntry::formTarget(content, "loading.controls", "", "Loading controls");
-    _state->back = _state->prepareControl("open", operation);
+    _state->back = _state->prepareControl("open", _state->operation);
     if (kind == LoadingSequenceKind::Gateway) {
         _state->retries = State::RetryControls{_state->prepareControl("compose", "completion"),
                                                _state->prepareControl("compose", "startup")};

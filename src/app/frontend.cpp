@@ -419,17 +419,26 @@ void Frontend::chooseStartup(std::uint32_t now) {
                 throw std::runtime_error("Startup roster scan failed");
             startup = {"roster", listing.entries.empty() ? "empty" : "populated"};
         }
-        const auto destination = GameEntry::handle(*_shared->content, "startup", startup, false);
-        if (destination == "onboarding.connect") {
-            enterLoading(now);
-        } else if (destination == "login") {
+        const auto &content = *_shared->content;
+        const auto destination = GameEntry::handle(content, "startup", startup, false);
+        if (destination.empty() || destination.size() > 128 || destination.find('\0') != std::string::npos)
+            throw std::runtime_error("Invalid startup operation");
+
+        const auto policy = content.activateView("hacker-elite:startup-screen-adapter");
+        const std::array<ScriptValue, 1> facts{destination};
+        const auto adapter = std::get<std::string>(policy->invoke("handle", facts));
+        if (adapter == "loading") {
+            enterLoading(now, destination);
+        } else if (adapter == "login") {
             _loginPublished = true;
             persistPreference(StartupTransition::ReturnToLogin);
-        } else {
+        } else if (adapter == "form") {
             Engine::Input publication{"published-form", destination};
-            publishStandaloneForm(prepareStandaloneForm(destination, *_shared->content, now));
+            publishStandaloneForm(prepareStandaloneForm(destination, content, now));
             persistPreference(std::move(publication));
             servicePreferences(now);
+        } else {
+            throw std::runtime_error("Unknown startup screen adapter");
         }
     } catch (const std::exception &) {
         _failed = true;
@@ -732,29 +741,22 @@ void Frontend::servicePreferences(std::uint32_t now) {
     }
 }
 
-void Frontend::enterLoading(std::uint32_t now) {
-    try {
-        auto next = std::make_unique<LoadingSequence>(
-            _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _shared->localized, now,
-            ScriptCancellation{}, _shared->resources.get(), _shared->resourceVariant);
-        if (next->takeError())
-            throw std::runtime_error("Initial loading start failed");
-        auto view = std::make_unique<LoadingSequenceView>(*_renderer, _shared->assets->fonts, _shared->assets->theme,
-                                                          next.get());
-        finishAutosave();
-        retireOnboarding();
-        _login.reset();
-        _loading = std::move(next);
-        _loadingView = std::move(view);
-        HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=loading");
-        persistPreference(StartupTransition::NewUser);
-        servicePreferences(now);
-    } catch (const std::exception &) {
-        _failed = true;
-        std::fprintf(stderr, "Hacker Elite: Initial loading could not initialize\n");
-        _login->controls.messages.showError(_shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.body"), now);
-    }
+void Frontend::enterLoading(std::uint32_t now, std::string_view operation) {
+    auto next = std::make_unique<LoadingSequence>(
+        _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _shared->localized, now,
+        ScriptCancellation{}, _shared->resources.get(), _shared->resourceVariant, LoadingSequenceKind::Initial, operation);
+    if (next->takeError())
+        throw std::runtime_error("Initial loading start failed");
+    auto view = std::make_unique<LoadingSequenceView>(*_renderer, _shared->assets->fonts, _shared->assets->theme,
+                                                      next.get());
+    finishAutosave();
+    retireOnboarding();
+    _login.reset();
+    _loading = std::move(next);
+    _loadingView = std::move(view);
+    HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=loading");
+    persistPreference(StartupTransition::NewUser);
+    servicePreferences(now);
 }
 void Frontend::retireOnboarding() {
     _pendingDesktop.reset();
@@ -2337,7 +2339,13 @@ void Frontend::deliverLoginInput(const SDL_Event &event, std::uint32_t now) {
             requestClose(now);
             return;
         case LoginDestination::NewUser:
-            enterLoading(now);
+            try {
+                enterLoading(now);
+            } catch (const std::exception &) {
+                _failed = true;
+                std::fputs("Hacker Elite: Initial loading could not initialize\n", stderr);
+                showActionFailure(now);
+            }
             return;
         case LoginDestination::Options:
             enterOptions(now);
@@ -2371,10 +2379,10 @@ void Frontend::reportUpdateFailure(std::uint32_t now) {
     _updateOrder.assign(recoveryUpdateOrder.begin(), recoveryUpdateOrder.end());
     _failed = true;
     std::fputs("Hacker Elite: Frontend update policy failed; using native recovery order\n", stderr);
-    showUpdateFailure(now);
+    showActionFailure(now);
 }
 
-void Frontend::showUpdateFailure(std::uint32_t now) {
+void Frontend::showActionFailure(std::uint32_t now) {
     try {
         auto &messages = activeMessages();
         if (!messages.visible()) {
@@ -2499,7 +2507,7 @@ void Frontend::reportScreenUpdateFailure(std::uint32_t now) {
     _screenUpdateView.reset();
     _failed = true;
     std::fputs("Hacker Elite: Frontend screen update policy failed; using native recovery on the next update\n", stderr);
-    showUpdateFailure(now);
+    showActionFailure(now);
 }
 
 void Frontend::updateScreen(std::uint32_t now) {

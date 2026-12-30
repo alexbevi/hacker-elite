@@ -19,7 +19,7 @@ public:
     LoadingSequence(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
                  bool forceLocalized, std::uint32_t now, ScriptCancellation cancellation = {},
                  const Resources *resources = nullptr, ResourceVariant variant = ResourceVariant::WindowsLinux,
-                 LoadingSequenceKind kind = LoadingSequenceKind::Initial);
+                 LoadingSequenceKind kind = LoadingSequenceKind::Initial, std::string_view initialOperation = {});
     ~LoadingSequence();
     LoadingSequence(const LoadingSequence &) = delete;
     LoadingSequence &operator=(const LoadingSequence &) = delete;

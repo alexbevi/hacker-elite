@@ -425,6 +425,7 @@
     "desktop-lan-view-request": {"script": "src/app/desktop/lan_view_request.lua"},
     "menu-music": {"script": "src/app/menu_music.lua"},
     "frontend-music-request": {"script": "src/app/frontend/music_request.lua"},
+    "startup-screen-adapter": {"script": "src/app/frontend/startup_adapter.lua"},
     "frontend-foreground": {"script": "src/app/frontend/foreground.lua"},
     "frontend-update": {"script": "src/app/frontend/update.lua"},
     "frontend-screen-update": {"script": "src/app/frontend/screen_update.lua"},

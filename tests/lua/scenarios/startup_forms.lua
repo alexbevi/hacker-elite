@@ -116,7 +116,27 @@ local function screen_rejected()
     return nil
 end
 
+local function adapter_selected()
+    assert(host.screen() == "alternate.connect" and host.first_time() == "first-time" and not host.failed())
+    host.update(10)
+    assert(host.screen() == "alternate.connect")
+    host.update(11)
+    assert(host.screen() == "login" and host.first_time() == "returning" and not host.failed())
+    return nil
+end
+
+local function adapter_retry()
+    assert(host.screen() == "login" and host.failed() and host.preferences_unchanged())
+    assert(host.first_time() == "absent")
+    host.add_opaque_profile()
+    host.click("msgbox_yes", 100)
+    host.update(101)
+    assert(host.screen() == "login" and host.first_time() == "returning", "Retry did not recheck the roster")
+    return nil
+end
+
 return {
+    adapter_selected = adapter_selected, adapter_invalid = adapter_retry, adapter_unavailable = adapter_retry,
     screen_default = screen_default, screen_reverse = screen_reverse,
     screen_unavailable = screen_rejected, screen_duplicate = screen_rejected,
     empty = empty, returning = returning, retry = retry, form_input = form_input,

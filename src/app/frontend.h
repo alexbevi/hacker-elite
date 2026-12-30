@@ -111,7 +111,7 @@ private:
     bool selectRedraw(bool savePending, bool saveCompleted);
     void validateLoginTiming(const ContentSet &content, std::uint32_t now) const;
     void reportUpdateFailure(std::uint32_t now);
-    void showUpdateFailure(std::uint32_t now);
+    void showActionFailure(std::uint32_t now);
     void reportWakeFailure();
     int pollWakeDelay(std::unique_ptr<ScriptProgram> &view, const char *source);
     void reportPollWakeFailure(std::unique_ptr<ScriptProgram> &view, const char *source);
@@ -207,7 +207,7 @@ private:
     void reportAutosaveFailure(std::uint32_t completed, Debug::ErrorReference reference);
     void serviceSaveNotices(std::uint32_t now);
     enum class SequenceExit { Return, Complete };
-    void enterLoading(std::uint32_t now);
+    void enterLoading(std::uint32_t now, std::string_view operation = {});
     void leaveSequence(const LoadingSequence &sequence, SequenceExit exit, std::uint32_t now);
     void retireOnboarding();
     void enterLogin(std::uint32_t now);

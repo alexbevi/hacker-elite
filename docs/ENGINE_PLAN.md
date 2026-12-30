@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua choose the startup screen adapter.**
-Resolve the startup entry's selected operation to a checked screen adapter
-in the pack. Preserve Login, Loading and registered standalone forms,
-including preference publication and retry. Verify a replacement startup
-route and rejection before a screen or preference change.
+**Let Lua select the connected world sweep rule.**
+Use one pack-selected provider for pre-Player recipient delivery and the
+connected sweep. Preserve checked trace and mail boundaries. Verify selected
+delivery order, skipped preparation, and rollback after a provider fails.
 
 ## Desktop and core simulation priorities
 

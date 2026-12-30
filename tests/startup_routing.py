@@ -24,6 +24,53 @@ def fixtures(root, base):
     manifest["views"]["entry"]["script"] = "src/app/rejected.lua"
     write_json(rejected / "manifest.json", manifest)
 
+    for mode, adapter in (("selected", "loading"), ("invalid", "desktop"), ("unavailable", "loading")):
+        name = f"startup-adapter-{mode}"
+        pack = view_pack(root, "0.1.0", name, "startup-screen-adapter")
+        (pack / "layout.lua").write_text(f"""
+local function handle(operation)
+    if operation == "login" then return "login" end
+    assert(operation == "alternate.connect")
+    return "{adapter}"
+end
+return {{handle = handle}}
+""", encoding="utf-8")
+        entry = json.loads((pack / "manifest.json").read_text())
+        entry["views"]["entry"] = {"script": "entry.lua", "replaces": "hacker-elite:entry"}
+        entry["views"]["sequence"] = {"script": "sequence.lua"}
+        write_json(pack / "manifest.json", entry)
+        sequence = '""' if mode == "unavailable" else f'"{name}:sequence"'
+        (pack / "entry.lua").write_text(f"""
+local function open(operation)
+    if operation == "login" then return "hacker-elite:login" end
+    if operation == "loading.controls" then return "hacker-elite:loading-controls" end
+    if operation == "alternate.connect" then return {sequence} end
+    return ""
+end
+local function handle(operation, kind, key)
+    if operation == "alternate.connect" and kind == "sequence" then return "login" end
+    if kind == "action" then return key end
+    assert(operation == "startup")
+    if kind == "roster" then return key == "empty" and "alternate.connect" or "login" end
+    if kind == "published" then return key == "new-user" and "first-time" or "returning" end
+    return ""
+end
+return {{open = open, handle = handle, compose = function() return "none" end}}
+""", encoding="utf-8")
+        (pack / "sequence.lua").write_text("""
+local function open() return "start" end
+local function compose()
+    host.wait(10)
+    return "done"
+end
+local function handle(state)
+    assert(state == "done")
+    host.finish()
+    return ""
+end
+return {open = open, compose = compose, handle = handle}
+""", encoding="utf-8")
+
     for name, order in (
         ("foreground-login", "login menu terminal desktop boot connection loading public"),
         ("bad-foreground", "menu terminal desktop boot connection loading public public"),

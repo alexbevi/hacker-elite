@@ -423,11 +423,19 @@ default decisions. An entry replacement must handle these events.
 | `published` | `login`, `resume`, `gateway-connected`, `gateway-booted`, `logoff` | `returning` |
 | `published-form` | Operation of the standalone startup form | Defined by the replacement entry |
 
-Only an absent flag triggers the roster query for this decision. Lua receives
-no profile names, counts or paths. Return `login`, `onboarding.connect` or
-the operation of a registered [standalone form](#standalone-forms).
-A read, listing, selection or standalone preparation error leaves Login open
-and preserves the old flag. Retry reads fresh inputs.
+Only an absent flag triggers the roster query for this decision. The entry
+receives the flag or roster category and returns a startup operation. The
+[adapter policy](../../packs/hacker-elite/src/app/frontend/startup_adapter.lua)
+receives `handle(operation)` and returns `login`, `loading` or `form`.
+The default maps `login` to the prepared Login, `onboarding.connect` to the
+initial loading sequence, and other operations to registered
+[standalone forms](#standalone-forms).
+
+A replacement can select `loading` for a different operation registered by
+the entry. The loading view supplies that operation's sequence, and the
+entry receives the same operation on Return or completion. A read, listing,
+selection or preparation error leaves Login open and preserves the old
+flag. Retry reads fresh inputs.
 
 After the destination is live, `published` or `published-form` asks which
 flag to save. Initial Login and an explicit return to Login both send

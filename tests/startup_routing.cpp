@@ -263,12 +263,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     for (const std::string_view entry : {"empty", "returning", "retry", "form_input", "platform_close",
                                          "form_update", "form_redraw", "screen_default", "screen_reverse",
-                                         "screen_unavailable", "screen_duplicate"}) {
+                                         "screen_unavailable", "screen_duplicate", "adapter_selected",
+                                         "adapter_invalid", "adapter_unavailable"}) {
         std::string variant = "form";
         if (entry == "form_input" || entry == "platform_close") variant = "form-input";
         if (entry == "form_update") variant = "form-update";
         if (entry == "form_redraw") variant = "form-redraw";
         if (entry.starts_with("screen_")) variant = "screen-" + std::string(entry.substr(7));
+        if (entry.starts_with("adapter_")) variant = "adapter-" + std::string(entry.substr(8));
         auto f = fixture(entry == "returning", variant);
         const auto opaque = f.active / "Opaque.usr";
         if (entry == "retry") std::ofstream(opaque) << "opaque";
@@ -329,6 +331,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 const auto flag = f.shared->preferences->firstTime();
                 if (!flag) return "absent";
                 return *flag ? "first-time" : "returning";
+            }},
+            {"add_opaque_profile", {}, Nil, [&](Args) -> ScriptValue {
+                std::ofstream(opaque) << "opaque";
+                return {};
             }},
             {"remove_opaque_profile", {}, Nil, [&](Args) -> ScriptValue {
                 require(fs::remove(opaque), "Missing startup profile fixture");
