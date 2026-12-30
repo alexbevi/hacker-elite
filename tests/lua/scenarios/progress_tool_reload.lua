@@ -54,6 +54,7 @@ local function play()
   reject("missing-caption", "Missing progress tool caption 'updated'")
   reject("invalid-palette", "Progress fills must use consecutive widths")
   reject("invalid-input", "Unavailable progress panel command")
+  reject("invalid-dispatch", "Unavailable or duplicate progress panel dispatch command")
   reject("bad-program", "Invalid progress panel program key")
 
   local function reload(manifest)

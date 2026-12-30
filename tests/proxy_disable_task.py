@@ -41,6 +41,19 @@ if __name__ == '__main__':
                      'if phase == "success" then host.caption(phase, "progress-view:success", 25)\n'
                      '    else host.caption(phase, key .. "status." .. phase, tool.style.reveal) end')
         )
+        manifest = json.loads((view / "manifest.json").read_text())
+        manifest["views"]["dispatch"] = {
+            "script": "dispatch.lua", "replaces": "hacker-elite:progress-panel-dispatch",
+        }
+        write_json(view / "manifest.json", manifest)
+        (view / "dispatch.lua").write_text('''return {handle = function(_, blocked, close, work)
+  if not blocked then
+    if work ~= "" then host.enqueue(work) end
+    if close then host.enqueue("close") end
+  end
+  return "dispatch"
+end}
+''', encoding="utf-8")
         scripts = {
             'custom': '''return {
 required=function(s,n)return s=="analyze" and 2 or 3 end,

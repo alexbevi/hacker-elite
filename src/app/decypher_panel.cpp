@@ -200,12 +200,15 @@ private:
     void update(bool blocked) override {
         const bool close = std::exchange(closeRequested, false);
         const bool select = std::exchange(selectRequested, false);
-        const bool canRoute = !blocked && serial != UINT64_MAX;
-        if (canRoute && close && routeAction(content(), TaskWindowAction::Close)) {
-            retire();
-            return;
+        bool selected = false;
+        for (const auto action : panel->inputOrder(blocked || serial == UINT64_MAX, close, select)) {
+            if (action == TaskProgressView::Action::Select) {
+                selected = routeAction(content(), TaskWindowAction::Select);
+            } else if (routeAction(content(), TaskWindowAction::Close)) {
+                retire();
+                return;
+            }
         }
-        const bool selected = canRoute && select && routeAction(content(), TaskWindowAction::Select);
         try {
             if (serial == UINT64_MAX)
                 throw std::runtime_error("Decypher window revision exhausted");
@@ -233,17 +236,7 @@ private:
             }
             panel->advanceCaption(now);
         } catch (...) {
-            retire();
-            if (auto *tasks = session.tasks(); tasks && tasks->record(handle)) {
-                try {
-                    if (tasks->active())
-                        tasks->remove(handle, TaskRetirement::Failed);
-                    else
-                        tasks->cancel();
-                } catch (...) {
-                    tasks->cancel();
-                }
-            }
+            retireFailedTask();
             throw;
         }
     }

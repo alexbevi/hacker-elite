@@ -391,6 +391,19 @@ return { open = empty, compose = compose, handle = empty }
         }
         (progress_pack / (name + ".lua")).write_text(progress_input % command, encoding="utf-8")
         write_json(progress_pack / (name + ".json"), progress_manifest)
+    invalid_dispatch = json.loads((progress_pack / "moved.json").read_text(encoding="utf-8"))
+    invalid_dispatch["views"]["dispatch"] = {
+        "script": "invalid-dispatch.lua", "replaces": "hacker-elite:progress-panel-dispatch",
+    }
+    (progress_pack / "invalid-dispatch.lua").write_text('''return {handle = function(_, blocked, close, work)
+  if not blocked and close and work ~= "" then
+    host.enqueue("close")
+    host.enqueue("close")
+  end
+  return "dispatch"
+end}
+''', encoding="utf-8")
+    write_json(progress_pack / "invalid-dispatch.json", invalid_dispatch)
     shutil.copyfile(progress_pack / "moved.json", progress_pack / "manifest.json")
     alternate = json.loads((progress_pack / "moved.json").read_text(encoding="utf-8"))
     alternate["views"]["program"] = {

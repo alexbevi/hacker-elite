@@ -1551,9 +1551,19 @@ An unbound input still supports hover and press. The bundled policy binds
 `primary` to `start` for disablers and Scan, and to `select` for Decypher
 and LAN-node tools. It binds `close` to `close` for every panel.
 The task adapter checks the available commands before publication.
-It discards queued requests while blocked and handles dismissal before work.
-The [desktop task router](runtime.md#desktop-task-window-routing) still
-handles selection and dismissal requests.
+
+The [dispatch view](../../packs/hacker-elite/src/ui/tasks/progress_panel_dispatch.lua)
+receives `handle(program, blocked, close, work)`. The close and blocked flags
+are boolean. The work argument is `start`, `select` or empty. The view calls
+`host.enqueue(command)` for each command to deliver, in order, and returns
+`"dispatch"`. The host validates and caches every combination at attachment
+and reload. A command must be pending, may appear at most once and is
+unavailable while blocked.
+
+The bundled view queues Close before work. The
+[desktop task router](runtime.md#desktop-task-window-routing) handles selection
+and dismissal. An accepted close ends delivery for the retired task. If the
+router rejects close, delivery continues with any remaining work.
 
 The selected [caption policy](../../packs/hacker-elite/src/ui/tasks/progress_panel_caption_requirements.lua)
 receives `compose(program)` after layout. It calls `host.require_caption(phase)`

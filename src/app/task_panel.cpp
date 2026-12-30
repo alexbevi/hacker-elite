@@ -226,6 +226,20 @@ void TaskPanel::Surface::retire() noexcept {
     for (const auto &button : controls()) buttons.remove(button);
 }
 
+void TaskPanel::Surface::retireFailedTask() noexcept {
+    retire();
+    if (auto *tasks = session.tasks(); tasks && tasks->contains(handle)) {
+        try {
+            if (tasks->active())
+                tasks->remove(handle, TaskRetirement::Failed);
+            else
+                tasks->cancel();
+        } catch (...) {
+            tasks->cancel();
+        }
+    }
+}
+
 TaskPanel::TaskPanel(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                      MessageBox &messages, GameSession &session, TaskHandle task, std::vector<SoundCommand> &sounds,
                      std::uint32_t now, std::string target, std::shared_ptr<const ContentSet> accepted, Driver driver,

@@ -10,6 +10,7 @@
 #include <array>
 #include <map>
 #include <span>
+#include <vector>
 
 namespace HackerElite {
 class ContentSet;
@@ -72,6 +73,7 @@ public:
     const Controls &controls() const { return _controls; }
     SDL_Point motionAdjustment(Role role) const { return _motionAdjustments[role]; }
     void draw();
+    std::span<const Action> inputOrder(bool blocked, bool close, bool work) const;
 
     std::unique_ptr<Caption> prepareCaption(std::string_view phase, std::uint32_t now, bool animate = true);
     void acceptCaption(std::unique_ptr<Caption> caption) noexcept { _caption = std::move(caption); }
@@ -84,6 +86,7 @@ private:
         int millisPerGrapheme;
     };
 
+    void composeInputOrder(const std::string &program, Action workAction);
     void remove() noexcept;
     void shape(Caption &value);
     void paint(const Caption &value, int x, int y, std::uint8_t opacity = 255);
@@ -96,6 +99,7 @@ private:
     ButtonManager &_buttons;
     bool _reference;
     Controls _controls;
+    std::array<std::vector<Action>, 8> _inputOrders;
     std::array<SDL_Point, ControlCount> _motionAdjustments{};
     std::unique_ptr<ImageTexture> _icon;
     std::array<std::unique_ptr<ImageTexture>, 3> _close, _borders;

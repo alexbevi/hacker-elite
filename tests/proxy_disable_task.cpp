@@ -265,14 +265,33 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     for(const auto name:{"ui","ui-strong","ui-custom","bad-caption"}) {
         const bool custom=std::string_view(name)=="ui-custom",strong=std::string_view(name)=="ui-strong";
         Fixture f(root,data,base,font,name,strong?3:1);f.connect();const auto task=f.launch();ButtonManager buttons;
+        bool rejectClose = true;
+        std::optional<SecurityDisablePhase> phaseAtClose;
         auto view=makeProgressToolPanel(*renderer, *f.shared, buttons, f.session, task, 0, "hacker-elite:progress-tool-window",
             [](const auto &,const auto &publish){publish();},
             [&](const ContentSet &, TaskWindowAction action) {
-                return action == TaskWindowAction::Close && f.session.tasks()->remove(task, TaskRetirement::Closed);
+                if (action != TaskWindowAction::Close) return false;
+                if (!rejectClose) return f.session.tasks()->remove(task, TaskRetirement::Closed);
+                phaseAtClose = f.session.securityDisable(task)->phase;
+                return false;
             });
         const auto id=[&](const char *suffix){return controlPrefix()+suffix+" "+std::to_string(task.instance);};
         require(buttons.get(id("title"))->bounds.x==(custom?245:265)&&buttons.get(id("progress"))->bounds.w==0&&buttons.get(id("progress"))->caption==(firewall?"Firewall Disable":"Proxy Disable"),"Native initial Proxy controls differ");
-        buttons.activate(id("title"));view->update(1,false);
+        buttons.activate(id("title"));
+        buttons.activate(id("close"));
+        view->update(1, true);
+        view->update(1, false);
+        require(!phaseAtClose && f.session.securityDisable(task)->phase == SecurityDisablePhase::Idle,
+                "Blocked controls left a pending command");
+
+        buttons.activate(id("title"));
+        buttons.activate(id("close"));
+        view->update(1, false);
+        const auto expected = custom ? SecurityDisablePhase::Analyze : SecurityDisablePhase::Idle;
+        require(phaseAtClose == expected, "Close and Go ran in the wrong order");
+        require(f.session.securityDisable(task)->phase == SecurityDisablePhase::Analyze,
+                "A rejected Close suppressed Go");
+        rejectClose = false;
         f.until(task,SecurityDisablePhase::Disable);
         require(buttons.get(id("progress"))->bounds.w==40,"Analysis bar did not retain the first phase's completed width");
         if(std::string_view(name)=="bad-caption") {

@@ -25,6 +25,7 @@ public:
         const ContentSet &content() const;
         bool current() const noexcept;
         void retire() noexcept;
+        void retireFailedTask() noexcept;
         void raiseControls();
 
         SDL_Renderer &renderer;

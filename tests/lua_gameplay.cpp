@@ -488,6 +488,11 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
             return content.activateView(test.target)->invoke("sample", args);
         }});
     }
+    if (test.target == "hacker-elite:progress-panel-dispatch") {
+        hosts.push_back({"progress_input_order", {String, Boolean, Boolean, String}, String, [&](Args args) {
+            return callRetainedView("handle", args);
+        }});
+    }
     ScriptProgram suite(source, file, std::move(hosts));
     invoke(suite, test.name);
     cues.verify();

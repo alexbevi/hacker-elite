@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move progress-panel input dispatch policy into Lua.**
-Use the shared panel contract for the order of queued close and work requests.
-Keep task authorization, retirement and failure cleanup in the host. Verify
-that a blocked panel discards requests and that a rejected close lets a
-pending work request proceed.
+**Share progress-panel input buffering across native adapters.**
+Give button releases, pending checks and queue consumption one owner shared
+by the Progress and Decypher surfaces. Keep the Lua dispatch policy and the
+checked task operations. Verify that no queued release can reach a replaced
+control or a retired task.
 
 ## Desktop and core simulation priorities
 

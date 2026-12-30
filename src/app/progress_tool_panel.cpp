@@ -184,24 +184,33 @@ private:
         advanceMovement();
         const auto work = std::exchange(workRequested, std::nullopt);
         const auto close = std::exchange(closeRequested, false);
-        if (blocked) return;
-        if (close && routeAction(content(), TaskWindowAction::Close)) {
-            retire();
-            return;
-        }
-        if (work == PanelAction::Select) routeAction(content(), TaskWindowAction::Select);
-        try {
-            if (work == PanelAction::Start) {
-                if (isLanTool()) session.goLanScan(handle);
-                else session.goSecurityDisable(handle);
+        for (const auto action : panel->inputOrder(blocked, close, work.has_value())) {
+            switch (action) {
+            case PanelAction::Close:
+                if (routeAction(content(), TaskWindowAction::Close)) {
+                    retire();
+                    return;
+                }
+                break;
+            case PanelAction::Select:
+                routeAction(content(), TaskWindowAction::Select);
+                break;
+            case PanelAction::Start:
+                try {
+                    if (isLanTool()) session.goLanScan(handle);
+                    else session.goSecurityDisable(handle);
+                } catch (...) {
+                    retireFailedTask();
+                    throw;
+                }
+                break;
             }
+        }
+        if (blocked) return;
+        try {
             panel->advanceCaption(now);
         } catch (...) {
-            retire();
-            if (auto *tasks = session.tasks(); tasks && tasks->record(handle)) {
-                try { if (tasks->active()) tasks->remove(handle, TaskRetirement::Failed); else tasks->cancel(); }
-                catch (...) { tasks->cancel(); }
-            }
+            retireFailedTask();
             throw;
         }
     }
