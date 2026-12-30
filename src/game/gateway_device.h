@@ -5,8 +5,6 @@
 #include "game/world_schedule.h"
 
 namespace HackerElite {
-struct SessionGateway;
-
 inline constexpr std::string_view gatewayDeviceTarget = "hacker-elite:gateway.devices";
 
 struct GatewayDeviceState {
@@ -14,5 +12,6 @@ struct GatewayDeviceState {
     std::int32_t proximity = 0;
 };
 
-bool gatewayDeviceInstalled(const SessionGateway &gateway, GatewaySecurityDevice device);
+std::string gatewayDeviceName(const ContentSet &content, GatewaySecurityDevice device,
+                              const ScriptCancellation &cancellation);
 } // namespace HackerElite

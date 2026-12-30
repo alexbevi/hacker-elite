@@ -423,6 +423,15 @@ for changing the mounted model.
 
 ### Gateway device drivers
 
+The selected [device identity rule](../../packs/hacker-elite/src/game/hardware/device_identity.lua)
+requires `gateway-device-identity-v1`. Its stateless `name(kind)` export
+maps `self-destruct` and `motion-sensor` to distinct, nonempty UTF-8
+names of up to 127 bytes with no NULs. Delivery appends the selected name
+to the saved security list. Self-destruct confirmation checks for that same
+name. The bundled rule retains the existing saved names. A replacement
+must keep those names if it needs to recognize devices already saved by
+the bundled rule.
+
 Software → Drivers launches the installed `Motion_Sensor` and `Gateway_Nuke`
 files through the [installed driver rule](software.md#installed-software-launch-rule).
 The [desktop task router](runtime.md#desktop-task-window-routing)

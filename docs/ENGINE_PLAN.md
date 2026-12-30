@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move security device identity into a shared Lua rule.**
-Use one selected rule to map captured device kinds to the saved names
-used by installation and driver launch. Preserve the stock name bytes
-for existing saves. Verify that a replacement can install and recognize
-its own device identity across save and restore.
+**Give bundled security driver metadata one Lua owner.**
+Use the same Lua descriptor for bundled deliveries and for older delivery
+providers that leave driver selection to the host. Verify that both paths
+produce the same saved files and preserve installation when the file bank
+is full.
 
 ## Desktop and core simulation priorities
 

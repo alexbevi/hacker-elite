@@ -367,13 +367,16 @@ end}}
         ])
         if refund:
             manifest["requires"].append("hardware-delivery-refund-v1")
+        custom_devices = name == "hardware-driver-delivery"
         install_driver = ""
-        if name == "hardware-driver-delivery":
-            manifest["requires"].append("hardware-delivery-driver-v1")
+        if custom_devices:
+            manifest["requires"].extend([
+                "hardware-delivery-driver-v1", "gateway-device-identity-v1", "software-launch-v1",
+            ])
             install_driver = """
     if kind == "security" and host.has_security_slot() then
         host.complete("security", 0, math.max(0, proximity - 2))
-        host.security_driver("Pack Security Driver", 2, 1.5)
+        host.security_driver(amount == 1 and "Pack_Release_Driver" or "Pack_Motion_Driver", 2, 1.5)
         return nil
     end"""
         warning, install = "events.hardware-warning", "events.hardware-install"
@@ -385,6 +388,25 @@ end}}
             "delivery": {"script": "scripts/delivery.lua", "state_schema": None, "exports": {"deliver": declaration}},
         }
         manifest["replacements"] = {f"hacker-elite:{warning}": "warning", f"hacker-elite:{install}": "install"}
+        if custom_devices:
+            for target, behavior in (
+                ("gateway.device-identity", "identity"),
+                ("software.gateway-drivers", "driver-launch"),
+            ):
+                manifest["behaviors"][behavior] = dict(base_manifest["behaviors"][target],
+                                                       script=f"scripts/{behavior}.lua")
+                manifest["replacements"][f"hacker-elite:{target}"] = behavior
+            (pack / "scripts/identity.lua").write_text("""
+return {name = function(kind)
+    return ({["self-destruct"] = "Pack Explosives", ["motion-sensor"] = "Pack Sensor"})[kind]
+end}
+""", encoding="utf-8")
+            (pack / "scripts/driver-launch.lua").write_text("""
+return {select = function(title, version, category)
+    if title == "Pack_Release_Driver" and version == 1.5 and category == 2 then return "self-destruct" end
+    return "legacy"
+end}
+""", encoding="utf-8")
         write_json(pack / "manifest.json", manifest)
         source = behavior_script(base, install).read_text(encoding="utf-8")
         selection = '"hacker-elite:hardware.market"'
@@ -400,7 +422,7 @@ return {deliver = function(_, _, _, _, _, _, warning, proximity)
 end}
 """, encoding="utf-8")
         (pack / "scripts/delivery.lua").write_text(f"""
-return {{deliver = function(kind, _, _, _, _, _, warning, proximity)
+return {{deliver = function(kind, amount, _, _, _, _, warning, proximity)
     assert(not warning)
     {install_driver}
     local action = "refund"
@@ -410,6 +432,10 @@ return {{deliver = function(kind, _, _, _, _, _, warning, proximity)
     return nil
 end}}
 """, encoding="utf-8")
+    invalid_identity = root / "hardware-duplicate-identity"
+    shutil.copytree(root / "hardware-driver-delivery", invalid_identity)
+    (invalid_identity / "scripts/identity.lua").write_text(
+        'return {name = function() return "Pack Device" end}', encoding="utf-8")
     device_script = behavior_script(base, "gateway.devices").read_text()
     behavior_script(custom, "devices").write_text(
         device_script.replace("return 1", "return 2")

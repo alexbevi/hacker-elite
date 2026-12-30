@@ -1734,7 +1734,8 @@ std::optional<SessionSecurityChange> GameSession::prepareGatewayReplacement(cons
         const std::array<ScriptValue, 2> args{*revelationElapsed, revelationReleased(content, *_state)};
         changed = std::get<bool>(instance->invoke("revelation", args, cancellation));
     } else {
-        const auto installed = gatewayDeviceInstalled(_state->gateway, GatewaySecurityDevice::SelfDestruct);
+        const auto name = gatewayDeviceName(content, GatewaySecurityDevice::SelfDestruct, cancellation);
+        const auto installed = std::ranges::find(_state->gateway.security, name) != _state->gateway.security.end();
         const std::array<ScriptValue, 1> args{installed};
         changed = std::get<bool>(instance->invoke("destruct", args, cancellation));
         if (changed && !installed)

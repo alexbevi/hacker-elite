@@ -109,6 +109,37 @@ void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::f
             return {};
         }},
         {"security_devices", {}, Integer, [&](Args) -> std::int64_t { return world().gateway.security.size(); }},
+        {"has_device", {String}, Boolean, [&](Args args) {
+            const auto &name = std::get<std::string>(args[0]);
+            return std::ranges::find(world().gateway.security, name) != world().gateway.security.end();
+        }},
+        {"reopen_installed_hardware", {}, Nil, [&](Args) -> ScriptValue {
+            const auto directory = root / "installed-hardware-save";
+            require(std::filesystem::create_directory(directory), "Cannot create isolated hardware session storage");
+            const OnboardingProfiles onboarding(directory);
+            auto checkpoint = profile;
+            checkpoint.stage = OnboardingProfile::Stage::GatewaySelected;
+            require(onboarding.create(checkpoint).succeeded() && onboarding.complete(checkpoint).succeeded(),
+                    "Cannot complete isolated hardware profile");
+            const SessionStorage storage(directory);
+            auto snapshot = world();
+            snapshot.generation = 0;
+            storage.save(snapshot, *content);
+            auto opened = prepareSession(storage, *content, profile, {}, {}, nullptr, shared.resources->reader());
+            auto next = std::make_unique<GameSession>();
+            next->publish(opened, *content);
+            session = std::move(next);
+            return {};
+        }},
+        {"release_gateway", {String, Number}, Boolean, [&](Args args) {
+            const auto task = session->runInstalledSoftware(std::get<std::string>(args[0]),
+                static_cast<float>(std::get<double>(args[1])), *content, "en");
+            require(task.has_value(), "Restored driver failed to launch");
+            auto release = session->prepareGatewayDestruction(*task, *content);
+            if (!release) return false;
+            session->commitSecurity(*release);
+            return world().gateway.selfDestructed;
+        }},
         {"driver_count", {String, Integer, Number}, Integer, [&](Args args) -> std::int64_t {
             const FileData driver{std::get<std::string>(args[0]), 2, static_cast<std::int32_t>(std::get<std::int64_t>(args[1])),
                                   0, 0, static_cast<float>(std::get<double>(args[2])), 2};

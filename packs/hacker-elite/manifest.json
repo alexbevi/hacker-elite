@@ -99,6 +99,7 @@
     "hardware-delivery-driver-v1",
     "pack-hardware-delivery-rule-v1",
     "gateway-devices-v1",
+    "gateway-device-identity-v1",
     "gateway-revelation-v1",
     "revelation-launch-v1",
     "revelation-dispatch-v1",
@@ -2202,6 +2203,13 @@
         "connection_changed": {"function": "connection_changed", "arguments": ["integer", "string", "string"], "result": "boolean"}
       },
       "state_schema": null
+    },
+    "gateway.device-identity": {
+      "script": "src/game/hardware/device_identity.lua",
+      "state_schema": null,
+      "exports": {
+        "name": {"function": "name", "arguments": ["string"], "result": "string"}
+      }
     },
     "gateway.devices": {
       "script": "src/gateway_devices.lua",

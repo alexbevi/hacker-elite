@@ -53,6 +53,12 @@ local function run()
   host.delete_last_mail()
   check_refunds(256)
 
+  host.restore("hardware-duplicate-identity")
+  warn()
+  host.at(install + 1)
+  before = host.record()
+  assert(not host.dispatch() and host.record() == before and host.saved() == saved)
+
   local function check_drivers(full)
     host.restore("hardware-driver-delivery")
     warn()
@@ -60,10 +66,18 @@ local function run()
     local files = host.file_bank()
     host.at(install + 1)
     assert(host.dispatch() and host.pending() == 0 and host.security_devices() == 2)
-    assert(host.driver_count("Pack Security Driver", 2, 1.5) == (full and 0 or 2))
+    assert(host.has_device("Pack Explosives") and host.has_device("Pack Sensor"))
+    assert(host.driver_count("Pack_Release_Driver", 2, 1.5) == (full and 0 or 1))
+    assert(host.driver_count("Pack_Motion_Driver", 2, 1.5) == (full and 0 or 1))
     if full then assert(host.file_bank() == files) end
     assert(host.messages() == messages + orders * 2 and host.saved() == saved)
-    return host.balance()
+    local balance = host.balance()
+    if not full then
+      host.reopen_installed_hardware()
+      assert(host.has_device("Pack Explosives") and host.has_device("Pack Sensor"))
+      assert(host.release_gateway("Pack_Release_Driver", 1.5))
+    end
+    return balance
   end
 
   local fitted_balance = check_drivers(false)

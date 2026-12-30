@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/hardware_market.h"
 #include "game/game_session.h"
+#include "game/gateway_device.h"
 #include "game/incoming_mail.h"
 #include "game/player_balance_change.h"
 #include "game/player_financial.h"
@@ -310,8 +311,8 @@ void PreparedHardwareDelivery::apply(const ContentSet &content, SessionState &ca
             gateway.modem = _order.amount;
             break;
         case HardwareKind::Security: {
-            const bool destruct = static_cast<GatewaySecurityDevice>(_order.amount) == GatewaySecurityDevice::SelfDestruct;
-            gateway.security.emplace_back(destruct ? "Gateway Self Destruct" : "Gateway Motion Sensor");
+            const auto device = static_cast<GatewaySecurityDevice>(_order.amount);
+            gateway.security.push_back(gatewayDeviceName(content, device, cancellation));
             gateway.files.insert(*_driver);
             break;
         }

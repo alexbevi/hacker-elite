@@ -4,13 +4,34 @@
 #include "game/game_session.h"
 #include "game/session_command.h"
 
-#include <algorithm>
+#include "i18n/utf8.h"
 #include <array>
 
 namespace HackerElite {
-bool gatewayDeviceInstalled(const SessionGateway &gateway, GatewaySecurityDevice device) {
-    const auto title = device == GatewaySecurityDevice::SelfDestruct ? "Gateway Self Destruct" : "Gateway Motion Sensor";
-    return std::ranges::find(gateway.security, title) != gateway.security.end();
+std::string gatewayDeviceName(const ContentSet &content, GatewaySecurityDevice device,
+                              const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr std::string_view target = "hacker-elite:gateway.device-identity";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto name = exports.find("name");
+    if (!selected.requirements.contains("gateway-device-identity-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || name == exports.end() || name->second.arguments != std::vector{String} ||
+        name->second.result != String)
+        throw std::runtime_error("Gateway device identity requires a stateless name(kind) rule");
+
+    auto rule = content.activate(target, {});
+    const auto lookup = [&](const char *kind) {
+        const std::array<ScriptValue, 1> args{std::string(kind)};
+        auto identity = std::get<std::string>(rule->invoke("name", args, cancellation));
+        if (identity.empty() || identity.size() > 127 || identity.find(char{0}) != identity.npos || !validUtf8(identity))
+            throw std::runtime_error("Invalid saved gateway device name");
+        return identity;
+    };
+    auto destruct = lookup("self-destruct");
+    auto motion = lookup("motion-sensor");
+    if (motion == destruct) throw std::runtime_error("Gateway device names must be distinct");
+    return device == GatewaySecurityDevice::SelfDestruct ? destruct : motion;
 }
 namespace {
 std::optional<unsigned> motionSpeed(const ContentSet &content, std::int32_t before, std::int32_t after) {
