@@ -410,6 +410,7 @@
     "frontend-foreground": {"script": "src/app/frontend/foreground.lua"},
     "frontend-update": {"script": "src/app/frontend/update.lua"},
     "frontend-wake": {"script": "src/app/frontend/wake.lua"},
+    "frontend-caret": {"script": "src/app/frontend/caret.lua"},
     "frontend-worker-wake": {"script": "src/app/frontend/worker_wake.lua"},
     "frontend-save-wake": {"script": "src/app/frontend/save_wake.lua"},
     "frontend-redraw": {"script": "src/app/frontend/redraw.lua"},

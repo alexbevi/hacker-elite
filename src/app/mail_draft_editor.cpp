@@ -87,7 +87,9 @@ struct MailDraftEditor::State : std::enable_shared_from_this<State> {
           reference(!shared.localized && locale == "en"), now(time),
           backgrounds(r, *theme), glyphs(r, fonts->cascade(FontRole::Small)), input(*window),
           foreground(theme->color("DefaultText").rgb()), hover(theme->color("ButtonHighlightedB").rgb()),
-          pressed(theme->color("ButtonClickedB").rgb()) {}
+          pressed(theme->color("ButtonClickedB").rgb()) {
+        input.trackCaret(b, [this] { return live() && caretField().has_value(); });
+    }
     ~State() { cancel(); }
     bool live() const { return !cancelled && current(); }
     bool registered() const {
@@ -419,6 +421,12 @@ struct MailDraftEditor::State : std::enable_shared_from_this<State> {
             failure(why);
         }
     }
+    std::optional<std::size_t> caretField() const {
+        const auto field = focused();
+        if (!field || *field >= 2 || composition || buttons->state(fields[*field]) == ButtonState::Pressed)
+            return {};
+        return field;
+    }
     void synchronize() {
         const auto desired = focused();
         if (composition && (!desired || *desired != composition->field))
@@ -675,7 +683,7 @@ void MailDraftEditor::draw() {
     const RestoreClip restore(s.renderer);
     check(SDL_SetRenderClipRect(s.renderer, nullptr));
     s.canvas->draw();
-    const auto focused = s.focused();
+    const auto caret = s.caretField();
     for (unsigned i = 0; i < 2; ++i) {
         check(SDL_SetRenderClipRect(s.renderer, &s.fieldBounds[i]));
         const auto state = s.buttons->state(s.fields[i]);
@@ -687,8 +695,7 @@ void MailDraftEditor::draw() {
             const SDL_FRect border{float(b.x), float(b.y), float(b.w), float(b.h)};
             check(SDL_RenderRect(s.renderer, &border));
         }
-        const bool marker = !s.composition && focused == i && state != ButtonState::Pressed &&
-                            s.buttons->cursorVisible(std::time(nullptr));
+        const bool marker = caret == i && s.buttons->cursorVisible(std::time(nullptr));
         const auto &shown = s.previews[i] ? *s.previews[i] : *s.text[i];
         (marker ? *s.cursors[i] : shown).draw(s.glyphs, 0, s.foreground);
         if (s.composition && s.composition->field == i)
@@ -708,11 +715,10 @@ void MailDraftEditor::draw() {
 }
 bool MailDraftEditor::animating() const {
     const auto &s = *_state;
-    const auto focus = s.focused();
     return s.live() && !s.failed &&
            (s.canvas->animating(s.now) || (s.files && s.files->animating()) || (s.addresses && s.addresses->animating()) ||
             std::ranges::any_of(s.captions, [](const auto &c) { return c && c->active(); }) ||
-            (focus && *focus < 2 && !s.composition && s.buttons->state(s.fields[*focus]) != ButtonState::Pressed));
+            (!s.buttons->caretPhase() && s.caretField()));
 }
 GameSession &MailDraftEditor::session() const { return *_state->session; }
 bool MailDraftEditor::reloadable() const {

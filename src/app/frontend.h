@@ -114,6 +114,8 @@ private:
     int pollWakeDelay(std::unique_ptr<ScriptProgram> &view, const char *source);
     void reportPollWakeFailure(std::unique_ptr<ScriptProgram> &view, const char *source);
     void reportRedrawFailure();
+    void updateCaret(std::uint32_t now);
+    std::optional<int> caretWakeDelay(std::uint32_t now);
     bool updateClock(UpdatePhase phase, std::uint32_t now);
     void updateScreen(std::uint32_t now);
     std::optional<Screen> pendingMusicScreen() const;
@@ -284,6 +286,10 @@ private:
     std::unique_ptr<ScriptProgram> _workerWakeView;
     std::unique_ptr<ScriptProgram> _saveWakeView;
     std::unique_ptr<ScriptProgram> _redrawView;
+    std::optional<std::pair<int, int>> _caretIntervals;
+    std::optional<std::uint32_t> _caretCycle;
+    std::uint32_t _caretSample = 0, _caretDelay = 0;
+    bool _caretRedraw = false;
     std::optional<ScreenIdentity> _plannedScreen;
     std::vector<UpdatePhase> _updateOrder{recoveryUpdateOrder.begin(), recoveryUpdateOrder.end()};
     ScreenOrder _foregroundOrder = recoveryScreenOrder;

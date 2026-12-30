@@ -209,6 +209,9 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
             const auto request = program->invoke("wake", args);
             return std::holds_alternative<std::monostate>(request) ? ScriptValue(std::int64_t{-1}) : request;
         }},
+        {"caret_interval", {Boolean}, Integer, [&](Args args) {
+            return content.activateView(test.target)->invoke("interval", args);
+        }},
         {"frontend_poll_wake", {}, Integer, [&](Args args) {
             return content.activateView(test.target, {})->invoke("wake", args);
         }},

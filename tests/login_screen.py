@@ -35,6 +35,7 @@ if __name__ == "__main__":
             shutil.copytree(tests / "fixtures/view-packs" / pack, root / pack)
         shutil.copytree(base, root / "login-dev")
         shutil.copytree(base, root / "foreground-dev")
+        shutil.copytree(base, root / "caret-dev")
         layout = (Path(base) / "src/ui/screens/login.lua").read_text(encoding="utf-8")
         edited = layout.replace("56, 480, 272", "66, 480, 272")
         assert edited != layout

@@ -178,6 +178,7 @@ void ButtonManager::highlightNextEditable() {
 }
 
 bool ButtonManager::cursorVisible(std::int64_t now) {
+    if (_caretPhase) return *_caretPhase;
     if (now < _cursorDeadline - 1) return false;
     if (now >= _cursorDeadline) _cursorDeadline = now + 2;
     return true;

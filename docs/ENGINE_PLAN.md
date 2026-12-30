@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Schedule the focused editor caret through the application wake policy.**
-Keep text shaping, focus and IME in the native widget. Let Lua select the
-caret timing and use the next blink edge as a redraw deadline. Verify input,
-composition, focus loss and replacement, including a focused Console field
-while a command delay is pending.
+**Support private modules in pack simulation.**
+Let two selected behaviors share a pack-local helper through declared
+imports. Hash the helper into the resolved gameplay identity, enforce the
+simulation capability boundary, and verify that independent sessions and
+worker candidates cannot share mutable module state.
 
 ## Desktop and core simulation priorities
 

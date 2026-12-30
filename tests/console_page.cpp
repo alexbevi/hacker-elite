@@ -279,6 +279,11 @@ void pageScenario(Fixture &f, SDL_Renderer &renderer, const fs::path &root, cons
             return page.view->takeError().value_or("");
         }},
         {"animating", {}, Boolean, [&](Args) { return page.view->animating(); }},
+        {"schedule_focused_caret", {}, Nil, [&](Args) -> ScriptValue {
+            page.buttons.highlight(page.buttons.get("console_typehere"));
+            page.buttons.setCaretPhase(true);
+            return {};
+        }},
         {"wake_delay", {}, Integer, [&](Args) { return std::int64_t(page.view->presentationWakeDelay(f.now).value_or(-1)); }},
         {"redraw_requested", {}, Boolean, [&](Args) { return page.view->takeRedrawRequest(); }},
         {"caption", {String}, String, [&](Args a) {

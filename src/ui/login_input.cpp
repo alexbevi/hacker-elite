@@ -59,6 +59,7 @@ LoginInput::LoginInput(SDL_Window &window, SDL_Renderer &renderer, const IcuData
         if (!_roleControls.emplace(role, button).second) throw std::invalid_argument("Input roles must be unique");
         _fields.push_back(prepare(button, binding.style, button->caption));
     }
+    _textInput.trackCaret(buttons, [this] { return caretField() != nullptr; });
 }
 LoginInput::~LoginInput() {
     *_alive = false;
@@ -472,8 +473,15 @@ bool LoginInput::animating() const {
         if (pending && !pending->cancelled)
             for (std::size_t i = 0; i < pending->writes.size(); ++i)
                 if (pending->writes[i] && pending->captions[i]->active()) return true;
-    const auto field = _windowFocused ? focused() : nullptr;
-    return !_composition && field && !masked(field->style) && _buttons->state(field->button) != ButtonState::Pressed;
+    return !_buttons->caretPhase() && caretField();
+}
+
+const LoginInput::Field *LoginInput::caretField() const {
+    const auto *field = _windowFocused ? focused() : nullptr;
+    if (!field || _composition || _messages->visible() || masked(field->style) ||
+        _buttons->state(field->button) == ButtonState::Pressed)
+        return nullptr;
+    return field;
 }
 
 std::optional<std::string> LoginInput::focusedRole() const {
@@ -634,13 +642,12 @@ LoginInput::Colors LoginInput::colors(InputFieldStyle style) const {
 void LoginInput::draw(std::int64_t now) {
     synchronize();
     const RestoreClip restore(_renderer);
+    const auto *caret = caretField();
     for (const auto &stored : _fields) {
         if (!_buttons->contains(stored->button)) continue;
         const auto *field = _composition && _composition->button == stored->button && _composition->preview
             ? _composition->preview.get() : stored.get();
-        const bool cursor = !_composition && _windowFocused && focused() == stored.get()
-            && !masked(field->style) && _buttons->state(field->button) != ButtonState::Pressed
-            && _buttons->cursorVisible(now);
+        const bool cursor = caret == stored.get() && _buttons->cursorVisible(now);
         const auto &b = field->button->bounds;
         const auto palette = colors(field->style);
         auto clip = b;

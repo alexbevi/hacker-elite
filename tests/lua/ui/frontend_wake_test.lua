@@ -4,6 +4,7 @@ local function cases()
   host.test("intervals", "hacker-elite:frontend-wake", "")
   host.test("poll_interval", "hacker-elite:frontend-worker-wake", "")
   host.test("save_interval", "hacker-elite:frontend-save-wake", "")
+  host.test("caret_interval", "hacker-elite:frontend-caret", "")
   return nil
 end
 
@@ -32,4 +33,13 @@ local function poll_interval()
   return nil
 end
 
-return {cases = cases, intervals = intervals, poll_interval = poll_interval, save_interval = poll_interval}
+local function caret_interval()
+  assert(host.caret_interval(true) == 1000)
+  assert(host.caret_interval(false) == 1000)
+  return nil
+end
+
+return {
+  cases = cases, intervals = intervals, poll_interval = poll_interval,
+  save_interval = poll_interval, caret_interval = caret_interval
+}

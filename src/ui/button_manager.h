@@ -127,7 +127,8 @@ public:
     bool editable(std::string_view id) const;
     void highlightNextEditable();
     std::shared_ptr<Button> highlighted() const { return _highlighted.lock(); }
-    // Whole-second native cursor clock. Only eligible text draws advance it.
+    void setCaretPhase(std::optional<bool> visible) { _caretPhase = visible; }
+    std::optional<bool> caretPhase() const { return _caretPhase; }
     bool cursorVisible(std::int64_t now);
     // Fonts outlive the manager. Configuration survives clear(); the bar is lazy.
     void enableTooltips(const IcuData &data, const FontSet &fonts, std::string locale,
@@ -152,6 +153,7 @@ private:
     bool pointerOutside(PointerAction action);
     std::vector<std::shared_ptr<Button>> _buttons;
     std::vector<std::string> _editable;
+    std::optional<bool> _caretPhase;
     std::int64_t _cursorDeadline = 0;
     std::weak_ptr<Button> _highlighted, _pressed;
     std::optional<SDL_Point> _pointer;

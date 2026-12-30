@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/text_input_owner.h"
 #include <stdexcept>
+#include <utility>
 
 namespace HackerElite {
 namespace {
@@ -14,6 +15,15 @@ TextInputOwner::~TextInputOwner() { stop(); }
 bool TextInputOwner::owns() const {
     return SDL_GetPointerProperty(SDL_GetWindowProperties(_window), ownerProperty, nullptr) == this &&
            SDL_TextInputActive(_window);
+}
+void TextInputOwner::trackCaret(const ButtonManager &buttons, std::function<bool()> eligible) {
+    _buttons = &buttons;
+    _caretEligible = std::move(eligible);
+}
+bool TextInputOwner::caretActive(SDL_Window &window, const ButtonManager &buttons) {
+    const auto *owner = static_cast<const TextInputOwner *>(
+        SDL_GetPointerProperty(SDL_GetWindowProperties(&window), ownerProperty, nullptr));
+    return owner && owner->_buttons == &buttons && owner->owns() && owner->_caretEligible && owner->_caretEligible();
 }
 void TextInputOwner::start(SDL_PropertiesID properties) {
     const auto windowProperties = SDL_GetWindowProperties(_window);

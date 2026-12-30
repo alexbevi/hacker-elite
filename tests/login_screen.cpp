@@ -216,6 +216,21 @@ void frontendJourney(const fs::path &root, SDL_Window &window, SDL_Renderer &ren
             frontend.event(event, ++now);
             return {};
         }},
+        {"window_focus", {Boolean}, Nil, [&](Args a) -> ScriptValue {
+            SDL_Event event{};
+            event.type = std::get<bool>(a[0]) ? SDL_EVENT_WINDOW_FOCUS_GAINED : SDL_EVENT_WINDOW_FOCUS_LOST;
+            event.window.windowID = windowId;
+            frontend.event(event, now);
+            return {};
+        }},
+        {"compose", {String}, Nil, [&](Args a) -> ScriptValue {
+            SDL_Event event{};
+            event.type = SDL_EVENT_TEXT_EDITING;
+            event.edit.windowID = windowId;
+            event.edit.text = text(a).c_str();
+            frontend.event(event, now);
+            return {};
+        }},
         {"remember", {String}, Nil, [&](Args a) -> ScriptValue { remembered = button(text(a)); return {}; }},
         {"same", {String}, Boolean, [&](Args a) { return button(text(a)) == remembered; }},
         {"caption", {String}, String, [&](Args a) { return button(text(a))->caption; }},
@@ -240,6 +255,20 @@ void frontendJourney(const fs::path &root, SDL_Window &window, SDL_Renderer &ren
             return std::int64_t(frontend.waitTimeout(now).value_or(-1));
         }},
         {"redraw", {}, Boolean, [&](Args) { return frontend.redrawOnTimeout(); }},
+        {"caret_visible", {}, Boolean, [&](Args) {
+            return frontend.login()->controls.buttons.caretPhase().value();
+        }},
+        {"take_redraw", {}, Boolean, [&](Args) { return frontend.takeRedrawRequest(); }},
+        {"advance", {Integer}, Nil, [&](Args a) -> ScriptValue {
+            now += static_cast<std::uint32_t>(std::get<std::int64_t>(a[0]));
+            frontend.update(now);
+            return {};
+        }},
+        {"edit_caret", {String}, Nil, [&](Args a) -> ScriptValue {
+            std::ofstream script(frontendScripts / "caret.lua");
+            require(bool(script << text(a)), "Could not write the caret fixture");
+            return {};
+        }},
         {"tick", {}, Nil, [&](Args) -> ScriptValue {
             std::cerr << "Login fixture tick begin\n";
             frontend.update(++now);
@@ -378,6 +407,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     frontendJourney(root, *window, *renderer, *startup, "standalone");
     startup->developmentPacks = {root / "foreground-dev"};
     frontendJourney(root, *window, *renderer, *startup, "foreground_reload");
+    startup->developmentPacks = {root / "caret-dev"};
+    auto preferences = std::move(startup->preferences);
+    const auto silentPreferences = root / "caret-preferences";
+    fs::create_directory(silentPreferences);
+    startup->preferences.emplace(silentPreferences);
+    startup->preferences->setFirstTime(false);
+    startup->preferences->setAudio(AudioPreferences{.musicEnabled = false});
+    frontendJourney(root, *window, *renderer, *startup, "caret");
+    startup->preferences = std::move(preferences);
     startup->developmentPacks = {root / "login-dev"};
     frontendJourney(root, *window, *renderer, *startup, "reload");
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';

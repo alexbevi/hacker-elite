@@ -387,4 +387,51 @@ local function foreground_reload()
     return nil
 end
 
-return {run = run, reload = reload, standalone = standalone, foreground_reload = foreground_reload}
+local function caret()
+    host.advance(60000)
+    host.window_focus(true)
+    host.key("Tab")
+    host.advance(0)
+    assert(host.focus() == "userid_name" and host.text_active())
+    assert(host.caret_visible(), "Caret starts hidden")
+    assert(not host.redraw(), "Unexpected Login animation at idle")
+    local wait = host.wait_timeout()
+    assert(wait == 1000, "First caret wake was " .. wait)
+    host.advance(999)
+    assert(host.caret_visible() and host.wait_timeout() == 1 and not host.take_redraw())
+    host.advance(1)
+    assert(not host.caret_visible() and host.take_redraw() and not host.take_redraw())
+    host.advance(1000)
+    assert(host.caret_visible() and host.take_redraw())
+
+    host.compose("draft")
+    host.advance(0)
+    assert(host.text_active() and host.wait_timeout() == -1)
+    host.compose("")
+    host.advance(0)
+    assert(host.caret_visible() and host.wait_timeout() == 1000)
+    host.window_focus(false)
+    host.advance(0)
+    assert(not host.text_active() and host.wait_timeout() == -1)
+    host.window_focus(true)
+    host.advance(0)
+    assert(host.text_active() and host.wait_timeout() == 1000)
+
+    host.remember("userid_name")
+    host.edit_caret([[return { interval = function(visible) return visible and 250 or 400 end }]])
+    host.key("F5")
+    assert(not host.dialog() and not host.same("userid_name") and host.focus() == "userid_name")
+    host.advance(65000)
+    assert(host.caret_visible() and host.wait_timeout() == 250)
+    host.take_redraw()
+    host.advance(250)
+    assert(not host.caret_visible() and host.wait_timeout() == 400 and host.take_redraw())
+
+    host.remember("userid_name")
+    host.edit_caret([[return { interval = function() return 0 end }]])
+    host.key("F5")
+    assert(host.dialog() and host.same("userid_name"))
+    return nil
+end
+
+return {run = run, reload = reload, standalone = standalone, foreground_reload = foreground_reload, caret = caret}

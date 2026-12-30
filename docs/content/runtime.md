@@ -1793,8 +1793,19 @@ opening clock or autosave requires a wake unless another active source covers it
 
 The default takes the earliest of the audio and remote page delays, the
 16 ms active-work cadence and the next whole-second autosave boundary. The
-host also combines the active audio, remote page and background-job
+host also combines the active audio, remote page, caret and background-job
 deadlines. It caps native audio waits at 16 ms.
+
+The [caret view](../../packs/hacker-elite/src/app/frontend/caret.lua) exports
+`interval(visible) -> integer`. The frontend validates the visible and
+hidden durations at startup and before publishing a Login reload. Each is
+between 1 and 60000 milliseconds. The default uses one second for each
+phase. Blinking starts in the visible phase when an eligible editor becomes
+active. The native SDL text-input owner determines eligibility and the
+frontend requests a redraw at a blink edge. Loss of focus, composition,
+masking, or a modal suspends blinking. Text shaping, hit testing and the
+IME caret stay with the widget.
+The blink deadline competes with other pane and service deadlines.
 
 The [world-result](../../packs/hacker-elite/src/app/frontend/worker_wake.lua)
 and [pending-save](../../packs/hacker-elite/src/app/frontend/save_wake.lua)

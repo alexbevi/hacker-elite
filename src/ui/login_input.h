@@ -72,7 +72,7 @@ public:
     LoginInput &operator=(const LoginInput &) = delete;
     // A Return handler runs only after window focus and IME handling.
     bool event(const SDL_Event &event, const std::function<bool()> &onReturn = {});
-    // Current whole wall-clock seconds; the shared manager retains the native deadline.
+    // Whole seconds for the stand-alone widget clock.
     void draw(std::int64_t now);
     bool animating() const;
     bool composing() const { return _composition.has_value(); }
@@ -117,6 +117,7 @@ private:
     Colors colors(InputFieldStyle style) const;
     bool multiline(InputFieldStyle style) const;
     Field *focused() const;
+    const Field *caretField() const;
     void synchronize();
     void cancelComposition();
     void composition(const SDL_TextEditingEvent &event, const Field &field);
