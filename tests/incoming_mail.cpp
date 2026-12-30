@@ -1880,6 +1880,11 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     recipientTraceOrder(selected("trace-mail-error"), known, root / "trace-mail-failure", "rejected");
     recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "hold-early-mail"}, &icu),
         known, root / "trace-mail-held", "held");
+    for (const auto *name : {"selected-sweep-hold", "selected-sweep-failure", "selected-sweep-invalid"})
+        recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / name}, &icu),
+            known, root / (std::string(name) + "-profile"), name);
+    recipientTraceOrder(ContentSet::load({base, root / "reject-empty-preparation", root / "selected-sweep-skipped"}, &icu),
+        known, root / "trace-selection-skipped", "optional-skipped");
     recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "failed-connected-sweep"}, &icu),
         known, root / "trace-sweep-failure", "rejected");
     recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "fresh-with-captured-order"}, &icu),

@@ -26,6 +26,7 @@
     "world-scheduler-dispatch-v1",
     "world-dispatch-update-v1",
     "world-dispatch-policy-v1",
+    "connected-sweep-selection-v1",
     "disconnected-sweep-selection-v1",
     "world-queue-policy-v1",
     "opening-finalization-v1",
@@ -1523,6 +1524,13 @@
       "state_schema": null,
       "exports": {
         "run": { "function": "run", "arguments": ["boolean"], "result": "nil" }
+      }
+    },
+    "world.connected-sweep-selector": {
+      "script": "src/game/world/connected_sweep_selector.lua",
+      "state_schema": null,
+      "exports": {
+        "select": { "function": "select", "arguments": [], "result": "nil" }
       }
     },
     "world.connected-sweep": {

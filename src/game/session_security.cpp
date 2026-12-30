@@ -248,6 +248,28 @@ bool admitDisconnectedSweep(const ContentSet &content, const ScriptCancellation 
     return admitted;
 }
 
+enum class WorldSweepMode { Connected, Disconnected };
+
+std::string selectWorldSweep(const ContentSet &content, WorldSweepMode mode, const ScriptCancellation &cancellation) {
+    const bool connected = mode == WorldSweepMode::Connected;
+    const auto selector = connected ? "hacker-elite:world.connected-sweep-selector"
+                                    : "hacker-elite:world.disconnected-sweep-selector";
+    const auto feature = connected ? "connected-sweep-selection-v1" : "disconnected-sweep-selection-v1";
+    std::array<std::string, 1> targets;
+    selectPackPolicyTargets(content, selector, feature, targets, cancellation);
+
+    const auto rule = content.behavior(targets.front());
+    const auto &exports = rule.declaration.exports;
+    const auto accepts = [&](std::string_view name) {
+        const auto entry = exports.find(name);
+        return entry != exports.end() && entry->second.arguments.empty() && entry->second.result == ScriptKind::Nil;
+    };
+    if (rule.declaration.stateSchema || !accepts("sweep") || (connected && !accepts("before_player")))
+        throw std::runtime_error(connected ? "Invalid connected world sweep contract"
+                                           : "Invalid disconnected world sweep contract");
+    return std::move(targets.front());
+}
+
 struct WorldSweepPhases {
     std::function<void()> activity;
     std::function<bool()> hasMail;
@@ -2213,7 +2235,12 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->generated = data->generated || activity.addedComputers();
         std::move(activity).apply(*data->after);
     };
-    constexpr std::string_view connectedSweep = "hacker-elite:world.connected-sweep";
+    std::string selectedConnectedSweep;
+    const auto connectedSweep = [&]() -> const std::string & {
+        if (selectedConnectedSweep.empty())
+            selectedConnectedSweep = selectWorldSweep(*owner->_content, WorldSweepMode::Connected, owner->_cancellation);
+        return selectedConnectedSweep;
+    };
     std::optional<MailRecipientOrder> recipientOrder;
     bool deliveredBeforePlayer = false;
     const auto stageRecipients = [&](std::optional<std::span<const MailRecipient>> batch) {
@@ -2295,7 +2322,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
                 stageRecipients(std::nullopt);
             }
         };
-        runWorldSweep(*owner->_content, connectedSweep, owner->_cancellation, {
+        runWorldSweep(*owner->_content, connectedSweep(), owner->_cancellation, {
             .activity = stageWorldActivity,
             .hasMail = needsRecipientSweep,
             .dispatch = stageWorldDispatch,
@@ -2334,16 +2361,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
             if (admitDisconnectedSweep(*owner->_content, owner->_cancellation, activity, recipientFacts(), dispatchFacts)) {
                 const WorldDispatchTiming timing("world-preparation");
                 const auto &content = *owner->_content;
-                std::array<std::string, 1> targets;
-                selectPackPolicyTargets(content, "hacker-elite:world.disconnected-sweep-selector",
-                                        "disconnected-sweep-selection-v1", targets, owner->_cancellation);
-                const auto &target = targets.front();
-                const auto sweep = content.behavior(target);
-                const auto &exports = sweep.declaration.exports;
-                const auto entry = exports.find("sweep");
-                if (sweep.declaration.stateSchema || entry == exports.end() || !entry->second.arguments.empty() ||
-                    entry->second.result != ScriptKind::Nil)
-                    throw std::runtime_error("Invalid disconnected world sweep contract");
+                const auto target = selectWorldSweep(content, WorldSweepMode::Disconnected, owner->_cancellation);
 
                 runWorldSweep(content, target, owner->_cancellation, {
                     .activity = stageWorldActivity,
@@ -2400,7 +2418,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
                     if (!recipientOrderRequired())
                         throw std::runtime_error("World sweep has no connected recipient queue");
                     recipientOrder = captureMailRecipientOrder(*owner->_content, candidate(), owner->_cancellation);
-                    runWorldSweep(*owner->_content, connectedSweep, owner->_cancellation, {
+                    runWorldSweep(*owner->_content, connectedSweep(), owner->_cancellation, {
                         .hasMail = [&] { return recipientOrder->beforePlayer != 0; },
                         .deliverMail = [&] {
                             if (!recipientOrder->beforePlayer)

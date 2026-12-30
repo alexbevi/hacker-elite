@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua select the connected world sweep rule.**
-Use one pack-selected provider for pre-Player recipient delivery and the
-connected sweep. Preserve checked trace and mail boundaries. Verify selected
-delivery order, skipped preparation, and rollback after a provider fails.
+**Let Lua choose the loading operation for Login's New User action.**
+Give the pack control of the operation that New User opens through the
+initial loading controller. Preserve the default sequence and preference
+publication. Verify a replacement operation and rejection with Login intact.
 
 ## Desktop and core simulation priorities
 

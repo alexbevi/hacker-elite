@@ -241,6 +241,53 @@ def other_fixtures(root, base, model):
             end
         }}""")
 
+    selector = 'world.connected-sweep-selector'
+    target = 'world.connected-sweep'
+    for name, before_player, tail in (
+        ('selected-sweep-hold', '', ''),
+        ('selected-sweep-failure', 'host.deliver_recipient_mail()',
+         'host.deliver_remaining_recipient_mail(); error("incoming-private-marker")'),
+        ('selected-sweep-invalid', None, ''),
+        ('selected-sweep-skipped', 'error("unexpected pre-Player sweep")', ''),
+    ):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest['id'] = f'org.example.{name}'
+        manifest['dependencies'] = {'hacker-elite': model['version']}
+        manifest['requires'].append('connected-sweep-selection-v1')
+        sweep = copy.deepcopy(model['behaviors'][target])
+        sweep['script'] = 'scripts/sweep.lua'
+        manifest['behaviors'] = {
+            'selector': dict(model['behaviors'][selector], script='scripts/selector.lua'),
+            'sweep': sweep,
+        }
+        manifest['replacements'] = {'hacker-elite:' + selector: 'selector'}
+        if before_player is None:
+            del sweep['exports']['before_player']
+            prefix = ''
+        else:
+            prefix = f'before_player=function() {before_player} return nil end,'
+        write_json(folder / 'manifest.json', manifest)
+        (folder / 'scripts/selector.lua').write_text(f"""
+return {{select=function()
+    host.bind("{manifest['id']}:sweep")
+    return nil
+end}}
+""", encoding='utf-8')
+        captured = 'false' if name == 'selected-sweep-skipped' else 'true'
+        (folder / 'scripts/sweep.lua').write_text(f"""
+return {{
+    {prefix}
+    sweep=function()
+        assert(host.recipient_order_captured() == {captured})
+        host.computer_activity()
+        host.dispatch_due_events()
+        {tail}
+        return nil
+    end
+}}
+""", encoding='utf-8')
+
     target = 'world.connected-admission'
     for name, expected_mail, decision in (
         ('admit-connected-mail', 'true', 'mail'),

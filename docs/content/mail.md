@@ -491,10 +491,19 @@ their existing format.
 On an admitted connected tick with world-security-v11, the Player node
 separates recipient work before and after the Player's monitor, pursuit and
 physical trace. Both batches use the same captured actor order and private
-world. The selected [`hacker-elite:world.connected-sweep`](../../packs/hacker-elite/src/game/world/sweep.lua)
-provider uses `before_player()` to request the first batch. Only the
-mail query and delivery hosts are available during that call. The later
-`sweep()` export uses the [world sweep phase API](sessions.md#session-starting-date-and-world-warm-up).
+world. The [connected sweep selector](../../packs/hacker-elite/src/game/world/connected_sweep_selector.lua)
+requires `connected-sweep-selection-v1` and exports stateless `select() -> nil`.
+Call `host.bind(rule)` once. A bare ID refers to a Hacker Elite behavior.
+A qualified ID may refer to Hacker Elite or the selector provider's pack.
+The selected stateless behavior exports `before_player() -> nil` and
+`sweep() -> nil`. The bundled selector chooses
+[`hacker-elite:world.connected-sweep`](../../packs/hacker-elite/src/game/world/sweep.lua).
+
+The first sweep phase that runs resolves the rule once for the tick.
+`before_player()` can query and deliver the first batch. The later `sweep()`
+uses the [world sweep phase API](sessions.md#session-starting-date-and-world-warm-up)
+and may run on a due tick without a pre-Player batch. A failed selection or
+sweep rejects the private tick candidate.
 Runtime v1086 exposes the same [recipient facts](mission-scheduling.md#dispatch)
 as the disconnected sweep. They describe the candidate after pre-Player mail,
 Player processing and any activity requested by the later sweep. The order can

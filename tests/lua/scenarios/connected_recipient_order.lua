@@ -30,6 +30,8 @@ local function run(mode)
     ["admission-refused"] = "Connected tick admission declined required preparation",
     ["wrong-batch"] = "Connected sweep requested the wrong recipient batch",
     ["duplicate-batch"] = "World sweep evaluation failed",
+    ["selected-sweep-failure"] = "World sweep evaluation failed",
+    ["selected-sweep-invalid"] = "Invalid connected world sweep contract",
   }
   if rejected[mode] or mode == "rejected" then
     assert(failure ~= "" and not host.contains(failure, "incoming-private-marker"))
@@ -39,6 +41,15 @@ local function run(mode)
   end
 
   assert(failure == "" and host.unchanged(), failure)
+  if mode == "selected-sweep-hold" then
+    for _ = 1, 12 do host.draw(0, 2147483647) end
+    host.publish()
+    assert(host.cursor() == 1 and host.matches_random(), "The selected sweep changed Player trace progression")
+    assert(host.news_count() == 0 and host.pending(true) == 1 and host.pending(false) == 1,
+      "The selected rule did not hold both recipient batches")
+    return nil
+  end
+
   local fresh = mode == "fresh"
   local held = mode == "held"
   local reversed = mode == "reversed"
