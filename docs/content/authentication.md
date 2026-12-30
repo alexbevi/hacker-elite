@@ -1777,7 +1777,7 @@ actions are `none`, `alert`, `follow`,
 each publish one `wait_for(milliseconds)` in 0 through INT32_MAX. The host exposes
 the session `random31` draw and extended arithmetic with binary32 stores.
 
-The selected [LAN alert behavior](../../packs/hacker-elite/src/game/world/lan_alert.lua)
+The selected [LAN alert behavior](../../packs/hacker-elite/src/game/lan/alert.lua)
 exports `run(node_kind, previous_phase, highlighted) -> nil`. It receives
 the same node IDs as the LAN view and an empty string when no node is active.
 It can query `host.owns_upgrade(id)` and must call

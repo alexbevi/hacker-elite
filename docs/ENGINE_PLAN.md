@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Group LAN gameplay scripts in the pack source tree.** Move the remaining
-root-level LAN task and connection rules into a shared `src/game/lan/`
-directory. Keep behavior IDs stable and resolve fixtures from their manifest
-declarations. Verify installed launch, task work and saved LAN state.
+**Select the LAN arrival policy in Lua.** Pass the current and destination
+node facts to a pack rule that chooses when to retain the previous page and
+when to present a password challenge. Keep path validation and access
+revocation in C++. Verify navigation, retained radio access and rollback.
 
 ## Desktop and core simulation priorities
 

@@ -568,7 +568,7 @@ publication, stale/error rollback and fresh-process continuation.
 ### LAN catch investigation
 
 On a caught LAN pursuit, the selected
-[`world.lan-catch`](../../packs/hacker-elite/src/game/world/lan_catch.lua)
+[`world.lan-catch`](../../packs/hacker-elite/src/game/lan/catch.lua)
 behavior runs `run() -> nil`. It calls `host.select_investigator(rule)`,
 `host.assign_investigation()`, `host.schedule_attempt()`, and
 `host.disconnect()` once each, in order. The host rejects an incomplete or
