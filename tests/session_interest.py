@@ -20,7 +20,7 @@ def fixtures(root, base):
     (root / "names").mkdir()
     name_fixtures(root / "names", base)
     manifest = json.loads((base / "manifest.json").read_text())
-    def registration_packs(target, features, scripts):
+    def registration_packs(target, features, scripts, *, named=False):
         for name, body in scripts.items():
             directory = root / name
             pack = gameplay_pack(directory)
@@ -30,7 +30,17 @@ def fixtures(root, base):
             declaration = copy.deepcopy(manifest["behaviors"][target])
             declaration["script"] = "scripts/flow.lua"
             pack["behaviors"] = {"registration": declaration}
-            pack["replacements"] = {f"hacker-elite:{target}": "registration"}
+            if named:
+                selector = "world.schedule-selector"
+                pack["requires"].append("opening-schedule-selection-v1")
+                pack["behaviors"]["selector"] = dict(manifest["behaviors"][selector], script="scripts/select.lua")
+                pack["replacements"] = {f"hacker-elite:{selector}": "selector"}
+                (directory / "scripts/select.lua").write_text(
+                    f'return {{select = function() host.bind("{pack["id"]}:registration"); return nil end}}',
+                    encoding="utf-8"
+                )
+            else:
+                pack["replacements"] = {f"hacker-elite:{target}": "registration"}
             write_json(directory / "manifest.json", pack)
             (directory / "scripts/flow.lua").write_text(
                 "return {prepare=function() " + (body + "; " if body else "") + "return nil end}"
@@ -107,6 +117,18 @@ def fixtures(root, base):
         "registered-reset-fine": 'assert(not host.fact("fine-phase-unknown")); '
         'host.seed_event("mission-due-check", "", 0)',
     })
+
+    registration_packs("world.schedule", ("world-schedule-stateless-v9",), {
+        "selected-registration": 'if host.missing("loan-interest") then '
+        'host.seed_event("loan-interest", "", host.interest_deadline()) end; '
+        'if host.missing("offer-expiry") then '
+        'host.seed_event("offer-expiry", "", host.date() + (host.fact("new-world") and 90 or 120)) end; '
+        'if host.fact("fine-phase-unknown") then host.seed_event("mission-due-check", "", 0) end',
+        "late-registration-failure": 'host.seed_event("security-reset", "", host.date()); '
+        'error("reject after seeding")',
+    }, named=True)
+    scenario = Path(__file__).parent / "lua/scenarios/opening_schedule_registration.lua"
+    shutil.copyfile(scenario, root / scenario.name)
 
     directory = root / "disabled-fine-phase"
     pack = gameplay_pack(directory)

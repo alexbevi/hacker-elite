@@ -93,6 +93,51 @@ void armCaught(GameSession &session, const ContentSet &content) {
     session.commitSecurity(target);
     session.state()->date += 3;
 }
+void selectedRegistration(const IcuData &data, const fs::path &base, const fs::path &root,
+                          Fixture &fixture, const SessionState &seed) {
+    const auto selected = ContentSet::load({base, root / "selected-registration"}, &data);
+    const auto rejected = ContentSet::load({base, root / "late-registration-failure"}, &data);
+    const SessionStorage storage(fixture.home);
+    auto input = seed;
+    std::optional<SessionState> candidate;
+    auto files = disk(fixture.home);
+    const auto source = Detail::readFile(root / "opening_schedule_registration.lua", maxScriptSourceBytes);
+    using enum ScriptKind;
+    ScriptProgram scenario(std::string(source.begin(), source.end()), "opening_schedule_registration.lua", {
+        {"prepare_new", {}, Nil, [&](auto) -> ScriptValue {
+            candidate = prepareWorldSchedule(selected, input, true);
+            return {};
+        }},
+        {"save", {Boolean}, Nil, [&](auto args) -> ScriptValue {
+            auto &state = std::get<bool>(args[0]) ? candidate.value() : input;
+            storage.save(state, selected);
+            files = disk(fixture.home);
+            return {};
+        }},
+        {"reopen", {Boolean}, String, [&](auto args) -> std::string {
+            try {
+                auto opened = prepareSession(storage, std::get<bool>(args[0]) ? selected : rejected, fixture.profile, {});
+                candidate = *opened.state();
+                return {};
+            } catch (const std::exception &error) {
+                return error.what();
+            }
+        }},
+        {"disk_unchanged", {}, Boolean, [&](auto) { return disk(fixture.home) == files; }},
+        {"date", {}, Integer, [&](auto) { return std::int64_t(candidate->date); }},
+        {"disabled_phase", {}, Boolean, [&](auto) { return candidate->worldSchedule->missionDueEnabled == false; }},
+        {"events", {}, String, [&](auto) {
+            std::string events;
+            for (const auto &event : candidate->worldSchedule->events) {
+                if (!events.empty()) events += ' ';
+                events += event.pack->name + ":" + std::to_string(event.date) + ":" + std::to_string(event.sequence);
+            }
+            return events;
+        }},
+    });
+    scenario.invoke("run");
+}
+
 void registration(const IcuData &data, const ContentSet &content, const fs::path &base, const fs::path &root) {
     Fixture fixture(content, root / "registration");
     auto seed = *fixture.session.state();
@@ -182,6 +227,12 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
     const auto cancelled = std::make_shared<std::atomic_bool>(true);
     rejects([&] { prepareWorldSchedule(custom, seed, true, cancelled); });
     require(seed.sameWorld(original), "Schedule preparation changed the caller's world");
+
+    Fixture namedFixture(content, root / "selected-registration-profile");
+    auto unknownSchedule = *namedFixture.session.state();
+    unknownSchedule.worldSchedule.reset();
+    unknownSchedule.loanInterestNext = unknownSchedule.date;
+    selectedRegistration(data, base, root, namedFixture, unknownSchedule);
 
     fixture.due();
     fixture.session.save(SessionStorage(fixture.home), content);

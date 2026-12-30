@@ -20,6 +20,7 @@
     "opening-registration-flow-v1",
     "late-world-opening-v1",
     "opening-schedule-flow-v1",
+    "opening-schedule-selection-v1",
     "opening-campaign-rule-v1",
     "world-schedule-stateless-v9",
     "pack-event-cadence-v1",
@@ -1585,6 +1586,13 @@
       "state_schema": null,
       "exports": {
         "sweep": { "function": "sweep", "arguments": [], "result": "nil" }
+      }
+    },
+    "world.schedule-selector": {
+      "script": "src/game/world/schedule_selector.lua",
+      "state_schema": null,
+      "exports": {
+        "select": { "function": "select", "arguments": [], "result": "nil" }
       }
     },
     "world.schedule": {

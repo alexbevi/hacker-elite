@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let the pack select the opening schedule registration flow.**
-Use the selected registration for new worlds and restored worlds with
-unknown phase history. Preserve saved deadlines, insertion identities and
-known disabled phases. Check a named flow and rejection before publication.
+**Move task-window focus and close policy into the pack.**
+Use the task window's selected policy for focus, raising and close requests
+from the window and CPU HUD. Keep task lifetime and stale-control checks
+in the host. Verify that an invalid request leaves the active window intact.
 
 ## Desktop and core simulation priorities
 

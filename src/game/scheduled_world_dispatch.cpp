@@ -412,6 +412,18 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     state.validate(content);
     if (!state.loanInterestNext || !state.missionBoard)
         throw std::runtime_error("World schedule requires prepared interest and board facts");
+
+    std::array<std::string, 1> registration;
+    selectPackPolicyTargets(content, "hacker-elite:world.schedule-selector", "opening-schedule-selection-v1",
+                            registration, cancellation);
+    const auto &target = registration.front();
+    const auto selected = content.behavior(target);
+    const auto &contract = selected.declaration;
+    const auto prepare = contract.exports.find("prepare");
+    if (contract.stateSchema || contract.exports.size() != 1 || prepare == contract.exports.end() ||
+        !prepare->second.arguments.empty() || prepare->second.result != ScriptKind::Nil)
+        throw std::runtime_error("Invalid world schedule rule");
+
     auto result = state;
     if (!result.worldSchedule) result.worldSchedule.emplace();
     auto &queue = *result.worldSchedule;
@@ -430,13 +442,6 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
                 companyGrowthSeedAllowed(content, state, cancellation);
         return *growthAllowed;
     };
-    constexpr std::string_view target = "hacker-elite:world.schedule";
-    const auto selected = content.behavior(target);
-    const auto &contract = selected.declaration;
-    const auto prepare = contract.exports.find("prepare");
-    if (contract.stateSchema || contract.exports.size() != 1 || prepare == contract.exports.end() ||
-        !prepare->second.arguments.empty() || prepare->second.result != ScriptKind::Nil)
-        throw std::runtime_error("Invalid world schedule rule");
     using enum ScriptKind;
     const bool selectsRegisteredEvents = selected.requirements.contains("world-schedule-stateless-v9");
     const bool selectsFromFacts = selectsRegisteredEvents || selected.requirements.contains("world-schedule-facts-v1");

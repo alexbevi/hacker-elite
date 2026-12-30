@@ -102,8 +102,14 @@ Each available step runs once on the private candidate. A missing, repeated
 or out-of-order step rejects the opening. Restoring a save bypasses this flow
 and applies the existing queue upgrade rules.
 
-On creation and restore, the stateless
-[world.schedule](../../packs/hacker-elite/src/game/world/schedule.lua) provider
+Creation and restore resolve the stateless
+[registration selector](../../packs/hacker-elite/src/game/world/schedule_selector.lua)
+before preparing the candidate queue. It requires `opening-schedule-selection-v1`
+and exports `select() -> nil`. Call `host.bind(registration)` once with a bare
+Hacker Elite behavior ID or a qualified ID in Hacker Elite or the selector
+provider's pack. The default binds
+[`hacker-elite:world.schedule`](../../packs/hacker-elite/src/game/world/schedule.lua),
+which still supports direct replacements. The bound stateless provider
 exports `prepare() -> nil`. It requests missing recurring events in insertion
 order. A replacement can change ties or omit optional registrations. Existing
 entries keep their dates and identities, including multiple entries of one kind.
