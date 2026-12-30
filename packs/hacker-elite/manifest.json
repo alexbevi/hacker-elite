@@ -28,6 +28,7 @@
     "world-dispatch-policy-v1",
     "connected-sweep-selection-v1",
     "disconnected-sweep-selection-v1",
+    "opening-sweep-selection-v1",
     "world-queue-policy-v1",
     "opening-finalization-v1",
     "opening-actors-v1",
@@ -1563,6 +1564,13 @@
       "state_schema": null,
       "exports": {
         "sweep": { "function": "sweep", "arguments": [], "result": "nil" }
+      }
+    },
+    "world.opening-sweep-selector": {
+      "script": "src/game/world/opening_sweep_selector.lua",
+      "state_schema": null,
+      "exports": {
+        "select": { "function": "select", "arguments": [], "result": "nil" }
       }
     },
     "world.opening-sweep": {

@@ -97,6 +97,25 @@ end}
         manifest["replacements"] = {f"hacker-elite:{target}": local_id}
         write_json(pack / "manifest.json", manifest)
         (pack / "scripts/flow.lua").write_text(script, encoding="utf-8")
+    name = "opening-rejected-sweep"
+    pack = root / "boot-fixtures" / name
+    manifest = gameplay_pack(pack)
+    manifest["id"] = name
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
+    manifest["requires"].append("opening-sweep-selection-v1")
+    selector = "world.opening-sweep-selector"
+    manifest["behaviors"] = {
+        "selection": dict(model["behaviors"][selector], script="scripts/select.lua"),
+        "sweep": dict(model["behaviors"]["world.opening-sweep"], script="scripts/sweep.lua"),
+    }
+    manifest["replacements"] = {f"hacker-elite:{selector}": "selection"}
+    write_json(pack / "manifest.json", manifest)
+    (pack / "scripts/select.lua").write_text(
+        f'return {{select = function() host.bind("{name}:sweep"); return nil end}}', encoding="utf-8")
+    (pack / "scripts/sweep.lua").write_text(
+        'return {sweep = function() host.computer_activity(); host.dispatch_due_events(); error("reject warm-up") end}',
+        encoding="utf-8")
+
     name = "population-skips-public-connection"
     pack = root / "boot-fixtures" / name
     manifest = gameplay_pack(pack)

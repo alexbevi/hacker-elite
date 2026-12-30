@@ -97,6 +97,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "world-dispatch-policy-v1",
     "connected-sweep-selection-v1",
     "disconnected-sweep-selection-v1",
+    "opening-sweep-selection-v1",
     "world-queue-policy-v1",
     "pack-opening-events-v1",
     "pack-event-notice-v1",
@@ -713,7 +714,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
                      "opening-actors-v1", "opening-missions-v1", "new-session-world-v1",
                      "restore-session-world-v1", "restore-world-repairs-v1",
                      "world-scheduler-dispatch-v1", "world-scheduler-flow-rules-v1",
-                     "connected-sweep-selection-v1", "disconnected-sweep-selection-v1",
+                     "connected-sweep-selection-v1", "disconnected-sweep-selection-v1", "opening-sweep-selection-v1",
                      "world-dispatch-update-v1", "world-dispatch-policy-v1", "world-queue-policy-v1",
                      "pack-opening-events-v1", "pack-event-notice-v1", "pack-event-notice-v2", "pack-event-cadence-v1",
                      "pack-session-actions-v1", "hardware-warning-notice-v1", "hardware-install-notice-v1"});
@@ -1001,7 +1002,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"starter-missions-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1154";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1155";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

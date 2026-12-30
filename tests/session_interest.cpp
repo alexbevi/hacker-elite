@@ -673,26 +673,36 @@ void openingSweep(const IcuData &data, const ContentSet &content, const fs::path
     seed.companyWorld.emplace();
     queueMission(seed, content);
     const auto firstMessage = seed.messages.size();
-    const auto swept = [&](const ContentSet &selected) {
+    const auto script = Detail::readFile(root / "opening_world_sweep.lua", maxScriptSourceBytes);
+    for (const std::string name : {"default", "opening-events-first", "opening-failed", "opening-duplicate",
+                                   "opening-omitted", "opening-selected", "opening-selected-failure",
+                                   "opening-selected-foreign", "opening-selected-invalid"}) {
+        const auto selected = name == "default" ? content : ContentSet::load({base, root / name}, &data);
         auto candidate = seed;
         SessionSecurity security(selected, candidate, {});
-        security.advanceOpening(candidate, {});
-        require(candidate.worldNextUpdate == seed.date + 2, "Opening sweep did not advance the world cursor");
-        require(candidate.account.loan == 3050, "Opening sweep omitted due interest");
-        require(candidate.mail->pending.empty() && candidate.messages.size() > firstMessage + 1,
-                "Opening sweep omitted the queued mission reply or its notices");
-        return candidate.messages[firstMessage].subject.key;
-    };
-    require(swept(content) != "hacker-elite:loan-interest.subject", "Default opening delivered interest before mail");
-    const auto reversed = ContentSet::load({base, root / "opening-events-first"}, &data);
-    require(swept(reversed) == "hacker-elite:loan-interest.subject", "Selected opening sweep did not control order");
-
-    for (const auto name : {"opening-failed", "opening-duplicate", "opening-omitted"}) {
-        const auto broken = ContentSet::load({base, root / name}, &data);
-        auto candidate = seed;
-        SessionSecurity security(broken, candidate, {});
-        rejects([&] { security.advanceOpening(candidate, {}); });
-        require(candidate.sameWorld(seed), "Failed opening sweep published its cursor or effects");
+        using enum ScriptKind;
+        ScriptProgram scenario(std::string(script.begin(), script.end()), "opening_world_sweep.lua", {
+            {"advance", {}, String, [&](auto) -> std::string {
+                try {
+                    security.advanceOpening(candidate, {});
+                    return {};
+                } catch (const std::exception &error) {
+                    return error.what();
+                }
+            }},
+            {"contains", {String, String}, Boolean, [](auto args) {
+                return std::get<std::string>(args[0]).find(std::get<std::string>(args[1])) != std::string::npos;
+            }},
+            {"unchanged", {}, Boolean, [&](auto) { return candidate.sameWorld(seed); }},
+            {"cursor", {}, Integer, [&](auto) { return std::int64_t(candidate.worldNextUpdate); }},
+            {"date", {}, Integer, [&](auto) { return std::int64_t(candidate.date); }},
+            {"loan", {}, Integer, [&](auto) { return std::int64_t(candidate.account.loan); }},
+            {"pending_mail", {}, Integer, [&](auto) { return std::int64_t(candidate.mail->pending.size()); }},
+            {"new_messages", {}, Integer, [&](auto) { return std::int64_t(candidate.messages.size() - firstMessage); }},
+            {"first_new_subject", {}, String, [&](auto) { return candidate.messages.at(firstMessage).subject.key; }},
+        });
+        const std::array<ScriptValue, 1> args{name};
+        scenario.invoke("run", args);
     }
 }
 void disconnectedSweep(const IcuData &data, const ContentSet &content, const fs::path &base, const fs::path &root) {

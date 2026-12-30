@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua select the opening world sweep rule.**
-Use pack selection for the opening warm-up and menu ticks. Preserve the
-private candidate and the ordering of computer activity, recipient mail and
-due events. Verify a replacement sweep and rollback before player registration.
+**Let the pack select the Desktop frame policies.**
+Choose the frame, presentation and service views from the active pack.
+Use the same selection on initial entry and live reload. Verify that a selected
+frame still updates the world once and that a rejected reload retains the
+current frame and service instances.
 
 ## Desktop and core simulation priorities
 
