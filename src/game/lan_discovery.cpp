@@ -37,9 +37,9 @@ std::string kindId(LanDiscoveryKind kind) {
     return kinds.at(static_cast<std::size_t>(kind));
 }
 
-std::unique_ptr<BehaviorInstance> activateAdmission(const ContentSet &content, std::string_view target,
-                                                   std::string_view feature, std::initializer_list<ScriptKind> args,
-                                                   const ScriptCancellation &cancel) {
+std::unique_ptr<BehaviorInstance> activateDecisionRule(const ContentSet &content, std::string_view target,
+                                                       std::string_view feature, std::initializer_list<ScriptKind> args,
+                                                       const ScriptCancellation &cancel) {
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto choose = exports.find("choose");
@@ -63,10 +63,13 @@ public:
           _kind(kind), _probe(kind == LanDiscoveryKind::Probe), _spoof(kind == LanDiscoveryKind::Spoof),
           _force(kind == LanDiscoveryKind::Force) {
         using enum ScriptKind;
-        _admission = activateAdmission(content, "hacker-elite:tasks.lan-discovery-admission", "lan-discovery-admission-v1",
+        _admission = activateDecisionRule(content, "hacker-elite:tasks.lan-discovery-admission", "lan-discovery-admission-v1",
             {String, String, Boolean, Boolean, Boolean, Integer, Integer}, _cancel);
-        if (kind != LanDiscoveryKind::Scan) {
-            _targetAdmission = activateAdmission(content, "hacker-elite:tasks.lan-target-admission", "lan-target-admission-v1",
+        if (kind == LanDiscoveryKind::Scan) {
+            _scanFlow = activateDecisionRule(content, "hacker-elite:tasks.lan-scan-flow", "lan-scan-flow-v1",
+                {Boolean, String, Boolean, Boolean, Integer, Integer}, _cancel);
+        } else {
+            _targetAdmission = activateDecisionRule(content, "hacker-elite:tasks.lan-target-admission", "lan-target-admission-v1",
                 {String, String, String, Integer, Integer, Boolean, Boolean}, _cancel);
         }
         const auto selected = content.behavior(_behavior);
@@ -409,12 +412,39 @@ private:
         std::optional<std::int32_t> spoofDifficulty;
         std::optional<LanTopology> before, after;
         unsigned cues = 0;
-        if (beginScan) {
-            scanEndpoint = world.connected ? world.route.back() : world.route.front();
-            scanCompleting = false;
-            next = (target ? canScan(*target) : knownNonLan(scanEndpoint))
-                ? LanDiscoveryState{LanDiscoveryPhase::Scanning, required(LanDiscoveryPhase::Scanning), 0}
-                : LanDiscoveryState{LanDiscoveryPhase::Unavailable, 0, 0};
+        const auto discover = [&] {
+            after = *before;
+            cues = advance(*after, next, units, currentNode, accessible);
+        };
+        if (scan) {
+            if (beginScan) scanEndpoint = world.connected ? world.route.back() : world.route.front();
+            const auto &endpoint = beginScan ? scanEndpoint : _scanEndpoint;
+            const bool nonLan = !target && knownNonLan(endpoint);
+            const bool ready = target && canScan(*target);
+            const std::array<ScriptValue, 6> scanFacts{beginScan,
+                std::string(target ? "lan" : nonLan ? "non-lan" : "unknown"), ready, scanCompleting,
+                std::int64_t(next.required), std::int64_t(next.completed)};
+            const auto step = std::get<std::string>(_scanFlow->invoke("choose", scanFacts, _cancel));
+            if (step == "start" && beginScan && (ready || nonLan)) {
+                next = {LanDiscoveryPhase::Scanning, required(LanDiscoveryPhase::Scanning), 0};
+                scanCompleting = false;
+            } else if (step == "unavailable") {
+                next = {LanDiscoveryPhase::Unavailable, 0, 0};
+                scanCompleting = false;
+            } else if (step == "settle-empty" && !beginScan && nonLan) {
+                scanCompleting = true;
+            } else if (step == "finish-empty" && !beginScan && (scanCompleting || nonLan)) {
+                next = {LanDiscoveryPhase::Finished, 0, 0};
+                scanCompleting = false;
+            } else if (step == "finish" && !beginScan) {
+                next.phase = LanDiscoveryPhase::Finished;
+                scanCompleting = false;
+            } else if (step == "discover" && !beginScan && ready) {
+                before = *target;
+                discover();
+            } else {
+                throw std::runtime_error("Invalid LAN Scan phase action");
+            }
         } else if (beginTarget) {
             next.phase = LanDiscoveryPhase::Scanning;
         } else if (_spoof) {
@@ -427,22 +457,14 @@ private:
                 const auto succeeded = std::get<bool>(rule->invoke("succeeds", args, _cancel));
                 next.phase = succeeded ? LanDiscoveryPhase::Finished : LanDiscoveryPhase::Failed;
             }
-        } else if (scan && scanCompleting) {
-            next = {LanDiscoveryPhase::Finished, 0, 0};
-            scanCompleting = false;
-        } else if (scan && _state.completed == _state.required) {
-            next.phase = LanDiscoveryPhase::Finished;
-        } else if (scan && !target && knownNonLan(_scanEndpoint)) {
-            scanCompleting = true;
         } else {
-            require(target && (_probe ? target->find(_node) != nullptr : canScan(*target)));
+            require(target && target->find(_node));
             before = *target;
             if (next.phase == LanDiscoveryPhase::ScanningLinks && !probeLinksAvailable(*before, accessible)) {
                 next = {LanDiscoveryPhase::Unavailable, 0, 0};
             } else {
-                after = *before;
-                cues = advance(*after, next, units, currentNode, accessible);
-                if (_probe && next.phase == LanDiscoveryPhase::Scanning && after->find(_node)->visibility == 2) {
+                discover();
+                if (next.phase == LanDiscoveryPhase::Scanning && after->find(_node)->visibility == 2) {
                     const auto *updatedMonitor = monitor == target ? &*after : monitor;
                     if (probeLinksAvailable(*after, probeCanReach(updatedMonitor, currentNode))) {
                         finalSystemWork = next;
@@ -450,7 +472,7 @@ private:
                     } else {
                         next = {LanDiscoveryPhase::Unavailable, 0, 0};
                     }
-                } else if (_probe && next.completed == next.required) {
+                } else if (next.completed == next.required) {
                     next.phase = LanDiscoveryPhase::Finished;
                 }
             }
@@ -459,6 +481,10 @@ private:
                                                  {}, finalSystemWork);
         require(presentation && current() && view->active() && _view.lock() == view &&
                 (_spoof || _probeUsesMonitor ? _session.remoteAccessEpoch() == connection : _session.lanConnectionEpoch() == access));
+        if (beginScan) {
+            const auto &live = *_session._state;
+            require((live.connected ? live.route.back() : live.route.front()) == scanEndpoint);
+        }
         if (spoofDifficulty) {
             const auto *capturedLan = topologyAt(_targetComputer);
             const auto *node = capturedLan ? capturedLan->find(_node) : nullptr;
@@ -496,7 +522,7 @@ private:
     LanDiscoveryKind _kind;
     bool _probe, _spoof, _force;
     bool _probeUsesMonitor = false;
-    std::unique_ptr<BehaviorInstance> _admission, _targetAdmission;
+    std::unique_ptr<BehaviorInstance> _admission, _targetAdmission, _scanFlow;
     TaskHandle _handle;
     LanDiscoveryState _state;
     bool _scanCompleting = false;

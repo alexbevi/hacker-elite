@@ -143,6 +143,7 @@
     "lan-discovery-admission-v1",
     "lan-target-admission-v1",
     "lan-scan-v1",
+    "lan-scan-flow-v1",
     "lan-probe-v2",
     "lan-spoof-v1",
     "lan-force-v1",
@@ -4333,6 +4334,17 @@
         "required": {"function": "required", "arguments": [], "result": "integer"},
         "advance": {"function": "advance", "arguments": ["integer", "integer", "integer", "number"], "result": "integer"},
         "succeeds": {"function": "succeeds", "arguments": ["number"], "result": "boolean"}
+      },
+      "state_schema": null
+    },
+    "tasks.lan-scan-flow": {
+      "script": "src/game/lan/scan_flow.lua",
+      "exports": {
+        "choose": {
+          "function": "choose",
+          "arguments": ["boolean", "string", "boolean", "boolean", "integer", "integer"],
+          "result": "string"
+        }
       },
       "state_schema": null
     },

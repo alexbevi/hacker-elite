@@ -996,13 +996,14 @@ TaskHandle launchLanTool(Tour &t, std::string_view title) {
 void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                     const fs::path &base, const fs::path &font, bool restore) {
     for (const std::string_view name : {"lan-scan-default", "lan-scan-custom", "lan-scan-partial",
-                                        "lan-scan-admission", "lan-scan-admission-error", "lan-scan-error",
+                                        "lan-scan-admission", "lan-scan-phase", "lan-scan-admission-error", "lan-scan-error",
                                         "lan-scan-progress-error", "lan-scan-missing"}) {
         const bool replacementAdmission = name == "lan-scan-admission";
+        const bool replacementPhase = name == "lan-scan-phase";
         const bool badAdmission = name == "lan-scan-admission-error";
         const bool badPresentation = name == "lan-scan-progress-error";
         const bool failing = badAdmission || badPresentation || name == "lan-scan-error";
-        if (restore && (failing || name == "lan-scan-missing")) continue;
+        if (restore && (failing || replacementPhase || name == "lan-scan-missing")) continue;
         Fixture f(root, data, base, font, std::string(name), {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
         Tour t(renderer, f);
         const auto visibility = [&](std::uint32_t id) {
@@ -1017,25 +1018,25 @@ void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path
             require(f.session.tasks()->snapshot().empty(), "Restored scan retained a running task");
             if (!partial) continue;
         }
-        const bool scanAtGateway = name == "lan-scan-default" && !restore;
+        const bool scanAtGateway = (name == "lan-scan-default" || replacementPhase) && !restore;
         if (!scanAtGateway) t.connect(lanAddress);
         const auto task = launchLanTool(t, "LAN_Scan");
         const auto suffix = " " + std::to_string(task.instance);
         const auto progress = [&] { return f.session.lanDiscovery(task); };
         if (scanAtGateway) {
-            t.click("lanscan_title" + suffix);
-            require(progress() && progress()->phase == LanDiscoveryPhase::Scanning && progress()->completed == 0,
-                    "Go did not start a zero-work scan at the gateway");
-            t.frame();
-            require(progress() && progress()->phase == LanDiscoveryPhase::Scanning && progress()->completed == 0,
-                    "The first gateway scan tick performed work or finished early");
-            t.frame();
-            require(progress() && progress()->phase == LanDiscoveryPhase::Finished && progress()->completed == 0,
-                    "The second gateway scan tick did not finish at zero work");
-            publicScenario(t, root, "scan_progress", "gateway", "lanscan_progress" + suffix, "lan_router.lua");
+            publicScenario(t, root, "scan_gateway", replacementPhase ? "first" : "second", suffix, "lan_router.lua");
+            require(progress() && progress()->phase == LanDiscoveryPhase::Finished &&
+                        progress()->completed == 0 && progress()->required == 0,
+                    "The finished gateway scan retained work counters");
             require(visibility(7) == 0 && visibility(20) == 0 && visibility(31) == 0,
                     "Scanning the gateway revealed nodes in an unrelated LAN");
             t.connect(lanAddress);
+        }
+        if (replacementPhase) {
+            publicScenario(t, root, "scan_declined", "", suffix, "lan_router.lua");
+            require(visibility(7) == 0 && visibility(20) == 0 && visibility(31) == 0,
+                    "A declined Scan published discoveries");
+            continue;
         }
         t.click("lanscan_title" + suffix);
         if ((partial || replacementAdmission) && !restore) {

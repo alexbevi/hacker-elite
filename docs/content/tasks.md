@@ -700,6 +700,26 @@ start work on the newly connected LAN. Close removes the task.
 If an unidentified node lacks scan parameters, Go reports that the LAN
 cannot be scanned. Identified nodes need only their saved visibility.
 
+The [Scan phase rule](../../packs/hacker-elite/src/game/lan/scan_flow.lua)
+requires `lan-scan-flow-v1` and has no saved schema. It receives
+`choose(starting, endpoint, ready, settling, required, completed)` on Go
+and each admitted work tick. `endpoint` is `lan`, `non-lan`, or `unknown`.
+`ready` means every unidentified node in the captured LAN has scan parameters.
+`settling` records a prior zero-work transition. The last two arguments are
+the work counters.
+
+| Result | Checked effect |
+| --- | --- |
+| `start` | On Go, begin with a fresh budget at a scannable LAN or known non-LAN endpoint. |
+| `unavailable` | Reset the counters and show that the endpoint cannot be scanned. |
+| `discover` | Prepare work and observations against a captured LAN with complete scan data. |
+| `settle-empty` | Record the first zero-work tick at a known non-LAN endpoint. |
+| `finish-empty` | Finish with zero counters from the non-LAN or settling path. |
+| `finish` | Finish an admitted work tick and retain the displayed work counters. |
+
+The adapter still checks the captured endpoint and publishes the counters,
+observations and prepared panel together.
+
 The selected `hacker-elite:tasks.lan-scan` behavior requires `lan-scan-v1`,
 `behaviors-v1`, API 1, Lua 5.5 and a null state schema. It exports `required() -> integer`
 and `advance(required, completed, units, version) -> integer`. The first three

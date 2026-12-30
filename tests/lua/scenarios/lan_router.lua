@@ -277,8 +277,29 @@ local function scan_disconnected(action, bar)
   return nil
 end
 
+local function scan_gateway(finish, suffix)
+  local bar = "lanscan_progress" .. suffix
+  host.click("lanscan_title" .. suffix)
+  host.frames(1)
+  if finish == "second" then
+    assert(host.caption(bar) == "Scanning..." and host.bounds(bar, "w") == 0,
+      "The first gateway tick should still be scanning at zero work")
+    host.frames(1)
+  end
+  assert(host.caption(bar) == "Finished" and host.bounds(bar, "w") == 0)
+  return nil
+end
+
+local function scan_declined(_, suffix)
+  local bar = "lanscan_progress" .. suffix
+  host.click("lanscan_title" .. suffix)
+  host.frames(1)
+  assert(host.caption(bar) == "No scannable LAN" and host.bounds(bar, "w") == 0)
+  return nil
+end
+
 local function scan_progress(kind, bar)
-  local widths = { gateway = 0, replacement = 77, default = 120 }
+  local widths = { replacement = 77, default = 120 }
   assert(host.caption(bar) == "Finished")
   assert(host.bounds(bar, "w") == widths[kind], "Unexpected scan completion width")
   return nil
@@ -356,6 +377,8 @@ return {
   restore = function(name, address) return visit(name, address, false) end,
   probe = probe,
   scan_progress = scan_progress,
+  scan_gateway = scan_gateway,
+  scan_declined = scan_declined,
   scan_disconnected = scan_disconnected,
   probe_progress = probe_progress,
   probe_retarget = probe_retarget,

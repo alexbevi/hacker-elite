@@ -351,6 +351,20 @@ end }
             manifest['replacements'] = {'hacker-elite:' + name: 'admission'}
             (folder / 'scripts/admission.lua').write_text(source, encoding='utf-8')
             write_json(folder / 'manifest.json', manifest)
+        folder = root / 'lan-scan-phase'
+        manifest = gameplay_pack(folder)
+        name = 'tasks.lan-scan-flow'
+        manifest['dependencies'] = {'hacker-elite': model['version']}
+        manifest['requires'].append('lan-scan-flow-v1')
+        manifest['behaviors'] = {'phase': dict(model['behaviors'][name], script='scripts/phase.lua')}
+        manifest['replacements'] = {'hacker-elite:' + name: 'phase'}
+        (folder / 'scripts/phase.lua').write_text('''return { choose = function(starting, endpoint)
+  if starting then return endpoint == "non-lan" and "start" or "unavailable" end
+  assert(endpoint == "non-lan")
+  return "finish-empty"
+end }
+''', encoding='utf-8')
+        write_json(folder / 'manifest.json', manifest)
         invalid = view_pack(root, model['version'], 'lan-scan-progress-error', 'lan-tool-progress')
         (invalid / 'layout.lua').write_text('''
 return { handle = function(_, before, after, _, _, _, _, discovered)

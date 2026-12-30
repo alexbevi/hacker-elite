@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN Scan start and completion policy into Lua.**
-Let the pack choose how Scan starts, reports unavailability and completes at
-LAN and non-LAN endpoints. Preserve capture, published observations and the
-gateway's two-tick zero-work completion. Verify the default and a replacement
-through the Scan contract.
+**Move LAN Probe phase transitions into Lua.**
+Let the pack choose when identification enters link work, reports
+unavailability, or completes. Preserve admission on the captured LAN and
+the system work displayed on the transition tick. Verify replacement
+transitions and the default Probe replay.
 
 ## Desktop and core simulation priorities
 
