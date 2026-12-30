@@ -14,7 +14,7 @@ from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
-from view_fixture import lan_preview_fixture, reload_fixture, view_pack
+from view_fixture import lan_preview_fixture, reload_fixture, view_imports, view_pack
 
 
 def entry_assets(root):
@@ -314,29 +314,37 @@ def lan_tool_entry(command, root, base, tool):
                 'progress': {'script': 'scripts/progress.lua'},
                 'program': {'script': 'scripts/program.lua', 'replaces': 'hacker-elite:progress-panel-program'},
             }
-            manifest['view_modules'] = {'progress_panel': {'script': 'scripts/panel.lua'}}
-            module = model['view_modules']['progress_panel']['script']
-            shutil.copyfile(base / module, folder / 'scripts/panel.lua')
+            manifest['view_modules'] = {}
+            for name, path in view_imports(base, model, 'progress-tool-window').items():
+                script = f'scripts/{name}.lua'
+                manifest['view_modules'][name] = {'script': script}
+                module = path.read_text(encoding='utf-8')
+                (folder / script).write_text(module.replace('LAN_Scan', 'Field_Scan'), encoding='utf-8')
             replacements = {
                 'window': 'progress-tool-window',
                 'input': 'progress-panel-input',
                 'captions': 'progress-panel-caption-requirements',
-                'route': 'progress-panel-policy-route',
             }
             for name, target_view in replacements.items():
                 declaration = dict(model['views'][target_view])
                 source = (base / declaration['script']).read_text(encoding='utf-8')
-                source = source.replace('LAN_Scan', 'Field_Scan')
                 if name == 'window':
                     marker = '      x, y, w, h, action'
                     assert source.count(marker) == 1
                     source = source.replace(marker, '      x + 24, y, w, h, action')
-                if name == 'route':
-                    source = source.replace('Field_Scan = "hacker-elite:lan-tool-progress"',
-                                            'Field_Scan = "org.example.flow:progress"')
                 declaration.update(script=f'scripts/{name}.lua', replaces=f'hacker-elite:{target_view}')
                 manifest['views'][name] = declaration
                 (folder / declaration['script']).write_text(source, encoding='utf-8')
+            manifest['views']['route'] = {
+                'script': 'scripts/route.lua', 'replaces': 'hacker-elite:progress-panel-policy-route',
+            }
+            (folder / 'scripts/route.lua').write_text('''local function empty() return "" end
+local function handle(program)
+  assert(program == "Field_Scan")
+  return "org.example.flow:progress"
+end
+return {open = empty, compose = empty, handle = handle}
+''', encoding='utf-8')
             (folder / 'scripts/program.lua').write_text(
                 'return {select = function(kind) assert(kind == "lan-scan"); return "Field_Scan" end}',
                 encoding='utf-8')

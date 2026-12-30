@@ -81,7 +81,7 @@ local function play()
     "The new program key did not select the alternate progress policy")
 
   reload("negative-update")
-  assert(host.bounds(bar, "w") == 103)
+  assert(host.bounds(bar, "w") == 103 and host.bounds(title, "x") == 242)
   for _ = 1, 12 do
     if host.bounds(bar, "w") == -24 then break end
     host.tick(100)

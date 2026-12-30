@@ -13,7 +13,7 @@ from criminal_entry import entry_assets
 from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
-from view_fixture import reload_fixture, view_pack
+from view_fixture import reload_fixture, view_imports, view_pack
 
 
 def matrix_pack(root):
@@ -104,7 +104,7 @@ def task_panel_pack(root, base):
     target = "decypher-window"
     panel = view_pack(root, model["version"], "decypher-panel", target, {
         "select": message("Pick a panel"), "working": message("Analyse vérifiée"),
-    }, modules={"progress_panel": base / "src/ui/widgets/progress_panel.lua"})
+    }, modules=view_imports(base, model, target))
     manifest = json.loads((panel / "manifest.json").read_text(encoding="utf-8"))
     extended = model["view_modules"]["extended_progress"]["script"]
     shutil.copyfile(base / extended, panel / "extended_progress.lua")
@@ -120,7 +120,7 @@ def task_panel_pack(root, base):
         source.replace('control("title", 265,', 'control("title", 255,')
         .replace('motion_adjustment("progress", 0, 1)', 'motion_adjustment("progress", 2, 3)')
         .replace('catalog .. "status.target"', '"decypher-panel:select"')
-        .replace('catalog .. "status.working", 50', '"decypher-panel:working", 30')
+        .replace('catalog .. "status." .. phase, tool.style.reveal', '"decypher-panel:working", 30')
     )
 
 
@@ -128,10 +128,10 @@ def reload_panel_fixture(root, base):
     model = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
     target = "decypher-window"
     pack = view_pack(root, model["version"], "decypher-panel-reload", target,
-                     modules={"progress_panel": base / "src/ui/widgets/progress_panel.lua"})
+                     modules=view_imports(base, model, target))
     source = (base / model["views"][target]["script"]).read_text(encoding="utf-8")
     moved = (source.replace('control("progress", 285,', 'control("progress", 297,')
-             .replace('"decypher_" .. role ..', '"decypher_" .. (role == "close" and "dismiss" or role) ..'))
+             .replace('tool.controls .. "_" .. role ..', 'tool.controls .. "_" .. (role == "close" and "dismiss" or role) ..'))
     manifest = json.loads((pack / "manifest.json").read_text(encoding="utf-8"))
     manifest["views"]["progress"] = {
         "script": "progress.lua", "replaces": "hacker-elite:decypher-progress",
@@ -151,11 +151,11 @@ end }
         (pack / (name + ".lua")).write_text(layout, encoding="utf-8")
     shutil.copyfile(pack / "moved.json", pack / "manifest.json")
     keep_open = json.loads((pack / "moved.json").read_text(encoding="utf-8"))
-    keep_open["views"]["input"] = {
-        "script": "keep-open.lua", "replaces": "hacker-elite:progress-panel-input",
-    }
-    input_view = model["views"]["progress-panel-input"]["script"]
-    controls = (base / input_view).read_text(encoding="utf-8")
+    input_view = model["views"]["progress-panel-input"]
+    keep_open["views"]["input"] = dict(
+        input_view, script="keep-open.lua", replaces="hacker-elite:progress-panel-input",
+    )
+    controls = (base / input_view["script"]).read_text(encoding="utf-8")
     binding = '  host.on_release("close", "close")\n'
     assert controls.count(binding) == 1
     (pack / "keep-open.lua").write_text(controls.replace(binding, ""), encoding="utf-8")

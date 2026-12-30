@@ -18,7 +18,7 @@ from gameplay_pack_fixture import gameplay_pack
 from gateway_fixture import write_gateway_catalog
 from gateway_layout_fixture import layout_images
 from tiff_probe import tiff
-from view_fixture import view_pack
+from view_fixture import view_imports, view_pack
 
 
 def fixtures(root, base):
@@ -292,14 +292,15 @@ end}
     target = "progress-tool-window"
     progress_pack = view_pack(root, manifest["version"], "software-progress-reload", target,
                               {"progress": message("Reloaded work"), "updated": message("Named progress")},
-                              modules={"progress_panel": base / "src/ui/widgets/progress_panel.lua"})
+                              modules=view_imports(base, manifest, target))
     progress_source = (base / manifest["views"][target]["script"]).read_text(encoding="utf-8")
     named_caption = 'host.caption("updated", "software-progress-reload:updated", 0)'
     moved = (progress_source.replace('control("title", 265,', 'control("title", 254,')
              .replace('tool.controls .. "_" .. role', 'tool.controls .. "_" .. (role == "close" and "dismiss" or role)')
              .replace('key .. "title", 0', '"software-progress-reload:progress", 0')
-             .replace('host.caption("success", key .. "status.success", 50)', named_caption)
-             .replace('    host.caption("failed", key .. "status.failed", 50)\n', ''))
+             .replace('for _, phase in ipairs(tool.style.captions) do\n'
+                      '    host.caption(phase, key .. "status." .. phase, tool.style.reveal)\n'
+                      '  end', named_caption))
     progress_manifest = json.loads((progress_pack / "manifest.json").read_text(encoding="utf-8"))
     progress_manifest["views"]["update"] = {"script": "update.lua"}
     progress_manifest["views"]["route"] = {
@@ -376,10 +377,6 @@ return { open = empty, compose = compose, handle = empty }
         progress_palette.replace("progress_fill(0,", "progress_fill(1,"), encoding="utf-8")
     write_json(progress_pack / "invalid-palette.json", progress_manifest)
     progress_manifest["views"]["palette"]["script"] = "palette.lua"
-    progress_manifest["views"]["update"]["script"] = "negative-update.lua"
-    (progress_pack / "negative-update.lua").write_text(progress_update % -24, encoding="utf-8")
-    write_json(progress_pack / "negative-update.json", progress_manifest)
-    progress_manifest["views"]["update"]["script"] = "update.lua"
     progress_input = '''local function empty() return "" end
 local function compose(program)
   assert(program == "Proxy_Disable")
@@ -402,6 +399,11 @@ return { open = empty, compose = compose, handle = empty }
     (progress_pack / "program.lua").write_text(
         'return {select = function(kind) assert(kind == "proxy-disable"); return "Field_Proxy" end}',
         encoding="utf-8")
+    definitions = alternate["view_modules"]["progress_panel_definitions"]
+    source = (progress_pack / definitions["script"]).read_text(encoding="utf-8")
+    definitions["script"] = "alternate-definitions.lua"
+    (progress_pack / definitions["script"]).write_text(
+        source.replace("Proxy_Disable", "Field_Proxy"), encoding="utf-8")
     for view in ("window", "route", "captions", "palette"):
         declaration = alternate["views"][view]
         source = (progress_pack / declaration["script"]).read_text(encoding="utf-8")
@@ -421,6 +423,11 @@ return { open = empty, compose = compose, handle = empty }
     alternate_input = alternate_input.replace('  return "input"', '  host.on_release("close", "close")\n  return "input"')
     (progress_pack / "alternate-input.lua").write_text(alternate_input, encoding="utf-8")
     write_json(progress_pack / "alternate-program.json", alternate)
+
+    alternate["views"]["alternate-update"]["script"] = "negative-update.lua"
+    (progress_pack / "negative-update.lua").write_text(progress_update % -24, encoding="utf-8")
+    write_json(progress_pack / "negative-update.json", alternate)
+    alternate["views"]["alternate-update"]["script"] = "alternate-update.lua"
 
     alternate["views"]["program"]["script"] = "bad-program.lua"
     (progress_pack / "bad-program.lua").write_text('return {select = function() return "bad key" end}', encoding="utf-8")

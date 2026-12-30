@@ -33,6 +33,13 @@ def view_pack(root, base_version, name, target, messages=None, *, modules=None):
     return folder
 
 
+def view_imports(base, manifest, target):
+    return {
+        name: base / manifest["view_modules"][name]["script"]
+        for name in manifest["views"][target].get("imports", [])
+    }
+
+
 def quicksave_feedback_pack(root, version):
     name = 'custom-quicksave-feedback'
     pack = view_pack(root, version, name, 'quicksave-feedback', {

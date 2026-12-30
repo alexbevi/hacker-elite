@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Share the default progress-panel definitions within Lua.**
-Use one pack-local definition for each shipped program's layout facts,
-input bindings, caption requirements and update policy. Preserve the
-public replacement points and verify that a layout and policy can still
-be changed independently.
+**Move progress-panel input dispatch policy into Lua.**
+Use the shared panel contract for the order of queued close and work requests.
+Keep task authorization, retirement and failure cleanup in the host. Verify
+that a blocked panel discards requests and that a rejected close lets a
+pending work request proceed.
 
 ## Desktop and core simulation priorities
 
