@@ -1617,12 +1617,19 @@ An invalid form route retires that policy and uses the native form rules.
 ### Desktop input follow-up
 
 The [follow-up view](../../packs/hacker-elite/src/app/desktop/input_followup.lua)
-supplies `order()` when Desktop opens. It lists `tutorial-pointer` and
-`composer-focus` once each. The default observes the tutorial pointer first.
-After fallback input, Desktop runs both operations against their current
-owners before publishing pending actions. Native handlers apply window,
-modal and lifetime checks. An invalid startup order reports an error and
-uses the default order for recovery.
+supplies `order()` at startup and during layer reload. Desktop runs the
+validated order once for an event that reaches fallback input. The default
+runs `tutorial-pointer` and `composer-focus`, then `consume-actions`,
+`revelation-release`, `report-errors` and `task-views`. Each operation
+uses the current owners and their native window, modal and lifetime checks.
+Delivery stops if a service retires Desktop. An early handler that accepts
+the event skips this phase.
+
+Custom orders list each operation once. An existing order containing only
+`tutorial-pointer` and `composer-focus` keeps its observer order and appends
+the four services in their default order. An invalid startup order reports
+an error and uses the recovery order. An invalid reload keeps the accepted
+input routes and service order.
 
 ### Frontend screen identity
 

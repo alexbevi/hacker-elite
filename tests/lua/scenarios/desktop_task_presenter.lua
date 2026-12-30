@@ -7,6 +7,7 @@ local function cases()
   host.scenario("presenter_capability", "en", "presenter-capability", "", "", 12345, false)
   host.scenario("presenter_file_alias", "en", "presenter-file-alias", "", "", 12345, false)
   host.scenario("presenter_file_attach_alias", "en", "presenter-file-attach-alias", "", "", 12345, false)
+  host.scenario("presenter_post_input_reload", "en", "presenter-file-attach-alias", "", "post-input-development", 12345, false)
   host.scenario("presenter_invalid", "en", "presenter-invalid", "", "", 12345, false)
   return nil
 end
@@ -47,7 +48,37 @@ local function file_alias(attach)
   return nil
 end
 
+local function post_input_reload()
+  local program = "File_Copier"
+  host.install(program, 1)
+  launch(program, "hud_swmenu 1")
+  local task = host.instance(program)
+  assert(task > 0)
+  local title = "filecopier_title " .. task
+  local link = "linksscreen_link 0"
+  local gateway = "okbutton 0 0 127.0.0.1"
+  host.write_lua_source("input_followup", [[
+    return {order = function()
+      return "tutorial-pointer composer-focus task-views consume-actions revelation-release report-errors"
+    end}
+  ]])
+
+  host.activate(gateway)
+  assert(not host.exists(link) and not host.exists(title))
+  host.key("Shift+Alt+F5", false)
+  assert(not host.modal() and host.diagnostic() == "")
+  assert(not host.exists(link) and not host.exists(title), "The shortcut delivered pending actions or task views")
+
+  host.point_at("hud_sendmail")
+  assert(host.exists(link), "Fallback input did not publish the Links request")
+  assert(not host.exists(title), "Task views ran after the Links request")
+  host.point_at("hud_sendmail")
+  assert(host.exists(title) and host.instance(program) == task and host.diagnostic() == "")
+  return nil
+end
+
 local function run(name)
+  if name == "presenter_post_input_reload" then return post_input_reload() end
   if name == "presenter_file_alias" then return file_alias(false) end
   if name == "presenter_file_attach_alias" then return file_alias(true) end
   local program = "Motion_Sensor"

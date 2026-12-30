@@ -53,7 +53,7 @@ local function run_reload(filter)
   assert(host.caption(filter) == "before-held")
 
   host.write_lua_source("form_input", [[return {route = function() return "form" end}]])
-  host.write_lua_source("input_followup", [[return {order = function() return "composer-focus composer-focus" end}]])
+  host.write_lua_source("input_followup", [[return {order = function() return "composer-focus tutorial-pointer consume-actions" end}]])
   local bad_order = reload()
   assert(host.modal() and host.contains(bad_order, "desktop-input-followup"), bad_order)
   host.dismiss()

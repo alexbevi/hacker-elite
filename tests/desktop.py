@@ -877,7 +877,7 @@ end}}
 
 def input_reload_fixtures(root, base):
     scripts = base / "src/app/desktop"
-    for name in ("early-input-development", "form-input-development"):
+    for name in ("early-input-development", "form-input-development", "post-input-development"):
         pack = view_pack(root, "0.1.0", name, "desktop-early-input")
         (pack / "layout.lua").write_bytes((scripts / "early_input.lua").read_bytes())
         manifest_path = pack / "manifest.json"

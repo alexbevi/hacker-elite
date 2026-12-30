@@ -189,12 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Desktop's post-input services into Lua.**
-After fallback input and follow-up handling, let Lua order action consumption,
-Revelation presentation, error reporting and task-window service. Keep SDL
-event intake, retirement and checked publication in C++. Verify that early
-handlers preserve their current short circuit and that changing the Lua
-service order takes effect on reload.
+**Let Lua select the campaign scene admission rule.**
+Use pack policy to choose the admission rule when the queue opens and when
+a scene schedules successors. Keep saved deadlines and sequence IDs intact
+for deferred scenes. Verify that a replacement admits a saved scene and
+governs its successors without changing the scene execution rule.
 
 ## Desktop and core simulation priorities
 

@@ -735,7 +735,7 @@ private:
     std::optional<DrawLayerFacts> _drawLayerFacts;
     std::vector<DrawLayer> _drawLayers;
     using InputHandler = bool (*)(Desktop &, const SDL_Event &, std::uint32_t, bool);
-    using InputFollowup = void (*)(Desktop &, const SDL_Event &);
+    using InputFollowup = void (*)(Desktop &, const SDL_Event &, std::uint32_t);
     struct InputRouting {
         std::vector<InputHandler> early, fallback;
         std::vector<InputFollowup> followups;

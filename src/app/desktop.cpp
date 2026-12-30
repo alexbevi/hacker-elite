@@ -119,7 +119,8 @@ std::vector<Action> desktopSelection(std::string names, const DesktopOperation<A
 
 template<class Action, std::size_t Count>
 std::vector<Action> desktopOrder(const ContentSet &content, std::string_view target,
-                                 const DesktopOperation<Action> (&operations)[Count], std::span<const Action> legacyPrefix = {}) {
+                                 const DesktopOperation<Action> (&operations)[Count], std::span<const Action> legacyPrefix = {},
+                                 std::size_t legacyTail = 0) {
     const auto view = content.activateView(target);
     auto candidate = desktopSelection(std::get<std::string>(view->invoke("order", {})), operations);
     auto prefix = candidate.begin();
@@ -128,6 +129,15 @@ std::vector<Action> desktopOrder(const ContentSet &content, std::string_view tar
             ++prefix;
         else if (std::ranges::find(candidate, action) == candidate.end())
             prefix = candidate.insert(prefix, action) + 1;
+    }
+    if (legacyTail && candidate.size() == Count - legacyTail) {
+        const auto tail = std::span{operations}.last(legacyTail);
+        if (std::ranges::none_of(tail, [&](const auto &operation) {
+                return std::ranges::find(candidate, operation.action) != candidate.end();
+            })) {
+            for (const auto &operation : tail)
+                candidate.push_back(operation.action);
+        }
     }
     if (candidate.size() != Count)
         throw std::runtime_error("Desktop order omitted operations");
@@ -138,9 +148,9 @@ template<class Action, std::size_t Count, class ReportRecovery>
 std::vector<Action> desktopOrderWithRecovery(const ContentSet &content, std::string_view target,
                                         const DesktopOperation<Action> (&operations)[Count],
                                         bool recover, ReportRecovery reportRecovery,
-                                        std::span<const Action> legacyPrefix = {}) {
+                                        std::span<const Action> legacyPrefix = {}, std::size_t legacyTail = 0) {
     try {
-        return desktopOrder(content, target, operations, legacyPrefix);
+        return desktopOrder(content, target, operations, legacyPrefix, legacyTail);
     } catch (const std::exception &error) {
         if (!recover) throw std::runtime_error(std::string(target) + ": " + error.what());
         reportRecovery();
@@ -4455,12 +4465,10 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     }
     for (const auto handler : _inputRouting.fallback)
         if (handler(*this, event, now, enter)) break;
-    for (const auto followup : _inputRouting.followups)
-        followup(*this, event);
-    consume(now);
-    serviceRevelationRelease();
-    serviceErrors(now);
-    serviceTasks(now);
+    for (const auto followup : _inputRouting.followups) {
+        if (!live()) break;
+        followup(*this, event, now);
+    }
 }
 namespace {
 constexpr auto localInputTarget = "hacker-elite:desktop-local-form-input";
@@ -4686,19 +4694,24 @@ std::vector<Desktop::InputHandler> Desktop::selectFallbackInput(const ContentSet
 
 std::vector<Desktop::InputFollowup> Desktop::selectInputFollowup(const ContentSet &content, bool recover) {
     static constexpr DesktopOperation<InputFollowup> operations[]{
-        {"tutorial-pointer", [](Desktop &d, const SDL_Event &event) {
+        {"tutorial-pointer", [](Desktop &d, const SDL_Event &event, std::uint32_t) {
             for (auto *view : d._taskWindows.ofType<TutorialDaemon>())
                 view->pointerEvent(event, d._messages.visible());
         }},
-        {"composer-focus", [](Desktop &d, const SDL_Event &) {
+        {"composer-focus", [](Desktop &d, const SDL_Event &, std::uint32_t) {
             if (auto *pane = d.localFormPane())
                 pane->synchronizeInput();
         }},
+        {"consume-actions", [](Desktop &d, const SDL_Event &, std::uint32_t now) { d.consume(now); }},
+        {"revelation-release", [](Desktop &d, const SDL_Event &, std::uint32_t) { d.serviceRevelationRelease(); }},
+        {"report-errors", [](Desktop &d, const SDL_Event &, std::uint32_t now) { d.serviceErrors(now); }},
+        {"task-views", [](Desktop &d, const SDL_Event &, std::uint32_t now) { d.serviceTasks(now); }},
     };
     constexpr auto target = "hacker-elite:desktop-input-followup";
+    constexpr std::size_t legacyOperationCount = 2;
     return desktopOrderWithRecovery(content, target, operations, recover, [&] {
         record(target, "Invalid Desktop input follow-up order; using recovery order");
-    });
+    }, std::span<const InputFollowup>{}, std::size(operations) - legacyOperationCount);
 }
 
 void Desktop::consumeLanViewRequest() {
