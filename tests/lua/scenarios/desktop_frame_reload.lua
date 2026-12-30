@@ -22,6 +22,14 @@ local function run()
     host.select_redraw_sources("")
     return nil
   end}]])
+  host.write_policy("layout", [[return {update = function()
+    host.presentation_timers()
+    host.lan_radio_timers()
+    host.update_world()
+    return "updated"
+  end}]])
+  assert_rejected("Desktop operation already ran this frame")
+
   host.write_policy("layout", [[return {update = function() return "updated" end}]])
   assert_rejected("Desktop frame omitted world update")
 

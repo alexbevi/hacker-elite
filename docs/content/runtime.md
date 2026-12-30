@@ -1946,11 +1946,20 @@ until a successful reload or the end of the session.
 Desktop retains the selected
 [`hacker-elite:desktop-frame`](../../packs/hacker-elite/src/app/desktop/frame.lua)
 view and calls `update()` once per active frame. The default services
-`lan_radio_timers` and the checked `update_world` before calling
+`presentation_timers` and the checked `update_world` before calling
 `update_presentation` and `service_desktop`. Each operation uses the
 same monotonic frame tick, may run once, and returns whether Desktop is
-still live. The view returns `"updated"` or `"retired"`. A live frame must
-request world work once, including a poll when a worker holds the clock.
+still live. The previous `lan_radio_timers` name aliases
+`presentation_timers` and shares its once-per-frame limit. The view returns
+`"updated"` or `"retired"`. A live frame must request world work once,
+including a poll when a worker holds the clock.
+
+`presentation_timers` delivers elapsed deadlines to the active remote
+pane. A pane owns its [deadline queue](../../src/engine/presentation_deadlines.h).
+The engine delivers overdue entries once in registration order using the
+wrapping monotonic clock. A deadline exactly equal to the current tick stays
+queued. Lua selects delays and handles the callback. Replacing the pane
+retires its queue.
 
 The native world owner still prepares, accepts and rejects candidates,
 publishes terminal results and holds the session clock during a pending

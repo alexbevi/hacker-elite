@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/public_service_page.h"
+#include "engine/presentation_deadlines.h"
 #include "game/lan_script_facts.h"
 #include "app/view_list.h"
 #include "app/view_arguments.h"
@@ -241,7 +242,7 @@ struct PublicServicePage::State {
         };
         struct RadioPage {
             std::unique_ptr<RadioPanel> panel;
-            std::vector<std::uint32_t> signalDeadlines;
+            Engine::PresentationDeadlines signalDeadlines{256};
             std::int64_t waits = 0;
             enum Status { Ready, Testing, Miss } current = Ready;
         };
@@ -1367,9 +1368,9 @@ struct PublicServicePage::State {
         if (command.name != "after") throw std::runtime_error("Unknown LAN radio signal command");
         auto &radio = *lan->transmitter;
         const auto delay = radioArgument(command.argument);
-        if (delay <= 0 || radio.signalDeadlines.size() >= 256) throw std::runtime_error("Invalid LAN radio timer");
+        if (!radio.signalDeadlines.canSchedule(delay)) throw std::runtime_error("Invalid LAN radio timer");
         setRadioStatus(Radio::Testing);
-        radio.signalDeadlines.push_back(now + delay);
+        radio.signalDeadlines.schedule(now, delay);
         ++radio.waits;
         return true;
     }
@@ -1395,11 +1396,7 @@ struct PublicServicePage::State {
     void updateRadio() {
         if (!showsRadioTransmitter() || lan->parked) return;
         auto &radio = *lan->transmitter;
-        auto &deadlines = radio.signalDeadlines;
-        const auto expired = [&](std::uint32_t deadline) { return std::int32_t(now - deadline) > 0; };
-        for (auto next = std::ranges::find_if(deadlines, expired); next != deadlines.end();
-             next = std::ranges::find_if(deadlines, expired)) {
-            deadlines.erase(next);
+        while (radio.signalDeadlines.takeDue(now)) {
             try {
                 const auto &form = radio.panel->form;
                 const std::array<ScriptValue, 5> args{
@@ -2048,7 +2045,7 @@ bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
         return s.viewAction({"key", SDL_GetKeyName(event.key.key)}, event.key.repeat);
     return s.buttons.event(s.renderer,event);
 }
-void PublicServicePage::dispatchLanRadioTimers(std::uint32_t now) {
+void PublicServicePage::dispatchPresentationTimers(std::uint32_t now) {
     auto &s = *_state;
     if (!s.lan || !s.live()) return;
     s.now = now;

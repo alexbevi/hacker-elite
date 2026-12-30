@@ -2019,9 +2019,10 @@ step. When several callbacks become due together on a miss, they finish the
 same signal. The sequence resets after that callback pass. Replacing the
 transmitter page, parking it or disconnecting retires the callbacks. Entering
 a node without an entry page keeps the transmitter and its signal active.
-The final step uses the frequency at that time. Desktop dispatches due
-callbacks before the world tick, so pursuit observes the receiver after a
-successful reply on that frame.
+The final step uses the frequency at that time. The default Desktop
+[frame order](runtime.md#desktop-frame-order) runs presentation timers
+before the world tick, so pursuit observes the receiver after a successful
+reply on that frame.
 [Radio callback order](../evidence/ordinary-missions.md#radio-reply-on-a-pursuit-tick)
 
 The selected `hacker-elite:world.lan-radio` provider uses lan-radio-v1,

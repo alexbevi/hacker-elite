@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Share presentation deadline delivery.** Move the radio's deadline
-queue into a reusable engine primitive. Keep Lua in charge of scheduling
-delays and handling callbacks. Preserve strict expiry, append order,
-pause behavior, and dispatch before world updates. Verify that replacing
-a view cancels its timers and a retained tuner keeps its pending signal.
+**Wake timed panes from their next deadline.** Feed the active pane's
+presentation deadlines to the existing Lua frontend wake policy.
+Preserve independent animation and simulation wakes, input-before-timer
+order and the frame that ends an animation. Verify a paused radio signal
+and view replacement without polling every intermediate frame.
 
 ## Desktop and core simulation priorities
 

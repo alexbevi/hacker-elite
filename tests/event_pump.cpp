@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "engine/event_pump.h"
+#include "engine/presentation_deadlines.h"
 
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_main.h>
 #include <SDL3/SDL_timer.h>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <vector>
 
@@ -23,6 +25,35 @@ void checkSDL(bool result) {
 Uint32 SDLCALL signalWait(void *data, SDL_TimerID, Uint32) {
     SDL_PushEvent(static_cast<SDL_Event *>(data));
     return 0;
+}
+
+void exercisePresentationDeadlines() {
+    PresentationDeadlines deadlines(3);
+    deadlines.schedule(100, 50);
+    deadlines.schedule(100, 20);
+    deadlines.schedule(100, 10);
+    require(!deadlines.canSchedule(1), "A full deadline queue accepted another delay");
+    require(!deadlines.takeDue(110), "A timer fired at its exact deadline");
+    require(deadlines.takeDue(121) == 120 && deadlines.takeDue(121) == 110 && !deadlines.takeDue(121),
+            "Due timers did not follow registration order past a pending timer");
+    require(!deadlines.takeDue(150) && deadlines.takeDue(151) == 150 && deadlines.empty(),
+            "The outstanding timer did not expire exactly once");
+
+    constexpr auto maxTick = std::numeric_limits<std::uint32_t>::max();
+    deadlines.schedule(maxTick - 2, 3);
+    require(!deadlines.takeDue(maxTick) && !deadlines.takeDue(0) && deadlines.takeDue(1) == 0,
+            "Timer expiry changed across a clock wrap");
+
+    constexpr auto maxDelay = std::numeric_limits<std::int32_t>::max();
+    require(!deadlines.canSchedule(0) && !deadlines.canSchedule(-1) &&
+            !deadlines.canSchedule(std::int64_t{maxDelay} + 1) && deadlines.canSchedule(maxDelay),
+            "Deadline delays must fit the positive clock half-range");
+    deadlines.schedule(200, maxDelay);
+    PresentationDeadlines other(1);
+    other.schedule(200, 1);
+    deadlines.clear();
+    require(!deadlines.takeDue(200u + maxDelay + 1u) && other.takeDue(202) == 201,
+            "Cancelling an owner's timers did not keep another owner's deadline");
 }
 
 void exercisePump() {
@@ -68,6 +99,7 @@ void exercisePump() {
 
 int main(int, char **) {
     try {
+        exercisePresentationDeadlines();
         checkSDL(SDL_Init(SDL_INIT_EVENTS));
         const struct Lifetime {
             ~Lifetime() { SDL_Quit(); }

@@ -2434,6 +2434,12 @@ void Desktop::ActiveRemotePage::update(std::uint32_t now) {
             pageTarget(page)->update();
     }, _page);
 }
+void Desktop::ActiveRemotePage::dispatchPresentationTimers(std::uint32_t now) {
+    std::visit([now](const auto &page) {
+        if constexpr (requires { pageTarget(page)->dispatchPresentationTimers(now); })
+            pageTarget(page)->dispatchPresentationTimers(now);
+    }, _page);
+}
 Desktop::ActiveRemotePage::EventResult Desktop::ActiveRemotePage::earlyEvent(const SDL_Event &event, std::uint32_t now) {
     if (auto *bank = bankMenu())
         return bank->bankKey(event) ? EventResult::Handled : EventResult::Unhandled;
@@ -4926,10 +4932,13 @@ std::vector<ScriptHostFunction> Desktop::serviceUpdateHosts() {
 }
 
 std::vector<ScriptHostFunction> Desktop::frameUpdateHosts() {
+    auto timers = frameOperation("presentation_timers", _frameOperationsUsed, 1u << 0, [this] {
+        _remotePage.dispatchPresentationTimers(_now);
+    });
+    auto legacyTimers = timers;
+    legacyTimers.name = "lan_radio_timers";
     return {
-        frameOperation("lan_radio_timers", _frameOperationsUsed, 1u << 0, [this] {
-            if (auto *service = publicService()) service->dispatchLanRadioTimers(_now);
-        }),
+        std::move(timers), std::move(legacyTimers),
         frameOperation("update_world", _frameOperationsUsed, worldUpdateOperation, [this] { serviceSecurity(); }),
         frameOperation("update_presentation", _frameOperationsUsed, 1u << 2, [this] { updatePresentation(); }),
         frameOperation("service_desktop", _frameOperationsUsed, 1u << 3, [this] {
@@ -4958,7 +4967,8 @@ Desktop::FramePolicies Desktop::selectFramePolicies(const ContentSet &content, b
         std::set<std::string> called;
         for (auto &host : hosts) {
             host.call = [&, name = host.name](auto) -> ScriptValue {
-                if (!called.insert(name).second)
+                const auto operation = name == "lan_radio_timers" ? "presentation_timers" : name;
+                if (!called.insert(operation).second)
                     throw std::logic_error("Desktop operation already ran this frame");
                 return true;
             };

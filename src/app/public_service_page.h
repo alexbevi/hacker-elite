@@ -92,7 +92,7 @@ public:
     void setEventTime(std::uint32_t now) noexcept;
     bool event(const SDL_Event &event, std::uint32_t now);
     bool simulationInput(const SDL_Event &event, std::uint32_t now);
-    void dispatchLanRadioTimers(std::uint32_t now);
+    void dispatchPresentationTimers(std::uint32_t now);
     void update(std::uint32_t now);
     void draw() override;
     bool animating() const override;

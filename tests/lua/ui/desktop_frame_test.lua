@@ -8,7 +8,7 @@ local function cases()
 end
 
 local function active()
-  host.expect_service("lan_radio_timers", true)
+  host.expect_service("presentation_timers", true)
   host.expect_service("update_world", true)
   host.expect_service("update_presentation", true)
   host.expect_service("service_desktop", true)
@@ -17,7 +17,7 @@ local function active()
 end
 
 local function retired_after_world()
-  host.expect_service("lan_radio_timers", true)
+  host.expect_service("presentation_timers", true)
   host.expect_service("update_world", false)
   assert(host.service_tick() == "retired")
   return nil
