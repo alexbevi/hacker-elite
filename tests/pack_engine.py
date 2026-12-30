@@ -137,6 +137,49 @@ with tempfile.TemporaryDirectory(prefix="pack café ") as folder:
     assert frames == [bare, bare, seed, frame((4, 6, 16, 12, 0x443322))]
     assert regions == planted
 
+    entry = config["entry"]
+    config["entry"] = {
+        **entry,
+        "script": "src/app/controls.lua",
+        "imports": {"controls": "src/ui/controls.lua"},
+    }
+    manifest.write_text(json.dumps(config))
+    keyboard_save = root / "keyboard.json"
+    pointer_save = root / "pointer.json"
+    keyboard, keyboard_frames = launch("key Tab", "key Return", "quit", record=keyboard_save)
+    pointer, pointer_frames = launch(
+        "click 30 9", "click 45 9", "key Return", "click 45 9", "quit", record=pointer_save,
+    )
+    soil = (4, 6, 16, 12, 0x654321)
+    help_focused = (28, 6, 12, 8, 0xFFBB20)
+    plant_available = (44, 6, 12, 8, 0x4B8254)
+    plant_disabled = (44, 6, 12, 8, 0x405040)
+    menu_frame = frame(soil, help_focused, plant_available)
+    plant_focused = frame(soil, (28, 6, 12, 8, 0x4B8254), (44, 6, 12, 8, 0xFFBB20))
+    help_panel = frame(soil, (28, 18, 12, 8, 0xFFBB20))
+    planted_menu = frame(soil, (8, 14, 3, 1, 0x10DD55), help_focused, plant_disabled)
+    assert keyboard_frames == [menu_frame, plant_focused, planted_menu]
+    assert pointer_frames == [menu_frame, help_panel, menu_frame, planted_menu]
+    assert keyboard == pointer == planted
+    grown_menu = frame(soil, (8, 12, 3, 3, 0x10DD55), help_focused, plant_disabled)
+    for record in (keyboard_save, pointer_save):
+        restored, frames = launch("key Tab", "click 45 9", "wake", "wake", "quit", record=record)
+        assert frames == [planted_menu, planted_menu, grown_menu]
+        assert restored == original
+
+    for imports in (
+        {"controls": "src/../src/ui/controls.lua"},
+        {"bad key": "src/ui/controls.lua"},
+        {"controls": "src/ui/missing.lua"},
+        {"controls": "src/ui/controls.lua", "alias": "src/ui/controls.lua"},
+        {f"module_{i}": "src/ui/controls.lua" for i in range(17)},
+    ):
+        config["entry"]["imports"] = imports
+        manifest.write_text(json.dumps(config))
+        frames, _ = launch("quit", record=keyboard_save, rejected=True)
+        assert frames == []
+    config["entry"] = entry
+
     # A presentation-only edit leaves the saved rules and queued order intact.
     config["entry"]["script"] = "src/app/overview.lua"
     manifest.write_text(json.dumps(config))

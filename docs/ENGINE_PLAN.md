@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Add focused, reusable Lua controls to the standalone pack fixture.**
-Use named regions to wire a button and a keyboard action to the same Lua
-command. Keep focus and activation policy in the pack. Verify that Tab and
-pointer input use current frame regions and exercise the same save and
-restore path.
+**Expose pack-local image drawing to standalone views.**
+Add a bounded image primitive to the display list using the engine's
+resource and rendering boundary. Let Lua choose the asset and destination.
+Verify asset confinement and the rendered frame in an engine-only replay.
 
 ## Desktop and core simulation priorities
 

@@ -18,6 +18,7 @@
 #include <vector>
 
 namespace HackerElite {
+namespace Engine { class EntryScript; }
 
 // Request cancellation with store(true); do not reset the shared flag.
 using ScriptCancellation = std::shared_ptr<const std::atomic_bool>;
@@ -58,6 +59,7 @@ public:
 private:
     friend class BehaviorInstance;
     friend class ContentSet;
+    friend class Engine::EntryScript;
     struct SelectedChunk;
     struct Module {
         const std::string &id, &script, &source;

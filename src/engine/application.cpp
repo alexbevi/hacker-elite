@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/application.h"
+#include "engine/entry_script.h"
 #include "engine/event_queue.h"
 #include "engine/record_bindings.h"
 #include "engine/state_key.h"
@@ -101,8 +102,8 @@ std::shared_ptr<const Frame> compose(const Pack &pack, const Application &app) {
         frame->regions.push_back({id, canvasRect(pack, args.subspan(1))});
         return {};
     }});
-    ScriptProgram view(pack.entry.code, pack.entry.path, std::move(host));
-    auto result = invokeView(view, "compose", std::array<ScriptValue, 1>{app.screen});
+    auto view = pack.entry->activate(std::move(host));
+    auto result = invokeView(*view, "compose", std::array<ScriptValue, 1>{app.screen});
     require(std::holds_alternative<std::monostate>(result), "Expected nil result");
     return frame;
 }
@@ -144,11 +145,11 @@ void route(const Pack &pack, Application &app, const Input *input, std::uint64_t
             return {};
         }});
     }
-    ScriptProgram view(pack.entry.code, pack.entry.path, std::move(host));
+    auto view = pack.entry->activate(std::move(host));
     if (input) {
-        app.screen = std::get<std::string>(invokeView(view, "handle", input->arguments(app.screen)));
+        app.screen = std::get<std::string>(invokeView(*view, "handle", input->arguments(app.screen)));
     } else {
-        app.screen = std::get<std::string>(invokeView(view, "open"));
+        app.screen = std::get<std::string>(invokeView(*view, "open"));
     }
     if (command) {
         require(!delta, "Expected one simulation request");

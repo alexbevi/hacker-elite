@@ -2,10 +2,12 @@
 #pragma once
 #include "engine/record.h"
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <vector>
 
 namespace HackerElite::Engine {
+class EntryScript;
 struct Source {
     std::string path, code;
 };
@@ -13,7 +15,8 @@ struct Pack {
     std::string id;
     int width, height;
     std::uint32_t schema;
-    Source entry, simulation;
+    std::shared_ptr<const EntryScript> entry;
+    Source simulation;
     std::string gameplay;
 };
 struct Event {

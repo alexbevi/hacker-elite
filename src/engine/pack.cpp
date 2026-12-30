@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/pack.h"
+#include "engine/entry_script.h"
 #include "engine/state_key.h"
 #include "content/json_detail.h"
 #include "content/sha256.h"
@@ -7,13 +8,14 @@
 #include <algorithm>
 #include <fstream>
 #include <cstdio>
+#include <set>
 #include <stdexcept>
 
 namespace HackerElite::Engine {
 namespace {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
-constexpr std::string_view scriptRuntimeContract = "pack-engine.lua-5.5.1.v4";
+constexpr std::string_view scriptRuntimeContract = "pack-engine.lua-5.5.1.v5";
 constexpr std::size_t maxRecordBytes = 1024 * 1024;
 
 void require(bool condition, const char *message) {
@@ -60,6 +62,27 @@ Source source(const fs::path &root, const std::string &path) {
     return {path, read(file, maxScriptSourceBytes)};
 }
 
+std::shared_ptr<const EntryScript> entryScript(const fs::path &root, const Json &entry) {
+    auto script = source(root, entry.at("script").get<std::string>());
+    std::vector<EntryScript::Import> imports;
+    if (entry.contains("imports")) {
+        const auto &declarations = entry.at("imports");
+        require(declarations.is_object() && declarations.size() <= 16, "Expected at most 16 entry imports");
+        std::set<std::string> paths{script.path};
+        std::size_t totalBytes = script.code.size();
+        for (const auto &[name, value] : declarations.items()) {
+            require(scriptIdentifier(name), "Invalid entry import name");
+            const auto path = value.get<std::string>();
+            require(paths.insert(path).second, "Duplicate entry source path");
+            auto module = source(root, path);
+            totalBytes += module.code.size();
+            require(totalBytes <= maxScriptSourceBytes, "Entry source and imports exceed byte limit");
+            imports.push_back({name, std::move(module)});
+        }
+    }
+    return std::make_shared<const EntryScript>(std::move(script), std::move(imports));
+}
+
 std::optional<std::string> snapshot(const fs::path &path) {
     if (!fs::exists(fs::symlink_status(path))) return {};
     return read(path, maxRecordBytes);
@@ -85,7 +108,8 @@ Pack loadPack(const fs::path &root) {
             "Invalid application manifest");
     const auto &entry = manifest.at("entry");
     const auto &simulation = manifest.at("simulation");
-    require(entry.is_object() && entry.size() == 3 && simulation.is_object() && simulation.size() == 2,
+    const auto entryFields = entry.contains("imports") ? 4u : 3u;
+    require(entry.is_object() && entry.size() == entryFields && simulation.is_object() && simulation.size() == 2,
             "Invalid entry or simulation");
     Pack pack;
     pack.id = manifest.at("id").get<std::string>();
@@ -93,7 +117,7 @@ Pack loadPack(const fs::path &root) {
     pack.width = number(entry.at("width"), 1, 4096);
     pack.height = number(entry.at("height"), 1, 4096);
     pack.schema = number(simulation.at("state_schema"));
-    pack.entry = source(root, entry.at("script").get<std::string>());
+    pack.entry = entryScript(root, entry);
     pack.simulation = source(root, simulation.at("script").get<std::string>());
     const Json identity{{"runtime", scriptRuntimeContract}, {"id", pack.id}, {"simulation", simulation},
                         {"source", ContentDetail::sha256(pack.simulation.code)}};

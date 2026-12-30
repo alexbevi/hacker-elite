@@ -26,6 +26,14 @@ The UI retains one string between calls. Read the current record through
 `host.has(key)`, `host.integer(key)` and `host.text(key)`. Read the game clock
 and earliest deadline with `host.now()` and `host.deadline()` (zero if none).
 
+The optional `entry.imports` object maps up to 16 local identifiers to Lua
+paths inside the pack's `src/` tree. Paths are distinct from each other and
+from the entry script. The entry and its imports share a 1 MiB source budget.
+Each imported script returns an exports table. The entry receives the tables
+by name in its first chunk argument, for example `local controls = (...).controls`.
+Imports are scoped to the entry and have no further imports. The host caches
+compiled code and creates fresh module tables for each invocation.
+
 - `open() -> string` chooses the initial screen after restore and validation.
   Call `host.pointer_events()` here to receive pointer gestures for this run.
 - `handle(screen, event, key, x, y) -> string` handles a key press (`key`,
@@ -57,7 +65,11 @@ containing the current press, move or click position. Left and top edges
 are inclusive. Right and bottom edges are exclusive. A miss, a cancellation
 or a non-pointer event returns an empty string. Hit tests use the last
 presented frame for both live input and replay. A deferred frame keeps those
-regions until the pack presents a replacement.
+regions until the pack presents a replacement. The [greenhouse controls fixture](../../tests/fixtures/engine-packs/greenhouse/src/app/controls.lua)
+uses one [Lua component](../../tests/fixtures/engine-packs/greenhouse/src/ui/controls.lua)
+for the main and help panels. The entry retains focus in its screen state
+and uses the same command for Enter on the focused control and a click on
+that control's visible region.
 
 Both open and handle may call `host.wake(delayMs)` to replace the pending
 monotonic wake. Zero cancels it. SDL waits while idle, drains input before
