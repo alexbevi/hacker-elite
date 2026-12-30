@@ -23,6 +23,11 @@ namespace HackerElite {
 namespace {
 constexpr std::string_view bankCustomerMenu = "bank.customer-menu";
 
+class DialSiteError : public std::runtime_error {
+public:
+    using std::runtime_error::runtime_error;
+};
+
 bool ownsConnectionAnalysis(const SessionState &state) {
     return std::ranges::find(state.gateway.upgrades, "HUD_ConnectionAnalysis") != state.gateway.upgrades.end();
 }
@@ -449,6 +454,10 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
         if (expanded != _expandedActive && !_layout)
             raiseOverlays(mapStackPhase());
         _sounds.publish();
+    } catch (const DialSiteError &error) {
+        if (_candidate) throw;
+        record("hacker-elite:desktop-dial-site", error.what());
+        showActionFailure(FailureRoute::Desktop, now);
     } catch (const std::exception &why) {
         if (_candidate)
             throw;
@@ -2252,47 +2261,74 @@ Desktop::DialSite Desktop::dialSite(std::string_view address) const {
     const auto *model = _session->state();
     if (!model || !model->findHost(address))
         return {Destination::Unavailable, ""};
-    if (address == "127.0.0.1")
-        return {Destination::Gateway, "gateway"};
-    if (const auto *computer = model->findComputer(address); computer && computer->security.type == 32)
-        return {Destination::VoicePhone, "phone"};
-    if (const auto kind = remoteComputerKind(*_shared->content, *model, address)) {
-        const auto key = remoteSiteKey(*kind);
-        switch (*kind) {
-        case RemoteComputerKind::Bank: return {Destination::BankPublic, key};
-        case RemoteComputerKind::Uplink: return {Destination::InternalServices, key};
-        case RemoteComputerKind::TestMachine: return {Destination::TestMachine, key};
-        case RemoteComputerKind::FileServer: return {Destination::FileServer, key};
-        case RemoteComputerKind::PlotPersonal: return {Destination::PlotPersonal, key};
-        case RemoteComputerKind::Academic: return {Destination::Academic, key};
-        case RemoteComputerKind::SocialSecurity: return {Destination::SocialSecurity, key};
-        case RemoteComputerKind::Criminal: return {Destination::Criminal, key};
-        case RemoteComputerKind::Mainframe: return {Destination::Mainframe, key};
-        case RemoteComputerKind::StockMarket: return {Destination::StockMarket, key};
-        case RemoteComputerKind::CompanyInternal:
-        case RemoteComputerKind::LanMainServer: return {Destination::CompanyInternal, key};
-        }
-    }
-    if (const auto kind = publicServiceKind(*model, address)) {
-        switch (*kind) {
-        case PublicServiceKind::InterNic: return {Destination::InterNic, "internic"};
-        case PublicServiceKind::Company: return {Destination::PublicService, "company-public"};
-        case PublicServiceKind::LanRouter: return {Destination::PublicService, "lan-router"};
-        case PublicServiceKind::AccessTerminal: return {Destination::PublicService, "access-terminal"};
-        case PublicServiceKind::FixedNotice: return {Destination::PublicService, "fixed-notice"};
-        case PublicServiceKind::Introversion: return {Destination::PublicService, "introversion"};
-        case PublicServiceKind::Protovision: return {Destination::Protovision, "protovision"};
-        case PublicServiceKind::Andromeda:
-            return {Destination::PublicService, PublicServicePage::topicSite(*kind)->name};
-        case PublicServiceKind::Bank: return {Destination::BankPublic, "bank"};
-        case PublicServiceKind::StockMarket: return {Destination::StockMarket, "stock-market"};
-        case PublicServiceKind::PlotPersonal: return {Destination::PlotPersonal, "plot-personal"};
-        }
-    }
+    const DialSite unavailable{Destination::Unavailable, {}};
+    const auto *computer = model->findComputer(address);
     const bool publicServer = model->initializedWorld
         ? model->initializedWorld->role(address) == InitializedComputerRole::UplinkPublic
         : address == "234.773.0.666";
-    return publicServer ? DialSite{Destination::PublicServer, "public-server"} : DialSite{Destination::Unavailable, {}};
+
+    const auto remote = [&]() -> DialSite {
+        if (const auto kind = remoteComputerKind(*_shared->content, *model, address)) {
+            const auto key = remoteSiteKey(*kind);
+            switch (*kind) {
+            case RemoteComputerKind::Bank: return {Destination::BankPublic, key};
+            case RemoteComputerKind::Uplink: return {Destination::InternalServices, key};
+            case RemoteComputerKind::TestMachine: return {Destination::TestMachine, key};
+            case RemoteComputerKind::FileServer: return {Destination::FileServer, key};
+            case RemoteComputerKind::PlotPersonal: return {Destination::PlotPersonal, key};
+            case RemoteComputerKind::Academic: return {Destination::Academic, key};
+            case RemoteComputerKind::SocialSecurity: return {Destination::SocialSecurity, key};
+            case RemoteComputerKind::Criminal: return {Destination::Criminal, key};
+            case RemoteComputerKind::Mainframe: return {Destination::Mainframe, key};
+            case RemoteComputerKind::StockMarket: return {Destination::StockMarket, key};
+            case RemoteComputerKind::CompanyInternal:
+            case RemoteComputerKind::LanMainServer: return {Destination::CompanyInternal, key};
+            }
+        }
+        return unavailable;
+    };
+    const auto publicService = [&]() -> DialSite {
+        if (const auto kind = publicServiceKind(*model, address)) {
+            switch (*kind) {
+            case PublicServiceKind::InterNic: return {Destination::InterNic, "internic"};
+            case PublicServiceKind::Company: return {Destination::PublicService, "company-public"};
+            case PublicServiceKind::LanRouter: return {Destination::PublicService, "lan-router"};
+            case PublicServiceKind::AccessTerminal: return {Destination::PublicService, "access-terminal"};
+            case PublicServiceKind::FixedNotice: return {Destination::PublicService, "fixed-notice"};
+            case PublicServiceKind::Introversion: return {Destination::PublicService, "introversion"};
+            case PublicServiceKind::Protovision: return {Destination::Protovision, "protovision"};
+            case PublicServiceKind::Andromeda:
+                return {Destination::PublicService, PublicServicePage::topicSite(*kind)->name};
+            case PublicServiceKind::Bank: return {Destination::BankPublic, "bank"};
+            case PublicServiceKind::StockMarket: return {Destination::StockMarket, "stock-market"};
+            case PublicServiceKind::PlotPersonal: return {Destination::PlotPersonal, "plot-personal"};
+            }
+        }
+        return unavailable;
+    };
+
+    const std::array sites{
+        address == "127.0.0.1" ? DialSite{Destination::Gateway, "gateway"} : unavailable,
+        computer && computer->security.type == 32 ? DialSite{Destination::VoicePhone, "phone"} : unavailable,
+        publicServer ? DialSite{Destination::PublicServer, "public-server"} : unavailable,
+        remote(),
+        publicService(),
+    };
+    if (std::ranges::none_of(sites, [](const auto &site) { return !site.key.empty(); })) return unavailable;
+    std::array<ScriptValue, sites.size()> args;
+    for (std::size_t i = 0; i < sites.size(); ++i)
+        args[i] = std::string(sites[i].key);
+
+    std::string key;
+    try {
+        key = _shared->content->invokeView("hacker-elite:desktop-dial-site", "handle", args, {});
+    } catch (const std::exception &) {
+        throw DialSiteError("Dial site selection failed");
+    }
+    if (key.empty()) return unavailable;
+    const auto chosen = std::ranges::find(sites, key, &DialSite::key);
+    if (chosen == sites.end()) throw DialSiteError("Unavailable dial site");
+    return *chosen;
 }
 void Desktop::requireReleasedLink(const LinkRequest &request) const {
     if (!_dispatching || _candidate || !live())

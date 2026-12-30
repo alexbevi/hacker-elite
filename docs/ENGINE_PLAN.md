@@ -189,12 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move dial-site precedence into Lua.**
-Let the desktop pack select among checked physical dial destinations,
-including gateway, phone, remote computer and public-service adapters.
-Preserve legacy aliases and connection and landing validation. Verify
-selection before dialing and rollback when a replacement returns an
-unavailable destination.
+**Move public-service classification precedence into Lua.**
+Let the desktop pack choose among eligible public service adapters from
+captured host roles and layouts. Preserve initialized-role precedence,
+compatibility aliases, and checked landing and operation authority. Verify
+ordinary, bank, and LAN service routing and a replacement selection.
 
 ## Desktop and core simulation priorities
 

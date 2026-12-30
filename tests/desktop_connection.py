@@ -18,6 +18,16 @@ def fixtures(root, base):
     map_fixtures(root, base)
     dialler_images(root)
     menu_images(root)
+    dial_site = view_pack(root, "0.1.0", "selected-dial-site", "desktop-dial-site")
+    (dial_site / "layout.lua").write_text('''
+local function empty() return "" end
+local function handle(gateway, phone, server, remote, service)
+  if remote == "internal" then return "bank" end
+  if server ~= "" then return server end
+  return gateway
+end
+return {open = empty, compose = empty, handle = handle}
+''', encoding="utf-8")
     for name, operation in [
         ("rejected-routed", "gateway.restore"),
         ("rejected-bad-form", "gateway.exchange"),

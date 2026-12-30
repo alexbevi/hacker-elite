@@ -3048,6 +3048,16 @@ fresh instances. Return a nonempty state of at most 256 bytes with each
 wait or an empty string without a wait from `handle` to complete.
 See the [single-key replacement](../../tests/fixtures/view-packs/relay/src/ui/screens/dial.lua).
 
+The [dial-site policy](../../packs/hacker-elite/src/app/desktop/dial_site.lua)
+receives `handle(gateway, phone, public_server, remote, service)` for a known
+host with an eligible adapter. Each argument is an offered site key or an empty
+string. The bundled policy selects gateway, phone, remote computer, public
+service, then public server. Return an offered key or an empty string to decline.
+Desktop checks this choice before launching map and saved-link dials and again
+at arrival. A key outside the offered set raises a recoverable error. An invalid
+choice at launch preserves the accepted map, connection, and any pending dial.
+Account dials use the captured account reference.
+
 The selected
 [`hacker-elite:desktop-dialler-launch`](../../packs/hacker-elite/src/app/desktop/dialler_launch.lua)
 view receives `handle(source, expanded)` after Desktop validates the dial

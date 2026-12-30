@@ -41,6 +41,7 @@ local function cases()
   host.scenario("rejected-dial-form", "en", "rejected-dial-form", "", "", 12345, false)
   host.scenario("selected-dial-handoff", "en", "selected-dial-handoff", "", "", 12345, false)
   host.scenario("missing-dial-handoff", "en", "missing-dial-handoff", "", "", 12345, false)
+  host.scenario("selected-dial-site", "en", "selected-dial-site", "", "", 12345, false)
   host.scenario("dialler-ownership", "en", "", "", "", 12345, false)
   return nil
 end
@@ -128,6 +129,24 @@ local function check_selected_handoff()
   return nil
 end
 
+local function check_dial_site()
+  local previous, world, disk = host.control(links), host.record(), host.disk()
+  click("linksscreen_link " .. host.link(relay))
+  local diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "Unavailable dial site"), diagnostic)
+  assert(not host.exists(dialler) and host.fact("connected") == 0 and host.record() == world)
+  assert(host.control(links) == previous and host.disk() == disk)
+  host.dismiss()
+
+  click("linksscreen_link " .. host.link(server))
+  assert(host.exists(dialler) and host.fact("connected") == 0, host.diagnostic())
+  await_retirement(dialler)
+  assert(host.destination() == server and host.fact("connected") == 1)
+  assert(host.exists("publicserver_message") and not host.modal() and host.diagnostic() == "")
+  assert(host.disk() == disk)
+  return nil
+end
+
 local function finish(name)
   if quick_links[name] then
     click("linksscreen_link " .. host.link(quick_links[name]))
@@ -179,6 +198,7 @@ local function run(name)
   click("okbutton 0 0 127.0.0.1")
   host.advance(1000)
   if name == "selected-dial-handoff" then return check_selected_handoff() end
+  if name == "selected-dial-site" then return check_dial_site() end
   if name == "selected-dial-form" or name == "rejected-dial-form" or name == "missing-dial-handoff" then
     return check_dial_form(name)
   end
