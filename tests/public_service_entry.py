@@ -312,7 +312,17 @@ def lan_tool_entry(command, root, base, tool):
             manifest['requires'].append('views-v1')
             manifest['views'] = {
                 'progress': {'script': 'scripts/progress.lua', 'replaces': 'hacker-elite:lan-tool-progress'},
+                'window': {'script': 'scripts/window.lua', 'imports': ['progress_panel'],
+                           'replaces': 'hacker-elite:progress-tool-window'},
             }
+            manifest['view_modules'] = {'progress_panel': {'script': 'scripts/panel.lua'}}
+            module = model['view_modules']['progress_panel']['script']
+            shutil.copyfile(base / module, folder / 'scripts/panel.lua')
+            layout = (base / model['views']['progress-tool-window']['script']).read_text(encoding='utf-8')
+            marker = '      x, y, w, h, action'
+            assert layout.count(marker) == 1
+            (folder / 'scripts/window.lua').write_text(
+                layout.replace(marker, '      x + 24, y, w, h, action'), encoding='utf-8')
             (folder / 'scripts/progress.lua').write_text('''
 return { handle = function(program, before, after, displayed, required, completed)
   assert(program == "LAN_Scan")

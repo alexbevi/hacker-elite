@@ -524,6 +524,7 @@ local function scan_progress(kind, bar)
   local widths = { replacement = 77, default = 120 }
   assert(host.caption(bar) == "Finished")
   assert(host.bounds(bar, "w") == widths[kind], "Unexpected scan completion width")
+  assert(host.bounds(bar, "x") == (kind == "replacement" and 309 or 285), "Unexpected scan layout")
   return nil
 end
 

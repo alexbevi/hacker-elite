@@ -37,18 +37,12 @@ struct Panel {
 
 } // namespace
 
-struct TaskPanel::State final : TaskPanelPresentation {
-    SDL_Renderer &renderer;
+struct TaskPanel::State final : Surface, TaskPanelPresentation, std::enable_shared_from_this<State> {
     const CatalogLoginData &shared;
-    ButtonManager &buttons;
     MessageBox &messages;
-    GameSession &session;
-    TaskHandle handle;
     std::vector<SoundCommand> &sounds;
-    const std::uint64_t revision;
-    std::uint32_t started, now;
-    std::string target, viewState;
-    std::shared_ptr<const ContentSet> accepted;
+    const std::uint32_t started;
+    std::string viewState;
     Driver driver;
     TaskWindowActionHandler routeAction;
     Panel panel;
@@ -56,17 +50,18 @@ struct TaskPanel::State final : TaskPanelPresentation {
     State(SDL_Renderer &r, const CatalogLoginData &data, ButtonManager &b, MessageBox &m, GameSession &s, TaskHandle task,
           std::vector<SoundCommand> &audio, std::uint32_t tick, std::string name, std::shared_ptr<const ContentSet> source,
           Driver behavior, TaskWindowActionHandler route)
-        : renderer(r), shared(data), buttons(b), messages(m), session(s), handle(task), sounds(audio),
-          revision(s.revision()), started(tick), now(tick), target(std::move(name)), accepted(std::move(source)),
+        : Surface(r, b, s, task, *data.content, std::move(source), tick, std::move(name), Service::Caption),
+          shared(data), messages(m), sounds(audio), started(tick),
           driver(std::move(behavior)), routeAction(std::move(route)) {}
 
-    const ContentSet &content() const { return accepted ? *accepted : *shared.content; }
-
-    bool active() const noexcept override {
-        return panel.canvas && session.revision() == revision && session.tasks() && session.tasks()->active() &&
-               session.tasks()->contains(handle) &&
-               std::ranges::all_of(panel.canvas->registrations(), [&](const auto &button) { return buttons.contains(button); });
+    std::span<const std::shared_ptr<Button>> controls() const override {
+        if (!panel.canvas) return {};
+        return panel.canvas->registrations();
     }
+
+    bool active() const noexcept override { return current(); }
+    bool animating() const override { return panel.canvas->animating(now) || driver.animating(); }
+    bool pending() const override { return panel.actions->pending.any(); }
 
     ViewCanvas::Caption prepareLabel(Panel &layout, const ContentSet &source, const TaskPanelStatus &status) {
         const auto entry = layout.phases.find(status.phase);
@@ -75,7 +70,7 @@ struct TaskPanel::State final : TaskPanelPresentation {
         return layout.canvas->prepareLiveCaption(*layout.caption, label, RemoteTextStyle::CenteredCaption);
     }
 
-    Panel compose(const ContentSet &source, const TaskPanelStatus &status) {
+    Panel composeLayout(const ContentSet &source, const TaskPanelStatus &status) {
         using enum ScriptKind;
         using namespace ViewArguments;
         Panel next;
@@ -159,98 +154,127 @@ struct TaskPanel::State final : TaskPanelPresentation {
             if (sound) sounds.push_back(std::move(*sound));
         });
     }
+
+    void compose(const ContentSet &source, std::uint32_t tick, bool opening) override {
+        if (opening) {
+            viewState = source.invokeView(target, "open", {}, {});
+            if (viewState.empty() || viewState.size() > 256)
+                throw std::runtime_error("Invalid task panel view state");
+        }
+        auto next = composeLayout(source, driver.status(opening));
+        if (!opening) next.canvas->update(tick, panel.canvas->animating(tick));
+        std::optional<SoundCommand> cache;
+        if (opening || next.cue->resource != panel.cue->resource) {
+            cache = CacheSound{next.cue->resource};
+            reserveCue();
+        }
+        panel = std::move(next);
+        if (opening) driver.attach(shared_from_this());
+        if (cache) sounds.push_back(std::move(*cache));
+    }
+
+    void update(bool blocked) override {
+        panel.canvas->update(now);
+        const auto &actions = *panel.actions;
+        const auto requests = std::exchange(panel.actions->pending, {});
+        if (blocked) return;
+        for (std::size_t i = 0; i < actions.names.size(); ++i) {
+            if (!requests[i]) continue;
+            const std::array<ScriptValue, 3> args{viewState, actions.names[i], driver.audioEnabled()};
+            auto result = handleView(content(), target, args);
+            viewState = std::move(result.state);
+            if (!result.command) continue;
+            const auto &[command, argument] = *result.command;
+            if (command == "close") {
+                if (!argument.empty()) throw std::runtime_error("Unexpected task panel close argument");
+                routeAction(content(), TaskWindowAction::Close);
+            } else {
+                driver.command(command, argument);
+            }
+            if (!active()) return;
+        }
+    }
+
+    void draw() override {
+        const auto [level, enabled] = driver.signals(panel.signalStyle);
+        panel.canvas->signals(level, enabled);
+        panel.canvas->draw();
+    }
 };
+
+TaskPanel::Surface::Surface(SDL_Renderer &r, ButtonManager &b, GameSession &s, TaskHandle task,
+                            const ContentSet &base, std::shared_ptr<const ContentSet> accepted,
+                            std::uint32_t tick, std::string name, Service service)
+    : renderer(r), buttons(b), session(s), handle(task), now(tick), target(std::move(name)),
+      _base(base), _accepted(std::move(accepted)), _revision(s.revision()), _service(service) {}
+
+const ContentSet &TaskPanel::Surface::content() const { return _accepted ? *_accepted : _base; }
+bool TaskPanel::Surface::current() const noexcept {
+    return !_retired && session.revision() == _revision && session.tasks() && session.tasks()->active() &&
+           session.tasks()->contains(handle) && !controls().empty() &&
+           std::ranges::all_of(controls(), [&](const auto &button) { return buttons.contains(button); });
+}
+
+void TaskPanel::Surface::retire() noexcept {
+    if (std::exchange(_retired, true)) return;
+    for (const auto &button : controls()) buttons.remove(button);
+}
 
 TaskPanel::TaskPanel(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                      MessageBox &messages, GameSession &session, TaskHandle task, std::vector<SoundCommand> &sounds,
                      std::uint32_t now, std::string target, std::shared_ptr<const ContentSet> accepted, Driver driver,
                      TaskWindowActionHandler routeAction)
-    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, task, sounds, now, std::move(target),
-                                     std::move(accepted), std::move(driver), std::move(routeAction))) {
-    auto &s = *_state;
-    ButtonManager::Replacement replacement(buttons, {});
-    s.viewState = s.content().invokeView(s.target, "open", {}, {});
-    if (s.viewState.empty() || s.viewState.size() > 256)
-        throw std::runtime_error("Invalid task panel view state");
-    s.panel = s.compose(s.content(), s.driver.status(true));
-    SoundCommand cache = CacheSound{s.panel.cue->resource};
-    s.reserveCue();
-    s.driver.attach(_state);
+    : TaskPanel(std::make_shared<State>(renderer, shared, buttons, messages, session, task, sounds, now, std::move(target),
+                                       std::move(accepted), std::move(driver), std::move(routeAction))) {}
+
+TaskPanel::TaskPanel(std::shared_ptr<Surface> surface) : _surface(std::move(surface)) {
+    auto &s = *_surface;
+    ButtonManager::Replacement replacement(s.buttons, {});
+    s.compose(s.content(), s.now, true);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
-    sounds.push_back(std::move(cache));
 }
 
-TaskHandle TaskPanel::task() const { return _state->handle; }
-bool TaskPanel::active() const { return _state->active(); }
-bool TaskPanel::animating() const {
-    return active() && (_state->panel.canvas->animating(_state->now) || _state->driver.animating());
-}
-std::string_view TaskPanel::layoutView() const { return _state->target; }
+TaskPanel::~TaskPanel() { _surface->retire(); }
+TaskPanel::Service TaskPanel::service() const { return _surface->_service; }
+TaskHandle TaskPanel::task() const { return _surface->handle; }
+bool TaskPanel::active() const { return _surface->current(); }
+bool TaskPanel::animating() const { return active() && _surface->animating(); }
+std::string_view TaskPanel::layoutView() const { return _surface->target; }
 bool TaskPanel::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
-    if (!button || !active()) return false;
-    const auto &controls = _state->panel.canvas->registrations();
-    return std::ranges::find(controls, button) != controls.end();
+    const auto controls = _surface->controls();
+    return button && active() && std::ranges::find(controls, button) != controls.end();
 }
 
 void TaskPanel::reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) {
-    auto &s = *_state;
-    if (!active() || s.panel.actions->pending.any())
-        throw std::runtime_error("Task panel reload is inactive");
+    auto &s = *_surface;
+    if (!active() || s.pending()) throw std::runtime_error("Task panel reload is inactive");
 
     RenderState render(s.renderer);
     using Replacement = ButtonManager::Replacement;
-    Replacement replacement(s.buttons, s.panel.canvas->registrations());
-    auto next = s.compose(*content, s.driver.status(false));
-    next.canvas->update(now, s.panel.canvas->animating(now));
-    std::optional<SoundCommand> cache;
-    if (next.cue->resource != s.panel.cue->resource) {
-        cache = CacheSound{next.cue->resource};
-        s.reserveCue();
-    }
-
+    Replacement replacement(s.buttons, s.controls());
+    s.compose(*content, now, false);
     s.now = now;
-    s.panel = std::move(next);
-    s.accepted = std::move(content);
+    s._accepted = std::move(content);
     replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
-    if (cache) s.sounds.push_back(std::move(*cache));
 }
 
 void TaskPanel::update(std::uint32_t now, bool blocked) {
-    auto &s = *_state;
-    if (!active()) return;
-    s.now = now;
-    s.panel.canvas->update(now);
-    const auto &actions = *s.panel.actions;
-    const auto requests = std::exchange(s.panel.actions->pending, {});
-    if (blocked) return;
-    for (std::size_t i = 0; i < actions.names.size(); ++i) {
-        if (!requests[i]) continue;
-        const std::array<ScriptValue, 3> args{s.viewState, actions.names[i], s.driver.audioEnabled()};
-        auto result = handleView(s.content(), s.target, args);
-        s.viewState = std::move(result.state);
-        if (!result.command) continue;
-        const auto &[command, argument] = *result.command;
-        if (command == "close") {
-            if (!argument.empty()) throw std::runtime_error("Unexpected task panel close argument");
-            s.routeAction(s.content(), TaskWindowAction::Close);
-        } else {
-            s.driver.command(command, argument);
-        }
-        if (!active()) return;
+    if (!active()) {
+        _surface->retire();
+        return;
     }
+    _surface->now = now;
+    _surface->update(blocked);
 }
 
 void TaskPanel::draw() {
-    if (!active()) return;
-    const auto [level, enabled] = _state->driver.signals(_state->panel.signalStyle);
-    _state->panel.canvas->signals(level, enabled);
-    _state->panel.canvas->draw();
+    if (active()) _surface->draw();
 }
 
 void TaskPanel::raise() {
     if (active())
-        for (const auto &button : _state->panel.canvas->registrations())
-            _state->buttons.bringToFront(button->id());
+        for (const auto &button : _surface->controls())
+            _surface->buttons.bringToFront(button->id());
 }
 
 } // namespace HackerElite

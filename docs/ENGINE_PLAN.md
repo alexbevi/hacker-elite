@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Use the shared task panel for LAN and disabler progress.**
-Adapt the existing progress observations and checked operations to the
-shared panel host. Preserve staged updates, cue timing and window reload,
-then retire the dedicated progress-window controller. Exercise both task
-families with the existing Lua layouts and a replacement layout.
+**Move Decypher onto the shared task panel.**
+Reuse the progress layout and common lifetime and reload checks. Keep
+Decypher's target, following and landing operations in its checked driver.
+Verify that work and the dismissal policy survive layout replacement.
 
 ## Desktop and core simulation priorities
 

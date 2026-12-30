@@ -34,7 +34,6 @@
 #include "app/gateway_device_window.h"
 #include "app/security_bypass_window.h"
 #include "app/voice_analyser_window.h"
-#include "ui/progress_tool_window.h"
 #include "ui/decypher_window.h"
 #include "app/remote_computer.h"
 #include "app/high_security_page.h"
@@ -472,9 +471,9 @@ private:
     enum class TaskWindowEntry { Launch, Reopen, Attach };
     void presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindowEntry entry);
     template <typename Window, typename Update>
-    void serviceTaskWindows(std::string_view component, Update update);
+    void serviceTaskWindows(std::string_view component, Update update, bool (*matches)(const Window &) = nullptr);
     template <typename Window>
-    void serviceModalTaskWindows(std::string_view component, std::uint32_t now);
+    void serviceModalTaskWindows(std::string_view component, std::uint32_t now, bool (*matches)(const Window &) = nullptr);
     void serviceTasks(std::uint32_t now);
     void prepareTaskViewServices(const ContentSet &content);
     void prepareTaskViewAttachment(const ContentSet &content);

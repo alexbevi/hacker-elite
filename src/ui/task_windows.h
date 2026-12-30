@@ -66,8 +66,11 @@ public:
     }
 
     template<class Window>
-    void removeInactive() {
-        eraseIf([](const TaskWindow &window) { return dynamic_cast<const Window *>(&window) && !window.active(); });
+    void removeInactive(bool (*matches)(const Window &) = nullptr) {
+        eraseIf([matches](const TaskWindow &window) {
+            const auto *typed = dynamic_cast<const Window *>(&window);
+            return typed && (!matches || matches(*typed)) && !typed->active();
+        });
     }
 
     void clear() {

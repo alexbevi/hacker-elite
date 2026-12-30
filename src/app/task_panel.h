@@ -12,6 +12,43 @@ class GameSession;
 
 class TaskPanel final : public ReloadableTaskWindow {
 public:
+    enum class Service { Caption, Progress };
+
+    class Surface {
+    public:
+        virtual ~Surface() = default;
+
+    protected:
+        Surface(SDL_Renderer &renderer, ButtonManager &buttons, GameSession &session, TaskHandle handle,
+                const ContentSet &base, std::shared_ptr<const ContentSet> accepted, std::uint32_t now,
+                std::string target, Service service);
+        const ContentSet &content() const;
+        bool current() const noexcept;
+        void retire() noexcept;
+
+        SDL_Renderer &renderer;
+        ButtonManager &buttons;
+        GameSession &session;
+        const TaskHandle handle;
+        std::uint32_t now;
+        const std::string target;
+
+    private:
+        friend class TaskPanel;
+        virtual std::span<const std::shared_ptr<Button>> controls() const = 0;
+        virtual bool animating() const = 0;
+        virtual bool pending() const = 0;
+        virtual void compose(const ContentSet &source, std::uint32_t tick, bool opening) = 0;
+        virtual void update(bool blocked) = 0;
+        virtual void draw() = 0;
+
+        const ContentSet &_base;
+        std::shared_ptr<const ContentSet> _accepted;
+        const std::uint64_t _revision;
+        const Service _service;
+        bool _retired = false;
+    };
+
     struct Driver {
         std::span<const std::string_view> phases;
         std::function<TaskPanelStatus(bool opening)> status;
@@ -26,6 +63,9 @@ public:
               GameSession &session, TaskHandle task, std::vector<SoundCommand> &sounds, std::uint32_t now,
               std::string target, std::shared_ptr<const ContentSet> accepted, Driver driver,
               TaskWindowActionHandler routeAction);
+    explicit TaskPanel(std::shared_ptr<Surface> surface);
+    ~TaskPanel() override;
+    Service service() const;
     TaskHandle task() const override;
     bool active() const override;
     bool animating() const override;
@@ -38,7 +78,7 @@ public:
 
 private:
     struct State;
-    std::shared_ptr<State> _state;
+    std::shared_ptr<Surface> _surface;
 };
 
 } // namespace HackerElite

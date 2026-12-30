@@ -7,6 +7,7 @@
 #include "app/ip_lookup_window.h"
 #include "app/revelation_tracker_window.h"
 #include "app/task_panel.h"
+#include "app/progress_tool_panel.h"
 #include "app/trace_tracker_panel.h"
 #include "app/view_audio.h"
 #include "content/view_action.h"
@@ -6509,9 +6510,8 @@ void Desktop::presentDecypher(TaskHandle task, std::uint32_t now, std::string ta
 }
 void Desktop::presentProgressTool(TaskHandle task, std::uint32_t now, std::string target) {
     const auto accepted = _viewSources.find(target);
-    _taskWindows.add(std::make_unique<ProgressToolWindow>(
-        *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, *_shared->resources,
-        _buttons, *_session, task, now, _shared->localized, std::move(target),
+    _taskWindows.add(makeProgressToolPanel(
+        *_renderer, *_shared, _buttons, *_session, task, now, std::move(target),
         [this](const SessionState &preview, const std::function<void()> &publish) {
             if (!live()) throw std::logic_error("Security publication requires a live Desktop");
             if (auto *view = _remotePage.get<RemoteView>(); view && view->fileView())
@@ -6924,8 +6924,9 @@ void Desktop::serviceSecurityBypasses(std::uint32_t now) {
     _taskWindows.removeInactive<SecurityBypassWindow>();
 }
 template <typename Window, typename Update>
-void Desktop::serviceTaskWindows(std::string_view component, Update update) {
+void Desktop::serviceTaskWindows(std::string_view component, Update update, bool (*matches)(const Window &)) {
     for (auto *view : _taskWindows.ofType<Window>()) {
+        if (matches && !matches(*view)) continue;
         try {
             update(*view);
         } catch (const std::exception &error) {
@@ -6933,14 +6934,14 @@ void Desktop::serviceTaskWindows(std::string_view component, Update update) {
             _taskFailure = true;
         }
     }
-    _taskWindows.removeInactive<Window>();
+    _taskWindows.removeInactive<Window>(matches);
 }
 
 template <typename Window>
-void Desktop::serviceModalTaskWindows(std::string_view component, std::uint32_t now) {
+void Desktop::serviceModalTaskWindows(std::string_view component, std::uint32_t now, bool (*matches)(const Window &)) {
     serviceTaskWindows<Window>(component, [this, now](auto &view) {
         view.update(now, _messages.visible());
-    });
+    }, matches);
 }
 
 namespace {
@@ -7056,13 +7057,17 @@ void Desktop::prepareTaskViewServices(const ContentSet &content) {
             d.serviceTaskWindows<RevelationTrackerWindow>("revelation-tracker", [now](auto &view) { view.update(now); });
         }},
         {"task-panel", [](Desktop &d, std::uint32_t now) {
-            d.serviceModalTaskWindows<TaskPanel>("task-panel", now);
+            d.serviceModalTaskWindows<TaskPanel>("task-panel", now, [](const TaskPanel &panel) {
+                return panel.service() == TaskPanel::Service::Caption;
+            });
         }},
         {"decypher", [](Desktop &d, std::uint32_t now) {
             d.serviceModalTaskWindows<DecypherWindow>("decypher", now);
         }},
         {"progress-tools", [](Desktop &d, std::uint32_t now) {
-            d.serviceModalTaskWindows<ProgressToolWindow>("security-disable", now);
+            d.serviceModalTaskWindows<TaskPanel>("security-disable", now, [](const TaskPanel &panel) {
+                return panel.service() == TaskPanel::Service::Progress;
+            });
         }},
         {"password-breaker", [](Desktop &d, std::uint32_t) {
             d.serviceTaskWindows<PasswordBreakerWindow>("password-breaker", [&](auto &view) {

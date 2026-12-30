@@ -1448,7 +1448,7 @@ separate kernel/codec behavior from the live UI acceptance.
 
 The selected tasks.proxy-disable and tasks.firewall-disable exports connect to
 [SecurityDisableTask](../../src/game/security_disable_task.cpp) and
-[ProgressToolWindow](../../src/ui/progress_tool_window.cpp). The bundled
+[the shared task panel](../../src/app/task_panel.cpp). The bundled
 [launch selector](software.md#installed-software-launch-rule) maps
 `Proxy_Disable` and `Firewall_Disable` to their respective task kinds after
 installed-file and version validation. Both appear in Security, matching the
@@ -1513,6 +1513,10 @@ Internal Services sources.
 One [native progress panel](../../src/ui/task_progress_view.cpp) serves
 the selected [progress-tool view](../../packs/hacker-elite/src/ui/tasks/progress_tool.lua)
 for disablers and LAN Scan, Probe, Spoof and Force, and the [Decypher view](software.md#decypher-task-and-current-page-publication).
+Disablers and LAN tools use the [shared task-panel host](../../src/app/task_panel.cpp)
+for live task checks, control ownership, stacking and checked reload.
+The [progress adapter](../../src/app/progress_tool_panel.cpp) stages progress
+width, captions, movement and cues for publication with the task update.
 `open()` returns view state.
 `compose(state, instance, program)` receives the task instance as a string
 and the canonical program key for the task kind. It returns `"window"` after

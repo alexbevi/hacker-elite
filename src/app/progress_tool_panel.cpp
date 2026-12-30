@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "ui/progress_tool_window.h"
+#include "app/progress_tool_panel.h"
+#include "game/game_session.h"
 #include "ui/panel_motion.h"
 #include "ui/task_progress_view.h"
 #include <algorithm>
@@ -26,24 +27,19 @@ std::string phaseId(SecurityDisablePhase phase) {
 }
 
 }
-struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscoveryPresentation, std::enable_shared_from_this<State> {
-    const ContentSet &base;
-    std::shared_ptr<const ContentSet> accepted;
+namespace {
+class ProgressSurface final : public TaskPanel::Surface, public SecurityDisablePresentation,
+                              public LanDiscoveryPresentation, public std::enable_shared_from_this<ProgressSurface> {
+    const CatalogLoginData &shared;
     std::unique_ptr<TaskProgressView> panel;
-    const Resources &resources;
-    ButtonManager &buttons;
     std::string layoutKey;
-    GameSession &session;
-    TaskHandle handle;
-    std::uint64_t revision;
-    std::uint32_t now;
-    bool alive = true, closeRequested = false;
+    bool closeRequested = false;
     std::optional<PanelAction> workRequested;
-    std::optional<LanDiscoveryKind> lan;
-    std::vector<SoundCommand> *sounds = nullptr;
+    const std::optional<LanDiscoveryKind> lan;
+    std::vector<SoundCommand> *sounds;
     std::optional<PanelMotion> movement;
     bool positioned = false;
-    std::function<void(const SessionState &, const std::function<void()> &)> world;
+    ProgressWorldPublisher world;
     TaskWindowActionHandler routeAction;
     struct ProgressUpdate {
         std::optional<int> width, duration;
@@ -51,16 +47,33 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
         std::shared_ptr<std::unique_ptr<TaskProgressView::Caption>> caption;
     };
     std::unique_ptr<TaskProgressPolicy> progressPolicy;
-    State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string l, const FontSet &f,
-        const Resources &assets, ButtonManager &b, GameSession &s, TaskHandle h, std::uint32_t time,
-        bool local, std::string view, std::shared_ptr<const ContentSet> selection)
-        : base(c), accepted(std::move(selection)),
-          panel(std::make_unique<TaskProgressView>(r, d, content(), std::move(l), f, b, local, std::move(view))),
-          resources(assets), buttons(b), session(s), handle(h), revision(s.revision()), now(time) {}
-    const ContentSet &content() const { return accepted ? *accepted : base; }
+
+public:
+    ProgressSurface(SDL_Renderer &r, const CatalogLoginData &data, ButtonManager &b, GameSession &s,
+                    TaskHandle h, std::uint32_t time, std::string view, ProgressWorldPublisher publish,
+                    TaskWindowActionHandler route, std::vector<SoundCommand> *audio,
+                    std::shared_ptr<const ContentSet> selection)
+        : Surface(r, b, s, h, *data.content, std::move(selection), time, std::move(view), TaskPanel::Service::Progress),
+          shared(data), lan(s.lanDiscoveryKind(h)), sounds(audio), world(std::move(publish)), routeAction(std::move(route)) {
+        if (!routeAction) throw std::runtime_error("Progress tool is not current");
+        if (lan) {
+            switch (*lan) {
+            case LanDiscoveryKind::Scan: layoutKey = "LAN_Scan"; break;
+            case LanDiscoveryKind::Probe: layoutKey = "LAN_Probe"; break;
+            case LanDiscoveryKind::Spoof: layoutKey = "LAN_Spoof"; break;
+            case LanDiscoveryKind::Force: layoutKey = "LAN_Force"; break;
+            }
+        } else {
+            const auto disabler = session.securityDisableKind(handle);
+            if (!disabler || !world) throw std::runtime_error("Progress tool cannot publish work");
+            layoutKey = *disabler == SecurityDisableKind::Firewall ? "Firewall_Disable" : "Proxy_Disable";
+        }
+    }
+
+private:
     void compose(TaskProgressView &view) {
         const auto weak = weak_from_this();
-        view.compose(resources, std::to_string(handle.instance), layoutKey, {
+        view.compose(*shared.resources, std::to_string(handle.instance), layoutKey, {
                 .workAction = lan && lan != LanDiscoveryKind::Scan ? PanelAction::Select : PanelAction::Start,
                 .activeTime = [weak]() -> std::optional<std::uint32_t> {
                     if (const auto self = weak.lock(); self && self->active()) return self->now;
@@ -94,14 +107,29 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
         if (update.cue && sounds) sounds->emplace_back(std::move(*update.cue));
     }
     bool isLanTool() const { return lan.has_value(); }
-    bool active() const noexcept override {
-        return alive && session.revision() == revision && session.tasks() && session.tasks()->active() &&
-            (isLanTool() ? bool(session.lanDiscovery(handle)) : bool(session.securityDisable(handle))) &&
-            panel->active();
+    bool active() const noexcept override { return current(); }
+    std::span<const std::shared_ptr<Button>> controls() const override {
+        if (panel) return panel->controls();
+        return {};
     }
-    void retire() noexcept {
-        alive = false;
-        panel->remove();
+    bool animating() const override { return movement.has_value() || panel->revealing(); }
+    bool pending() const override { return workRequested.has_value() || closeRequested; }
+
+    void compose(const ContentSet &source, std::uint32_t tick, bool opening) override {
+        auto next = opening
+            ? std::make_unique<TaskProgressView>(renderer, shared.data, source, shared.locale, shared.assets->fonts,
+                                                 buttons, shared.localized, target)
+            : panel->replacement(source);
+        compose(*next);
+        if (!opening) next->restorePresentation(*panel, tick, positioned);
+        auto policy = activateProgressPolicy(source);
+
+        panel = std::move(next);
+        progressPolicy = std::move(policy);
+        if (opening) {
+            if (isLanTool()) session.attachLanDiscovery(handle, shared_from_this());
+            else session.attachSecurityDisable(handle, shared_from_this());
+        }
     }
     std::unique_ptr<SecurityDisableCommit> prepare(const SecurityDisableChange &change) override {
         if (!active()) throw std::runtime_error("Security Disable view is inactive");
@@ -157,100 +185,44 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
         if (!active() || !world) throw std::runtime_error("Security Disable world presentation is inactive");
         world(preview, publish);
     }
+
+    void update(bool blocked) override {
+        advanceMovement();
+        const auto work = std::exchange(workRequested, std::nullopt);
+        const auto close = std::exchange(closeRequested, false);
+        if (blocked) return;
+        if (close && routeAction(content(), TaskWindowAction::Close)) {
+            retire();
+            return;
+        }
+        if (work == PanelAction::Select) routeAction(content(), TaskWindowAction::Select);
+        try {
+            if (work == PanelAction::Start) {
+                if (isLanTool()) session.goLanScan(handle);
+                else session.goSecurityDisable(handle);
+            }
+            panel->advanceCaption(now);
+        } catch (...) {
+            retire();
+            if (auto *tasks = session.tasks(); tasks && tasks->record(handle)) {
+                try { if (tasks->active()) tasks->remove(handle, TaskRetirement::Failed); else tasks->cancel(); }
+                catch (...) { tasks->cancel(); }
+            }
+            throw;
+        }
+    }
+
+    void draw() override { panel->draw(); }
 };
-ProgressToolWindow::ProgressToolWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
-    std::string locale, const FontSet &fonts, const Resources &resources, ButtonManager &buttons, GameSession &session,
-    TaskHandle task, std::uint32_t now, bool localized, std::string target,
-    std::function<void(const SessionState &, const std::function<void()> &)> publishWorld,
-    TaskWindowActionHandler routeAction, std::vector<SoundCommand> *sounds, std::shared_ptr<const ContentSet> accepted)
-    : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, resources, buttons,
-                                     session, task, now, localized, std::move(target), std::move(accepted))) {
-    auto &s = *_state;
-    s.world = std::move(publishWorld);
-    s.routeAction = std::move(routeAction);
-    s.sounds = sounds;
-    if (!s.routeAction) throw std::runtime_error("Progress tool is not current");
+} // namespace
 
-    s.lan = session.lanDiscoveryKind(task);
-    auto &layoutKey = s.layoutKey;
-    if (s.lan) {
-        switch (*s.lan) {
-        case LanDiscoveryKind::Scan: layoutKey = "LAN_Scan"; break;
-        case LanDiscoveryKind::Probe: layoutKey = "LAN_Probe"; break;
-        case LanDiscoveryKind::Spoof: layoutKey = "LAN_Spoof"; break;
-        case LanDiscoveryKind::Force: layoutKey = "LAN_Force"; break;
-        }
-    } else {
-        const auto disabler = session.securityDisableKind(task);
-        if (!disabler || !s.world)
-            throw std::runtime_error("Progress tool cannot publish work");
-        layoutKey = *disabler == SecurityDisableKind::Firewall ? "Firewall_Disable" : "Proxy_Disable";
-    }
+std::unique_ptr<TaskPanel> makeProgressToolPanel(SDL_Renderer &renderer, const CatalogLoginData &shared,
+    ButtonManager &buttons, GameSession &session, TaskHandle task, std::uint32_t now, std::string target,
+    ProgressWorldPublisher publishWorld, TaskWindowActionHandler routeAction, std::vector<SoundCommand> *sounds,
+    std::shared_ptr<const ContentSet> accepted) {
+    auto surface = std::make_shared<ProgressSurface>(renderer, shared, buttons, session, task, now,
+        std::move(target), std::move(publishWorld), std::move(routeAction), sounds, std::move(accepted));
+    return std::make_unique<TaskPanel>(std::move(surface));
+}
 
-    ButtonManager::Replacement replacement(buttons, {});
-    s.compose(*s.panel);
-    s.progressPolicy = s.activateProgressPolicy(s.content());
-    if (s.isLanTool()) session.attachLanDiscovery(task, _state);
-    else session.attachSecurityDisable(task, _state);
-    replacement.commit(ButtonManager::Replacement::Interaction::Retain);
-}
-ProgressToolWindow::~ProgressToolWindow() { _state->retire(); }
-TaskHandle ProgressToolWindow::task() const { return _state->handle; }
-bool ProgressToolWindow::active() const { return _state->active(); }
-bool ProgressToolWindow::animating() const { return active() && (_state->movement || _state->panel->revealing()); }
-std::string_view ProgressToolWindow::layoutView() const { return _state->panel->target(); }
-bool ProgressToolWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
-    return button && active() && std::ranges::find(_state->panel->controls(), button) != _state->panel->controls().end();
-}
-void ProgressToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) {
-    auto &s = *_state;
-    if (!active() || s.workRequested || s.closeRequested)
-        throw std::runtime_error("Progress tool reload is inactive");
-
-    using Replacement = ButtonManager::Replacement;
-    Replacement replacement(s.buttons, s.panel->controls());
-    auto next = s.panel->replacement(*content);
-    s.compose(*next);
-    next->restorePresentation(*s.panel, now, s.positioned);
-    auto policy = s.activateProgressPolicy(*content);
-
-    s.panel = std::move(next);
-    s.progressPolicy = std::move(policy);
-    s.accepted = std::move(content);
-    s.now = now;
-    replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
-}
-void ProgressToolWindow::update(std::uint32_t now, bool blocked) {
-    auto &s = *_state; s.now = now;
-    if (!active()) {s.retire(); return;}
-    s.advanceMovement();
-    const auto work = std::exchange(s.workRequested, std::nullopt);
-    const auto close = std::exchange(s.closeRequested, false);
-    if (blocked) return;
-    if (close && s.routeAction(s.content(), TaskWindowAction::Close)) {
-        s.retire();
-        return;
-    }
-    if (work == PanelAction::Select) s.routeAction(s.content(), TaskWindowAction::Select);
-    try {
-        if (work == PanelAction::Start) {
-            if (s.isLanTool()) s.session.goLanScan(s.handle);
-            else s.session.goSecurityDisable(s.handle);
-        }
-        s.panel->advanceCaption(now);
-    } catch (...) {
-        s.retire();
-        if (auto *tasks = s.session.tasks(); tasks && tasks->record(s.handle)) {
-            try { if (tasks->active()) tasks->remove(s.handle, TaskRetirement::Failed); else tasks->cancel(); }
-            catch (...) { tasks->cancel(); }
-        }
-        throw;
-    }
-}
-void ProgressToolWindow::raise() {
-    if (active()) _state->panel->raise();
-}
-void ProgressToolWindow::draw() {
-    if (active()) _state->panel->draw();
-}
 } // namespace HackerElite
