@@ -6,10 +6,12 @@
 namespace HackerElite {
 class DialogForm final : public RemotePageInput {
 public:
+    using Action = std::function<void(DialogForm &, std::uint32_t)>;
     struct Source {
         std::function<bool()> current;
         std::function<std::vector<ScriptValue>(const ViewForm &)> input;
-        std::function<void(DialogForm &, const ViewCommand &, std::uint32_t)> apply;
+        std::function<std::vector<ScriptHostFunction>(const ViewForm &, Action &)> actions;
+        std::function<Action(const ViewForm &, const ViewCommand &)> legacy;
     };
 
     DialogForm(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
@@ -41,7 +43,7 @@ private:
     MessageBox &_messages;
     Source _source;
     std::unique_ptr<ViewForm> _form;
-    std::optional<ViewCommand> _request;
+    Action _request;
     std::optional<std::string> _return, _error;
     bool _started = false;
 };

@@ -247,6 +247,9 @@ struct PaymentScenario {
                 const auto stored = ui.f.shared->sessions->load(game.state()->profile, content);
                 return stored && stored->state.sameWorld(*game.state());
             }},
+            {"speed", {Integer}, Integer, [this](Args a) {
+                return std::int64_t(std::exchange(game.state()->speed, static_cast<unsigned>(number(a[0]))));
+            }},
             {"cash", {}, Integer, [this](Args) { return std::int64_t(game.state()->account.balance); }},
             {"principal", {}, Integer, [this](Args) { return std::int64_t(game.state()->account.loan); }},
             {"rating", {}, Integer, [this](Args) { return std::int64_t(game.state()->creditRating); }},
@@ -337,6 +340,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     };
     if (!restore) {
         runCase("default");
+        runCase("payment-actions", "payment-actions");
         runCase("repayment", {}, {.player = true});
         for (const auto name : {"repayment-decline", "repayment-invalid", "repayment-error",
                                 "borrowing-limit", "borrowing-error", "quote-choice", "quote-invalid"})

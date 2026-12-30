@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move bank payment actions onto checked commands.**
-Let the pack submit typed transfers and loan requests through registered
-commands. Replace payment-specific action dispatch in the form adapter,
-preserving exact transfer keys, checked settlement and result preparation.
+**Move bank payment feedback selection into the pack.**
+Give the selected view the semantic settlement outcome and let it choose
+the result page or feedback. Keep publication behind successful view
+preparation and verify that a rejected result leaves the transaction and
+its scheduled effects unpublished.
 
 ## Desktop and core simulation priorities
 

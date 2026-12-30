@@ -1098,22 +1098,33 @@ focus. Loans require just `amount`. Both loan forms use `invalid`, `stale`
 and `declined` feedback. Transfers use `invalid`, `access`, `proxy` and
 `unsupported`.
 
-`handle(state, action, running, mode, phase, amount, destination, placeholder)`
-receives the amount text, destination account text and resolved placeholder
-when present. Request `focus` with a field role or `submit` with the parsed
-decimal amount. `invalid` and `placeholder` (transfer only) take an empty
-argument. Cancel and result acknowledgment request `menu` with
-`bank.customer-menu` and return to management on the same grant. An empty
-menu destination remains supported. The default transfer result reveals over 2000 UI milliseconds.
+The view receives
+`handle(state, action, running, mode, phase, amount, destination, placeholder, source, bank)`.
+The last five fields are the amount text, destination account, placeholder,
+source account and destination bank. On an editable transfer the pack calls
+`host.submit_transfer(source, bank, destination, amount)` with the exact
+protocol prefixes and a signed 32-bit amount. A loan editor exposes
+`host.submit_loan(amount)` with a positive signed 32-bit amount and an
+operation fixed by the active form. Older providers may still send
+`host.command("submit", decimal_amount)`.
+
+Use `focus` with a field role. `invalid` and `placeholder` (transfer only)
+take an empty argument. Cancel and result acknowledgment request `menu`
+with `bank.customer-menu` and return to management on the same grant.
+An empty menu destination remains supported. The default transfer result
+reveals over 2000 UI milliseconds.
 
 F5 resolves the operation again and retains the original quote, edits and
 focused field. A pending command prevents replacement. Results keep the
 original reveal deadline and never repeat settlement.
 
-The [dialog host](../../src/app/dialog_form.cpp) handles focus, input and
-replacement. The [payment adapter](../../src/app/bank_payment.cpp) publishes
-the prepared transaction after the result form is ready. It keeps exact protocol
-prefixes of 23 bytes for destination bank and 15 for account keys. The
+The [dialog host](../../src/app/dialog_form.cpp) queues one typed action
+after a successful handler returns its current state. It checks the
+original form and grant before execution. The [payment adapter](../../src/app/bank_payment.cpp)
+checks transfer prefixes against the form and uses the registered
+[session commands](../../src/game/session_command.cpp) to prepare payment.
+It publishes the candidate only after the result form is ready. Protocol
+prefixes are 23 bytes for destination bank and 15 for account keys. The
 [amount parser](../../packs/hacker-elite/src/ui/bank_amount.lua) reads the
 first 15 bytes of a transfer amount. A signed decimal prefix permits ASCII
 whitespace, an optional sign and trailing text. Conversion failure or overflow

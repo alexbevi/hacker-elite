@@ -71,8 +71,8 @@ struct Form {
         if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid form state");
     }
 
-    ViewAction submit(std::span<const ScriptValue> args) const {
-        auto result = handleView(content, target, args);
+    ViewAction submit(std::span<const ScriptValue> args, std::vector<ScriptHostFunction> bindings = {}) const {
+        auto result = handleView(content, target, args, std::move(bindings));
         if (!result.state.empty() && result.state != page) throw std::runtime_error("Unexpected form state");
         return result;
     }

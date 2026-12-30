@@ -11,6 +11,14 @@ struct BankTransferAccessFacts {
 };
 BankTransferAccess bankTransferAccess(const ContentSet &content, BankTransferAccessFacts facts,
                                      ScriptCancellation cancellation = {});
+// Owned read snapshot. Requery authority in the current remote scope before use.
+struct RemoteBankAccount {
+    FinancialAccountReference reference;
+    std::string owner, company;
+    std::int32_t balance, loan;
+    bool operator==(const RemoteBankAccount &) const = default;
+};
+
 enum class LoanOperation { Repay, Borrow };
 enum class SessionBankTransferOutcome { Transferred, Refused, Unsupported, AccessDenied, ProxyDenied, Repaid, Borrowed };
 class GameSession;

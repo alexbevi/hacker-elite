@@ -19,8 +19,14 @@ void PreparedSessionCommand::requireCurrent(const GameSession &session) const {
 const SessionSecurityChange *PreparedSessionCommand::world() const {
     return pending() ? std::get_if<SessionSecurityChange>(&_change) : nullptr;
 }
+const SessionBankTransfer *PreparedSessionCommand::bank() const {
+    const auto *change = pending() ? std::get_if<BankChange>(&_change) : nullptr;
+    return change ? &change->candidate : nullptr;
+}
 const SessionState &PreparedSessionCommand::state() const {
     if (const auto *candidate = world()) return candidate->state();
+    if (const auto *candidate = bank())
+        if (const auto *preview = candidate->state()) return *preview;
     if (pending()) {
         if (const auto *mail = std::get_if<SessionMailSend>(&_change)) return mail->state();
         if (const auto *inbox = std::get_if<InboxChange>(&_change)) return *inbox->after;
@@ -57,6 +63,8 @@ void PreparedSessionCommand::commit(GameSession &session) {
         session.commitSecurity(*world);
     } else if (auto *tool = std::get_if<FileToolCommand>(&_change)) {
         applyFileToolCommand(session, std::move(*tool));
+    } else if (auto *payment = std::get_if<BankChange>(&_change)) {
+        session.commitBankTransfer(payment->candidate, payment->content);
     } else {
         session.commitMailSend(std::get<SessionMailSend>(_change));
     }
@@ -152,6 +160,20 @@ PreparedSessionCommand prepareSessionCommand(GameSession &session, SessionComman
             *state->worldSchedule, *state->worldSchedule, state->date, action->content};
         runPackAction(action->content, change.after, change.date, action->owner, action->name);
         return {session, std::move(change)};
+    }
+    if (auto *transfer = std::get_if<SubmitSessionTransfer>(&command)) {
+        return {session, PreparedSessionCommand::BankChange{
+            session.prepareBankTransfer(transfer->submission, transfer->content, std::move(transfer->cancellation)),
+            transfer->content}};
+    }
+    if (auto *loan = std::get_if<SubmitSessionLoan>(&command)) {
+        const auto *state = session.state();
+        if (!state || !state->speed || state->creditRating != loan->rating || loan->amount <= 0)
+            throw std::logic_error("Loan command requires a current quote, running session and positive amount");
+        auto change = loan->operation == LoanOperation::Borrow
+            ? session.prepareLoanBorrowing(loan->account, loan->amount, loan->content, std::move(loan->cancellation))
+            : session.prepareLoanRepayment(loan->account, loan->amount, loan->content, std::move(loan->cancellation));
+        return {session, PreparedSessionCommand::BankChange{std::move(change), loan->content}};
     }
     const auto &document = std::get<RequestSessionDocument>(command);
     return {session, session.prepareDocumentMail(document.id)};

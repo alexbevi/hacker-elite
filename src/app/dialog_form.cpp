@@ -28,10 +28,18 @@ bool DialogForm::interactive() const {
 bool DialogForm::activate(const ViewForm::Event &event) {
     if (!interactive()) return false;
     try {
-        auto [handled, command] = _form->handle(event, _source.input(*_form));
-        if (!command) return handled;
-        if (command->name == "focus" && _form->input()) _buttons.highlight(_form->field(command->argument));
-        else _request = std::move(command);
+        Action staged;
+        auto [handled, command] = _form->handle(event, _source.input(*_form), _source.actions(*_form, staged));
+        if (staged) {
+            if (command || !handled) throw std::runtime_error("Expected one acknowledged dialog action");
+            _request = std::move(staged);
+        } else if (!command) {
+            return handled;
+        } else if (command->name == "focus" && _form->input()) {
+            _buttons.highlight(_form->field(command->argument));
+        } else {
+            _request = _source.legacy(*_form, *command);
+        }
     } catch (const std::exception &failure) {
         _error = failure.what();
     }
@@ -48,7 +56,7 @@ bool DialogForm::event(const SDL_Event &event, std::uint32_t) {
 void DialogForm::update(std::uint32_t now) {
     if (!_started || !current()) return;
     try {
-        if (auto command = std::exchange(_request, {})) _source.apply(*this, *command, now);
+        if (auto action = std::exchange(_request, {})) action(*this, now);
         _form->update(now);
     } catch (const std::exception &failure) {
         _error = failure.what();

@@ -54,7 +54,7 @@ local function open()
   return "payment"
 end
 
-local function handle(state, action, running, mode, phase, value, destination, placeholder)
+local function handle(state, action, running, mode, phase, value, destination, placeholder, source, bank)
   if mode ~= "transfer" and not running then return "" end
   if phase ~= "edit" then
     if action ~= "done" and action ~= "return" then return "" end
@@ -65,9 +65,16 @@ local function handle(state, action, running, mode, phase, value, destination, p
     host.command("focus", "amount")
   elseif action == "submit" then
     if mode == "transfer" then
-      host.command(amount.transfer(value, destination, placeholder))
+      local status, parsed = amount.transfer(value, destination, placeholder)
+      if status == "submit" then
+        host.submit_transfer(source:sub(1, 15), bank:sub(1, 23), destination:sub(1, 15), parsed)
+      else
+        host.command(status, "")
+      end
     else
-      host.command(amount.loan(value))
+      local status, parsed = amount.loan(value)
+      if status == "submit" then host.submit_loan(parsed)
+      else host.command(status, "") end
     end
   else
     return ""

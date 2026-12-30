@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/bank_payment.h"
+#include "app/view_arguments.h"
+#include "game/session_command.h"
 #include <algorithm>
 #include <charconv>
 
@@ -52,24 +54,31 @@ public:
             world->route == route && session.revision() == revision && session.remoteAccessEpoch() == access &&
             identity && *identity == principal && session.usesGameplay(content);
     }
-    BankTransferSubmission truncate(ViewForm &frame) {
+    static constexpr std::array limits{
+        std::pair{"source", 15u}, std::pair{"destination-bank", 23u},
+        std::pair{"destination-account", 15u}, std::pair{"amount", 15u},
+    };
+
+    BankTransferSubmission transferFields(const ViewForm &frame, std::int32_t amount) const {
+        const auto prefix = [&](const auto &field) {
+            return frame.field(field.first)->caption.substr(0, field.second);
+        };
+        return {{customer.reference.bank, prefix(limits[0])}, {prefix(limits[1]), prefix(limits[2])}, amount};
+    }
+
+    void clipTransferEditors(ViewForm &frame) const {
         std::vector<InputFieldReplacement> captions;
-        const auto prefix = [&](const std::string &role, std::size_t limit) {
+        for (const auto &[role, limit] : limits) {
             const auto &field = frame.field(role);
             const auto &value = field->caption;
-            auto end = std::min(limit, value.size());
-            // Preserve the exact protocol bytes even when the display must omit a partial character.
+            auto end = std::min<std::size_t>(limit, value.size());
+            // Display a complete UTF-8 prefix. The command keeps the exact protocol bytes.
             while (end && end < value.size() && (static_cast<unsigned char>(value[end]) & 0xc0) == 0x80) --end;
             captions.push_back({field->id(), value.substr(0, end)});
-            return value.substr(0, limit);
-        };
-        BankTransferSubmission request{{customer.reference.bank, prefix("source", 15)},
-                                       {prefix("destination-bank", 23), prefix("destination-account", 15)}};
-        prefix("amount", 15);
+        }
         auto display = frame.input()->prepareReplacements(captions);
         if (!display->current()) throw std::logic_error("Transfer fields changed during truncation");
         display->publish();
-        return request;
     }
 
     ViewForm::Model model(const Presentation &stage) const {
@@ -84,66 +93,98 @@ public:
         return model;
     }
 
-    void publish(DialogForm &dialog, SessionBankTransfer &change, Presentation result) {
-        dialog.replace(model(result), [&] { session.commitBankTransfer(change, content); });
+    void publish(DialogForm &dialog, PreparedSessionCommand &change, Presentation result) {
+        dialog.replace(model(result), [&] { change.commit(session); });
         phase = std::move(result.phase);
     }
 
     void submitLoan(DialogForm &dialog, std::int32_t amount, std::uint32_t now) {
-        auto &frame = dialog.form();
+        if (!session.state()->speed) return;
         const auto account = session.remoteLoanAccount(content, *loan);
         if (!account || *account != customer || session.state()->creditRating != loanRating)
-            return frame.show("stale", now);
-        const bool borrow = *loan == LoanOperation::Borrow;
-        auto payment = borrow ? session.prepareLoanBorrowing(customer, amount, content, cancellation)
-                              : session.prepareLoanRepayment(customer, amount, content, cancellation);
-        const auto success = borrow ? SessionBankTransferOutcome::Borrowed : SessionBankTransferOutcome::Repaid;
-        if (payment.outcome() != success) return frame.show("declined", now);
-        publish(dialog, payment, {"success", amount, payment.state()->account.loan, now});
+            return dialog.form().show("stale", now);
+        auto change = prepareSessionCommand(session, SubmitSessionLoan{*loan, customer, loanRating, amount, content, cancellation});
+        const auto success = *loan == LoanOperation::Borrow ? SessionBankTransferOutcome::Borrowed
+                                                            : SessionBankTransferOutcome::Repaid;
+        if (change.bank()->outcome() != success) return dialog.form().show("declined", now);
+        publish(dialog, change, {"success", amount, change.state().account.loan, now});
     }
 
-    void submit(DialogForm &dialog, const BankTransferSubmission &submission, std::uint32_t now) {
+    void submitTransfer(DialogForm &dialog, BankTransferSubmission submission, std::uint32_t now) {
         auto &frame = dialog.form();
+        clipTransferEditors(frame);
         using enum SessionBankTransferOutcome;
-        auto change = session.prepareBankTransfer(submission, content, cancellation);
-        const auto outcome = change.outcome();
+        auto change = prepareSessionCommand(session, SubmitSessionTransfer{std::move(submission), content, cancellation});
+        const auto outcome = change.bank()->outcome();
         if (outcome == Transferred || outcome == Refused) {
             publish(dialog, change, {outcome == Transferred ? "success" : "failure", 0, customer.loan, now});
             return;
         }
-        session.commitBankTransfer(change, content);
+        change.commit(session);
         if (outcome == ProxyDenied) return frame.show("proxy", now);
         frame.show(outcome == Unsupported ? "unsupported" : "access", now);
     }
 
     std::vector<ScriptValue> input(const ViewForm &frame) const {
+        const bool transfer = frame.input() && !loan;
         return {session.state()->speed > 0, mode(), phase,
                 frame.input() ? frame.field("amount")->caption : std::string{},
-                frame.input() && !loan ? frame.field("destination-account")->caption : std::string{},
-                frame.placeholder()};
+                transfer ? frame.field("destination-account")->caption : std::string{}, frame.placeholder(),
+                transfer ? frame.field("source")->caption : std::string{},
+                transfer ? frame.field("destination-bank")->caption : std::string{}};
     }
 
-    void apply(DialogForm &dialog, const ViewCommand &command, std::uint32_t now) {
-        auto &frame = dialog.form();
+    std::vector<ScriptHostFunction> actions(const ViewForm &frame, DialogForm::Action &staged) {
+        using enum ScriptKind;
+        if (!frame.input()) return {};
+        if (loan) return {{"submit_loan", {Integer}, Nil, [this, &staged](auto args) -> ScriptValue {
+            if (staged) throw std::runtime_error("Only one payment is allowed per action");
+            const auto amount = ViewArguments::number(args[0], 1, INT32_MAX);
+            staged = [this, amount](DialogForm &dialog, std::uint32_t now) {
+                submitLoan(dialog, amount, now);
+            };
+            return {};
+        }}};
+        return {{"submit_transfer", {String, String, String, Integer}, Nil, [this, &frame, &staged](auto args) -> ScriptValue {
+            if (staged) throw std::runtime_error("Only one payment is allowed per action");
+            const auto amount = ViewArguments::number(args[3], INT32_MIN, INT32_MAX);
+            BankTransferSubmission submission{
+                {customer.reference.bank, ViewArguments::string(args[0])},
+                {ViewArguments::string(args[1]), ViewArguments::string(args[2])}, amount};
+            if (submission != transferFields(frame, amount))
+                throw std::runtime_error("Transfer request does not match the current form keys");
+            staged = [this, submission = std::move(submission)](DialogForm &dialog, std::uint32_t now) mutable {
+                submitTransfer(dialog, std::move(submission), now);
+            };
+            return {};
+        }}};
+    }
+
+    DialogForm::Action legacy(const ViewForm &frame, const ViewCommand &command) {
         const auto &[name, argument] = command;
-        if (name == "menu" && (argument.empty() || argument == "bank.customer-menu")) {
-            dialog.close(argument);
-            return;
-        }
+        if (name == "menu" && (argument.empty() || argument == "bank.customer-menu"))
+            return [argument](DialogForm &dialog, std::uint32_t) { dialog.close(argument); };
         if (!frame.input()) throw std::runtime_error("Payment already completed");
-        if (loan && !session.state()->speed) return;
-        if (name != "submit" && name != "invalid" && (loan || name != "placeholder"))
-            throw std::runtime_error("Invalid payment action");
-        BankTransferSubmission submission;
-        if (!loan) submission = truncate(frame);
-        if (name == "placeholder") return;
-        if (name == "invalid") return frame.show("invalid", now);
-        const auto end = argument.data() + argument.size();
-        const auto parsed = std::from_chars(argument.data(), end, submission.amount);
-        if (parsed.ec != std::errc{} || parsed.ptr != end || (loan && submission.amount <= 0))
-            throw std::runtime_error("Invalid payment amount");
-        if (loan) submitLoan(dialog, submission.amount, now);
-        else submit(dialog, submission, now);
+        if (name == "invalid" || (name == "placeholder" && !loan)) {
+            return [this, invalid = name == "invalid"](DialogForm &dialog, std::uint32_t now) {
+                if (loan && !session.state()->speed) return;
+                if (!loan) clipTransferEditors(dialog.form());
+                if (invalid) dialog.form().show("invalid", now);
+            };
+        }
+        if (name != "submit") throw std::runtime_error("Invalid payment action");
+        return [this, argument](DialogForm &dialog, std::uint32_t now) {
+            if (loan && !session.state()->speed) return;
+            std::int32_t amount = 0;
+            const auto end = argument.data() + argument.size();
+            const auto parsed = std::from_chars(argument.data(), end, amount);
+            if (parsed.ec != std::errc{} || parsed.ptr != end || (loan && amount <= 0)) {
+                if (!loan) clipTransferEditors(dialog.form());
+                throw std::runtime_error("Invalid payment amount");
+            }
+            if (loan) submitLoan(dialog, amount, now);
+            else submitTransfer(dialog, transferFields(dialog.form(), amount), now);
+        };
     }
 };
 
@@ -158,7 +199,8 @@ std::unique_ptr<DialogForm> prepareBankPayment(SDL_Renderer &renderer, const Cat
     DialogForm::Source source{
         [payment] { return payment->scope(); },
         [payment](const ViewForm &form) { return payment->input(form); },
-        [payment](DialogForm &dialog, const ViewCommand &command, std::uint32_t time) { payment->apply(dialog, command, time); },
+        [payment](const ViewForm &form, DialogForm::Action &stage) { return payment->actions(form, stage); },
+        [payment](const ViewForm &form, const ViewCommand &command) { return payment->legacy(form, command); },
     };
     return std::make_unique<DialogForm>(renderer, shared, buttons, messages, views ? *views : *shared.content,
         payment->model({"edit", 0, payment->customer.loan, now}), std::move(source));

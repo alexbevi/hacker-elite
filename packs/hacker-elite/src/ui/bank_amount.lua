@@ -34,13 +34,13 @@ local function transfer(amount, destination, placeholder)
   if destination:sub(1, 15) == marker or value == marker then return "placeholder", "" end
   local parsed = decimal(value, true)
   if not parsed then return "invalid", "" end
-  return "submit", tostring(parsed)
+  return "submit", parsed
 end
 
 local function loan(amount)
   local parsed = decimal(amount, false)
   if not parsed or parsed <= 0 then return "invalid", "" end
-  return "submit", tostring(parsed)
+  return "submit", parsed
 end
 
 return { transfer = transfer, loan = loan }

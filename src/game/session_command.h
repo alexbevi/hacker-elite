@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "game/bank_transfer_access.h"
 #include "game/session_file_tool.h"
 #include "game/session_security.h"
 #include "game/session_storage.h"
@@ -17,9 +18,23 @@ struct AbandonSessionMission { std::uint32_t id; };
 struct DeleteInboxMessage { std::uint64_t revision; std::size_t index; std::uint32_t id; };
 struct RequestSessionDocument { std::string id; };
 struct RunPackAction { std::string owner, name; const ContentSet &content; };
+struct SubmitSessionTransfer {
+    BankTransferSubmission submission;
+    const ContentSet &content;
+    ScriptCancellation cancellation;
+};
+struct SubmitSessionLoan {
+    LoanOperation operation;
+    RemoteBankAccount account;
+    unsigned rating;
+    std::int32_t amount;
+    const ContentSet &content;
+    ScriptCancellation cancellation;
+};
+
 using SessionCommand = std::variant<SetSessionSpeed, UpdateSessionWorld, StoreSessionDraft, SendSessionMail,
                                     AbandonSessionMission, DeleteInboxMessage, RequestSessionDocument, RunPackAction,
-                                    FileToolCommand>;
+                                    FileToolCommand, SubmitSessionTransfer, SubmitSessionLoan>;
 
 // A pending result belongs to one session revision. Its preview is borrowed
 // until commit or destruction. Destroying the result rejects the proposal.
@@ -33,6 +48,7 @@ class PreparedSessionCommand {
     bool pending() const noexcept { return _owner != nullptr; }
     const SessionState &state() const;
     const SessionSecurityChange *world() const;
+    const SessionBankTransfer *bank() const;
     void commit(GameSession &session);
     SessionPublication completeTerminal(GameSession &session, const SessionStorage &storage,
                                         const ContentSet &content);
@@ -44,8 +60,9 @@ class PreparedSessionCommand {
     struct DraftChange { SessionDraft before, after; };
     struct ScheduleChange { WorldSchedule before, after; std::uint32_t date; const ContentSet &content; };
     struct InboxChange { std::vector<SessionMessage> before; std::unique_ptr<SessionState> after; };
+    struct BankChange { SessionBankTransfer candidate; const ContentSet &content; };
     using Change = std::variant<std::monostate, SpeedChange, DraftChange, ScheduleChange, InboxChange,
-                                SessionSecurityChange, SessionMailSend, FileToolCommand>;
+                                SessionSecurityChange, SessionMailSend, FileToolCommand, BankChange>;
     PreparedSessionCommand() = default;
     PreparedSessionCommand(GameSession &session, Change change);
     void requireCurrent(const GameSession &session) const;

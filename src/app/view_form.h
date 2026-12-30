@@ -65,7 +65,8 @@ public:
     void recompose(std::vector<ScriptValue> values, std::uint32_t now);
     void event(const SDL_Event &event);
     Result handle(const Event &event) const { return handle(event, _model.extra); }
-    Result handle(const Event &event, std::vector<ScriptValue> extra) const;
+    Result handle(const Event &event, std::vector<ScriptValue> extra,
+                  std::vector<ScriptHostFunction> bindings = {}) const;
     std::optional<ViewCommand> navigate(const Event &event, std::uint32_t now);
     void show(const std::string &reason, std::uint32_t now);
     void showError(const std::string &title, const std::string &body, std::uint32_t now);

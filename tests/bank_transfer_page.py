@@ -90,23 +90,49 @@ return {{
 """, encoding="utf-8")
         write_json(folder / "manifest.json", pack)
 
-    alternate = view_pack(root, model["version"], "quote-preview", "bank-transfer")
-    path = alternate / "manifest.json"
-    manifest = json.loads(path.read_text())
-    view = manifest["views"]["window"]
     original = model["views"]["bank-transfer"]
-    view["imports"] = original["imports"]
-    manifest["view_modules"] = {name: model["view_modules"][name] for name in view["imports"]}
-    for name, module in manifest["view_modules"].items():
-        source = (base / module["script"]).read_text(encoding="utf-8")
-        if name == "loan-payment":
-            source = source.replace('id .. "summary"', 'id .. "reloaded-summary"')
-            source = source.replace('id .. "amount"', 'id .. "reloaded-amount"')
-        destination = alternate / module["script"]
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_text(source, encoding="utf-8")
-    (alternate / view["script"]).write_bytes((base / original["script"]).read_bytes())
-    write_json(path, manifest)
+    for name in ("quote-preview", "transfer-payment-actions"):
+        alternate = view_pack(root, model["version"], name, "bank-transfer")
+        path = alternate / "manifest.json"
+        manifest = json.loads(path.read_text())
+        view = manifest["views"]["window"]
+        view["imports"] = original["imports"]
+        manifest["view_modules"] = {key: model["view_modules"][key] for key in view["imports"]}
+        for key, module in manifest["view_modules"].items():
+            source = (base / module["script"]).read_text(encoding="utf-8")
+            if name == "quote-preview" and key == "loan-payment":
+                source = source.replace('id .. "summary"', 'id .. "reloaded-summary"')
+                source = source.replace('id .. "amount"', 'id .. "reloaded-amount"')
+            destination = alternate / module["script"]
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_text(source, encoding="utf-8")
+        source = (base / original["script"]).read_text(encoding="utf-8")
+        if name == "transfer-payment-actions":
+            entry = "  if mode ~= \"transfer\" and not running then return \"\" end"
+            assert entry in source
+            source = source.replace(entry, """
+  if mode == "transfer" and phase == "edit" and action == "submit" then
+    if value == "legacy" then
+      host.command("submit", "17")
+      return state
+    elseif value == "foreign" then
+      host.submit_transfer("50", bank, destination, 17)
+      return state
+    elseif value == "loan" then
+      host.submit_loan(100)
+      return state
+    end
+    host.submit_transfer(source, bank, destination, 17)
+    if value == "double" then host.submit_transfer(source, bank, destination, 17)
+    elseif value == "mixed" then host.command("submit", "17")
+    elseif value == "ignored" then return ""
+    elseif value == "fault" then error("test handler failed")
+    end
+    return state
+  end
+""" + entry)
+        (alternate / view["script"]).write_text(source, encoding="utf-8")
+        write_json(path, manifest)
 
 
 if __name__ == '__main__':

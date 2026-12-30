@@ -207,12 +207,13 @@ std::string ViewForm::resolve(const Event &event) const {
     return GameEntry::handle(content(), operation(), event.input, event.repeated);
 }
 
-ViewForm::Result ViewForm::handle(const Event &event, std::vector<ScriptValue> extra) const {
+ViewForm::Result ViewForm::handle(const Event &event, std::vector<ScriptValue> extra,
+                                  std::vector<ScriptHostFunction> bindings) const {
     const auto &form = _display->form;
     const auto action = resolve(event);
     if (action.empty()) return {};
     extra.insert(extra.begin(), {form.page, action});
-    auto result = form.submit(extra);
+    auto result = form.submit(extra, std::move(bindings));
     return {!result.state.empty(), std::move(result.command)};
 }
 

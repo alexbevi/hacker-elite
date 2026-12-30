@@ -62,13 +62,6 @@ class RetainedLanMenuChoice {
     std::uint32_t _owner;
     std::uint64_t _connection, _revision, _access;
 };
-// Owned read snapshot, not an access grant. Requery under the current remote scope.
-struct RemoteBankAccount {
-    FinancialAccountReference reference;
-    std::string owner, company;
-    std::int32_t balance, loan;
-    bool operator==(const RemoteBankAccount &) const = default;
-};
 // Current-account entries retain catalog recipes; raw accounts retain sparse
 // visible/original pairs. Neither snapshot authorizes a later read or edit.
 struct RemoteBankStatement {
