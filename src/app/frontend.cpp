@@ -39,6 +39,7 @@ constexpr FrontendPolicy updatePolicy{"hacker-elite:frontend-update", "update"};
 constexpr FrontendPolicy screenUpdatePolicy{"hacker-elite:frontend-screen-update", "update"};
 constexpr FrontendPolicy wakePolicy{"hacker-elite:frontend-wake", "wake"};
 constexpr FrontendPolicy caretPolicy{"hacker-elite:frontend-caret", "interval"};
+constexpr FrontendPolicy caretPhasePolicy{"hacker-elite:frontend-caret-phase", "sample"};
 constexpr FrontendPolicy workerWakePolicy{"hacker-elite:frontend-worker-wake", "wake"};
 constexpr FrontendPolicy saveWakePolicy{"hacker-elite:frontend-save-wake", "wake"};
 constexpr FrontendPolicy redrawPolicy{"hacker-elite:frontend-redraw", "redraw"};
@@ -63,6 +64,13 @@ std::pair<int, int> selectCaretIntervals(const ContentSet &content) {
         return ViewArguments::number(view->invoke(caretPolicy.entry, args), 1, 60000);
     };
     return {interval(true), interval(false)};
+}
+
+int sampleCaret(ScriptProgram &view, std::int64_t elapsed, std::pair<int, int> intervals) {
+    const std::array<ScriptValue, 3> args{elapsed, std::int64_t(intervals.first), std::int64_t(intervals.second)};
+    const auto sample = ViewArguments::number(view.invoke(caretPhasePolicy.entry, args), -60000, 60000);
+    if (!sample) throw std::runtime_error("Caret phase must request a positive wait");
+    return sample;
 }
 
 std::optional<PlaySound> selectPressCue(const ContentSet &content) {
@@ -327,11 +335,10 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData 
     if (_click && _click->availability() == ClickAvailability::Unavailable)
         std::fputs("Hacker Elite: Click sound unavailable; feedback disabled\n", stderr);
     try {
-        _caretIntervals = selectCaretIntervals(*shared.content);
+        _caretTiming = selectCaretTiming(*shared.content);
         updateCaret(now);
     } catch (const std::exception &) {
-        _failed = true;
-        std::fputs("Hacker Elite: Caret policy failed; using native recovery timing\n", stderr);
+        reportCaretFailure();
     }
     if (_loading) serviceSounds(_loading->takeSoundCommands());
     serviceMusic();
@@ -518,7 +525,7 @@ void Frontend::reloadLogin(std::uint32_t now) {
         auto workerWake = activatePolicy(*candidate, workerWakePolicy);
         auto saveWake = activatePolicy(*candidate, saveWakePolicy);
         auto redraw = activatePolicy(*candidate, redrawPolicy);
-        const auto caretIntervals = selectCaretIntervals(*candidate);
+        auto caretTiming = selectCaretTiming(*candidate);
         auto musicRequest = activatePolicy(*candidate, musicRequestPolicy);
         auto cue = selectPressCue(*candidate);
         const bool keepSample = cue && _click && cue->resource == _click->resource();
@@ -545,8 +552,8 @@ void Frontend::reloadLogin(std::uint32_t now) {
         _workerWakeView = std::move(workerWake);
         _saveWakeView = std::move(saveWake);
         _redrawView = std::move(redraw);
-        _caretIntervals = caretIntervals;
-        _caretCycle.reset();
+        _caretTiming = std::move(caretTiming);
+        _caretElapsed.reset();
         updateCaret(now);
         _musicRequestView = std::move(musicRequest);
         _foregroundOrder = foreground;
@@ -2061,33 +2068,64 @@ std::optional<int> Frontend::waitTimeout(std::uint32_t now) {
     return timeout;
 }
 
+Frontend::CaretTiming Frontend::selectCaretTiming(const ContentSet &content) {
+    const auto intervals = selectCaretIntervals(content);
+    auto view = activatePolicy(content, caretPhasePolicy);
+    const auto firstSample = sampleCaret(*view, 0, intervals);
+    return {std::move(view), intervals, firstSample};
+}
+
+void Frontend::reportCaretFailure() {
+    _caretTiming.reset();
+    _caretElapsed.reset();
+    _failed = true;
+    std::fputs("Hacker Elite: Caret policy failed; using native recovery timing\n", stderr);
+}
+
 std::optional<int> Frontend::caretWakeDelay(std::uint32_t now) {
-    if (!_caretIntervals || !TextInputOwner::caretActive(*_window, activeButtons())) return {};
-    if (!_caretCycle) return 1;
+    if (!_caretTiming || !TextInputOwner::caretActive(*_window, activeButtons())) return {};
+    if (!_caretElapsed) return 1;
     const auto elapsed = now - _caretSample;
     return elapsed < _caretDelay ? static_cast<int>(_caretDelay - elapsed) : 1;
 }
 
 void Frontend::updateCaret(std::uint32_t now) {
-    if (!_caretIntervals) return;
     auto &buttons = activeButtons();
+    if (!_caretTiming) {
+        if (buttons.caretPhase().has_value()) {
+            buttons.setCaretPhase(std::nullopt);
+            _caretRedraw = true;
+        }
+        return;
+    }
     if (!TextInputOwner::caretActive(*_window, buttons)) {
-        _caretCycle.reset();
+        _caretElapsed.reset();
         buttons.setCaretPhase(true);
         return;
     }
 
-    if (!_caretCycle) _caretCycle = now;
-    const auto [visibleMs, hiddenMs] = *_caretIntervals;
-    const auto period = static_cast<std::uint32_t>(visibleMs + hiddenMs);
-    const auto phase = (now - *_caretCycle) % period;
-    _caretCycle = now - phase;
-    const auto visibleDuration = static_cast<std::uint32_t>(visibleMs);
-    const bool visible = phase < visibleDuration;
-    _caretSample = now;
-    _caretDelay = (visible ? visibleDuration : period) - phase;
-    if (buttons.caretPhase() != visible) _caretRedraw = true;
-    buttons.setCaretPhase(visible);
+    const auto sinceSample = now - _caretSample;
+    if (!_caretElapsed || sinceSample >= _caretDelay) {
+        auto sample = _caretTiming->firstSample;
+        if (_caretElapsed) {
+            *_caretElapsed += sinceSample;
+            try {
+                sample = sampleCaret(*_caretTiming->view, *_caretElapsed, _caretTiming->intervals);
+            } catch (const std::exception &) {
+                reportCaretFailure();
+                buttons.setCaretPhase(std::nullopt);
+                _caretRedraw = true;
+                return;
+            }
+        } else {
+            _caretElapsed = 0;
+        }
+        _caretVisible = sample > 0;
+        _caretSample = now;
+        _caretDelay = static_cast<std::uint32_t>(_caretVisible ? sample : -sample);
+    }
+    if (buttons.caretPhase() != _caretVisible) _caretRedraw = true;
+    buttons.setCaretPhase(_caretVisible);
 }
 
 void Frontend::reportRedrawFailure() {

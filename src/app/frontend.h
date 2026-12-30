@@ -116,6 +116,13 @@ private:
     int pollWakeDelay(std::unique_ptr<ScriptProgram> &view, const char *source);
     void reportPollWakeFailure(std::unique_ptr<ScriptProgram> &view, const char *source);
     void reportRedrawFailure();
+    struct CaretTiming {
+        std::unique_ptr<ScriptProgram> view;
+        std::pair<int, int> intervals;
+        int firstSample;
+    };
+    static CaretTiming selectCaretTiming(const ContentSet &content);
+    void reportCaretFailure();
     void updateCaret(std::uint32_t now);
     std::optional<int> caretWakeDelay(std::uint32_t now);
     bool updateClock(UpdatePhase phase, std::uint32_t now);
@@ -297,10 +304,10 @@ private:
     std::unique_ptr<ScriptProgram> _workerWakeView;
     std::unique_ptr<ScriptProgram> _saveWakeView;
     std::unique_ptr<ScriptProgram> _redrawView;
-    std::optional<std::pair<int, int>> _caretIntervals;
-    std::optional<std::uint32_t> _caretCycle;
+    std::optional<CaretTiming> _caretTiming;
+    std::optional<std::int64_t> _caretElapsed;
     std::uint32_t _caretSample = 0, _caretDelay = 0;
-    bool _caretRedraw = false;
+    bool _caretVisible = true, _caretRedraw = false;
     std::optional<ScreenIdentity> _plannedScreen, _plannedScreenUpdate;
     ScreenUpdateOrder _screenUpdateOrder = ScreenUpdateOrder::Advance;
     std::vector<UpdatePhase> _updateOrder{recoveryUpdateOrder.begin(), recoveryUpdateOrder.end()};

@@ -1866,16 +1866,28 @@ The default takes the earliest of the audio and remote page delays, the
 host also combines the active audio, remote page, caret and background-job
 deadlines. It caps native audio waits at 16 ms.
 
-The [caret view](../../packs/hacker-elite/src/app/frontend/caret.lua) exports
-`interval(visible) -> integer`. The frontend validates the visible and
-hidden durations at startup and before publishing a Login reload. Each is
-between 1 and 60000 milliseconds. The default uses one second for each
-phase. Blinking starts in the visible phase when an eligible editor becomes
-active. The native SDL text-input owner determines eligibility and the
-frontend requests a redraw at a blink edge. Loss of focus, composition,
-masking, or a modal suspends blinking. Text shaping, hit testing and the
-IME caret stay with the widget.
-The blink deadline competes with other pane and service deadlines.
+The [caret interval view](../../packs/hacker-elite/src/app/frontend/caret.lua)
+exports `interval(visible) -> integer`. The frontend validates both durations
+at startup and before publishing a Login reload. Each is between 1 and 60000
+milliseconds. The bundled intervals are one second each.
+
+The [caret phase view](../../packs/hacker-elite/src/app/frontend/caret_phase.lua)
+exports `sample(elapsed_ms, visible_ms, hidden_ms) -> integer`.
+Return a positive delay to show the caret or a negative delay to hide it.
+The magnitude is the time until the next sample, between 1 and 60000
+milliseconds. Base the result on the supplied arguments. The frontend
+validates and reuses the zero-elapsed sample when an editor becomes
+eligible. It samples at the requested edge and passes the current
+elapsed time, even if a frame arrives late. The bundled phase starts visible
+and repeats using the two configured intervals. Earlier interval replacements
+continue to supply those durations.
+
+SDL text-input ownership determines eligibility. Loss of focus, composition,
+masking or a modal suspends blinking. The frontend requests redraws when
+visibility changes. Text shaping, hit testing and the IME caret stay with
+the widget. The blink deadline competes with other pane and service
+deadlines. A bad initial sample rejects a Login reload. A later failure
+retires the phase view and restores native caret timing.
 
 The [world-result](../../packs/hacker-elite/src/app/frontend/worker_wake.lua)
 and [pending-save](../../packs/hacker-elite/src/app/frontend/save_wake.lua)

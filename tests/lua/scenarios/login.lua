@@ -493,6 +493,37 @@ local function caret()
     assert(not host.dialog() and not host.same("userid_name") and host.focus() == "userid_name")
     host.advance(1000)
     assert(not host.caret_visible() and host.take_redraw())
+    host.edit_caret_phase([[return { sample = function(elapsed)
+        local phase = elapsed % 300
+        return phase < 175 and phase - 175 or 300 - phase
+    end }]])
+    reload_update("caret " .. phases)
+    assert(not host.dialog() and not host.same("userid_name") and host.focus() == "userid_name")
+    host.advance(30000)
+    local wait = host.wait_timeout()
+    assert(not host.caret_visible() and wait == 175, "Replacement caret wait was " .. wait)
+    host.take_redraw()
+    host.advance(174)
+    assert(not host.caret_visible() and host.wait_timeout() == 1 and not host.take_redraw())
+    host.advance(1)
+    assert(host.caret_visible() and host.wait_timeout() == 125 and host.take_redraw())
+    host.advance(475)
+    assert(not host.caret_visible() and host.wait_timeout() == 125 and host.take_redraw())
+
+    host.edit_caret_phase([[return { sample = function() return 0 end }]])
+    reload_update(phases)
+    assert(host.dialog() and host.same("userid_name"))
+    click_control("msgbox_close")
+
+    host.edit_caret_phase([[return { sample = function(elapsed)
+        if elapsed > 0 then return 60001 end
+        return 100
+    end }]])
+    reload_update(phases)
+    assert(not host.dialog() and not host.same("userid_name") and host.caret_visible())
+    host.advance(100)
+    assert(not host.has_caret_phase() and host.take_redraw() and host.wait_timeout() == 16)
+
     host.quit()
     assert(host.closed())
     host.take_redraw()

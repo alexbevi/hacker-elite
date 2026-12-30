@@ -275,6 +275,14 @@ void frontendJourney(const fs::path &root, SDL_Window &window, SDL_Renderer &ren
             frontend.event(event, now);
             return {};
         }},
+        {"edit_caret_phase", {String}, Nil, [&](Args a) -> ScriptValue {
+            std::ofstream script(frontendScripts / "caret_phase.lua");
+            require(bool(script << text(a)), "Could not write the caret phase fixture");
+            return {};
+        }},
+        {"has_caret_phase", {}, Boolean, [&](Args) {
+            return frontend.login()->controls.buttons.caretPhase().has_value();
+        }},
         {"edit_caret", {String}, Nil, [&](Args a) -> ScriptValue {
             std::ofstream script(frontendScripts / "caret.lua");
             require(bool(script << text(a)), "Could not write the caret fixture");

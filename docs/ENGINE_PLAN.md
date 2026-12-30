@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Give caret blink timing to the Lua policy.**
-Let the pack calculate visibility and time to the next edge from the
-current elapsed sample. Keep SDL focus, composition eligibility and
-redraw requests in C++. Verify the bundled cadence and reload an
-alternative timing policy during a focused Login session.
+**Include caret deadlines in the Lua frontend wake policy.**
+Let the pack combine blink deadlines with animation and idle wake requests.
+Keep native waits bounded by active editor and audio deadlines, and verify
+that older wake policies and quiet focused Login still wake at the blink edge.
 
 ## Desktop and core simulation priorities
 

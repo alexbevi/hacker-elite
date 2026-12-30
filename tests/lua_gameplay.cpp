@@ -154,7 +154,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         cues.verify();
         return action.state;
     };
-    ScriptProgram suite(source, file, {
+    std::vector<ScriptHostFunction> hosts{
         {"open", {}, String, [&](Args) { return content.invokeView(test.target, "open", {}, {}); }},
         {"open_with_hosts", {}, String, [&](Args) {
             auto state = content.invokeView(test.target, "open", {}, cues.bindings());
@@ -230,9 +230,6 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
             auto program = content.activateView(test.target, {});
             const auto request = program->invoke("wake", args);
             return std::holds_alternative<std::monostate>(request) ? ScriptValue(std::int64_t{-1}) : request;
-        }},
-        {"caret_interval", {Boolean}, Integer, [&](Args args) {
-            return content.activateView(test.target)->invoke("interval", args);
         }},
         {"frontend_poll_wake", {}, Integer, [&](Args args) {
             return content.activateView(test.target, {})->invoke("wake", args);
@@ -480,7 +477,18 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         }},
         {"command", {}, String, [&](Args) { return action.command ? action.command->name : ""; }},
         {"argument", {}, String, [&](Args) { return action.command ? action.command->argument : ""; }},
-    });
+    };
+    if (test.target == "hacker-elite:frontend-caret") {
+        hosts.push_back({"caret_interval", {Boolean}, Integer, [&](Args args) {
+            return content.activateView(test.target)->invoke("interval", args);
+        }});
+    }
+    if (test.target == "hacker-elite:frontend-caret-phase") {
+        hosts.push_back({"caret_sample", {Integer, Integer, Integer}, Integer, [&](Args args) {
+            return content.activateView(test.target)->invoke("sample", args);
+        }});
+    }
+    ScriptProgram suite(source, file, std::move(hosts));
     invoke(suite, test.name);
     cues.verify();
 }

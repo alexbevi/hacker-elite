@@ -461,6 +461,7 @@
     "frontend-screen-update": {"script": "src/app/frontend/screen_update.lua"},
     "frontend-wake": {"script": "src/app/frontend/wake.lua"},
     "frontend-caret": {"script": "src/app/frontend/caret.lua"},
+    "frontend-caret-phase": {"script": "src/app/frontend/caret_phase.lua"},
     "frontend-worker-wake": {"script": "src/app/frontend/worker_wake.lua"},
     "frontend-save-wake": {"script": "src/app/frontend/save_wake.lua"},
     "frontend-redraw": {"script": "src/app/frontend/redraw.lua"},
