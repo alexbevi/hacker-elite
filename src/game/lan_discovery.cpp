@@ -24,6 +24,11 @@ std::string lanDiscoveryPhaseId(LanDiscoveryPhase phase) {
     throw std::logic_error("Unknown LAN tool phase");
 }
 
+std::string lanDiscoveryKindId(LanDiscoveryKind kind) {
+    constexpr std::array kinds{"scan", "probe", "spoof", "force"};
+    return kinds.at(static_cast<std::size_t>(kind));
+}
+
 namespace {
 void require(bool valid) {
     if (!valid) throw std::runtime_error("Invalid LAN discovery rule or stale task");
@@ -32,11 +37,6 @@ std::string_view probeStage(LanDiscoveryPhase phase) {
     return phase == LanDiscoveryPhase::ScanningLinks ? "links" : "system";
 }
 bool incident(const LanLink &link, std::uint32_t node) { return link.from == node || link.to == node; }
-
-std::string kindId(LanDiscoveryKind kind) {
-    constexpr std::array kinds{"scan", "probe", "spoof", "force"};
-    return kinds.at(static_cast<std::size_t>(kind));
-}
 
 std::unique_ptr<BehaviorInstance> activateDecisionRule(const ContentSet &content, std::string_view target,
                                                        std::string_view feature, std::initializer_list<ScriptKind> args,
@@ -63,7 +63,7 @@ public:
           _force(kind == LanDiscoveryKind::Force) {
         using enum ScriptKind;
         require(std::isfinite(version) && version > 0);
-        const std::array<ScriptValue, 2> facts{kindId(kind), double(version)};
+        const std::array<ScriptValue, 2> facts{lanDiscoveryKindId(kind), double(version)};
         const bool scans = kind == LanDiscoveryKind::Scan;
         std::array<std::string, 4> targets;
         selectPackPolicyTargets(content, "hacker-elite:tasks.lan-tool-selector", "lan-tool-selection-v1",
@@ -146,7 +146,7 @@ public:
         _busy = true;
         struct Leave { bool &busy; ~Leave() { busy = false; } } leave{_busy};
         const bool lockTarget = system.kind == LanNodeKind::Lock && system.lock.has_value();
-        const std::array<ScriptValue, 7> facts{kindId(_kind), lanDiscoveryPhaseId(_state.phase), lanNodeScriptKind(system.kind),
+        const std::array<ScriptValue, 7> facts{lanDiscoveryKindId(_kind), lanDiscoveryPhaseId(_state.phase), lanNodeScriptKind(system.kind),
             std::int64_t(system.id), std::int64_t(system.visibility), bool(system.scan), lockTarget};
         const auto action = std::get<std::string>(_targetAdmission->invoke("choose", facts, _cancel));
         if (action == "ignore") return false;
@@ -445,7 +445,7 @@ private:
             (!scan || world.route.back() == _scanEndpoint) &&
             (!(_probe || _spoof) || capturedNode) &&
             (!_probe || _probeUsesMonitor || (access && world.computerAddressAt(world.route.back()) == _targetComputer));
-        const std::array<ScriptValue, 7> facts{kindId(_kind),
+        const std::array<ScriptValue, 7> facts{lanDiscoveryKindId(_kind),
             lanDiscoveryPhaseId(_state.phase), start, connected, !_targetComputer.empty(),
             std::int64_t(_state.completed), std::int64_t(units)};
         require(!_busy && units >= 0);

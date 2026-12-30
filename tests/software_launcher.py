@@ -395,6 +395,36 @@ return { open = empty, compose = compose, handle = empty }
         (progress_pack / (name + ".lua")).write_text(progress_input % command, encoding="utf-8")
         write_json(progress_pack / (name + ".json"), progress_manifest)
     shutil.copyfile(progress_pack / "moved.json", progress_pack / "manifest.json")
+    alternate = json.loads((progress_pack / "moved.json").read_text(encoding="utf-8"))
+    alternate["views"]["program"] = {
+        "script": "program.lua", "replaces": "hacker-elite:progress-panel-program",
+    }
+    (progress_pack / "program.lua").write_text(
+        'return {select = function(kind) assert(kind == "proxy-disable"); return "Field_Proxy" end}',
+        encoding="utf-8")
+    for view in ("window", "route", "captions", "palette"):
+        declaration = alternate["views"][view]
+        source = (progress_pack / declaration["script"]).read_text(encoding="utf-8")
+        declaration["script"] = f"alternate-{view}.lua"
+        source = source.replace("Proxy_Disable", "Field_Proxy")
+        if view == "window":
+            source = source.replace('control("title", 254,', 'control("title", 242,')
+        if view == "route":
+            source = source.replace("software-progress-reload:update", "software-progress-reload:alternate-update")
+        (progress_pack / declaration["script"]).write_text(source, encoding="utf-8")
+    alternate["views"]["alternate-update"] = {"script": "alternate-update.lua"}
+    (progress_pack / "alternate-update.lua").write_text(progress_update % 103, encoding="utf-8")
+    alternate["views"]["input"] = {
+        "script": "alternate-input.lua", "replaces": "hacker-elite:progress-panel-input",
+    }
+    alternate_input = (progress_input % "start").replace("Proxy_Disable", "Field_Proxy")
+    alternate_input = alternate_input.replace('  return "input"', '  host.on_release("close", "close")\n  return "input"')
+    (progress_pack / "alternate-input.lua").write_text(alternate_input, encoding="utf-8")
+    write_json(progress_pack / "alternate-program.json", alternate)
+
+    alternate["views"]["program"]["script"] = "bad-program.lua"
+    (progress_pack / "bad-program.lua").write_text('return {select = function() return "bad key" end}', encoding="utf-8")
+    write_json(progress_pack / "bad-program.json", alternate)
 
     keep_open = view_pack(root, manifest["version"], "software-task-keep-open", router)
     (keep_open / "layout.lua").write_text(router_source.replace(

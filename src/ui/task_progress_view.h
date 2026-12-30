@@ -16,6 +16,8 @@ class ContentSet;
 class ImageTexture;
 class Resources;
 
+std::string selectProgressPanelProgram(const ContentSet &content, std::string_view kind);
+
 class TaskProgressPolicy {
 public:
     struct Capabilities {

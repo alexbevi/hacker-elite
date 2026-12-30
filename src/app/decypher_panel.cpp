@@ -62,13 +62,9 @@ public:
     }
 
 private:
-    static std::unique_ptr<TaskProgressPolicy> activatePolicy(const ContentSet &content) {
-        return std::make_unique<TaskProgressPolicy>(content, "Decypher",
-            TaskProgressPolicy::Capabilities{.extended = true, .motion = true});
-    }
-    std::array<SDL_Point, ControlCount> compose(TaskProgressView &view) {
+    std::array<SDL_Point, ControlCount> compose(TaskProgressView &view, const std::string &program) {
         const auto weak = weak_from_this();
-        view.compose(*shared.resources, std::to_string(handle.instance), "Decypher", {
+        view.compose(*shared.resources, std::to_string(handle.instance), program, {
             .workAction = TaskProgressView::Action::Select,
             .activeTime = [weak]() -> std::optional<std::uint32_t> {
                 if (const auto self = weak.lock(); self && self->active()) return self->now;
@@ -103,9 +99,11 @@ private:
             ? std::make_unique<TaskProgressView>(renderer, shared.data, source, shared.locale, shared.assets->fonts,
                                                  buttons, shared.localized, target)
             : panel->replacement(source);
-        const auto nextOffsets = compose(*next);
+        const auto program = selectProgressPanelProgram(source, "decypher");
+        const auto nextOffsets = compose(*next, program);
         if (!opening) next->restorePresentation(*panel, tick, false);
-        auto nextPolicy = activatePolicy(source);
+        auto nextPolicy = std::make_unique<TaskProgressPolicy>(source, program,
+            TaskProgressPolicy::Capabilities{.extended = true, .motion = true});
         const auto nextFollow = composePointerFollow(source);
         auto nextMovement = movement;
         if (positioned) {

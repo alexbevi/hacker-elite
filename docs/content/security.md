@@ -1518,10 +1518,18 @@ Disablers, LAN tools and Decypher use the
 control ownership, stacking and checked reload.
 The [progress adapter](../../src/app/progress_tool_panel.cpp) stages progress
 width, captions, movement and cues for publication with the task update.
-`open()` returns view state.
-`compose(state, instance, program)` receives the task instance as a string
-and the canonical program key for the task kind. It returns `"window"` after
-declaring the following.
+The selected [program selector](../../packs/hacker-elite/src/ui/tasks/progress_panel_program.lua)
+receives `select(kind)` at attachment and on F5. The host supplies the checked
+task kind, one of `lan-scan`, `lan-probe`, `lan-spoof`, `lan-force`,
+`proxy-disable`, `firewall-disable` or `decypher`. Return a key of up to 64
+ASCII letters, digits or underscores starting with a letter or underscore.
+The bundled selector preserves the familiar program names such as `LAN_Scan`
+and `Decypher`. The key selects presentation only. It carries no task
+or command authority.
+
+`open()` returns view state. `compose(state, instance, program)` receives
+the task instance as a string and the selected program key. It returns
+`"window"` after declaring the following.
 
 | Host operation | Required declarations |
 | --- | --- |
@@ -1554,10 +1562,13 @@ displayed phase. A missing phase rejects the candidate.
 At attachment and on F5, the selected
 [update router](../../packs/hacker-elite/src/ui/tasks/progress_panel_policy_route.lua)
 receives `handle(program)` and returns the qualified target of an update
-view. The target must belong to the router provider or one of its direct
+view. The same program key goes to the layout, input, caption, palette and
+LAN progress policies. The target must belong to the router provider or one of its direct
 dependencies. The host checks that the selected updater exports `handle`.
 The task's work contract determines which host operations that updater
-receives. A missing target or export rejects the candidate before publication.
+receives. An invalid key, missing target or missing export rejects the
+candidate before publication. Reload publishes the accepted key together
+with the replacement controls and update policy.
 
 The selected [palette](../../packs/hacker-elite/src/ui/tasks/progress_panel_palette.lua)
 receives `compose(program)`. It declares a border outline with

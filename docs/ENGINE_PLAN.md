@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua choose the progress panel's program key.**
-Resolve the layout and update policy inputs through the pack using the
-checked task kind. Keep start, select and close authority with the native
-task adapter. Verify that a replacement key can select a different layout
-and progress policy while the same task continues across reload.
+**Share the default progress-panel definitions within Lua.**
+Use one pack-local definition for each shipped program's layout facts,
+input bindings, caption requirements and update policy. Preserve the
+public replacement points and verify that a layout and policy can still
+be changed independently.
 
 ## Desktop and core simulation priorities
 

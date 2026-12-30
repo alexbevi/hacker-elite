@@ -24,6 +24,14 @@ std::size_t indexOf(auto const &names, const ScriptValue &value) {
 
 } // namespace
 
+std::string selectProgressPanelProgram(const ContentSet &content, std::string_view kind) {
+    const std::array<ScriptValue, 1> args{std::string(kind)};
+    auto view = content.activateView("hacker-elite:progress-panel-program");
+    auto program = std::get<std::string>(view->invoke("select", args));
+    if (!scriptIdentifier(program)) throw std::runtime_error("Invalid progress panel program key");
+    return program;
+}
+
 TaskProgressPolicy::TaskProgressPolicy(const ContentSet &content, std::string_view program, Capabilities capabilities) {
     constexpr std::string_view route = "hacker-elite:progress-panel-policy-route";
     const std::array<ScriptValue, 1> args{std::string(program)};

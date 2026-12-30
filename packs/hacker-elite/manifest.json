@@ -557,6 +557,7 @@
     "motion-sensor-window": { "script": "src/ui/tasks/motion_sensor.lua" },
     "gateway-confirmation-window": { "script": "src/ui/tasks/gateway_confirmation.lua" },
     "progress-panel-palette": { "script": "src/ui/tasks/progress_panel_palette.lua", "imports": ["progress_fill"] },
+    "progress-panel-program": { "script": "src/ui/tasks/progress_panel_program.lua" },
     "progress-panel-input": { "script": "src/ui/tasks/progress_panel_input.lua" },
     "progress-panel-policy-route": { "script": "src/ui/tasks/progress_panel_policy_route.lua" },
     "lan-tool-progress": { "script": "src/ui/tasks/lan_tool_progress.lua" },

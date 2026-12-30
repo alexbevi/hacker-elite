@@ -32,7 +32,7 @@ class ProgressSurface final : public TaskPanel::Surface, public SecurityDisableP
                               public LanDiscoveryPresentation, public std::enable_shared_from_this<ProgressSurface> {
     const CatalogLoginData &shared;
     std::unique_ptr<TaskProgressView> panel;
-    std::string layoutKey;
+    std::string kind, program;
     bool closeRequested = false;
     std::optional<PanelAction> workRequested;
     const std::optional<LanDiscoveryKind> lan;
@@ -57,23 +57,18 @@ public:
           shared(data), lan(s.lanDiscoveryKind(h)), sounds(audio), world(std::move(publish)), routeAction(std::move(route)) {
         if (!routeAction) throw std::runtime_error("Progress tool is not current");
         if (lan) {
-            switch (*lan) {
-            case LanDiscoveryKind::Scan: layoutKey = "LAN_Scan"; break;
-            case LanDiscoveryKind::Probe: layoutKey = "LAN_Probe"; break;
-            case LanDiscoveryKind::Spoof: layoutKey = "LAN_Spoof"; break;
-            case LanDiscoveryKind::Force: layoutKey = "LAN_Force"; break;
-            }
+            kind = "lan-" + lanDiscoveryKindId(*lan);
         } else {
             const auto disabler = session.securityDisableKind(handle);
             if (!disabler || !world) throw std::runtime_error("Progress tool cannot publish work");
-            layoutKey = *disabler == SecurityDisableKind::Firewall ? "Firewall_Disable" : "Proxy_Disable";
+            kind = *disabler == SecurityDisableKind::Firewall ? "firewall-disable" : "proxy-disable";
         }
     }
 
 private:
-    void compose(TaskProgressView &view) {
+    void compose(TaskProgressView &view, const std::string &selectedProgram) {
         const auto weak = weak_from_this();
-        view.compose(*shared.resources, std::to_string(handle.instance), layoutKey, {
+        view.compose(*shared.resources, std::to_string(handle.instance), selectedProgram, {
                 .workAction = lan && lan != LanDiscoveryKind::Scan ? PanelAction::Select : PanelAction::Start,
                 .activeTime = [weak]() -> std::optional<std::uint32_t> {
                     if (const auto self = weak.lock(); self && self->active()) return self->now;
@@ -86,11 +81,6 @@ private:
                     }
                 },
             });
-    }
-    std::unique_ptr<TaskProgressPolicy> activateProgressPolicy(const ContentSet &selection) const {
-        const bool lan = isLanTool();
-        return std::make_unique<TaskProgressPolicy>(selection, layoutKey,
-            TaskProgressPolicy::Capabilities{.extended = !lan, .motion = lan, .sound = lan});
     }
     ProgressUpdate prepareProgress(std::span<const ScriptValue> args) {
         auto selected = progressPolicy->prepare(args);
@@ -120,12 +110,16 @@ private:
             ? std::make_unique<TaskProgressView>(renderer, shared.data, source, shared.locale, shared.assets->fonts,
                                                  buttons, shared.localized, target)
             : panel->replacement(source);
-        compose(*next);
+        auto selectedProgram = selectProgressPanelProgram(source, kind);
+        compose(*next, selectedProgram);
         if (!opening) next->restorePresentation(*panel, tick, positioned);
-        auto policy = activateProgressPolicy(source);
+        const bool useLanPolicy = isLanTool();
+        auto policy = std::make_unique<TaskProgressPolicy>(source, selectedProgram,
+            TaskProgressPolicy::Capabilities{.extended = !useLanPolicy, .motion = useLanPolicy, .sound = useLanPolicy});
 
         panel = std::move(next);
         progressPolicy = std::move(policy);
+        program = std::move(selectedProgram);
         if (opening) {
             if (isLanTool()) session.attachLanDiscovery(handle, shared_from_this());
             else session.attachSecurityDisable(handle, shared_from_this());
@@ -153,7 +147,7 @@ private:
                                                std::optional<LanDiscoveryState> finalSystemWork) override {
         if (!active()) throw std::runtime_error("LAN discovery view is inactive");
         const auto &displayed = finalSystemWork ? *finalSystemWork : after;
-        const std::array<ScriptValue, 8> args{layoutKey, lanDiscoveryPhaseId(session.lanDiscovery(handle)->phase), lanDiscoveryPhaseId(after.phase),
+        const std::array<ScriptValue, 8> args{program, lanDiscoveryPhaseId(session.lanDiscovery(handle)->phase), lanDiscoveryPhaseId(after.phase),
             lanDiscoveryPhaseId(displayed.phase), std::int64_t(displayed.required), std::int64_t(displayed.completed),
             bool(placement), sound == LanDiscoveryCue::Discovery};
         auto update = prepareProgress(args);

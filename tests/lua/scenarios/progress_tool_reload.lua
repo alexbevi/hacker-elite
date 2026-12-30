@@ -54,6 +54,7 @@ local function play()
   reject("missing-caption", "Missing progress tool caption 'updated'")
   reject("invalid-palette", "Progress fills must use consecutive widths")
   reject("invalid-input", "Unavailable progress panel command")
+  reject("bad-program", "Invalid progress panel program key")
 
   local function reload(manifest)
     host.select_manifest("software-progress-reload", manifest)
@@ -66,7 +67,9 @@ local function play()
   host.mouse(dismiss, false)
   host.tick(1)
   assert(host.progress() == work and host.exists(dismiss), "Unbound input dismissed the task")
-  reload("moved")
+  reload("alternate-program")
+  assert(host.progress() == work and host.bounds(bar, "w") == width)
+  assert(host.control("svb_priority 0") == cpu and host.bounds(title, "x") == 242)
 
   host.resume()
   for _ = 1, 12 do
@@ -74,11 +77,11 @@ local function play()
     host.tick(100)
   end
   assert(host.progress() ~= work and host.progress() ~= "", "Work did not continue after reload")
-  assert(host.bounds(bar, "w") == 111 and host.caption(bar) == "Named progress",
-    "The next update used the old panel policy")
+  assert(host.bounds(bar, "w") == 103 and host.caption(bar) == "Named progress",
+    "The new program key did not select the alternate progress policy")
 
   reload("negative-update")
-  assert(host.bounds(bar, "w") == 111)
+  assert(host.bounds(bar, "w") == 103)
   for _ = 1, 12 do
     if host.bounds(bar, "w") == -24 then break end
     host.tick(100)
