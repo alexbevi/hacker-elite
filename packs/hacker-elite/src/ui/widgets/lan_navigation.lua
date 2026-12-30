@@ -12,11 +12,21 @@ local function node_action(visibility, in_path)
   if visibility == 2 then return in_path and "select" or "extend" end
 end
 
-local function handle(state, action, full_size, kind, visibility, in_path)
-  if action == "node" or action == "open-node" then
+local function open_map(current, selected)
+  local known = host.node_visibility(current) == 2
+  host.open_map(current, known and current or selected, current, known and not host.node_in_path(current))
+end
+
+local function handle(state, action, full_size, ...)
+  if action == "open-map" then
+    open_map(...)
+    return state
+  end
+  if action == "node" then
+    local _, visibility, in_path = ...
     local command = node_action(visibility, in_path)
     if not command then return "" end
-    host.command(command, action == "node" and "target" or "")
+    host.command(command, "target")
     return state
   end
 

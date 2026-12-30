@@ -615,6 +615,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     return name == "logType" ? entry.type : entry.suspicious;
                 }
                 if (name == "lanNode") return active->currentLanNode() ? std::int64_t(active->currentLanNode()->id) : -1;
+                if (name == "lanPathSize") return active->lanPath().size();
                 if (name == "lanConnection") return active->lanConnectionEpoch().value_or(0);
                 if (name == "access") return active->remoteAccessEpoch();
                 if (name == "security") {

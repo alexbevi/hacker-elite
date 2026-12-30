@@ -828,6 +828,9 @@ public:
     const LanPursuit &lanPursuit() const noexcept { return _lanPursuit; }
     std::span<const std::uint32_t> lanPath() const;
     bool stageLanPath(std::span<const std::uint32_t> path);
+    // Validate against the proposed world before publishing it and staging the path.
+    bool stageLanPath(std::span<const std::uint32_t> path, const SessionState &snapshot,
+                      const std::function<void()> &publish);
     enum class LanArrival { Status, Pending, Password, Retain };
     // The callback may publish once before returning. Failure before publication preserves the current LAN.
     using LanArrivalPreparation = std::function<void(LanArrival, const LanNode &, const std::function<void()> &)>;

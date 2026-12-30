@@ -299,7 +299,7 @@ struct PublicServicePage::State {
             : topology(std::move(captured)), root(entry), current(root), selected(root), inspected(root) {}
         LanTopology topology;
         std::uint32_t root, current, selected, inspected;
-        bool open = false, parked = false, fullSize = false;
+        bool open = false, parked = false, fullSize = false, openingFailed = false;
         SDL_Point center{}, minimum{}, maximum{};
         std::vector<NodeControl> nodes;
         struct Preview {
@@ -392,6 +392,7 @@ struct PublicServicePage::State {
         void reset() {
             current = selected = inspected = root;
             preview.reset();
+            openingFailed = false;
             centerOnCurrent();
             retainedPage.reset();
         }
@@ -1571,19 +1572,19 @@ struct PublicServicePage::State {
         // The miss caption resets the sequence after the due callbacks finish.
         if (radio.current == Radio::Miss) radio.waits = 0;
     }
-    void selectLanNode(const LanNode &node, const SDL_Rect *hit = nullptr) {
+    void selectLanNode(const LanNode &node, const SDL_Rect &hit) {
         const auto level = lan->visibility(node);
         if (!level) return;
         const auto path = session.lanPath();
         const auto &form = *lan->layout.form;
         const std::array<ScriptValue, 6> args{
-            form.page, std::string(hit ? "node" : "open-node"), lan->fullSize,
+            form.page, std::string("node"), lan->fullSize,
             lanNodeScriptKind(node.kind), std::int64_t(level), std::ranges::find(path, node.id) != path.end()
         };
         const auto result = form.submit(args);
         if (!result.command) return;
         const auto &[name, argument] = *result.command;
-        if (!argument.empty() && (!hit || argument != "target"))
+        if (!argument.empty() && argument != "target")
             throw std::runtime_error("Invalid LAN node target");
         if (name != "inspect") {
             if (level != 2 || (name != "select" && name != "extend"))
@@ -1599,13 +1600,76 @@ struct PublicServicePage::State {
         lan->preview.reset();
         if (argument == "target") {
             if (const auto *tasks = session.tasks(); tasks && tasks->selected())
-                session.targetLanTool(tasks->selected(), node.id, {hit->x - 20, hit->y + hit->h + 5});
+                session.targetLanTool(tasks->selected(), node.id, {hit.x - 20, hit.y + hit.h + 5});
         }
     }
-    void openLanViewAtCurrent() {
-        selectLanNode(*lan->topology.find(lan->current));
-        lan->centerOnCurrent();
+    void openLanMap(const SessionState &snapshot, const std::function<void()> &publish) try {
+        const auto &form = *lan->layout.form;
+        const auto path = session.lanPath();
+        const auto findNode = [&](std::int64_t id) -> const LanView::NodeControl * {
+            const auto node = std::ranges::find_if(lan->nodes, [&](const auto &control) {
+                return control.node->id == id;
+            });
+            return node == lan->nodes.end() ? nullptr : &*node;
+        };
+        const auto inPath = [&](std::int64_t id) {
+            return std::ranges::find(path, id) != path.end();
+        };
+        struct Plan {
+            const LanView::NodeControl *inspection, *destination, *camera;
+            bool extend;
+        };
+        std::optional<Plan> plan;
+        using enum ScriptKind;
+        const std::array<ScriptValue, 8> args{
+            form.page, std::string("open-map"), lan->fullSize, std::int64_t(lan->current),
+            std::int64_t(lan->selected), std::int64_t(lan->inspected), std::int64_t(lan->root),
+            std::int64_t(path.empty() ? lan->root : path.back())
+        };
+        const auto result = form.submit(args, {
+            {"node_visibility", {Integer}, Integer, [&](auto a) -> ScriptValue {
+                const auto *node = findNode(std::get<std::int64_t>(a[0]));
+                return std::int64_t(node ? lan->visibility(*node->node) : 0);
+            }},
+            {"node_in_path", {Integer}, Boolean, [&](auto a) -> ScriptValue {
+                return inPath(std::get<std::int64_t>(a[0]));
+            }},
+            {"open_map", {Integer, Integer, Integer, Boolean}, Nil, [&](auto a) -> ScriptValue {
+                if (plan) throw std::runtime_error("LAN map opening already selected");
+                const auto *inspection = findNode(std::get<std::int64_t>(a[0]));
+                const auto *destination = findNode(std::get<std::int64_t>(a[1]));
+                const auto center = std::get<std::int64_t>(a[2]);
+                const auto *camera = center == -1 ? nullptr : findNode(center);
+                if (!inspection || !lan->visibility(*inspection->node) ||
+                    !destination || lan->visibility(*destination->node) != 2 ||
+                    (center != -1 && (!camera || !lan->visibility(*camera->node))))
+                    throw std::runtime_error("Invalid LAN map opening target");
+                plan.emplace(inspection, destination, camera, std::get<bool>(a[3]));
+                return {};
+            }},
+        });
+        if (result.command || result.state != form.page || !plan)
+            throw std::runtime_error("Expected a LAN map opening plan");
+
+        const auto &next = *plan;
+        LanView::Preview preview(shared, lan->layout, next.inspection->row, now, now);
+        bool published = false;
+        if (next.extend && !inPath(next.destination->node->id)) {
+            std::vector<std::uint32_t> candidate(path.begin(), path.end());
+            candidate.push_back(next.destination->node->id);
+            published = session.stageLanPath(candidate, snapshot, publish);
+        }
+        if (!published) publish();
+        lan->inspected = next.inspection->node->id;
+        lan->selected = next.destination->node->id;
+        if (next.camera) lan->center = {next.camera->node->x, next.camera->node->y};
+        lan->preview = std::move(preview);
         lan->open = true;
+        lan->openingFailed = false;
+        setLanControls();
+    } catch (...) {
+        lan->openingFailed = true;
+        throw;
     }
     void mapAction(const std::string &id) {
         const auto *control = lan->layout.find(id);
@@ -1900,6 +1964,7 @@ struct PublicServicePage::State {
     }
     void reloadPreview(const ContentSet &content, std::uint32_t time) {
         installMap(composeMap([&content](std::string_view) { return &content; }), time);
+        lan->openingFailed = false;
         setLanControls();
     }
     void presentLan(const GameEntry::SelectView &select) {
@@ -1932,7 +1997,7 @@ struct PublicServicePage::State {
             auto button = controls.add("lansystem " + std::to_string(node.id), LanView::hiddenBounds);
             lanAction(button, [index = lan->nodes.size()](State &s) {
                 const auto &control = s.lan->nodes[index];
-                s.selectLanNode(*control.node, &control.bounds);
+                s.selectLanNode(*control.node, control.bounds);
                 s.setLanControls();
             });
             lan->nodes.push_back({&node, std::move(button), row});
@@ -2129,9 +2194,11 @@ bool PublicServicePage::lanViewOpen() const {
 void PublicServicePage::setLanViewOpen(bool open) {
     auto &s = *_state;
     if (!s.lan || !s.live() || s.lan->open == open) return;
-    if (open) s.openLanViewAtCurrent();
-    else s.lan->open = false;
-    s.setLanControls();
+    if (open) s.openLanMap(*s.session.state(), [] {});
+    else {
+        s.lan->open = false;
+        s.setLanControls();
+    }
 }
 void PublicServicePage::parkLan(bool keepViewOpen) {
     auto &s = *_state;
@@ -2152,10 +2219,8 @@ void PublicServicePage::resumeLanAfterAuthentication() {
     }
     resumeLan();
 }
-void PublicServicePage::openLanView() {
-    auto &s = *_state;
-    s.openLanViewAtCurrent();
-    s.setLanControls();
+void PublicServicePage::openLanView(const SessionState &snapshot, const std::function<void()> &publish) {
+    _state->openLanMap(snapshot, publish);
 }
 std::pair<CatalogSelection, CatalogSelection> PublicServicePage::lockConfirmation(bool enable) const {
     const auto &s = *_state;
@@ -2222,11 +2287,16 @@ std::string_view PublicServicePage::routeName() const {
 TutorialRemotePage PublicServicePage::observation() const {
     return _state->form ? _state->form->observation : TutorialRemotePage::None;
 }
+std::string_view PublicServicePage::reloadRouteName() const {
+    if (_state->lan && _state->lan->openingFailed) return State::previewRoute;
+    return routeName();
+}
 void PublicServicePage::reload(const ContentSet &content, std::uint32_t now) {
     auto &s = *_state;
-    if (!s.live() || s.controls.messages().visible() || s.request || (!s.view && routeName().empty()))
+    const auto target = reloadRouteName();
+    if (!s.live() || s.controls.messages().visible() || s.request || (!s.view && target.empty()))
         throw std::logic_error("Public view is unavailable");
-    if (s.lan && s.lan->open) return s.reloadPreview(content, now);
+    if (s.lan && target == State::previewRoute) return s.reloadPreview(content, now);
     if (s.showsRadioTransmitter()) {
         ButtonManager::Replacement replacement(s.buttons, s.lan->transmitter->panel->view.registrations());
         s.presentRadio([&content](std::string_view) { return &content; }, now);

@@ -1687,8 +1687,7 @@ down. The adapter clamps the viewport and checks every route change.
 #### LAN node input
 
 On a click the form receives
-`handle(state, "node", full_size, kind, visibility, in_path)`. Opening
-the map at the active node sends `"open-node"` with the same fields.
+`handle(state, "node", full_size, kind, visibility, in_path)`.
 The kind uses the [preview names](#lan-view-labels-and-previews).
 Hidden nodes receive no input. Omit a command to leave the selection,
 inspection and path alone. Otherwise return `state` and issue one
@@ -1700,10 +1699,28 @@ inspection and path alone. Otherwise return `state` and issue one
 | `select` | Inspect and select a known node without changing the path. |
 | `extend` | Inspect and select a known node and request a new hop. A refused hop leaves it selected. |
 
-Use an empty argument or, for clicks only, `"target"` to offer the node to
+Use an empty argument or `"target"` to offer the node to
 the selected tool after navigation. The default widget inspects at visibility
 1 and selects at visibility 2. It requests a hop only when the node is
-absent from the staged path. Only clicks offer tool targets.
+absent from the staged path.
+
+Opening or reopening the map sends
+`handle(state, "open-map", full_size, current, selected, inspected, entry, tail)`.
+Node arguments are captured IDs. `host.node_visibility(id)` reports discovery
+and `host.node_in_path(id)` reports membership in the current staged path.
+Call `host.open_map(inspection, destination, camera, extend)` once and return
+`state`. The inspection and camera targets must be visible. A camera ID of
+`-1` keeps the current center. The destination must be identified. If
+`extend` is true, the host attempts to append the destination when it is
+absent from the path. A refused hop keeps the existing path and the
+selected destination. The default inspects and centers on the active
+node, and selects and restages it when identified.
+
+The host prepares the caption and validates the plan before publishing.
+A rejected plan leaves the path and remote page intact. F5 targets the
+failed map even while it is closed so a developer can correct the provider
+and retry. An opening triggered by a lock change validates any requested
+hop against the proposed lock state before committing it.
 
 The session accepts an ordinary new hop to a fully visible node over a
 fully discovered link from the path tail. It rejects repeated nodes. Parallel

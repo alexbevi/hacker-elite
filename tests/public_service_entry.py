@@ -1073,14 +1073,14 @@ end}
 """, encoding="utf-8")
 
 
-def menu_scenarios(command, root, script):
+def menu_scenarios(command, root, script, *, base=None):
     reload_fixture(root, "shortcuts", routing=True)
     if script == "lan_menu.lua":
-        lan_reload_fixture(root)
+        lan_reload_fixture(root, base)
     desktop_scenarios(command, root, script)
 
 
-def lan_reload_fixture(root):
+def lan_reload_fixture(root, base):
     pack = root / "shortcuts"
     original = json.loads((pack / "original.json").read_text())
     for name, target, marker in (
@@ -1095,6 +1095,24 @@ local function empty() return "" end
 return {{open = function() error("{marker}") end, compose = empty, handle = empty}}
 """, encoding="utf-8")
         write_json(pack / f"{name}.json", manifest)
+
+    model = json.loads((base / "manifest.json").read_text())
+    preview = model["views"]["lan-preview"]
+    failed = copy.deepcopy(original)
+    modules = {name: model["view_modules"][name] for name in preview["imports"]}
+    failed["view_modules"].update(modules)
+    for module in modules.values():
+        target = pack / module["script"]
+        target.parent.mkdir(parents=True, exist_ok=True)
+        source = (base / module["script"]).read_text(encoding="utf-8")
+        rejected = source.replace("    open_map(...)",
+                                  '    open_map(...)\n    error("Rejected retained map opening")')
+        assert rejected != source
+        target.write_text(rejected, encoding="utf-8")
+    script = "invalid_opening.lua"
+    shutil.copyfile(base / preview["script"], pack / script)
+    failed["views"]["failed-opening"] = {**preview, "script": script, "replaces": "hacker-elite:lan-preview"}
+    write_json(pack / "invalid-opening.json", failed)
 
     original["views"]["page-first"] = {"script": "page_first.lua", "replaces": "hacker-elite:desktop-reload"}
     (pack / "page_first.lua").write_text("""
@@ -1167,7 +1185,7 @@ if __name__ == '__main__':
         if '--lan-menu' in sys.argv:
             lan_priority_fixtures(root, base)
             lan_view_request_fixture(root, json.loads((base / "manifest.json").read_text())["version"])
-            menu_scenarios(command, root, "lan_menu.lua")
+            menu_scenarios(command, root, "lan_menu.lua", base=base)
             sys.exit(0)
         if '--mainframe-menu' in sys.argv:
             model = json.loads((base / "manifest.json").read_text())

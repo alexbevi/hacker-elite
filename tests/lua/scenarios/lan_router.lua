@@ -213,6 +213,41 @@ local function remap()
   return nil
 end
 
+local function replace_opening()
+  local path, node, record = host.lan_path(), host.lan_node(), host.record()
+  local function unchanged()
+    assert(host.lan_path() == path and host.lan_node() == node and host.record() == record)
+  end
+
+  reload("bad-map-opening")
+  host.click("lan_title")
+  local page = host.control(body)
+  host.click("hud_lanview")
+  assert(not open() and host.control(body) == page and host.bounds(body, "w") > 0)
+  assert(host.contains(host.diagnostic(), "Fixture rejected opening"))
+  unchanged()
+
+  -- Reopen the closed overlay through its active page, then replace the map itself.
+  reload("original")
+  host.click("hud_lanview")
+  assert(open() and host.caption(preview) == "Hub", host.diagnostic())
+  reload("map-opening")
+  host.click("lan_title")
+  host.click("hud_lanview")
+  assert(open() and host.caption(preview) == "Receiver", host.diagnostic())
+  assert(host.bounds("lansystem 3", "w") == 88 and host.bounds("lan_join", "w") == 0)
+  assert(host.bounds("lansystem 3", "x") == 72 + (399 - 89) // 2)
+  host.frames(2)
+  partial(detail, router_detail)
+  unchanged()
+
+  reload("original")
+  host.click("lan_title")
+  host.click("hud_lanview")
+  assert(open() and host.caption(preview) == "Hub")
+  unchanged()
+end
+
 local function reopen()
   host.click("lansystem 3")
   host.frames(2)
@@ -227,6 +262,7 @@ local function reopen()
   assert(host.lan_node() == 7 and not open())
   host.click("hud_lanview")
   assert(host.caption("lan_scale") == "Fit map")
+  replace_opening()
   return nil
 end
 

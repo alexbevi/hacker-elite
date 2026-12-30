@@ -31,8 +31,6 @@ local function selection()
   expect("node", 1, false, "inspect", "target")
   expect("node", 2, false, "extend", "target")
   expect("node", 2, true, "select", "target")
-  expect("open-node", 2, false, "extend", "")
-  expect("open-node", 2, true, "select", "")
   return nil
 end
 

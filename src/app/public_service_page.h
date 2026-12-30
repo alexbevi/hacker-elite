@@ -62,7 +62,7 @@ public:
     void parkLan(bool keepViewOpen = false);
     void resumeLan();
     void resumeLanAfterAuthentication();
-    void openLanView();
+    void openLanView(const SessionState &snapshot, const std::function<void()> &publish);
     std::pair<CatalogSelection, CatalogSelection> lockConfirmation(bool enable) const;
     struct LanPresentation {
         const LanNode *modem;
@@ -75,6 +75,7 @@ public:
     void prepareLanConnect(const LanArrivalPublication &apply);
     bool isWelcome() const;
     std::string_view routeName() const;
+    std::string_view reloadRouteName() const;
     TutorialRemotePage observation() const;
     void reload(const ContentSet &content, std::uint32_t now);
     bool isAdministration() const;

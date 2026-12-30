@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN map open and reopen policy into Lua.**
-Let the pack select the initial inspection, eligible staged route and camera
-target when the overlay opens. Keep route validation and input ownership in
-the host. Verify reopening over an active or retained remote page, including
-a rejected command that keeps the current map and route intact.
+**Move LAN map scale and camera actions into Lua.**
+Let the pack choose the view scale, camera target and movement when changing
+scale or panning. Keep clipping, coordinate limits and hit testing in the
+host. Verify a replacement through scale changes, panning and F5.
 
 ## Desktop and core simulation priorities
 

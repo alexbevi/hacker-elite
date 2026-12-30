@@ -2524,7 +2524,10 @@ std::optional<Desktop::PageReload> Desktop::ActiveRemotePage::reloadTarget(Deskt
             if constexpr (std::is_same_v<Page, SnapshotForm> || std::is_same_v<Page, DialogForm>) {
                 if (!desktop.bankAvailable()) return {};
             }
-            const auto route = operation(*page);
+            const auto route = [&] {
+                if constexpr (std::is_same_v<Page, PublicServicePage>) return page->reloadRouteName();
+                else return operation(*page);
+            }();
             if (route.empty()) return {};
             return PageReload{*page, route, [&desktop, page, route](const ContentSet &candidate) {
                 if (!desktop._challengeChildAdapter.empty()) {
@@ -3404,8 +3407,8 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
     const auto remotePage = _expandedActive ? std::optional<PageReload>{} : _remotePage.reloadTarget(*this);
     std::optional<PageReload> lanPage;
     if (!_expandedActive) {
-        if (auto *lan = _lanNavigation.get(); lan && !lan->routeName().empty()) {
-            lanPage.emplace(PageReload{*lan, lan->routeName(), [this, lan](const ContentSet &candidate) {
+        if (auto *lan = _lanNavigation.get(); lan && !lan->reloadRouteName().empty()) {
+            lanPage.emplace(PageReload{*lan, lan->reloadRouteName(), [this, lan](const ContentSet &candidate) {
                 lan->reload(candidate, _now);
             }});
         }
@@ -3956,11 +3959,14 @@ void Desktop::publishLanLocks(PublicServicePage &service, SessionHighSecurityCha
         if (navigation == Navigation::ResetToEntry) {
             publishLanReset(service, &change, &confirmation);
         } else {
-            prepareNavigationPublication();
-            if (!_messages.show(confirmation.title, confirmation.body, _now))
-                throw std::logic_error("LAN lock command requires its confirmation dialog");
-            _session->commitHighSecurity(change);
-            if (navigation == Navigation::OpenView) service.openLanView();
+            const auto publish = [&] {
+                prepareNavigationPublication();
+                if (!_messages.show(confirmation.title, confirmation.body, _now))
+                    throw std::logic_error("LAN lock command requires its confirmation dialog");
+                _session->commitHighSecurity(change);
+            };
+            if (navigation == Navigation::OpenView) service.openLanView(change.state(), publish);
+            else publish();
         }
         _messages.raise();
     } catch (...) {

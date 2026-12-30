@@ -1441,10 +1441,22 @@ bool GameSession::validLanPath(const LanTopology &lan, std::span<const std::uint
     return true;
 }
 bool GameSession::stageLanPath(std::span<const std::uint32_t> path) {
-    const auto *lan = connectedLan();
-    if (!lan || !_security || !_lanConnectionEpoch || !validLanPath(*lan, path)) return false;
-    if (!std::ranges::equal(_lanPath, path)) {
+    return _state && stageLanPath(path, *_state, [] {});
+}
+bool GameSession::stageLanPath(std::span<const std::uint32_t> path, const SessionState &snapshot,
+                              const std::function<void()> &publish) {
+    if (!connectedLan() || !_security || !_lanConnectionEpoch || !snapshot.connected ||
+        snapshot.obituary || snapshot.route != _state->route) return false;
+
+    const auto *computer = snapshot.computerAt(snapshot.route.back());
+    if (!computer || computer->layout != ComputerLayout::LanRouter || !computer->lanTopology ||
+        !validLanPath(*computer->lanTopology, path)) return false;
+
+    if (std::ranges::equal(_lanPath, path)) {
+        publish();
+    } else {
         std::vector<std::uint32_t> next(path.begin(), path.end());
+        publish();
         _lanPath.swap(next);
     }
     return true;
