@@ -82,9 +82,9 @@ end
 
 local function stock_security_drivers()
   host.stub_boolean("has_security_slot", true)
-  for amount, title in ipairs({"Gateway_Nuke", "Motion_Sensor"}) do
+  for amount = 1, 2 do
     host.expect_string_two_integers("complete", "security", 0, 0)
-    host.expect_string_integer_number("security_driver", title, 1, 1.0)
+    host.expect_call("default_security_driver")
     host.deliver("security", amount, 1, 3, 16, 32, false, 1)
   end
   return nil

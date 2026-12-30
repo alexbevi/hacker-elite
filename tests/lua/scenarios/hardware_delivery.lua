@@ -59,6 +59,31 @@ local function run()
   before = host.record()
   assert(not host.dispatch() and host.record() == before and host.saved() == saved)
 
+  local function check_default_drivers(pack, full, release, sensor, size, version)
+    host.restore(pack)
+    warn()
+    if full then host.fill_storage() end
+    local files = host.file_bank()
+    host.at(install + 1)
+    assert(host.dispatch() and host.pending() == 0 and host.security_devices() == 2)
+    assert(host.driver_count(release, size, version) == (full and 0 or 1))
+    assert(host.driver_count(sensor, size, version) == (full and 0 or 1))
+    if full then assert(host.file_bank() == files) end
+    assert(host.messages() == messages + orders * 2 and host.saved() == saved)
+    return host.hardware()
+  end
+
+  local defaults = "hardware-default-driver-delivery"
+  local legacy = "hardware-legacy-driver-delivery"
+  for _, full in ipairs({false, true}) do
+    assert(check_default_drivers(defaults, full, "Gateway_Nuke", "Motion_Sensor", 1, 1.0) ==
+           check_default_drivers(legacy, full, "Gateway_Nuke", "Motion_Sensor", 1, 1.0))
+  end
+  local function check_selected_descriptor(pack)
+    return check_default_drivers(pack .. "-with-descriptor", false, "Selected_Release", "Selected_Sensor", 2, 1.5)
+  end
+  assert(check_selected_descriptor(defaults) == check_selected_descriptor(legacy))
+
   local function check_drivers(full)
     host.restore("hardware-driver-delivery")
     warn()

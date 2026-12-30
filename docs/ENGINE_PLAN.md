@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Give bundled security driver metadata one Lua owner.**
-Use the same Lua descriptor for bundled deliveries and for older delivery
-providers that leave driver selection to the host. Verify that both paths
-produce the same saved files and preserve installation when the file bank
-is full.
+**Give hardware delivery notices one Lua owner.**
+Use the same catalog selection for the bundled warning and installation
+handlers and for older handlers that leave notice selection to the host.
+Verify that both paths preserve the sender, amount, notice order and
+rendered text across a resumed order.
 
 ## Desktop and core simulation priorities
 

@@ -35,8 +35,6 @@ local function order(category, amount, price, balance, memory, memory_limit, ban
     return "ordered"
 end
 
-local security_drivers = {"Gateway_Nuke", "Motion_Sensor"}
-
 local function deliver(category, amount, cpus, cpu_limit, memory, memory_limit, warning, proximity)
     if warning then
         local next_proximity = proximity == 2147483647 and -2147483648 or proximity + 1
@@ -64,7 +62,7 @@ local function deliver(category, amount, cpus, cpu_limit, memory, memory_limit, 
         host.refund_hardware_order(host.order_price(), "hacker-elite:hardware.market.refund")
     elseif category == "security" then
         host.complete("security", 0, proximity)
-        host.security_driver(security_drivers[amount], 1, 1.0)
+        host.default_security_driver()
     else
         host.complete(category, 0, proximity)
     end

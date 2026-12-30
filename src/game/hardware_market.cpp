@@ -88,6 +88,36 @@ FileData securityDriver(std::string title, std::int64_t size, double version) {
     driver.validate();
     return driver;
 }
+
+constexpr char defaultSecurityDriverFeature[] = "hardware-default-driver-v1";
+
+FileData defaultSecurityDriver(const ContentSet &content, GatewaySecurityDevice device,
+                               const ScriptCancellation &cancellation) {
+    constexpr std::string_view target = "hacker-elite:hardware.security-driver";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto describe = exports.find("describe");
+    require(selected.requirements.contains(defaultSecurityDriverFeature) && !selected.declaration.stateSchema &&
+            exports.size() == 1 && describe != exports.end() &&
+            describe->second.arguments == std::vector{Kind::Integer} && describe->second.result == Kind::Nil);
+
+    std::optional<FileData> driver;
+    bool running = false;
+    auto rule = content.activate(target, {
+        {"driver", {Kind::String, Kind::Integer, Kind::Number}, Kind::Nil, [&](auto args) -> ScriptValue {
+            require(running && !driver);
+            driver = securityDriver(std::get<std::string>(args[0]), std::get<std::int64_t>(args[1]),
+                                    std::get<double>(args[2]));
+            return {};
+        }},
+    });
+    const std::array<ScriptValue, 1> args{std::int64_t(device)};
+    running = true;
+    (void)rule->invoke("describe", args, cancellation);
+    running = false;
+    require(driver.has_value());
+    return std::move(*driver);
+}
 } // namespace
 
 std::vector<HardwareOrder> hardwareOffers(const ContentSet &content, ScriptCancellation cancellation) {
@@ -251,6 +281,13 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
                                      std::get<double>(args[2]));
             return {};
         }});
+        if (selected.requirements.contains(defaultSecurityDriverFeature)) {
+            hosts.push_back({"default_security_driver", {}, Kind::Nil, [&](auto) -> ScriptValue {
+                require(running && delivery && delivery->action == "security" && !_driver);
+                _driver = defaultSecurityDriver(content, static_cast<GatewaySecurityDevice>(order.amount), cancellation);
+                return {};
+            }});
+        }
     }
     const std::array<ScriptValue, 8> args{std::string(hardwareKindName(order.kind)), std::int64_t(order.amount),
         std::int64_t(state.gateway.cpus.size()), std::int64_t(limits.cpus), std::int64_t(state.gateway.memory),
@@ -275,8 +312,7 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
     } else if (action == "security") {
         require(order.kind == HardwareKind::Security && hasSecuritySlot(gateway, limits));
         if (!scriptedDriver) {
-            const bool destruct = static_cast<GatewaySecurityDevice>(order.amount) == GatewaySecurityDevice::SelfDestruct;
-            _driver = securityDriver(destruct ? "Gateway_Nuke" : "Motion_Sensor", 1, 1);
+            _driver = defaultSecurityDriver(content, static_cast<GatewaySecurityDevice>(order.amount), cancellation);
         }
         require(_driver.has_value());
     } else {

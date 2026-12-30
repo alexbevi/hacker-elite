@@ -413,9 +413,18 @@ calls `host.security_driver(title, size, version)` once. Supply the size as
 an integer and the version as a floating-point number such as `1.0`. The
 host validates the file fields and attempts to place the file
 as an unencrypted, uncompressed executable in the Drivers category.
-The device still installs if the file cannot fit at delivery. The bundled
-rule supplies the stock 1 Gq version 1.0 files. Older delivery rules receive
-those same files automatically.
+The device still installs if the file cannot fit at delivery.
+
+With `hardware-default-driver-v1`, a delivery provider can use
+`host.default_security_driver()` in place of `host.security_driver(...)`.
+Both calls require a completed security installation and stage one file.
+The host calls the selected [driver descriptor](../../packs/hacker-elite/src/game/hardware/security_driver.lua)
+for that default request and for older delivery providers that leave driver
+selection to the host. The stateless descriptor requires
+`hardware-default-driver-v1`. Its `describe(kind)` export receives
+the saved order's security kind (1 for self-destruct, 2 for motion sensor),
+calls `host.driver(title, size, version)` once and returns nil. The bundled
+descriptor supplies the stock 1 Gq version 1.0 files.
 
 The retail starter Gateway ALPHA has no security slots. The market uses the
 mounted definition to determine capacity. See [Gateway exchanges](#gateway-exchanges)

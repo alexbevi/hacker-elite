@@ -267,7 +267,7 @@ end}}
     stock_market = behavior_script(base, "hardware.market").read_text()
     stock_market = stock_market.replace(
         '        host.refund_hardware_order(host.order_price(), "hacker-elite:hardware.market.refund")\n', "")
-    stock_market = stock_market.replace("        host.security_driver(security_drivers[amount], 1, 1.0)\n", "")
+    stock_market = stock_market.replace("        host.default_security_driver()\n", "")
     legacy = root / "legacy-order"
     older = gameplay_pack(legacy)
     older["requires"].append("hardware-market-v2")
@@ -357,6 +357,8 @@ end}}
         ("hardware-invalid-refund", "",
          f'host.refund_hardware_order(host.order_price() + (kind == "security" and 1 or 0), {refund_key})'),
         ("hardware-driver-delivery", "", ""),
+        ("hardware-default-driver-delivery", "", ""),
+        ("hardware-legacy-driver-delivery", "", ""),
     ):
         pack = root / name
         manifest = gameplay_pack(pack)
@@ -368,15 +370,24 @@ end}}
         if refund:
             manifest["requires"].append("hardware-delivery-refund-v1")
         custom_devices = name == "hardware-driver-delivery"
-        install_driver = ""
+        driver_command = {
+            "hardware-driver-delivery":
+                'host.security_driver(amount == 1 and "Pack_Release_Driver" or "Pack_Motion_Driver", 2, 1.5)',
+            "hardware-default-driver-delivery": "host.default_security_driver()",
+            "hardware-legacy-driver-delivery": "",
+        }.get(name)
+        if driver_command:
+            manifest["requires"].append("hardware-delivery-driver-v1")
         if custom_devices:
-            manifest["requires"].extend([
-                "hardware-delivery-driver-v1", "gateway-device-identity-v1", "software-launch-v1",
-            ])
-            install_driver = """
+            manifest["requires"].extend(["gateway-device-identity-v1", "software-launch-v1"])
+        if name == "hardware-default-driver-delivery":
+            manifest["requires"].append("hardware-default-driver-v1")
+        install_driver = ""
+        if driver_command is not None:
+            install_driver = f"""
     if kind == "security" and host.has_security_slot() then
         host.complete("security", 0, math.max(0, proximity - 2))
-        host.security_driver(amount == 1 and "Pack_Release_Driver" or "Pack_Motion_Driver", 2, 1.5)
+        {driver_command}
         return nil
     end"""
         warning, install = "events.hardware-warning", "events.hardware-install"
@@ -431,6 +442,25 @@ return {{deliver = function(kind, amount, _, _, _, _, warning, proximity)
     {refund}
     return nil
 end}}
+""", encoding="utf-8")
+    for path in ("hardware-default-driver-delivery", "hardware-legacy-driver-delivery"):
+        descriptor_pack = root / f"{path}-with-descriptor"
+        shutil.copytree(root / path, descriptor_pack)
+        manifest_path = descriptor_pack / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        feature = "hardware-default-driver-v1"
+        if feature not in manifest["requires"]:
+            manifest["requires"].append(feature)
+        target = "hardware.security-driver"
+        manifest["behaviors"]["descriptor"] = dict(base_manifest["behaviors"][target],
+                                                   script="scripts/descriptor.lua")
+        manifest["replacements"][f"hacker-elite:{target}"] = "descriptor"
+        write_json(manifest_path, manifest)
+        (descriptor_pack / "scripts/descriptor.lua").write_text("""
+return {describe = function(kind)
+    host.driver(kind == 1 and "Selected_Release" or "Selected_Sensor", 2, 1.5)
+    return nil
+end}
 """, encoding="utf-8")
     invalid_identity = root / "hardware-duplicate-identity"
     shutil.copytree(root / "hardware-driver-delivery", invalid_identity)

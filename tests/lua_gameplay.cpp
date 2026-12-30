@@ -559,7 +559,6 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
         }},
         {"expect_integer", {String, Integer}, Nil, expect},
         {"expect_integer_string", {String, Integer, String}, Nil, expect},
-        {"expect_string_integer_number", {String, String, Integer, Number}, Nil, expect},
         {"expect_integer_string_integer", {String, Integer, String, Integer}, Nil, expect},
         {"expect_flag", {String, Boolean}, Nil, expect},
         {"expect_flag_integer", {String, Boolean, Integer}, Nil, expect},
