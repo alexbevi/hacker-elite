@@ -243,6 +243,7 @@ struct PublicServicePage::State {
         struct RadioPage {
             std::unique_ptr<RadioPanel> panel;
             Engine::PresentationDeadlines signalDeadlines{256};
+            bool redrawRequested = false;
             std::int64_t waits = 0;
             enum Status { Ready, Testing, Miss } current = Ready;
         };
@@ -1397,6 +1398,7 @@ struct PublicServicePage::State {
         if (!showsRadioTransmitter() || lan->parked) return;
         auto &radio = *lan->transmitter;
         while (radio.signalDeadlines.takeDue(now)) {
+            radio.redrawRequested = true;
             try {
                 const auto &form = radio.panel->form;
                 const std::array<ScriptValue, 5> args{
@@ -2080,8 +2082,16 @@ bool PublicServicePage::animating() const {
     if (s.view) return s.live() && s.view->animating();
     return s.live() && (
         (s.lan && s.lan->preview && s.lan->preview->reveal.active()) ||
-        (s.lan && s.lan->transmitter && !s.lan->transmitter->signalDeadlines.empty()) ||
         ((!s.lan || !s.lan->parked) && s.entryStatus().animating()));
+}
+std::optional<int> PublicServicePage::presentationWakeDelay(std::uint32_t now) const {
+    const auto &s = *_state;
+    if (!s.live() || !s.showsRadioTransmitter() || s.lan->parked) return {};
+    return s.lan->transmitter->signalDeadlines.nextWakeDelay(now);
+}
+bool PublicServicePage::takeRedrawRequest() {
+    auto &s = *_state;
+    return s.lan && s.lan->transmitter && std::exchange(s.lan->transmitter->redrawRequested, false);
 }
 std::optional<PublicServicePage::Request> PublicServicePage::takeRequest() {
     auto request = std::exchange(_state->request, {});

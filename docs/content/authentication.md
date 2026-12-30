@@ -2023,6 +2023,9 @@ The final step uses the frequency at that time. The default Desktop
 [frame order](runtime.md#desktop-frame-order) runs presentation timers
 before the world tick, so pursuit observes the receiver after a successful
 reply on that frame.
+While the simulation is paused, the tuner supplies its next deadline to the
+[frontend wake policy](runtime.md#frontend-wake-policy). It requests a frame
+after delivery, including the final caption or receiver arrival.
 [Radio callback order](../evidence/ordinary-missions.md#radio-reply-on-a-pursuit-tick)
 
 The selected `hacker-elite:world.lan-radio` provider uses lan-radio-v1,

@@ -103,7 +103,7 @@ private:
         bool animation, openingClock, music, audio, saving, autosave, worldHeld, workerPending;
         std::optional<int> remoteDelay;
     };
-    WakeState wakeState(bool animation) const;
+    WakeState wakeState(std::uint32_t now, bool animation) const;
     std::optional<int> evaluateWake(ScriptProgram &view, Screen screen, std::uint32_t now, const WakeState &state) const;
     bool evaluateRedraw(ScriptProgram &view, Screen screen, bool animation, const Desktop::FrameActivity &activity,
                         bool savePending, bool saveCompleted) const;

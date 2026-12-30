@@ -6,6 +6,7 @@
 #include "fixtures/mainframe_native.h"
 #include "lan_scenario.h"
 #include "lan_menu_fixture.h"
+#include "app/frontend.h"
 #include "game/access_codes.h"
 #include "game/company_world.h"
 #include "game/plot.h"
@@ -3238,6 +3239,59 @@ void lanRadioPursuitJourney(Fixture &f, SDL_Renderer &renderer) {
             "A stale pursuit meeting disconnected the radio receiver");
 }
 
+void lanRadioWakeJourney(Fixture &f, SDL_Renderer &renderer) {
+    using namespace Test::Scenario;
+    auto &state = *f.session.state();
+    std::erase(state.links, f.address);
+    state.links.insert(state.links.begin(), f.address);
+    f.session.save(*f.shared->sessions, *f.shared->content);
+
+    const auto config = f.home.parent_path() / (f.name + "-preferences");
+    fs::create_directory(config);
+    auto &preferences = f.shared->preferences.emplace(config);
+    preferences.setFirstTime(false);
+    require(!preferences.setAudio({.muted = true, .musicEnabled = false}).cleanup, "Could not mute the radio fixture");
+
+    auto &window = *SDL_GetRenderWindow(&renderer);
+    Frontend frontend(window, renderer, *f.shared, 0);
+    require(frontend.login(), "Radio wake fixture did not open Login");
+    f.now = 1200;
+    frontend.update(f.now);
+    require(frontend.login()->input.replace("userid_name", "Agent"), "Could not select the saved radio profile");
+    SDL_Event key{};
+    key.type = SDL_EVENT_KEY_DOWN;
+    key.key.windowID = SDL_GetWindowID(&window);
+    key.key.key = SDLK_RETURN;
+    frontend.event(key, ++f.now);
+    auto *desktop = frontend.desktop();
+    require(desktop, "Radio wake fixture did not restore Desktop");
+
+    const auto root = f.home.parent_path();
+    DesktopInput input{&renderer, &window, desktop, f.now, {}};
+    auto hosts = input.bindings(f.shared->assets->theme, root, "");
+    hosts.insert(hosts.end(), {
+        {"paused", {}, Boolean, [&](Args) { return frontend.session()->speed == 0; }},
+        {"milliseconds", {}, Integer, [&](Args) { return std::int64_t(f.now); }},
+        {"remote_delay", {}, Integer, [&](Args) { return std::int64_t(desktop->nextWakeDelay(f.now).value_or(-1)); }},
+        {"stop_effects", {}, Nil, [&](Args) -> ScriptValue {
+            frontend.audioOutput().stopEffects();
+            return {};
+        }},
+        {"wait_timeout", {}, Integer, [&](Args) { return std::int64_t(frontend.waitTimeout(f.now).value_or(-1)); }},
+        {"timeout_redraw", {}, Boolean, [&](Args) { return frontend.redrawOnTimeout(); }},
+        {"redraw_requested", {}, Boolean, [&](Args) { return frontend.takeRedrawRequest(); }},
+        {"frontend_tick", {Integer}, Nil, [&](Args a) -> ScriptValue {
+            f.now += number(a[0]);
+            frontend.update(f.now);
+            return {};
+        }},
+    });
+    const auto bytes = Detail::readFile(root / "lan_radio.lua", maxScriptSourceBytes);
+    ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "lan_radio.lua", std::move(hosts));
+    std::get<std::monostate>(suite.invoke("frontend_wake"));
+    require(!frontend.failed(), "Radio wake journey reported a frontend failure");
+}
+
 void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     Tour t(f, renderer);
     auto &game = f.session;
@@ -5476,7 +5530,8 @@ int main(int argc,char **argv) {
         }
         if (mode.starts_with("lan-radio-")) {
             Fixture f(argv[3], argv[1], argv[2], argv[4], std::string(mode));
-            if (mode.starts_with("lan-radio-pursuit")) lanRadioPursuitJourney(f, *renderer);
+            if (mode == "lan-radio-wake") lanRadioWakeJourney(f, *renderer);
+            else if (mode.starts_with("lan-radio-pursuit")) lanRadioPursuitJourney(f, *renderer);
             else if (mode.starts_with("lan-radio-page-less")) retainedLanRadioJourney(f, *renderer);
             else lanRadioJourney(f, *renderer);
             return 0;

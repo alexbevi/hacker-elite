@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Wake timed panes from their next deadline.** Feed the active pane's
-presentation deadlines to the existing Lua frontend wake policy.
-Preserve independent animation and simulation wakes, input-before-timer
-order and the frame that ends an animation. Verify a paused radio signal
-and view replacement without polling every intermediate frame.
+**Wake a delayed Console command through the shared pane policy.**
+Keep command eligibility, reveal and dispatch order in Lua. Use the
+pane's next wake for a pending delay, preserve live input and redraws,
+and verify that reload and retirement preserve or cancel the owning queue.
 
 ## Desktop and core simulation priorities
 

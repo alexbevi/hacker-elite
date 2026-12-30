@@ -33,15 +33,17 @@ void exercisePresentationDeadlines() {
     deadlines.schedule(100, 20);
     deadlines.schedule(100, 10);
     require(!deadlines.canSchedule(1), "A full deadline queue accepted another delay");
-    require(!deadlines.takeDue(110), "A timer fired at its exact deadline");
+    require(deadlines.nextWakeDelay(100) == 11 && deadlines.nextWakeDelay(110) == 1 &&
+            !deadlines.takeDue(110), "The wake policy did not preserve strict timer expiry");
     require(deadlines.takeDue(121) == 120 && deadlines.takeDue(121) == 110 && !deadlines.takeDue(121),
             "Due timers did not follow registration order past a pending timer");
-    require(!deadlines.takeDue(150) && deadlines.takeDue(151) == 150 && deadlines.empty(),
+    require(!deadlines.takeDue(150) && deadlines.takeDue(151) == 150 && !deadlines.nextWakeDelay(151),
             "The outstanding timer did not expire exactly once");
 
     constexpr auto maxTick = std::numeric_limits<std::uint32_t>::max();
     deadlines.schedule(maxTick - 2, 3);
-    require(!deadlines.takeDue(maxTick) && !deadlines.takeDue(0) && deadlines.takeDue(1) == 0,
+    require(deadlines.nextWakeDelay(maxTick) == 2 && !deadlines.takeDue(maxTick) &&
+            deadlines.nextWakeDelay(0) == 1 && !deadlines.takeDue(0) && deadlines.takeDue(1) == 0,
             "Timer expiry changed across a clock wrap");
 
     constexpr auto maxDelay = std::numeric_limits<std::int32_t>::max();
@@ -49,6 +51,7 @@ void exercisePresentationDeadlines() {
             !deadlines.canSchedule(std::int64_t{maxDelay} + 1) && deadlines.canSchedule(maxDelay),
             "Deadline delays must fit the positive clock half-range");
     deadlines.schedule(200, maxDelay);
+    require(deadlines.nextWakeDelay(200) == maxDelay, "A maximum delay overflowed the SDL timeout");
     PresentationDeadlines other(1);
     other.schedule(200, 1);
     deadlines.clear();

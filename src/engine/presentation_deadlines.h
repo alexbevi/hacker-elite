@@ -35,8 +35,7 @@ public:
     // Clocks wrap at 32 bits. A deadline is due only within the following half-range.
     std::optional<std::uint32_t> takeDue(std::uint32_t now) noexcept {
         const auto due = std::ranges::find_if(_deadlines, [now](std::uint32_t deadline) {
-            const auto age = now - deadline;
-            return age != 0 && age <= static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max());
+            return expired(now, deadline);
         });
         if (due == _deadlines.end()) return {};
         const auto deadline = *due;
@@ -44,10 +43,25 @@ public:
         return deadline;
     }
 
+    std::optional<int> nextWakeDelay(std::uint32_t now) const noexcept {
+        if (empty()) return {};
+        auto wait = static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max());
+        for (const auto deadline : _deadlines) {
+            if (expired(now, deadline)) return 1;
+            wait = std::min(wait, deadline - now + 1);
+        }
+        return static_cast<int>(wait);
+    }
+
     bool empty() const noexcept { return _deadlines.empty(); }
     void clear() noexcept { _deadlines.clear(); }
 
 private:
+    static bool expired(std::uint32_t now, std::uint32_t deadline) noexcept {
+        const auto age = now - deadline;
+        return age != 0 && age <= static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max());
+    }
+
     std::size_t _capacity;
     std::vector<std::uint32_t> _deadlines;
 };

@@ -96,6 +96,8 @@ public:
     void update(std::uint32_t now);
     void draw() override;
     bool animating() const override;
+    std::optional<int> presentationWakeDelay(std::uint32_t now) const override;
+    bool takeRedrawRequest() override;
     struct Request {
         PublicServiceRequest action;
         std::string operation;

@@ -2417,8 +2417,17 @@ bool Desktop::ActiveRemotePage::animating() const {
     const auto *page = presentation<const PanePresentation>(_page);
     return page && page->animating();
 }
-OnDemandPanePresentation *Desktop::ActiveRemotePage::onDemand() const {
-    return dynamic_cast<OnDemandPanePresentation *>(presentation<PanePresentation>(_page));
+bool Desktop::ActiveRemotePage::redrawsOnDemand(std::uint32_t now) const {
+    const auto *page = presentation<const PanePresentation>(_page);
+    return page && (dynamic_cast<const OnDemandPanePresentation *>(page) || page->presentationWakeDelay(now));
+}
+std::optional<int> Desktop::ActiveRemotePage::nextWakeDelay(std::uint32_t now) const {
+    if (const auto *page = presentation<const PanePresentation>(_page)) return page->presentationWakeDelay(now);
+    return {};
+}
+bool Desktop::ActiveRemotePage::takeRedrawRequest() {
+    auto *page = presentation<PanePresentation>(_page);
+    return page && page->takeRedrawRequest();
 }
 std::vector<SoundCommand> Desktop::ActiveRemotePage::takeSoundCommands() {
     if (auto *page = presentation<PanePresentation>(_page))
@@ -5693,19 +5702,16 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
 Desktop::FrameActivity Desktop::frameActivity() const {
     if (!live()) return {};
     const auto *form = localFormPane();
-    return {true, _session->state()->connected, _remotePage.onDemand() != nullptr,
+    return {true, _session->state()->connected, _remotePage.redrawsOnDemand(_now),
             form && form->isInspection(), !_taskWindows.empty()};
 }
-std::optional<int> Desktop::nextWakeDelay() const {
+std::optional<int> Desktop::nextWakeDelay(std::uint32_t now) const {
     if (!_framePolicies.frame || !live()) return {};
-    if (const auto *page = _remotePage.onDemand())
-        return page->nextWakeDelay();
-    return {};
+    return _remotePage.nextWakeDelay(now);
 }
 bool Desktop::takeRedrawRequest() {
     if (!_framePolicies.frame || !live()) return false;
-    auto *page = _remotePage.onDemand();
-    return page && page->takeRedrawRequest();
+    return _remotePage.takeRedrawRequest();
 }
 bool Desktop::simulationRunning() const {
     return live() && _framePolicies.frame && _session->state()->speed != 0;

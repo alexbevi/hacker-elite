@@ -1972,14 +1972,14 @@ int Frontend::pollWakeDelay(std::unique_ptr<ScriptProgram> &view, const char *so
     return serviceDelay;
 }
 
-Frontend::WakeState Frontend::wakeState(bool animation) const {
+Frontend::WakeState Frontend::wakeState(std::uint32_t now, bool animation) const {
     const bool openingClock = _opening && _opening->runningInMenus() && _opening->state()->speed;
     const bool music = _audioPreferencesReady && _music.needsService();
     const bool audio = _audioPreferencesReady && (music || pendingMusicScreen() || _audio.needsService());
     return {animation, openingClock, music, audio, autosavePending(),
             _session.autosaveRunning(), _desktop && _desktop->worldClockHeld(),
             _desktop && _desktop->worldWorkerPending(),
-            _desktop ? _desktop->nextWakeDelay() : std::nullopt};
+            _desktop ? _desktop->nextWakeDelay(now) : std::nullopt};
 }
 
 std::optional<int> Frontend::evaluateWake(ScriptProgram &view, Screen screen, std::uint32_t now,
@@ -2000,7 +2000,7 @@ std::optional<int> Frontend::evaluateWake(ScriptProgram &view, Screen screen, st
 }
 
 std::optional<int> Frontend::waitTimeout(std::uint32_t now) {
-    const auto state = wakeState(animating() || (_desktop && _desktop->simulationRunning()));
+    const auto state = wakeState(now, animating() || (_desktop && _desktop->simulationRunning()));
     std::optional<int> timeout;
     if (_wakeView) {
         try {
@@ -2050,7 +2050,7 @@ void Frontend::validateLoginTiming(const ContentSet &content, std::uint32_t now)
         evaluatePollWake(*activatePolicy(content, policy));
     const auto redraw = activatePolicy(content, redrawPolicy);
     for (const bool animation : {false, true}) {
-        evaluateWake(*wake, Screen::Login, now, wakeState(animation));
+        evaluateWake(*wake, Screen::Login, now, wakeState(now, animation));
         evaluateRedraw(*redraw, Screen::Login, animation, {}, false, false);
     }
 }

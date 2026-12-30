@@ -79,7 +79,8 @@ public:
         bool taskWindows = false;
     };
     FrameActivity frameActivity() const;
-    std::optional<int> nextWakeDelay() const;
+    std::optional<int> nextWakeDelay() const { return nextWakeDelay(_now); }
+    std::optional<int> nextWakeDelay(std::uint32_t now) const;
     bool takeRedrawRequest();
     bool simulationRunning() const;
     bool worldWorkerPending() const;
@@ -554,7 +555,9 @@ private:
         std::array<std::string_view, 2> tutorialFacts() const;
         std::optional<PageReload> reloadTarget(Desktop &desktop) const;
         bool animating() const;
-        OnDemandPanePresentation *onDemand() const;
+        bool redrawsOnDemand(std::uint32_t now) const;
+        std::optional<int> nextWakeDelay(std::uint32_t now) const;
+        bool takeRedrawRequest();
         std::vector<SoundCommand> takeSoundCommands();
         void update(std::uint32_t now);
         void dispatchPresentationTimers(std::uint32_t now);

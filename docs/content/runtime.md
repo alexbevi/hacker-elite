@@ -1786,7 +1786,8 @@ service deadline and the [published screen identity](#frontend-screen-identity).
 `audio_delay` is zero when no audio service is due. An enabled request,
 a pending music decision, a live stream or a queued audio failure supplies
 a positive delay. `remote_delay` is the active remote page's delay in
-milliseconds, or zero when it has no timed work. Return a positive timeout in
+milliseconds, evaluated at the current wake tick, or zero when it has no
+timed work. Return a positive timeout in
 milliseconds, or nil when the frontend can wait for input. Animation, an
 opening clock or autosave requires a wake unless another active source covers it.
 
@@ -1892,7 +1893,8 @@ and returns a boolean. The category and operation identify the
 [active screen](#frontend-screen-identity). The five flags after animation
 describe Desktop and are false for other screens. `remote_on_demand` identifies
 an active pane that supplies its own wake delay and requests a frame when its
-presentation changes. The default redraws Login during animation. It redraws
+presentation changes. A pane with pending presentation deadlines counts as
+on-demand until it has delivered or cancelled them. The default redraws Login during animation. It redraws
 Desktop during animation, when its session is no longer live, when connected
 without an on-demand pane, or when an inspection pane or task window is open.
 Other screens redraw on every timeout the wake policy schedules.
@@ -1958,8 +1960,10 @@ including a poll when a worker holds the clock.
 pane. A pane owns its [deadline queue](../../src/engine/presentation_deadlines.h).
 The engine delivers overdue entries once in registration order using the
 wrapping monotonic clock. A deadline exactly equal to the current tick stays
-queued. Lua selects delays and handles the callback. Replacing the pane
-retires its queue.
+queued. The pane supplies a wake delay to the frontend and requests a redraw
+after delivery. Pending deadlines leave independent animation, input and game
+clock wakes available. Lua selects delays and handles the callback.
+Replacing the pane retires its queue.
 
 The native world owner still prepares, accepts and rejects candidates,
 publishes terminal results and holds the session clock during a pending

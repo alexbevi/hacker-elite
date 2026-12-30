@@ -230,10 +230,82 @@ local function receiver_layout_rollback()
   return nil
 end
 
+local function assert_wake(radio_delay)
+  local autosave = 1000 - host.milliseconds() % 1000
+  local expected = math.min(autosave, radio_delay or autosave)
+  local actual = host.wait_timeout()
+  local remote = host.remote_delay()
+  assert(remote == (radio_delay or -1), "Expected pane wake " .. (radio_delay or -1) .. ", got " .. remote)
+  assert(actual == expected, "Expected frontend wake " .. expected .. ", got " .. actual)
+end
+
+local function frontend_wake()
+  host.frontend_tick(4000)
+  if host.modal() then host.dismiss() end
+  click("hud_speed 1")
+  click("okbutton 0 0 127.0.0.1")
+  for _ = 1, 20 do
+    if host.exists("linksscreen_link 0") then break end
+    host.advance(110)
+  end
+  assert(host.exists("linksscreen_link 0"), "Saved Links did not open at the gateway: " .. host.diagnostic())
+  click("linksscreen_link 0")
+  for _ = 1, 24 do
+    if host.exists(subtitle) then break end
+    host.advance(110)
+  end
+  assert(host.exists(subtitle), "Radio wake fixture could not dial the LAN")
+  click("hud_lanview")
+  click("lansystem 2")
+  click("lansystem 3")
+  click("lan_connect")
+  click("hud_speed 0")
+  host.frontend_tick(2100)
+  if host.modal() then host.dismiss() end
+  host.stop_effects()
+  assert(host.paused())
+  assert_wake()
+
+  click("lan_radio_test")
+  assert(host.caption(status) == waiting and host.remote_delay() == delays[1] + 1, "Radio signal did not start")
+  local elapsed = 0
+  while host.wait_timeout() == 16 and elapsed < 400 do
+    host.frontend_tick(16)
+    host.stop_effects()
+    elapsed = elapsed + 16
+  end
+  for _, delay in ipairs(delays) do
+    assert_wake(delay + 1 - elapsed)
+    assert(not host.timeout_redraw(), "Idle pending timer requested a redraw before dispatch")
+    host.frontend_tick(delay - elapsed)
+    elapsed = 0
+    assert_wake(1)
+    assert(host.caption(status) == waiting and not host.redraw_requested(),
+           "The timer fired at equality")
+    host.frontend_tick(1)
+    assert(host.redraw_requested() and not host.redraw_requested(), "Timer did not request exactly one redraw")
+  end
+  assert(host.caption(status) == missed, "Last callback did not update the tuner")
+  assert_wake()
+
+  click("lan_radio_test")
+  assert(host.remote_delay() == delays[1] + 1)
+  click("hud_lanview")
+  click("lansystem 2")
+  click("lan_connect")
+  host.frontend_tick(2100)
+  host.stop_effects()
+  assert(host.caption(subtitle) == "Internal hub" and not host.redraw_requested(),
+         "Replacing the tuner left a redraw request")
+  assert_wake()
+  return nil
+end
+
 return {
   welcome = welcome, enter_terminal = enter_terminal, notes = notes,
   limits = limits, retune = retune, late_frame = late_frame, miss = miss,
   before_deadline = before_deadline, receiver_layout_rollback = receiver_layout_rollback,
+  frontend_wake = frontend_wake,
   finish = function()
     advance()
     return nil
