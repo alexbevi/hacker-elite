@@ -571,7 +571,7 @@ public:
         _schedule.selectInsertion(*_security._content, worldQueuePolicy);
     }
 
-    EventEffects run();
+    EventEffects run(std::string_view target);
 
 private:
     friend class SessionSecurity;
@@ -646,9 +646,8 @@ void SessionSecurity::ScheduledDispatch::dispatchEvent(const WorldEvent &event) 
     }
 }
 
-SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run() {
+SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run(std::string_view target) {
     using enum ScriptKind;
-    constexpr auto target = "hacker-elite:world.dispatch-update";
     const auto &content = *_security._content;
     const auto &cancellation = _security._cancellation;
     const auto selected = content.behavior(target);
@@ -1601,7 +1600,10 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
         return *mask;
     }, [read = _resources](std::string_view key) { return read.read(key); }};
     const auto &source = openingSource ? *openingSource : mountedSource;
-    return ScheduledDispatch(*this, after, breaches, disconnectPlayer, source, interestAccounts).run();
+    std::array<std::string, 1> targets;
+    selectPackPolicyTargets(*_content, "hacker-elite:world.dispatch-update-selector",
+                            "dispatch-update-selection-v1", targets, _cancellation);
+    return ScheduledDispatch(*this, after, breaches, disconnectPlayer, source, interestAccounts).run(targets.front());
 }
 
 } // namespace HackerElite

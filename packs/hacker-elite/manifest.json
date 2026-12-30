@@ -25,6 +25,7 @@
     "pack-event-cadence-v1",
     "world-scheduler-dispatch-v1",
     "world-dispatch-update-v1",
+    "dispatch-update-selection-v1",
     "world-dispatch-policy-v1",
     "connected-sweep-selection-v1",
     "disconnected-sweep-selection-v1",
@@ -1674,6 +1675,13 @@
       "state_schema": null,
       "exports": {
         "select_speed": { "function": "select_speed", "arguments": ["integer", "boolean"], "result": "integer" }
+      }
+    },
+    "world.dispatch-update-selector": {
+      "script": "src/game/world/dispatch_update_selector.lua",
+      "state_schema": null,
+      "exports": {
+        "select": { "function": "select", "arguments": [], "result": "nil" }
       }
     },
     "world.dispatch-update": {

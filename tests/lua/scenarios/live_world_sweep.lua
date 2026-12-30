@@ -26,6 +26,9 @@ local function selected_sweep(mode)
     assert(host.detached_matches() and host.unchanged(), "Worker selection diverged from the inline sweep")
   end
   host.publish()
+  if mode == "worker-selected-sweep" then
+    assert(host.speed() == 2, "Worker dispatch did not use the selected update flow")
+  end
   assert(host.loan() == 3050 and host.pending_mail() == 0, "The selected sweep lost required work")
   return nil
 end

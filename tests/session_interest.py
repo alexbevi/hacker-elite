@@ -249,12 +249,53 @@ def fixtures(root, base):
     worker_manifest["behaviors"][alternate] = dict(
         manifest["behaviors"][sweep], script="src/game/world/fixture_sweep.lua"
     )
+    update = "world.dispatch-update"
+    update_selector = "world.dispatch-update-selector"
+    alternate_update = "world.worker-update-fixture"
+    speed = "world.worker-speed-fixture"
+    worker_manifest["behaviors"][alternate_update] = dict(
+        manifest["behaviors"][update], script="src/game/world/fixture_update.lua"
+    )
+    worker_manifest["behaviors"][speed] = dict(
+        manifest["behaviors"]["world.post-dispatch-speed"], script="src/game/world/fixture_speed.lua"
+    )
     write_json(worker / "manifest.json", worker_manifest)
     (worker / worker_manifest["behaviors"][alternate]["script"]).write_text(
         f"return {{sweep=function() {first}; return nil end}}", encoding="utf-8"
     )
     (worker / manifest["behaviors"][selector]["script"]).write_text(
         f'return {{select=function() host.bind("{alternate}"); return nil end}}', encoding="utf-8"
+    )
+
+    dispatch = 'host.dispatch_due("world.dispatch-policy")'
+    (worker / manifest["behaviors"][update_selector]["script"]).write_text(
+        f'return {{select=function() host.bind("{alternate_update}"); return nil end}}', encoding="utf-8"
+    )
+    (worker / worker_manifest["behaviors"][alternate_update]["script"]).write_text(
+        f'return {{run=function() if {dispatch} then host.apply_speed("{speed}") end; return nil end}}',
+        encoding="utf-8"
+    )
+    (worker / worker_manifest["behaviors"][speed]["script"]).write_text(
+        "return {select_speed=function(_, terminal) return terminal and 0 or 2 end}", encoding="utf-8"
+    )
+
+    failure = root / "opening-update-failure"
+    pack = gameplay_pack(failure)
+    pack["id"] = "opening-update-failure"
+    pack["dependencies"] = {"hacker-elite": manifest["version"]}
+    pack["requires"].extend(("world-dispatch-update-v1", "dispatch-update-selection-v1"))
+    pack["behaviors"] = {
+        "selection": dict(manifest["behaviors"][update_selector], script="scripts/select.lua"),
+        "update": dict(manifest["behaviors"][update], script="scripts/update.lua"),
+    }
+    pack["replacements"] = {f"hacker-elite:{update_selector}": "selection"}
+    write_json(failure / "manifest.json", pack)
+    (failure / "scripts/select.lua").write_text(
+        'return {select=function() host.bind("opening-update-failure:update"); return nil end}',
+        encoding="utf-8"
+    )
+    (failure / "scripts/update.lua").write_text(
+        f'return {{run=function() {dispatch}; error("reject after dispatch") end}}', encoding="utf-8"
     )
 
     for name in ("live_world_sweep.lua", "opening_world_sweep.lua"):

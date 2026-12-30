@@ -7,6 +7,7 @@ local expected_failures = {
   ["opening-selected-failure"] = "World sweep evaluation failed",
   ["opening-selected-foreign"] = "Pack policy must belong to the owner or selected provider",
   ["opening-selected-invalid"] = "Invalid opening world sweep contract",
+  ["opening-update-failure"] = "World dispatch update evaluation failed",
 }
 
 local function run(mode)
@@ -21,6 +22,9 @@ local function run(mode)
   assert(failure == "", failure)
   assert(host.cursor() == host.date() + 2)
   assert(host.loan() == 3050)
+  if mode == "worker-selected-sweep" then
+    assert(host.speed() == 2, "Opening dispatch did not use the selected update flow")
+  end
   assert(host.pending_mail() == 0 and host.new_messages() > 1)
   local expected_interest_first = mode == "opening-events-first" or mode == "opening-selected"
   local interest_first = host.first_new_subject() == "hacker-elite:loan-interest.subject"

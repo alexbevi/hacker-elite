@@ -306,14 +306,22 @@ The [post-Player sweep](mail.md#canonical-employer-routing) reads the current
 recipient facts and uses the same checked due-event queue operation as a
 disconnected tick.
 
+Opening and live dispatch resolve the stateless
+[dispatch update selector](../../packs/hacker-elite/src/game/world/dispatch_update_selector.lua)
+before detaching the queue. It requires `dispatch-update-selection-v1`
+and exports `select() -> nil`. Call `host.bind(rule)` once with a bare Hacker
+Elite behavior ID or a qualified ID in Hacker Elite or the selector provider's
+pack. The default binds `hacker-elite:world.dispatch-update`, which still
+accepts direct replacements.
+
 The [dispatch update](../../packs/hacker-elite/src/game/world/dispatch_update.lua)
 `hacker-elite:world.dispatch-update` requires `world-dispatch-update-v1`
 and exports stateless `run() -> nil`. It calls `host.dispatch_due(selector)`
 exactly once. That operation returns whether a due prefix ran.
 `host.is_terminal()` reads whether the current candidate has a terminal
 report. After dispatch, the update can call `host.apply_speed(rule)` once.
-Bare behavior names resolve in the update target's pack. Qualified names can
-also refer to the selected update provider's pack.
+Bare child behavior names resolve in Hacker Elite. Qualified names can also
+refer to the selected update provider's pack.
 
 The [pack scheduler](../../src/game/pack_simulation.cpp) uses the
 [engine queue operation](../../src/engine/event_queue.h) to detach each

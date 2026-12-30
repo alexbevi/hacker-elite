@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let the pack choose the due-event update flow.**
-Use the selected update flow for live inline, worker and opening dispatch.
-Preserve queue order, terminal publication and rollback. Exercise a named
-replacement on due events without editing C++ or the bundled update flow.
+**Let Lua select the Desktop dialler form at launch.**
+Pass the selected operation to the sequence controller and remove its fixed
+game route. Check a source-specific form, rejected preparation, control
+retirement and completion through the normal Desktop connection path.
 
 ## Desktop and core simulation priorities
 

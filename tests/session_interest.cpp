@@ -676,8 +676,10 @@ void openingSweep(const IcuData &data, const ContentSet &content, const fs::path
     const auto script = Detail::readFile(root / "opening_world_sweep.lua", maxScriptSourceBytes);
     for (const std::string name : {"default", "opening-events-first", "opening-failed", "opening-duplicate",
                                    "opening-omitted", "opening-selected", "opening-selected-failure",
-                                   "opening-selected-foreign", "opening-selected-invalid"}) {
-        const auto selected = name == "default" ? content : ContentSet::load({base, root / name}, &data);
+                                   "opening-selected-foreign", "opening-selected-invalid", "worker-selected-sweep",
+                                   "opening-update-failure"}) {
+        const auto directories = name == "worker-selected-sweep" ? std::vector{root / name} : std::vector{base, root / name};
+        const auto selected = name == "default" ? content : ContentSet::load(directories, &data);
         auto candidate = seed;
         SessionSecurity security(selected, candidate, {});
         using enum ScriptKind;
@@ -697,6 +699,7 @@ void openingSweep(const IcuData &data, const ContentSet &content, const fs::path
             {"cursor", {}, Integer, [&](auto) { return std::int64_t(candidate.worldNextUpdate); }},
             {"date", {}, Integer, [&](auto) { return std::int64_t(candidate.date); }},
             {"loan", {}, Integer, [&](auto) { return std::int64_t(candidate.account.loan); }},
+            {"speed", {}, Integer, [&](auto) { return std::int64_t(candidate.speed); }},
             {"pending_mail", {}, Integer, [&](auto) { return std::int64_t(candidate.mail->pending.size()); }},
             {"new_messages", {}, Integer, [&](auto) { return std::int64_t(candidate.messages.size() - firstMessage); }},
             {"first_new_subject", {}, String, [&](auto) { return candidate.messages.at(firstMessage).subject.key; }},
@@ -796,6 +799,7 @@ void disconnectedAdmission(const IcuData &data, const fs::path &base, const fs::
             }},
             {"pending_mail", {}, Integer, [&](auto) { return std::int64_t(state.mail->pending.size()); }},
             {"loan", {}, Integer, [&](auto) { return std::int64_t(state.account.loan); }},
+            {"speed", {}, Integer, [&](auto) { return std::int64_t(state.speed); }},
             {"forget_recipient_state", {}, Nil, [&](auto) -> ScriptValue {
                 state.mail.reset();
                 before = fixture.encoded();
