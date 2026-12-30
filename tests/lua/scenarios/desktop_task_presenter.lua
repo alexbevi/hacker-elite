@@ -4,6 +4,9 @@ local function cases()
   host.scenario("presenter_registered", "en", "presenter-registered", "", "", 12345, false)
   host.scenario("presenter_reopen", "en", "", "", "presenter-reopen", 12345, false)
   host.scenario("presenter_attach", "en", "presenter-attach", "", "", 12345, false)
+  host.scenario("presenter_capability", "en", "presenter-capability", "", "", 12345, false)
+  host.scenario("presenter_file_alias", "en", "presenter-file-alias", "", "", 12345, false)
+  host.scenario("presenter_file_attach_alias", "en", "presenter-file-attach-alias", "", "", 12345, false)
   host.scenario("presenter_invalid", "en", "presenter-invalid", "", "", 12345, false)
   return nil
 end
@@ -12,10 +15,10 @@ local function click(id)
   host.mouse(id, false)
 end
 
-local function launch(program)
+local function launch(program, category)
   click("hud_software")
   host.tick(600)
-  host.point_at("hud_swmenu 2")
+  host.point_at(category)
   host.tick(600)
   local row = host.find_control("hud_software ", program)
   assert(row ~= "", "The device driver is absent from Software")
@@ -27,12 +30,31 @@ local function reopen()
   host.point_at("hud_sendmail")
 end
 
+local function file_alias(attach)
+  local program = "File_Copier"
+  host.install(program, 1)
+  launch(program, "hud_swmenu 1")
+  local task = host.instance(program)
+  local title = "filecopier_title " .. task
+  assert(task > 0 and host.exists(title) == not attach, host.diagnostic())
+  if attach then click("okbutton 0 0 127.0.0.1") end
+  local window = host.control(title)
+  reopen()
+  assert(host.control(title) == window and host.instance(program) == task and host.diagnostic() == "")
+  click("filecopier_close " .. task)
+  host.tick(1)
+  assert(host.instance(program) == 0 and not host.exists(title))
+  return nil
+end
+
 local function run(name)
+  if name == "presenter_file_alias" then return file_alias(false) end
+  if name == "presenter_file_attach_alias" then return file_alias(true) end
   local program = "Motion_Sensor"
   host.install_gateway_device("Gateway Motion Sensor")
   host.install(program, 2)
   host.sounds("sounds/runsoftware.wav", -1)
-  launch(program)
+  launch(program, "hud_swmenu 2")
 
   if name == "presenter_invalid" then
     local diagnostic = host.diagnostic()
@@ -53,6 +75,22 @@ local function run(name)
   local task = host.instance(program)
   local control = "motionsensor_main " .. task
   assert(task > 0, "Software did not launch: " .. host.diagnostic())
+  if name == "presenter_capability" then
+    local window = host.control(control)
+    reopen()
+    local diagnostic = host.diagnostic()
+    assert(host.contains(diagnostic, "Task window presenter does not match the live window"), diagnostic)
+    assert(host.instance(program) == task and host.control(control) == window)
+    host.tick(1)
+    if host.modal() then host.dismiss() end
+    host.activate(control)
+    host.tick(1)
+    diagnostic = host.diagnostic()
+    assert(diagnostic == "", diagnostic)
+    assert(not host.exists(control), "The accepted capability did not close the window")
+    assert(host.instance(program) == 0, "The closed device task remained in the registry")
+    return nil
+  end
   assert(host.exists(control) == (name == "presenter_registered"), "Unexpected launch presentation")
   assert(host.exists("svb_priority 0"), "CPU row missing after launch")
   click("okbutton 0 0 127.0.0.1")

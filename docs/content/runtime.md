@@ -2330,8 +2330,17 @@ kind to use the corresponding shared presenter.
 The native registry checks that the chosen presenter accepts the task kind.
 An incompatible selection rejects the request. A rejected launch rolls back
 the candidate task. A rejected reopen or attachment keeps it in the CPU list.
-The routing capability keeps its task-specific ID for file tools and uses
-`gateway.device` with a separate device kind for the two gateway devices.
+
+The [presenter binding](../../packs/hacker-elite/src/ui/tasks/window_presenter_binding.lua)
+receives `resolve(kind, requested, phase, visible)` after a presenter has been
+selected. It issues one `host.command(adapter, capability)` and returns
+`nil`. The bundled binding resolves task-kind aliases to shared adapters.
+File tools use their task-specific routing capabilities. Gateway devices use
+`gateway.device` and pass their specific kind separately. Replacements can
+choose a different capability in pack ID format. The layout registry still
+receives the task kind. A window keeps its accepted capability for focus,
+close and stacking. Reopening or attaching with a different capability
+rejects the request and keeps the live window.
 
 Desktop asks the [game entry](#game-entry) for `open("desktop.task-window")`
 when it has a live task with a supported presenter. The route takes no data
@@ -2355,7 +2364,7 @@ panel or an automatic attachment. Desktop offers `host.attaching()` only
 for automatic attachment. It returns true, so a router can distinguish that
 request while older routers continue to receive `reopen`. The bundled
 router handles attachment and reopen alike. For those phases,
-`gateway.device` receives
+a gateway-device presenter receives
 `handle(capability, phase, visible, false, false, device_kind)`. The device kind
 is `motion-sensor` or `self-destruct` and determines which presenter bindings
 the selected view must use. Revelation Tracker, Decypher, Tutorial, Security

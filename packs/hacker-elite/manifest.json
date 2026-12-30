@@ -313,6 +313,7 @@
   "replacements": {},
   "entry": { "script": "src/app/main.lua", "imports": ["remote_menus", "remote_landings", "startup", "service_topics"] },
   "view_modules": {
+    "task_presenter_adapters": {"script": "src/ui/tasks/window_presenter_adapters.lua"},
     "loan-payment": {"script": "src/ui/bank_loan_payment.lua"},
     "record_browser": { "script": "src/ui/records/browser.lua" },
     "person_records": { "script": "src/ui/records/person.lua", "imports": ["record_browser"] },
@@ -527,7 +528,8 @@
     "revelation-tracker-window": { "script": "src/ui/tasks/revelation_tracker.lua" },
     "campaign-task-feedback": { "script": "src/ui/tasks/campaign_feedback.lua" },
     "task-failure-notice": { "script": "src/ui/tasks/failure_notice.lua" },
-    "task-window-presenter": { "script": "src/ui/tasks/window_presenter.lua" },
+    "task-window-presenter": { "script": "src/ui/tasks/window_presenter.lua", "imports": ["task_presenter_adapters"] },
+    "task-window-presenter-binding": { "script": "src/ui/tasks/window_presenter_binding.lua", "imports": ["task_presenter_adapters"] },
     "task-window-input": { "script": "src/ui/tasks/window_input.lua" },
     "task-window-registration": { "script": "src/ui/tasks/window_registration.lua" },
     "task-window-routing": { "script": "src/ui/tasks/window_routing.lua" },

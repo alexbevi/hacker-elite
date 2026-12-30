@@ -44,13 +44,12 @@ ViewAction taskWindowRoute(const ContentSet &content, std::span<const ScriptValu
 }
 
 ViewAction taskWindowRoute(const ContentSet &content, std::string_view capability, std::string_view phase,
-                           bool visible, std::string_view deviceKind = {}) {
+                           bool visible, std::string_view kind = {}, bool gatewayDevice = false) {
     std::vector<ScriptHostFunction> bindings;
     if (!visible && (phase == "launch" || phase == "reopen" || phase == "attach")) {
-        const auto presenter = deviceKind.empty() ? capability : deviceKind;
-        bindings.push_back({"registered_view", {}, ScriptKind::String, [&content, presenter](auto) -> ScriptValue {
+        bindings.push_back({"registered_view", {}, ScriptKind::String, [&content, kind](auto) -> ScriptValue {
             auto registry = content.activateView("hacker-elite:task-window-registration");
-            const std::array<ScriptValue, 1> args{std::string(presenter)};
+            const std::array<ScriptValue, 1> args{std::string(kind)};
             return registry->invoke("resolve", args);
         }});
     }
@@ -58,9 +57,9 @@ ViewAction taskWindowRoute(const ContentSet &content, std::string_view capabilit
         bindings.push_back({"attaching", {}, ScriptKind::Boolean, [](auto) -> ScriptValue { return true; }});
         phase = "reopen";
     }
-    if (!deviceKind.empty()) {
+    if (gatewayDevice) {
         const std::array<ScriptValue, 6> args{
-            std::string(capability), std::string(phase), visible, false, false, std::string(deviceKind)};
+            std::string(capability), std::string(phase), visible, false, false, std::string(kind)};
         return taskWindowRoute(content, args, std::move(bindings));
     }
     const std::array<ScriptValue, 3> args{std::string(capability), std::string(phase), visible};
@@ -70,7 +69,7 @@ ViewAction taskWindowRoute(const ContentSet &content, std::string_view capabilit
 enum class TaskWindowCommand { Select, Raise, SelectAndRaise, Close };
 
 std::optional<TaskWindowCommand> taskWindowCommand(const ContentSet &content, std::string_view capability,
-                                                   TaskWindowAction action) {
+                                                   TaskWindowAction action, TaskWindowKind kind = TaskWindowKind::None) {
     using enum TaskWindowCommand;
     const auto phase = action == TaskWindowAction::Select ? "focus" : "close";
     const auto choice = taskWindowRoute(content, capability, phase, true);
@@ -81,7 +80,7 @@ std::optional<TaskWindowCommand> taskWindowCommand(const ContentSet &content, st
         if (action == TaskWindowAction::Close && name == "close") return Close;
         if (action == TaskWindowAction::Select) {
             if (name == "select") return Select;
-            if (capability == "security-bypass") {
+            if (kind == TaskWindowKind::SecurityBypass) {
                 if (name == "raise") return Raise;
                 if (name == "select-and-raise") return SelectAndRaise;
             }
@@ -6245,7 +6244,7 @@ void Desktop::presentPasswordBreaker(TaskHandle task, std::uint32_t, std::string
     _taskWindows.add(std::make_unique<PasswordBreakerWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _shared->assets->theme,
         *_shared->resources, _buttons, *_session, task, _taskSounds, _shared->localized, std::move(target),
-        taskWindowActions(task, "password-breaker"), accepted == _viewSources.end() ? nullptr : accepted->second));
+        taskWindowActions(task), accepted == _viewSources.end() ? nullptr : accepted->second));
 }
 void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::string target, std::string_view capability) {
     FileToolWindowOptions options;
@@ -6300,7 +6299,7 @@ void Desktop::presentDecypher(TaskHandle task, std::uint32_t now, std::string ta
         *_shared->resources, _buttons, *_session, task, now, _shared->localized, std::move(target), [this] {
             const auto *page = currentCypher();
             return page ? page->decypherGrid() : nullptr;
-        }, taskWindowActions(task, "decypher"), accepted == _viewSources.end() ? nullptr : accepted->second));
+        }, taskWindowActions(task), accepted == _viewSources.end() ? nullptr : accepted->second));
 }
 void Desktop::presentProgressTool(TaskHandle task, std::uint32_t now, std::string target) {
     const auto accepted = _viewSources.find(target);
@@ -6312,20 +6311,21 @@ void Desktop::presentProgressTool(TaskHandle task, std::uint32_t now, std::strin
             if (auto *view = _remotePage.get<RemoteView>(); view && view->fileView())
                 view->publishWorld(preview, publish);
             else publish();
-        }, taskWindowActions(task, "progress-tool"), &_taskSounds,
+        }, taskWindowActions(task), &_taskSounds,
         accepted == _viewSources.end() ? nullptr : accepted->second));
 }
-TaskWindowActionHandler Desktop::taskWindowActions(TaskHandle task, std::string_view capability) {
-    return [this, task, capability = std::string(capability)](const ContentSet &content, TaskWindowAction action) {
-        return applyTaskWindowAction(content, task, capability, action);
+TaskWindowActionHandler Desktop::taskWindowActions(TaskHandle task) {
+    return [this, task](const ContentSet &content, TaskWindowAction action) {
+        return applyTaskWindowAction(content, task, action);
     };
 }
-bool Desktop::applyTaskWindowAction(const ContentSet &content, TaskHandle task, std::string_view capability,
-                                    TaskWindowAction action) {
+bool Desktop::applyTaskWindowAction(const ContentSet &content, TaskHandle task, TaskWindowAction action) {
     auto *tasks = _session->tasks();
-    if (!live() || !tasks || !tasks->active() || !tasks->contains(task) || !_taskWindows.find(task))
-        return false;
-    const auto command = taskWindowCommand(content, capability, action);
+    if (!live() || !tasks || !tasks->active()) return false;
+    const auto record = tasks->record(task);
+    const auto *window = _taskWindows.find(task);
+    if (!record || !window) return false;
+    const auto command = taskWindowCommand(content, window->capability(), action, record->window);
     if (!command) return false;
     using enum TaskWindowCommand;
     if (*command == Close) {
@@ -6344,7 +6344,7 @@ void Desktop::presentVoiceAnalyser(TaskHandle task, std::uint32_t now, std::stri
     const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<VoiceAnalyserWindow>(
         *_renderer, *_shared, _buttons, _messages, *_session, task, _taskSounds, now,
-        taskWindowActions(task, "voice-analyser"), [this] {
+        taskWindowActions(task), [this] {
             return PhonePresentation::observe(_remotePage.get<TimedRemoteForm>());
         }, VoiceAnalyserClock{},
         [this](VoicePlaybackAction action,std::string_view name)->std::unique_ptr<VoiceAnalyserCommit>{
@@ -6377,20 +6377,20 @@ void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now, std::string ta
     const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<IpLookupWindow>(
         *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages, *_session, task, now,
-        std::move(target), publish, taskWindowActions(task, "ip-lookup"),
+        std::move(target), publish, taskWindowActions(task),
         accepted == _viewSources.end() ? nullptr : accepted->second));
 }
 void Desktop::presentAgentDirectory(TaskHandle task, std::uint32_t now, std::string target) {
     const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<AgentDirectoryWindow>(
         *_renderer, *_shared, _buttons, _messages, *_session, task, now, std::move(target),
-        accepted == _viewSources.end() ? nullptr : accepted->second, taskWindowActions(task, "agent-directory")));
+        accepted == _viewSources.end() ? nullptr : accepted->second, taskWindowActions(task)));
 }
 void Desktop::presentRevelationTracker(TaskHandle task, std::uint32_t now, std::string target) {
     const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<RevelationTrackerWindow>(
         *_renderer, *_shared, _buttons, _messages, *_session, task, now, std::move(target),
-        accepted == _viewSources.end() ? nullptr : accepted->second, taskWindowActions(task, "revelation-tracker")));
+        accepted == _viewSources.end() ? nullptr : accepted->second, taskWindowActions(task)));
 }
 void Desktop::presentSecurityBypass(TaskHandle task, std::uint32_t now, std::string target) {
     if (!_shared->resources) throw std::logic_error("Security bypass needs mounted graphics");
@@ -6413,7 +6413,7 @@ void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::string 
         _shared->assets->fonts, _shared->assets->theme, *_shared->resources, _buttons, *_session, handle, now,
         _shared->localized, std::move(target), recreate, [this, handle](const ContentSet &content, TaskWindowAction action) {
             try {
-                return applyTaskWindowAction(content, handle, "tutorial", action);
+                return applyTaskWindowAction(content, handle, action);
             } catch (const std::exception &error) {
                 record("tutorial.window", error.what());
                 _taskFailure = true;
@@ -6428,7 +6428,7 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
     if (!task) return;
 
     const bool reopening = entry != TaskWindowEntry::Launch;
-    std::string_view component = "task-window-presenter";
+    std::string component = "task-window-presenter";
     try {
         using enum TaskWindowKind;
         const auto kind = taskWindowKindId(task->window);
@@ -6445,29 +6445,32 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
 
         auto policy = _shared->content->activateView("hacker-elite:task-window-presenter");
         const auto result = policy->invoke("select", facts);
-        std::string_view presenter = std::get<std::string>(result);
-        if (presenter.empty())
+        const auto &requested = std::get<std::string>(result);
+        if (requested.empty())
             return;
+
+        std::optional<ViewCommand> binding;
+        auto resolver = _shared->content->activateView("hacker-elite:task-window-presenter-binding",
+                                                       {Engine::commandBinding(binding)});
+        const std::array<ScriptValue, 4> args{std::string(kind), requested, std::string(phase), visible};
+        if (!std::holds_alternative<std::monostate>(resolver->invoke("resolve", args)) ||
+            !binding || !validContentPackId(binding->argument))
+            throw std::runtime_error("Invalid task window presenter binding");
 
         const bool gateway = task->window == MotionSensor || task->window == SelfDestruct;
         const auto fileKind = fileToolKind(task->window);
-        if (presenter == kind) {
-            if (gateway) presenter = "gateway-device";
-            if (fileKind) presenter = "file-tool";
-        }
+        const auto &[presenter, capability] = *binding;
         const bool usesGateway = presenter == "gateway-device";
         const bool usesFileTool = presenter == "file-tool";
         if (usesGateway != gateway || usesFileTool != bool(fileKind) ||
             (!usesGateway && !usesFileTool && presenter != kind))
             throw std::runtime_error("Unavailable task window presenter");
 
-        const std::string_view capability = gateway ? "gateway.device" : kind;
         component = capability;
         if (window && window->capability() != capability)
             throw std::runtime_error("Task window presenter does not match the live window");
 
-        auto choice = taskWindowRoute(*_shared->content, capability, phase, visible,
-                                      gateway ? kind : std::string_view{});
+        auto choice = taskWindowRoute(*_shared->content, capability, phase, visible, kind, gateway);
         if (!choice.command) return;
         auto &[action, target] = *choice.command;
         if (action == "raise" && visible && target.empty()) {
@@ -6498,7 +6501,7 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
             auto clock = _taskClock ? _taskClock : TaskClock([this] { return _now; });
             _taskWindows.add(std::make_unique<TaskPanel>(*_renderer, *_shared, _buttons, _messages, *_session, handle,
                 _taskSounds, now, std::move(target), accepted == _viewSources.end() ? nullptr : accepted->second,
-                traceTrackerPanelDriver(*_session, handle, std::move(clock)), taskWindowActions(handle, capability)));
+                traceTrackerPanelDriver(*_session, handle, std::move(clock)), taskWindowActions(handle)));
         } else if (presenter == "tutorial") {
             const auto observation = reopening ? std::optional{tutorialObservation()} : std::nullopt;
             presentTutorial(handle, now, std::move(target), observation);
@@ -6606,7 +6609,7 @@ void Desktop::serviceGatewayDevices() {
                 request = view->deviceUnavailable(_now);
             }
             if (request == Request::Close)
-                applyTaskWindowAction(*_shared->content, view->task(), "gateway.device", TaskWindowAction::Close);
+                applyTaskWindowAction(*_shared->content, view->task(), TaskWindowAction::Close);
         } catch (const std::exception &error) {
             record("gateway.device", error.what());
             _taskFailure = true;
@@ -6669,13 +6672,13 @@ void Desktop::serviceSecurityBypasses(std::uint32_t now) {
                 using Request = SecurityBypassWindow::Request;
                 switch (*request) {
                 case Request::Select:
-                    applyTaskWindowAction(view->actionContent(), view->task(), "security-bypass", TaskWindowAction::Select);
+                    applyTaskWindowAction(view->actionContent(), view->task(), TaskWindowAction::Select);
                     break;
                 case Request::Pause:
                     _session->toggleSecurityBypass(view->task());
                     break;
                 case Request::Close:
-                    applyTaskWindowAction(view->actionContent(), view->task(), "security-bypass", TaskWindowAction::Close);
+                    applyTaskWindowAction(view->actionContent(), view->task(), TaskWindowAction::Close);
                     break;
                 }
             }

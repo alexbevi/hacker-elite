@@ -721,9 +721,10 @@ def task_presenter_fixtures(root):
     from view_fixture import view_pack
 
     for name, route in (
-        ("presenter-registered", 'return "gateway-device"'),
+        ("presenter-registered", 'return offered'),
         ("presenter-reopen", 'return phase == "reopen" and offered or ""'),
-        ("presenter-attach", 'return phase == "attach" and "gateway-device" or ""'),
+        ("presenter-attach", 'return phase == "attach" and offered or ""'),
+        ("presenter-capability", 'return "gateway-device"'),
         ("presenter-invalid", 'return "file-tool"'),
     ):
         pack = view_pack(root, "0.1.0", name, "task-window-presenter")
@@ -768,6 +769,35 @@ end
 return { open = function() return "sensor" end, compose = compose, handle = handle }
 """
             (pack / "sensor.lua").write_text(sensor, encoding="utf-8")
+            if name == "presenter-capability":
+                manifest["views"]["binding"] = {
+                    "script": "binding.lua", "replaces": "hacker-elite:task-window-presenter-binding",
+                }
+                manifest["views"]["routing"] = {
+                    "script": "routing.lua", "replaces": "hacker-elite:task-window-routing",
+                }
+                (pack / "binding.lua").write_text("""
+return {resolve = function(kind, requested, phase, visible)
+    assert(kind == "motion-sensor" and requested == "gateway-device")
+    host.command(requested, phase == "reopen" and visible and "fixture.changed" or "fixture.motion")
+    return nil
+end}
+""", encoding="utf-8")
+                (pack / "routing.lua").write_text("""
+local function handle(capability, phase, visible, _, _, kind)
+    assert(capability == "fixture.motion")
+    if phase == "close" then
+        assert(visible)
+        host.command("close", "")
+    elseif not visible then
+        assert(kind == "motion-sensor")
+        host.command("show", host.registered_view())
+    end
+    return capability
+end
+local function empty() return "" end
+return {open = empty, compose = empty, handle = handle}
+""", encoding="utf-8")
             if name == "presenter-reopen":
                 (pack / "sensor_reload.lua").write_text(sensor.replace("303, 24", "312, 24"), encoding="utf-8")
                 reload_manifest = copy.deepcopy(manifest)
@@ -809,6 +839,22 @@ return {open = empty, compose = empty, handle = handle}
             'return {attach = function(kind) return kind == "links" and "attach" or "keep" end}',
             encoding="utf-8",
         )
+
+    for name, selection in (
+        ("presenter-file-alias", "return kind"),
+        ("presenter-file-attach-alias", 'return phase == "launch" and "" or kind'),
+    ):
+        pack = view_pack(root, "0.1.0", name, "task-window-presenter")
+        (pack / "layout.lua").write_text(
+            f'return {{select = function(_, phase, _, kind) {selection} end}}', encoding="utf-8")
+        manifest_path = pack / "manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest["views"]["attachment"] = {
+            "script": "attachment.lua", "replaces": "hacker-elite:desktop-task-view-attachment",
+        }
+        write_json(manifest_path, manifest)
+        (pack / "attachment.lua").write_text(
+            'return {attach = function(kind) return kind == "links" and "attach" or "keep" end}', encoding="utf-8")
 
 
 def task_input_fixtures(root):

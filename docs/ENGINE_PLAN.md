@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move task-window presenter aliases into Lua.**
-Let the pack normalize the selected presenter and resolve its routing
-capability. Check the selected adapter against the active task in C++.
-Verify existing file-tool and gateway-device aliases on launch, attach,
-and reopen, including rejection without replacing a live window.
+**Let the queued plot event select its scene rule.**
+Use the handler's selected Lua rule to prepare the effects for the saved
+act and scene. Keep campaign state, queue and notice publication atomic.
+Verify a replacement from a saved pending scene and check that a rejected
+scene leaves the queue and campaign state available for retry.
 
 ## Desktop and core simulation priorities
 

@@ -238,6 +238,11 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"task_window_presenter", {String, String, Boolean, String}, String, [&](Args args) {
             return callRetainedView("select", args);
         }},
+        {"task_window_presenter_binding", {String, String, String, Boolean}, Nil, [&](Args args) -> ScriptValue {
+            auto result = content.activateView(test.target, cues.bindings())->invoke("resolve", args);
+            cues.verify();
+            return result;
+        }},
         {"desktop_tutorial_pane", {String, String, String}, String, [&](Args args) {
             return callRetainedView("classify", args);
         }},

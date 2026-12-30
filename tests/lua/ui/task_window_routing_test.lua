@@ -2,11 +2,27 @@
 
 local function cases()
   host.test("presenter", "hacker-elite:task-window-presenter", "")
+  host.test("presenter_binding", "hacker-elite:task-window-presenter-binding", "")
   host.test("registration", "hacker-elite:task-window-registration", "")
   host.test("route", "hacker-elite:entry", "")
   host.test("windows", "hacker-elite:task-window-routing", "")
   host.test("foreground", "hacker-elite:task-window-routing", "")
   host.test("devices", "hacker-elite:task-window-routing", "")
+  return nil
+end
+
+local function presenter_binding()
+  for kind, adapter in pairs({
+    ["file-copier"] = "file-tool", ["log-modifier"] = "file-tool", defrag = "file-tool",
+    ["motion-sensor"] = "gateway-device", ["self-destruct"] = "gateway-device",
+    ["ip-lookup"] = "ip-lookup",
+  }) do
+    local capability = adapter == "gateway-device" and "gateway.device" or kind
+    host.expect_strings("command", adapter, capability)
+    host.task_window_presenter_binding(kind, kind, "attach", false)
+    host.expect_strings("command", adapter, capability)
+    host.task_window_presenter_binding(kind, adapter, "reopen", true)
+  end
   return nil
 end
 
@@ -116,6 +132,6 @@ local function devices()
 end
 
 return {
-  cases = cases, presenter = presenter, registration = registration, route = route,
+  cases = cases, presenter = presenter, presenter_binding = presenter_binding, registration = registration, route = route,
   windows = windows, foreground = foreground, devices = devices,
 }
