@@ -51,6 +51,19 @@ end}
 end}
 """, encoding="utf-8")
     model = json.loads((base / "manifest.json").read_text())
+    feedback = view_pack(root / "boot-fixtures", model["version"], "opening-feedback", "session-opening-feedback")
+    (feedback / "layout.lua").write_text('''return {handle = function(source, phase, storage, record, script, cleanup)
+  assert(record == "" and script == "" and not cleanup)
+  if source == "login" then
+    assert(phase == "session" and storage == "not-regular")
+    return "prepare_desktop"
+  end
+  assert(source == "gateway" and phase == "resources" and storage == "")
+  return "prepare_boot"
+end}
+''', encoding="utf-8")
+    invalid = view_pack(root / "boot-fixtures", model["version"], "invalid-opening-feedback", "session-opening-feedback")
+    (invalid / "layout.lua").write_text('return {handle = function() return "unsupported" end}\n', encoding="utf-8")
     for name, target, feature, local_id, script in (
         ("opening-no-public-connection", "world.opening-public-connection", "opening-public-connection-v1", "connection",
          "return {connect = function() return false end}"),

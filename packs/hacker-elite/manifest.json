@@ -418,6 +418,7 @@
     "public-onboarding": {"script": "src/app/public_onboarding.lua"},
     "onboarding-destination": {"script": "src/app/onboarding_destination.lua"},
     "session-destination": {"script": "src/app/session_destination.lua"},
+    "session-opening-feedback": {"script": "src/app/frontend/session_opening_feedback.lua"},
     "session-exit": {"script": "src/app/session_exit.lua"},
     "session-save-feedback": {"script": "src/app/session_save_feedback.lua"},
     "quicksave-feedback": {"script": "src/app/quicksave_feedback.lua"},

@@ -2591,6 +2591,24 @@ action error with any diagnostic reference. The host never calls another
 provider after failure. A broken login feedback view disables further reads
 until Login is recreated. Gateway keeps its Return and Retry controls.
 
+#### Session opening feedback
+
+Before requesting profile feedback for a session-opening failure, the host
+calls the [session opening policy](../../packs/hacker-elite/src/app/frontend/session_opening_feedback.lua)
+with `handle(source, phase, storage, record, script, cleanup)`. Sources are
+`login` and `gateway`. The phase is `session`, `storage`, `resources`, `content`,
+`destination`, `desktop`, or `boot`. The next three arguments are stable
+storage, saved-record and script failure codes, or empty strings when absent.
+`cleanup` reports a failed staging cleanup. No error message, file path,
+profile field or diagnostic reference enters the VM.
+
+Return one of the session, destination or cleanup reasons accepted by
+`profile.feedback`. The bundled policy gives cleanup and unsupported saved
+state priority over general storage errors and chooses a separate reason
+for script limits. An absent or rejected policy uses `session_failed`.
+This selection leaves the original diagnostic reference and retry candidate
+with the calling screen.
+
 ### Uplink public server About
 
 The [About form](../../packs/hacker-elite/src/ui/screens/public_server_about.lua)

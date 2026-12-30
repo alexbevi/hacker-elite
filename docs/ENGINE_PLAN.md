@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select session opening failure feedback from Lua.** Pass sanitized
-storage and script outcomes through the Login and connection retry views.
-Move the choice of player-facing reason into the pack while retaining the
-original diagnostic reference and the retryable session candidate.
+**Select installed LAN tool launch admission in Lua.** Pass gateway upgrade
+and installed task facts to the pack's launch policy. Keep native task
+construction and checked resource access. Verify the default prerequisite
+and a replacement policy through an actual tool launch.
 
 ## Desktop and core simulation priorities
 

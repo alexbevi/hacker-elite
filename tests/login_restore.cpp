@@ -489,8 +489,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         leave(frontend, 300);
         removeAgent("RetrySelected");
     }
-    {
+    for (const std::string_view feedback : {"", "opening-feedback", "invalid-opening-feedback"}) {
         auto shared = sharedData();
+        if (!feedback.empty())
+            shared->content = std::make_unique<const ContentSet>(ContentSet::load(
+                {base, root / "boot-fixtures" / feedback}, &shared->data));
         put(*shared, "UnreadableSave", true);
         const auto blocked = root / "active/UnreadableSave.state0";
         fs::create_directory(blocked);
@@ -499,8 +502,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(frontend.login() && !frontend.session() && fs::is_directory(blocked) &&
                     frontend.login()->controls.messages.errorReference().starts_with("HE-"),
                 "Unreadable save was replaced or lost its error reference");
-        std::cout << "Load dialog reference=" << frontend.login()->controls.messages.errorReference() << '\n';
+        auto &messages = frontend.login()->controls.messages;
+        messages.update(10000, false);
+        const auto body = feedback.empty() ? "session.open.changed" :
+            feedback == "opening-feedback" ? "session.open.desktop-failed" : "session.open.failed";
+        require(messages.text() == shared->content->catalogs().lookup("en", "hacker-elite:" + std::string(body)).message.text,
+                "Unreadable save did not publish the selected or fallback reason");
+        if (feedback.empty()) std::cout << "Load dialog reference=" << messages.errorReference() << '\n';
         fs::remove(blocked);
+        if (!feedback.empty()) {
+            proceed(frontend, "UnreadableSave", 10100);
+            require(frontend.boot() && frontend.session(), "Feedback replacement prevented Login retry");
+            leave(frontend, 10200);
+        }
         removeAgent("UnreadableSave");
     }
 #ifndef _WIN32

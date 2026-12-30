@@ -145,6 +145,17 @@ bool sameCheckpoint(const OnboardingProfile &left, const OnboardingProfile &righ
     return left.registration == right.registration && left.gateway == right.gateway && left.stage == right.stage
         && left.identity && right.identity && left.identity->sameSavedGameplay(*right.identity);
 }
+std::string_view scriptFailureCode(ScriptFailure failure) {
+    switch (failure) {
+    case ScriptFailure::Runtime: return "runtime";
+    case ScriptFailure::Instructions: return "instruction-limit";
+    case ScriptFailure::Heap: return "heap-limit";
+    case ScriptFailure::HostCalls: return "host-call-limit";
+    case ScriptFailure::Cancelled: return "cancelled";
+    }
+    return "runtime";
+}
+
 Debug::ErrorReference reportSessionFailure(std::string_view operation, std::string_view stage,
     std::exception_ptr failure, Debug::ErrorReference reference = 0, std::optional<std::uint32_t> generation = {},
     std::source_location origin = std::source_location::current()) {
@@ -167,13 +178,7 @@ Debug::ErrorReference reportSessionFailure(std::string_view operation, std::stri
         if (error.observedGeneration)
             report.detail += "observed-generation=" + std::to_string(*error.observedGeneration) + ' ';
     } catch (const ScriptError &error) {
-        switch (error.reason) {
-        case ScriptFailure::Runtime: report.code = "session.script-runtime"; break;
-        case ScriptFailure::Instructions: report.code = "session.script-instruction-limit"; break;
-        case ScriptFailure::Heap: report.code = "session.script-heap-limit"; break;
-        case ScriptFailure::HostCalls: report.code = "session.script-host-call-limit"; break;
-        case ScriptFailure::Cancelled: report.code = "session.script-cancelled"; break;
-        }
+        report.code = "session.script-" + std::string(scriptFailureCode(error.reason));
         report.detail = "Enable --debug scripts for provider and export details. ";
     } catch (...) {
         // Unclassified errors may carry paths, credentials or other private text.
@@ -184,6 +189,39 @@ Debug::ErrorReference reportSessionFailure(std::string_view operation, std::stri
     report.frames.emplace_back(operation);
     report.log();
     return report.reference;
+}
+
+std::string selectOpeningFeedback(const ContentSet &content, std::string_view source, std::string_view phase,
+                                  const std::exception_ptr &cause) {
+    constexpr std::string_view target = "hacker-elite:session-opening-feedback";
+    if (!content.views().contains(target)) return "session_failed";
+    std::string_view storage, record, script;
+    bool cleanup = false;
+    try {
+        if (cause) std::rethrow_exception(cause);
+    } catch (const SessionStorageError &error) {
+        storage = sessionStorageCode(error.code());
+        if (error.record) record = sessionRecordCode(*error.record);
+        cleanup = bool(error.cleanup);
+    } catch (const ScriptError &error) {
+        script = scriptFailureCode(error.reason);
+    } catch (...) {
+    }
+    try {
+        const std::array<ScriptValue, 6> facts{std::string(source), std::string(phase), std::string(storage),
+                                              std::string(record), std::string(script), cleanup};
+        const auto view = content.activateView(target);
+        auto reason = std::get<std::string>(view->invoke("handle", facts));
+        constexpr std::array<std::string_view, 11> reasons{"session_failed", "no_storage", "read_resources",
+            "prepare_content", "prepare_desktop", "prepare_boot", "destination_failed", "cleanup_failed",
+            "session_state", "session_changed", "content_limit"};
+        if (std::ranges::find(reasons, reason) == reasons.end())
+            throw std::runtime_error("Invalid session opening feedback");
+        return reason;
+    } catch (...) {
+        reportSessionFailure("Session opening feedback", "select failure reason", std::current_exception());
+        return "session_failed";
+    }
 }
 
 struct SaveNotice {
@@ -1172,14 +1210,19 @@ void Frontend::routeConnectedCheckpoint(ConnectionHandoff handoff, std::uint32_t
 
 void Frontend::enterSession(const OnboardingProfile &profile, bool retrying, std::uint32_t now) {
     const auto started = static_cast<std::uint32_t>(SDL_GetTicks());
-    const char *failure = "session_failed";
+    std::string_view phase = "session";
     const char *stage = "collect pending save";
     std::exception_ptr cause;
+    const auto showFailure = [&](std::uint32_t at, std::string_view reference = {}) {
+        const auto reason = selectOpeningFeedback(*_shared->content, _login ? "login" : "gateway", phase, cause);
+        if (_login) _login->loading.reportRestoreFailure(reason, at, reference);
+        else _connection->reportStartupFailure(reason, at, reference);
+    };
     try {
         finishAutosave();
         stage = "select session storage";
         if (!_shared->sessions) {
-            failure = "no_storage";
+            phase = "storage";
             throw std::runtime_error("Session storage is not selected");
         }
         std::optional<StoredSession> stored;
@@ -1194,15 +1237,14 @@ void Frontend::enterSession(const OnboardingProfile &profile, bool retrying, std
                 stage = "prepare saved obituary";
                 auto terminal = prepareTerminalSession(*_shared->sessions, *_shared->content, profile, std::move(*stored));
                 const auto &obituary = terminal->obituary();
-                failure = _login ? "destination_failed" : "session_failed";
+                phase = "destination";
                 stage = "select terminal destination";
                 const auto destination = selectTerminalDestination(*_shared->content, !obituary.demo && !obituary.warez, retrying);
                 if (destination == TerminalDestination::Stay) {
-                    if (_login) _login->loading.reportRestoreFailure(failure, now);
-                    else _connection->reportStartupFailure(failure, now);
+                    showFailure(now);
                     return;
                 }
-                failure = "session_failed";
+                phase = "session";
                 stage = "prepare saved obituary view";
                 std::optional<OnboardingProfile> preparedProfile{profile};
                 auto report = std::make_unique<TerminalScreen>(*_renderer, *_shared,
@@ -1238,21 +1280,19 @@ void Frontend::enterSession(const OnboardingProfile &profile, bool retrying, std
             stage = "prepare session state";
             const CompanyWorldSource worldSource{
                 [&] {
-                    failure = "read_resources";
+                    phase = "resources";
                     if (!mask) mask = loadSessionMask(frontendResources(*_shared), profile.gateway.defcon);
-                    failure = "prepare_content";
+                    phase = "content";
                     return *mask;
                 },
                 [&](std::string_view key) {
-                    failure = "read_resources";
+                    phase = "resources";
                     auto bytes = frontendResources(*_shared).read(key);
-                    failure = "prepare_content";
+                    phase = "content";
                     return bytes;
                 }};
             const auto makeNew = [&](ScriptCancellation cancellation) {
-                failure = "read_resources";
                 const auto map = worldSource.mask();
-                failure = "prepare_content";
                 return createOpeningSession(*_shared->content, profile, map, _openingRandom(),
                                             std::move(cancellation));
             };
@@ -1263,12 +1303,11 @@ void Frontend::enterSession(const OnboardingProfile &profile, bool retrying, std
         _opening->finishOpeningMenus(profile, *_shared->content);
         const auto destinationStarted = SDL_GetTicks();
         const bool resuming = _restoreProfile.has_value();
-        failure = _login ? "destination_failed" : "session_failed";
+        phase = "destination";
         stage = "select session destination";
         const auto destination = selectSessionDestination(*_shared->content, _opening->state()->bootComplete, resuming, retrying);
         if (destination == SessionDestination::Stay) {
-            if (_login) _login->loading.reportRestoreFailure(failure, now);
-            else _connection->reportStartupFailure(failure, now);
+            showFailure(now);
             return;
         }
         std::unique_ptr<Desktop> desktop;
@@ -1276,10 +1315,10 @@ void Frontend::enterSession(const OnboardingProfile &profile, bool retrying, std
         std::unique_ptr<LoadingSequenceView> view;
         stage = "prepare restored view";
         if (destination == SessionDestination::Desktop) {
-            failure = "prepare_desktop";
+            phase = "desktop";
             desktop = prepareRestoredDesktop(*_opening, now);
         } else {
-            failure = "prepare_boot";
+            phase = "boot";
             boot = std::make_unique<LoadingSequence>(_shared->data, *_shared->content, _shared->locale,
                 _shared->assets->fonts, _shared->localized, now, ScriptCancellation{}, _shared->resources.get(),
                 _shared->resourceVariant, LoadingSequenceKind::Boot);
@@ -1292,7 +1331,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, bool retrying, std
                  static_cast<unsigned long long>(SDL_GetTicks() - destinationStarted));
         // Preflight the destination before publication; the active screen still
         // owns presentation if preparation or the freshness recheck fails.
-        failure = "session_failed";
+        phase = "session";
         stage = "publish session";
         const auto publicationStarted = SDL_GetTicks();
         const auto result = _session.publishLogin(*_opening, *_shared->content);
@@ -1325,28 +1364,13 @@ void Frontend::enterSession(const OnboardingProfile &profile, bool retrying, std
         if (result.recovered)
             std::fputs("Hacker Elite: Recovered the valid session record\n", stderr);
         return;
-    } catch (const SessionStorageError &error) {
-        cause = std::current_exception();
-        if (error.cleanup) {
-            failure = "cleanup_failed";
-        } else if (error.record == SessionRecordCode::UnsupportedState)
-            failure = "session_state";
-        else if (error.code() == SessionStorageCode::Record || error.code() == SessionStorageCode::Checkpoint ||
-                 error.code() == SessionStorageCode::Conflict || error.code() == SessionStorageCode::Stale ||
-                 error.code() == SessionStorageCode::Aliased || error.code() == SessionStorageCode::NotRegular)
-            failure = "session_changed";
-    } catch (const ScriptError &error) {
-        cause = std::current_exception();
-        if (error.reason == ScriptFailure::Instructions || error.reason == ScriptFailure::Heap || error.reason == ScriptFailure::HostCalls)
-            failure = "content_limit";
     } catch (...) {
         cause = std::current_exception();
     }
     _failed = true;
     const auto reference = Debug::errorReferenceText(reportSessionFailure("Open session", stage, cause));
     const auto failedAt=now+static_cast<std::uint32_t>(SDL_GetTicks()-started);
-    if (_login) _login->loading.reportRestoreFailure(failure, failedAt, reference);
-    else _connection->reportStartupFailure(failure, failedAt, reference);
+    showFailure(failedAt, reference);
 }
 void Frontend::restoreProfile(OnboardingProfile profile, std::uint32_t now) {
     const auto started = static_cast<std::uint32_t>(SDL_GetTicks());

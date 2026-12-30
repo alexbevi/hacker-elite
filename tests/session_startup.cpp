@@ -10771,6 +10771,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     {
         mountAuthored();
         auto shared = sharedData("authored-custom", "en", true);
+        shared->content = std::make_unique<const ContentSet>(ContentSet::load(
+            {base, root / "boot-fixtures/authored-custom", root / "boot-fixtures/date-only",
+             root / "boot-fixtures/opening-feedback"}, &shared->data));
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         reachExplanation(frontend, "MaskRetry");
         fs::rename(mask, parked);
@@ -10778,6 +10781,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(frontend.connection() && !frontend.boot() && !frontend.session() && frontend.failed() &&
                     frontend.onboardingProfile()->stage == OnboardingProfile::Stage::GatewayConnected,
                 "Missing mask lost the connected checkpoint or installed partial state");
+        frontend.connection()->messages.update(99999, false);
+        require(frontend.connection()->messages.errorReference().starts_with("HE-") &&
+                    frontend.connection()->messages.text() == shared->content->catalogs().lookup(
+                        "en", "hacker-elite:session.open.boot-failed").message.text,
+                "Gateway failure lost its selected feedback or diagnostic reference");
         const auto saved = snapshot(root / "active");
         frontend.update(100000);
         require(snapshot(root / "active") == saved && !frontend.session(),
