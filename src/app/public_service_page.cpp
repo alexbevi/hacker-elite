@@ -399,6 +399,7 @@ struct PublicServicePage::State {
             std::size_t slot;
             LanView::Command command;
         };
+        std::string kind;
         RemoteText title, subtitle;
         ViewList::Label body;
         std::vector<Control> controls;
@@ -988,16 +989,11 @@ struct PublicServicePage::State {
             return button->bounds.w == 1024 && button->bounds.h == 768 && view->inputRegion(button->id());
         })) throw std::runtime_error("Exercise requires a full-window input region");
     }
-    static std::size_t statusButtons(std::string_view kind) {
-        if (kind == "bridge") return 2;
-        return kind == "main-server" || kind == "authentication" || kind == "log-server";
-    }
     static bool hasPasswordStatus(LanNodeKind kind) {
         return kind == LanNodeKind::Modem || kind == LanNodeKind::Terminal;
     }
     EntryStatus composeEntry(EntryPages &pages, const std::string &address, const std::string &kind,
-                             const LanNode *node = nullptr, std::string dialUp = {},
-                             std::optional<std::size_t> expectedButtons = {}) {
+                             const LanNode *node = nullptr, std::string dialUp = {}) {
         ViewList::Model model{0, false, false, {}, {}};
         model.layout = ViewList::Layout::Form;
         const auto &status = *pages.form;
@@ -1028,11 +1024,9 @@ struct PublicServicePage::State {
         auto title = layout.takeLabel("messagescreen_maintitle");
         auto subtitle = layout.takeLabel("messagescreen_subtitle");
         auto body = layout.takeLabel("messagescreen_message");
-        const auto expected = expectedButtons.value_or(statusButtons(kind));
-        if (title.duration || subtitle.duration || actions.size() != expected ||
-            layout.registrations().size() != 3 + actions.size())
+        if (title.duration || subtitle.duration || layout.registrations().size() != 3 + actions.size())
             throw std::runtime_error("Invalid LAN status controls");
-        EntryStatus page{std::move(title.text), std::move(subtitle.text), std::move(body), {}, {}};
+        EntryStatus page{kind, std::move(title.text), std::move(subtitle.text), std::move(body), {}, {}};
         for (auto &[id, action] : actions) {
             auto caption = layout.takeLabel(id);
             if (caption.duration || caption.text.style != RemoteTextStyle::Button || caption.text.text.empty())
@@ -1074,10 +1068,7 @@ struct PublicServicePage::State {
             const auto &[command, variant] = *result.command;
             if (command == "node" && variant.empty() && admission == Admission::Open) return;
             if (command == "shared" && !variant.empty()) {
-                auto count = statusButtons(name);
-                if (admission == Admission::Pending) count = 1;
-                if (admission == Admission::Granted) count = 2;
-                auto page = composeEntry(pages, "", variant, nullptr, "", count);
+                auto page = composeEntry(pages, "", variant);
                 pages.variants.emplace(std::pair{kind, admission}, std::move(page));
                 return;
             }
@@ -1293,10 +1284,12 @@ struct PublicServicePage::State {
         return Admission::Open;
     }
     bool entryAction(const Engine::Input &input, bool repeated = false) {
-        const auto &commands = entryStatus().controls;
-        if (commands.empty() || lan->open || lan->parked) return false;
+        if (!lan || lan->open || lan->parked) return false;
+        const auto &page = entryStatus();
+        const auto &commands = page.controls;
+        if (commands.empty()) return false;
         const auto buttonAction = commands.size() == 1 ? commands.front().command.action : std::string{};
-        const auto result = entries.form->dispatch(input, session.state()->speed > 0, repeated, buttonAction);
+        const auto result = entries.form->dispatch(input, session.state()->speed > 0, repeated, buttonAction, page.kind);
         if (!result.command) return !result.state.empty();
         const auto &[name, argument] = *result.command;
         if (!argument.empty()) throw std::runtime_error("Unexpected LAN entry argument");
@@ -1341,7 +1334,7 @@ struct PublicServicePage::State {
         buttons.get("messagescreen_message")->caption = page.body.text.text;
     }
     EntryStatus restartedStatus(const EntryStatus &page) const {
-        EntryStatus status{page.title, page.subtitle, page.body, page.controls, {}};
+        EntryStatus status{page.kind, page.title, page.subtitle, page.body, page.controls, {}};
         status.start(shared, now, now);
         return status;
     }

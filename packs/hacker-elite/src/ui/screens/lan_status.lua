@@ -119,7 +119,7 @@ local confirmation = {
   bridge = "hacker-elite:desktop.lan-bridge.",
 }
 
-local function handle(state, action, flag, kind)
+local function handle(state, action, flag, kind, card)
   if action == "lock-confirmation" then
     local prefix = assert(confirmation[kind])
     host.command("confirm", prefix .. (flag and "enabled" or "disabled"))
@@ -139,12 +139,14 @@ local function handle(state, action, flag, kind)
     if flag then host.command(kind == "modem" and "password" or "status", "") end
     return state
   end
+  if action == "return" and pages[card] then kind = card end
   if kind == "" then
     if action ~= "enable" and action ~= "disable" then return "" end
     host.command(action .. "-locks", "")
     return state
   end
-  local gate = pages[kind].gate
+  local page = pages[kind]
+  local gate = page and page.gate
   if not gate or (action ~= kind and not (action == "return" and gate.enter)) then return "" end
   host.command(gate.command, "")
   return state

@@ -4326,7 +4326,7 @@ void retainedLanLocksJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("lansystem 25");
     t.click("lan_connect");
     lanScenario(t, "lan_locks.lua", "welcome");
-    t.click("lan_authentication_ok");
+    lanScenario(t, "lan_locks.lua", "authenticate_with_extra_control");
     t.click("highsecurity_proceed");
     lanScenario(t, "lan_locks.lua", "granted");
     const auto disable = t.button("lan_disable_locks");

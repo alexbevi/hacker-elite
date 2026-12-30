@@ -1447,15 +1447,17 @@ Only the last can use `host.reveal`. The modem prompt, transmitter, lock
 dialog and bridge messages appear immediately by default. Other pages
 reveal the body, catalog clue and saved note together over two seconds,
 with a blank line between parts.
-Status messages also work without LAN View. Include one stationary
-`host.text` control with style `center` and a nonempty action on
-`modem-welcome`, `terminal-welcome`, `main-server`, `log-server` and
-`authentication`. Include two such controls on `lock-dialog` and
-`bridge`. The other pages have only the three message labels.
-`handle(state, action, running, button_action)` receives the control's
-declared action as `action` on click. For a page with one button,
-`button_action` identifies that button on both clicks and keypresses.
-For pages with two buttons it is empty.
+Status messages also work without LAN View. The pack declares each card's
+controls with stationary `host.text` entries of style `center` and nonempty
+actions. Cards can use any number of controls within the view budget.
+The bundled prompts use one button, lock dialogs and bridges use two, and
+other bundled cards are passive.
+
+`handle(state, action, running, button_action, card)` receives the clicked
+control's declared action or the mapped keyboard action on an interactive card.
+`card` identifies the displayed composition, including shared variants.
+For compatibility, `button_action` identifies the declared action on a
+single-button card and is empty on a card with multiple controls.
 The game entry maps Return and Keypad Enter to `return`. The default
 modem button handles clicks and wired entry still opens its password
 form directly. Return can acknowledge the other four prompts during
@@ -1513,10 +1515,9 @@ phase until the challenge completes or another page takes its place.
 Return the form state and `host.command("node", "")` to use the per-node
 status in the `open` phase, or `host.command("shared", variant)` to compose
 a named variant. Shared variants receive empty address, note and dial-up
-strings and zero rows. The required button count follows the phase and
-node scope. Pending variants require one password button and granted
-variants require two lock buttons. The session checks authority again
-when handling their commands.
+strings and zero rows. The view declares the controls for each variant.
+The session checks the actual challenge or lock authority when handling
+their commands.
 
 Desktop preflights the page through the usual connection transaction and selected
 admission. Successful entry publishes the paired connection log and gives

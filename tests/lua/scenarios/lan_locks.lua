@@ -31,7 +31,8 @@ local function reload(name)
     host.dismiss()
   else
     assert(not host.modal(), host.diagnostic())
-    assert(host.bounds(body, "x") == (name == "original" and 54 or 72))
+    local default_layout = name == "original" or name == "extra-entry-button"
+    assert(host.bounds(body, "x") == (default_layout and 54 or 72))
   end
 end
 
@@ -60,6 +61,21 @@ local function welcome(development)
   host.tick(1500)
   assert(host.caption(body) == welcome_text)
   controls(false, false)
+  return nil
+end
+
+local function authenticate_with_extra_control()
+  local node, path = host.lan_node(), host.lan_path()
+  reload("extra-entry-button")
+  assert(visible(ok) and visible("fixture_locks") and not host.can_operate_locks())
+  host.mouse("fixture_locks", true)
+  host.mouse("fixture_locks", false)
+  assert(not host.modal() and not host.can_operate_locks() and not host.exists("highsecurity_proceed"))
+  assert(host.lan_node() == node and host.lan_path() == path)
+
+  host.key("Return", false)
+  assert(host.exists("highsecurity_proceed"), host.diagnostic())
+  assert(not host.can_operate_locks() and host.lan_node() == node and host.lan_path() == path)
   return nil
 end
 
@@ -182,6 +198,7 @@ return {
   bad_confirmation = bad_confirmation,
   enable_bridge = function() return apply_bridge(custom_enable) end,
   disable_bridge = function() return apply_bridge(custom_disable) end,
-  welcome = welcome, granted = granted, retained = retained, returned = returned,
+  welcome = welcome, authenticate_with_extra_control = authenticate_with_extra_control,
+  granted = granted, retained = retained, returned = returned,
   bridge = bridge, retained_bridge = retained_bridge,
 }

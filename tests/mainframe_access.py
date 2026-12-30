@@ -392,6 +392,34 @@ end}}
             manifest = json.loads((pack / "access.json").read_text())
             manifest["views"]["replacement"]["script"] = "src/ui/screens/invalid_entry.lua"
             write_json(pack / "bad-entry-button.json", manifest)
+        if '--lan-locks' in sys.argv:
+            model = json.loads((base / "manifest.json").read_text())
+            view = model["views"]["lan-status"]
+            source = (base / view["script"]).read_text(encoding="utf-8")
+            handle = "local function handle(state, action, flag, kind, card)"
+            compose = "  buttons(page, prefix, kind)"
+            assert source.count(handle) == source.count(compose) == 1
+            source = source.replace(handle, handle + """
+  if action == "fixture-locks" then
+    assert(kind == "" and card == "authentication")
+    host.command("enable-locks", "")
+    return state
+  end""")
+            source = source.replace(compose, compose + """
+  if kind == "authentication" then
+    host.text("fixture_locks", prefix .. "authentication.enable", "center", 65, 265, 160, 25,
+              "fixture-locks", "")
+  end""")
+            script = "src/ui/screens/extra_entry_button.lua"
+            (pack / script).write_text(source, encoding="utf-8")
+            manifest = json.loads((pack / "original.json").read_text())
+            manifest["views"]["replacement"] = {**view, "script": script, "replaces": "hacker-elite:lan-status"}
+            manifest["view_modules"] = {key: model["view_modules"][key] for key in view["imports"]}
+            for module in manifest["view_modules"].values():
+                target = pack / module["script"]
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(base / module["script"], target)
+            write_json(pack / "extra-entry-button.json", manifest)
         if '--lan-bridge' in sys.argv:
             source = (pack / "src/ui/screens/lan_access.lua").read_text()
             invalid = source.replace('"hacker-elite:desktop.lan-locks."', '"missing-catalog:lan-locks."')
