@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Use common route facts for task windows.**
-Move gateway-specific presentation decisions out of the Desktop task
-router. Give the pack a common task identity and lifecycle contract for
-launch, reopen, focus and close. Verify that a replacement can route a
-window while its controller retains the checked task handle.
+**Consolidate task-window presenter admission around native adapters.**
+Keep Lua responsible for presenter and layout selection. Put the native
+compatibility check beside each adapter so Desktop can admit a selected
+presenter without classifying gateway and file tools itself. Verify that
+an incompatible presenter leaves the current task and presentation intact.
 
 ## Desktop and core simulation priorities
 

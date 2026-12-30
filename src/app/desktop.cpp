@@ -44,40 +44,38 @@ std::string selectGatewayPolicy(const ContentSet &content, std::string_view sele
     return target;
 }
 
-ViewAction taskWindowRoute(const ContentSet &content, std::span<const ScriptValue> args,
-                           std::vector<ScriptHostFunction> bindings = {}) {
+struct TaskWindowRouteFacts {
+    std::string_view capability, phase, kind;
+    bool visible;
+    bool following = false;
+    bool running = false;
+};
+
+ViewAction taskWindowRoute(const ContentSet &content, TaskWindowRouteFacts facts) {
     const auto route = GameEntry::lookup(content, "desktop.task-window");
     if (!route.collection.empty() || !route.snapshot.empty() || !route.parent.empty())
         throw std::runtime_error("Task window routing cannot request a data source or parent");
     std::string_view router = route.target;
     if (router.empty()) router = "hacker-elite:task-window-routing";
-    auto choice = handleView(content, router, args, std::move(bindings));
-    if (choice.state != std::get<std::string>(args.front()))
-        throw std::runtime_error("Unexpected task window route state");
-    return choice;
-}
 
-ViewAction taskWindowRoute(const ContentSet &content, std::string_view capability, std::string_view phase,
-                           bool visible, std::string_view kind = {}, bool gatewayDevice = false) {
     std::vector<ScriptHostFunction> bindings;
-    if (!visible && (phase == "launch" || phase == "reopen" || phase == "attach")) {
-        bindings.push_back({"registered_view", {}, ScriptKind::String, [&content, kind](auto) -> ScriptValue {
+    if (!facts.visible && (facts.phase == "launch" || facts.phase == "reopen" || facts.phase == "attach")) {
+        bindings.push_back({"registered_view", {}, ScriptKind::String, [&content, kind = facts.kind](auto) -> ScriptValue {
             auto registry = content.activateView("hacker-elite:task-window-registration");
             const std::array<ScriptValue, 1> args{std::string(kind)};
             return registry->invoke("resolve", args);
         }});
     }
-    if (phase == "attach") {
+    if (facts.phase == "attach") {
         bindings.push_back({"attaching", {}, ScriptKind::Boolean, [](auto) -> ScriptValue { return true; }});
-        phase = "reopen";
+        facts.phase = "reopen";
     }
-    if (gatewayDevice) {
-        const std::array<ScriptValue, 6> args{
-            std::string(capability), std::string(phase), visible, false, false, std::string(kind)};
-        return taskWindowRoute(content, args, std::move(bindings));
-    }
-    const std::array<ScriptValue, 3> args{std::string(capability), std::string(phase), visible};
-    return taskWindowRoute(content, args, std::move(bindings));
+    const std::array<ScriptValue, 6> args{std::string(facts.capability), std::string(facts.phase), facts.visible,
+                                        facts.following, facts.running, std::string(facts.kind)};
+    auto choice = handleView(content, router, args, std::move(bindings));
+    if (choice.state != facts.capability)
+        throw std::runtime_error("Unexpected task window route state");
+    return choice;
 }
 
 TaskWindowCommand taskWindowCommand(const ViewCommand &command, bool closing) {
@@ -95,9 +93,9 @@ TaskWindowCommand taskWindowCommand(const ViewCommand &command, bool closing) {
 }
 
 std::optional<TaskWindowCommand> taskWindowCommand(const ContentSet &content, std::string_view capability,
-                                                   TaskWindowAction action) {
+                                                   TaskWindowKind kind, TaskWindowAction action) {
     const bool closing = action == TaskWindowAction::Close;
-    const auto choice = taskWindowRoute(content, capability, closing ? "close" : "focus", true);
+    const auto choice = taskWindowRoute(content, {capability, closing ? "close" : "focus", taskWindowKindId(kind), true});
     if (!choice.command) return std::nullopt;
     return taskWindowCommand(*choice.command, closing);
 }
@@ -6428,9 +6426,11 @@ void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::strin
         auto *tasks = _session->tasks();
         const auto *window = _taskWindows.find(identity.task);
         if (!live() || _session->revision() != identity.revision || !tasks || !tasks->active() ||
-            !tasks->contains(identity.task) || !window || !window->active())
+            !window || !window->active())
             return std::nullopt;
-        return taskWindowCommand(content, capability, action);
+        const auto task = tasks->record(identity.task);
+        if (!task) return std::nullopt;
+        return taskWindowCommand(content, capability, task->window, action);
     };
     options.raise = [this, task = identity.task] { _taskWindows.raiseToFront(task); };
     options.execute = [this](FileToolCommand command) {
@@ -6503,8 +6503,10 @@ bool Desktop::applyTaskWindowAction(const ContentSet &content, TaskHandle task, 
     auto *tasks = _session->tasks();
     if (!live() || !tasks || !tasks->active()) return false;
     const auto *window = _taskWindows.find(task);
-    if (!tasks->contains(task) || !window || !window->active()) return false;
-    const auto command = taskWindowCommand(content, window->capability(), action);
+    if (!window || !window->active()) return false;
+    const auto record = tasks->record(task);
+    if (!record) return false;
+    const auto command = taskWindowCommand(content, window->capability(), record->window, action);
     return command && applyTaskWindowCommand(task, *command);
 }
 
@@ -6617,7 +6619,6 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
     const bool reopening = entry != TaskWindowEntry::Launch;
     std::string component = "task-window-presenter";
     try {
-        using enum TaskWindowKind;
         const auto kind = taskWindowKindId(task->window);
         if (kind.empty())
             return;
@@ -6644,7 +6645,7 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
             !binding || !validContentPackId(binding->argument))
             throw std::runtime_error("Invalid task window presenter binding");
 
-        const bool gateway = task->window == MotionSensor || task->window == SelfDestruct;
+        const bool gateway = _session->gatewayDevice(handle) != nullptr;
         const auto fileKind = fileToolKind(task->window);
         const auto &[presenter, capability] = *binding;
         const bool usesGateway = presenter == "gateway-device";
@@ -6659,7 +6660,7 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
 
         const auto &views = window && entry == TaskWindowEntry::Reopen
             ? window->actionSelection(*_shared->content) : *_shared->content;
-        auto choice = taskWindowRoute(views, capability, phase, visible, kind, gateway);
+        auto choice = taskWindowRoute(views, {capability, phase, kind, visible});
         if (!choice.command) return;
         if (visible && entry == TaskWindowEntry::Reopen) {
             applyTaskWindowCommand(handle, taskWindowCommand(*choice.command, false));
@@ -7186,9 +7187,12 @@ void Desktop::serviceTaskStacking(TaskHandle selected) {
     _taskStacking = observed;
 
     try {
-        const std::array<ScriptValue, 5> args{std::string(window->capability()), "foreground", true,
-                                              observed.following, observed.running};
-        const auto choice = taskWindowRoute(*_shared->content, args);
+        auto *tasks = _session->tasks();
+        if (!tasks || !tasks->active()) return;
+        const auto task = tasks->record(selected);
+        if (!task) return;
+        const auto choice = taskWindowRoute(*_shared->content,
+            {window->capability(), "foreground", taskWindowKindId(task->window), true, observed.following, observed.running});
         if (!choice.command) return;
         if (choice.command->name != "raise" || !choice.command->argument.empty())
             throw std::runtime_error("Incompatible task window stacking action");

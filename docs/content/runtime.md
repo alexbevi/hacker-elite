@@ -2436,31 +2436,25 @@ A replacement can change registration independently or issue a show command
 with an explicit compatible target. F5 continues to reload the opened
 window's chosen view.
 
-The router receives `handle(capability, phase, visible)` and returns
-`capability`. The phase is `launch` from Software or `reopen` from the CPU
-panel or an automatic attachment. Desktop offers `host.attaching()` only
-for automatic attachment. It returns true, so a router can distinguish that
-request while older routers continue to receive `reopen`. The bundled
-router handles attachment and reopen alike. For those phases,
-a gateway-device presenter receives
-`handle(capability, phase, visible, false, false, device_kind)`. The device kind
-is `motion-sensor` or `self-destruct` and determines which presenter bindings
-the selected view must use. Revelation Tracker, Decypher, Tutorial, Security
-Bypass, the file-tool windows, the LAN-node progress tools, and the shared
-Password Breaker and Dictionary Hacker window submit `focus` where they have a
-selection control.
-These windows and the other progress tools, Trace Tracker, Voice Analyser,
-IP Lookup and Probe, Agent Directory, and Gateway device windows submit
-`close`. Window actions and a CPU reopen of a visible window use that window's
-accepted selection. A successful F5 reload changes that selection for the
-reloaded window while other tasks stay open. `visible` indicates
-that this task already has a presentation. Return without a command to leave it as is.
+Every task window route receives
+`handle(capability, phase, visible, following, running, kind)` and returns
+`capability`. The last argument is the live task's window kind, independent
+of the window's accepted capability. Existing routers can continue to use
+only the leading arguments. `visible` indicates that the task already has
+a presentation. Return without a command to leave it as is.
 
-Automatic stacking calls `handle(capability, "foreground", true, following, running)`
-using the Desktop's startup selection. `following` reports a pointer-follow request
-from the selected window, and `running` reports an unpaused session. Desktop evaluates
-the policy when the selected task, front window, or either flag changes. A `raise`
-moves the selected window to the front of the task stack. C++ uses that stack
+Software invokes `launch`. The CPU panel and automatic attachment invoke
+`reopen`. Only automatic attachment offers `host.attaching()`, which returns
+true. Selection controls invoke `focus`, and window dismissal invokes
+`close`. Window actions and a CPU reopen of a visible window use that window's
+accepted selection. A successful F5 reload changes the selection for the
+reloaded window while other tasks stay open.
+
+For `foreground`, Desktop uses its startup selection. `following` reports a
+pointer-follow request and `running` reports an unpaused session. Both flags
+are false in the other phases. Desktop evaluates the foreground policy when
+the selected task, front window, or either flag changes. A `raise` moves
+the selected window to the front of the task stack. C++ uses that stack
 for drawing and control order and keeps modals above the task windows.
 
 | Command | Preconditions and effect |

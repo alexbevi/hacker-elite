@@ -792,7 +792,9 @@ def task_presenter_fixtures(root):
     actions = view_pack(root, "0.1.0", "presenter-actions", "task-window-routing")
     (actions / "layout.lua").write_text("""local function empty() return "" end
 
-local function handle(capability, phase, visible)
+local function handle(capability, phase, visible, following, running, kind)
+    assert(kind == capability)
+    assert(type(following) == "boolean" and type(running) == "boolean")
     if not visible and (phase == "launch" or phase == "reopen") then
         host.command("show", host.registered_view())
     elseif capability == "file-copier" and visible then
@@ -871,12 +873,11 @@ end}
 """, encoding="utf-8")
                 (pack / "routing.lua").write_text("""
 local function handle(capability, phase, visible, _, _, kind)
-    assert(capability == "fixture.motion")
+    assert(capability == "fixture.motion" and kind == "motion-sensor")
     if phase == "close" then
         assert(visible)
         host.command("close", "")
     elseif not visible then
-        assert(kind == "motion-sensor")
         host.command("show", host.registered_view())
     end
     return capability
