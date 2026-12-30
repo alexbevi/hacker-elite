@@ -58,14 +58,17 @@ return {open = empty, compose = empty, handle = handle}
             source.read_text(encoding="utf-8").replace('return "internic.public-menu"', f'return "{operation}"'),
             encoding="utf-8",
         )
-    for name, adapter, operation, audio in (
-        ("pack-landing-menu", "public-server", "public-server.menu", "menu"),
-        ("pack-landing-cross-site", "public-service", "bank.public-menu", "public-menu"),
+    for name, site, requested, adapter, operation, audio in (
+        ("pack-landing-menu", "public-server", "public-server.about", "public-server", "public-server.menu", "menu"),
+        ("pack-landing-cross-site", "public-server", "public-server.about", "public-service", "bank.public-menu", "public-menu"),
+        ("pack-landing-directory", "internic", "internic.public-welcome", "public-service", "internic.public-menu", "public-menu"),
+        ("pack-landing-foreign-menu", "internic", "internic.public-welcome", "public-service", "bank.public-menu", "public-menu"),
+        ("pack-landing-private-menu", "internic", "internic.public-welcome", "public-service", "internic.public-admin", "public-menu"),
     ):
         pack = view_pack(root, "0.1.0", name, "remote-landing")
         (pack / "layout.lua").write_text(f"""
 local function select_landing(site, requested, legacy)
-  assert(site == "public-server" and requested == "public-server.about" and not legacy)
+  assert(site == "{site}" and requested == "{requested}" and not legacy)
   host.present("{adapter}", "{operation}", "{audio}")
   return ""
 end

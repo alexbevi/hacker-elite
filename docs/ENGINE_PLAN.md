@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Consolidate public-service landing selection in Lua.**
-Use the pack's landing definitions for public welcome and menu operations,
-including the bank and read-only topic forms. Remove the duplicate selection
-table in the public-service controller while keeping its destination and
-operation checks. Verify custom landings and cross-site rejection.
+**Move public-menu action aliases into Lua.**
+Let the pack resolve legacy commands and canonical menu operations against the
+current page's offered actions. Keep the native checks for contacts, account
+management, logs and records. Verify default and replacement navigation with
+the corresponding authority granted and withheld.
 
 ## Desktop and core simulation priorities
 

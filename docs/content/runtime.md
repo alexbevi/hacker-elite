@@ -262,7 +262,10 @@ form selection. The `challenges` operation invokes the
 [legacy challenge selector](software.md#high-security-challenge-view).
 Full operation IDs select the registered form directly.
 
-Desktop checks the adapter and operation against the admitted destination.
+The public-service definitions supply both the entry defaults and the
+resolver's welcome and menu choices. Desktop checks the adapter and operation
+against the admitted destination, including its public form contract, before
+staging audio or preparing the page.
 UserID requires that no challenge be pending. The selected form must
 prepare successfully before the connection is committed. An empty,
 incompatible or failed choice preserves the previous page and route.

@@ -31,6 +31,13 @@ RemoteText positioned(RemoteText value, SDL_Rect bounds) {
 }
 using Service = PublicServiceKind;
 
+constexpr std::string_view lanStatus = "lan.status";
+constexpr std::string_view serviceNotice = "service.notice";
+
+bool isNoticeService(Service kind) {
+    return kind == Service::AccessTerminal || kind == Service::FixedNotice;
+}
+
 std::optional<Service> roleService(InitializedComputerRole role) {
     using enum InitializedComputerRole;
     if (isFixedNoticeRole(role)) return Service::FixedNotice;
@@ -139,32 +146,24 @@ std::optional<PublicServicePage::TopicSite> PublicServicePage::topicSite(PublicS
 }
 std::optional<PublicServicePage::ConnectionLanding> PublicServicePage::connectionLanding(
     PublicServiceKind kind, std::string_view requested) {
-    std::string_view welcome, menu;
-    switch (kind) {
-    case PublicServiceKind::InterNic:
-        welcome = "internic.public-welcome";
-        menu = "internic.public-menu";
-        break;
-    case PublicServiceKind::StockMarket:
-        welcome = "stock-market.public-welcome";
-        menu = "stock-market.public-menu";
-        break;
-    case PublicServiceKind::Bank: menu = "bank.public-menu"; break;
-    case PublicServiceKind::Company: welcome = "company.public-welcome"; break;
-    case PublicServiceKind::LanRouter: welcome = "lan.status"; break;
-    case PublicServiceKind::AccessTerminal:
-    case PublicServiceKind::FixedNotice: welcome = "service.notice"; break;
-    case PublicServiceKind::Introversion: welcome = "introversion.public-welcome"; break;
-    case PublicServiceKind::Andromeda: welcome = "andromeda.public-welcome"; break;
-    case PublicServiceKind::Protovision:
-    case PublicServiceKind::PlotPersonal: return {};
+    if (kind == Service::LanRouter)
+        return requested == lanStatus ? std::optional{ConnectionLanding{Entry::Welcome, lanStatus}} : std::nullopt;
+    if (isNoticeService(kind))
+        return requested == serviceNotice ? std::optional{ConnectionLanding{Entry::Welcome, serviceNotice}} : std::nullopt;
+
+    if (kind == Service::Protovision || kind == Service::PlotPersonal) return {};
+    if (requested == "public-welcome" && topicSite(kind)) return ConnectionLanding{Entry::Welcome, {}};
+
+    const auto scope = kind == Service::Company ? "company" : publicServiceKey(kind);
+    if (!requested.starts_with(scope)) return {};
+    const auto action = requested.substr(scope.size());
+    if (action == ".public-welcome" && kind != Service::Bank)
+        return ConnectionLanding{Entry::Welcome, requested};
+    if (action == ".public-menu") {
+        if (kind == Service::Bank) return ConnectionLanding{Entry::BankMenu, requested};
+        if (kind == Service::InterNic || kind == Service::StockMarket)
+            return ConnectionLanding{Entry::Menu, requested};
     }
-    if (requested == "public-welcome" && topicSite(kind))
-        return ConnectionLanding{Entry::Welcome, {}};
-    if (!welcome.empty() && requested == welcome)
-        return ConnectionLanding{Entry::Welcome, welcome};
-    if (!menu.empty() && requested == menu)
-        return ConnectionLanding{kind == PublicServiceKind::Bank ? Entry::BankMenu : Entry::Menu, menu};
     return {};
 }
 struct PublicServicePage::State {
@@ -391,7 +390,6 @@ struct PublicServicePage::State {
     bool dialUpEntry = false;
     bool closedSite = false;
     static constexpr std::string_view previewRoute = "lan.preview";
-    static constexpr std::string_view statusRoute = "lan.status";
     struct EntryButton {
         std::string id;
         std::shared_ptr<Button> button;
@@ -526,9 +524,7 @@ struct PublicServicePage::State {
         return principal && *principal == (topicAccess ? *topicAccess->principal : administrationAccess->principal);
     }
     bool live() const { return started && !failed && registered() && current(); }
-    bool staticNotice() const {
-        return kind == PublicServiceKind::AccessTerminal || kind == PublicServiceKind::FixedNotice;
-    }
+    bool staticNotice() const { return isNoticeService(kind); }
     bool simulationPage() const {
         return kind == PublicServiceKind::Protovision && topicAccess && topicAccess->topic == "simulation";
     }
@@ -915,7 +911,7 @@ struct PublicServicePage::State {
                 model.extra.push_back(contact->available[i]);
             }
         } else if (staticNotice()) {
-            form.emplace(*shared.content, select, landingOperation.empty() ? "service.notice" : landingOperation, "", "Service notice");
+            form.emplace(*shared.content, select, landingOperation.empty() ? serviceNotice : landingOperation, "", "Service notice");
             model.extra = {site, company};
             if (closedSite) {
                 const auto &notice = snapshot.computerAt(route.back())->siteNotice.value();
@@ -1050,7 +1046,7 @@ struct PublicServicePage::State {
     }
     EntryPages entryPages(const SessionState &snapshot, const GameEntry::SelectView &select) {
         EntryPages pages;
-        pages.form = std::make_unique<GameEntry::Form>(*shared.content, select, landingOperation.empty() ? statusRoute : landingOperation, "", "LAN status");
+        pages.form = std::make_unique<GameEntry::Form>(*shared.content, select, landingOperation.empty() ? lanStatus : landingOperation, "", "LAN status");
         if (!lan) {
             const auto &topology = snapshot.computerAt(route.back())->lanTopology;
             const auto &location = *snapshot.findHost(route.back());
@@ -2039,7 +2035,7 @@ std::string_view PublicServicePage::routeName() const {
     if (_state->showsRadioTransmitter() && !_state->lan->parked)
         return _state->lan->transmitter->panel->form.operation;
     if (!_state->view && (!_state->lan || !_state->lan->parked))
-        return State::statusRoute;
+        return lanStatus;
     return _state->form ? _state->form->operation : std::string_view{};
 }
 TutorialRemotePage PublicServicePage::observation() const {

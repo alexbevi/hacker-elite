@@ -2414,7 +2414,8 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
         const auto kind = publicServiceKind(*_shared->content, connection.candidate, connection.candidate.route.back());
         const bool admitted = site.kind == Destination::BankPublic || site.kind == Destination::InterNic ||
                               site.kind == Destination::StockMarket || site.kind == Destination::PublicService;
-        const auto form = admitted && kind ? PublicServicePage::connectionLanding(*kind, operation) : std::nullopt;
+        const auto form = admitted && kind && publicServiceKey(*kind) == site.key
+            ? PublicServicePage::connectionLanding(*kind, operation) : std::nullopt;
         requireLanding(form.has_value());
         prepareAudio();
         installPublicService(now, {.entry = form->entry, .operation = form->operation, .transition = &connection});
