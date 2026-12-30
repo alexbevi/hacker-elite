@@ -1510,7 +1510,8 @@ priority handlers and observers in their default positions before the
 ordinary handlers, preserving explicit placements.
 
 [Layer reload](#desktop-layer-order) prepares early, fallback and follow-up
-orders together with the task, local and remote form input policies. Desktop
+orders together with early input services and the task, local and remote form
+input policies. Desktop
 checks the new orders and required exports, and probes the last cached form
 decisions when available. It publishes after the shortcut event finishes
 delivery and drops the cached form decisions. A rejected candidate preserves
@@ -1534,6 +1535,22 @@ File tools, IP Lookup and the remote page get the first opportunity to
 consume ordinary input. Events that no early handler accepts continue to
 form and control delivery. An invalid startup order reports an error and
 uses the recovery order.
+
+The [early input services view](../../packs/hacker-elite/src/app/desktop/early_input_services.lua)
+supplies `order(route)` for accepted input. Return a whitespace-separated list
+using `consume-actions`, `report-errors` and `task-views` at most once each.
+An empty list runs no services. Routes are `notification-pane`, `memory-pane`,
+`composer-edit`, `composer-enter`, `public-form`, `computer-menu`,
+`public-service`, `file-tool`, `ip-lookup`, `remote-page`,
+`remote-page-refresh` and `password`. The host distinguishes remote input
+that requests a task refresh. An accepted event runs its services before
+returning, with no fallback delivery. Capture, shortcut handling and a form
+route that ignores a key finish without these services.
+
+Desktop validates every service order at startup and on layer reload, then
+retains the checked callbacks for delivery. An invalid reload keeps the
+active orders. Startup uses the native recovery orders if this view is absent
+or invalid.
 
 The retained [task window input view](../../packs/hacker-elite/src/ui/tasks/window_input.lua)
 supplies `order(slot, kind, modal, ...)` for `file-tool` and `ip-lookup`. The

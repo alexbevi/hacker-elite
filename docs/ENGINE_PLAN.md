@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move service ordering for accepted early Desktop events into Lua.**
-Let the selected early-input view order action consumption, task refresh and
-error presentation for each accepted input route. Keep capture, reload
-publication and native delivery checks in C++. Verify an early task or
-remote-page event uses the new order while preserving the fallback boundary.
+**Let Lua select the initial mission offer and Contact rules.**
+Use the opening mission flow to choose the providers for the first mission
+board, as the scheduled offer handler already does for recurring offers.
+Preserve offer and Contact publication in the opening candidate. Verify a
+replacement from New Game and confirm that reopening keeps the accepted board.
 
 ## Desktop and core simulation priorities
 

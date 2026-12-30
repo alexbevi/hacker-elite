@@ -736,12 +736,21 @@ private:
     std::vector<DrawLayer> _drawLayers;
     using InputHandler = bool (*)(Desktop &, const SDL_Event &, std::uint32_t, bool);
     using InputFollowup = void (*)(Desktop &, const SDL_Event &, std::uint32_t);
+    enum class EarlyInputRoute {
+        Notification, Memory, ComposerEdit, ComposerEnter, PublicForm, ComputerMenu, PublicService,
+        FileTool, IpLookup, RemotePage, RemotePageRefresh, Password, Count
+    };
+    using EarlyInputService = void (Desktop::*)(std::uint32_t);
+    using EarlyInputServices = std::array<std::vector<EarlyInputService>, static_cast<std::size_t>(EarlyInputRoute::Count)>;
     struct InputRouting {
         std::vector<InputHandler> early, fallback;
         std::vector<InputFollowup> followups;
+        EarlyInputServices earlyServices;
         std::unique_ptr<ScriptProgram> task, local, form, earlyForm;
     };
     std::vector<InputHandler> selectEarlyInput(const ContentSet &content, bool recover);
+    EarlyInputServices selectEarlyInputServices(const ContentSet &content, bool recover);
+    bool finishEarlyInput(EarlyInputRoute route, std::uint32_t now);
     std::vector<InputHandler> selectFallbackInput(const ContentSet &content, bool recover);
     std::vector<InputFollowup> selectInputFollowup(const ContentSet &content, bool recover);
     InputRouting selectInputRouting(const ContentSet &content, bool recover = false);

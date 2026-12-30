@@ -8,6 +8,7 @@ local function cases()
   host.scenario("presenter_file_alias", "en", "presenter-file-alias", "", "", 12345, false)
   host.scenario("presenter_file_attach_alias", "en", "presenter-file-attach-alias", "", "", 12345, false)
   host.scenario("presenter_post_input_reload", "en", "presenter-file-attach-alias", "", "post-input-development", 12345, false)
+  host.scenario("presenter_early_services_reload", "en", "presenter-file-attach-alias", "", "early-services-development", 12345, false)
   host.scenario("presenter_invalid", "en", "presenter-invalid", "", "", 12345, false)
   return nil
 end
@@ -31,30 +32,30 @@ local function reopen()
   host.point_at("hud_sendmail")
 end
 
-local function file_alias(attach)
+local function launch_file_copier()
   local program = "File_Copier"
   host.install(program, 1)
   launch(program, "hud_swmenu 1")
   local task = host.instance(program)
-  local title = "filecopier_title " .. task
-  assert(task > 0 and host.exists(title) == not attach, host.diagnostic())
+  assert(task > 0, host.diagnostic())
+  return task, "filecopier_title " .. task
+end
+
+local function file_alias(attach)
+  local task, title = launch_file_copier()
+  assert(host.exists(title) == not attach, host.diagnostic())
   if attach then click("okbutton 0 0 127.0.0.1") end
   local window = host.control(title)
   reopen()
-  assert(host.control(title) == window and host.instance(program) == task and host.diagnostic() == "")
+  assert(host.control(title) == window and host.instance("File_Copier") == task and host.diagnostic() == "")
   click("filecopier_close " .. task)
   host.tick(1)
-  assert(host.instance(program) == 0 and not host.exists(title))
+  assert(host.instance("File_Copier") == 0 and not host.exists(title))
   return nil
 end
 
 local function post_input_reload()
-  local program = "File_Copier"
-  host.install(program, 1)
-  launch(program, "hud_swmenu 1")
-  local task = host.instance(program)
-  assert(task > 0)
-  local title = "filecopier_title " .. task
+  local task, title = launch_file_copier()
   local link = "linksscreen_link 0"
   local gateway = "okbutton 0 0 127.0.0.1"
   host.write_lua_source("input_followup", [[
@@ -73,11 +74,60 @@ local function post_input_reload()
   assert(host.exists(link), "Fallback input did not publish the Links request")
   assert(not host.exists(title), "Task views ran after the Links request")
   host.point_at("hud_sendmail")
-  assert(host.exists(title) and host.instance(program) == task and host.diagnostic() == "")
+  assert(host.exists(title) and host.instance("File_Copier") == task and host.diagnostic() == "")
+  return nil
+end
+
+local function early_services_reload()
+  assert(host.diagnostic() == "")
+  host.install("IP_Probe", 10)
+  local probe = host.run_software("IP_Probe", 1)
+  assert(probe > 0)
+  host.tick(1)
+  reopen()
+  local field = "ipprobe_display " .. probe
+  assert(host.exists(field))
+  local task, title = launch_file_copier()
+  local link = "linksscreen_link 0"
+  assert(not host.exists(link) and not host.exists(title))
+
+  host.write_lua_source("layout", [[
+    return {order = function(route)
+      if route == "ip-lookup" then return "task-views consume-actions report-errors" end
+      return "consume-actions report-errors"
+    end}
+  ]])
+  host.key("Shift+Alt+F5", false)
+  assert(not host.modal() and host.diagnostic() == "")
+
+  host.write_lua_source("layout", [[
+    return {order = function(route)
+      if route == "password" then return "consume-actions consume-actions" end
+      return "consume-actions report-errors task-views"
+    end}
+  ]])
+  host.key("Shift+Alt+F5", false)
+  local diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "desktop-early-input-services"), diagnostic)
+  host.dismiss()
+
+  host.interact("hover", field)
+  host.text_input("sample address")
+  local before = host.caption(field)
+  assert(before:sub(-14) == "sample address")
+  host.activate("okbutton 0 0 127.0.0.1")
+  assert(not host.exists(link))
+  host.key("Return", false)
+  assert(host.caption(field) == before .. "\n", "The IP Lookup window did not accept the early event")
+  assert(host.exists(link), "The accepted event did not publish the pending Links action")
+  assert(not host.exists(title), "Task views ran after action consumption or during fallback")
+  host.point_at("hud_sendmail")
+  assert(host.exists(title) and host.instance("File_Copier") == task and host.diagnostic() == "")
   return nil
 end
 
 local function run(name)
+  if name == "presenter_early_services_reload" then return early_services_reload() end
   if name == "presenter_post_input_reload" then return post_input_reload() end
   if name == "presenter_file_alias" then return file_alias(false) end
   if name == "presenter_file_attach_alias" then return file_alias(true) end

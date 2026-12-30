@@ -4509,9 +4509,9 @@ bool Desktop::deliverLocalInput(LocalInputSlot slot, const SDL_Event &event, std
     if (!pane) return false;
     if (!_localInputSlot.has_value()) _localInputSlot = selectLocalInput(*pane, event, enter);
     if (*_localInputSlot != slot || !pane->event(event)) return false;
-    consume(now);
-    serviceErrors(now);
-    return true;
+    static constexpr std::array routes{EarlyInputRoute::Notification, EarlyInputRoute::Memory,
+                                       EarlyInputRoute::ComposerEdit, EarlyInputRoute::ComposerEnter};
+    return finishEarlyInput(routes.at(static_cast<std::size_t>(slot)), now);
 }
 
 namespace {
@@ -4608,27 +4608,21 @@ std::vector<Desktop::InputHandler> Desktop::selectEarlyInput(const ContentSet &c
             if (!d.deliverTaskInput<FileToolWindow>("file-tool", event, [&](auto &tool) {
                     return tool.event(event);
                 })) return false;
-            d.serviceErrors(now);
-            d.serviceTasks(now);
-            return true;
+            return d.finishEarlyInput(EarlyInputRoute::FileTool, now);
         }},
         {"ip-lookup", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
             if (!d.deliverTaskInput<IpLookupWindow>("ip-lookup", event, [&](auto &tool) {
                     return tool.event(event, now);
                 })) return false;
-            d.consume(now);
-            d.serviceErrors(now);
-            d.serviceTasks(now);
-            return true;
+            return d.finishEarlyInput(EarlyInputRoute::IpLookup, now);
         }},
         {"remote-page", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
             using RemoteEvent = ActiveRemotePage::EventResult;
             const auto result = d._remotePage.earlyEvent(event, now);
             if (result == RemoteEvent::Unhandled) return false;
-            d.consume(now);
-            if (result == RemoteEvent::HandledWithTaskRefresh) d.serviceTasks(now);
-            d.serviceErrors(now);
-            return true;
+            const auto route = result == RemoteEvent::HandledWithTaskRefresh
+                ? EarlyInputRoute::RemotePageRefresh : EarlyInputRoute::RemotePage;
+            return d.finishEarlyInput(route, now);
         }},
         {"composer-edit", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool enter) {
             return d.deliverLocalInput(LocalInputSlot::ComposerEdit, event, now, enter);
@@ -4645,10 +4639,7 @@ std::vector<Desktop::InputHandler> Desktop::selectEarlyInput(const ContentSet &c
         {"password", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
             auto *password = d._remotePage.get<PasswordScreenPage>();
             if (!password || !password->event(event, now)) return false;
-            d.consume(now);
-            d.serviceErrors(now);
-            d.serviceTasks(now);
-            return true;
+            return d.finishEarlyInput(EarlyInputRoute::Password, now);
         }},
         {"composer-enter", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool enter) {
             return d.deliverLocalInput(LocalInputSlot::ComposerEnter, event, now, enter);
@@ -4670,6 +4661,61 @@ std::vector<Desktop::InputHandler> Desktop::selectEarlyInput(const ContentSet &c
         return false;
     });
     return order;
+}
+
+Desktop::EarlyInputServices Desktop::selectEarlyInputServices(const ContentSet &content, bool recover) {
+    static constexpr DesktopOperation<EarlyInputService> operations[]{
+        {"consume-actions", &Desktop::consume},
+        {"report-errors", &Desktop::serviceErrors},
+        {"task-views", &Desktop::serviceTasks},
+    };
+    struct Route {
+        std::string_view name;
+        const char *recovery;
+    };
+    constexpr auto consumeAndReport = "consume-actions report-errors";
+    constexpr auto consumeReportAndRefresh = "consume-actions report-errors task-views";
+    static constexpr Route routes[]{
+        {"notification-pane", consumeAndReport},
+        {"memory-pane", consumeAndReport},
+        {"composer-edit", consumeAndReport},
+        {"composer-enter", consumeAndReport},
+        {"public-form", "consume-actions"},
+        {"computer-menu", consumeAndReport},
+        {"public-service", consumeAndReport},
+        {"file-tool", "report-errors task-views"},
+        {"ip-lookup", consumeReportAndRefresh},
+        {"remote-page", consumeAndReport},
+        {"remote-page-refresh", "consume-actions task-views report-errors"},
+        {"password", consumeReportAndRefresh},
+    };
+    static_assert(std::size(routes) == static_cast<std::size_t>(EarlyInputRoute::Count));
+    constexpr auto target = "hacker-elite:desktop-early-input-services";
+    EarlyInputServices orders;
+    if (content.views().contains(target)) {
+        try {
+            auto view = content.activateView(target);
+            for (std::size_t i = 0; i < std::size(routes); ++i) {
+                const std::array<ScriptValue, 1> args{std::string(routes[i].name)};
+                orders[i] = desktopSelection(std::get<std::string>(view->invoke("order", args)), operations);
+            }
+            return orders;
+        } catch (const std::exception &error) {
+            if (!recover) throw std::runtime_error(std::string(target) + ": " + error.what());
+            record(target, "Invalid Desktop early input service order; using recovery order");
+        }
+    }
+    for (std::size_t i = 0; i < std::size(routes); ++i)
+        orders[i] = desktopSelection(routes[i].recovery, operations);
+    return orders;
+}
+
+bool Desktop::finishEarlyInput(EarlyInputRoute route, std::uint32_t now) {
+    for (const auto service : _inputRouting.earlyServices[static_cast<std::size_t>(route)]) {
+        if (!live()) break;
+        (this->*service)(now);
+    }
+    return true;
 }
 
 std::vector<Desktop::InputHandler> Desktop::selectFallbackInput(const ContentSet &content, bool recover) {
@@ -4843,9 +4889,9 @@ bool Desktop::deliverEarlyRemoteForm(EarlyRemoteForm slot, const SDL_Event &even
         case FormDelivery::Form: break;
         }
         if (!send()) return false;
-        consume(now);
-        if (slot != EarlyRemoteForm::PublicForm) serviceErrors(now);
-        return true;
+        static constexpr std::array routes{EarlyInputRoute::PublicForm, EarlyInputRoute::ComputerMenu,
+                                           EarlyInputRoute::PublicService};
+        return finishEarlyInput(routes.at(static_cast<std::size_t>(slot)), now);
     };
 
     switch (slot) {
@@ -4907,6 +4953,7 @@ Desktop::InputRouting Desktop::selectInputRouting(const ContentSet &content, boo
     routing.local = select(localInputTarget, "route", [&](const auto &) { reportLocalInputFailure(); }, [] {});
     routing.task = select(taskInputTarget, "order", [&](const auto &error) { record(taskInputTarget, error.what()); }, [] {});
     routing.early = selectEarlyInput(content, recover);
+    routing.earlyServices = selectEarlyInputServices(content, recover);
     routing.form = select(formTarget, "route", [&](const auto &) { reportFormInputFailure(); }, [&] {
         if (!recover && _formInputRoute)
             evaluateFormDelivery(*load(formTarget, "route"), _formInputRoute->first);

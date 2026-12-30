@@ -403,6 +403,7 @@
     "desktop-input": {"script": "src/app/desktop/input.lua"},
     "desktop-pointer-capture": {"script": "src/app/desktop/pointer_capture.lua"},
     "desktop-early-input": {"script": "src/app/desktop/early_input.lua"},
+    "desktop-early-input-services": {"script": "src/app/desktop/early_input_services.lua"},
     "desktop-early-remote-form": {"script": "src/app/desktop/early_remote_form.lua"},
     "desktop-form-input": {"script": "src/app/desktop/form_input.lua"},
     "desktop-local-form-input": {"script": "src/app/desktop/local_form_input.lua"},
