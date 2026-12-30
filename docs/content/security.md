@@ -293,12 +293,19 @@ admission remains unfinished.
 ### Pending person legal publication
 
 The [stateless Lua handlers](sessions.md#stateless-pack-events) for arrests,
-shootings and their independent warnings read `host.legal_event_kind()` and
-`host.legal_subject()`. They call `host.warn_person_legal(subject)` or
-`host.resolve_person_legal(subject)` once to consume the entry. The host
-checks the saved subject and exposes only the operation for the queued phase.
-Legacy handlers can use `host.apply()`. Both paths invoke the selected
-`hacker-elite:world.person-legal` rule with the complete captured payload.
+shootings and their independent warnings select a rule once with
+`host.select_person_legal(rule)` under `pack-person-legal-rule-v1`. A bare
+name resolves in the event owner's pack. A qualified name can also select a
+rule in the handler provider's pack. The rule must implement `person-legal-v1`.
+The bundled handlers select `world.person-legal`. The host supplies the
+saved kind and subject and rejects missing or repeated selection. Arrest
+news uses the selected rule's catalog authority.
+
+Handlers can inspect `host.legal_event_kind()` and `host.legal_subject()`.
+Earlier handlers use `host.warn_person_legal(subject)` or
+`host.resolve_person_legal(subject)` for the queued phase, or `host.apply()`.
+The named operations require the saved subject. All three use
+`hacker-elite:world.person-legal`.
 
 Opening converts legacy rows in place, preserving the subject, reason,
 optional arrest address, wrapped date, deadline and insertion sequence.
@@ -329,9 +336,10 @@ also creates a fatal Player result, checked saving precedes publication and
 Desktop retirement, retaining prior legal effects in that saved candidate.
 [The scheduled check](../../tests/scheduled_legal.py) covers complete default/custom
 births, strict deadlines, independent warnings, ordered repeated status, owner
-addresses, stale/cancel/failure rollback and changed-provider fresh-process
-continuation. [The ending check](../../tests/seizure_ending.py) covers legal status
-rollback with failed terminal presentation/storage and accepted terminal saving.
+addresses, stale/cancel/failure rollback and fresh-process selection of an
+alternate rule for a saved pending arrest. [The ending check](../../tests/seizure_ending.py)
+covers legal status rollback with failed terminal presentation/storage and
+accepted terminal saving.
 This enables existing pending legal events. Saved type-6 NPC attempts compose
 new requests through the selected scheduling candidate below. Active tracing
 uses the same scheduling candidate after its response phase. Other caught callers

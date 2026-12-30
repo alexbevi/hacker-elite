@@ -167,7 +167,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
         const auto rejected = storage.load(profile(late), late);
         require(game.state()->sameWorld(untouched) && rejected && rejected->record == archived->record,
                 "Late warning failure published status, news or queue changes");
-        for (const auto name : {"changed-subject", "wrong-warning-phase", "legacy-event"}) {
+        for (const auto name : {"changed-subject", "wrong-warning-phase", "legacy-event", "missing-rule"}) {
             stage = name;
             const auto replacement = load(name);
             game.reset();
@@ -183,11 +183,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
             }
             const auto saved = storage.load(profile(replacement), replacement);
             require(game.state()->sameWorld(original) && saved && saved->record == archived->record,
-                    "Replacement warning published early or changed the saved queue");
+                    "Replacement handler published early or changed the saved queue");
         }
         stage = "saved pending legal events";
         game.reset();
-        const auto changed = load("custom");
+        const auto changed = load("selected-rule");
         auto opening = prepareSession(storage, changed, profile(changed), {}, {}, nullptr, read);
         game.publish(opening, changed);
         auto retained = expectedQueue.events;
@@ -196,6 +196,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
         require(expected.actorFacts(PersonActor{7})->status == -7 && expected.news->size() == 1 &&
                     expected.news->front().type == 9 && expected.worldSchedule->events == retained,
                 "Retried dispatch lost outcomes or consumed exact-date and future events");
+        const auto &headline = std::get<SessionText>(expected.news->front().headline);
+        require(headline.behavior == "org.example.legal:legal" && formatSessionText(changed, "en", headline) == "Lua headline",
+                "Arrest news lost the selected rule's catalog authority");
         game.commitSecurity(change);
         require(game.state()->sameWorld(expected), "Fresh-process legal continuation published an incomplete candidate");
         game.save(storage, changed);

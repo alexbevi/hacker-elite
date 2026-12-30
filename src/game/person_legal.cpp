@@ -15,10 +15,10 @@ void stopped(const ScriptCancellation &cancellation) {
 std::int32_t integer(const ScriptValue &value) {
     const auto n = std::get<std::int64_t>(value); require(n >= INT32_MIN && n <= INT32_MAX); return std::int32_t(n);
 }
-void invoke(const ContentSet &content, std::string_view operation, std::span<const ScriptValue> arguments,
+void invoke(const ContentSet &content, std::string_view target, std::string_view operation, std::span<const ScriptValue> arguments,
     std::vector<ScriptHostFunction> hosts, bool &running, const ScriptCancellation &cancellation,
     const std::optional<ScriptFailure> &nestedFailure = {}) {
-    const auto selected = content.behavior(personLegalTarget);
+    const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     require(selected.requirements.contains("person-legal-v1") && !selected.declaration.stateSchema && exports.size() == 3);
     for (const auto &[name, args] : std::array{
@@ -30,7 +30,7 @@ void invoke(const ContentSet &content, std::string_view operation, std::span<con
     }
     try {
         stopped(cancellation);
-        auto instance = content.activate(personLegalTarget, std::move(hosts), cancellation); running = true;
+        auto instance = content.activate(target, std::move(hosts), cancellation); running = true;
         (void)instance->invoke(operation, arguments, cancellation); running = false; stopped(cancellation);
     } catch (const ScriptError &error) {
         running = false;
@@ -42,7 +42,7 @@ SessionActorReference resolve(const SessionState &state, std::string_view name) 
     const auto actor = state.findActor(name); require(actor.has_value()); return *actor;
 }
 SessionState arrestNews(const ContentSet &content, const SessionState &state,
-    const PersonLegalEventData &payload, ScriptCancellation cancellation) {
+    std::string_view target, const PersonLegalEventData &payload, ScriptCancellation cancellation) {
     stopped(cancellation); state.validate(content);
     const auto actor = resolve(state, payload.name);
     if (payload.address) require(state.findHost(*payload.address) && state.findComputer(*payload.address));
@@ -101,8 +101,8 @@ SessionState arrestNews(const ContentSet &content, const SessionState &state,
             ScriptKind::Nil, [&](std::span<const ScriptValue> args) -> ScriptValue {
                 active(); require(!news && state.news && state.news->size() < 4096);
                 news = SessionNews{state.date, integer(args[0]), std::get<std::string>(args[1]), std::get<std::string>(args[2]),
-                    SessionText{std::string(personLegalTarget), std::get<std::string>(args[3]), {}},
-                    SessionNewsText{SessionText{std::string(personLegalTarget), std::get<std::string>(args[4]), {}}}};
+                    SessionText{std::string(target), std::get<std::string>(args[3]), {}},
+                    SessionNewsText{SessionText{std::string(target), std::get<std::string>(args[4]), {}}}};
                 return {};
             }},
         {"text", std::vector(3, ScriptKind::String), ScriptKind::Nil,
@@ -118,7 +118,7 @@ SessionState arrestNews(const ContentSet &content, const SessionState &state,
                 argument(args[0], args[1], std::get<std::int64_t>(args[2])); return {};
             }}
     };
-    invoke(content, "arrest", {}, std::move(hosts), running, cancellation);
+    invoke(content, target, "arrest", {}, std::move(hosts), running, cancellation);
     auto after = state; after.randomSeed = random.state();
     if (news) after.news->insert(after.news->begin(), std::move(*news));
     after.validate(content); stopped(cancellation); return after;
@@ -135,11 +135,11 @@ SessionState prepareLegalNews(const ContentSet &content, const SessionState &sta
         }}
     };
     const std::array<ScriptValue, 1> args{newWorld};
-    invoke(content, "prepare", args, std::move(hosts), running, cancellation);
+    invoke(content, personLegalTarget, "prepare", args, std::move(hosts), running, cancellation);
     after.validate(content); stopped(cancellation); return after;
 }
 SessionState preparePersonLegal(const ContentSet &content, const SessionState &state,
-    const CompanyWorldSource &source, std::string_view name, const PersonLegalEventData &payload,
+    const CompanyWorldSource &source, std::string_view target, std::string_view name, const PersonLegalEventData &payload,
     ScriptCancellation cancellation) {
     stopped(cancellation); state.validate(content);
     WorldSchedule check; check.insertLegal(name, state.date, payload);
@@ -161,12 +161,12 @@ SessionState preparePersonLegal(const ContentSet &content, const SessionState &s
     if (name == arrestEventName) hosts.push_back({"arrest_news", {}, ScriptKind::Nil,
         [&](std::span<const ScriptValue>) -> ScriptValue {
             stopped(cancellation); require(running && !published); published = true;
-            try { after = arrestNews(content, after, payload, cancellation); }
+            try { after = arrestNews(content, after, target, payload, cancellation); }
             catch (const ScriptError &error) { nestedFailure = error.reason; throw; }
             return {};
         }});
     const std::array<ScriptValue, 1> args{std::string(name)};
-    invoke(content, "resolve", args, std::move(hosts), running, cancellation, nestedFailure);
+    invoke(content, target, "resolve", args, std::move(hosts), running, cancellation, nestedFailure);
     after.validate(content); stopped(cancellation); return after;
 }
 }

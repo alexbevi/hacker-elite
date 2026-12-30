@@ -596,7 +596,8 @@ private:
                               std::optional<bool> &requiredEffect, std::optional<PreparedPlotScene> &pendingPlotScene);
     void publishPlotScene(PreparedPlotScene prepared);
     void addBankRobberyBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
-    void addPersonLegalBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
+    void addPersonLegalBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
+                                const ResolvedBehavior &handler, std::optional<bool> &requiredEffect);
     bool missionExpiryAllowed(std::string_view target, const SessionMission &mission, std::uint32_t deadline) const;
     NpcDispatchObservation stageNpcMission(const WorldEvent &event, std::string_view rule = npcMissionDispatchTarget);
     void completeNpcMission(const WorldEvent &event, NpcDispatchObservation observation);
@@ -1370,7 +1371,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         if (isGatewaySeizureEvent(event))
             addGatewaySeizureBindings(actions, event, handler, target, requiredEffect, seizureOutcome);
         if (isPersonLegalEvent(event))
-            addPersonLegalBindings(actions, event, requiredEffect);
+            addPersonLegalBindings(actions, event, handler, requiredEffect);
     }
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
@@ -1489,16 +1490,15 @@ void SessionSecurity::ScheduledDispatch::addBankRobberyBindings(std::vector<Scri
 }
 
 void SessionSecurity::ScheduledDispatch::addPersonLegalBindings(std::vector<ScriptHostFunction> &actions,
-                                                                const WorldEvent &event, std::optional<bool> &requiredEffect) {
+                                                                const WorldEvent &event, const ResolvedBehavior &handler,
+                                                                std::optional<bool> &requiredEffect) {
     auto &applied = requiredEffect.emplace(false);
     using enum ScriptKind;
     const auto &name = event.pack->name;
     const auto &payload = event.legal.value();
-    const bool warning = isPersonLegalWarningEvent(event);
-    const auto apply = [this, &name, &payload, &applied](std::string_view subject) -> ScriptValue {
-        if (subject != payload.name) throw std::runtime_error("Person legal event requires the saved subject");
+    const auto apply = [this, &name, &payload, &applied](std::string_view target) -> ScriptValue {
         if (applied) throw std::runtime_error("Duplicate pack event effect");
-        _after = preparePersonLegal(*_security._content, _after, _source, name, payload, _security._cancellation);
+        _after = preparePersonLegal(*_security._content, _after, _source, target, name, payload, _security._cancellation);
         _effects.legal = true;
         applied = true;
         return {};
@@ -1507,10 +1507,18 @@ void SessionSecurity::ScheduledDispatch::addPersonLegalBindings(std::vector<Scri
         return name;
     }});
     actions.push_back({"legal_subject", {}, String, [&payload](auto) -> ScriptValue { return payload.name; }});
-    actions.push_back({warning ? "warn_person_legal" : "resolve_person_legal", {String}, Nil, [apply](auto args) {
-        return apply(std::get<std::string>(args[0]));
+    if (handler.requirements.contains("pack-person-legal-rule-v1")) {
+        actions.push_back(packRuleOperation("select_person_legal", Nil, event.pack->owner, handler,
+                                           "Unavailable person legal rule", apply));
+        return;
+    }
+    const bool warning = isPersonLegalWarningEvent(event);
+    actions.push_back({warning ? "warn_person_legal" : "resolve_person_legal", {String}, Nil, [apply, &payload](auto args) {
+        if (std::get<std::string>(args[0]) != payload.name)
+            throw std::runtime_error("Person legal event requires the saved subject");
+        return apply(personLegalTarget);
     }});
-    actions.push_back({"apply", {}, Nil, [apply, &payload](auto) { return apply(payload.name); }});
+    actions.push_back({"apply", {}, Nil, [apply](auto) { return apply(personLegalTarget); }});
 }
 
 NpcDispatchObservation SessionSecurity::ScheduledDispatch::stageNpcMission(const WorldEvent &event,

@@ -8,34 +8,17 @@ local function cases()
   return nil
 end
 
-local function dispatch(kind, subject, operation)
-  host.stub_text("legal_event_kind", kind)
-  host.stub_text("legal_subject", subject)
-  host.expect_string(operation, subject)
+local function dispatch()
+  host.expect_string("select_person_legal", "world.person-legal")
   host.dispatch("v1", 10, 11)
+  assert(host.accepts("v1") and not host.accepts("v2"))
   return nil
-end
-
-local function arrest_warning()
-  return dispatch("arrest-warning", "Captured warning", "warn_person_legal")
-end
-
-local function arrest()
-  return dispatch("arrest", "Captured person", "resolve_person_legal")
-end
-
-local function federal_warning()
-  return dispatch("shot-by-feds-warning", "Captured warning", "warn_person_legal")
-end
-
-local function federal_outcome()
-  return dispatch("shot-by-feds", "PLAYER", "resolve_person_legal")
 end
 
 return {
   cases = cases,
-  arrest_warning = arrest_warning,
-  arrest = arrest,
-  federal_warning = federal_warning,
-  federal_outcome = federal_outcome,
+  arrest_warning = dispatch,
+  arrest = dispatch,
+  federal_warning = dispatch,
+  federal_outcome = dispatch,
 }

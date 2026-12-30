@@ -212,6 +212,7 @@
     "voice-waveform-v1",
     "actor-connections-v1",
     "person-legal-v1",
+    "pack-person-legal-rule-v1",
     "caught-legal-v1",
     "caught-response-v3",
     "actor-history-preservation-v1",

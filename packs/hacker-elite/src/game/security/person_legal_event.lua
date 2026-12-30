@@ -5,15 +5,7 @@ local function accepts(payload)
 end
 
 local function dispatch()
-  local kind = host.legal_event_kind()
-  local subject = host.legal_subject()
-  if kind == "arrest-warning" or kind == "shot-by-feds-warning" then
-    host.warn_person_legal(subject)
-  elseif kind == "arrest" or kind == "shot-by-feds" then
-    host.resolve_person_legal(subject)
-  else
-    error("Unknown person legal event kind")
-  end
+  host.select_person_legal("world.person-legal")
   return nil
 end
 

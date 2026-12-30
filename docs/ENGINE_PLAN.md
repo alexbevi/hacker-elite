@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select the person legal rule in the scheduled Lua handlers.** Let the
-pack choose which rule prepares a warning or legal outcome. Keep subject
-validation and atomic publication in C++. Preserve existing event handlers
-and saves, and check that a replacement takes effect after restoring a
-pending event.
+**Route quicksave feedback through the pack.** Give the Desktop and terminal
+recovery paths Lua-selected feedback for failed slot operations. Reuse the
+save feedback contract where its rules apply. Preserve the slot, error
+reference and retry behavior when writing or restoring fails.
 
 ## Desktop and core simulation priorities
 

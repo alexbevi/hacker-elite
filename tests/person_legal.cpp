@@ -225,9 +225,9 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         const auto provider = test.value("provider", "default");
         const auto &source = provider == "factory" || provider == "factory-limit" || provider == "birth-late-error" ? factorySource : unavailable;
         try {
-            auto after = preparePersonLegal(selected, state, source, test.value("event", "arrest"), payload, token);
+            auto after = preparePersonLegal(selected, state, source, personLegalTarget, test.value("event", "arrest"), payload, token);
             require(state.sameWorld(before), "Successful legal preparation mutated its input");
-            auto again = preparePersonLegal(selected, state, source, test.value("event", "arrest"), payload, token);
+            auto again = preparePersonLegal(selected, state, source, personLegalTarget, test.value("event", "arrest"), payload, token);
             require(after.sameWorld(again), "Legal query retained VM state between calls");
             output.push_back(observe(selected, before, after, test));
             if (test.contains("save")) {

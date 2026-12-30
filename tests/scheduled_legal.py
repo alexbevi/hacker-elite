@@ -3,6 +3,7 @@
 from pathlib import Path
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -49,6 +50,19 @@ if __name__ == '__main__':
             (folder / declaration['script']).write_text(
                 'return {accepts=function(payload) return payload == "v1" end, '
                 f'dispatch=function() {effect}; return nil end}}')
+            write_json(folder / 'manifest.json', manifest)
+        for name, rule in [('selected-rule', 'org.example.legal:legal'), ('missing-rule', 'org.example.legal:missing')]:
+            folder = shutil.copytree(root / 'custom', root / name)
+            manifest = json.loads((folder / 'manifest.json').read_text())
+            manifest['requires'].append('pack-person-legal-rule-v1')
+            target = 'events.arrest'
+            declaration = copy.deepcopy(model['behaviors'][target])
+            declaration['script'] = 'scripts/event.lua'
+            manifest['behaviors']['arrest'] = declaration
+            manifest['replacements'] = {'hacker-elite:' + target: 'arrest'}
+            (folder / declaration['script']).write_text(
+                'return {accepts=function(payload) return payload == "v1" end, '
+                f'dispatch=function() host.select_person_legal("{rule}"); return nil end}}')
             write_json(folder / 'manifest.json', manifest)
         for suffix in [[], ['restart']]:
             result = subprocess.run([str(binary), str(root), str(data), str(base), *suffix],
