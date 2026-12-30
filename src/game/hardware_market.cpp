@@ -80,6 +80,13 @@ bool hasSecuritySlot(const SessionGateway &gateway, const Capacity &limits) {
 SessionText marketText(std::string_view key) {
     return {std::string(hardwareMarketTarget), "hacker-elite:hardware.market." + std::string(key), {}};
 }
+
+FileData securityDriver(std::string title, std::int64_t size, double version) {
+    require(size > 0 && size <= std::int64_t(FileBank::maxCapacity) && version > 0 && version <= 1000);
+    FileData driver{std::move(title), 2, static_cast<std::int32_t>(size), 0, 0, static_cast<float>(version), 2};
+    driver.validate();
+    return driver;
+}
 } // namespace
 
 std::vector<HardwareOrder> hardwareOffers(const ContentSet &content, ScriptCancellation cancellation) {
@@ -198,7 +205,9 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
       _securityCount(state.gateway.security.size()) {
     const bool warning = isHardwareWarningEvent(event);
     const auto limits = warning ? Capacity{} : capacity(resources, state.gateway);
-    const bool scriptedRefund = content.behavior(target).requirements.contains("hardware-delivery-refund-v1");
+    const auto selected = content.behavior(target);
+    const bool scriptedRefund = selected.requirements.contains("hardware-delivery-refund-v1");
+    const bool scriptedDriver = selected.requirements.contains("hardware-delivery-driver-v1");
     const auto &order = _order;
     bool running = false;
     struct Delivery {
@@ -234,6 +243,14 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
             return {};
         }});
     }
+    if (scriptedDriver && !warning && order.kind == HardwareKind::Security) {
+        hosts.push_back({"security_driver", {Kind::String, Kind::Integer, Kind::Number}, Kind::Nil, [&](auto args) -> ScriptValue {
+            require(running && delivery && delivery->action == "security" && !_driver);
+            _driver = securityDriver(std::get<std::string>(args[0]), std::get<std::int64_t>(args[1]),
+                                     std::get<double>(args[2]));
+            return {};
+        }});
+    }
     const std::array<ScriptValue, 8> args{std::string(hardwareKindName(order.kind)), std::int64_t(order.amount),
         std::int64_t(state.gateway.cpus.size()), std::int64_t(limits.cpus), std::int64_t(state.gateway.memory),
         std::int64_t(limits.memory), warning, std::int64_t(state.gateway.proximity.value_or(0))};
@@ -256,6 +273,11 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
         require(order.kind == HardwareKind::Modem);
     } else if (action == "security") {
         require(order.kind == HardwareKind::Security && hasSecuritySlot(gateway, limits));
+        if (!scriptedDriver) {
+            const bool destruct = static_cast<GatewaySecurityDevice>(order.amount) == GatewaySecurityDevice::SelfDestruct;
+            _driver = securityDriver(destruct ? "Gateway_Nuke" : "Motion_Sensor", 1, 1);
+        }
+        require(_driver.has_value());
     } else {
         require(warning || action == "refund");
     }
@@ -290,7 +312,7 @@ void PreparedHardwareDelivery::apply(const ContentSet &content, SessionState &ca
         case HardwareKind::Security: {
             const bool destruct = static_cast<GatewaySecurityDevice>(_order.amount) == GatewaySecurityDevice::SelfDestruct;
             gateway.security.emplace_back(destruct ? "Gateway Self Destruct" : "Gateway Motion Sensor");
-            gateway.files.insert({destruct ? "Gateway_Nuke" : "Motion_Sensor", 2, 1, 0, 0, 1.f, 2});
+            gateway.files.insert(*_driver);
             break;
         }
         }

@@ -50,6 +50,7 @@ void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::f
     Snapshots<std::vector<std::uint8_t>> records;
     Snapshots<std::vector<std::uint8_t>> saves;
     Snapshots<SessionGateway> hardware;
+    Snapshots<FileBank> fileBanks;
     Snapshots<std::vector<WorldEvent>> queues;
     const auto world = [&]() -> SessionState & { return *session->state(); };
     const auto bytes = Detail::readFile(root / "hardware_delivery.lua", maxScriptSourceBytes);
@@ -99,6 +100,21 @@ void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::f
             auto gateway = world().gateway;
             gateway.proximity.reset();
             return hardware.capture(std::move(gateway));
+        }},
+        {"file_bank", {}, Integer, [&](Args) { return fileBanks.capture(world().gateway.files); }},
+        {"fill_storage", {}, Nil, [&](Args) -> ScriptValue {
+            auto &files = world().gateway.files;
+            while (std::ranges::find(files.memory(), -1) != files.memory().end())
+                require(files.insert({"Driver fixture filler", 0, 1}).has_value(), "Cannot fill delivery fixture file bank");
+            return {};
+        }},
+        {"security_devices", {}, Integer, [&](Args) -> std::int64_t { return world().gateway.security.size(); }},
+        {"driver_count", {String, Integer, Number}, Integer, [&](Args args) -> std::int64_t {
+            const FileData driver{std::get<std::string>(args[0]), 2, static_cast<std::int32_t>(std::get<std::int64_t>(args[1])),
+                                  0, 0, static_cast<float>(std::get<double>(args[2])), 2};
+            return std::ranges::count_if(world().gateway.files.entries(), [&](const auto &entry) {
+                return entry && entry->data == driver;
+            });
         }},
         {"proximity", {}, Integer, [&](Args) -> std::int64_t { return world().gateway.proximity.value(); }},
         {"balance", {}, Integer, [&](Args) -> std::int64_t { return world().account.balance; }},

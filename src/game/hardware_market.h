@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "content/content_set.h"
+#include "game/file_bank.h"
 #include "game/world_schedule.h"
 #include "resources/resources.h"
 
@@ -39,6 +40,7 @@ private:
     std::uint32_t _slot;
     std::int32_t _proximity;
     std::optional<SessionText> _refund;
+    std::optional<FileData> _driver;
 };
 
 HardwareDeliveryOutcome deliverHardware(const ContentSet &content, SessionState &candidate, const WorldEvent &event,

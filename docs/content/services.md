@@ -404,10 +404,18 @@ definition and the presence of a free 1 Gq slot. The default returns
 `security-slot` or `driver-space` after checking credit. Delivery can call
 `has_security_slot()` during installation and use `complete("security", 0,
 proximity)` to install. The default refunds the captured price when the
-slot has been taken. If driver space ran out after ordering, the device
-still installs and the driver is absent. Warning and completion use the
-same queue and proximity rules. Legacy version 1 providers keep their
-original hosts. Body 117 carries pending security orders.
+slot has been taken. Warning and completion use the same queue and proximity
+rules. Legacy version 1 providers keep their original hosts. Body 117 carries
+pending security orders.
+
+With `hardware-delivery-driver-v1`, a rule that completes with `security`
+calls `host.security_driver(title, size, version)` once. Supply the size as
+an integer and the version as a floating-point number such as `1.0`. The
+host validates the file fields and attempts to place the file
+as an unencrypted, uncompressed executable in the Drivers category.
+The device still installs if the file cannot fit at delivery. The bundled
+rule supplies the stock 1 Gq version 1.0 files. Older delivery rules receive
+those same files automatically.
 
 The retail starter Gateway ALPHA has no security slots. The market uses the
 mounted definition to determine capacity. See [Gateway exchanges](#gateway-exchanges)

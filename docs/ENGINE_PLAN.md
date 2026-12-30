@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move security driver selection at hardware installation into Lua.**
-Let the delivery rule choose the driver file for the captured security
-device. Keep slot checks and file placement in the host. Verify the stock
-drivers, a pack-selected driver and installation when the file bank is
-full.
+**Move security device identity into a shared Lua rule.**
+Use one selected rule to map captured device kinds to the saved names
+used by installation and driver launch. Preserve the stock name bytes
+for existing saves. Verify that a replacement can install and recognize
+its own device identity across save and restore.
 
 ## Desktop and core simulation priorities
 

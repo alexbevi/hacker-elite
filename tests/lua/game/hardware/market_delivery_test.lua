@@ -11,6 +11,7 @@ local function cases()
   host.test("warning_wraps_proximity", market, "")
   host.test("cpu_replaces_first_slowest", market, "")
   host.test("memory_refund_after_capacity_change", market, "")
+  host.test("stock_security_drivers", market, "")
   return nil
 end
 
@@ -79,6 +80,16 @@ local function memory_refund_after_capacity_change()
   return nil
 end
 
+local function stock_security_drivers()
+  host.stub_boolean("has_security_slot", true)
+  for amount, title in ipairs({"Gateway_Nuke", "Motion_Sensor"}) do
+    host.expect_string_two_integers("complete", "security", 0, 0)
+    host.expect_string_integer_number("security_driver", title, 1, 1.0)
+    host.deliver("security", amount, 1, 3, 16, 32, false, 1)
+  end
+  return nil
+end
+
 return {
   cases = cases,
   warning_event = warning_event,
@@ -88,4 +99,5 @@ return {
   warning_wraps_proximity = warning_wraps_proximity,
   cpu_replaces_first_slowest = cpu_replaces_first_slowest,
   memory_refund_after_capacity_change = memory_refund_after_capacity_change,
+  stock_security_drivers = stock_security_drivers,
 }

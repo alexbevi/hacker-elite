@@ -267,6 +267,7 @@ end}}
     stock_market = behavior_script(base, "hardware.market").read_text()
     stock_market = stock_market.replace(
         '        host.refund_hardware_order(host.order_price(), "hacker-elite:hardware.market.refund")\n', "")
+    stock_market = stock_market.replace("        host.security_driver(security_drivers[amount], 1, 1.0)\n", "")
     legacy = root / "legacy-order"
     older = gameplay_pack(legacy)
     older["requires"].append("hardware-market-v2")
@@ -355,6 +356,7 @@ end}}
         ("hardware-invalid-delivery", 'if kind == "modem" then action = "cpu" end', ""),
         ("hardware-invalid-refund", "",
          f'host.refund_hardware_order(host.order_price() + (kind == "security" and 1 or 0), {refund_key})'),
+        ("hardware-driver-delivery", "", ""),
     ):
         pack = root / name
         manifest = gameplay_pack(pack)
@@ -365,13 +367,22 @@ end}}
         ])
         if refund:
             manifest["requires"].append("hardware-delivery-refund-v1")
+        install_driver = ""
+        if name == "hardware-driver-delivery":
+            manifest["requires"].append("hardware-delivery-driver-v1")
+            install_driver = """
+    if kind == "security" and host.has_security_slot() then
+        host.complete("security", 0, math.max(0, proximity - 2))
+        host.security_driver("Pack Security Driver", 2, 1.5)
+        return nil
+    end"""
         warning, install = "events.hardware-warning", "events.hardware-install"
         declaration = dict(base_manifest["behaviors"]["hardware.market"]["exports"]["deliver"])
         manifest["behaviors"] = {
             "warning": dict(base_manifest["behaviors"][warning], script="scripts/flow.lua"),
             "install": dict(base_manifest["behaviors"][install], script="scripts/flow.lua"),
             "proximity": {"script": "scripts/proximity.lua", "state_schema": None, "exports": {"deliver": declaration}},
-            "refund": {"script": "scripts/refund.lua", "state_schema": None, "exports": {"deliver": declaration}},
+            "delivery": {"script": "scripts/delivery.lua", "state_schema": None, "exports": {"deliver": declaration}},
         }
         manifest["replacements"] = {f"hacker-elite:{warning}": "warning", f"hacker-elite:{install}": "install"}
         write_json(pack / "manifest.json", manifest)
@@ -379,7 +390,7 @@ end}}
         selection = '"hacker-elite:hardware.market"'
         assert source.count(selection) == 1
         (pack / "scripts/flow.lua").write_text(source.replace(
-            selection, 'host.hardware_warning() and "org.example.flow:proximity" or "org.example.flow:refund"'),
+            selection, 'host.hardware_warning() and "org.example.flow:proximity" or "org.example.flow:delivery"'),
             encoding="utf-8")
         (pack / "scripts/proximity.lua").write_text("""
 return {deliver = function(_, _, _, _, _, _, warning, proximity)
@@ -388,9 +399,10 @@ return {deliver = function(_, _, _, _, _, _, warning, proximity)
     return nil
 end}
 """, encoding="utf-8")
-        (pack / "scripts/refund.lua").write_text(f"""
+        (pack / "scripts/delivery.lua").write_text(f"""
 return {{deliver = function(kind, _, _, _, _, _, warning, proximity)
     assert(not warning)
+    {install_driver}
     local action = "refund"
     {fault}
     host.complete(action, 0, math.max(0, proximity - 2))
