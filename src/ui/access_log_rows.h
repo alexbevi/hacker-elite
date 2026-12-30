@@ -12,6 +12,7 @@ struct AccessLogSpan {
 // Only visible entries bound the native physical span; interior holes count.
 AccessLogSpan accessLogSpan(const AccessLogBank &bank);
 AccessLogSpan accessLogSpan(const SessionAccountLogBank &bank);
+const AccessLog *visibleAccessLog(const AccessLogBank &bank, int index);
 std::int64_t logNumber(const AccessLog &log, std::string_view field);
 std::string logValue(const AccessLog &log, std::string_view field, int word);
 } // namespace HackerElite

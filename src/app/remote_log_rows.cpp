@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/remote_log_rows.h"
 #include "app/remote_computer.h"
+#include "app/remote_data.h"
 #include "app/view_arguments.h"
 #include "ui/access_log_rows.h"
 #include <algorithm>
@@ -63,14 +64,14 @@ RemoteLogRows::LogData RemoteLogRows::preview(const SessionState &model) const {
         if (const auto *player = std::get_if<PlayerFinancialAccount>(&entry->value)) return player->logs;
         return model.account.logs;
     }
-    const auto *computer = model.findComputer(_address);
-    if (!computer || !computer->logs) throw std::logic_error("World publication lost its computer logs");
-    return *computer->logs;
+    return readRemoteLogBank(model, _address);
 }
 std::optional<AccessLog> RemoteLogRows::row(const LogData &data, int slot) const {
     if (slot < 0) return {};
-    if (const auto *bank = std::get_if<AccessLogBank>(&data))
-        return slot < static_cast<int>(bank->entries().size()) ? bank->entries()[slot].visible : std::nullopt;
+    if (const auto *bank = std::get_if<AccessLogBank>(&data)) {
+        const auto *log = visibleAccessLog(*bank, slot);
+        return log ? std::optional(*log) : std::nullopt;
+    }
     const auto &entries = std::get<SessionAccountLogBank>(data).entries();
     if (slot >= static_cast<int>(entries.size()) || !entries[slot].visible) return {};
     const auto &value = *entries[slot].visible;

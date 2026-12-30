@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/console_page.h"
 #include "app/game_entry.h"
+#include "app/remote_data.h"
 #include "app/view_arguments.h"
 #include "app/view_canvas.h"
 #include "engine/view.h"
@@ -275,44 +276,40 @@ struct ConsolePage::State {
         if (!failed) error = why.what();
         failed = true; queue.clear(); reveal.cancel(); wait.reset();
     }
-    const FileBank &files() const {
-        const auto *host=session->state()->findHost(session->state()->computerAddressAt(route.back()));
-        if (!host || !host->files) throw std::logic_error("Console file bank is unavailable");
-        return *host->files;
-    }
-    const AccessLogBank &logs() const {
-        const auto *computer=session->state()->computerAt(route.back());
-        if (!computer || !computer->logs) throw std::logic_error("Console log bank is unavailable");
-        return *computer->logs;
-    }
-    std::vector<ScriptHostFunction> sources() const {
+    std::vector<ScriptHostFunction> sources(const FileBank &files, const AccessLogBank &logs) const {
         using enum ScriptKind;
-        const auto file = [this](Args a) -> const FileData & {
-            const auto &entries = files().entries();
-            return entries.at(number(a[0], 1, int(entries.size())) - 1).value().data;
+        const auto file = [&files](Args a) -> const FileData & {
+            const auto *entry = files.at(number(a[0], 1, int(files.entries().size())) - 1);
+            if (!entry) throw std::runtime_error("Expected an occupied file slot");
+            return entry->data;
         };
-        const auto log = [this](Args a) -> const AccessLog & {
-            const auto &entries = logs().entries();
-            return entries.at(number(a[0], 1, int(entries.size())) - 1).visible.value();
+        const auto log = [&logs](Args a) -> const AccessLog & {
+            const auto *entry = visibleAccessLog(logs, number(a[0], 1, int(logs.entries().size())) - 1);
+            if (!entry) throw std::runtime_error("Expected a visible log slot");
+            return *entry;
         };
         return {
             literalSearch(),
-            {"extent", {String}, Integer, [this](Args a) -> std::int64_t {
-                if (string(a[0]) == "logs") return logs().entries().size();
-                if (string(a[0]) == "files") return files().entries().size();
-                if (string(a[0]) == "populated")
-                    return std::ranges::count_if(files().entries(), [](const auto &f) { return f.has_value(); });
+            {"extent", {String}, Integer, [&files, &logs](Args a) -> std::int64_t {
+                const auto &bank = string(a[0]);
+                if (bank == "logs") return logs.entries().size();
+                if (bank == "files") return files.entries().size();
+                if (bank == "populated")
+                    return std::ranges::count_if(files.entries(), [](const auto &entry) { return entry.has_value(); });
                 throw std::runtime_error("Unknown Console bank");
             }},
-            {"present", {String, Integer}, Boolean, [this](Args a) {
-                const auto slot = number(a[1], 1, AccessLogBank::maxSlots) - 1;
-                if (string(a[0]) == "logs") return logs().entries().at(slot).visible.has_value();
-                if (string(a[0]) == "files") return files().entries().at(slot).has_value();
+            {"present", {String, Integer}, Boolean, [&files, &logs](Args a) {
+                const auto &bank = string(a[0]);
+                if (bank == "logs")
+                    return visibleAccessLog(logs, number(a[1], 1, int(logs.entries().size())) - 1) != nullptr;
+                if (bank == "files")
+                    return files.at(number(a[1], 1, int(files.entries().size())) - 1) != nullptr;
                 throw std::runtime_error("Unknown Console bank");
             }},
             {"file_name", {Integer}, String, [file](Args a) { return file(a).title; }},
-            {"file_type", {Integer}, Integer, [file](Args a) { return std::int64_t(file(a).type); }},
-            {"file_size", {Integer}, Integer, [file](Args a) { return std::int64_t(file(a).size); }},
+            {"file_number", {Integer, String}, Integer, [file](Args a) { return remoteFileNumber(file(a), string(a[1])); }},
+            {"file_type", {Integer}, Integer, [file](Args a) { return remoteFileNumber(file(a), "type"); }},
+            {"file_size", {Integer}, Integer, [file](Args a) { return remoteFileNumber(file(a), "size"); }},
             {"number", {Integer, String}, Integer, [log](Args a) { return logNumber(log(a), string(a[1])); }},
             {"value", {Integer, String, Integer}, String, [log](Args a) {
                 return logValue(log(a), string(a[1]), number(a[2], 0, 64));
@@ -334,6 +331,10 @@ struct ConsolePage::State {
         const auto &value = command.value;
         const auto currentState = readViewState(*display->state);
         const auto directory = currentState.directory;
+        const auto &world = *session->state();
+        const auto computer = world.computerAddressAt(route.back());
+        const auto &fileBank = readRemoteFileBank(world, computer);
+        const auto &logBank = readRemoteLogBank(world, computer);
         std::vector<Command> pending, tail;
         MessageArguments arguments;
         std::optional<SessionConsoleChange> change;
@@ -367,7 +368,7 @@ struct ConsolePage::State {
         };
         const auto runFile = [&](std::size_t slot) {
             if (action != "execute") throw std::runtime_error("Unexpected Console program callback");
-            const auto *file = files().at(slot - 1);
+            const auto *file = fileBank.at(slot - 1);
             if (!file) throw std::runtime_error("Console program slot is empty");
             return prepareOutcome({.action = ConsoleAction::Run, .directory = directory,
                 .program = value, .programFile = file->id});
@@ -390,7 +391,7 @@ struct ConsolePage::State {
             }
             throw std::runtime_error("Unexpected Console command");
         };
-        auto host = sources();
+        auto host = sources(fileBank, logBank);
         host.push_back(Engine::commandBinding(String, [&](Engine::ViewCommand request) -> ScriptValue {
             return stageCommand(std::move(request));
         }));

@@ -330,6 +330,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"expect_hover", {String, String, String, String, String, Integer, Integer, Integer, Integer, Integer, Integer}, Nil, cues.expect()},
         {"expect_marker", {String, Integer, Boolean, Integer, String, String, String, String}, Nil, cues.expect()},
         {"stub_index_integer", {String, Integer, Integer}, Nil, cues.stub()},
+        {"stub_index_field_integer", {String, Integer, String, Integer}, Nil, cues.stub()},
         {"stub_index_flag", {String, Integer, Boolean}, Nil, cues.stub()},
         {"stub_index_text", {String, Integer, String}, Nil, cues.stub()},
         {"stub_index_number", {String, Integer, Number}, Nil, cues.stub()},

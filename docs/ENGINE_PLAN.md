@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Share remote data access for Console.** Move Console's file and log reads
-onto the same bounded read operations as other remote views. Keep sparse
-slot identity and the captured remote authority available for checked
-commands. Exercise listing, deletion, delayed launch and retained LAN
-access through the shared path.
+**Use the shared remote page lifecycle for Console.** Move entry,
+replacement and return through the common remote page owner while
+keeping Console's pack-authored layout and queued actions. Preserve
+entry log publication, retained LAN access, file and log targets, and
+cancellation on authority changes.
 
 ## Desktop and core simulation priorities
 

@@ -156,11 +156,26 @@ local function handle(directory, action)
     return directory
 end
 """
+        sparse_read_handler = """
+local function handle(directory, action, value)
+    if action == "submit" then
+        if value == "log" then
+            assert(host.extent("logs") >= 1 and not host.present("logs", 1))
+            host.value(1, "source", 0)
+        else
+            assert(host.extent("files") >= 1 and not host.present("files", 1))
+            host.file_number(1, "size")
+        end
+    end
+    return directory
+end
+"""
         for name, style, handler in (
             ("centered", "clipped-button", "local function handle(directory) return directory end"),
             ("mismatched", "inset-wrapped", mismatched_handler),
             ("wrong-command", "inset-wrapped", wrong_command_handler),
             ("rejected-directory", "inset-wrapped", rejected_directory_handler),
+            ("sparse-read", "inset-wrapped", sparse_read_handler),
         ):
             replacement = copy.deepcopy(original)
             script = name + ".lua"

@@ -1981,10 +1981,15 @@ The adapter owns input, authority checks and cancellation.
   declared dependencies.
 - Use `host.extent(bank)` and `host.present(bank, slot)` for `files` or `logs`
   with one-based physical slots. `host.extent("populated")` counts occupied
-  files. Read occupied files with `file_name`, `file_size` and `file_type`.
-  Occupied logs expose the [shared fields](logs.md#remote-computer-logs).
-  DIR and DELETE allow 65,536 calls and one million instructions per batch.
-  RUN and its delayed callback allow 1,024 calls to search up to 256 slots.
+  files. Read occupied files with `host.file_name(slot)` and
+  `host.file_number(slot, field)`. The shared numeric fields are `size`,
+  `type`, `encrypted` and `compressed`. Older views can use
+  `file_size` and `file_type`. Console uses physical file slots and File
+  Server displays files and free runs in memory order. Both read metadata
+  from the same bank. Log reads use the [shared visible fields](logs.md#remote-computer-logs)
+  and reject holes. DIR and DELETE allow 65,536 calls and one million
+  instructions per batch. RUN and its delayed callback allow 1,024 calls
+  to search up to 256 slots.
 - `host.command(name, argument)` stages one checked Console action and
   returns its outcome. Use `console.delete` and `console.shutdown` with an
   empty argument, `console.erase` with the approved callback directory, and

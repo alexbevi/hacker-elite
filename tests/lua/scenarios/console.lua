@@ -2,6 +2,8 @@
 local field = "console_typehere"
 local function cases()
     host.scenario("parser", false, "", "sparse")
+    host.scenario("file-read-hole", false, "", "sparse")
+    host.scenario("log-read-hole", false, "", "sparse")
     host.scenario("output-style", false, "", "")
     for _, name in ipairs({"timed", "rejected", "cancel", "stale"}) do
         host.scenario(name, false, "", "")
@@ -106,6 +108,17 @@ local function parser()
     host.compose("")
     command("exit")
     assert(host.navigation() == "menu")
+end
+
+local function sparse_read(name)
+    host.reload("sparse-read", 0)
+    host.snapshot()
+    local log = name == "log-read-hole"
+    host.post(log and "log" or "file", true)
+    local error = host.tick(1)
+    local expected = log and "Expected a visible log slot" or "Expected an occupied file slot"
+    assert(host.contains(error, expected), error)
+    assert(host.same_world() and not host.animating())
 end
 
 local function output_style()
@@ -647,6 +660,7 @@ local function launch(name)
 end
 
 local pages = {
+    ["file-read-hole"] = sparse_read, ["log-read-hole"] = sparse_read,
     parser = parser, ["output-style"] = output_style, timed = timed, rejected = rejected, cancel = cancel, stale = cancel, proxy = proxy,
     ["queue-back"] = queue_order, ["queue-front"] = queue_order, ["queue-invalid"] = invalid_placement,
     ["queue-unissued-id"] = unissued_queue_id, ["state-rejected"] = rejected_state,

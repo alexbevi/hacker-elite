@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/remote_file_rows.h"
+#include "app/remote_data.h"
 
 namespace HackerElite {
 RemoteFileRows::RemoteFileRows(GameSession &session, const SessionAuthentication *pending,
@@ -38,9 +39,7 @@ RemoteFileRows::RemoteFileRows(const RemoteFileRows &previous, const FileBank &b
       _company(previous._company), _bank(bank), _rows(fileServerRows(_bank)) {}
 
 const FileBank &RemoteFileRows::read(const SessionState &world) const {
-    const auto *host = world.findHost(_address);
-    if (!host || !host->files) throw std::logic_error("Remote file bank is unavailable");
-    return *host->files;
+    return readRemoteFileBank(world, _address);
 }
 
 const FileInstance &RemoteFileRows::file(int index) const {
@@ -51,10 +50,7 @@ const FileInstance &RemoteFileRows::file(int index) const {
 
 std::int64_t RemoteFileRows::number(int index, std::string_view field) const {
     if (field == "size") return _rows.at(index - 1).size;
-    const auto &data = file(index).data;
-    if (field == "encrypted") return data.encrypted;
-    if (field == "compressed") return data.compressed;
-    throw std::runtime_error("Unknown file field");
+    return remoteFileNumber(file(index).data, field);
 }
 
 void RemoteFileRows::compose(ViewList &view, const ViewSource &source, const std::string &page,

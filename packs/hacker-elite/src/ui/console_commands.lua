@@ -67,7 +67,7 @@ local function files(deleting)
   for slot = count, 1, -1 do
     if host.present("files", slot) then
       host.string_arg("name", host.file_name(slot))
-      local size = host.file_size(slot)
+      local size = host.file_number(slot, "size")
       if deleting then
         message("delete.file", size * 150)
       else
@@ -173,7 +173,7 @@ local function program_slot(directory, name)
   if directory ~= "usr" then return nil, "invalid-directory" end
   local slot = lookup(name)
   if not slot then return nil, "run.missing" end
-  if host.file_type(slot) ~= 2 then return nil, "run.not-executable" end
+  if host.file_number(slot, "type") ~= 2 then return nil, "run.not-executable" end
   return slot
 end
 

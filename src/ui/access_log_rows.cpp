@@ -17,6 +17,13 @@ template<class Bank> AccessLogSpan visibleSpan(const Bank &bank) {
 }
 AccessLogSpan accessLogSpan(const AccessLogBank &bank) { return visibleSpan(bank); }
 AccessLogSpan accessLogSpan(const SessionAccountLogBank &bank) { return visibleSpan(bank); }
+const AccessLog *visibleAccessLog(const AccessLogBank &bank, int index) {
+    const auto &entries = bank.entries();
+    if (index < 0 || index >= static_cast<int>(entries.size())) return nullptr;
+    const auto &entry = entries[index].visible;
+    return entry ? &*entry : nullptr;
+}
+
 std::int64_t logNumber(const AccessLog &log, std::string_view field) {
     if (field == "type") return log.type;
     if (field == "date") return log.date;
