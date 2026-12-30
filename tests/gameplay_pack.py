@@ -360,6 +360,15 @@ if __name__ == "__main__":
             oversized = copy.deepcopy(manifest["behaviors"]["sample.flow"])
             oversized["script"] = "scripts/compile_heap.lua"
             manifest["behaviors"]["sample.compile-heap"] = oversized
+            private = copy.deepcopy(manifest["behaviors"]["sample.flow"])
+            private.update(script="scripts/private.lua", imports=["count"])
+            manifest["behaviors"]["sample.private"] = private
+            manifest["behavior_modules"] = {"count": {"script": "scripts/count.lua"}}
+            (root / "scripts/private.lua").write_text("local count = (...).count; return {run = count.next}")
+            (root / "scripts/count.lua").write_text("""
+local calls = 0
+return {next = function(x) calls = calls + 1; return x + calls + host.offset() end}
+""")
             write_json(root / "manifest.json", manifest)
             (root / oversized["script"]).write_text(
                 "return {run = function(x) return x + #'" + "x" * (320 * 1024) + "' end}",
@@ -386,6 +395,7 @@ end}
             result = subprocess.run([str(executable), str(root)], stderr=subprocess.PIPE, text=True, timeout=30)
             assert result.returncode == 0, result.stderr
             assert result.stderr.count("Compiled script provider=org.example.flow:sample.flow script=") == 1, result.stderr
+            assert result.stderr.count("script=scripts/count.lua") == 1, result.stderr
     else:
         ICU_DATA = sys.argv.pop(1)
         unittest.main()

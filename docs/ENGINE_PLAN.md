@@ -147,10 +147,10 @@ focus, cancellation and close tests still pass.
 
 ## Runtime changes as features need them
 
-**Pack composition.** Extend [private view imports](content/runtime.md#private-view-modules)
-to a separate set of simulation modules when rules need shared code.
-Keep dependency graphs bounded and report the failing source. Call shared
-Lua functions directly inside a domain. Reserve public exports for actual extension points.
+**Pack composition.** Use [private view imports](content/runtime.md#private-view-modules)
+and [private behavior imports](content/runtime.md#private-behavior-modules)
+for shared code within each domain. Keep dependency graphs bounded and
+report the failing source. Reserve public exports for actual extension points.
 Do not turn every helper, screen or new game event into an engine feature flag.
 
 **Two scopes.** Presentation receives read-only projections, local UI state
@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Support private modules in pack simulation.**
-Let two selected behaviors share a pack-local helper through declared
-imports. Hash the helper into the resolved gameplay identity, enforce the
-simulation capability boundary, and verify that independent sessions and
-worker candidates cannot share mutable module state.
+**Move bank loan quote composition into the pack.**
+Keep account authority and checked balance publication in the host. Let Lua
+compose the borrowing and repayment form from selected quote facts, and
+verify that reload and stale-account rejection retain their existing behavior.
 
 ## Desktop and core simulation priorities
 

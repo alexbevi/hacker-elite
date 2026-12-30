@@ -41,7 +41,7 @@ struct HeLuaError {
 struct HeLuaContext;
 struct HeLuaChunk;
 struct HeLuaModule {
-    const char *name;
+    const char *name, *source;
     const struct HeLuaChunk *chunk;
     const char *const *imports;
     size_t import_count;

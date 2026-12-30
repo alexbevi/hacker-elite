@@ -15,7 +15,8 @@ replacement targets require a direct dependency and an owned local provider.
 Target existence, signature compatibility and competing-provider checks remain
 M5b2, alongside actual provider resolution and bounded activation.
 
-Every unique declared source path is retained once as owned bytes plus its hash.
+Every unique declared source path is retained once as owned bytes. Gameplay
+entry files and reachable private modules contribute their hashes.
 Source files use the existing portable spelling/containment rules, with at most
 1 MiB of nonempty UTF-8 text and no NUL/binary-chunk prefix. Catalog and source
 roles cannot share a path; multiple behaviors may share one declared module.
@@ -48,7 +49,10 @@ The canonical record has kind `hacker-elite.pack-gameplay.v1` and includes:
 - Behavior declarations: relative script path, public-to-Lua function mapping,
   exact argument/result kinds, optional-export markers, state schema and fully
   expanded limits.
-- Each declared source path and SHA-256 of its exact bytes.
+- Each behavior entry's source path and SHA-256 of its exact bytes.
+- Ordered direct imports on each behavior and a `behavior_modules` object
+  containing the script path, ordered imports and exact source SHA-256 for
+  each reachable private module. Unreachable modules are outside the digest.
 - Explicit target-to-local-provider replacement declarations.
 
 Encoding is compact UTF-8 JSON with lexically sorted object keys, no ASCII
@@ -58,7 +62,7 @@ explicit defaults. Optional exports use `optional: true`; absent and false marke
 normalize to omission. Source whitespace/line endings remain significant bytes. Repository Lua files
 use LF through `.gitattributes`; test modules are written as exact UTF-8 bytes.
 The record is hashed without rereading source files. The probe reports the
-record, digest and module sizes/hashes so another implementation can reproduce it.
+record, digest and behavior entry sizes/hashes so another implementation can reproduce it.
 
 Catalog bytes, locales/default locale, release/title/provenance, manifest layout,
 filesystem root, unlisted files and dependency release strings are excluded.

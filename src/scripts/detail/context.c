@@ -181,12 +181,12 @@ static int initialize(lua_State *lua) {
     for (i = 0; i < context->module_count; ++i) {
         const struct HeLuaModule *file = &context->modules[i];
         context->interruptible_load = 1;
-        if (luaL_loadbufferx(lua, file->chunk->data, file->chunk->size, file->name, "b") != LUA_OK)
+        if (luaL_loadbufferx(lua, file->chunk->data, file->chunk->size, file->source, "b") != LUA_OK)
             return lua_error(lua);
         context->interruptible_load = 0;
         lua_call(lua, push_imports(lua, file), LUA_MULTRET);
         if (lua_gettop(lua) != 2 || !lua_istable(lua, -1))
-            return luaL_error(lua, "module '%s' must return one exports table", file->name);
+            return luaL_error(lua, "module '%s' (%s) must return one exports table", file->name, file->source);
         lua_setfield(lua, 1, file->name);
     }
     context->interruptible_load = context->mode[0] == 'b';

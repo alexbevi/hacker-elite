@@ -303,6 +303,8 @@ declares `bank-loan-borrowing-v2`, null state schema and two exports:
 - `available(cash: integer, principal: integer, credit_rating: integer) -> integer`
 - `credit_change(amount: integer) -> integer`
 
+The default borrowing and repayment rules share the pack's
+[credit-unit module](../../packs/hacker-elite/src/game/bank/credit_units.lua).
 The application re-evaluates the selected limit on submission and rounds the
 quote down to an amount that fits both balances and the 100-credit step.
 Negative limits fail. Both v2 contracts require the additional credit export.

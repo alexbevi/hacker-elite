@@ -203,6 +203,83 @@ class BehaviorSelection(unittest.TestCase):
         write_json(manifest, self.owner)
         self.rejected("at most 64")
 
+    def test_private_behavior_modules_follow_selected_provider_and_change_gameplay(self):
+        root = self.directories[1]
+        before = self.selected()["sha256"]
+        self.custom["behavior_modules"] = {
+            "left": {"script": "scripts/left.lua", "imports": ["counter"]},
+            "right": {"script": "scripts/right.lua", "imports": ["counter"]},
+            "counter": {"script": "scripts/counter.lua"},
+            "unused": {"script": "scripts/unused.lua"},
+        }
+        self.custom["behaviors"]["sample.flow"]["imports"] = ["left", "right"]
+        write_json(root / "manifest.json", self.custom)
+        for branch in ("left", "right"):
+            (root / f"scripts/{branch}.lua").write_text("return (...).counter")
+        (root / "scripts/flow.lua").write_text("""
+local imports = ...
+assert(imports.counter == nil)
+return {run = function(x) return x + imports.left.next() + imports.right.next() end}
+""")
+        (root / "scripts/counter.lua").write_text("""
+assert(select("#", ...) == 0)
+assert(require == nil and package == nil and io == nil and os == nil)
+local count = 0
+return {next = function() count = count + 1; return count end}
+""")
+        unused = root / "scripts/unused.lua"
+        unused.write_text('error("discovery ran an unused module")')
+        selected = self.selected()
+        self.assertNotEqual(before, selected["sha256"])
+        self.assertEqual(selected, self.selected(directories=self.directories[::-1]))
+        result = self.selected(mode=self.call())
+        self.assertEqual((result["value"], result["provider"]), (44, CUSTOM))
+
+        unused.write_text("return {}")
+        self.assertEqual(self.selected()["sha256"], selected["sha256"])
+        counter = root / "scripts/counter.lua"
+        counter.write_text(counter.read_text().replace("local count = 0", "local count = 10"))
+        self.assertNotEqual(self.selected()["sha256"], selected["sha256"])
+        self.assertEqual(self.selected(mode=self.call())["value"], 64)
+
+        counter.write_text("return 42")
+        message = self.rejected("must return one exports table", mode=self.call())
+        self.assertIn("scripts/counter.lua", message)
+        self.assertIn(CUSTOM, message)
+
+    def test_behavior_imports_stay_in_their_scope(self):
+        self.declare_view()
+        owner = self.directories[0]
+        for name in ("helper", "layout"):
+            (owner / f"scripts/{name}.lua").write_text("return {}")
+        self.owner["behavior_modules"] = {"helper": {"script": "scripts/helper.lua"}}
+        self.owner["view_modules"] = {"layout": {"script": "scripts/layout.lua"}}
+        for imports, reason in [
+            (["layout"], "unknown behavior module 'layout'"),
+            (["org.example.flow:helper"], "invalid local behavior import"),
+            (["helper", "helper"], "duplicate behavior import"),
+            (["helper"] * 17, "at most 16 behavior imports"),
+        ]:
+            self.owner["behaviors"]["sample.flow"]["imports"] = imports
+            write_json(owner / "manifest.json", self.owner)
+            self.rejected(reason)
+
+        self.owner["behaviors"]["sample.flow"]["imports"] = ["helper"]
+        self.owner["behavior_modules"]["helper"]["imports"] = ["helper"]
+        write_json(owner / "manifest.json", self.owner)
+        self.rejected("cyclic behavior import")
+
+        del self.owner["behavior_modules"]["helper"]["imports"]
+        self.owner["views"]["guide"]["imports"] = ["helper"]
+        write_json(owner / "manifest.json", self.owner)
+        self.rejected("unknown view module 'helper'")
+
+        self.owner["views"]["guide"].pop("imports")
+        write_json(owner / "manifest.json", self.owner)
+        self.custom["behaviors"]["sample.flow"]["imports"] = ["helper"]
+        write_json(self.directories[1] / "manifest.json", self.custom)
+        self.rejected("unknown behavior module 'helper'")
+
     def test_view_replacements_require_a_unique_direct_target(self):
         self.declare_view()
         self.directories.append(self.new_view_pack("first"))

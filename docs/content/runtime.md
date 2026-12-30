@@ -3750,8 +3750,8 @@ can persist a non-null schema. Other required schemas prevent session opening. O
 Normalization records defaults explicitly in the digest. Host APIs must still
 bound C/host work; these limits do not promise a wall-clock deadline.
 
-Source paths use existing portable root/role rules. Shared modules are read once;
-each must be nonempty UTF-8 text without NUL/binary prefix, at most 1 MiB. The
+Source paths use existing portable root/role rules. Each distinct source is read
+once and must be nonempty UTF-8 text without NUL or a binary prefix, at most 1 MiB. The
 64 MiB pack and 256 MiB catalog-selection input totals include source bytes.
 ContentPack retains those exact bytes and hashes. It does not compile/execute
 Lua or select a live provider. No lazy filesystem reads or module search paths.
@@ -3769,6 +3769,39 @@ Code, behavior contracts, state schemas, resource limits and replacements do.
 Pure catalog packs have no gameplay record. The resolver must add actual
 providers/gameplay dependency relationships to form a session identity; the
 per-pack digest is not that identity or an implemented save-compatibility check.
+
+### Private behavior modules
+
+Declare shared simulation code in `behavior_modules` and give consumers
+explicit `imports`. The default [loan rules](banking.md#current-account-loan-borrowing)
+both import the same credit-unit helper.
+
+```json
+{
+  "behavior_modules": {
+    "credit-units": {"script": "src/game/bank/credit_units.lua"}
+  }
+}
+```
+
+A behavior that declares `"imports": ["credit-units"]` reads its dependency
+with `local credit = (...)["credit-units"]`. Modules may also declare
+imports. Each receives only its direct dependencies and returns one table.
+Discovery enforces the same 64-module, 16-import, source and graph limits as
+[view modules](#private-view-modules), using a separate namespace. The selected
+provider resolves imports within its own pack. Files may serve only one role.
+
+Each activation initializes the dependency graph once in a fresh VM, with
+the behavior's instruction, memory and host-call limits. Helpers receive
+the behavior's capabilities. Loading cannot call host functions. The
+loader shares compiled code across equivalent activations, while each
+instance owns its tables and closures. State that must survive a session
+or worker candidate belongs in the published simulation schema.
+
+The gameplay digest covers a behavior's ordered import list and the
+declarations and source hashes of its reachable modules. Unused module
+declarations are validated during discovery. Changing an unused file or a
+view module leaves gameplay identity intact.
 
 <a id="implemented-m5b2-selection-and-activation"></a>
 

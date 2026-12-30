@@ -30,7 +30,8 @@ private:
     friend class ContentSet;
     BehaviorInstance(std::string target, std::string provider, const BehaviorDeclaration &declaration,
                      const ScriptSnapshot &source, ScriptProgram::SelectedChunk &chunk,
-                     std::vector<ScriptHostFunction> host, ScriptCancellation cancellation);
+                     std::span<const ScriptProgram::Module> modules, std::vector<ScriptHostFunction> host,
+                     ScriptCancellation cancellation);
     std::string _provider, _label;
     std::map<std::string, BehaviorExport, std::less<>> _exports;
     std::unique_ptr<ScriptProgram> _program;
@@ -79,10 +80,18 @@ public:
                                              ScriptCancellation cancellation = {}) const;
     using BehaviorActivator = std::function<std::unique_ptr<BehaviorInstance>(
         std::vector<ScriptHostFunction>, ScriptCancellation)>;
-    // Retain only a selected behavior's source and compiled chunk, independently of this selection.
+    // Retain the selected behavior's source closure and compile caches, independently of this selection.
     BehaviorActivator retainBehavior(std::string_view target) const;
 
 private:
+    using Chunk = std::shared_ptr<ScriptProgram::SelectedChunk>;
+    struct BehaviorChunks {
+        Chunk root;
+        std::vector<Chunk> modules;
+    };
+    static std::unique_ptr<BehaviorInstance> activateBehavior(std::string_view target, std::string_view provider,
+        const BehaviorDeclaration &declaration, const ScriptSnapshot &source, const ScriptModules &modules,
+        const BehaviorChunks &chunks, std::vector<ScriptHostFunction> host, ScriptCancellation cancellation);
     const std::string &viewProvider(std::string_view target) const;
     const ContentPack &providerPack(std::string_view target) const;
     void authorizeCatalog(std::string_view target, std::string_view qualifiedId) const;
@@ -91,7 +100,8 @@ private:
     CatalogSet _catalogs;
     std::map<std::string, std::string, std::less<>> _providers, _missions, _views;
     std::map<std::string, std::string, std::less<>> _desktopForms;
-    std::map<std::string, std::shared_ptr<ScriptProgram::SelectedChunk>, std::less<>> _chunks, _viewChunks;
+    std::map<std::string, BehaviorChunks, std::less<>> _chunks;
+    std::map<std::string, Chunk, std::less<>> _viewChunks;
     std::string _canonical, _sha256;
 };
 

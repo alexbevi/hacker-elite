@@ -145,7 +145,9 @@ def fixtures(root, base):
     target = "world.retained-scene-insertion"
     for name, source in (
         ("retained-first-on-tie", """
+local guard = (...).guard
 return {position = function(date, count)
+  guard.enter()
   for index = 1, count do
     if host.queued_date(index) >= date then return index end
   end
@@ -162,6 +164,15 @@ end}
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(source, encoding="utf-8")
         if name == "retained-first-on-tie":
+            manifest["behaviors"]["position"]["imports"] = ["guard"]
+            manifest["behavior_modules"] = {"guard": {"script": "scripts/guard.lua"}}
+            (folder / "scripts/guard.lua").write_text("""
+local entered = false
+return {enter = function()
+  assert(not entered, "Queue candidates share private module state")
+  entered = true
+end}
+""", encoding="utf-8")
             manifest["id"] = "org.example.queue"
             manifest["requires"].append("world-queue-policy-v1")
             manifest["behaviors"]["policy"] = dict(model["behaviors"]["world.queue-policy"], script="scripts/policy.lua")

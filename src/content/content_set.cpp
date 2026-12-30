@@ -96,9 +96,20 @@ ContentSet ContentSet::load(const std::vector<std::filesystem::path> &directorie
         result._providers.at(target) = provider;
         HE_DEBUG(2, Debug::Component::Content, "Replacement target=%s provider=%s", target.c_str(), provider.c_str());
     }
+    std::map<std::pair<std::string, std::size_t>, Chunk> moduleChunks;
     for (const auto &[target, provider] : result._providers) {
         (void)target;
-        if (!result._chunks.contains(provider)) result._chunks.emplace(provider, ScriptProgram::newSelectedChunk());
+        if (result._chunks.contains(provider)) continue;
+        const auto &declaration = *declarations.at(provider);
+        BehaviorChunks chunks{ScriptProgram::newSelectedChunk(), {}};
+        chunks.modules.reserve(declaration.moduleOrder.size());
+        const auto pack = provider.substr(0, provider.find(':'));
+        for (const auto &name : declaration.moduleOrder) {
+            auto &chunk = moduleChunks[{pack + ":" + name, declaration.limits.heapBytes}];
+            if (!chunk) chunk = ScriptProgram::newSelectedChunk();
+            chunks.modules.push_back(chunk);
+        }
+        result._chunks.emplace(provider, std::move(chunks));
     }
     const nlohmann::json record{{"kind", contract.selectionRecordKind}, {"runtime_contract", contract.runtimeContract},
                                {"packs", std::move(packs)}, {"providers", result._providers}};
@@ -171,22 +182,39 @@ CatalogSelection ContentSet::viewText(std::string_view target, std::string_view 
     return arguments.empty() ? _catalogs.lookup(locale, key) : _catalogs.format(locale, key, arguments);
 }
 
+std::unique_ptr<BehaviorInstance> ContentSet::activateBehavior(std::string_view target, std::string_view provider,
+    const BehaviorDeclaration &declaration, const ScriptSnapshot &source, const ScriptModules &modules,
+    const BehaviorChunks &chunks, std::vector<ScriptHostFunction> host, ScriptCancellation cancellation) {
+    std::vector<ScriptProgram::Module> dependencies;
+    dependencies.reserve(declaration.moduleOrder.size());
+    for (const auto &name : declaration.moduleOrder) {
+        const auto &file = modules.at(name);
+        dependencies.push_back({name, file.script, file.source, file.imports, *chunks.modules.at(dependencies.size())});
+    }
+    return std::unique_ptr<BehaviorInstance>(new BehaviorInstance(std::string(target), std::string(provider), declaration,
+        source, *chunks.root, dependencies, std::move(host), std::move(cancellation)));
+}
+
 std::unique_ptr<BehaviorInstance> ContentSet::activate(std::string_view target, std::vector<ScriptHostFunction> host,
                                                     ScriptCancellation cancellation) const {
     const auto selected = behavior(target);
     const auto &pack = *providerPack(target).gameplay();
-    return std::unique_ptr<BehaviorInstance>(new BehaviorInstance(std::string(target), selected.provider, selected.declaration,
-        pack.scripts.at(selected.declaration.script), *_chunks.at(selected.provider), std::move(host), std::move(cancellation)));
+    return activateBehavior(target, selected.provider, selected.declaration, pack.scripts.at(selected.declaration.script),
+                            pack.modules, _chunks.at(selected.provider), std::move(host), std::move(cancellation));
 }
 
 ContentSet::BehaviorActivator ContentSet::retainBehavior(std::string_view target) const {
     const auto selected = behavior(target);
     const auto &pack = *providerPack(target).gameplay();
+    ScriptModules modules;
+    for (const auto &name : selected.declaration.moduleOrder)
+        modules.emplace(name, pack.modules.at(name));
     return [target = std::string(target), provider = selected.provider, declaration = selected.declaration,
-            source = pack.scripts.at(selected.declaration.script), chunk = _chunks.at(selected.provider)]
+            source = pack.scripts.at(selected.declaration.script), modules = std::move(modules),
+            chunks = _chunks.at(selected.provider)]
            (std::vector<ScriptHostFunction> host, ScriptCancellation cancellation) {
-        return std::unique_ptr<BehaviorInstance>(
-            new BehaviorInstance(target, provider, declaration, source, *chunk, std::move(host), std::move(cancellation)));
+        return activateBehavior(target, provider, declaration, source, modules, chunks,
+                                std::move(host), std::move(cancellation));
     };
 }
 
@@ -240,12 +268,14 @@ std::string ContentSet::lookupOwnerDefaultText(std::string_view target, std::str
 
 BehaviorInstance::BehaviorInstance(std::string target, std::string provider, const BehaviorDeclaration &declaration,
                                    const ScriptSnapshot &source, ScriptProgram::SelectedChunk &chunk,
+                                   std::span<const ScriptProgram::Module> modules,
                                    std::vector<ScriptHostFunction> host, ScriptCancellation cancellation)
     : _provider(std::move(provider)), _label("Behavior '" + target + "', provider '" + _provider + "', script '" + declaration.script + "'"),
       _exports(declaration.exports) {
     try {
         _program.reset(new ScriptProgram(source.source, declaration.script, std::move(host), declaration.limits,
-                                         std::move(cancellation), ScriptLogIdentity{target, _provider}, &chunk));
+                                         std::move(cancellation), ScriptLogIdentity{target, _provider}, &chunk,
+                                         modules, declaration.imports));
         std::vector<std::string> names;
         for (const auto &[name, operation] : _exports) { (void)name; names.push_back(operation.function); }
         _program->requireExports(names);

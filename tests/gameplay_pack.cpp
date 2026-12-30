@@ -56,11 +56,30 @@ void activation(const ContentSet &set) {
     require(invoke(*retry, 1) == 62, "Failed activation or invocation poisoned a later instance");
 }
 
+void retainedActivation(const ContentSet::BehaviorActivator &activate) {
+    const auto runWorker = [&](std::int64_t offset) {
+        auto instance = activate({{"offset", {}, ScriptKind::Integer, [offset](auto) -> ScriptValue {
+            return offset;
+        }}}, {});
+        const std::array<ScriptValue, 1> input{std::int64_t{1}};
+        const auto first = std::get<std::int64_t>(instance->invoke("start", input));
+        const auto second = std::get<std::int64_t>(instance->invoke("start", input));
+        return std::pair{first, second};
+    };
+    auto left = std::async(std::launch::async, runWorker, 70);
+    auto right = std::async(std::launch::async, runWorker, 80);
+    require(left.get() == std::pair<std::int64_t, std::int64_t>{72, 73} &&
+            right.get() == std::pair<std::int64_t, std::int64_t>{82, 83},
+            "Concurrent retained activations shared private module state or host bindings");
+}
+
 void run(const std::filesystem::path &root) {
     Debug::configure({3, std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Scripts)});
-    const auto selection = ContentSet::load({root});
+    ContentSet::BehaviorActivator retained;
     GameplayPack snapshot;
     {
+        const auto selection = ContentSet::load({root});
+        retained = selection.retainBehavior("org.example.flow:sample.private");
         const auto pack = ContentPack::load(root);
         require(pack.gameplay().has_value(), "Behavior declaration did not publish candidate source data");
         snapshot = *pack.gameplay();
@@ -72,11 +91,12 @@ void run(const std::filesystem::path &root) {
                     "Missing source unexpectedly loaded");
         }
         require(snapshot.sha256 == pack.gameplay()->sha256, "Failed replacement changed the retained candidate");
+        activation(selection);
+        constexpr auto oversized = "org.example.flow:sample.compile-heap";
+        rejects([&] { selection.activate(oversized); }, "heap limit");
+        rejects([&] { selection.activate(oversized); }, "heap limit");
     }
-    activation(selection);
-    constexpr auto oversized = "org.example.flow:sample.compile-heap";
-    rejects([&] { selection.activate(oversized); }, "heap limit");
-    rejects([&] { selection.activate(oversized); }, "heap limit");
+    retainedActivation(retained);
     const auto &declaration = snapshot.behaviors.at("sample.flow");
     const auto &source = snapshot.scripts.at(declaration.script);
     require(source.sha256 == ContentDetail::sha256(source.source), "Retained source differs from hashed bytes");

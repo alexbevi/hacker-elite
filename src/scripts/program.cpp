@@ -230,7 +230,7 @@ ScriptProgram::ScriptProgram(std::string_view source, std::string name,
             });
             const auto start = names.size();
             for (const auto &key : dependencies) names.push_back(key.c_str());
-            return HeLuaModule{id, cache.compiled.get(), dependencies.empty() ? nullptr : names.data() + start,
+            return HeLuaModule{id, path.c_str(), cache.compiled.get(), dependencies.empty() ? nullptr : names.data() + start,
                                dependencies.size()};
         };
         std::vector<HeLuaModule> files;

@@ -615,6 +615,9 @@
     "agent-rankings": { "script": "src/ui/screens/agent_rankings.lua" },
     "campaign-versions": { "script": "src/ui/screens/campaign_versions.lua" }
   },
+  "behavior_modules": {
+    "credit-units": {"script": "src/game/bank/credit_units.lua"}
+  },
   "behaviors": {
     "world.public-bank": {
       "script": "src/company_world.lua",
@@ -966,6 +969,7 @@
     },
     "bank.loan-borrowing": {
       "script": "src/game/bank/loan_borrowing.lua",
+      "imports": ["credit-units"],
       "state_schema": null,
       "exports": {
         "available": {
@@ -982,6 +986,7 @@
     },
     "bank.loan-repayment": {
       "script": "src/game/bank/loan_repayment.lua",
+      "imports": ["credit-units"],
       "state_schema": null,
       "exports": {
         "allows": {

@@ -12,6 +12,7 @@
 #include <array>
 #include <initializer_list>
 #include <set>
+#include <span>
 #include <stdexcept>
 #include <vector>
 
@@ -188,6 +189,65 @@ std::string readScript(const std::filesystem::path &root, const std::string &pat
     return source;
 }
 
+std::vector<std::string> readImports(const Json &entry, const std::string &label, const std::string &domain) {
+    std::vector<std::string> result;
+    if (!entry.contains("imports")) return result;
+    const auto &imports = entry.at("imports");
+    if (!imports.is_array() || imports.size() > 16) fail(label, "expected at most 16 " + domain + " imports");
+    for (const auto &item : imports) {
+        auto name = text(item, label + " import", 128);
+        if (!identifier(name, false)) fail(label, "invalid local " + domain + " import '" + name + "'");
+        if (std::ranges::find(result, name) != result.end()) fail(label, "duplicate " + domain + " import '" + name + "'");
+        result.push_back(std::move(name));
+    }
+    return result;
+}
+
+std::vector<std::string> moduleOrder(const ScriptModules &modules, std::span<const std::string> imports,
+                                     const std::string &label, const std::string &domain) {
+    std::vector<std::string> order;
+    std::set<std::string> active, done;
+    const auto visit = [&](auto &self, std::span<const std::string> dependencies, const std::string &source) -> void {
+        for (const auto &name : dependencies) {
+            if (done.contains(name)) continue;
+            const auto found = modules.find(name);
+            if (found == modules.end()) fail(label + " " + source, "unknown " + domain + " module '" + name + "'");
+            if (!active.insert(name).second) fail(label + " " + source, "cyclic " + domain + " import '" + name + "'");
+            self(self, found->second.imports, found->second.script);
+            active.erase(name);
+            done.insert(name);
+            order.push_back(name);
+        }
+    };
+    visit(visit, imports, "");
+    return order;
+}
+
+ScriptModuleSource readModuleSource(const Json &entry, const std::string &label, const std::string &domain,
+                                   const std::filesystem::path &root, std::set<std::string> &paths, std::size_t &total) {
+    auto script = text(entry.at("script"), label + " script", 240);
+    if (!paths.insert(script).second) fail(label, "script path is already used by another file role");
+    auto imports = readImports(entry, label, domain);
+    auto source = readScript(root, script, total, label);
+    return {std::move(script), std::move(source), std::move(imports)};
+}
+
+ScriptModules readPrivateModules(const Json &declarations, const std::string &context, const std::string &domain,
+                                 const std::filesystem::path &root, std::set<std::string> &paths, std::size_t &total) {
+    if (!declarations.is_object() || declarations.size() > 64)
+        fail(context, "expected at most 64 " + domain + " modules");
+    ScriptModules modules;
+    for (const auto &[id, entry] : declarations.items()) {
+        const auto label = context + " " + domain + " module '" + id + "'";
+        if (!identifier(id, false)) fail(label, "invalid local " + domain + " module id");
+        fields(entry, {"script"}, label, {"imports"});
+        modules.emplace(id, readModuleSource(entry, label, domain, root, paths, total));
+    }
+    for (const auto &[id, module] : modules)
+        moduleOrder(modules, module.imports, context + " " + module.script, domain);
+    return modules;
+}
+
 GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &root, const PackIdentity &identity,
                           const std::map<std::string, std::string, std::less<>> &dependencies,
                           const std::set<std::string> &features, const PackLoadContract &contract,
@@ -200,14 +260,14 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
     result.requirements = features;
     result.requirements.erase("views-v1");
     result.requirements.erase("desktop-forms-v1");
-    Json normalized = Json::object(), modules = Json::object();
+    Json normalized = Json::object(), scripts = Json::object(), usedModules = Json::object();
     // Reject oversized candidates before hashing; actual reads enforce the budget again.
     std::set<std::string> declaredScripts;
     std::size_t estimated = total;
     for (const auto &[id, entry] : behaviors.items()) {
         const auto label = context + " behavior '" + id + "'";
         if (!identifier(id, false)) fail(label, "invalid local behavior id");
-        fields(entry, {"script", "exports", "state_schema"}, label, {"limits", "one_shot"});
+        fields(entry, {"script", "exports", "state_schema"}, label, {"limits", "one_shot", "imports"});
         const auto script = text(entry.at("script"), label + " script", 240);
         if (!declaredScripts.insert(script).second) continue;
         if (!paths.insert(script).second) fail(label, "script path is already used by another file role");
@@ -216,14 +276,24 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
         if (size > maxPackBytes - estimated) fail(label, "source exceeds the 64 MiB pack input limit");
         estimated += static_cast<std::size_t>(size);
     }
+    if (manifest.contains("behavior_modules"))
+        result.modules = readPrivateModules(manifest.at("behavior_modules"), context, "behavior", root, paths, total);
     for (const auto &[id, entry] : behaviors.items()) {
         const auto label = context + " behavior '" + id + "'";
         BehaviorDeclaration declaration;
         declaration.script = text(entry.at("script"), label + " script", 240);
+        declaration.imports = readImports(entry, label, "behavior");
+        declaration.moduleOrder = moduleOrder(result.modules, declaration.imports, label + " " + declaration.script, "behavior");
+        for (const auto &name : declaration.moduleOrder) {
+            if (usedModules.contains(name)) continue;
+            const auto &file = result.modules.at(name);
+            usedModules[name] = {{"script", file.script}, {"imports", file.imports},
+                                 {"sha256", ContentDetail::sha256(file.source)}};
+        }
         if (!result.scripts.contains(declaration.script)) {
             auto source = readScript(root, declaration.script, total, label);
             const auto digest = ContentDetail::sha256(source);
-            modules[declaration.script] = digest;
+            scripts[declaration.script] = digest;
             result.scripts.emplace(declaration.script, ScriptSnapshot{std::move(source), digest});
         }
         const auto &exports = entry.at("exports");
@@ -275,6 +345,7 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
         normalized[id] = {{"script", declaration.script}, {"exports", std::move(publicExports)}, {"state_schema", state},
             {"limits", {{"heap_bytes", declaration.limits.heapBytes}, {"instructions", declaration.limits.instructions}, {"host_calls", declaration.limits.hostCalls}}}};
         if (declaration.oneShot) normalized[id]["one_shot"] = true;
+        if (!declaration.imports.empty()) normalized[id]["imports"] = declaration.imports;
         result.behaviors.emplace(id, std::move(declaration));
     }
     const auto &replacements = manifest.at("replacements");
@@ -307,7 +378,8 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
             gameplayFeatures.push_back(feature);
     Json record{{"kind", contract.packRecordKind}, {"pack_id", identity.id}, {"runtime_contract", contract.runtimeContract},
         {"script_api", 1}, {"lua", "5.5"}, {"requires", std::move(gameplayFeatures)}, {"behaviors", std::move(normalized)},
-        {"scripts", std::move(modules)}, {"replacements", replacements}};
+        {"scripts", std::move(scripts)}, {"replacements", replacements}};
+    if (!usedModules.empty()) record["behavior_modules"] = std::move(usedModules);
     if (!result.missions.empty()) record["missions"] = result.missions;
     result.canonical = record.dump();
     result.sha256 = ContentDetail::sha256(result.canonical);
@@ -356,6 +428,7 @@ std::set<std::string> readManifestFeatures(const Json &manifest, const ManifestF
     if (!views && features.contains("desktop-forms-v1")) fail(context, "desktop-forms-v1 requires views-v1");
     if (!views && manifest.contains("entry")) fail(context, "entry requires views-v1");
     if (!views && manifest.contains("view_modules")) fail(context, "view_modules requires views-v1");
+    if (!gameplay && manifest.contains("behavior_modules")) fail(context, "behavior_modules requires behaviors-v1");
     if (manifest.contains("views") != views) fail(context, "views and views-v1 require each other");
     for (const auto field : {"behaviors", "replacements"})
         if (manifest.contains(field) != gameplay) fail(context, "behaviors-v1 requires behaviors/replacements fields");
@@ -382,7 +455,7 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const Pack
     std::size_t total = 0;
     const auto manifest = readJson(root, "manifest.json", maxManifestBytes, total);
     const auto context = Detail::pathString(root) + "/manifest.json";
-    fields(manifest, {"format_version", "requires", "id", "version", "title", "default_locale", "catalogs", "provenance"}, context, {"dependencies", "translations", "script_api", "lua", "behaviors", "replacements", "missions", "views", "view_modules", "entry"});
+    fields(manifest, {"format_version", "requires", "id", "version", "title", "default_locale", "catalogs", "provenance"}, context, {"dependencies", "translations", "script_api", "lua", "behaviors", "replacements", "missions", "views", "view_modules", "behavior_modules", "entry"});
     version(manifest.at("format_version"), context);
     const auto features = readManifestFeatures(manifest, contract.features, context);
     const bool translations = features.contains("translations-v1");
@@ -540,56 +613,8 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const Pack
     }
     if (gameplay) pack._gameplay = readGameplay(manifest, root, identity, pack._dependencies, features, contract, paths, total);
     if (views) {
-        const auto readViewSource = [&](const Json &entry, const std::string &label) {
-            ViewSource file;
-            file.script = text(entry.at("script"), label + " script", 240);
-            if (!paths.insert(file.script).second) fail(label, "script path is already used by another file role");
-            if (entry.contains("imports")) {
-                const auto &imports = entry.at("imports");
-                if (!imports.is_array() || imports.size() > 16) fail(label, "expected at most 16 view imports");
-                for (const auto &item : imports) {
-                    auto name = text(item, label + " import", 128);
-                    if (!identifier(name, false)) fail(label, "invalid local view import '" + name + "'");
-                    if (std::ranges::find(file.imports, name) != file.imports.end())
-                        fail(label, "duplicate view import '" + name + "'");
-                    file.imports.push_back(std::move(name));
-                }
-            }
-            file.source = readScript(root, file.script, total, label);
-            return file;
-        };
-        if (manifest.contains("view_modules")) {
-            const auto &modules = manifest.at("view_modules");
-            if (!modules.is_object() || modules.size() > 64) fail(context, "expected at most 64 view modules");
-            for (const auto &[id, entry] : modules.items()) {
-                const auto label = context + " view module '" + id + "'";
-                if (!identifier(id, false)) fail(label, "invalid local view module id");
-                fields(entry, {"script"}, label, {"imports"});
-                pack._viewModules.emplace(id, readViewSource(entry, label));
-            }
-        }
-
-        const auto entriesInOrder = [&](const ViewSource &file) {
-            std::vector<std::string> order;
-            std::set<std::string> active, done;
-            const auto visit = [&](auto &self, const ViewSource &source) -> void {
-                for (const auto &name : source.imports) {
-                    if (done.contains(name)) continue;
-                    const auto found = pack._viewModules.find(name);
-                    if (found == pack._viewModules.end())
-                        fail(context + " " + source.script, "unknown view module '" + name + "'");
-                    if (!active.insert(name).second)
-                        fail(context + " " + source.script, "cyclic view import '" + name + "'");
-                    self(self, found->second);
-                    active.erase(name);
-                    done.insert(name);
-                    order.push_back(name);
-                }
-            };
-            visit(visit, file);
-            return order;
-        };
-        for (const auto &[id, module] : pack._viewModules) entriesInOrder(module);
+        if (manifest.contains("view_modules"))
+            pack._viewModules = readPrivateModules(manifest.at("view_modules"), context, "view", root, paths, total);
 
         const auto &entries = manifest.at("views");
         if (manifest.contains("entry")) {
@@ -597,8 +622,9 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const Pack
             const auto &entry = manifest.at("entry");
             fields(entry, {"script"}, context + " entry", {"imports"});
             View view;
-            view.file = readViewSource(entry, context + " entry");
-            view.moduleOrder = entriesInOrder(view.file);
+            const auto label = context + " entry";
+            view.file = readModuleSource(entry, label, "view", root, paths, total);
+            view.moduleOrder = moduleOrder(pack._viewModules, view.file.imports, label + " " + view.file.script, "view");
             pack._views.emplace("entry", std::move(view));
         }
         if (!entries.is_object() || entries.empty() || entries.size() > 512)
@@ -618,8 +644,8 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const Pack
                 if (!view.desktopForm || !identifier(view.desktopSnapshot, false) || entry.contains("replaces"))
                     fail(label, "desktop_snapshot requires an original desktop form and a snapshot identifier");
             }
-            view.file = readViewSource(entry, label);
-            view.moduleOrder = entriesInOrder(view.file);
+            view.file = readModuleSource(entry, label, "view", root, paths, total);
+            view.moduleOrder = moduleOrder(pack._viewModules, view.file.imports, label + " " + view.file.script, "view");
             if (entry.contains("replaces")) {
                 view.replaces = text(entry.at("replaces"), label + " replaces", 257);
                 const auto colon = view.replaces.find(':');

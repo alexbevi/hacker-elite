@@ -45,6 +45,7 @@ def fixtures(root, base):
         pack['dependencies'] = {'hacker-elite': model['version']}
         pack['requires'].append('bank-loan-repayment-v2')
         rule = copy.deepcopy(model['behaviors']['bank.loan-repayment'])
+        del rule['imports']
         rule['script'] = 'scripts/flow.lua'
         pack['behaviors'] = {'rule': rule}
         pack['replacements'] = {'hacker-elite:bank.loan-repayment': 'rule'}
@@ -58,6 +59,7 @@ def fixtures(root, base):
         pack['dependencies'] = {'hacker-elite': model['version']}
         pack['requires'].append('bank-loan-borrowing-v2')
         rule = copy.deepcopy(model['behaviors']['bank.loan-borrowing'])
+        del rule['imports']
         rule['script'] = 'scripts/flow.lua'
         pack['behaviors'] = {'rule': rule}
         pack['replacements'] = {'hacker-elite:bank.loan-borrowing': 'rule'}
