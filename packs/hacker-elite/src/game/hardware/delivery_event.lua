@@ -12,8 +12,8 @@ local function notice(operation, category, outcome)
 end
 
 local function dispatch()
-  local kind, amount, price = host.order_kind(), host.order_amount(), host.order_price()
-  local refunded = host.prepare_hardware_delivery(kind, amount, price)
+  local kind = host.order_kind()
+  local refunded = host.select_hardware_delivery("hacker-elite:hardware.market")
   if host.hardware_warning() then
     notice(host.warning_notice, kind, "warning")
   else

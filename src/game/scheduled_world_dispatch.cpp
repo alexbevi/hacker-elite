@@ -804,6 +804,7 @@ void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector
     const auto order = hardwareEventOrder(event);
     const auto category = hardwareKindName(order.kind);
     const bool warning = isHardwareWarningEvent(event);
+    const bool selectsDelivery = handler.requirements.contains("pack-hardware-delivery-rule-v1");
     const bool authoredWarning = warning && handler.requirements.contains("hardware-warning-notice-v1");
     const bool authoredInstall = !warning && handler.requirements.contains("hardware-install-notice-v1");
     const auto noticeText = [](auto args) {
@@ -858,20 +859,32 @@ void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector
             std::get<std::int64_t>(args[2]) != order.price)
             throw std::runtime_error("Hardware delivery requires the saved order");
     };
-    actions.push_back({warning ? "warn_hardware_order" : "install_hardware_order",
-        {String, Integer, Integer}, authoredInstall ? Boolean : Nil,
-        [deliver, checkOrder](auto args) -> ScriptValue {
-            checkOrder(args);
-            return deliver();
-        }});
-    if (handler.requirements.contains("hardware-delivery-effects-v1")) {
-        actions.push_back({"prepare_hardware_delivery", {String, Integer, Integer}, Boolean,
-            [this, &event, &preparedDelivery, &applied, &installStaged, checkOrder](auto args) -> ScriptValue {
+    if (!selectsDelivery) {
+        actions.push_back({warning ? "warn_hardware_order" : "install_hardware_order",
+            {String, Integer, Integer}, authoredInstall ? Boolean : Nil,
+            [deliver, checkOrder](auto args) -> ScriptValue {
                 checkOrder(args);
-                if (applied || installStaged || preparedDelivery) throw std::runtime_error("Duplicate pack event effect");
-                preparedDelivery.emplace(*_security._content, _after, event, _security._resources, _security._cancellation);
-                return preparedDelivery->outcome() == HardwareDeliveryOutcome::Refunded;
+                return deliver();
             }});
+        if (!authoredInstall)
+            actions.push_back({"apply", {}, Nil, [deliver](auto) { return deliver(); }});
+    }
+    if (handler.requirements.contains("hardware-delivery-effects-v1")) {
+        const auto prepare = [this, &event, &preparedDelivery, &applied, &installStaged](
+                                 std::string_view rule) -> ScriptValue {
+            if (applied || installStaged || preparedDelivery) throw std::runtime_error("Duplicate pack event effect");
+            preparedDelivery.emplace(*_security._content, _after, event, _security._resources, _security._cancellation, rule);
+            return preparedDelivery->outcome() == HardwareDeliveryOutcome::Refunded;
+        };
+        if (selectsDelivery)
+            actions.push_back(packRuleOperation("select_hardware_delivery", Boolean, event.pack->owner, handler,
+                                               "Unavailable hardware delivery rule", prepare));
+        else
+            actions.push_back({"prepare_hardware_delivery", {String, Integer, Integer}, Boolean,
+                [prepare, checkOrder](auto args) {
+                    checkOrder(args);
+                    return prepare(hardwareMarketTarget);
+                }});
         actions.push_back({"complete_hardware_delivery", {}, Nil,
             [this, &preparedDelivery, &deliveryText, &applied, order, target](auto) -> ScriptValue {
                 if (applied || !preparedDelivery || !deliveryText)
@@ -882,8 +895,6 @@ void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector
                 return {};
             }});
     }
-    if (!authoredInstall)
-        actions.push_back({"apply", {}, Nil, [deliver](auto) { return deliver(); }});
 }
 
 void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<ScriptHostFunction> &actions,

@@ -392,6 +392,8 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "hardware-warning-notice-v1",
     "hardware-install-notice-v1",
     "hardware-delivery-effects-v1",
+    "hardware-delivery-v1",
+    "pack-hardware-delivery-rule-v1",
     "internal-services-v1",
 
     // Authentication and LAN access
@@ -706,6 +708,10 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     if (features.contains("hardware-delivery-effects-v1") &&
         (!features.contains("hardware-warning-notice-v1") || !features.contains("hardware-install-notice-v1")))
         fail(context, "hardware-delivery-effects-v1 requires both hardware notice features");
+    if (features.contains("pack-hardware-delivery-rule-v1") &&
+        (!features.contains("hardware-delivery-effects-v1") || !features.contains("world-event-handlers-v1")))
+        fail(context, "pack-hardware-delivery-rule-v1 requires hardware-delivery-effects-v1 and world-event-handlers-v1");
+    requireGameplay({"hardware-delivery-v1"});
     if (features.contains("world-schedule-deadlines-v1") && !features.contains("world-schedule-facts-v1"))
         fail(context, "world-schedule-deadlines-v1 requires world-schedule-facts-v1");
     if (features.contains("world-schedule-stateless-v1") && !features.contains("world-schedule-deadlines-v1"))
@@ -979,7 +985,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"starter-missions-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1137";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1138";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

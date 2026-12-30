@@ -23,6 +23,7 @@ def fixture(root, base):
     layout_images(root, width=200, height=140)
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/gateway_devices.lua", root / "gateway_devices.lua")
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/gateway_loss.lua", root / "gateway_loss.lua")
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/hardware_delivery.lua", root / "hardware_delivery.lua")
     model = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
     ending = view_pack(root, model["version"], "gateway-ending-route", "live-ending-destination")
     (ending / "layout.lua").write_text("""return {handle = function(kind, reason)
@@ -329,6 +330,49 @@ end}}
         (pack / declaration["script"]).write_text(
             'return {accepts=function(payload) return #payload > 0 end,'
             f'dispatch=function(_, deadline) {body}; return nil end}}', encoding="utf-8")
+    for name, fault in (
+        ("hardware-selected-delivery", ""),
+        ("hardware-invalid-delivery", 'if kind == "modem" then action = "cpu" end'),
+    ):
+        pack = root / name
+        manifest = gameplay_pack(pack)
+        manifest["dependencies"] = {"hacker-elite": base_manifest["version"]}
+        manifest["requires"].extend([
+            "world-event-handlers-v1", "hardware-warning-notice-v1", "hardware-install-notice-v1",
+            "hardware-delivery-effects-v1", "pack-hardware-delivery-rule-v1", "hardware-delivery-v1",
+        ])
+        warning, install = "events.hardware-warning", "events.hardware-install"
+        declaration = dict(base_manifest["behaviors"]["hardware.market"]["exports"]["deliver"])
+        manifest["behaviors"] = {
+            "warning": dict(base_manifest["behaviors"][warning], script="scripts/flow.lua"),
+            "install": dict(base_manifest["behaviors"][install], script="scripts/flow.lua"),
+            "proximity": {"script": "scripts/proximity.lua", "state_schema": None, "exports": {"deliver": declaration}},
+            "refund": {"script": "scripts/refund.lua", "state_schema": None, "exports": {"deliver": declaration}},
+        }
+        manifest["replacements"] = {f"hacker-elite:{warning}": "warning", f"hacker-elite:{install}": "install"}
+        write_json(pack / "manifest.json", manifest)
+        source = behavior_script(base, install).read_text(encoding="utf-8")
+        selection = '"hacker-elite:hardware.market"'
+        assert source.count(selection) == 1
+        (pack / "scripts/flow.lua").write_text(source.replace(
+            selection, 'host.hardware_warning() and "org.example.flow:proximity" or "org.example.flow:refund"'),
+            encoding="utf-8")
+        (pack / "scripts/proximity.lua").write_text("""
+return {deliver = function(_, _, _, _, _, _, warning, proximity)
+    assert(warning)
+    host.complete("warning", 0, proximity + 2)
+    return nil
+end}
+""", encoding="utf-8")
+        (pack / "scripts/refund.lua").write_text(f"""
+return {{deliver = function(kind, _, _, _, _, _, warning, proximity)
+    assert(not warning)
+    local action = "refund"
+    {fault}
+    host.complete(action, 0, math.max(0, proximity - 2))
+    return nil
+end}}
+""", encoding="utf-8")
     device_script = behavior_script(base, "gateway.devices").read_text()
     behavior_script(custom, "devices").write_text(
         device_script.replace("return 1", "return 2")

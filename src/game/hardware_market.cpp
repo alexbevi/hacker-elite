@@ -23,26 +23,31 @@ void checkCancellation(const ScriptCancellation &cancellation) {
 }
 ScriptValue invoke(const ContentSet &content, std::string_view operation, std::span<const ScriptValue> args,
                    const ScriptCancellation &cancellation, bool &running, std::vector<ScriptHostFunction> hosts,
-                   std::vector<ScriptHostFunction> securityHosts = {}) {
+                   std::vector<ScriptHostFunction> securityHosts = {}, std::string_view target = hardwareMarketTarget) {
     checkCancellation(cancellation);
-    const auto selected = content.behavior(hardwareMarketTarget);
+    const auto selected = content.behavior(target);
+    const bool dedicated = target != hardwareMarketTarget;
     const bool security = selected.requirements.contains("hardware-market-v2");
-    require((security || selected.requirements.contains("hardware-market-v1")) &&
-            !selected.declaration.stateSchema && selected.declaration.exports.size() == 3);
-    if (security)
-        hosts.insert(hosts.end(), std::make_move_iterator(securityHosts.begin()),
-                     std::make_move_iterator(securityHosts.end()));
     const auto exportIs = [&](std::string_view name, std::vector<Kind> arguments, Kind result) {
         const auto found = selected.declaration.exports.find(name);
         return found != selected.declaration.exports.end() && found->second.arguments == arguments &&
             found->second.result == result;
     };
-    require(exportIs("catalogue", {}, Kind::Nil) &&
-        exportIs("order", {Kind::String, Kind::Integer, Kind::Integer, Kind::Integer,
-            Kind::Integer, Kind::Integer, Kind::Integer, Kind::Integer}, Kind::String) &&
-        exportIs("deliver", {Kind::String, Kind::Integer, Kind::Integer, Kind::Integer,
-            Kind::Integer, Kind::Integer, Kind::Boolean, Kind::Integer}, Kind::Nil));
-    auto instance = content.activate(hardwareMarketTarget, std::move(hosts), cancellation);
+    require(!selected.declaration.stateSchema && exportIs("deliver", {Kind::String, Kind::Integer, Kind::Integer,
+        Kind::Integer, Kind::Integer, Kind::Integer, Kind::Boolean, Kind::Integer}, Kind::Nil));
+    if (dedicated) {
+        require(operation == "deliver" && selected.requirements.contains("hardware-delivery-v1") &&
+                selected.declaration.exports.size() == 1 && !selected.declaration.exports.at("deliver").optional);
+    } else {
+        require((security || selected.requirements.contains("hardware-market-v1")) &&
+                selected.declaration.exports.size() == 3 && exportIs("catalogue", {}, Kind::Nil) &&
+                exportIs("order", {Kind::String, Kind::Integer, Kind::Integer, Kind::Integer,
+                    Kind::Integer, Kind::Integer, Kind::Integer, Kind::Integer}, Kind::String));
+    }
+    if (dedicated || security)
+        hosts.insert(hosts.end(), std::make_move_iterator(securityHosts.begin()),
+                     std::make_move_iterator(securityHosts.end()));
+    auto instance = content.activate(target, std::move(hosts), cancellation);
     running = true;
     auto value = instance->invoke(operation, args, cancellation);
     running = false;
@@ -149,7 +154,7 @@ HardwarePurchaseOutcome prepareHardwareOrder(const ContentSet &content, SessionS
 }
 
 PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, const SessionState &state,
-    const WorldEvent &event, const Resources::Reader &resources, ScriptCancellation cancellation)
+    const WorldEvent &event, const Resources::Reader &resources, ScriptCancellation cancellation, std::string_view target)
     : _order(hardwareEventOrder(event)), _definition(state.gateway.definition), _instance(state.gateway.instanceId),
       _observedProximity(state.gateway.proximity), _cpus(state.gateway.cpus), _memory(state.gateway.memory),
       _securityCount(state.gateway.security.size()) {
@@ -186,7 +191,7 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
             require(running && !warning);
             return hasSecuritySlot(state.gateway, limits);
         }}
-    });
+    }, target);
     require(delivery.has_value());
     const auto &[action, index, proximity] = *delivery;
     const auto &gateway = state.gateway;

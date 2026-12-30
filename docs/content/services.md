@@ -335,14 +335,23 @@ queue dispatches by pack and event name through the [Lua delivery handler](../..
 `hacker-elite:events.hardware-warning` and `hacker-elite:events.hardware-install`.
 The handler reads the stage with `host.hardware_warning()` and the captured
 fields with `host.order_kind()`, `host.order_amount()` and `host.order_price()`.
-With `hardware-delivery-effects-v1` the handler passes the exact saved
-fields to `host.prepare_hardware_delivery(kind, amount, price)`. The selected
-market rule prepares the outcome and reports whether it is a refund. The
-handler calls `host.warning_notice(from_key, subject_key, body_key, item_key)`
+With `pack-hardware-delivery-rule-v1` the handler passes a rule ID to
+`host.select_hardware_delivery(rule)`. The rule may belong to the event
+owner or the selected handler's pack. The bundled handler selects
+`hacker-elite:hardware.market`. A separate stateless rule declaring
+`hardware-delivery-v1` exports only the required `deliver` function with
+the arguments above. It has the same checked `complete`, `cpu_speed`
+and `has_security_slot` operations as market v2. The host prepares the outcome
+from the saved order and reports whether it is a refund.
+
+The handler calls `host.warning_notice(from_key, subject_key, body_key, item_key)`
 or `host.installation_notice(from_key, subject_key, body_key, item_key)` for
 the current stage, then calls `host.complete_hardware_delivery()` once to
 apply the outcome and deliver the notice together.
 
+Earlier handlers with `hardware-delivery-effects-v1` pass the exact saved
+fields to `host.prepare_hardware_delivery(kind, amount, price)`, which selects
+the active market provider.
 Earlier handlers can use `host.warn_hardware_order(kind, amount, price)` or
 `host.install_hardware_order(kind, amount, price)`. With
 `hardware-warning-notice-v1` the handler supplies the notice before issuing
@@ -355,9 +364,9 @@ the hardware service as the sender. Providers without these capabilities use
 the original notice recipes and may call `host.apply()` for their stage.
 
 Opening converts typed hardware events in place, preserving both deadlines
-and insertion sequences. The selected market provider supplies the hardware
-outcome. Each event consumes its queue entry with the checked effects in one
-world transaction. If a notice cannot fit in the inbox, the event stays queued.
+and insertion sequences. Each event consumes its queue entry with the checked
+effects in one world transaction. If a notice cannot fit in the inbox, the
+event stays queued.
 Deleting a message allows the next update to retry. Invalid, failing or
 cancelled providers abort preparation.
 `hardware.market.*` English keys own item, credit, status and mail text.

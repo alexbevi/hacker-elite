@@ -37,6 +37,76 @@ void deferOtherEvents(SessionState &state, std::uint32_t until) {
         return std::pair{event.date, event.sequence};
     });
 }
+
+void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::filesystem::path &base,
+                                 const CatalogLoginData &shared, const OnboardingProfile &profile) {
+    using Test::Scenario::leaf;
+    using Test::Scenario::Snapshots;
+    using enum ScriptKind;
+    using Args = std::span<const ScriptValue>;
+    std::unique_ptr<ContentSet> content;
+    std::unique_ptr<GameSession> session;
+    Snapshots<std::vector<std::uint8_t>> records;
+    Snapshots<std::vector<std::uint8_t>> saves;
+    Snapshots<SessionGateway> hardware;
+    Snapshots<std::vector<WorldEvent>> queues;
+    const auto world = [&]() -> SessionState & { return *session->state(); };
+    const auto bytes = Detail::readFile(root / "hardware_delivery.lua", maxScriptSourceBytes);
+    ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "hardware_delivery.lua", {
+        {"restore", {String}, Nil, [&](Args args) -> ScriptValue {
+            auto selected = std::make_unique<ContentSet>(ContentSet::load(
+                {base, root / leaf(std::get<std::string>(args[0]))}, &shared.data));
+            auto opened = prepareSession(*shared.sessions, *selected, profile, {}, {}, nullptr, shared.resources->reader());
+            auto next = std::make_unique<GameSession>();
+            next->publish(opened, *selected);
+            session = std::move(next);
+            content = std::move(selected);
+            const auto deadline = Test::firstScheduledDeadline(*world().worldSchedule, WorldEventKind::HardwareInstall);
+            deferOtherEvents(world(), deadline.value() + 100);
+            return {};
+        }},
+        {"deadline", {Boolean}, Integer, [&](Args args) -> std::int64_t {
+            const auto type = std::get<bool>(args[0]) ? WorldEventKind::HardwareWarning : WorldEventKind::HardwareInstall;
+            return Test::firstScheduledDeadline(*world().worldSchedule, type).value_or(0);
+        }},
+        {"pending", {}, Integer, [&](Args) -> std::int64_t { return hardwareEvents(world()).size(); }},
+        {"paid", {}, Integer, [&](Args) -> std::int64_t {
+            std::int64_t total = 0;
+            for (const auto &event : hardwareEvents(world()))
+                if (!isHardwareWarningEvent(event)) total += hardwareEventOrder(event).price;
+            return total;
+        }},
+        {"at", {Integer}, Nil, [&](Args args) -> ScriptValue {
+            world().date = static_cast<std::uint32_t>(std::get<std::int64_t>(args[0]));
+            world().worldNextUpdate = 0;
+            return {};
+        }},
+        {"dispatch", {}, Boolean, [&](Args) -> ScriptValue {
+            try {
+                auto update = session->prepareWorldUpdate();
+                session->commitSecurity(update);
+                return true;
+            } catch (const std::runtime_error &failure) {
+                if (std::string_view(failure.what()) != "Scheduled world event evaluation failed") throw;
+                return false;
+            }
+        }},
+        {"record", {}, Integer, [&](Args) { return records.capture(encodeSessionRecord(world(), *content)); }},
+        {"saved", {}, Integer, [&](Args) { return saves.capture(shared.sessions->load(profile, *content).value().record); }},
+        {"queue", {}, Integer, [&](Args) { return queues.capture(hardwareEvents(world())); }},
+        {"hardware", {}, Integer, [&](Args) {
+            auto gateway = world().gateway;
+            gateway.proximity.reset();
+            return hardware.capture(std::move(gateway));
+        }},
+        {"proximity", {}, Integer, [&](Args) -> std::int64_t { return world().gateway.proximity.value(); }},
+        {"balance", {}, Integer, [&](Args) -> std::int64_t { return world().account.balance; }},
+        {"messages", {}, Integer, [&](Args) -> std::int64_t { return world().messages.size(); }},
+        {"subject", {}, String, [&](Args) { return world().messages.back().subject.key; }},
+    });
+    suite.invoke("run");
+}
+
 struct WorkCounter final : Task {
     explicit WorkCounter(std::shared_ptr<unsigned> count) : work(std::move(count)) {}
     void tick(std::int32_t units) override { *work += units; }
@@ -767,6 +837,7 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         }
     }
     const auto count = pending.size() / 2;
+    if (!custom) runHardwareDeliveryScenario(root, base, *shared, profile);
     std::size_t messagesBeforeFill = 0;
     {
         GameSession session;

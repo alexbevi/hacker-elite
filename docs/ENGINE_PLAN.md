@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let queued hardware events select their delivery rule.**
-Use the Lua handler's selected rule to prepare the warning, installation or
-refund from the saved order. Keep checked hardware, account, mail and queue
-publication native. Verify distinct rule selection and rollback from a saved
-pending order.
+**Move task-window presenter aliases into Lua.**
+Let the pack normalize the selected presenter and resolve its routing
+capability. Check the selected adapter against the active task in C++.
+Verify existing file-tool and gateway-device aliases on launch, attach,
+and reopen, including rejection without replacing a live window.
 
 ## Desktop and core simulation priorities
 

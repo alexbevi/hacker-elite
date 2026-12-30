@@ -22,7 +22,8 @@ HardwarePurchaseOutcome prepareHardwareOrder(const ContentSet &content, SessionS
 class PreparedHardwareDelivery {
 public:
     PreparedHardwareDelivery(const ContentSet &content, const SessionState &state, const WorldEvent &event,
-                             const Resources::Reader &resources, ScriptCancellation cancellation);
+                             const Resources::Reader &resources, ScriptCancellation cancellation,
+                             std::string_view target = hardwareMarketTarget);
     HardwareDeliveryOutcome outcome() const { return _outcome; }
     void apply(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) const;
 

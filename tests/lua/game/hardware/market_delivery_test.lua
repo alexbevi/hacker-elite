@@ -14,11 +14,9 @@ local function cases()
   return nil
 end
 
-local function order(kind, amount, price, warning)
+local function order(kind, warning)
   host.stub_boolean("hardware_warning", warning)
   host.stub_text("order_kind", kind)
-  host.stub_count("order_amount", amount)
-  host.stub_count("order_price", price)
 end
 
 local function expect_notice(operation, kind, outcome)
@@ -27,34 +25,34 @@ local function expect_notice(operation, kind, outcome)
 end
 
 local function warning_event()
-  order("memory", 8, 3000, true)
-  host.expect_string_two_integers_flag("prepare_hardware_delivery", "memory", 8, 3000, false)
+  order("memory", true)
+  host.expect_string_flag_result("select_hardware_delivery", market, false)
   expect_notice("warning_notice", "memory", "warning")
   host.expect_call("complete_hardware_delivery")
   host.dispatch(memory_order, 10, 11)
   return nil
 end
 
-local function check_install(kind, amount, price, payload, refunded, outcome)
-  order(kind, amount, price, false)
-  host.expect_string_two_integers_flag("prepare_hardware_delivery", kind, amount, price, refunded)
+local function check_install(kind, payload, refunded, outcome)
+  order(kind, false)
+  host.expect_string_flag_result("select_hardware_delivery", market, refunded)
   expect_notice("installation_notice", kind, outcome)
   host.expect_call("complete_hardware_delivery")
   host.dispatch(payload, 20, 21)
 end
 
 local function install_event()
-  check_install("memory", 8, 3000, memory_order, false, "installed")
+  check_install("memory", memory_order, false, "installed")
   return nil
 end
 
 local function memory_refund_notice()
-  check_install("memory", 8, 3000, memory_order, true, "refunded")
+  check_install("memory", memory_order, true, "refunded")
   return nil
 end
 
 local function security_refund_notice()
-  check_install("security", 2, 10000, '{"amount":2,"category":"security","price":10000}', true, "security-refunded")
+  check_install("security", '{"amount":2,"category":"security","price":10000}', true, "security-refunded")
   return nil
 end
 
