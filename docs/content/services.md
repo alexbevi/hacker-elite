@@ -365,10 +365,22 @@ key readable by the delivery rule. The host stages the credit with the
 notice and queue consumption. Older providers get the captured refund and
 standard description when they complete with `refund`.
 
-The handler calls `host.warning_notice(from_key, subject_key, body_key, item_key)`
-or `host.installation_notice(from_key, subject_key, body_key, item_key)` for
-the current stage, then calls `host.complete_hardware_delivery()` once to
-apply the outcome and deliver the notice together.
+After preparation, the bundled handler calls `host.default_hardware_notice()`.
+The host invokes the selected [notice rule](../../packs/hacker-elite/src/game/hardware/delivery_notice.lua),
+then the handler calls `host.complete_hardware_delivery()` to apply the outcome and deliver
+the notice together. A custom handler can instead call
+`host.warning_notice(from_key, subject_key, body_key, item_key)` or
+`host.installation_notice(from_key, subject_key, body_key, item_key)` for
+the current stage.
+
+`hardware-default-notice-v1` enables the default notice operation on
+handlers with `hardware-delivery-effects-v1`. It also identifies the
+stateless notice rule, whose `describe(kind, warning, refunded)` export
+calls `host.notice(from_key, subject_key, body_key, item_key)` once and
+returns nil. The saved order supplies the kind and the prepared outcome
+supplies both flags. The same rule supplies compatibility notices for
+earlier handlers, which retain the market's catalog scope. Default keys
+must be readable by the producer that stores the notice.
 
 Earlier handlers with `hardware-delivery-effects-v1` pass the exact saved
 fields to `host.prepare_hardware_delivery(kind, amount, price)`, which selects
@@ -382,7 +394,7 @@ The host attaches the captured amount as the item's `amount` argument and
 binds the item recipe to the body's `item` argument in both stages.
 The selected event provider must have catalog access to each key. C++ stores
 the hardware service as the sender. Providers without these capabilities use
-the original notice recipes and may call `host.apply()` for their stage.
+the shared notice rule and may call `host.apply()` for their stage.
 
 Opening converts typed hardware events in place, preserving both deadlines
 and insertion sequences. Each event consumes its queue entry with the checked

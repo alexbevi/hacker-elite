@@ -8,6 +8,7 @@
 namespace HackerElite {
 struct SessionState;
 inline constexpr std::string_view hardwareMarketTarget = "hacker-elite:hardware.market";
+inline constexpr char defaultHardwareNoticeFeature[] = "hardware-default-notice-v1";
 inline constexpr std::size_t maxHardwareOffersPerCategory = 16;
 enum class HardwarePurchaseOutcome { Ordered, Credits, Capacity, Denied, SecuritySlot, DriverSpace };
 enum class HardwareDeliveryOutcome { Warning, Installed, Refunded };
@@ -16,6 +17,7 @@ struct HardwareDeliveryText {
     std::string subject;
     std::string body;
     std::string item;
+    static HardwareDeliveryText fromScript(std::span<const ScriptValue> args);
 };
 std::vector<HardwareOrder> hardwareOffers(const ContentSet &content, ScriptCancellation cancellation = {});
 HardwarePurchaseOutcome prepareHardwareOrder(const ContentSet &content, SessionState &candidate,
@@ -47,6 +49,6 @@ HardwareDeliveryOutcome deliverHardware(const ContentSet &content, SessionState 
     const Resources::Reader &resources, ScriptCancellation cancellation);
 void appendHardwareDeliveryNotice(SessionState &candidate, const HardwareOrder &order,
     std::string_view producer, const HardwareDeliveryText &text);
-void appendLegacyHardwareDeliveryNotice(SessionState &candidate, const HardwareOrder &order,
-    HardwareDeliveryOutcome outcome);
+HardwareDeliveryText defaultHardwareDeliveryNotice(const ContentSet &content, HardwareKind kind,
+    HardwareDeliveryOutcome outcome, const ScriptCancellation &cancellation);
 } // namespace HackerElite

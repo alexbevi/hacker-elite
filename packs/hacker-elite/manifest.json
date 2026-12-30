@@ -98,6 +98,7 @@
     "hardware-delivery-refund-v1",
     "hardware-delivery-driver-v1",
     "hardware-default-driver-v1",
+    "hardware-default-notice-v1",
     "pack-hardware-delivery-rule-v1",
     "gateway-devices-v1",
     "gateway-device-identity-v1",
@@ -2087,6 +2088,13 @@
         "instructions": 200000,
         "host_calls": 4096,
         "heap_bytes": 1048576
+      }
+    },
+    "hardware.delivery-notice": {
+      "script": "src/game/hardware/delivery_notice.lua",
+      "state_schema": null,
+      "exports": {
+        "describe": {"function": "describe", "arguments": ["string", "boolean", "boolean"], "result": "nil"}
       }
     },
     "hardware.security-driver": {

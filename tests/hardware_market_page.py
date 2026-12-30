@@ -345,10 +345,33 @@ end}}
         declaration.pop("one_shot", None)
         replacement["behaviors"] = {"event": declaration}
         replacement["replacements"] = {f"hacker-elite:{event}": "event"}
+        if name == "install-handler-legacy":
+            warning = "events.hardware-warning"
+            replacement["behaviors"]["warning"] = dict(base_manifest["behaviors"][warning], script="scripts/flow.lua")
+            replacement["replacements"][f"hacker-elite:{warning}"] = "warning"
         write_json(pack / "manifest.json", replacement)
         (pack / declaration["script"]).write_text(
             'return {accepts=function(payload) return #payload > 0 end,'
             f'dispatch=function(_, deadline) {body}; return nil end}}', encoding="utf-8")
+    for name in ("hardware-notice-override", "hardware-legacy-notice-override", "hardware-invalid-notice"):
+        pack = root / name
+        if name == "hardware-legacy-notice-override":
+            shutil.copytree(root / "install-handler-legacy", pack)
+            manifest = json.loads((pack / "manifest.json").read_text(encoding="utf-8"))
+        else:
+            manifest = gameplay_pack(pack)
+            manifest["dependencies"] = {"hacker-elite": base_manifest["version"]}
+        manifest["requires"].append("hardware-default-notice-v1")
+        target = "hardware.delivery-notice"
+        manifest["behaviors"]["notice"] = dict(base_manifest["behaviors"][target], script="scripts/notice.lua")
+        manifest["replacements"][f"hacker-elite:{target}"] = "notice"
+        write_json(pack / "manifest.json", manifest)
+        source = behavior_script(base, target).read_text(encoding="utf-8")
+        if name == "hardware-invalid-notice":
+            source = "return {describe = function() return nil end}"
+        else:
+            source = source.replace('market .. outcome .. ".subject"', 'market .. "installed.subject"')
+        behavior_script(pack, "notice").write_text(source, encoding="utf-8")
     refund_key = '"hacker-elite:hardware.market.refund"'
     for name, fault, refund in (
         ("hardware-selected-delivery", "", f"host.refund_hardware_order(host.order_price(), {refund_key})"),
@@ -366,6 +389,7 @@ end}}
         manifest["requires"].extend([
             "world-event-handlers-v1", "hardware-warning-notice-v1", "hardware-install-notice-v1",
             "hardware-delivery-effects-v1", "pack-hardware-delivery-rule-v1", "hardware-delivery-v1",
+            "hardware-default-notice-v1",
         ])
         if refund:
             manifest["requires"].append("hardware-delivery-refund-v1")

@@ -52,12 +52,15 @@ void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::f
     Snapshots<SessionGateway> hardware;
     Snapshots<FileBank> fileBanks;
     Snapshots<std::vector<WorldEvent>> queues;
+    Snapshots<std::vector<std::string>> notices;
     const auto world = [&]() -> SessionState & { return *session->state(); };
     const auto bytes = Detail::readFile(root / "hardware_delivery.lua", maxScriptSourceBytes);
     ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "hardware_delivery.lua", {
         {"restore", {String}, Nil, [&](Args args) -> ScriptValue {
-            auto selected = std::make_unique<ContentSet>(ContentSet::load(
-                {base, root / leaf(std::get<std::string>(args[0]))}, &shared.data));
+            std::vector packs{base};
+            const auto &pack = std::get<std::string>(args[0]);
+            if (!pack.empty()) packs.push_back(root / leaf(pack));
+            auto selected = std::make_unique<ContentSet>(ContentSet::load(packs, &shared.data));
             auto opened = prepareSession(*shared.sessions, *selected, profile, {}, {}, nullptr, shared.resources->reader());
             auto next = std::make_unique<GameSession>();
             next->publish(opened, *selected);
@@ -150,6 +153,22 @@ void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::f
         {"proximity", {}, Integer, [&](Args) -> std::int64_t { return world().gateway.proximity.value(); }},
         {"balance", {}, Integer, [&](Args) -> std::int64_t { return world().account.balance; }},
         {"messages", {}, Integer, [&](Args) -> std::int64_t { return world().messages.size(); }},
+        {"delivery_notices", {Integer}, Integer, [&](Args args) {
+            const auto start = std::get<std::int64_t>(args[0]);
+            const auto &messages = world().messages;
+            require(start >= 0 && start <= std::ssize(messages), "Invalid delivery notice index");
+            std::vector<std::string> snapshot;
+            for (const auto &notice : std::span(messages).subspan(static_cast<std::size_t>(start))) {
+                const auto &item = notice.body.references.at("item");
+                snapshot.push_back(notice.sender);
+                snapshot.push_back(formatSessionText(*content, "en", notice.from));
+                snapshot.push_back(formatSessionText(*content, "en", notice.subject));
+                snapshot.push_back(formatSessionText(*content, "en", notice.body));
+                snapshot.push_back(item.key);
+                snapshot.push_back(std::to_string(std::get<std::int64_t>(item.arguments.at("amount"))));
+            }
+            return notices.capture(std::move(snapshot));
+        }},
         {"fill_inbox", {Integer}, Nil, [&](Args args) -> ScriptValue {
             auto &state = world();
             const auto count = std::get<std::int64_t>(args[0]);
@@ -1070,7 +1089,7 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         if (!custom) {
             const auto checkpoint = shared->sessions->load(profile, content);
             require(checkpoint.has_value(), "Paid installation checkpoint is missing");
-            for (const auto *handler : {"install-handler-legacy", "install-handler-price", "install-handler-phase",
+            for (const auto *handler : {"install-handler-price", "install-handler-phase",
                                         "install-handler-missing-notice", "install-handler-incomplete",
                                         "install-handler-recur"}) {
                 const auto replacement = ContentSet::load({base, root / handler}, &shared->data);
@@ -1081,38 +1100,18 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
                 auto &live = *replay.state();
                 live.date = date + installDelay + 1;
                 live.worldNextUpdate = 0;
-                if (std::string_view(handler) == "install-handler-legacy") {
-                    auto update = replay.prepareWorldUpdate();
-                    replay.commitSecurity(update);
-                    require(live.messages.size() == state.messages.size(), "Legacy handler lost an installation notice");
-                    const auto countBeforeDelivery = mailCount;
-                    auto comparable = live;
-                    for (auto i = countBeforeDelivery; i < live.messages.size(); ++i) {
-                        const auto &oldNotice = live.messages[i];
-                        const auto &newNotice = state.messages[i];
-                        require(formatSessionText(replacement, "en", oldNotice.from) == formatSessionText(content, "en", newNotice.from) &&
-                                    formatSessionText(replacement, "en", oldNotice.subject) == formatSessionText(content, "en", newNotice.subject) &&
-                                    formatSessionText(replacement, "en", oldNotice.body) == formatSessionText(content, "en", newNotice.body),
-                                "Legacy notice rendered different text");
-                        comparable.messages[i].from = newNotice.from;
-                        comparable.messages[i].subject = newNotice.subject;
-                        comparable.messages[i].body = newNotice.body;
-                    }
-                    require(comparable.sameWorld(state), "Legacy handler diverged on the saved installation");
-                } else {
-                    const auto before = encodeSessionRecord(live, replacement);
-                    bool rejected = false;
-                    try {
-                        (void)replay.prepareWorldUpdate();
-                    } catch (const std::runtime_error &error) {
-                        rejected = true;
-                        if (std::string_view(handler) == "install-handler-incomplete")
-                            require(dynamic_cast<const ScriptError *>(&error) == nullptr,
-                                    "The incomplete handler must return before its missing effect is rejected");
-                    }
-                    require(rejected && encodeSessionRecord(live, replacement) == before,
-                            "Invalid installation changed the saved order or live hardware");
+                const auto before = encodeSessionRecord(live, replacement);
+                bool rejected = false;
+                try {
+                    (void)replay.prepareWorldUpdate();
+                } catch (const std::runtime_error &error) {
+                    rejected = true;
+                    if (std::string_view(handler) == "install-handler-incomplete")
+                        require(dynamic_cast<const ScriptError *>(&error) == nullptr,
+                                "The incomplete handler must return before its missing effect is rejected");
                 }
+                require(rejected && encodeSessionRecord(live, replacement) == before,
+                        "Invalid installation changed the saved order or live hardware");
                 const auto saved = shared->sessions->load(profile, content);
                 require(saved && saved->record == checkpoint->record, "Replacement installation wrote the checkpoint");
             }

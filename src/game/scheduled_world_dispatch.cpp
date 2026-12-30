@@ -759,28 +759,24 @@ void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector
     const bool selectsDelivery = handler.requirements.contains("pack-hardware-delivery-rule-v1");
     const bool authoredWarning = warning && handler.requirements.contains("hardware-warning-notice-v1");
     const bool authoredInstall = !warning && handler.requirements.contains("hardware-install-notice-v1");
-    const auto noticeText = [](auto args) {
-        return HardwareDeliveryText{std::get<std::string>(args[0]), std::get<std::string>(args[1]),
-                                    std::get<std::string>(args[2]), std::get<std::string>(args[3])};
-    };
     if (authoredWarning) {
         actions.push_back({"warning_notice", {String, String, String, String}, Nil,
-            [&deliveryText, &applied, noticeText](auto args) -> ScriptValue {
+            [&deliveryText, &applied](auto args) -> ScriptValue {
                 if (deliveryText || applied) throw std::runtime_error("Hardware warning requires one notice before delivery");
-                deliveryText = noticeText(args);
+                deliveryText = HardwareDeliveryText::fromScript(args);
                 return {};
             }});
     }
     if (authoredInstall) {
         actions.push_back({"installation_notice", {String, String, String, String}, Nil,
-            [this, target, order, &installStaged, &applied, &preparedDelivery, &deliveryText, noticeText](auto args) -> ScriptValue {
+            [this, target, order, &installStaged, &applied, &preparedDelivery, &deliveryText](auto args) -> ScriptValue {
                 if (applied || deliveryText || (!installStaged && !preparedDelivery))
                     throw std::runtime_error("Installation requires one notice after its effect");
                 if (preparedDelivery) {
-                    deliveryText = noticeText(args);
+                    deliveryText = HardwareDeliveryText::fromScript(args);
                     return {};
                 }
-                appendHardwareDeliveryNotice(_after, order, target, noticeText(args));
+                appendHardwareDeliveryNotice(_after, order, target, HardwareDeliveryText::fromScript(args));
                 applied = true;
                 return {};
             }});
@@ -798,7 +794,8 @@ void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector
         if (deliveryText)
             appendHardwareDeliveryNotice(_after, order, target, *deliveryText);
         else
-            appendLegacyHardwareDeliveryNotice(_after, order, outcome);
+            appendHardwareDeliveryNotice(_after, order, hardwareMarketTarget,
+                defaultHardwareDeliveryNotice(*_security._content, order.kind, outcome, _security._cancellation));
         applied = true;
         return {};
     };
@@ -837,6 +834,16 @@ void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector
                     checkOrder(args);
                     return prepare(hardwareMarketTarget);
                 }});
+        if (handler.requirements.contains(defaultHardwareNoticeFeature)) {
+            actions.push_back({"default_hardware_notice", {}, Nil,
+                [this, &preparedDelivery, &deliveryText, &applied, order](auto) -> ScriptValue {
+                    if (applied || !preparedDelivery || deliveryText)
+                        throw std::runtime_error("Default hardware notice requires a prepared delivery");
+                    deliveryText = defaultHardwareDeliveryNotice(*_security._content, order.kind,
+                        preparedDelivery->outcome(), _security._cancellation);
+                    return {};
+                }});
+        }
         actions.push_back({"complete_hardware_delivery", {}, Nil,
             [this, &preparedDelivery, &deliveryText, &applied, order, target](auto) -> ScriptValue {
                 if (applied || !preparedDelivery || !deliveryText)

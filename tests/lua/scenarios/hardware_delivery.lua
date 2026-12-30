@@ -59,6 +59,34 @@ local function run()
   before = host.record()
   assert(not host.dispatch() and host.record() == before and host.saved() == saved)
 
+  local function replay_notices(pack, warning_subject)
+    host.restore(pack)
+    assert(host.saved() == saved)
+    host.at(warning + 1)
+    assert(host.dispatch() and host.messages() == messages + orders)
+    assert(host.subject() == warning_subject)
+    local warnings = host.delivery_notices(messages)
+    host.at(install + 1)
+    assert(host.dispatch() and host.pending() == 0 and host.messages() == messages + orders * 2)
+    assert(host.saved() == saved)
+    return warnings, host.delivery_notices(messages + orders), host.hardware(), host.proximity(), host.balance()
+  end
+  local function compare_notices(default_handler, legacy_handler, subject)
+    local bundled = table.pack(replay_notices(default_handler, subject))
+    local legacy_notices = table.pack(replay_notices(legacy_handler, subject))
+    for index = 1, bundled.n do
+      assert(bundled[index] == legacy_notices[index])
+    end
+  end
+  local market = "hacker-elite:hardware.market."
+  compare_notices("", "install-handler-legacy", market .. "warning.subject")
+  compare_notices("hardware-notice-override", "hardware-legacy-notice-override", market .. "installed.subject")
+
+  host.restore("hardware-invalid-notice")
+  host.at(warning + 1)
+  before = host.record()
+  assert(not host.dispatch() and host.record() == before and host.saved() == saved)
+
   local function check_default_drivers(pack, full, release, sensor, size, version)
     host.restore(pack)
     warn()

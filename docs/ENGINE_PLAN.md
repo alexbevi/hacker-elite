@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Give hardware delivery notices one Lua owner.**
-Use the same catalog selection for the bundled warning and installation
-handlers and for older handlers that leave notice selection to the host.
-Verify that both paths preserve the sender, amount, notice order and
-rendered text across a resumed order.
+**Move gateway exchange notices into the pack.**
+Trace the bundled and earlier exchange handlers from the paid order to the
+ready and installed notices. Extract the remaining native notice selection
+into Lua and replay the exchange across a save and restore.
 
 ## Desktop and core simulation priorities
 

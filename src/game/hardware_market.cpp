@@ -378,17 +378,38 @@ void appendHardwareDeliveryNotice(SessionState &candidate, const HardwareOrder &
     appendPlayerNotice(candidate, field(text.from), field(text.subject), std::move(body), "Uplink Corporation");
 }
 
-void appendLegacyHardwareDeliveryNotice(SessionState &candidate, const HardwareOrder &order,
-    HardwareDeliveryOutcome outcome) {
-    std::string notice = "installed";
-    if (outcome == HardwareDeliveryOutcome::Warning)
-        notice = "warning";
-    else if (outcome == HardwareDeliveryOutcome::Refunded)
-        notice = order.kind == HardwareKind::Security ? "security-refunded" : "refunded";
-    const std::string prefix = "hacker-elite:hardware.market.";
-    appendHardwareDeliveryNotice(candidate, order, hardwareMarketTarget,
-        {prefix + "sender", prefix + notice + ".subject", prefix + notice + ".body",
-         prefix + std::string(hardwareKindName(order.kind))});
+HardwareDeliveryText HardwareDeliveryText::fromScript(std::span<const ScriptValue> args) {
+    return {std::get<std::string>(args[0]), std::get<std::string>(args[1]),
+            std::get<std::string>(args[2]), std::get<std::string>(args[3])};
+}
+
+HardwareDeliveryText defaultHardwareDeliveryNotice(const ContentSet &content, HardwareKind kind,
+    HardwareDeliveryOutcome outcome, const ScriptCancellation &cancellation) {
+    constexpr std::string_view target = "hacker-elite:hardware.delivery-notice";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto describe = exports.find("describe");
+    require(selected.requirements.contains(defaultHardwareNoticeFeature) && !selected.declaration.stateSchema &&
+            exports.size() == 1 && describe != exports.end() &&
+            describe->second.arguments == std::vector{Kind::String, Kind::Boolean, Kind::Boolean} &&
+            describe->second.result == Kind::Nil);
+
+    std::optional<HardwareDeliveryText> notice;
+    bool running = false;
+    auto rule = content.activate(target, {
+        {"notice", {Kind::String, Kind::String, Kind::String, Kind::String}, Kind::Nil, [&](auto args) -> ScriptValue {
+            require(running && !notice);
+            notice = HardwareDeliveryText::fromScript(args);
+            return {};
+        }},
+    });
+    const std::array<ScriptValue, 3> args{std::string(hardwareKindName(kind)),
+        outcome == HardwareDeliveryOutcome::Warning, outcome == HardwareDeliveryOutcome::Refunded};
+    running = true;
+    (void)rule->invoke("describe", args, cancellation);
+    running = false;
+    require(notice.has_value());
+    return std::move(*notice);
 }
 
 bool GameSession::hasHardwareMarketAccess(const ContentSet &content) {
