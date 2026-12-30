@@ -97,13 +97,12 @@ struct LoginActions::State : std::enable_shared_from_this<State> {
         dialog = controls.buttons.get("msgbox_title");
     }
 
-    void activate(const CatalogLogin::Area &area) {
-        const auto &action = area.action;
-        if (cancelled || failed.contains(action)) return;
+    void activate(const std::string &action, int profileBytes = 0) {
+        if (action.empty() || cancelled || failed.contains(action)) return;
         if (pending && pending->destination == LoginDestination::Exit)
             throw std::logic_error("Exit has already been requested");
         try {
-            if (area.profileBytes) return prompt(action, area.profileBytes);
+            if (profileBytes) return prompt(action, profileBytes);
             auto command = scene.dispatch(action);
             if (!command) return;
             if (command->name == "open") {
@@ -133,7 +132,7 @@ LoginActions::LoginActions(const IcuData &data, const ContentSet &content, std::
         auto button = controls.buttons.get(area.id);
         if (!button) throw std::invalid_argument("Missing login action control");
         auto callback = Button::prepareCallback(PointerAction::Up, [weak, &area](Button &) {
-            if (const auto state = weak.lock()) state->activate(area);
+            if (const auto state = weak.lock()) state->activate(area.action, area.profileBytes);
         });
         bindings.emplace_back(std::move(button), std::move(callback));
     }
@@ -142,6 +141,7 @@ LoginActions::LoginActions(const IcuData &data, const ContentSet &content, std::
 }
 
 LoginActions::~LoginActions() { cancel(); }
+void LoginActions::activate(const std::string &action) { _state->activate(action); }
 void LoginActions::cancel() {
     _state->cancelled = true;
     _state->closeDialog();

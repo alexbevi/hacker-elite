@@ -36,7 +36,13 @@ if __name__ == "__main__":
         shutil.copytree(base, root / "login-dev")
         shutil.copytree(base, root / "foreground-dev")
         shutil.copytree(base, root / "caret-dev")
+        shutil.copytree(base, root / "return-dev")
         layout = (Path(base) / "src/ui/screens/login.lua").read_text(encoding="utf-8")
+        binding = "host.bind_return(submit, submit)"
+        keyboard = 'host.bind_return("", "settings")'
+        assert layout.count(binding) == 1
+        (root / "return-layout.lua").write_text(layout.replace(binding, keyboard), encoding="utf-8")
+        (root / "reject-return.lua").write_text(layout.replace(binding, f"{keyboard}\n    {binding}"), encoding="utf-8")
         edited = layout.replace("56, 480, 272", "66, 480, 272")
         assert edited != layout
         style = 'host.roster_style("small", 10, 10, 15, "DefaultText", "Background", "TextBorder")'

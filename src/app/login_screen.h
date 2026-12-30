@@ -21,6 +21,7 @@ public:
                 const LoginAssets &assets, const ContentSet &content, std::uint32_t now);
     LoginScreen(const LoginScreen &) = delete;
     LoginScreen &operator=(const LoginScreen &) = delete;
+    bool event(const SDL_Event &event);
     void draw(std::int64_t unixSeconds);
     void drawLoading();
     void prepareReplacement(LoginScreen &previous);

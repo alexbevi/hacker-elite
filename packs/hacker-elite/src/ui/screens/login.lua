@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local login = {}
 local prefix = "hacker-elite:login."
+local submit = "submit"
 local sidebar = {
     {id = "newgame", action = "register", key = "new-user", art = "newgame", offset = 95, width = 100},
     {id = "retireagent", action = "retire", profile_bytes = 255, key = "retire", art = "loadgame", offset = 68, width = 50},
@@ -106,7 +107,8 @@ end
 function login.compose(reference)
     menu(reference)
     credentials(reference)
-    host.bind("userid_proceed", "submit")
+    host.bind("userid_proceed", submit)
+    host.bind_return(submit, submit)
     instructions(reference)
     if not reference then
         panel_label("heading", "heading", "medium", "center", 374, 434, 276, 28)
@@ -135,7 +137,7 @@ function login.handle(state, action, value, available)
         if action == "retire" then retire(value, available) end
     elseif value then
         if action == "select_agent" then host.command("fill", "PASSWORD") end
-    elseif action == "submit" then
+    elseif action == submit then
         host.command("restore", "")
     elseif action == "settings" then
         host.command("options", "")

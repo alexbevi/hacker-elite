@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move local sign-in Return-to-submit policy into Lua.**
-Let the profile form choose the Return action after text input and IME handling.
-Keep credential verification and session publication in C++. Verify keyboard
-and pointer submission and the behavior of replacement profile forms.
+**Move Desktop HUD reload registration into Lua.**
+Let the pack declare which HUD surfaces participate in reload and map their
+live owners to reload targets. Keep control lifetime and atomic replacement
+native. Verify that a replacement can change the offered HUD targets while
+keeping the current pane, clock and pending input intact.
 
 ## Desktop and core simulation priorities
 

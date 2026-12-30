@@ -441,8 +441,9 @@ Invalid results never select a default. See [native behavior and adaptations](..
 ### Login screen
 
 The entry route `login` selects [hacker-elite:login](../../packs/hacker-elite/src/ui/screens/login.lua).
-Relaunch to pick up edits. Each screen resolves its layout once. Lua receives no
-credentials, profile names or paths.
+Each screen resolves its layout once. Relaunch or use
+[development reload](#development-reload) to pick up edits. Lua receives
+no credentials, profile names or paths.
 
 - `open()` declares `host.message(slot, qualifiedKey)` and one
   `host.reveal(slot, msPerGrapheme, referenceLines)`, then returns `"ready"`.
@@ -483,9 +484,13 @@ credentials, profile names or paths.
   selection disables further row selections until the screen closes.
 - During composition, `host.bind(id, action)` assigns one action identifier
   to an existing button. Several buttons can share an action. Bind
-  `userid_proceed` for both pointer release and Return. The host reserves
-  `userid_name` and `userid_code` for editing.
-- For these buttons the entry maps the bound action before the view receives
+  `userid_proceed` for pointer release. The host reserves `userid_name` and
+  `userid_code` for editing.
+- `host.bind_return(main, keypad)` declares the action for each key once per
+  composition. After window focus and IME handling, each key dispatches its
+  action. An empty action consumes the key. Views that omit the binding
+  use the Proceed button's action for both keys.
+- The entry maps these button and keyboard actions before the view receives
   `handle("ready", action)`. Return the same state and issue at most one
   `host.command(destination, effect)`. Destinations are `restore`, `new-user`,
   `options` and `exit`. Use `""` for no effect or `"clear-tooltip"` to dismiss the

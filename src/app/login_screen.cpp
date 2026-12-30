@@ -25,6 +25,18 @@ LoginScreen::LoginScreen(SDL_Window &window, SDL_Renderer &renderer, const Catal
       _preview(renderer, assets, help.scene()), _messages(renderer, assets.fonts, assets.theme),
       _tooltips(renderer, assets.fonts, assets.theme), _rows(renderer, assets.fonts, assets.theme, help.scene()) {}
 
+bool LoginScreen::event(const SDL_Event &event) {
+    if (event.type == SDL_EVENT_KEY_DOWN && (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)) {
+        if (const auto *action = help.scene().returnAction(event.key.key == SDLK_KP_ENTER)) {
+            return input.event(event, [&] {
+                actions.activate(*action);
+                return true;
+            });
+        }
+    }
+    return input.event(event);
+}
+
 void LoginScreen::draw(std::int64_t unixSeconds) {
     _preview.draw(&controls.buttons, &_tooltips);
     _rows.draw(roster);

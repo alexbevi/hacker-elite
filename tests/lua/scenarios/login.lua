@@ -358,6 +358,46 @@ local function standalone()
     return nil
 end
 
+local function return_policy()
+    host.window_focus(true)
+    host.key("Tab")
+    host.type_text("Agent")
+    host.key("Tab")
+    host.type_text("draft")
+    host.remember("userid_code")
+    host.edit_return_binding(true)
+    host.key("F5")
+    assert(not host.dialog() and not host.same("userid_code") and host.focus() == "userid_code")
+    fields("Agent", "draft")
+
+    host.remember("userid_code")
+    host.edit_return_binding(false)
+    host.key("F5")
+    assert(host.dialog() and host.same("userid_code"))
+    click_control("msgbox_close")
+    host.key("Return")
+    assert(host.screen() == "login" and not host.dialog())
+
+    click_control("userid_code")
+    host.compose("typing")
+    host.key("Keypad Enter")
+    assert(host.screen() == "login" and not host.dialog())
+    host.key("Escape")
+    fields("Agent", "draft")
+    host.window_focus(false)
+    host.key("Keypad Enter")
+    assert(host.screen() == "login")
+    host.window_focus(true)
+    host.key("Keypad Enter")
+    assert(host.screen() == "login.options")
+    click_control("options.cancel")
+    assert(host.screen() == "login")
+    fields("Agent", "draft")
+    click_control("userid_proceed")
+    assert(host.dialog() and host.caption("msgbox_title") == "Unable to load agent")
+    return nil
+end
+
 local function foreground_reload()
     click_control("options")
     assert(host.screen() == "login.options")
@@ -434,4 +474,5 @@ local function caret()
     return nil
 end
 
-return {run = run, reload = reload, standalone = standalone, foreground_reload = foreground_reload, caret = caret}
+return {run = run, reload = reload, standalone = standalone, return_policy = return_policy,
+        foreground_reload = foreground_reload, caret = caret}

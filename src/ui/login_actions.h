@@ -35,6 +35,7 @@ public:
     std::optional<RetirementResult> takeRetirement();
     // Validation diagnostics stay out of automatic logs/UI.
     std::optional<std::string> takeError();
+    void activate(const std::string &action);
     void cancel();
 
 private:

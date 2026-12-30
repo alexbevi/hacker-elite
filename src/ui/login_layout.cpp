@@ -77,6 +77,10 @@ std::optional<ViewCommand> CatalogLogin::dispatch(const std::string &action, std
     return std::move(result.command);
 }
 
+const std::string *CatalogLogin::returnAction(bool keypad) const {
+    return _returnActions ? &(*_returnActions)[keypad] : nullptr;
+}
+
 CatalogLogin::Area &CatalogLogin::area(std::string_view id) {
     auto found = std::ranges::find(_areas, id, &Area::id);
     if (found == _areas.end()) throw std::invalid_argument("Missing login area " + std::string(id));
@@ -150,6 +154,15 @@ CatalogLogin::CatalogLogin(const IcuData &data, const ContentSet &content, std::
             return {};
         }},
         {"bind", {String, String}, Nil, [&](Args a) { return bind(a, 0); }},
+        {"bind_return", {String, String}, Nil, [&](Args a) -> ScriptValue {
+            const auto &main = string(a[0]);
+            const auto &keypad = string(a[1]);
+            if (_returnActions || (!main.empty() && !scriptIdentifier(main)) ||
+                (!keypad.empty() && !scriptIdentifier(keypad)))
+                throw std::invalid_argument("Invalid login Return binding");
+            _returnActions = std::array{main, keypad};
+            return {};
+        }},
         {"bind_profile", {String, String, Integer}, Nil, [&](Args a) { return bind(a, number(a[2], 1, profilePromptLimit)); }},
         {"image", {String, String, String, String}, Nil, [&](Args a) -> ScriptValue {
             auto &item = area(string(a[0]));

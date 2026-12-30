@@ -38,7 +38,7 @@ void journey(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, c
     SDL_Event focus{};
     focus.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
     focus.window.windowID = SDL_GetWindowID(&window);
-    screen.input.event(focus);
+    screen.event(focus);
     using enum ScriptKind;
     using Args = std::span<const ScriptValue>;
     const auto point = [](Args args) {
@@ -49,7 +49,7 @@ void journey(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, c
         event.type = SDL_EVENT_KEY_DOWN;
         event.key.windowID = SDL_GetWindowID(&window);
         event.key.key = code;
-        screen.input.event(event);
+        screen.event(event);
     };
     std::uint32_t clickTime = 0;
     std::string submitted;
@@ -112,7 +112,7 @@ void journey(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, c
             event.type = SDL_EVENT_TEXT_INPUT;
             event.text.windowID = SDL_GetWindowID(&window);
             event.text.text = std::get<std::string>(a[0]).c_str();
-            screen.input.event(event);
+            screen.event(event);
             return {};
         }},
         {"submitted", {}, String, [&](Args) { return submitted; }},
@@ -297,6 +297,11 @@ void frontendJourney(const fs::path &root, SDL_Window &window, SDL_Renderer &ren
             fs::copy_file(root / "reject-style.lua", source, fs::copy_options::overwrite_existing);
             return {};
         }},
+        {"edit_return_binding", {Boolean}, Nil, [&](Args a) -> ScriptValue {
+            const auto layout = std::get<bool>(a[0]) ? "return-layout.lua" : "reject-return.lua";
+            fs::copy_file(root / layout, source, fs::copy_options::overwrite_existing);
+            return {};
+        }},
         {"break_input", {}, Nil, [&](Args) -> ScriptValue {
             fs::copy_file(root / "reload-layout.lua", source, fs::copy_options::overwrite_existing);
             fs::copy_file(root / "reject-input.lua", policy, fs::copy_options::overwrite_existing);
@@ -407,6 +412,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     frontendJourney(root, *window, *renderer, *startup, "standalone");
     startup->developmentPacks = {root / "foreground-dev"};
     frontendJourney(root, *window, *renderer, *startup, "foreground_reload");
+    startup->developmentPacks = {root / "return-dev"};
+    frontendJourney(root, *window, *renderer, *startup, "return_policy");
     startup->developmentPacks = {root / "caret-dev"};
     auto preferences = std::move(startup->preferences);
     const auto silentPreferences = root / "caret-preferences";

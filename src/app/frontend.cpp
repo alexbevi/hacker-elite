@@ -2310,7 +2310,7 @@ void Frontend::deliverInput(Screen screen, const SDL_Event &event, std::uint32_t
 }
 
 void Frontend::deliverLoginInput(const SDL_Event &event, std::uint32_t now) {
-    _login->input.event(event);
+    _login->event(event);
     if (_login->roster.takeError()) {
         _failed = true; std::fputs("Hacker Elite: Roster unavailable\n", stderr);
     }

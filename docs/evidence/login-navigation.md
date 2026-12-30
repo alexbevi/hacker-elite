@@ -23,7 +23,8 @@ Invalid UTF-8/NUL fails explicitly; it is never truncated or logged.
 ## Content mapping
 
 The [login view](../content/runtime.md#login-screen) binds both control pairs
-and the submit button. It requests tooltip dismissal only for New User.
+and maps Proceed, Return and keypad Enter to the same submit action.
+It requests tooltip dismissal only for New User.
 [LoginActions](../../src/ui/login_actions.cpp) checks the command, captures Name
 for restore and owns the pending request until frontend dispatch.
 Cancellation invalidates retained callbacks.
