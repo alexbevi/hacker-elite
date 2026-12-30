@@ -48,6 +48,7 @@ local function open()
 end
 
 local function handle(state, action)
+  if action == "return" or action == "keypad-enter" then action = "submit" end
   if action == "submit" or action == "target" then
     host.command(action, "")
   elseif string.sub(action, 1, #shortcut) == shortcut then
@@ -67,6 +68,7 @@ local function compose(state, address, initial, count, selected, changed, site, 
     host.field("useridscreen_message", 168, 280, 120, 15, "line")
     remote.proceed("useridscreen_proceed", form .. "proceed", 308, 280, "submit", measured)
     host.inputs("useridscreen_name", "useridscreen_code", "useridscreen_proceed", pace)
+    host.return_action()
     shortcuts(count)
   end
 

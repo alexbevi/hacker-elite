@@ -241,8 +241,10 @@ Desktop's map and saved-link routes dial 128.185.0.8 and stage the
 unauthenticated form before committing the connection. Lua maps each
 shortcut to a stored record and chooses the two-quote fallback name.
 The adapter parses that record independently of its translated caption. Native
-two/four-quote extraction and current-prefix submission are preserved. UserID
-input and caption timing use the shared C++ mechanisms; field/prefill bounds and
+two/four-quote extraction and current-prefix submission are preserved. Lua
+chooses submission for Return and keypad Enter after the native text input
+layer handles focus and composition. UserID caption timing uses the shared
+C++ mechanism. Field/prefill bounds and
 masking adapt native bytes to whole UTF-8 graphemes. Cursor blinking uses the
 same whole-second wall clock as the existing composer.
 

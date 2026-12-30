@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move UserID Return-to-submit policy into Lua.**
-Let the pack choose the Return action after text input and IME handling.
-Keep the active fields, credential evaluation and proof publication checked
-in C++. Verify keyboard and pointer submission, retired controls and
-reload in the Lua sign-in journeys.
+**Move local sign-in Return-to-submit policy into Lua.**
+Let the profile form choose the Return action after text input and IME handling.
+Keep credential verification and session publication in C++. Verify keyboard
+and pointer submission and the behavior of replacement profile forms.
 
 ## Desktop and core simulation priorities
 

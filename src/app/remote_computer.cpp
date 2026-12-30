@@ -141,6 +141,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         std::string name, code, submit;
         int pace = 0;
     } fields;
+    bool handlesReturn = false;
     struct Shortcut {
         std::size_t index;
         std::string fallback;
@@ -235,6 +236,18 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         }
         return true;
     }
+    bool returnKey(bool keypad, bool repeated) {
+        if (!live() || controls.messages().visible() || credentials) return true;
+        try {
+            const auto action = keypad ? "keypad-enter" : "return";
+            const std::array<ScriptValue, 4> args{form->page, std::string(action), session->state()->speed > 0, repeated};
+            const auto result = form->submit(args);
+            if (result.command) loginAction(*result.command);
+        } catch (const std::exception &failure) {
+            error = failure.what();
+        }
+        return true;
+    }
     void showView() {
         view = std::make_unique<ViewList>(*renderer, ViewSource(*shared, form->content), *buttons, controls.messages(),
             form->target, [weak = self](const std::string &action, int) {
@@ -269,6 +282,11 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                     next.name == next.code || next.name == next.submit || next.code == next.submit)
                     throw std::runtime_error("Expected three distinct form controls");
                 fields = std::move(next);
+                return {};
+            }});
+            model.bindings.push_back({"return_action", {}, Nil, [this](auto) -> ScriptValue {
+                if (std::exchange(handlesReturn, true))
+                    throw std::runtime_error("Duplicate UserID Return action binding");
                 return {};
             }});
             model.bindings.push_back({"shortcut", {String, Integer, String, Integer}, Nil, [this](auto a) -> ScriptValue {
@@ -355,12 +373,17 @@ void RemoteComputerPage::reload(const ContentSet &content, std::uint32_t now) {
     replacement.commit();
 }
 bool RemoteComputerPage::event(const SDL_Event &event, std::uint32_t now) {
-    _state->now = now;
-    if (_state->input) return _state->live() && _state->input->event(event);
+    auto &s = *_state;
+    s.now = now;
+    if (s.input) {
+        if (!s.live()) return false;
+        if (!s.handlesReturn) return s.input->event(event);
+        return s.input->event(event, [&] { return s.returnKey(event.key.key == SDLK_KP_ENTER, event.key.repeat); });
+    }
     if (event.type == SDL_EVENT_KEY_DOWN &&
-        event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(_state->renderer)))
-        return _state->dispatch({"key", SDL_GetKeyName(event.key.key)}, event.key.repeat);
-    return _state->buttons->event(*_state->renderer, event);
+        event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(s.renderer)))
+        return s.dispatch({"key", SDL_GetKeyName(event.key.key)}, event.key.repeat);
+    return s.buttons->event(*s.renderer, event);
 }
 void RemoteComputerPage::update(std::uint32_t now) {
     auto &s = *_state;

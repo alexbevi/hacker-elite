@@ -14,6 +14,8 @@ local function cases(synthetic)
     add("default", "", "shortcuts")
     add("admin-code", "", "signin")
     if synthetic then
+        add("userid-return-policy", "", "signin")
+        add("userid-pointer-submit", "", "signin")
         add("form-failure")
         add("task-attachment-default")
         add("task-attachment-news", "task-attachment-news")
@@ -145,6 +147,42 @@ local function input(name, secret, submit)
     key("Escape")
     host.text_input(secret)
     if submit then key("Return") end
+end
+
+local function return_policy(pointer, disk)
+    local world, access = host.record(), host.fact("access")
+    local stale = host.control("useridscreen_proceed")
+    reload("return-policy")
+    local field = host.control("account")
+    assert(not host.modal() and not host.exists(account))
+    click("account")
+    host.text_input("Agent")
+    key("Tab")
+    host.text_input(password)
+
+    local function pending(label)
+        assert(host.principal() == "" and host.fact("access") == access, label .. " submitted credentials")
+        assert(host.control("account") == field and host.caption("notice") == "" and not host.modal())
+        assert(host.record() == world and host.disk() == disk)
+    end
+
+    host.activate_retired(stale)
+    pending("Retired control")
+    reload("invalid")
+    reject("Rejected layout", "account", field)
+    key("Return")
+    pending("Return")
+    host.key("Keypad Enter", true)
+    pending("Repeated keypad Enter")
+    click("pin")
+    host.preedit("preedit", 0, 7)
+    key("Keypad Enter")
+    pending("Keypad Enter during composition")
+    key("Escape")
+    if pointer then click("enter") else key("Keypad Enter") end
+    assert(host.principal() == "Agent" and host.fact("access") ~= access and host.exists("menuscreen_subtitle"))
+    assert(host.sounds(login_cue, 25) == 1 and host.disk() == disk)
+    host.manifest("original")
 end
 
 local function repeated(char, length)
@@ -334,6 +372,10 @@ end
 local function run(name)
     local disk = connect(name)
     if not disk then return nil end
+    if name == "userid-return-policy" or name == "userid-pointer-submit" then
+        return_policy(name == "userid-pointer-submit", disk)
+        return nil
+    end
     if name == "remote-requests-invalid" then
         local diagnostic = host.diagnostic()
         assert(host.contains(diagnostic, "Invalid Desktop remote request order"), diagnostic)

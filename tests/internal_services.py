@@ -428,6 +428,11 @@ return {
             (root / "shortcuts" / f"{name}.lua").write_text(source)
         reload_fixture(root, "signin", routing=True)
         signin = root / "signin"
+        return_policy = json.loads((signin / "replacement.json").read_text())
+        view = return_policy["views"]["signin"]
+        return_policy["view_modules"] = {"layout": {"script": view["script"]}}
+        view.update(script="src/ui/screens/return_policy.lua", imports=["layout"])
+        write_json(signin / "return-policy.json", return_policy)
         invalid = json.loads((signin / "routing.json").read_text())
         invalid["views"]["routes"]["script"] = "src/app/invalid.lua"
         write_json(signin / "bad-source.json", invalid)

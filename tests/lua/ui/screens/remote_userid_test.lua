@@ -14,6 +14,8 @@ end
 local function inputs()
   local state = host.open()
   request(state, "submit", true, "submit", "")
+  request(state, "return", true, "submit", "")
+  request(state, "keypad-enter", false, "submit", "")
   request(state, "target", true, "target", "")
   request(state, "useridscreen_code 2", false, "prefill", "useridscreen_code 2")
   for _, action in ipairs({"escape", "files", "Proceed", "useridscreen_code"}) do

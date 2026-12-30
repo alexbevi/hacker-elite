@@ -2781,8 +2781,14 @@ LAN entries. On initial composition, use the following operations.
 
 - `host.inputs(name, code, submit, pace)` binds two distinct stationary
   regions and a third control on this form. Tab follows the declared order.
-  The second field is masked. Return activates the third control after IME
-  handling. A discovered password reveals at `pace` ms per stored byte.
+  The second field is masked. A discovered password reveals at `pace` ms per
+  stored byte.
+- `host.return_action()` opts the form into keyboard submission policy once
+  per initial composition. After native focus and IME handling, the form
+  receives `handle(state, action, running, repeated)` with `"return"` or
+  `"keypad-enter"`. This call goes directly to the form. Returning an empty
+  state without a command consumes the key. Forms that omit the binding
+  activate the declared submit control after IME handling.
 - `host.cell(i, "value")` returns a text reference. Pass it to `host.text_arg`
   as `code` for `remote.internal.userid.known-code`. The caption clips
   horizontally. Changing its wording or quotes leaves the stored value intact.
@@ -2791,7 +2797,8 @@ LAN entries. On initial composition, use the following operations.
   A [replacement form](../../tests/fixtures/view-packs/signin/src/ui/screens/signin.lua)
   can change the controls, names and pace without changing authentication.
 
-`handle(state, action, running)` requests `prefill` with the shortcut key.
+For pointer input, the game entry maps the control action before calling
+`handle(state, action, running)`. The form requests `prefill` with the shortcut key.
 The other commands take an empty argument. `target` assigns the selected
 task to this form. `submit` passes the visible fields to `world.authentication`.
 The view script cannot read entered values. A denial calls `compose` again
@@ -2802,8 +2809,9 @@ Other sites and the welcome and menu on the same site retain their own routes.
 
 Known-code clicks retain the native two-quote admin and four-quote name/code
 branches. Other quote counts leave fields alone. They animate whole graphemes
-at 50 ms each, without an authentication call or forced focus. Proceed/Return
-submits the current visible fields, bounded to 127/63 bytes without splitting
+at 50 ms each, without an authentication call or forced focus. The bundled
+form maps Proceed, Return and keypad Enter to `submit`. This submits the
+current visible fields, bounded to 127/63 bytes without splitting
 graphemes. It does not finish pending prefill. A denied login reveals the
 failure caption at the same pace. An accepted grant and its destination
 publish together after all fallible presentation work.
