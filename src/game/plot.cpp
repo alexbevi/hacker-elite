@@ -2,6 +2,7 @@
 #include "game/plot.h"
 #include "game/plot_scene_version.h"
 #include "debug/log.h"
+#include "engine/pack_rule.h"
 #include "game/access_codes.h"
 #include "game/company_world.h"
 #include "game/company_administrators.h"
@@ -34,7 +35,8 @@
 namespace HackerElite {
 namespace {
 constexpr std::string_view target = "hacker-elite:world.plot-opening";
-constexpr std::string_view admissionTarget = "hacker-elite:world.plot-scene-admission";
+constexpr std::string_view legacyAdmissionTarget = "hacker-elite:world.plot-scene-admission";
+constexpr std::string_view admissionSelector = "hacker-elite:world.plot-admission-policy";
 constexpr std::string_view visitTarget = "hacker-elite:world.plot-site-visit";
 constexpr std::string_view replyTarget = "hacker-elite:world.plot-reply";
 constexpr std::string_view recoveryTarget = "hacker-elite:world.plot-recovery";
@@ -310,32 +312,57 @@ void recordPlotSiteVisit(const ContentSet &content, SessionState &candidate, std
         throw ScriptError(error.reason, "Plot site visit failed: " + selected.provider);
     }
 }
-void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule) {
+namespace {
+std::string selectAdmissionRule(const ContentSet &content, bool requestsFilter, const ScriptCancellation &cancellation) {
+    if (!content.providers().contains(admissionSelector))
+        return std::string(requestsFilter ? legacyAdmissionTarget : "admit-all");
+
+    const auto selected = content.behavior(admissionSelector);
+    const auto &exports = selected.declaration.exports;
+    using enum ScriptKind;
+    require(selected.requirements.contains("pack-plot-admission-policy-v1") && !selected.declaration.stateSchema &&
+            exports.size() == 1 && exports.contains("select") &&
+            exports.at("select").arguments == std::vector{Boolean} && exports.at("select").result == String,
+            "Plot admission policy requires stateless select(requests_filter) -> string");
+
+    auto policy = content.activate(admissionSelector, {}, cancellation);
+    const std::array<ScriptValue, 1> args{requestsFilter};
+    auto choice = std::get<std::string>(policy->invoke("select", args, cancellation));
+    if (choice == "admit-all" || choice == "defer-all") return choice;
+    return requirePackBehavior(choice, "hacker-elite", selected.provider, "Unavailable plot admission rule");
+}
+}
+void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule, const ScriptCancellation &cancellation) {
+    if (schedule.pendingPlots.empty() && std::ranges::none_of(schedule.events, isPlotSceneEvent)) return;
     if (!content.providers().contains(plotSceneTarget)) {
         schedule.selectPlotScenes([](PlotScene) { return false; });
         return;
     }
     const auto &requirements = content.behavior(plotSceneTarget).requirements;
-    const bool runnable = plotSceneVersion(requirements) != 0;
-    if (!runnable || !requirements.contains("plot-scene-admission-v1")) {
-        schedule.selectPlotScenes([runnable](PlotScene) { return runnable; });
+    if (plotSceneVersion(requirements) == 0) {
+        schedule.selectPlotScenes([](PlotScene) { return false; });
         return;
     }
-    const auto selected = content.behavior(admissionTarget);
+
+    const auto target = selectAdmissionRule(content, requirements.contains("plot-scene-admission-v1"), cancellation);
+    if (target == "admit-all" || target == "defer-all") {
+        schedule.selectPlotScenes([runnable = target == "admit-all"](PlotScene) { return runnable; });
+        return;
+    }
+    const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
     require(selected.requirements.contains("plot-scene-admission-v1") && !selected.declaration.stateSchema &&
             exports.size() == 1 && exports.contains("admits") &&
             exports.at("admits").arguments == std::vector{Integer, Integer} && exports.at("admits").result == Boolean,
             "Plot scene admission requires stateless admits(act, scene) -> boolean");
-    if (schedule.pendingPlots.empty() && std::ranges::none_of(schedule.events, isPlotSceneEvent)) return;
-    auto policy = content.activate(admissionTarget);
+    auto rule = content.activate(target, {}, cancellation);
     std::map<std::pair<std::uint32_t, std::uint32_t>, bool> admitted;
     schedule.selectPlotScenes([&](PlotScene scene) {
         const auto [position, inserted] = admitted.try_emplace({scene.act, scene.scene}, false);
         if (inserted) {
             const std::array<ScriptValue, 2> args{std::int64_t(scene.act), std::int64_t(scene.scene)};
-            position->second = std::get<bool>(policy->invoke("admits", args));
+            position->second = std::get<bool>(rule->invoke("admits", args, cancellation));
         }
         return position->second;
     });
@@ -2511,7 +2538,7 @@ std::size_t observeInfection(const ContentSet &content, SessionState &candidate,
                                 {.campaignState = outbreakState,
                                  .revelationRelease = selected.requirements.contains("plot-outbreak-release-v1")},
                                 cancellation);
-    selectPlotSceneDispatch(content, *schedule);
+    selectPlotSceneDispatch(content, *schedule, cancellation);
     random = SessionRandom(candidate.randomSeed);
     return result.effects.revelationReleases;
 }
@@ -2583,9 +2610,9 @@ PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candid
                                  const FileData &program, PlotSecurityContext context, ScriptCancellation cancellation) {
     auto *schedule = candidate.worldSchedule ? &*candidate.worldSchedule : nullptr;
     const auto result = invokePlotProgram(content, candidate, schedule, {address, program.title, program.version, context},
-                                          std::move(cancellation));
+                                          cancellation);
     if (!result) return {};
-    selectPlotSceneDispatch(content, *schedule);
+    selectPlotSceneDispatch(content, *schedule, cancellation);
     return {.ran = true, .launchAttempted = result->launched, .tracerInstalled = result->tracerInstalled,
             .revelationReleases = result->effects.revelationReleases};
 }
@@ -2674,15 +2701,16 @@ PreparedPlotScene preparePlotScene(const ContentSet &content, SessionState &cand
             candidate.hosts.size() > hostCount};
 }
 
-PlotEffects completePlotScene(const ContentSet &content, WorldSchedule &schedule, PreparedPlotScene prepared) {
-    if (prepared.needsAdmission) selectPlotSceneDispatch(content, schedule);
+PlotEffects completePlotScene(const ContentSet &content, WorldSchedule &schedule, PreparedPlotScene prepared,
+                              const ScriptCancellation &cancellation) {
+    if (prepared.needsAdmission) selectPlotSceneDispatch(content, schedule, cancellation);
     return std::move(prepared.effects);
 }
 
 PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                          PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation) {
     auto prepared = preparePlotScene(content, candidate, schedule, scene, source, cancellation);
-    return completePlotScene(content, schedule, std::move(prepared));
+    return completePlotScene(content, schedule, std::move(prepared), cancellation);
 }
 bool hasPlotReply(const ContentSet &content) {
     if (!content.providers().contains(replyTarget)) return false;
@@ -2811,7 +2839,7 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
                                      .replyScope = orderedAssignments ? std::optional(scope) : std::nullopt,
                                      .deferredReply = controlsRouting ? &deferred : nullptr,
                                      .continueReply = acceptsCampaignProgram ? &continueReply : nullptr},
-                                    std::move(cancellation));
+                                    cancellation);
         const auto handled = std::get<bool>(result.result);
         require(!handled || !deferred, "Plot reply cannot both handle and defer a submission");
         require(!continueReply || (!handled && !deferred), "Plot reply fallthrough conflicts with its submission outcome");
@@ -2819,7 +2847,7 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
             candidate = std::move(*before);
             return {false, {}, deferred || retainOnDecline};
         }
-        selectPlotSceneDispatch(content, schedule);
+        selectPlotSceneDispatch(content, schedule, cancellation);
         return {handled, result.effects};
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Plot reply failed: " + selected.provider);
@@ -2860,8 +2888,8 @@ void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSc
                        .orderedRecoveryNotices = orderedNotices, .readFaction = settleRecovery, .recordVictory = recordVictory,
                        .readRecoveryGate = settleRecovery, .settleRecovery = settleRecovery,
                        .readSettlementContact = orderedNotices && selected.requirements.contains("special-assignment-contact-v1")},
-                      std::move(cancellation));
-        selectPlotSceneDispatch(content, schedule);
+                      cancellation);
+        selectPlotSceneDispatch(content, schedule, cancellation);
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Plot recovery failed: " + selected.provider);
     }

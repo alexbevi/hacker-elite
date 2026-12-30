@@ -9,7 +9,8 @@ struct CompanyWorldSource;
 inline constexpr std::string_view plotSceneTarget = "hacker-elite:world.plot-scene";
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state,
                                 ScriptCancellation cancellation = {});
-void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule);
+void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule,
+                             const ScriptCancellation &cancellation = {});
 void recordPlotSiteVisit(const ContentSet &content, SessionState &candidate, std::string_view destination,
                          ScriptCancellation cancellation = {});
 struct PlotMailDelivery {
@@ -36,7 +37,8 @@ struct PreparedPlotScene {
 PreparedPlotScene preparePlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                                   PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation,
                                   std::string_view rule = plotSceneTarget);
-PlotEffects completePlotScene(const ContentSet &content, WorldSchedule &schedule, PreparedPlotScene prepared);
+PlotEffects completePlotScene(const ContentSet &content, WorldSchedule &schedule, PreparedPlotScene prepared,
+                              const ScriptCancellation &cancellation);
 PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                          PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation = {});
 bool hasPlotReply(const ContentSet &content);

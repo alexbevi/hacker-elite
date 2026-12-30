@@ -15,6 +15,7 @@
 #include <limits>
 #include <map>
 #include <set>
+#include <sstream>
 
 namespace {
 using namespace HackerElite;
@@ -42,11 +43,11 @@ Files snapshot(const fs::path &root) {
     return files;
 }
 void runSelectedScene(const fs::path &root, const fs::path &base, const fs::path &checkpoint,
-                      const IcuData &data, const OnboardingProfile &profile) {
-    const auto home = root / "scene-rule-profile";
+                      const IcuData &data, const OnboardingProfile &profile, std::string_view journey) {
+    const auto home = root / ("scene-rule-" + std::string(journey));
     fs::copy(checkpoint, home, fs::copy_options::recursive);
     const SessionStorage storage(home);
-    const auto saved = snapshot(home);
+    auto saved = snapshot(home);
     std::unique_ptr<ContentSet> content;
     std::unique_ptr<GameSession> game;
     std::vector<std::uint8_t> before;
@@ -54,12 +55,31 @@ void runSelectedScene(const fs::path &root, const fs::path &base, const fs::path
     const auto bytes = Detail::readFile(root / "plot_scene_selection.lua", maxScriptSourceBytes);
     using enum ScriptKind;
     using Args = std::span<const ScriptValue>;
+    const auto sceneEntry = [&](Args args) -> PlotSceneEvent {
+        const PlotScene scene{static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])),
+                              static_cast<std::uint32_t>(std::get<std::int64_t>(args[1]))};
+        const auto &queue = world().worldSchedule.value();
+        if (std::get<bool>(args[2])) {
+            const auto entry = std::ranges::find_if(queue.pendingPlots, [&](const auto &event) {
+                return event.act == scene.act && event.scene == scene.scene;
+            });
+            return entry == queue.pendingPlots.end() ? PlotSceneEvent{} : *entry;
+        }
+        const auto entry = std::ranges::find_if(queue.events, [&](const auto &event) { return event.plotScene() == scene; });
+        if (entry == queue.events.end()) return {};
+        return {entry->date, entry->sequence, scene.act, scene.scene};
+    };
     ScriptProgram scenario(std::string(bytes.begin(), bytes.end()), "plot_scene_selection.lua", {
-        {"restore", {String}, Nil, [&](Args args) -> ScriptValue {
+        {"restore", {String, String}, Nil, [&](Args args) -> ScriptValue {
             const auto &variant = std::get<std::string>(args[0]);
             require(variant == "selected-scene" || variant == "selected-scene-error" ||
                         variant == "selected-scene-foreign", "Unknown scene fixture");
-            auto selected = std::make_unique<ContentSet>(ContentSet::load({base, root / variant}, &data));
+            const auto &admission = std::get<std::string>(args[1]);
+            require(admission.empty() || admission == "selected-admission" || admission == "selected-admission-error",
+                    "Unknown admission fixture");
+            std::vector packs{base, root / variant};
+            if (!admission.empty()) packs.push_back(root / admission);
+            auto selected = std::make_unique<ContentSet>(ContentSet::load(packs, &data));
             auto opening = prepareSession(storage, *selected, profile, {});
             auto next = std::make_unique<GameSession>();
             next->publish(opening, *selected);
@@ -90,17 +110,10 @@ void runSelectedScene(const fs::path &root, const fs::path &base, const fs::path
             return {};
         }},
         {"deadline", {Integer, Integer, Boolean}, Integer, [&](Args args) -> std::int64_t {
-            const PlotScene scene{static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])),
-                                  static_cast<std::uint32_t>(std::get<std::int64_t>(args[1]))};
-            const auto &queue = world().worldSchedule.value();
-            if (std::get<bool>(args[2])) {
-                const auto entry = std::ranges::find_if(queue.pendingPlots, [&](const auto &event) {
-                    return event.act == scene.act && event.scene == scene.scene;
-                });
-                return entry == queue.pendingPlots.end() ? 0 : entry->date;
-            }
-            const auto entry = std::ranges::find_if(queue.events, [&](const auto &event) { return event.plotScene() == scene; });
-            return entry == queue.events.end() ? 0 : entry->date;
+            return sceneEntry(args).date;
+        }},
+        {"sequence", {Integer, Integer, Boolean}, Integer, [&](Args args) -> std::int64_t {
+            return sceneEntry(args).sequence;
         }},
         {"headline", {}, String, [&](Args) {
             require(world().news && !world().news->empty(), "Expected a published headline");
@@ -111,51 +124,56 @@ void runSelectedScene(const fs::path &root, const fs::path &base, const fs::path
         }},
         {"save", {}, Nil, [&](Args) -> ScriptValue {
             game->save(storage, *content);
+            saved = snapshot(home);
             return {};
         }},
     });
-    scenario.invoke("run");
+    scenario.invoke(journey);
 }
 
 void verifyDefaultSceneAdmission(const ContentSet &content, const fs::path &root) {
+    const auto source = Detail::readFile(root / "plot_scene_selection.lua", maxScriptSourceBytes);
     std::ifstream fixture(root / "campaign-scene-admission.txt");
-    std::set<std::pair<std::uint32_t, std::uint32_t>> admitted;
+    std::set<std::pair<std::uint32_t, std::uint32_t>> nativeScenes;
     for (std::uint32_t act, scene; fixture >> act >> scene;)
-        admitted.emplace(act, scene);
-    require(fixture.eof() && admitted.size() == 41, "Invalid native scene admission fixture");
-
+        require(nativeScenes.emplace(act, scene).second, "Duplicate scene in native fixture");
+    require(fixture.eof(), "Invalid native scene fixture");
     constexpr std::uint32_t deadline = 100;
     WorldSchedule schedule;
     schedule.insertPack(deadline, Test::basePackEvent("offer-expiry"));
-    auto ready = schedule.events;
-    std::vector<PlotSceneEvent> pending;
-    for (std::uint32_t act = 1; act <= 14; ++act) {
-        for (std::uint32_t scene = 1; scene <= 16; ++scene) {
-            const auto sequence = schedule.nextSequence;
+    for (std::uint32_t act = 1; act <= 14; ++act)
+        for (std::uint32_t scene = 1; scene <= 16; ++scene)
             schedule.insertPlotScene(deadline, {act, scene});
-            if (admitted.contains({act, scene}))
-                ready.push_back(schedule.events.back());
-            else
-                pending.push_back({deadline, sequence, act, scene});
-        }
-    }
-
     schedule.selectPlotScenes([](PlotScene) { return false; });
-    const auto nextSequence = schedule.nextSequence;
-    selectPlotSceneDispatch(content, schedule);
-    require(schedule.events == ready && schedule.pendingPlots == pending && schedule.nextSequence == nextSequence,
-            "Default scene admission changed a native scene, a retained deadline or tie order");
 
-    for (const auto &event : schedule.events) {
-        if (!isPlotSceneEvent(event)) continue;
-        require(event.kind == WorldEventKind::Pack &&
-                    isStatelessPackEvent(event, "hacker-elite", "plot-scene"),
-                "A promoted campaign scene did not use named pack dispatch");
-    }
-
-    const auto first = schedule;
-    selectPlotSceneDispatch(content, schedule);
-    require(schedule == first, "Repeated default scene admission changed the saved queue");
+    using enum ScriptKind;
+    ScriptProgram scenario(std::string(source.begin(), source.end()), "plot_scene_selection.lua", {
+        {"native_admits", {Integer, Integer}, Boolean, [&](auto args) {
+            return nativeScenes.contains({static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])),
+                                          static_cast<std::uint32_t>(std::get<std::int64_t>(args[1]))});
+        }},
+        {"admit_scenes", {}, Nil, [&](auto) -> ScriptValue {
+            selectPlotSceneDispatch(content, schedule);
+            return {};
+        }},
+        {"next_sequence", {}, Integer, [&](auto) { return std::int64_t(schedule.nextSequence); }},
+        {"rows", {Boolean}, String, [&](auto args) {
+            std::ostringstream rows;
+            if (std::get<bool>(args[0])) {
+                for (const auto &row : schedule.pendingPlots)
+                    rows << row.act << ' ' << row.scene << ' ' << row.date << ' ' << row.sequence << '\n';
+            } else {
+                for (const auto &row : schedule.events) {
+                    const auto scene = row.plotScene().value_or(PlotScene{});
+                    const auto event = row.pack && row.pack->stateless
+                        ? row.pack->owner + ":" + row.pack->name : std::string(worldEventKindName(row.kind));
+                    rows << event << ' ' << scene.act << ' ' << scene.scene << ' ' << row.date << ' ' << row.sequence << '\n';
+                }
+            }
+            return rows.str();
+        }},
+    });
+    scenario.invoke("defaults");
 }
 
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
@@ -572,7 +590,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         }
         auto change = running.prepareLiveWorldUpdate();
         require(running.state()->sameWorld(beforeScene), "The prepared scene published early");
-        runSelectedScene(root, base, sceneHome, data, sceneProfile);
+        runSelectedScene(root, base, sceneHome, data, sceneProfile, "execution");
+        runSelectedScene(root, base, sceneHome, data, sceneProfile, "admission");
         for (const auto *handler : {"scene-handler-legacy", "scene-handler-mismatch", "scene-handler-duplicate",
                                     "scene-handler-successor", "scene-handler-omit", "scene-handler-incomplete"}) {
             const auto replacement = ContentSet::load({base, root / variant, root / handler}, &data);

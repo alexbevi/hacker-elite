@@ -285,16 +285,24 @@ retained. Promoting a scene places it in the active queue with its original act,
 scene, date and sequence. Runnable and retained scenes share one reserved slot.
 Each additional scene counts toward ordinary event capacity.
 
-With `plot-scene-admission-v1`, the selected scene provider uses
-`hacker-elite:world.plot-scene-admission` to call the stateless,
-host-free `admits(act, scene) -> boolean`. It is queried on reopening and
-when selected rules schedule scenes. False retains that deadline outside the
-runnable list, even after it becomes overdue. A provider with
-`plot-scene-v1` through `plot-scene-v41` that omits the admission feature
-continues to admit every queued scene. The default policy admits Act 1
-scenes 1 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4,
-Act 4 scenes 1 through 15, Act 5 scenes 1 through 7, Act 6 scenes 1 through 3,
-the directory assignment (12, 1) and its follow-up (13, 1).
+When a versioned scene runner is available, the
+[admission selector](../../packs/hacker-elite/src/game/campaign/plot_admission_policy.lua)
+`hacker-elite:world.plot-admission-policy` uses the stateless, host-free
+`select(requests_filter) -> string` export from `pack-plot-admission-policy-v1`.
+The argument reports whether the scene runner declares `plot-scene-admission-v1`.
+Return `admit-all`, `defer-all`, or a behavior ID owned by Hacker Elite or the
+selected policy provider. The selected rule must declare `plot-scene-admission-v1`
+and export the stateless, host-free `admits(act, scene) -> boolean`. It is queried
+on reopening and when selected rules schedule scenes. False keeps the deadline
+outside the runnable list, even after it becomes overdue.
+
+The default selector uses `hacker-elite:world.plot-scene-admission` when requested
+and otherwise admits every scene. Older packs without a selector use the same
+compatibility choice. The
+[bundled filter](../../packs/hacker-elite/src/game/campaign/plot_scene_admission.lua)
+admits Act 1 scenes 1 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes
+1 through 4, Act 4 scenes 1 through 15, Act 5 scenes 1 through 7, Act 6 scenes
+1 through 3, the directory assignment (12, 1) and its follow-up (13, 1).
 
 When a provider declares multiple scene versions, its highest supported
 version determines the cumulative host surface and phase behavior. Optional
@@ -309,16 +317,16 @@ from the event owner or the selected handler provider. The host validates the
 selected behavior's scene version and its stateless `run(date, act, scene) -> nil`
 export, then runs it with the current world date and the captured IDs. The
 scene rule uses its provider's private campaign state.
-`host.complete_plot_scene()` collects the effects and applies the canonical
+`host.complete_plot_scene()` collects the effects and applies the selected
 scene admission policy to new deadlines. A handler must complete the saved
 scene once and consume its entry. Earlier handlers can use
 `host.prepare_plot_scene(act, scene)` with `host.complete_plot_scene()` when
 they declare `plot-scene-effects-v1`, or call `host.run_plot_scene(act, scene)`
 or `host.apply()`. Only admitted scenes enter the strictly due prefix. Opening
-selects runnable scenes before validating their event handlers. With no scene provider, pending scenes keep their date and
-sequence outside the runnable queue. New deadlines go before the first
-queued event with a later date. The fast clock can move an existing deadline
-forward without moving its row. A later insertion keeps that row ahead of
+selects runnable scenes before validating their event handlers. With no versioned
+scene runner, all scenes keep their date and sequence outside the runnable queue.
+New deadlines go before the first queued event with a later date. The fast clock
+can move an existing deadline forward without moving its row. A later insertion keeps that row ahead of
 the events it was already blocking, even if the new event becomes the head.
 The scheduler permits a second pass when dispatch changes the queue length
 from its length immediately after detachment. It stops after two passes.

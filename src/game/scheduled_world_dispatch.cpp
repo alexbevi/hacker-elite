@@ -552,7 +552,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             queue.missionDueEnabled = date != 0;
         if (date) queue.insertPack(date, std::move(event));
     }
-    selectPlotSceneDispatch(content, queue);
+    selectPlotSceneDispatch(content, queue, cancellation);
     preparePackSimulations(content, queue, state.date, cancellation);
     if (cancellation && cancellation->load()) throw std::runtime_error("World schedule preparation cancelled");
     result.loanInterestNext = result.worldSchedule->firstLoanInterestDeadline();
@@ -1490,7 +1490,7 @@ void SessionSecurity::ScheduledDispatch::addPlotSceneBindings(
 
 void SessionSecurity::ScheduledDispatch::publishPlotScene(PreparedPlotScene prepared) {
     const bool hostsAdded = prepared.hostsAdded;
-    _effects.plot.merge(completePlotScene(*_security._content, _schedule, std::move(prepared)));
+    _effects.plot.merge(completePlotScene(*_security._content, _schedule, std::move(prepared), _security._cancellation));
     _effects.generated |= hostsAdded;
 }
 

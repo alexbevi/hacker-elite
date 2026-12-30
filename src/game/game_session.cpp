@@ -281,7 +281,7 @@ void prepareOpeningSchedule(const ContentSet &content, SessionState &state, bool
         }),
         steps.bind("prepare_campaign", campaign, notifications, [&] {
             state = prepareOpeningPlot(content, state, cancellation);
-            selectPlotSceneDispatch(content, *state.worldSchedule);
+            selectPlotSceneDispatch(content, *state.worldSchedule, cancellation);
         }),
     }, cancellation);
     const std::array<ScriptValue, 1> args{campaignAvailable};

@@ -1,14 +1,14 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
-local function run()
+local function execution()
   for _, fixture in ipairs({"selected-scene-error", "selected-scene-foreign"}) do
-    host.restore(fixture)
+    host.restore(fixture, "")
     assert(host.deadline(1, 2, false) > 0 and host.count() == 0)
     host.remember()
     assert(not host.dispatch() and host.unchanged() and host.storage_unchanged())
   end
 
-  host.restore("selected-scene")
+  host.restore("selected-scene", "")
   local successor = host.date() + 45
   local retained = host.deadline(9, 1, true)
   assert(retained > 0 and host.dispatch())
@@ -18,7 +18,7 @@ local function run()
   assert(host.deadline(9, 1, true) == retained and host.storage_unchanged())
   host.save()
 
-  host.restore("selected-scene")
+  host.restore("selected-scene", "")
   assert(host.count() == 1 and host.headline() == "Observatory opens")
   assert(host.deadline(2, 3, false) == successor)
   host.at(successor)
@@ -29,4 +29,65 @@ local function run()
   return nil
 end
 
-return {run = run}
+local function admission()
+  host.restore("selected-scene", "")
+  local retained_date = host.deadline(9, 1, true)
+  local retained_sequence = host.sequence(9, 1, true)
+  assert(retained_date > 0 and retained_sequence > 0 and host.deadline(9, 1, false) == 0)
+  host.save()
+
+  host.restore("selected-scene", "selected-admission-error")
+  assert(host.deadline(9, 1, false) == retained_date)
+  host.remember()
+  assert(not host.dispatch() and host.unchanged() and host.storage_unchanged())
+
+  host.restore("selected-scene", "selected-admission")
+  assert(host.deadline(9, 1, false) == retained_date and host.sequence(9, 1, false) == retained_sequence)
+  assert(host.deadline(9, 1, true) == 0 and host.storage_unchanged())
+  local successor = host.date() + 45
+  assert(host.dispatch())
+  assert(host.count() == 1 and host.headline() == "Observatory opens")
+  assert(host.deadline(9, 2, false) == successor and host.deadline(2, 3, true) == successor)
+  local ready_sequence = host.sequence(9, 2, false)
+  local deferred_sequence = host.sequence(2, 3, true)
+  assert(ready_sequence > deferred_sequence and deferred_sequence > 0)
+  host.save()
+
+  host.restore("selected-scene", "selected-admission")
+  assert(host.deadline(9, 2, false) == successor and host.sequence(9, 2, false) == ready_sequence)
+  assert(host.deadline(2, 3, true) == successor and host.sequence(2, 3, true) == deferred_sequence)
+  host.at(successor + 1)
+  assert(host.dispatch() and host.count() == 2 and host.headline() == "Observatory expands")
+  assert(host.deadline(9, 2, false) == 0 and host.deadline(2, 3, true) == successor)
+  assert(host.deadline(9, 1, false) == retained_date and host.sequence(9, 1, false) == retained_sequence)
+  return nil
+end
+
+local function defaults()
+  local runnable = {"hacker-elite:offer-expiry 0 0 100 1\n"}
+  local deferred = {}
+  local sequence = 2
+  for act = 1, 14 do
+    for scene = 1, 16 do
+      local pair = act .. " " .. scene
+      local row = pair .. " 100 " .. sequence .. "\n"
+      if host.native_admits(act, scene) then
+        runnable[#runnable + 1] = "hacker-elite:plot-scene " .. row
+      else
+        deferred[#deferred + 1] = row
+      end
+      sequence = sequence + 1
+    end
+  end
+
+  assert(#runnable == 42)
+  for _ = 1, 2 do
+    host.admit_scenes()
+    assert(host.rows(false) == table.concat(runnable), "Default admission changed the native scene set or runnable tie order")
+    assert(host.rows(true) == table.concat(deferred), "Default admission changed deferred deadlines or tie order")
+    assert(host.next_sequence() == sequence)
+  end
+  return nil
+end
+
+return {execution = execution, admission = admission, defaults = defaults}

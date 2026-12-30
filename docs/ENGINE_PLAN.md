@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua select the campaign scene admission rule.**
-Use pack policy to choose the admission rule when the queue opens and when
-a scene schedules successors. Keep saved deadlines and sequence IDs intact
-for deferred scenes. Verify that a replacement admits a saved scene and
-governs its successors without changing the scene execution rule.
+**Move service ordering for accepted early Desktop events into Lua.**
+Let the selected early-input view order action consumption, task refresh and
+error presentation for each accepted input route. Keep capture, reload
+publication and native delivery checks in C++. Verify an early task or
+remote-page event uses the new order while preserving the fallback boundary.
 
 ## Desktop and core simulation priorities
 

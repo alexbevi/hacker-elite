@@ -251,11 +251,37 @@ return {{run = function(date, act, scene)
         host.schedule_scene(date + 45, 2, 3)
         host.schedule_scene(date + 45, 9, 2)
     else
-        assert(act == 2 and scene == 3 and count == 1)
+        assert(((act == 2 and scene == 3) or (act == 9 and scene == 2)) and count == 1)
         host.news(1, catalog .. "next", catalog .. "details")
     end
     host.campaign_state_set("observatory-count", count + 1)
     {finish}
+end}}
+""", encoding="utf-8")
+
+
+    for fixture, reject_successor in (("selected-admission", False), ("selected-admission-error", True)):
+        pack = root / fixture
+        manifest = gameplay_pack(pack)
+        manifest["id"] = "org.example.scene-admission"
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["requires"].extend(["pack-plot-admission-policy-v1", "plot-scene-admission-v1"])
+        selector = "world.plot-admission-policy"
+        rule = "world.plot-scene-admission"
+        manifest["behaviors"] = {
+            "selector": dict(model["behaviors"][selector], script="scripts/flow.lua"),
+            "observatory": dict(model["behaviors"][rule], script="scripts/admission.lua"),
+        }
+        manifest["replacements"] = {f"hacker-elite:{selector}": "selector"}
+        write_json(pack / "manifest.json", manifest)
+        (pack / "scripts/flow.lua").write_text(
+            'return {select = function(requests_filter) assert(requests_filter); '
+            'return "org.example.scene-admission:observatory" end}', encoding="utf-8")
+        reject = 'if act == 9 and scene == 2 then error("successor rejected") end' if reject_successor else ''
+        (pack / "scripts/admission.lua").write_text(f"""
+return {{admits = function(act, scene)
+    {reject}
+    return (act == 1 and scene == 2) or (act == 9 and (scene == 1 or scene == 2))
 end}}
 """, encoding="utf-8")
 

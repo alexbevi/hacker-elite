@@ -289,6 +289,7 @@
     "campaign-infection-headlines-v1",
     "campaign-agent-home-effects-v1",
     "plot-scene-admission-v1",
+    "pack-plot-admission-policy-v1",
     "plot-reply-v22",
     "campaign-delivery-bank-v1",
     "special-assignment-contact-v1",
@@ -4715,8 +4716,15 @@
       },
       "state_schema": null
     },
+    "world.plot-admission-policy": {
+      "script": "src/game/campaign/plot_admission_policy.lua",
+      "exports": {
+        "select": {"function": "select", "arguments": ["boolean"], "result": "string"}
+      },
+      "state_schema": null
+    },
     "world.plot-scene-admission": {
-      "script": "src/game/campaign/plot_scene.lua",
+      "script": "src/game/campaign/plot_scene_admission.lua",
       "exports": {
         "admits": {"function": "admits", "arguments": ["integer", "integer"], "result": "boolean"}
       },

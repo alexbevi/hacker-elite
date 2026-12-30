@@ -2,13 +2,6 @@
 local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=true,
     ARC=true, Arunmor=true, ["Darwin Research Associates"]=true}
 
-local function admits(act, scene)
-    return (act == 1 and ((scene >= 1 and scene <= 5) or scene == 7 or scene == 8)) or
-        (act == 2 and scene >= 1 and scene <= 3) or (act == 3 and scene >= 1 and scene <= 4) or
-        (act == 4 and scene >= 1 and scene <= 15) or (act == 5 and scene >= 1 and scene <= 7) or
-        (act == 6 and scene >= 1 and scene <= 3) or (scene == 1 and (act == 12 or act == 13))
-end
-
 local inquiry = "hacker-elite:plot.inquiry."
 local inquiry_password = "relayarchive"
 local warning_row = 2
@@ -634,7 +627,6 @@ local function account_password()
 end
 
 local function run(date, act, scene)
-    if not admits(act, scene) then error("Scene handler is unavailable") end
     if act == 1 and scene == 1 then
         host.set_campaign_phase(1, 1)
         host.set_campaign_program_version("revelation", 0.2)
@@ -797,9 +789,9 @@ local function run(date, act, scene)
         finish_grand_tour()
         return nil
     end
-    if act == 6 then
+    local report = act == 6 and investigation[scene]
+    if report then
         host.set_campaign_phase(6, scene)
-        local report = investigation[scene]
         local article = "hacker-elite:plot.revelation-investigation." .. report.article
         host.news(0, article .. "-headline", article .. "-details")
         if report.days then
@@ -807,12 +799,13 @@ local function run(date, act, scene)
         end
         return nil
     end
-    if act == 13 then
+    if act == 13 and scene == 1 then
         for _ = 1, 5 do host.set_random_person_status(2) end
         host.news(0, "hacker-elite:plot.directory.losses-headline",
             "hacker-elite:plot.directory.losses-details")
         return nil
     end
+    if act ~= 12 or scene ~= 1 then error("Scene handler is unavailable") end
     if host.special_completed(10) ~= 0 or host.special_assigned(10) then return nil end
     local company = delivery_company()
     if not company then return nil end
@@ -832,4 +825,4 @@ local function visits(company)
     return true
 end
 
-return {admits=admits, run=run, visits=visits}
+return {run=run, visits=visits}
