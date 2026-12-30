@@ -59,6 +59,34 @@ void exercisePresentationDeadlines() {
             "Cancelling an owner's timers did not keep another owner's deadline");
 }
 
+void exerciseCloseRequests() {
+    constexpr SDL_WindowID window = 1;
+    SDL_Event close{};
+    close.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+    close.window.windowID = 2;
+    require(classifyCloseEvent(close, window) == CloseEvent::OtherWindow, "Unexpected classification for another window's close");
+    checkSDL(SDL_PushEvent(&close));
+    close.window.windowID = window;
+    checkSDL(SDL_PushEvent(&close));
+    checkSDL(SDL_PushEvent(&close));
+    SDL_Event quit{};
+    quit.type = SDL_EVENT_QUIT;
+    checkSDL(SDL_PushEvent(&quit));
+
+    SDL_Event event{};
+    require(waitForEvent(event, 0) == EventWait::Received, "Missing close batch");
+    int attempts = 0;
+    dispatchPendingEvents(event, [&](const SDL_Event &next) {
+        if (classifyCloseEvent(next, window) != CloseEvent::Requested) return true;
+        require(next.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED, "Quit reached a closed application");
+        return ++attempts < 2;
+    });
+    require(attempts == 2, "A rejected close prevented a second attempt");
+    require(waitForEvent(event, 0) == EventWait::Received && event.type == SDL_EVENT_QUIT &&
+            classifyCloseEvent(event, window) == CloseEvent::Requested,
+            "Acceptance consumed a later process quit or quit required a matching window");
+}
+
 void exercisePump() {
     const auto type = SDL_RegisterEvents(1);
     require(type != 0, SDL_GetError());
@@ -108,6 +136,7 @@ int main(int, char **) {
             ~Lifetime() { SDL_Quit(); }
         } lifetime;
         exercisePump();
+        exerciseCloseRequests();
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';
         return 1;

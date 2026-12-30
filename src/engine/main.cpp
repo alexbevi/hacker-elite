@@ -39,15 +39,15 @@ std::string frameDigest(SDL_Renderer *renderer) {
     return HackerElite::ContentDetail::sha256(bytes);
 }
 
-std::optional<Input> normalize(const SDL_Event &event) {
-    if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) return Input{"quit"};
+std::optional<Input> normalize(const SDL_Event &event, SDL_WindowID window) {
+    if (classifyCloseEvent(event, window) == CloseEvent::Requested) return Input{"quit"};
     if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) return Input{"key", SDL_GetKeyName(event.key.key)};
     if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_LEFT)
         return Input{"click", {}, std::int64_t(event.button.x), std::int64_t(event.button.y)};
     return {};
 }
 
-Input replay(const Application &app, std::uint64_t &ticks) {
+Input replay(const Application &app, std::uint64_t &ticks, SDL_WindowID window) {
     std::string line, kind;
     if (!std::getline(std::cin, line)) throw std::runtime_error("Replay ended before close");
     std::istringstream stream(line);
@@ -73,7 +73,7 @@ Input replay(const Application &app, std::uint64_t &ticks) {
         event.button.x = float(x);
         event.button.y = float(y);
     }
-    if (auto input = normalize(event)) return *input;
+    if (auto input = normalize(event, window)) return *input;
     throw std::runtime_error("Invalid replay event or missing wake");
 }
 
@@ -81,6 +81,7 @@ void run(const Pack &pack, SaveFile &save, bool scripted) {
     const SdlDisplay display(pack.id.c_str(), pack.width, pack.height, scripted ? SDL_WINDOW_HIDDEN : 0,
                              SdlDisplay::Canvas{pack.width, pack.height});
     auto *window = display.window();
+    const auto windowId = SDL_GetWindowID(window);
     auto *renderer = display.renderer();
 
     std::uint64_t ticks = scripted ? 0 : SDL_GetTicks();
@@ -110,7 +111,7 @@ void run(const Pack &pack, SaveFile &save, bool scripted) {
     };
     while (!app.closing) {
         if (scripted) {
-            dispatch(replay(app, ticks));
+            dispatch(replay(app, ticks, windowId));
             continue;
         }
         SDL_Event event{};
@@ -129,7 +130,7 @@ void run(const Pack &pack, SaveFile &save, bool scripted) {
                 }
                 if (next.type == SDL_EVENT_MOUSE_BUTTON_UP)
                     check(SDL_ConvertEventToRenderCoordinates(renderer, &next));
-                if (const auto input = normalize(next)) dispatch(*input);
+                if (const auto input = normalize(next, windowId)) dispatch(*input);
                 return !app.closing;
             });
         }

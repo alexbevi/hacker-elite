@@ -6,6 +6,7 @@
 #include "app/view_audio.h"
 #include "debug/error_report.h"
 #include "debug/log.h"
+#include "engine/event_pump.h"
 #include "profiles/onboarding_identity.h"
 #include "game/session_creation.h"
 #include "game/terminal_session.h"
@@ -2284,6 +2285,8 @@ Frontend::InputRoute Frontend::selectInputRoute(InputKind kind, Screen screen, s
 void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     if (_close) return;
     const auto window = SDL_GetWindowID(_window);
+    const auto close = Engine::classifyCloseEvent(event, window);
+    if (close == Engine::CloseEvent::OtherWindow) return;
     const auto screen = activeScreen();
     if (screen == Screen::Login && !_shared->developmentPacks.empty() && ViewReload::isShortcut(event, window)) {
         reloadLogin(now);
@@ -2293,8 +2296,7 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     auto kind = InputKind::Event;
     std::string_view key;
     bool repeated = false;
-    if (event.type == SDL_EVENT_QUIT ||
-        (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED && event.window.windowID == window)) {
+    if (close == Engine::CloseEvent::Requested) {
         kind = InputKind::CloseRequest;
     } else if (event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == window) {
         const auto code = event.key.key;

@@ -141,6 +141,7 @@ int runApp(int argc, char *argv[]) {
     const SdlDisplay display(windowDefaults.title.c_str(), windowDefaults.width, windowDefaults.height,
                              SDL_WINDOW_RESIZABLE, canvas);
     auto *window = display.window();
+    const auto windowId = SDL_GetWindowID(window);
     auto *renderer = display.renderer();
     if (HackerElite::Debug::enabled(HackerElite::Debug::Component::Graphics, 2)) {
         int width = 0, height = 0;
@@ -180,7 +181,7 @@ int runApp(int argc, char *argv[]) {
             const auto releases = [&](const char *control, int count) {
                 const auto &bounds = loginScreen->controls.buttons.get(control)->bounds;
                 SDL_Event release{}; release.type = SDL_EVENT_MOUSE_BUTTON_UP;
-                release.button.windowID = SDL_GetWindowID(window); release.button.button = SDL_BUTTON_LEFT;
+                release.button.windowID = windowId; release.button.button = SDL_BUTTON_LEFT;
                 if (!SDL_RenderCoordinatesToWindow(renderer, bounds.x + bounds.w / 2.0f, bounds.y + bounds.h / 2.0f,
                                                    &release.button.x, &release.button.y)) return false;
                 for (int i = 0; i < count; ++i) if (!SDL_PushEvent(&release)) return false;
@@ -195,7 +196,7 @@ int runApp(int argc, char *argv[]) {
                 smokeExitSent = true;
             } else {
                 SDL_Event close{}; close.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
-                close.window.windowID = SDL_GetWindowID(window);
+                close.window.windowID = windowId;
                 if (!SDL_PushEvent(&close)) return fail("Queue close event");
                 closeRequested = true;
             }
@@ -204,7 +205,9 @@ int runApp(int argc, char *argv[]) {
         SDL_Event event{};
         const auto timeout = frontend ? frontend->waitTimeout(static_cast<std::uint32_t>(SDL_GetTicks()))
                                       : std::optional<int>{};
+        using HackerElite::Engine::CloseEvent;
         using HackerElite::Engine::EventWait;
+        using HackerElite::Engine::classifyCloseEvent;
         const auto wait = HackerElite::Engine::waitForEvent(event, timeout);
         if (wait == EventWait::Failed)
             return fail(timeout ? "Wait for caption/event" : "Wait for event");
@@ -214,13 +217,11 @@ int runApp(int argc, char *argv[]) {
         redraw = received || !frontend || frontend->redrawOnTimeout();
         if (received) input.run([&] {
             HackerElite::Engine::dispatchPendingEvents(event, [&](const SDL_Event &next) {
-                if (next.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED && next.window.windowID == SDL_GetWindowID(window))
+                if (next.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED && next.window.windowID == windowId)
                     HE_DEBUG(2, HackerElite::Debug::Component::Graphics, "Window pixel size=%dx%d", next.window.data1, next.window.data2);
                 if (frontend)
                     frontend->event(next, static_cast<std::uint32_t>(SDL_GetTicks()));
-                else if (next.type == SDL_EVENT_QUIT
-                    || (next.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED
-                        && next.window.windowID == SDL_GetWindowID(window)))
+                else if (classifyCloseEvent(next, windowId) == CloseEvent::Requested)
                     running = false;
                 if (frontend && frontend->closeRequested()) running = false;
                 return running;

@@ -1703,8 +1703,10 @@ view receives `handle(event, screen, operation, key, repeated)` with the
 [active screen identity](#frontend-screen-identity). The event is
 `close-request` for platform quit or this window's close request,
 `function-key` for an F1 through F24 key-down on this window, or `event`
-for other input. Only function-key events carry a key name and repeat
-state. For other events, the key is empty and repeat is false.
+for other input. The shared [SDL event pump](../../src/engine/event_pump.h)
+identifies close requests for other windows so the frontend can discard them
+before calling Lua. Only function-key events carry a key name and repeat state.
+For other events, the key is empty and repeat is false.
 
 The default returns `"close"` on a platform request or the first F12 press.
 It ignores held F12 and returns the current screen for other input. A view

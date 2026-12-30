@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Share window-close classification before Lua dispatch.**
-Use the engine to identify process quits and close requests for the active
-window. Keep the decision to accept close or save and retry in the application.
-Verify dispatch stops after an accepted close and ignores another window's
-close request.
+**Let Lua choose when input requests a new frame.**
+Pass event facts from the SDL boundary to the frontend redraw policy. Preserve
+redraw after visible input, window exposure and the final animation frame.
+Check that ignored input can leave an idle view undrawn.
 
 ## Desktop and core simulation priorities
 

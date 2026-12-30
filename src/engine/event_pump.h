@@ -8,6 +8,16 @@
 
 namespace HackerElite::Engine {
 
+enum class CloseEvent { Unrelated, Requested, OtherWindow };
+
+inline CloseEvent classifyCloseEvent(const SDL_Event &event, SDL_WindowID window) {
+    if (event.type == SDL_EVENT_QUIT)
+        return CloseEvent::Requested;
+    if (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
+        return event.window.windowID == window ? CloseEvent::Requested : CloseEvent::OtherWindow;
+    return CloseEvent::Unrelated;
+}
+
 enum class EventWait { Received, TimedOut, Failed };
 
 inline EventWait waitForEvent(SDL_Event &event, std::optional<int> timeout) {
