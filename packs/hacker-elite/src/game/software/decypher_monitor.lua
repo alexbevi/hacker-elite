@@ -1,3 +1,3 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
-return {active = (...).monitor_active.active}
+return {active = (...).system_status.monitor_active}

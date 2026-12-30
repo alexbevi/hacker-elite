@@ -619,7 +619,7 @@ At mainframe entry and child challenge return, the selected
 receives the checked target snapshot in `active() -> boolean`. It exposes
 `system_count()` and the zero-based `system_type(index)`, `system_enabled(index)`
 and `system_bypassed(index)` reads. The default shares the pack's
-[Monitor predicate](../../packs/hacker-elite/src/game/security/monitor_active.lua) with Decypher.
+[Monitor predicate](../../packs/hacker-elite/src/game/security/system_status.lua) with Decypher.
 Its result supplies the existing `monitor_running` argument. Review providers
 requiring `high-security-review-systems-v1` can also read the same snapshot.
 Initialization, finish and satisfaction have no system observations.

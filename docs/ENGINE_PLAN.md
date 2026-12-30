@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move administrator device-toggle observations into Lua.**
-Let the pack decide whether a Proxy or another Monitor is running from the
-checked system snapshot and the selected slot. Preserve index validation and
-atomic toggle and trace publication. Verify default denial, trace and no-trace
-paths as well as a replacement rule.
+**Move remote computer screen classification into Lua.**
+Let the desktop pack select the screen family from captured host, computer and
+connected LAN facts. Keep connection authority and adapter validation in C++.
+Preserve role precedence and verify both default routing and a replacement
+through a real connection.
 
 ## Desktop and core simulation priorities
 

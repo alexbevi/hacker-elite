@@ -551,6 +551,7 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
         {"expect_integer_string_integer", {String, Integer, String, Integer}, Nil, expect},
         {"expect_flag", {String, Boolean}, Nil, expect},
         {"expect_flag_integer", {String, Boolean, Integer}, Nil, expect},
+        {"expect_flags", {String, Boolean, Boolean}, Nil, expect},
         {"expect_three_flags", {String, Boolean, Boolean, Boolean}, Nil, expect},
         {"expect_integer_flag", {String, Integer, Boolean}, Nil, expect},
         {"expect_string_flag_integer", {String, String, Boolean, Integer}, Nil, [&](Args args) -> ScriptValue {

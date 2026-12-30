@@ -885,6 +885,15 @@ on publication. It persists the enabled flag in the existing record and
 preserves the live bypass flag. A stale or denied request changes neither
 device nor trace state.
 
+The selected [observation rule](../../packs/hacker-elite/src/game/security/device_toggle_observations.lua)
+`hacker-elite:security.device-toggle-observations` receives `observe(slot) -> nil`.
+It reads the checked system list through `system_count()`, `system_type(index)`,
+`system_enabled(index)` and `system_bypassed(index)`. The slot and all
+indices are zero-based. It supplies `observed(proxy_running, other_monitor_running)`
+once. The bundled rule checks every slot for a running Proxy and excludes the
+toggled slot from the Monitor check. Each check requires an enabled device
+with its bypass flag clear.
+
 The host-free `hacker-elite:security.device-toggle` behavior requires
 `security-device-toggle-v1` and a null state schema. Its `decide(type: integer,
 enabled: boolean, bypassed: boolean, proxy_running: boolean,
@@ -892,7 +901,7 @@ other_monitor_running: boolean) -> string` export returns `denied`, `toggle`
 or `trace`. The default rejects a running Proxy. Otherwise it evaluates
 Monitor coverage after the change. A trace result uses the selected existing
 trace-request rule with the updated device description. Invalid results and
-provider failures reject the whole change. The enabled flag and trace
+provider failures in either rule reject the whole change. The enabled flag and trace
 candidate publish together through the checked system publication above.
 
 [Native evidence](../evidence/criminal-authentication.md#remote-security-settings)

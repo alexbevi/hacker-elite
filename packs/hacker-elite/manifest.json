@@ -667,7 +667,7 @@
     "campaign-versions": { "script": "src/ui/screens/campaign_versions.lua" }
   },
   "behavior_modules": {
-    "monitor_active": {"script": "src/game/security/monitor_active.lua"},
+    "system_status": {"script": "src/game/security/system_status.lua"},
     "credit-units": {"script": "src/game/bank/credit_units.lua"},
     "fine_expiry_effects": {"script": "src/game/missions/fine_expiry_effects.lua"},
     "security_reset_policy": {"script": "src/game/world/security_reset_policy.lua"}
@@ -1020,6 +1020,13 @@
           "result": "string"
         }
       }
+    },
+    "security.device-toggle-observations": {
+      "script": "src/game/security/device_toggle_observations.lua",
+      "imports": ["system_status"],
+      "state_schema": null,
+      "limits": {"heap_bytes": 262144, "instructions": 10000, "host_calls": 512},
+      "exports": {"observe": {"function": "observe", "arguments": ["integer"], "result": "nil"}}
     },
     "bank.loan-borrowing": {
       "script": "src/game/bank/loan_borrowing.lua",
@@ -3288,7 +3295,7 @@
     },
     "world.high-security-monitor": {
       "script": "src/game/security/high_security_monitor.lua",
-      "imports": ["monitor_active"],
+      "imports": ["system_status"],
       "exports": {
         "active": {"function": "active", "arguments": [], "result": "boolean"}
       },
@@ -3297,7 +3304,7 @@
     },
     "tasks.decypher-monitor": {
       "script": "src/game/software/decypher_monitor.lua",
-      "imports": ["monitor_active"],
+      "imports": ["system_status"],
       "exports": {
         "active": {"function": "active", "arguments": [], "result": "boolean"}
       },

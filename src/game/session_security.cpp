@@ -26,6 +26,7 @@
 #include "game/game_date.h"
 #include "game/game_date_text.h"
 #include "game/session_creation.h"
+#include "game/security_system_facts.h"
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -428,6 +429,34 @@ void logStoppedTrace(const SessionSecuritySnapshot &snapshot, std::span<const st
              "Active trace stopped target=%s progress=%d/%zu game-date=%u reason=%.*s",
              route.empty() ? "none" : route.back().c_str(), snapshot.progress.cursor,
              route.empty() ? 0 : route.size() - 1, date, static_cast<int>(reason.size()), reason.data());
+}
+
+struct DeviceToggleObservations {
+    bool proxyRunning;
+    bool otherMonitorRunning;
+};
+
+DeviceToggleObservations observeDeviceToggle(const ContentSet &content, std::span<const SecuritySystemState> systems,
+                                             std::size_t index, const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:security.device-toggle-observations";
+    bool running = false;
+    std::optional<DeviceToggleObservations> observations;
+    const auto check = [&] {
+        if (!running || observations) throw std::runtime_error("Invalid device toggle observation");
+    };
+    auto hosts = securitySystemFacts(systems, check);
+    hosts.push_back({"observed", {Boolean, Boolean}, Nil, [&](auto args) -> ScriptValue {
+        check();
+        observations = DeviceToggleObservations{std::get<bool>(args[0]), std::get<bool>(args[1])};
+        return {};
+    }});
+    auto rule = content.activate(target, std::move(hosts), cancellation);
+    const std::array<ScriptValue, 1> args{std::int64_t(index)};
+    running = true;
+    if (!std::holds_alternative<std::monostate>(rule->invoke("observe", args, cancellation)) || !observations)
+        throw std::runtime_error("Missing device toggle observations");
+    return *observations;
 }
 } // namespace
 struct SessionSecurity::ConnectedAdmission {
@@ -2055,7 +2084,7 @@ std::optional<SessionSecurityChange> GameSession::prepareSystemFlags(SecurityDis
                 value.systems[i].enabled != facts.systems[i].enabled) return false;
         return true;
     };
-    if (!mapped(*existing->second, computer->security))
+    if (computer->security.systems.size() > WorldSecurity::maxSystems || !mapped(*existing->second, computer->security))
         throw std::runtime_error("System disable cannot map the selected description to canonical systems");
     std::array<bool, WorldSecurity::maxSystems> selected{};
     for (const auto index : request.systems) {
@@ -2068,15 +2097,6 @@ std::optional<SessionSecurityChange> GameSession::prepareSystemFlags(SecurityDis
         const auto &systems = existing->second->systems;
         if (local || systems[index] != *toggle)
             throw std::logic_error("Device toggle no longer matches its captured slot");
-        const auto running = [](const SecuritySystemState &system) {
-            return system.enabled && !system.bypassed;
-        };
-        const auto proxy = std::ranges::any_of(systems, [&](const auto &system) {
-            return system.type == 1 && running(system);
-        });
-        const auto otherMonitor = std::ranges::any_of(systems, [&](const auto &system) {
-            return &system != &systems[index] && system.type == 4 && running(system);
-        });
         constexpr auto target = "hacker-elite:security.device-toggle";
         const auto &content = *_security->_content;
         const auto selectedRule = content.behavior(target);
@@ -2087,9 +2107,10 @@ std::optional<SessionSecurityChange> GameSession::prepareSystemFlags(SecurityDis
             selectedRule.declaration.exports.size() != 1 || decision == selectedRule.declaration.exports.end() ||
             decision->second.arguments != signature || decision->second.result != ScriptKind::String)
             throw std::logic_error("Invalid security device toggle contract");
+        const auto observations = observeDeviceToggle(content, systems, index, cancellation);
         auto rule = content.activate(target, {}, cancellation);
         const std::array<ScriptValue, 5> args{std::int64_t(toggle->type), toggle->enabled, toggle->bypassed,
-                                             proxy, otherMonitor};
+                                             observations.proxyRunning, observations.otherMonitorRunning};
         const auto outcome = std::get<std::string>(rule->invoke("decide", args, cancellation));
         if (outcome == "denied") return {};
         if (outcome != "toggle" && outcome != "trace")

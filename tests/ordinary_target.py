@@ -80,6 +80,22 @@ return nil end}""")
     toggle["replacements"] = {"hacker-elite:security.device-toggle": "toggle"}
     write_json(folder / "manifest.json", toggle)
     (folder / "scripts/flow.lua").write_text('return {decide=function() return "denied" end}')
+    folder = root / "admin-toggle-observations"
+    gameplay_pack(folder)
+    declaration = copy.deepcopy(model["behaviors"]["security.device-toggle-observations"])
+    declaration.pop("imports")
+    declaration["script"] = "scripts/flow.lua"
+    toggle["behaviors"] = {"observations": declaration}
+    toggle["replacements"] = {"hacker-elite:security.device-toggle-observations": "observations"}
+    write_json(folder / "manifest.json", toggle)
+    (folder / "scripts/flow.lua").write_text('''
+return {observe = function(slot)
+  assert(host.system_count() == 1 and slot == 0)
+  assert(host.system_type(slot) == 4 and not host.system_bypassed(slot))
+  host.observed(false, host.system_enabled(slot))
+  return nil
+end}
+''')
     folder = root / "host-pages-custom"
     manifest = gameplay_pack(folder)
     manifest["dependencies"] = {"hacker-elite": model["version"]}
@@ -130,6 +146,7 @@ if __name__ == "__main__":
             capture.mkdir(parents=True, exist_ok=True)
             environment["HE_ORDINARY_TARGET_CAPTURE"] = str(capture)
         tests = Path(__file__).resolve().parent
+        shutil.copyfile(tests / "lua/scenarios/device_toggle.lua", root / "device_toggle.lua")
         command = [binary, root, data, base, tests / "fixtures/calendar-fallback.ttf"]
         if "--menus" in sys.argv:
             entry_fixture(root, "signin")
