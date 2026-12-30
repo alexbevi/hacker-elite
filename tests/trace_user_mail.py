@@ -14,6 +14,17 @@ from gameplay_pack_fixture import gameplay_pack
 from tiff_probe import tiff
 
 
+def caught_flow(legal):
+    return f'''return {{run = function()
+      assert(host.caught_allowed())
+      host.apply_prefix()
+      host.apply_connection()
+      host.apply_response()
+      {legal}
+      return nil
+    end}}'''
+
+
 def fixtures(root, base, case=None):
     dataset = root / 'dataset'
     dataset.mkdir()
@@ -31,6 +42,11 @@ def fixtures(root, base, case=None):
         'caught-error': [('world.caught-legal', 'caught-legal-v1', 'return {schedule=function()error("trace-mail-private-caught")end}')],
     }
     flow = 'missions.player-trace-consequences'
+    for name in ('selected-legal', 'selected-legal-error'):
+        rule = json.dumps('org.example.trace-' + name + ':alternate')
+        choice = f'host.select_caught_legal({rule})'
+        variants[name] = [(flow, 'pack-caught-legal-rule-v1', caught_flow(choice))]
+    variants['legacy-legal-flow'] = [(flow, None, caught_flow('host.apply_legal()'))]
     variants['trace-only-flow'] = [(flow, None, """
         return {run = function()
           assert(host.caught_allowed())
@@ -83,6 +99,19 @@ def fixtures(root, base, case=None):
             pack['behaviors'][key] = declaration
             pack['replacements']['hacker-elite:' + target] = key
             (folder / declaration['script']).write_text(source)
+        if name in ('selected-legal', 'selected-legal-error'):
+            pack['requires'].append('caught-legal-v1')
+            declaration = copy.deepcopy(model['behaviors']['world.caught-legal'])
+            declaration['script'] = 'scripts/alternate.lua'
+            pack['behaviors']['alternate'] = declaration
+            outcome = 'error("trace-mail-private-caught")' if name == 'selected-legal-error' else 'return nil'
+            (folder / declaration['script']).write_text(f'''return {{schedule = function(action, now, player)
+              assert((action & 8) ~= 0 and not player)
+              local arrest = host.event("arrest", now + 60, "hacker-elite:caught.legal.person.reason")
+              host.warning(arrest, now + 30)
+              host.schedule(arrest)
+              {outcome}
+            end}}''')
         write_json(folder / 'manifest.json', pack)
     vectors = json.loads((Path(__file__).parent / 'fixtures/trace-user-mail.json').read_text())
     if case:

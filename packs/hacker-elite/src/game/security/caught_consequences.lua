@@ -5,7 +5,7 @@ local function run()
     host.apply_prefix()
     host.apply_connection()
     host.apply_response()
-    host.apply_legal()
+    host.select_caught_legal("world.caught-legal")
   end
   return nil
 end

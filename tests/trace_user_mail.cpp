@@ -310,18 +310,24 @@ void checkResult(const Json &test, const Json &texts, const SessionState &before
     require(legal(after) - legal(before) == (caught ? 2 : 0),
             "Trace completion lost native arrest/warning requests");
     if (caught) {
+        const auto arrest = before.date + test.value("arrest_delay", 180u * 60);
+        const auto warning = before.date + test.value("warning_delay", 178u * 60);
+        const auto rule = test.value("legal_rule", std::string("hacker-elite:world.caught-legal"));
+        const auto captures = [&](const WorldEvent &event) {
+            return event.legal && event.legal->reason.behavior == rule &&
+                   before.missions.front().traceHacker == event.legal->name;
+        };
         require(std::ranges::any_of(after.worldSchedule->events,
                                     [&](const auto &event) {
-                                        return isArrestEvent(event) &&
-                                               event.date == before.date + 180 * 60;
+                                        return isArrestEvent(event) && event.date == arrest && captures(event);
                                     }),
-                "Trace arrest timing differs");
+                "Trace arrest lost its date, subject or rule");
         require(std::ranges::any_of(after.worldSchedule->events,
                                     [&](const auto &event) {
-                                        return isArrestWarningEvent(event) &&
-                                               event.date == before.date + 178 * 60;
+                                        return isArrestWarningEvent(event) && event.date == warning && captures(event) &&
+                                               event.legal->wrappedDate == arrest;
                                     }),
-                "Trace arrest-warning timing differs");
+                "Trace arrest warning lost its captured request");
     }
     if (test.contains("reply")) {
         require(after.messages.size() == before.messages.size() + 1,

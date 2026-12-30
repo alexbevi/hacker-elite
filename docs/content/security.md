@@ -348,7 +348,14 @@ remain unfinished.
 ## Caught legal request candidates
 
 [prepareCaughtLegal](../../src/game/caught_legal.h) prepares requests through
-hacker-elite:world.caught-legal. Its event-dispatch overload takes a
+the rule selected by the caught-consequence policy. With
+`pack-caught-legal-rule-v1`, the policy calls `host.select_caught_legal(rule)`
+after the response phase. Bare IDs resolve in the policy target's pack.
+Qualified IDs may also name a rule in the selected provider's pack. Bundled
+policies select `world.caught-legal`. Earlier policies use `host.apply_legal()`
+to invoke `hacker-elite:world.caught-legal` at the same phase.
+
+The event-dispatch overload takes a
 validated world without an attached schedule and returns the separately owned
 WorldSchedule. The dispatcher keeps detached due events outside that schedule
 and recombines the complete world after the batch. The standalone overload
@@ -404,9 +411,10 @@ disconnect/reset, warnings and fines compose before this phase in the
 [saved type-6 caller](npc.md#saved-trace-attempt-execution) and
 [active caller](#active-caught-publication). Other caught callers remain unfinished.
 
-Replace `world.caught-legal` to change scheduling. The gateway-seizure provider
-handles warnings and resolution. Opening or executing a saved event does not
-rerun scheduling.
+To change scheduling, replace `world.caught-legal` or select an alternate
+rule in the consequence policy. The captured reason retains the selected
+rule's catalog authority. The gateway-seizure provider handles warnings and
+resolution. Opening or executing a saved event does not rerun scheduling.
 [Native mapping](../evidence/caught-legal-events.md),
 [independent vectors and saved execution](../../tests/caught_legal.py).
 

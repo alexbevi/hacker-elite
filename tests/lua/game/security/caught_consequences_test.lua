@@ -15,7 +15,7 @@ local function admitted()
   host.expect_call("apply_prefix")
   host.expect_call("apply_connection")
   host.expect_call("apply_response")
-  host.expect_call("apply_legal")
+  host.expect_string("select_caught_legal", "world.caught-legal")
   return host.run()
 end
 

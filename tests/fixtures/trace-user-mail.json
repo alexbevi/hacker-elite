@@ -170,6 +170,28 @@
       "script_error": true
     },
     {
+      "name": "selected-legal",
+      "complete": true,
+      "payment": 101,
+      "lives": 1,
+      "caught": true,
+      "arrest_delay": 60,
+      "warning_delay": 30,
+      "legal_rule": "org.example.trace-selected-legal:alternate"
+    },
+    {
+      "name": "selected-legal-error",
+      "error": true,
+      "script_error": true
+    },
+    {
+      "name": "legacy-legal-flow",
+      "complete": true,
+      "payment": 101,
+      "lives": 1,
+      "caught": true
+    },
+    {
       "name": "swallowed-error",
       "answer": "hacker",
       "error": true,

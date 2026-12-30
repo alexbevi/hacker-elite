@@ -10,8 +10,8 @@ inline constexpr std::string_view caughtLegalTarget = "hacker-elite:world.caught
 // The schedule overload requires a world without an attached schedule so an
 // event dispatcher can retain its detached due batch until full validation.
 WorldSchedule prepareCaughtLegal(const ContentSet &content, const SessionState &state,
-    const WorldSchedule &schedule, const SessionActorReference &actor, std::string_view computer,
+    const WorldSchedule &schedule, std::string_view rule, const SessionActorReference &actor, std::string_view computer,
     ScriptCancellation cancellation = {});
 SessionState prepareCaughtLegal(const ContentSet &content, const SessionState &state,
-    const SessionActorReference &actor, std::string_view computer, ScriptCancellation cancellation = {});
+    std::string_view rule, const SessionActorReference &actor, std::string_view computer, ScriptCancellation cancellation = {});
 }

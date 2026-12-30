@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/caught_consequences.h"
 
+#include "engine/pack_rule.h"
 #include "game/caught_immediate.h"
 #include "game/caught_legal.h"
 
@@ -34,8 +35,9 @@ CaughtConsequencesResult applyCaughtConsequences(const ContentSet &content, Sess
         CaughtConsequencesResult result;
         const auto phase = [&](const char *name, std::string_view behavior, auto apply) {
             stage = name;
-            provider = content.behavior(behavior).provider;
+            provider = behavior;
             try {
+                provider = content.behavior(behavior).provider;
                 apply();
             } catch (...) {
                 phaseFailure = std::current_exception();
@@ -53,7 +55,19 @@ CaughtConsequencesResult applyCaughtConsequences(const ContentSet &content, Sess
                 return {};
             };
         };
-        auto script = content.activate(request.behavior, {
+        const auto applyLegal = [&](std::string_view rule) -> ScriptValue {
+            require(next == Step::Legal);
+            phase("caught-legal", rule, [&] {
+                if (detachedSchedule)
+                    *detachedSchedule = prepareCaughtLegal(content, candidate, *detachedSchedule, rule, request.actor, target, cancellation);
+                else
+                    candidate = prepareCaughtLegal(content, candidate, rule, request.actor, target, cancellation);
+                result.applied = true;
+            });
+            next = Step::Done;
+            return {};
+        };
+        std::vector<ScriptHostFunction> hosts{
             {"caught_allowed", {}, Boolean, [&](auto) -> ScriptValue {
                 require(next == Step::Admission);
                 bool allowed = true;
@@ -79,15 +93,15 @@ CaughtConsequencesResult applyCaughtConsequences(const ContentSet &content, Sess
                 "caught-response", caughtResponseTarget, [&] {
                     candidate = prepareCaughtResponse(content, candidate, request.actor, target, source, cancellation);
                 })},
-            {"apply_legal", {}, Nil, effect(Step::Legal, Step::Done,
-                "caught-legal", caughtLegalTarget, [&] {
-                    if (detachedSchedule)
-                        *detachedSchedule = prepareCaughtLegal(content, candidate, *detachedSchedule, request.actor, target, cancellation);
-                    else
-                        candidate = prepareCaughtLegal(content, candidate, request.actor, target, cancellation);
-                    result.applied = true;
-                })},
-        }, cancellation);
+        };
+        if (selected.requirements.contains("pack-caught-legal-rule-v1")) {
+            const auto owner = request.behavior.substr(0, request.behavior.find(':'));
+            hosts.push_back(packRuleOperation("select_caught_legal", Nil, owner, selected,
+                                               "Unavailable caught legal rule", applyLegal));
+        } else {
+            hosts.push_back({"apply_legal", {}, Nil, [applyLegal](auto) { return applyLegal(caughtLegalTarget); }});
+        }
+        auto script = content.activate(request.behavior, std::move(hosts), cancellation);
         try {
             script->invoke("run", {}, cancellation);
         } catch (...) {

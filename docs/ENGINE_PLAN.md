@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select the caught-legal request rule in Lua.** Move the choice of rule
-from the caught response adapter into the active consequence policy. Keep
-captured subjects, reasons and queue insertion checked in C++. Verify the
-selected policy's requests and rollback with a replacement pack.
+**Select session opening failure feedback from Lua.** Pass sanitized
+storage and script outcomes through the Login and connection retry views.
+Move the choice of player-facing reason into the pack while retaining the
+original diagnostic reference and the retryable session candidate.
 
 ## Desktop and core simulation priorities
 

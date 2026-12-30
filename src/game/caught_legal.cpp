@@ -13,7 +13,7 @@ std::uint32_t date(const ScriptValue &value) {
 }
 }
 WorldSchedule prepareCaughtLegal(const ContentSet &content, const SessionState &state,
-        const WorldSchedule &sourceSchedule, const SessionActorReference &actor,
+        const WorldSchedule &sourceSchedule, std::string_view rule, const SessionActorReference &actor,
         std::string_view address, ScriptCancellation cancellation) {
     const auto stopped = [&] {
         if (cancellation && cancellation->load())
@@ -23,7 +23,7 @@ WorldSchedule prepareCaughtLegal(const ContentSet &content, const SessionState &
     const auto facts = state.actorFacts(actor);
     const auto *computer = state.findComputer(address);
     require(facts && computer && state.findHost(address));
-    const auto selected = content.behavior(caughtLegalTarget);
+    const auto selected = content.behavior(rule);
     const auto &exports = selected.declaration.exports;
     require(selected.requirements.contains("caught-legal-v1") && !selected.declaration.stateSchema &&
         exports.size() == 1 && exports.contains("schedule") &&
@@ -39,7 +39,7 @@ WorldSchedule prepareCaughtLegal(const ContentSet &content, const SessionState &
                 active();
                 const auto &kind = std::get<std::string>(args[0]);
                 require(kind == "gateway-seizure" || kind == "arrest" || kind == "shot-by-feds");
-                SessionText reason{std::string(caughtLegalTarget), std::get<std::string>(args[2]), {{"computer", computer->name}}};
+                SessionText reason{std::string(rule), std::get<std::string>(args[2]), {{"computer", computer->name}}};
                 (void)formatSessionText(content, "en", reason);
                 WorldEvent value{WorldEventKind::GatewaySeizure, date(args[1]), 0, {}};
                 if (kind == "gateway-seizure") {
@@ -62,7 +62,7 @@ WorldSchedule prepareCaughtLegal(const ContentSet &content, const SessionState &
             }}
     };
     try {
-        auto instance = content.activate(caughtLegalTarget, std::move(hosts), cancellation);
+        auto instance = content.activate(rule, std::move(hosts), cancellation);
         running = true;
         const std::array<ScriptValue, 3> args{std::int64_t(computer->security.action), std::int64_t(state.date),
             std::holds_alternative<PlayerActor>(actor)};
@@ -75,10 +75,10 @@ WorldSchedule prepareCaughtLegal(const ContentSet &content, const SessionState &
     }
 }
 SessionState prepareCaughtLegal(const ContentSet &content, const SessionState &state,
-        const SessionActorReference &actor, std::string_view address, ScriptCancellation cancellation) {
+        std::string_view rule, const SessionActorReference &actor, std::string_view address, ScriptCancellation cancellation) {
     require(state.worldSchedule.has_value());
     auto after = state; auto schedule = std::move(*after.worldSchedule); after.worldSchedule.reset();
-    after.worldSchedule = prepareCaughtLegal(content,after,schedule,actor,address,std::move(cancellation));
+    after.worldSchedule = prepareCaughtLegal(content, after, schedule, rule, actor, address, std::move(cancellation));
     after.validate(content); return after;
 }
 }

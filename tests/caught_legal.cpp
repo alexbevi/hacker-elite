@@ -87,9 +87,9 @@ void vectors(const ContentSet &content, const fs::path &root) {
         const auto reference = test.value("missing_person",false) ? SessionActorReference(PersonActor{999}) : actor(test.value("actor","person"));
         try {
             const auto address = test.value("missing_computer",false) ? "Unresolved" : Test::companyInternal;
-            auto after = prepareCaughtLegal(content,state,reference,address,token);
+            auto after = prepareCaughtLegal(content,state,caughtLegalTarget,reference,address,token);
             const auto shown = observe(content,state,after);
-            require(shown == observe(content,state,prepareCaughtLegal(content,state,reference,address,token)), "Repeated query retained a Lua VM");
+            require(shown == observe(content,state,prepareCaughtLegal(content,state,caughtLegalTarget,reference,address,token)), "Repeated query retained a Lua VM");
             // Warning copies are owned even if their original event is queued.
             for (auto &event : after.worldSchedule->events) if (event.legal && event.legal->wrappedDate) {
                 event.legal->name = "Mutated private warning copy"; break;
@@ -120,7 +120,7 @@ void pending(const ContentSet &content, const fs::path &root, bool restart) {
             event.date = deadline++;
             if (isLoanInterestEvent(event)) state.loanInterestNext = event.date;
         }
-        auto captured = prepareCaughtLegal(content,state,PersonActor{7},Test::companyInternal);
+        auto captured = prepareCaughtLegal(content,state,caughtLegalTarget,PersonActor{7},Test::companyInternal);
         storage.save(captured,content); return;
     }
     const auto saved = storage.load(p,content); require(saved.has_value(),"Missing saved legal requests");

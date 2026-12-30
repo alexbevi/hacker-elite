@@ -214,6 +214,7 @@
     "person-legal-v1",
     "pack-person-legal-rule-v1",
     "caught-legal-v1",
+    "pack-caught-legal-rule-v1",
     "caught-response-v3",
     "actor-history-preservation-v1",
     "optional-exports-v1",
@@ -3893,7 +3894,7 @@
       }
     },
     "world.caught-legal": {
-      "script": "src/caught_legal.lua",
+      "script": "src/game/security/caught_legal.lua",
       "exports": {
         "schedule": {
           "function": "schedule",

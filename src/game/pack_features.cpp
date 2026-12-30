@@ -216,6 +216,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "bank-transfer-access-v1",
     "caught-immediate-v2",
     "caught-legal-v1",
+    "pack-caught-legal-rule-v1",
     "caught-response-v3",
     "criminal-edit-v1",
     "agent-rankings-v1",
@@ -546,6 +547,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "fine-mission-v2",
         "caught-response-v3",
         "caught-legal-v1",
+        "pack-caught-legal-rule-v1",
         "gateway-seizure-v2",
         "gateway-seizure-effects-v1",
     });
@@ -728,6 +730,8 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         fail(context, "pack-fine-followup-rule-v1 requires pack-fine-expiry-effects-v1 and fine-failure-v1");
     if (features.contains("pack-person-legal-rule-v1") && !features.contains("person-legal-v1"))
         fail(context, "pack-person-legal-rule-v1 requires person-legal-v1");
+    if (features.contains("pack-caught-legal-rule-v1") && !features.contains("caught-legal-v1"))
+        fail(context, "pack-caught-legal-rule-v1 requires caught-legal-v1");
     if (features.contains("recent-hack-effects-v1") && !features.contains("recent-hacks-v1"))
         fail(context, "recent-hack-effects-v1 requires recent-hacks-v1");
     if (features.contains("pack-recent-hack-effects-v1") &&
@@ -956,7 +960,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"starter-missions-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1114";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1115";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,
