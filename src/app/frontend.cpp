@@ -1302,7 +1302,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, bool retrying, std
             const CompanyWorldSource worldSource{
                 [&] {
                     phase = "resources";
-                    if (!mask) mask = loadSessionMask(frontendResources(*_shared), profile.gateway.defcon);
+                    if (!mask) mask = loadSessionMask(*_shared->content, frontendResources(*_shared), profile.gateway.defcon);
                     phase = "content";
                     return *mask;
                 },
@@ -1611,7 +1611,7 @@ void Frontend::loadQuicksave(const QuicksaveBar::RecoverySlot &slot, const Onboa
     std::optional<Image> mask;
     const CompanyWorldSource worldSource{
         [&] {
-            if (!mask) mask = loadSessionMask(frontendResources(*_shared), profile.gateway.defcon);
+            if (!mask) mask = loadSessionMask(*_shared->content, frontendResources(*_shared), profile.gateway.defcon);
             return *mask;
         },
         [&](std::string_view key) { return frontendResources(*_shared).read(key); }};

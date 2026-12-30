@@ -127,8 +127,8 @@ struct Fixture {
         notified=live.date-1;quiet(content,live,notified);live.worldNextUpdate=0;live.validate(content);
     }
 };
-CompanyWorldSource source(const Resources::Reader &reader) {
-    return {[reader]{return loadSessionMask(reader,true);},[reader](std::string_view key){return reader.read(key);}};
+CompanyWorldSource source(const ContentSet &content, const Resources::Reader &reader) {
+    return {[reader, &content]{return loadSessionMask(content, reader, true);},[reader](std::string_view key){return reader.read(key);}};
 }
 void exercise(const ContentSet &content,const Resources::Reader &reader,const fs::path &home,Options options={}) {
     Fixture f(content,reader,home,options);auto &state=*f.game.state();const auto original=hash(state,content);
@@ -136,7 +136,7 @@ void exercise(const ContentSet &content,const Resources::Reader &reader,const fs
     const auto *npc=&state.npcWorld->people[0];const auto *computer=&state.companyWorld->computers[0];const auto *host=&state.hosts[0];
     // The live scheduler runs the computer activity sweep before dispatching uptake.
     auto beforeUptake = state;
-    const auto world = source(reader);
+    const auto world = source(content, reader);
     applyComputerActivity(content, beforeUptake, {}, &world);
     SessionRandom random(beforeUptake.randomSeed);std::optional<PersonCreation> born;
     if(options.factory) {
@@ -233,7 +233,7 @@ void failures(const ContentSet &content,const Resources::Reader &reader,const fs
 void skipUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &home) {
     Fixture fixture(content, reader, home, {.status = 1});
     auto expected = *fixture.game.state();
-    const auto world = source(reader);
+    const auto world = source(content, reader);
     applyComputerActivity(content, expected, {}, &world);
     auto &schedule = *expected.worldSchedule;
     const auto due = schedule.detachDue(expected.date);
@@ -281,7 +281,7 @@ void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path
         quiet(content, initial, due);
         initial.worldSchedule->insertPack(due + gap, Test::basePackEvent(worldEventKindName(kind)));
         const auto original = *initial.worldSchedule;
-        const auto activitySource = source(reader);
+        const auto activitySource = source(content, reader);
         const SessionStorage storage(f.home);
 
         const auto reopen = [&](bool legacy = false) {

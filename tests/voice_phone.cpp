@@ -437,7 +437,7 @@ void captionCues(SDL_Renderer &renderer, const CatalogLoginData &shared) {
 void frontendWake(SDL_Renderer &renderer, SDL_Window &window, CatalogLoginData &shared,
                   const OnboardingProfile &profile, const fs::path &root, const std::string &script) {
     const auto resources = shared.resources->reader();
-    const auto map = loadSessionMask(resources, profile.gateway.defcon);
+    const auto map = loadSessionMask(*shared.content, resources, profile.gateway.defcon);
     const CompanyWorldSource worldSource{[&] { return map; },
         [&](std::string_view key) { return resources.read(key); }};
     const auto opening = prepareSession(*shared.sessions, *shared.content, profile,

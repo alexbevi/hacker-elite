@@ -146,7 +146,7 @@ void scheduledDecline(const ContentSet &content, const fs::path &root, const Jso
     resources.load(root / "scheduled-resources", ResourceVariant::MacOS);
     const auto reader = resources.reader();
     const CompanyWorldSource source{
-        [reader] { return loadSessionMask(reader, true); },
+        [reader, &content] { return loadSessionMask(content, reader, true); },
         [reader](std::string_view key) { return reader.read(key); }};
     const auto home = root / ("financial-scheduled-" + test.at("name").get<std::string>());
     fs::create_directory(home);

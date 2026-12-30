@@ -964,6 +964,14 @@ void SessionSecurity::sweepOpening(SessionState &state, std::uint32_t next, cons
         },
     });
 }
+void SessionSecurity::advanceOpening(SessionState &state) {
+    std::optional<Image> mask;
+    const CompanyWorldSource source{[&] {
+        if (!mask) mask = loadSessionMask(*_content, _resources, state.profile.gateway.defcon, _cancellation);
+        return *mask;
+    }, [read = _resources](std::string_view key) { return read.read(key); }};
+    advanceOpening(state, source);
+}
 void SessionSecurity::advanceOpening(SessionState &state, const CompanyWorldSource &source) {
     if (state.generation || state.bootComplete || state.connected || !state.worldSchedule || !state.companyWorld)
         throw std::logic_error("Opening update requires a private new-world candidate");
@@ -2186,7 +2194,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         };
         std::optional<Image> mask;
         const CompanyWorldSource activitySource{[&] {
-            if (!mask) mask = loadSessionMask(owner->_resources, input.profile.gateway.defcon);
+            if (!mask) mask = loadSessionMask(*owner->_content, owner->_resources, input.profile.gateway.defcon, owner->_cancellation);
             return *mask;
         }, [read = owner->_resources](std::string_view key) { return read.read(key); }};
         auto activity = prepareComputerActivity(*owner->_content, input, seed,
@@ -2555,7 +2563,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
             throw std::logic_error("LAN catch requires a prepared mission world");
         const auto &content = *owner->_content;
         const CompanyWorldSource source{
-            [&] { return loadSessionMask(owner->_resources, after.profile.gateway.defcon); },
+            [&] { return loadSessionMask(content, owner->_resources, after.profile.gateway.defcon, owner->_cancellation); },
             [read = owner->_resources](std::string_view key) { return read.read(key); }};
         enum class Phase { Investigator, Assignment, Attempt, Disconnect, Complete };
         auto phase = Phase::Investigator;

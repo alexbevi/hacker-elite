@@ -689,7 +689,7 @@ void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Rea
 
 void verifyCounterAttackLaunchRelease(const ContentSet &content, const Resources::Reader &reader,
                                       const SessionState &firstSave) {
-    const CompanyWorldSource source{[&] { return loadSessionMask(reader, firstSave.profile.gateway.defcon); },
+    const CompanyWorldSource source{[&] { return loadSessionMask(content, reader, firstSave.profile.gateway.defcon); },
                                     [&](std::string_view key) { return reader.read(key); }};
     auto fixture = prepareFileServer(content, firstSave, "Arunmor", source).state;
     isolateComputerActivity(fixture);

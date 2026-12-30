@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move world placement mask selection into Lua.**
-Let the pack choose the placement resource for the active dataset. Keep
-archive precedence, TIFF decoding and mask scaling in C++. Use the same
-selection contract for opening, restore and later world generation. Verify
-the default masks and a replacement through actual world preparation.
+**Move frontend screen update sequencing into Lua.**
+Let the pack request the active screen's update and transition handling.
+Keep native controllers behind checked operations while they remain.
+Verify default transitions and a replacement update sequence. Reject work
+for an inactive screen and avoid duplicate transitions after an error.
 
 ## Desktop and core simulation priorities
 

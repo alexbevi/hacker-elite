@@ -14,6 +14,7 @@
     "opening-localhost-v1",
     "session-initialize-v6",
     "session-finalization-v1",
+    "world-placement-mask-v1",
     "opening-delivery-v1",
     "opening-registration-v1",
     "opening-registration-flow-v1",
@@ -2186,6 +2187,13 @@
         "heap_bytes": 8388608,
         "instructions": 3000000,
         "host_calls": 65536
+      }
+    },
+    "world.placement-mask": {
+      "script": "src/game/world/placement_mask.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": ["boolean"], "result": "string"}
       }
     },
     "world.companies": {

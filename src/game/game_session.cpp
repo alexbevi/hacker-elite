@@ -223,7 +223,7 @@ std::string prepareOpeningMissions(const ContentSet &content, SessionState &stat
     const auto generate = [&](std::span<const ScriptValue> args) {
         std::optional<Image> mask;
         const CompanyWorldSource generationSource{[&] {
-            if (!mask) mask = loadSessionMask(resources, state.profile.gateway.defcon);
+            if (!mask) mask = loadSessionMask(content, resources, state.profile.gateway.defcon, cancellation);
             return *mask;
         }, [&](std::string_view key) { return resources.read(key); }};
         const auto *worldSource = source ? source : &generationSource;
@@ -892,7 +892,7 @@ SessionOpening prepareUnregisteredOpening(const SessionStorage &storage, const C
         OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
     std::optional<Image> mask;
     const CompanyWorldSource source{[&] {
-        if (!mask) mask = loadSessionMask(resources, defcon);
+        if (!mask) mask = loadSessionMask(content, resources, defcon);
         return *mask;
     }, [read = resources](std::string_view path) { return read.read(path); }};
     auto opening = prepareLoadedSession(storage, content, profile, {}, [&](ScriptCancellation cancellation) {
@@ -905,15 +905,10 @@ SessionOpening prepareUnregisteredOpening(const SessionStorage &storage, const C
 void SessionOpening::updateOpeningMenus(std::uint32_t now) {
     if (!_menus || !_state->speed) return;
     try {
-        std::optional<Image> mask;
-        const CompanyWorldSource source{[&] {
-            if (!mask) mask = loadSessionMask(_menus->resources, _state->profile.gateway.defcon);
-            return *mask;
-        }, [read = _menus->resources](std::string_view path) { return read.read(path); }};
         for (const auto step : _menus->order) {
             switch (step) {
             case OpeningMenus::Step::Clock: _clock->update(*_state, now); break;
-            case OpeningMenus::Step::Sweep: _security->advanceOpening(*_state, source); break;
+            case OpeningMenus::Step::Sweep: _security->advanceOpening(*_state); break;
             }
         }
     } catch (...) {

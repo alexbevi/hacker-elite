@@ -201,6 +201,17 @@ opening candidate. [Fixed-service opening](#fixed-services-during-session-openin
 can run the same initializer against a private prefix of fixed companies and
 computers. Restored preparation writes nothing until an explicit save.
 
+When a mounted mask is needed, the
+[placement selector](../../packs/hacker-elite/src/game/world/placement_mask.lua)
+`hacker-elite:world.placement-mask` exports `select(defcon: boolean) -> string`.
+It requires `world-placement-mask-v1`, has no state schema or host operations,
+and returns a mounted resource key of up to 127 bytes. The bundled selector
+chooses the Defcon or standard mask using the profile's dataset flag. The
+[loader](../../src/game/session_creation.cpp) reads that key through normal
+archive precedence, decodes the TIFF, and scales it to 594×315. Opening,
+restore, and later generation use the same selector. An invalid choice or
+missing resource aborts the candidate without trying the bundled mask.
+
 The hosts below exist only during initialize. Call world once before declarations,
 emit an ordered candidate and return explicit nil. C++ validates every resulting
 identity, text recipe, file bank and reference before returning it together with

@@ -1597,7 +1597,7 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
     if (!after.worldSchedule) throw std::runtime_error("World dispatch requires a prepared schedule");
     std::optional<Image> mask;
     const CompanyWorldSource mountedSource{[&] {
-        if (!mask) mask = loadSessionMask(_resources, after.profile.gateway.defcon);
+        if (!mask) mask = loadSessionMask(*_content, _resources, after.profile.gateway.defcon, _cancellation);
         return *mask;
     }, [read = _resources](std::string_view key) { return read.read(key); }};
     const auto &source = openingSource ? *openingSource : mountedSource;

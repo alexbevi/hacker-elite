@@ -39,6 +39,7 @@ class SessionSecurity {
     void cancel() noexcept;
     // Internal opening dispatch. The caller owns an unpublished, disconnected candidate.
     void warmUp(SessionState &state, const CompanyWorldSource &source);
+    void advanceOpening(SessionState &state);
     void advanceOpening(SessionState &state, const CompanyWorldSource &source);
 
   private:

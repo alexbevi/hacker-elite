@@ -70,8 +70,8 @@ SessionState fixture(const ContentSet &content,int kind=2,bool background=false,
     require(files->insert({"NPC data",1,4,2}).has_value()&&files->insert({"NPC notes",1,3}).has_value(),"Cannot prepare NPC files");
     quiet(state);state.generation=1;state.randomSeed=12345;state.validate(content);return state;
 }
-CompanyWorldSource worldSource(const Resources::Reader &reader) {
-    return {[reader]{return loadSessionMask(reader,true);},[reader](std::string_view key){return reader.read(key);}};
+CompanyWorldSource worldSource(const ContentSet &content, const Resources::Reader &reader) {
+    return {[reader, &content]{return loadSessionMask(content, reader, true);},[reader](std::string_view key){return reader.read(key);}};
 }
 Json log(const std::optional<AccessLog> &value) {
     if(!value)return nullptr;Json fields=Json::array();for(const auto &field:value->data)fields.push_back(field?Json(*field):Json(nullptr));
@@ -87,7 +87,7 @@ void vectors(const ContentSet &content,const Resources::Reader &reader,const fs:
     Json output=Json::array();
     const auto record = [&](const SessionState &state, bool background) {
         const auto skill = *state.findPerson(investigator)->ratings.uplink;
-        const auto before=hash(state,content);auto result=prepareNpcConnection(content,state,investigator,Test::npcTraceTarget,worldSource(reader));
+        const auto before=hash(state,content);auto result=prepareNpcConnection(content,state,investigator,Test::npcTraceTarget,worldSource(content, reader));
         require(hash(state,content)==before,"Connection preparation changed its source");
         const auto &person=*result.state.findPerson(investigator);
         require(person.remoteHost==person.localHost&&person.connection==SessionActorConnection{0,0,{person.localHost}},"Connection did not disconnect and reset");
@@ -181,7 +181,7 @@ void generatedFileUptake(const ContentSet &content, const Resources::Reader &rea
     initial.uplinkRating = 1;
     initial.randomSeed = theft ? 8 : 4;
 
-    const auto source = worldSource(reader);
+    const auto source = worldSource(content, reader);
     auto generated = MissionGeneration(content).generate(initial, false, &source);
     require(generated.missionBoard->offers.size() == 1, "Expected one generated ALL-file offer");
     const auto offer = generated.missionBoard->offers.front();
@@ -452,8 +452,8 @@ void failures(const IcuData &icu,const fs::path &base,const Resources::Reader &r
     phase="cancelled-child";
     {
         const auto changed=ContentSet::load({base,root/"birth"},&icu);const auto state=fixture(changed);
-        auto cancellation=std::make_shared<std::atomic_bool>(false);auto resources=worldSource(reader);
-        resources.mask=[&] {auto image=loadSessionMask(reader,true);cancellation->store(true);return image;};
+        auto cancellation=std::make_shared<std::atomic_bool>(false);auto resources=worldSource(changed, reader);
+        resources.mask=[&] {auto image=loadSessionMask(changed, reader, true);cancellation->store(true);return image;};
         bool rejected=false;try{(void)prepareNpcConnection(changed,state,investigator,Test::npcTraceTarget,resources,cancellation);}
         catch(const ScriptError &error){rejected=error.reason==ScriptFailure::Cancelled;}
         require(rejected,"Nested relay cancellation lost its safe VM category");
@@ -517,7 +517,7 @@ void failures(const IcuData &icu,const fs::path &base,const Resources::Reader &r
         else for(auto &computer:state.companyWorld->computers)while(computer.logs->entries().size()<AccessLogBank::maxSlots)
             computer.logs->append({state.date,"LOCAL","owner",1,0,{}});
         if(which!="unknown-targetable")state.validate(content);const auto before=state;bool rejected=false;
-        try{(void)prepareNpcConnection(content,state,investigator,Test::npcTraceTarget,worldSource(reader));}catch(...){rejected=true;}
+        try{(void)prepareNpcConnection(content,state,investigator,Test::npcTraceTarget,worldSource(content, reader));}catch(...){rejected=true;}
         require(rejected&&state.sameWorld(before),"Unknown/limited connection fabricated success or published a prefix");
     }
 }

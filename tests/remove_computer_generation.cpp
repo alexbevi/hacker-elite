@@ -563,7 +563,7 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
         auto input = before;
         input.randomSeed = config.at("birth_seed").get<std::uint32_t>();
         const auto reader = resources.reader();
-        const CompanyWorldSource source{[&] { return loadSessionMask(reader, profile.gateway.defcon); },
+        const CompanyWorldSource source{[&] { return loadSessionMask(content, reader, profile.gateway.defcon); },
                                         [&](std::string_view path) { return reader.read(path); }};
         const auto isolated = preparePersonCreation(content, input, source, PersonKind::Ordinary);
         observed["birth"] = wire(isolated.state, content);

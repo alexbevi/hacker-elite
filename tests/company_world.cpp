@@ -7,6 +7,7 @@
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/resources.h"
+#include "resources/detail.h"
 #include <algorithm>
 #include <array>
 #include <fstream>
@@ -64,7 +65,7 @@ void retail(const fs::path &dataPath, const fs::path &base, const fs::path &data
     const auto content = ContentSet::load({base}, &data);
     Resources resources;
     resources.load(dataset, variant);
-    const auto map = loadSessionMask(resources, false);
+    const auto map = loadSessionMask(content, resources, false);
     const CompanyWorldSource source{[&] { return map; }, [&](std::string_view key) { return resources.read(key); }};
     const OnboardingProfile profile{{"Agent", "retail-fixture-key"}, {0, false},
         OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
@@ -101,10 +102,13 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
     }
     Resources placementResources;
     placementResources.load(root / "placement-mask", ResourceVariant::MacOS);
-    const auto placement = loadSessionMask(placementResources, false);
+    const auto placement = loadSessionMask(content, placementResources, false);
     require(placement.width == 594 && placement.height == 315 &&
                 placement.rgba[271 * 594 * 4] == 1 && placement.rgba[43 * 594 * 4] == 0,
             "Placement mask lost the bottom-up scaling boundary or top-left coordinates");
+    const auto defcon = loadSessionMask(content, placementResources, true);
+    require(defcon.width == 594 && defcon.height == 315 && defcon.rgba.front() == 9 && defcon.rgba.back() == 255,
+            "Defcon placement mask did not read and scale the archived resource");
     auto legacy = createSession(content, profile, mask(), SessionRandom(12345));
     // Keep the company-only fixture independent of initialized-computer resources.
     legacy.initializedWorld.emplace();
@@ -136,6 +140,31 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
                 generated.randomSeed != legacy.randomSeed && masks == 1 && reads.size() == 3 &&
                 encodeSessionRecord(legacy, content) == original,
             "Default generation omitted population/RNG, repeated resource reads or mutated its caller");
+    const auto selectedMask = ContentSet::load({base, root / "closed-admin", root / "selected-mask"}, &data);
+    const auto missingMask = ContentSet::load({base, root / "closed-admin", root / "missing-mask"}, &data);
+    const auto prepareWithMask = [&](const ContentSet &rules) {
+        const CompanyWorldSource selectedSource{
+            [&] { return loadSessionMask(rules, placementResources, legacy.profile.gateway.defcon); },
+            source.read};
+        return prepareCompanyWorld(rules, legacy, selectedSource);
+    };
+    const auto placed = prepareWithMask(selectedMask);
+    rejects([&] { (void)prepareWithMask(missingMask); });
+    require(encodeSessionRecord(legacy, content) == original, "Placement changed the input world");
+    const auto script = Detail::readFile(root / "world_placement.lua", maxScriptSourceBytes);
+    using enum ScriptKind;
+    ScriptProgram placementCheck(std::string(script.begin(), script.end()), "world_placement.lua", {
+        {"computer_count", {}, Integer, [&](auto) -> ScriptValue {
+            return std::int64_t(placed.companyWorld->computers.size());
+        }},
+        {"computer_x", {Integer}, Integer, [&](auto args) -> ScriptValue {
+            const auto &computer = placed.companyWorld->computers.at(std::get<std::int64_t>(args[0]));
+            const auto *host = placed.findHost(computer.address);
+            require(host, "Placed computer has no world location");
+            return std::int64_t(host->location.x);
+        }},
+    });
+    (void)placementCheck.invoke("check");
     const auto saved = encodeSessionRecord(generated, content);
     checkStock(content, root / "stock.json");
     const auto month = GameDate(generated.date).fields().month - 1;

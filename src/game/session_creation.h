@@ -23,8 +23,10 @@ SessionState prepareMessageSenders(const ContentSet &content, const SessionState
                                    ScriptCancellation cancellation = {});
 // Caller retains this generator/candidate across later persistence retries.
 SessionRandom acquireSessionRandom();
-Image loadSessionMask(const Resources &resources, bool defcon);
-Image loadSessionMask(const Resources::Reader &resources, bool defcon);
+Image loadSessionMask(const ContentSet &content, const Resources &resources, bool defcon,
+                      ScriptCancellation cancellation = {});
+Image loadSessionMask(const ContentSet &content, const Resources::Reader &resources, bool defcon,
+                      ScriptCancellation cancellation = {});
 enum class SessionCreationFacts { Starter, PendingWorld };
 // PendingWorld leaves Contact facts for opening, after canonical criminal records.
 // Inputs, live owners and files stay unchanged; both candidates are checked.

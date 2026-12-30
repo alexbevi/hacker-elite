@@ -64,7 +64,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     profile.stage = OnboardingProfile::Stage::GatewayConnected;
     require(!prepareTerminalSession(*shared->sessions, *shared->content, profile), "Absent slot became a report");
     auto state =
-        createSession(*shared->content, profile, loadSessionMask(*shared->resources, true), SessionRandom(12345));
+        createSession(*shared->content, profile, loadSessionMask(*shared->content, *shared->resources, true), SessionRandom(12345));
     shared->sessions->save(state, *shared->content);
     require(!prepareTerminalSession(*shared->sessions, *shared->content, profile), "Live slot became a report");
     const SessionObituary frozen{

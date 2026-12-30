@@ -397,7 +397,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         auto temporary=profile; temporary.stage=OnboardingProfile::Stage::GatewaySelected;
         require(shared->onboarding->create(temporary).succeeded() && shared->onboarding->complete(temporary).succeeded(),"Live ending checkpoint failed");
         const auto read=shared->resources->reader();
-        const CompanyWorldSource source{[&]{return loadSessionMask(*shared->resources,true);},[&](std::string_view key){return read.read(key);}};
+        const CompanyWorldSource source{[&]{return loadSessionMask(*shared->content, *shared->resources,true);},[&](std::string_view key){return read.read(key);}};
         auto opening=prepareSession(*shared->sessions,*shared->content,profile,[&](auto cancellation){
             return createSession(*shared->content,profile,source.mask(),SessionRandom(12345),cancellation,SessionCreationFacts::PendingWorld);
         },{},&source,read);

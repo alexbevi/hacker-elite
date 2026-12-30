@@ -427,7 +427,7 @@ void verifyTransmissionFallback(const ContentSet &content, const Resources::Read
     session.publish(opening, content);
     auto &state = *session.state();
     const auto before = state;
-    const CompanyWorldSource resources{[&] { return loadSessionMask(reader, state.profile.gateway.defcon); },
+    const CompanyWorldSource resources{[&] { return loadSessionMask(content, reader, state.profile.gateway.defcon); },
         [&](std::string_view key) { return reader.read(key); }};
     auto transmissionOnly = before;
     runPlotTransmission(content, transmissionOnly, 1.25f, {}, &resources);
@@ -1228,7 +1228,7 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
 
     const auto earlierMissions = world.missions;
     const auto launchPhase = world.plotPhase;
-    const CompanyWorldSource issueSource{[&] { return loadSessionMask(reader, world.profile.gateway.defcon); },
+    const CompanyWorldSource issueSource{[&] { return loadSessionMask(content, reader, world.profile.gateway.defcon); },
         [&](std::string_view key) { return reader.read(key); }};
     WorldSchedule issuedDeadlines;
     std::vector<SessionMission> secondActFourAssignments;
@@ -2715,7 +2715,7 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
     auto &world = *game.state();
     const auto deadline = campaignEvent(world, {4, 8});
     verifyJuryOrdinaryNotifications(content, reader, world, deadline.date);
-    const CompanyWorldSource source{[&] { return loadSessionMask(reader, world.profile.gateway.defcon); },
+    const CompanyWorldSource source{[&] { return loadSessionMask(content, reader, world.profile.gateway.defcon); },
         [&](std::string_view key) { return reader.read(key); }};
     world.date = deadline.date;
     world.worldNextUpdate = world.date - 1;
@@ -3607,7 +3607,7 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
     const auto target = std::ranges::find(world.companyWorld->computers, "Darwin Research Associates Local Area Network", &SessionComputer::name);
     require(target != world.companyWorld->computers.end(), "The Darwin fixture lacks its LAN");
     const auto address = target->address;
-    const CompanyWorldSource source{[&] { return loadSessionMask(reader, world.profile.gateway.defcon); },
+    const CompanyWorldSource source{[&] { return loadSessionMask(content, reader, world.profile.gateway.defcon); },
         [&](std::string_view key) { return reader.read(key); }};
     world.date = deadline.date;
     world.worldNextUpdate = deadline.date - 1;
@@ -4308,7 +4308,7 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
 
     ++world.date;
     world.worldNextUpdate = deadline.date;
-    const CompanyWorldSource source{[&] { return loadSessionMask(reader, world.profile.gateway.defcon); },
+    const CompanyWorldSource source{[&] { return loadSessionMask(content, reader, world.profile.gateway.defcon); },
         [&](std::string_view key) { return reader.read(key); }};
     const auto preparedServer = prepareFileServer(content, world, "Arunmor", source);
     auto missing = world;
@@ -6928,7 +6928,7 @@ void verifyEarnedJury(GameSession &game, const ContentSet &content, const Resour
     require(person != issued.population->people.end() && person->localHost == home,
             "The earned Jury assignment did not retain its selected person and home");
 
-    const CompanyWorldSource source{[&] { return loadSessionMask(reader, issued.profile.gateway.defcon); },
+    const CompanyWorldSource source{[&] { return loadSessionMask(content, reader, issued.profile.gateway.defcon); },
         [reader](std::string_view key) { return reader.read(key); }};
     auto connected = prepareNpcConnection(content, issued, person->id, bank, source);
     const auto &route = connected.observation.route;
@@ -9956,7 +9956,7 @@ void verifyOpeningPhaseFlows(const fs::path &root, const fs::path &base, const C
     const OnboardingProfiles profiles(home);
     require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(),
             "Could not create the finalization fixture checkpoint");
-    const auto mask = loadSessionMask(reader, saved.profile.gateway.defcon);
+    const auto mask = loadSessionMask(invalidCheckpoint, reader, saved.profile.gateway.defcon);
     const CompanyWorldSource source{[&] { return mask; }, [read = reader](std::string_view key) { return read.read(key); }};
     verifyRejected([&] {
         (void)prepareSession(storage, invalidCheckpoint, saved.profile, [&](auto stop) {
@@ -10341,7 +10341,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         }
         if (scope == StartupScope::Act4InfiltrationNotifications) {
             const auto reader = shared->resources->reader();
-            const CompanyWorldSource source{[&] { return loadSessionMask(reader, state.profile.gateway.defcon); },
+            const CompanyWorldSource source{[&] { return loadSessionMask(*shared->content, reader, state.profile.gateway.defcon); },
                 [&](std::string_view key) { return reader.read(key); }};
             auto server = prepareFileServer(*shared->content, state, "Arunmor", source);
             verifyArunmorDeliveryOrdinaryNotifications(*shared->content, reader, std::move(server.state), state.date,
@@ -10477,7 +10477,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             });
             schedule.insertPack(*menuWorld.loanInterestNext, Test::basePackEvent("loan-interest"));
             const auto reader = shared->resources->reader();
-            const CompanyWorldSource source{[&] { return loadSessionMask(reader, menuWorld.profile.gateway.defcon); },
+            const CompanyWorldSource source{[&] { return loadSessionMask(*shared->content, reader, menuWorld.profile.gateway.defcon); },
                                             [&](std::string_view key) { return reader.read(key); }};
             SessionSecurity security(*shared->content, menuWorld, {}, reader);
             security.advanceOpening(menuWorld, source);
@@ -10682,7 +10682,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         Resources precision;
         precision.load(root, ResourceVariant::MacOS);
         const CompanyWorldSource precisionSource{
-            [&] { return loadSessionMask(precision, state.profile.gateway.defcon); },
+            [&] { return loadSessionMask(*shared->content, precision, state.profile.gateway.defcon); },
             [&](std::string_view key) { return precision.read(key); }};
         auto precisionWorld = state;
         // The first normal draw is 24.999999469..., which a binary32 store rounds to 25.
@@ -10779,7 +10779,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         Resources dual;
         dual.load(root, ResourceVariant::MacOS);
         const CompanyWorldSource dualSource{
-            [&] { return loadSessionMask(dual, state.profile.gateway.defcon); },
+            [&] { return loadSessionMask(*shared->content, dual, state.profile.gateway.defcon); },
             [&](std::string_view key) { return dual.read(key); }};
         const auto smallerWorld = prepareAuthoredLans(*shared->content, precisionWorld, dualSource, dual.reader());
         writeHarbour(true);
@@ -11092,7 +11092,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto profile = *frontend.onboardingProfile();
         require(shared->onboarding->complete(profile).succeeded(), "Could not prepare saved checkpoint");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
-        const auto map = loadSessionMask(*shared->resources, true);
+        const auto map = loadSessionMask(*shared->content, *shared->resources, true);
         const CompanyWorldSource source{[&] { return map; },
             [&](std::string_view key) { return shared->resources->read(key); }};
         auto opening = prepareSession(*shared->sessions, *shared->content, profile,

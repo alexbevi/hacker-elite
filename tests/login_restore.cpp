@@ -120,7 +120,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         }
         if (session) {
             if (!preparedFixture || fixtureGameplay != shared.content->sha256()) {
-                const auto map = loadSessionMask(*shared.resources, true);
+                const auto map = loadSessionMask(*shared.content, *shared.resources, true);
                 const CompanyWorldSource source{[&] { return map; },
                     [&](std::string_view key) { return shared.resources->read(key); }};
                 auto opening = prepareSession(*shared.sessions, *shared.content, profile,

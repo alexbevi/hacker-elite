@@ -184,7 +184,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
         const auto mask = retail.empty()
             ? Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}
-            : loadSessionMask(*shared.resources, true);
+            : loadSessionMask(*shared.content, *shared.resources, true);
         auto state = createSession(*shared.content, profile, mask, SessionRandom(12345));
         state.bootComplete = booted;
         state.speed = 1;

@@ -103,7 +103,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Cannot create autosave profile");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
         auto state =
-            createSession(*shared.content, profile, loadSessionMask(*shared.resources, true), SessionRandom(12345));
+            createSession(*shared.content, profile, loadSessionMask(*shared.content, *shared.resources, true), SessionRandom(12345));
         // These cases exercise save scheduling and publication with a prepared world.
         state.companyWorld.emplace();
         state.population.emplace();

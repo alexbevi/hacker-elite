@@ -192,11 +192,28 @@ SessionState prepareMessageSenders(const ContentSet &content, const SessionState
 SessionRandom acquireSessionRandom() {
     return SessionRandom::fromLinuxSeed(static_cast<std::uint32_t>(std::random_device{}()));
 }
-Image loadSessionMask(const Resources &resources, bool defcon) {
-    return loadSessionMask(resources.reader(), defcon);
+Image loadSessionMask(const ContentSet &content, const Resources &resources, bool defcon,
+                      ScriptCancellation cancellation) {
+    return loadSessionMask(content, resources.reader(), defcon, std::move(cancellation));
 }
-Image loadSessionMask(const Resources::Reader &resources, bool defcon) {
-    const auto path = defcon ? "graphics/worldmaplarge_mask_defcon.tif" : "graphics/worldmaplarge_mask_new.tif";
+Image loadSessionMask(const ContentSet &content, const Resources::Reader &resources, bool defcon,
+                      ScriptCancellation cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:world.placement-mask";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto select = exports.find("select");
+    if (!selected.requirements.contains("world-placement-mask-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || select == exports.end() || select->second.result != String ||
+        !std::ranges::equal(select->second.arguments, std::array{Boolean}))
+        throw std::runtime_error("Invalid world placement mask contract");
+
+    const auto rule = content.activate(target, {}, cancellation);
+    const std::array<ScriptValue, 1> facts{defcon};
+    const auto key = std::get<std::string>(rule->invoke("select", facts, cancellation));
+    if (key.empty() || key.size() > 127)
+        throw std::runtime_error("Invalid world placement mask resource key");
+
     const auto reverseRows = [](Image &mask) {
         const auto stride = std::size_t(mask.width) * 4;
         for (std::size_t row = 0; row < mask.height / 2; ++row) {
@@ -206,7 +223,7 @@ Image loadSessionMask(const Resources::Reader &resources, bool defcon) {
         }
     };
     // The native filter scales bottom-up rows before converting to map coordinates.
-    auto mask = decodeTiff(resources.read(path), path);
+    auto mask = decodeTiff(resources.read(key), key);
     reverseRows(mask);
     auto scaled = mask.scaled(594, 315);
     reverseRows(scaled);

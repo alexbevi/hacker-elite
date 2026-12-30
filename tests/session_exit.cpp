@@ -94,7 +94,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Cannot create exit fixture");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
         auto state =
-            createSession(*shared.content, profile, loadSessionMask(*shared.resources, true), SessionRandom(12345));
+            createSession(*shared.content, profile, loadSessionMask(*shared.content, *shared.resources, true), SessionRandom(12345));
         state.bootComplete = booted;
         state.speed = 0;
         state.account.balance = 7890;

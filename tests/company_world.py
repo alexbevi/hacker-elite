@@ -28,7 +28,29 @@ if __name__ == "__main__":
         pixels = bytearray(358 * 3)
         pixels[308 * 3] = pixels[309 * 3] = 1
         (mask_graphics / "worldmaplarge_mask_new.tif").write_bytes(tiff(1, 358, 3, pixels))
+        (mask / "graphics.dat").write_bytes(archive([
+            ("graphics/worldmaplarge_mask_defcon.tif", tiff(1, 1, 3, bytes((9, 0, 0)))),
+        ]))
+        half_mask = (bytes(297 * 3) + bytes((255, 0, 0)) * 297) * 315
+        (mask_graphics / "placement-fixture.tif").write_bytes(tiff(594, 315, 3, half_mask))
         model = json.loads((base / 'manifest.json').read_text())
+        for name, key in (("selected-mask", "placement-fixture.tif"), ("missing-mask", "missing.tif")):
+            directory = root / name
+            overlay = gameplay_pack(directory)
+            overlay["dependencies"] = {"hacker-elite": model["version"]}
+            overlay["requires"].append("world-placement-mask-v1")
+            declaration = copy.deepcopy(model["behaviors"]["world.placement-mask"])
+            overlay["behaviors"] = {"mask": dict(declaration, script="scripts/mask.lua")}
+            overlay["replacements"] = {"hacker-elite:world.placement-mask": "mask"}
+            write_json(directory / "manifest.json", overlay)
+            (directory / "scripts/mask.lua").write_text(f"""
+local function select(defcon)
+  assert(defcon)
+  return "graphics/{key}"
+end
+return {{select = select}}
+""", encoding="utf-8")
+        shutil.copyfile(Path(__file__).parent / "lua/scenarios/world_placement.lua", root / "world_placement.lua")
         closed = gameplay_pack(root / 'closed-admin')
         closed['id'] = 'org.example.company-only-administrators'
         closed['dependencies'] = {'hacker-elite': model['version']}

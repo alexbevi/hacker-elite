@@ -410,7 +410,7 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
     profile.stage = OnboardingProfile::Stage::GatewayConnected;
     auto initial = createSession(creation, profile,
                                  retail.empty() ? Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}
-                                                : loadSessionMask(*shared->resources, true),
+                                                : loadSessionMask(creation, *shared->resources, true),
                                  SessionRandom(12345));
     initial.companyWorld.emplace();
     initial = prepareInitializedComputers(creation, initial, [](std::string_view key) {
