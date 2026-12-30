@@ -12,6 +12,7 @@ end
 local function pursuit()
   for _, phase in ipairs({"alert", "following", "caught"}) do
     host.text(phase, prefix .. "pursuit-" .. phase, "center", 54, 107, 403, 18, "", "")
+    host.pursuit_text(phase, "lan_pursuit_status", phase)
   end
 end
 

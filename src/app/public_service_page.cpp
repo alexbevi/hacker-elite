@@ -256,7 +256,8 @@ struct PublicServicePage::State {
                 check(SDL_SetRenderDrawColor(&renderer, rgb.r, rgb.g, rgb.b, 255));
             }
             SDL_Rect overview, full, fitted, viewport;
-            RemoteText pursuitAlert, pursuitFollowing, pursuitCaught;
+            std::map<std::string, std::vector<Region>, std::less<>> pursuit;
+            std::size_t firstPursuitSlot = 0;
             RemoteText unknown;
             std::optional<std::array<RemoteText, 3>> bridge;
 
@@ -295,7 +296,6 @@ struct PublicServicePage::State {
             bool animating() const { return std::ranges::any_of(regions, &TextRegion::animating); }
         };
         std::optional<Preview> preview;
-        std::shared_ptr<Button> pursuitLabel;
         std::shared_ptr<Button> overlay;
         struct RetainedPage {
             std::uint32_t node;
@@ -368,7 +368,7 @@ struct PublicServicePage::State {
         void draw(SDL_Renderer &renderer, ButtonBackgrounds &backgrounds, RemoteTextPainter &painter,
                   const ButtonManager &buttons, std::span<const std::uint32_t> path,
                   std::optional<std::uint32_t> administratorNode,
-                  const RemoteText *status) const;
+                  std::span<const Layout::Region> pursuit) const;
         void reset() {
             current = selected = inspected = root;
             preview.reset();
@@ -1172,22 +1172,25 @@ struct PublicServicePage::State {
     bool lockControlsAvailable() const {
         return started && atAuthentication() && session.canOperateLanLocks();
     }
-    const RemoteText *lanPursuitStatus() const {
-        if (!lan->open) return nullptr;
-        switch (session.lanPursuit().phase) {
-        case LanPursuitPhase::Dormant: return nullptr;
-        case LanPursuitPhase::Alert: return &lan->layout.pursuitAlert;
-        case LanPursuitPhase::Following: return &lan->layout.pursuitFollowing;
-        case LanPursuitPhase::Caught: return &lan->layout.pursuitCaught;
-        }
-        return nullptr;
+    std::span<const LanView::Layout::Region> lanPursuitRegions() const {
+        if (!lan->open) return {};
+        const auto &pursuit = lan->layout.pursuit;
+        const auto phase = pursuit.find(lanPursuitPhaseName(session.lanPursuit().phase));
+        if (phase == pursuit.end()) return {};
+        return phase->second;
     }
-    void syncLanPursuitLabel() {
-        auto &label = *lan->pursuitLabel;
-        const auto *status = lanPursuitStatus();
-        label.bounds = status ? status->bounds : LanView::hiddenBounds;
-        if (status) label.caption = status->text;
-        else label.caption.clear();
+    void publishLanText(std::size_t slot, const RemoteText &text) {
+        auto &button = *lan->layout.controls[slot].button;
+        button.bounds = text.bounds;
+        button.caption = text.text;
+    }
+    void syncLanPursuitRegions() {
+        const auto &layout = lan->layout;
+        for (const auto &control : std::span(layout.controls).subspan(layout.firstPursuitSlot)) {
+            control.button->bounds = LanView::hiddenBounds;
+            control.button->caption.clear();
+        }
+        for (const auto &region : lanPursuitRegions()) publishLanText(region.slot, region.label.text);
     }
     void setLanControls() {
         constexpr auto hidden = LanView::hiddenBounds;
@@ -1204,7 +1207,6 @@ struct PublicServicePage::State {
         const auto &panel = lan->fullSize ? lan->layout.full : lan->layout.overview;
         lan->overlay->bounds = lan->open ? panel : hidden;
         if (lan->open) buttons.bringToFront(lan->overlay->id());
-        syncLanPursuitLabel();
         std::optional<std::size_t> inspected;
         const auto &bridge = lan->topology.find(lan->inspected)->isolationBridge;
         for (auto &node : lan->nodes) {
@@ -1249,16 +1251,13 @@ struct PublicServicePage::State {
             buttons.bringToFront(control.id);
         }
         if (lan->preview) {
-            for (const auto &region : lan->preview->regions) {
-                auto &button = *lan->layout.controls[region.slot].button;
-                button.bounds = region.text().bounds;
-                button.caption = region.text().text;
-            }
+            for (const auto &region : lan->preview->regions) publishLanText(region.slot, region.text());
         }
+        syncLanPursuitRegions();
     }
     void refreshLan() {
         if (!lan) return;
-        syncLanPursuitLabel();
+        syncLanPursuitRegions();
         const auto *computer = session.state()->computerAt(route.back());
         if (!computer || !computer->lanTopology) return;
         if (computer->lanTopology->links.size() == lan->topology.links.size()) {
@@ -1654,19 +1653,28 @@ struct PublicServicePage::State {
                 command->action = std::move(action);
                 actions.emplace(button->id(), std::move(command));
             });
-        using PreviewSource = std::pair<std::string, std::string>;
-        std::vector<std::vector<PreviewSource>> previews(variants.size());
+        using RegionSources = std::vector<std::pair<std::string, std::string>>;
+        std::vector<RegionSources> previews(variants.size());
+        std::map<std::string, RegionSources, std::less<>> notices;
+        using enum LanPursuitPhase;
+        for (const auto phase : {Dormant, Alert, Following, Caught}) notices.try_emplace(std::string(lanPursuitPhaseName(phase)));
+        const auto declareText = [](RegionSources &regions, auto args) {
+            const auto &id = std::get<std::string>(args[1]);
+            if (id.empty() || std::ranges::find(regions, id, &RegionSources::value_type::first) != regions.end())
+                throw std::runtime_error("Invalid or duplicate LAN text region");
+            regions.emplace_back(id, std::get<std::string>(args[2]));
+        };
         using enum ScriptKind;
         model.bindings.push_back({"preview_text", {Integer, String, String}, Nil, [&](auto args) -> ScriptValue {
             const auto row = std::get<std::int64_t>(args[0]);
-            const auto &id = std::get<std::string>(args[1]);
-            const auto &source = std::get<std::string>(args[2]);
-            if (row < 1 || row > model.count || id.empty())
-                throw std::runtime_error("Invalid LAN preview region");
-            auto &regions = previews[row - 1];
-            if (std::ranges::find(regions, id, &PreviewSource::first) != regions.end())
-                throw std::runtime_error("Duplicate LAN preview region");
-            regions.emplace_back(id, source);
+            if (row < 1 || row > model.count) throw std::runtime_error("Invalid LAN preview row");
+            declareText(previews[row - 1], args);
+            return {};
+        }});
+        model.bindings.push_back({"pursuit_text", {String, String, String}, Nil, [&](auto args) -> ScriptValue {
+            const auto phase = notices.find(std::get<std::string>(args[0]));
+            if (phase == notices.end()) throw std::runtime_error("Invalid LAN pursuit phase for text");
+            declareText(phase->second, args);
             return {};
         }});
         model.bindings.push_back({"show", {String, String, Boolean, Boolean, Boolean}, Nil, [&](auto a) -> ScriptValue {
@@ -1743,29 +1751,32 @@ struct PublicServicePage::State {
         };
         checkArea(layout.overview, layout.fitted);
         checkArea(layout.full, layout.viewport);
-        layout.pursuitAlert = fixed("alert");
-        layout.pursuitFollowing = fixed("following");
-        layout.pursuitCaught = fixed("caught");
         if (hasBridge)
             layout.bridge = std::array{node("lock-a"), node("lock-b"), node("lock-both")};
         if (!actions.empty() && layout.controls.empty())
             throw std::runtime_error("Missing LAN button visibility");
         for (const auto &[id, command] : actions)
             command->caption = fixed(id);
-        for (int i = 1; i <= model.count; ++i) {
-            auto &row = layout.rows.emplace_back(node("node " + std::to_string(i)));
-            for (const auto &[id, source] : previews[i - 1]) {
-                if (actions.contains(id))
-                    throw std::runtime_error("LAN preview region conflicts with a map button");
+        const auto readRegions = [&](const RegionSources &sources, std::size_t firstSlot, bool timed) {
+            std::vector<LanView::Layout::Region> regions;
+            for (const auto &[id, source] : sources) {
                 const auto existing = std::ranges::find(layout.controls, id, &LanView::Control::id);
                 const auto slot = static_cast<std::size_t>(existing - layout.controls.begin());
-                if (existing == layout.controls.end()) {
-                    auto &control = layout.controls.emplace_back(id);
-                    control.actionable = false;
-                }
-                row.regions.push_back({slot, take(source)});
+                if (actions.contains(id) || slot < firstSlot)
+                    throw std::runtime_error("LAN text region conflicts with another map control");
+                if (existing == layout.controls.end()) layout.controls.emplace_back(id).actionable = false;
+                auto label = take(source);
+                if (!timed && label.duration) throw std::runtime_error("Unexpected LAN reveal for " + source);
+                regions.push_back({slot, std::move(label)});
             }
-        }
+            return regions;
+        };
+        const auto firstPreviewSlot = layout.controls.size();
+        for (int i = 1; i <= model.count; ++i)
+            layout.rows.push_back({node("node " + std::to_string(i)), readRegions(previews[i - 1], firstPreviewSlot, true)});
+        layout.firstPursuitSlot = layout.controls.size();
+        for (const auto &[phase, sources] : notices)
+            layout.pursuit.emplace(phase, readRegions(sources, layout.firstPursuitSlot, false));
         if (canvas.registrations().size() != consumed.size())
             throw std::runtime_error("Unexpected LAN preview controls");
         if (layout.layers.size() != LanView::layerNames.size() || layout.layers.front() != LanView::Layer::Panel ||
@@ -1824,7 +1835,6 @@ struct PublicServicePage::State {
         lan->overlay = controls.add("lan_overlay", LanView::hiddenBounds);
         for (const auto action : {PointerAction::Down, PointerAction::Move, PointerAction::Up})
             lan->overlay->on(action, {});
-        lan->pursuitLabel = controls.add("lan_pursuit_status", LanView::hiddenBounds);
         std::set<std::uint32_t> subnetSources;
         for (const auto &node : lan->topology.nodes)
             subnetSources.insert(node.validSubnets.begin(), node.validSubnets.end());
@@ -1857,7 +1867,7 @@ struct PublicServicePage::State {
     void drawLan() {
         if (lan->open)
             lan->draw(renderer, backgrounds, painter, buttons, session.lanPath(),
-                      session.lanPursuit().administrator, lanPursuitStatus());
+                      session.lanPursuit().administrator, lanPursuitRegions());
     }
 };
 void PublicServicePage::State::LanView::drawLinks(SDL_Renderer &renderer, SDL_Rect mapClip,
@@ -1977,7 +1987,7 @@ void PublicServicePage::State::LanView::draw(SDL_Renderer &renderer, ButtonBackg
                                              RemoteTextPainter &painter, const ButtonManager &buttons,
                                              std::span<const std::uint32_t> path,
                                              std::optional<std::uint32_t> administratorNode,
-                                             const RemoteText *status) const {
+                                             std::span<const Layout::Region> pursuit) const {
     const auto panel = overlay->bounds;
     const auto mapClip = fullSize ? layout.viewport : panel;
     for (const auto layer : layout.layers) {
@@ -1987,7 +1997,7 @@ void PublicServicePage::State::LanView::draw(SDL_Renderer &renderer, ButtonBackg
             backgrounds.panel(panel);
             break;
         case Layer::Pursuit:
-            if (status) painter.draw(*status);
+            for (const auto &region : pursuit) painter.draw(region.label.text);
             break;
         case Layer::Links:
             drawLinks(renderer, mapClip, path, administratorNode);

@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN map pursuit notices into pack-declared regions.**
-Let Lua choose which captions appear for each pursuit phase, and retire the
-fixed warning label. Preserve the checked pursuit state and its deadlines.
-Verify phase transitions and replacement while a live pursuit is underway.
+**Move LAN map relationship captions into Lua.**
+Let the pack choose labels using the inspected node's relationship and the
+target node's discovery level. Remove the fixed bridge caption slots.
+Preserve node hit areas and the information available at each discovery level.
+Verify the default and a replacement above a live bridge.
 
 ## Desktop and core simulation priorities
 

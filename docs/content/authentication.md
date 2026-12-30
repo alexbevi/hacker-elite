@@ -1592,7 +1592,6 @@ Changing a color leaves visibility and hit areas intact.
 | `unknown` | Set the common node size at (0, 0). Allow at least 9 × 5 pixels for the subnet underline. |
 | `node i` | Match the `unknown` rectangle. The map positions it on the node. |
 | `lock-a`, `lock-b`, `lock-both` | Match the same rectangle. Supply these only when the bridge flag is set. |
-| `alert`, `following`, `caught` | Position each [administrator warning](#lan-administrator-pursuit) on the canvas. The dormant phase hides the warning. |
 
 For each row, declare passive captions with `host.text` in canvas
 coordinates and assign them in draw order with
@@ -1602,6 +1601,14 @@ stable as inspection moves. Keep region IDs distinct from map buttons and
 other live controls. Each caption can have its own `host.reveal` duration,
 measured from the start of the inspection. The default pack declares two
 regions for the heading and description.
+
+Declare [administrator warnings](#lan-administrator-pursuit) as stationary
+passive labels and assign them to a phase with
+`host.pursuit_text(phase, region_id, label_id)`. The phases are `dormant`,
+`alert`, `following` and `caught`. Each phase can have zero or more regions,
+drawn in declaration order. A region ID can be shared across phases. Keep
+pursuit IDs distinct from inspection regions and map buttons. The default
+pack declares one notice in each phase except dormant.
 
 F5 targets the open map even above an authenticated menu. A successful
 reload keeps the inspected node, preview elapsed time, scale, pan center,
@@ -1866,12 +1873,12 @@ LAN View button. Once highlighted, the button stays lit without another cue.
 Without the upgrade, each admitted tick with an active pursuit can request the
 cue again. This announcement also runs on a public connection after
 [LAN Force](tasks.md#lan-force) wakes the inactive monitor. While open, LAN View
-marks the administrator's visible node and shows a caption for alert, active pursuit or arrival at the
-Player's node. A discovered wire highlights as part of the staged route
-when its endpoints first appear in adjacent positions. LAN View uses the
-`followed-link` color when the later endpoint is at or before the
-administrator's first position on the route. The caption follows the
-committed pursuit phase.
+marks the administrator's visible node and displays
+[pack-declared warnings](#lan-view-labels-and-previews) for the committed pursuit
+phase. A discovered wire highlights as part of the staged route when its
+endpoints first appear in adjacent positions. LAN View uses the `followed-link`
+color when the later endpoint is at or before the administrator's first
+position on the route.
 The default [security rule](security.md#security-rule) runs the monitor before
 pursuit and advances the physical trace afterward while still connected. A
 trace started by the monitor can therefore affect the LAN catch's disconnect logs.

@@ -13,6 +13,48 @@ local function reload(name)
   assert(host.same_pursuit() and host.lan_path() == "3,7,15" and host.lan_node() == 15)
 end
 
+local function notice_hidden()
+  assert(host.bounds(status, "w") == 0 and host.caption(status) == "")
+  return nil
+end
+
+local function notice_default_alert()
+  assert(host.caption(status) == "Administrator on alert" and host.bounds(status, "w") > 0)
+  return nil
+end
+
+local function notice_alert(development)
+  notice_default_alert()
+  if development then
+    reload("pursuit-notices")
+    assert(not host.modal() and not host.exists(status), host.diagnostic())
+    assert(host.caption("pursuit_alert") == "Administrator on alert" and host.bounds("pursuit_alert", "x") == 72)
+    assert(host.bounds("pursuit_following", "w") == 0 and host.bounds("pursuit_note", "w") == 0)
+  end
+  return nil
+end
+
+local function notice_follow(development)
+  if development then
+    assert(host.bounds("pursuit_alert", "w") == 0 and host.caption("pursuit_alert") == "")
+    assert(host.caption("pursuit_following") == "Receiver" and host.caption("pursuit_note") == following)
+    local note = host.control("pursuit_note")
+    reload("bad-notice")
+    assert(host.modal() and host.contains(host.diagnostic(), "Invalid LAN pursuit phase for text"))
+    assert(host.control("pursuit_note") == note and host.caption("pursuit_note") == following)
+    host.dismiss()
+    reload("original")
+    assert(not host.modal() and not host.exists("pursuit_note"))
+  end
+  assert(host.caption(status) == following and host.bounds(status, "w") > 0)
+  return nil
+end
+
+local function notice_caught()
+  assert(host.bounds(status, "w") > 0 and host.caption(status) == "Administrator reached your node")
+  return nil
+end
+
 local function check_layer_order(hub)
   local id = "lansystem 7"
   local hub_x, hub_y = host.bounds(id, "x"), host.bounds(id, "y")
@@ -139,6 +181,11 @@ local function published_catch()
 end
 
 return {
+  notice_hidden = notice_hidden,
+  notice_alert = notice_alert,
+  notice_default_alert = notice_default_alert,
+  notice_follow = notice_follow,
+  notice_caught = notice_caught,
   retract = retract,
   alert_timing = alert_timing,
   published_catch = published_catch,

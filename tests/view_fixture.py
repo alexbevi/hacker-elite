@@ -79,6 +79,15 @@ def lan_preview_fixture(root):
     )
     (screens / "preview_regions.lua").write_text(regions)
     (screens / "preview_conflict.lua").write_text(regions.replace('"inspection_note"', '"lan_overlay"'))
+    notices = source.replace('host.pursuit_text(phase, "lan_pursuit_status", phase)',
+                             'host.pursuit_text(phase, "pursuit_" .. phase, phase)').replace(
+        '  host.text("unknown"',
+        '  host.text("trace-note", prefix .. "pursuit-following", "center", 72, 93, 399, 16, "", "")\n'
+        '  host.pursuit_text("following", "pursuit_note", "trace-note")\n'
+        '  host.text("unknown"'
+    )
+    (screens / "pursuit_notices.lua").write_text(notices)
+    (screens / "invalid_notice.lua").write_text(notices.replace('("following", "pursuit_note"', '("invalid", "pursuit_note"'))
     (screens / "front_links.lua").write_text(
         source.replace('"links", "nodes"', '"nodes", "links"')
         .replace('"background", "caption", "markers"', '"markers", "background", "caption"')
@@ -92,6 +101,7 @@ def lan_preview_fixture(root):
     for name, script in (
         ("preview", "lan_preview"), ("bad-preview", "incomplete"), ("bad-area", "invalid_viewport"),
         ("preview-regions", "preview_regions"), ("preview-conflict", "preview_conflict"),
+        ("pursuit-notices", "pursuit_notices"), ("bad-notice", "invalid_notice"),
         ("front-links", "front_links"), ("duplicate-layer", "duplicate_layer"),
         ("map-palette", "map_palette"), ("bad-palette", "invalid_palette"),
     ):

@@ -21,6 +21,9 @@ local function compose(state, address, initial, count, selected, changed, bridge
   host.text("alert", prefix .. "pursuit-alert", "center", 72, 110, 399, 18, "", "")
   host.text("following", prefix .. "receiver", "center", 72, 110, 399, 18, "", "")
   host.text("caught", prefix .. "pursuit-caught", "center", 72, 110, 399, 18, "", "")
+  for _, phase in ipairs({"alert", "following", "caught"}) do
+    host.pursuit_text(phase, "lan_pursuit_status", phase)
+  end
   host.text("unknown", prefix .. "unknown", "center", 0, 0, width, height, "", "")
   for i = 1, count do
     local kind = host.value(i, "kind", 0)
