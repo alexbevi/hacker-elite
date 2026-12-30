@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/task_progress_view.h"
-#include "app/view_arguments.h"
+#include "app/view_audio.h"
 #include "content/content_set.h"
 #include "ui/button_background.h"
 #include "ui/render_state.h"
@@ -22,6 +22,40 @@ std::size_t indexOf(auto const &names, const ScriptValue &value) {
 }
 
 } // namespace
+
+TaskProgressPolicy::TaskProgressPolicy(const ContentSet &content, std::string_view target, Capabilities capabilities) {
+    using namespace ViewArguments;
+    using enum ScriptKind;
+    auto bindings = capabilities.extended ? _math.bindings() : std::vector<ScriptHostFunction>{};
+    bindings.push_back({"set_width", {Integer}, Nil, [this](auto args) -> ScriptValue {
+        if (_staged.width) throw std::runtime_error("Progress width was already supplied");
+        _staged.width = number(args[0], INT32_MIN, INT32_MAX);
+        return {};
+    }});
+    if (capabilities.sound) bindings.push_back(ViewAudio::cue("play", _staged.cue));
+    if (capabilities.motion) {
+        bindings.push_back({"move_in", {Integer}, Nil, [this](auto args) -> ScriptValue {
+            if (_staged.duration) throw std::runtime_error("Progress movement duration was already supplied");
+            _staged.duration = number(args[0], 0, 10000);
+            return {};
+        }});
+    }
+    _program = content.activateView(target, std::move(bindings));
+    const std::array<std::string, 1> exports{"handle"};
+    _program->requireExports(exports);
+}
+
+TaskProgressPolicy::Update TaskProgressPolicy::prepare(std::span<const ScriptValue> args) {
+    _staged = {};
+    _math.begin();
+    struct EndMath {
+        ScriptExtendedMath &math;
+        ~EndMath() { math.end(); }
+    } endMath{_math};
+    const auto result = _program->invoke("handle", args);
+    _staged.caption = ViewArguments::string(result);
+    return std::exchange(_staged, {});
+}
 
 TaskProgressView::TaskProgressView(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
                                    std::string locale, const FontSet &fonts, ButtonManager &buttons,

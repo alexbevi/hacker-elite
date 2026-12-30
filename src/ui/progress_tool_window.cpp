@@ -2,8 +2,6 @@
 #include "ui/progress_tool_window.h"
 #include "ui/panel_motion.h"
 #include "ui/task_progress_view.h"
-#include "app/view_audio.h"
-#include "scripts/extended_math.h"
 #include <algorithm>
 
 namespace HackerElite {
@@ -57,13 +55,12 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
     bool positioned = false;
     std::function<void(const SessionState &, const std::function<void()> &)> world;
     TaskWindowActionHandler routeAction;
-    ScriptExtendedMath progressMath;
     struct ProgressUpdate {
         std::optional<int> width, duration;
         std::optional<PlaySound> cue;
         std::shared_ptr<std::unique_ptr<TaskProgressView::Caption>> caption;
-    } staged;
-    std::unique_ptr<ScriptProgram> progressPolicy;
+    };
+    std::unique_ptr<TaskProgressPolicy> progressPolicy;
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string l, const FontSet &f,
         const Resources &assets, ButtonManager &b, GameSession &s, TaskHandle h, std::uint32_t time,
         bool local, std::string view, std::shared_ptr<const ContentSet> selection)
@@ -89,41 +86,20 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
                 },
             });
     }
-    std::unique_ptr<ScriptProgram> activateProgressPolicy(const ContentSet &selection) {
+    std::unique_ptr<TaskProgressPolicy> activateProgressPolicy(const ContentSet &selection) const {
         const bool lan = isLanTool();
-        auto bindings = lan ? std::vector<ScriptHostFunction>{} : progressMath.bindings();
-        bindings.push_back({"set_width", {ScriptKind::Integer}, ScriptKind::Nil, [this](auto args) -> ScriptValue {
-            if (staged.width) throw std::runtime_error("Progress width was already supplied");
-            staged.width = ViewArguments::number(args[0], INT32_MIN, INT32_MAX);
-            return {};
-        }});
-        if (lan) {
-            bindings.push_back(ViewAudio::cue("play", staged.cue));
-            bindings.push_back({"move_in", {ScriptKind::Integer}, ScriptKind::Nil, [this](auto args) -> ScriptValue {
-                if (staged.duration) throw std::runtime_error("Progress movement duration was already supplied");
-                staged.duration = ViewArguments::number(args[0], 0, 10000);
-                return {};
-            }});
-        }
-        auto policy = selection.activateView(lan ? "hacker-elite:lan-tool-progress" : "hacker-elite:security-disable-progress",
-                                             std::move(bindings));
-        const std::array<std::string, 1> exports{"handle"};
-        policy->requireExports(exports);
-        return policy;
+        return std::make_unique<TaskProgressPolicy>(selection,
+            lan ? "hacker-elite:lan-tool-progress" : "hacker-elite:security-disable-progress",
+            TaskProgressPolicy::Capabilities{.extended = !lan, .motion = lan, .sound = lan});
     }
     ProgressUpdate prepareProgress(std::span<const ScriptValue> args) {
-        staged = {};
-        progressMath.begin();
-        struct EndMath {
-            ScriptExtendedMath &math;
-            ~EndMath() { math.end(); }
-        } endMath{progressMath};
-        const auto result = progressPolicy->invoke("handle", args);
-        const auto &caption = ViewArguments::string(result);
-        if (!caption.empty())
-            staged.caption = std::make_shared<std::unique_ptr<TaskProgressView::Caption>>(panel->prepareCaption(caption, now));
-        if (staged.cue && sounds) sounds->reserve(sounds->size() + 1);
-        return std::exchange(staged, {});
+        auto selected = progressPolicy->prepare(args);
+        ProgressUpdate update{selected.width, selected.duration, std::move(selected.cue), {}};
+        if (!selected.caption.empty())
+            update.caption = std::make_shared<std::unique_ptr<TaskProgressView::Caption>>(
+                panel->prepareCaption(selected.caption, now));
+        if (update.cue && sounds) sounds->reserve(sounds->size() + 1);
+        return update;
     }
     void publishProgress(ProgressUpdate &update) noexcept {
         if (update.width) panel->controls()[Progress]->bounds.w = *update.width;

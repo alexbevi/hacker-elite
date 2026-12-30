@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "audio/sound_command.h"
+#include "scripts/extended_math.h"
 #include "ui/button_manager.h"
 #include "ui/caption_reveal.h"
 #include "ui/text_box.h"
@@ -12,6 +14,28 @@ namespace HackerElite {
 class ContentSet;
 class ImageTexture;
 class Resources;
+
+class TaskProgressPolicy {
+public:
+    struct Capabilities {
+        bool extended = false;
+        bool motion = false;
+        bool sound = false;
+    };
+    struct Update {
+        std::optional<int> width, duration;
+        std::optional<PlaySound> cue;
+        std::string caption;
+    };
+
+    TaskProgressPolicy(const ContentSet &content, std::string_view target, Capabilities capabilities);
+    Update prepare(std::span<const ScriptValue> args);
+
+private:
+    ScriptExtendedMath _math;
+    Update _staged;
+    std::unique_ptr<ScriptProgram> _program;
+};
 
 class TaskProgressView {
 public:

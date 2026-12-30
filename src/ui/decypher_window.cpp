@@ -2,7 +2,6 @@
 #include "ui/decypher_window.h"
 #include "ui/panel_motion.h"
 #include "ui/task_progress_view.h"
-#include "math/extended_float.h"
 #include <algorithm>
 
 namespace HackerElite {
@@ -16,21 +15,11 @@ struct Commit final : DecypherPresentationCommit {
     void publish() noexcept override { operation(); }
 };
 } // namespace
-std::int32_t decypherProgressWidth(const DecypherState &state) {
-    if (!state.required)
-        return INT32_MIN;
-    try {
-        return ((ExtendedFloat::fromInteger(state.completed) / ExtendedFloat::fromInteger(state.required)) *
-                ExtendedFloat::fromInteger(120))
-            .truncate();
-    } catch (const std::range_error &) {
-        return INT32_MIN;
-    }
-}
 struct DecypherWindow::State final : DecypherPresentation, std::enable_shared_from_this<State> {
     const ContentSet &base;
     std::shared_ptr<const ContentSet> accepted;
     std::unique_ptr<TaskProgressView> panel;
+    std::unique_ptr<TaskProgressPolicy> policy;
     const Resources &resources;
     ButtonManager &buttons;
     GameSession &session;
@@ -51,6 +40,10 @@ struct DecypherWindow::State final : DecypherPresentation, std::enable_shared_fr
           resources(assets), buttons(b), session(s), handle(h), revision(s.revision()), now(time),
           resolveGrid(std::move(resolve)), routeAction(std::move(route)) {}
     const ContentSet &content() const { return accepted ? *accepted : base; }
+    static std::unique_ptr<TaskProgressPolicy> activatePolicy(const ContentSet &content) {
+        return std::make_unique<TaskProgressPolicy>(content, "hacker-elite:decypher-progress",
+            TaskProgressPolicy::Capabilities{.extended = true, .motion = true});
+    }
     std::array<SDL_Point, ControlCount> compose(TaskProgressView &view) {
         const auto weak = weak_from_this();
         constexpr std::array<std::string_view, 1> phases{"working"};
@@ -87,19 +80,24 @@ struct DecypherWindow::State final : DecypherPresentation, std::enable_shared_fr
         if (!active() || serial == UINT64_MAX)
             throw std::runtime_error("Decypher window is stale or exhausted");
         auto next = std::make_shared<std::unique_ptr<TaskProgressView::Caption>>();
-        if (change.position)
-            *next = panel->prepareCaption("working", now);
-        const auto width = change.work ? decypherProgressWidth(change.after) : panel->controls()[Progress]->bounds.w;
+        TaskProgressPolicy::Update update;
+        if (change.work || change.position) {
+            const std::array<ScriptValue, 4> args{change.work, bool(change.position),
+                std::int64_t(change.after.required), std::int64_t(change.after.completed)};
+            update = policy->prepare(args);
+            if (!update.caption.empty()) *next = panel->prepareCaption(update.caption, now);
+        }
         auto motion = movement;
         std::array<SDL_Rect, ControlCount> before;
         for (unsigned i = 0; i < ControlCount; ++i)
             before[i] = panel->controls()[i]->bounds;
-        if (change.position) {
+        if (update.duration) {
+            if (!change.position) throw std::runtime_error("Progress movement requires a destination");
             const auto &p = *change.position;
             motion = std::array<PanelMotion, ControlCount>{};
             for (unsigned i = 0; i < ControlCount; ++i) {
                 const auto to = offsetPanelPoint({p.x, p.y}, offsets[i].x, offsets[i].y);
-                (*motion)[i] = PanelMotion({before[i].x, before[i].y}, to, now, 1000,
+                (*motion)[i] = PanelMotion({before[i].x, before[i].y}, to, now, static_cast<std::uint32_t>(*update.duration),
                                            PanelMotion::Sampling::FloatRate);
             }
         }
@@ -120,10 +118,10 @@ struct DecypherWindow::State final : DecypherPresentation, std::enable_shared_fr
             return true;
         };
         return std::make_unique<Commit>(std::move(valid),
-                                        [weak, next, width, motion, positioned = change.position.has_value(),
+                                        [weak, next, width = update.width, motion, positioned = update.duration.has_value(),
                                          retired = change.retired]() mutable {
                                             const auto self = weak.lock();
-                                            self->panel->controls()[Progress]->bounds.w = width;
+                                            if (width) self->panel->controls()[Progress]->bounds.w = *width;
                                             self->movement = motion;
                                             self->positioned |= positioned;
                                             if (*next)
@@ -156,6 +154,7 @@ DecypherWindow::DecypherWindow(SDL_Renderer &renderer, const IcuData &data, cons
         throw std::runtime_error("Decypher task or context is unavailable");
     ButtonManager::Replacement replacement(buttons, {});
     s.offsets = s.compose(*s.panel);
+    s.policy = s.activatePolicy(s.content());
     session.attachDecypher(task, _state);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
@@ -181,6 +180,7 @@ void DecypherWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     auto next = s.panel->replacement(*content);
     const auto offsets = s.compose(*next);
     next->restorePresentation(*s.panel, now, false);
+    auto policy = s.activatePolicy(*content);
     auto movement = s.movement;
     if (s.positioned) {
         const SDL_Point anchorDelta{offsets[Title].x - s.offsets[Title].x, offsets[Title].y - s.offsets[Title].y};
@@ -197,6 +197,7 @@ void DecypherWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     }
 
     s.panel = std::move(next);
+    s.policy = std::move(policy);
     s.accepted = std::move(content);
     s.offsets = offsets;
     s.movement = movement;

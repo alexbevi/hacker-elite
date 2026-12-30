@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Decypher's progress and landing presentation into Lua.**
-Keep native grid identity and checked work publication. Move the bar scale,
-working caption and landing duration to the pack while preserving native
-sampling. Verify live replacement and rollback through the Decypher contract.
+**Move LAN discovery tick admission into Lua.**
+Let the pack choose when a task waits, starts work, or retires. Preserve
+startup before connection retirement, hidden-task deferral and publication
+against the captured LAN. Verify default and replacement admission with the
+Scan and Probe contracts.
 
 ## Desktop and core simulation priorities
 

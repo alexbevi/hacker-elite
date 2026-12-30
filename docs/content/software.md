@@ -468,7 +468,7 @@ Each visible tick resolves the current DecypherGrid anew. The task retains its
 required/completed work across page changes. The default flow updates a working
 task on the current grid and closes it on a non-cypher page. It also closes a
 finished task on its next visible tick. Hidden ticks defer updates and closure.
-The one-second window movement and caption reveal use presentation time.
+Window movement and caption reveal use presentation time.
 
 CPU-row Show recreates missing Decypher controls with the native initial
 Select target caption and width 120, retaining task phase/work and the current
@@ -497,11 +497,20 @@ ignores focus and close requests. The selected [Decypher view](../../packs/hacke
 uses the [progress panel bindings](security.md#progress-tool-view) for its
 four controls, artwork, tooltips and captions. The view declares the `title`
 and `working` caption phases and can adjust control offsets when the window
-follows the pointer or lands on the challenge. The native adapter handles
-movement, task lifetime and checked grid publication. With development reload
-enabled, F5 over the panel updates the layout and controls while preserving
-the live work, progress width, motion timing and challenge grid. A rejected
-layout leaves the accepted panel available.
+follows the pointer or lands on the challenge. The separate
+[progress policy](../../packs/hacker-elite/src/ui/tasks/decypher_progress.lua)
+receives `handle(work, landing, required, completed)` during prepared work or
+target placement. It may set one signed 32-bit width with `host.set_width(width)`
+and returns a declared caption or an empty string to keep the current one.
+With a landing destination it may set one movement duration from 0 to 10000 ms
+with `host.move_in(ms)`. The bundled policy uses extended division and truncation
+for the 120-pixel bar and selects the `working` caption and 1000 ms when landing.
+The native adapter samples that movement and checks grid, work and panel publication.
+
+With development reload enabled, F5 over the panel updates the layout and
+progress policy while preserving live work, progress width, motion timing and
+challenge grid. The next update uses the accepted policy. A rejected candidate
+leaves the accepted panel available.
 Cell/work/window state is transient. Reopening restores disconnected, with no
 task, cells or grant, while canonical challenge levels and the score retain
 their existing save contract.

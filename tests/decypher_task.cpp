@@ -401,11 +401,6 @@ void kernel(const fs::path &root, const fs::path &data, const fs::path &base, co
         require(!f.session.tasks()->selected() && f.session.decypher(h)->phase == DecypherPhase::Idle,
                 "Wrong target selected or started Decypher");
     }
-    for (const auto &[required, completed, width] :
-         std::array{std::array{100, 17, 20}, std::array{7, 10, 171}, std::array{0, 1, INT32_MIN},
-                    std::array{1, INT32_MAX, INT32_MIN}, std::array{100, -1, -1}})
-        require(decypherProgressWidth({DecypherPhase::Work, required, completed}) == width,
-                "Native progress geometry conversion differs");
     std::cout << "Purchased Decypher lifecycle, current-page/RNG/cell "
                  "publication and rollback passed\n";
 }
@@ -749,12 +744,10 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
                 });
             };
             inspect("moving");
-            t.advance(900);
-            const auto title = t.button("decypher_title" + suffix);
-            const auto movedProgress = t.button("decypher_progress" + suffix);
-            require(title->bounds.x == 130 && title->bounds.y == 380 &&
-                        movedProgress->bounds.x == 162 && movedProgress->bounds.y == 381,
-                    "Reload restarted motion or lost the candidate landing offsets");
+            t.advance(300);
+            inspect("approaching");
+            t.advance(600);
+            inspect("landed");
             inspect("rejected");
             t.click("decypher_dismiss" + suffix);
             require(!f.session.decypher(h) && !desktop.buttons().get("svb_priority 0"),
@@ -782,10 +775,10 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
         }
         t.advance(700);
         if (name != "fill-early") {
-            t.advance(199);
+            t.advance(replacementPanel ? 449 : 199);
             require(t.button("decypher_title" + suffix)->bounds.x != 130 ||
                         t.button("decypher_title" + suffix)->bounds.y != 380,
-                    "Target movement finished before 1000 ms");
+                    "Target movement finished before its selected duration");
             t.advance(1);
         } else {
             t.advance(200);

@@ -34,5 +34,4 @@ class DecypherWindow : public ReloadableTaskWindow {
     struct State;
     std::shared_ptr<State> _state;
 };
-std::int32_t decypherProgressWidth(const DecypherState &state);
 } // namespace HackerElite

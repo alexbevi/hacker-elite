@@ -24,6 +24,23 @@ local function moving()
   return nil
 end
 
+local function approaching()
+  local title = "decypher_title " .. host.instance()
+  assert(host.bounds(title, "x") ~= 130 or host.bounds(title, "y") ~= 380,
+    "Replacing the policy changed the deadline of an active landing")
+  return nil
+end
+
+local function landed()
+  local suffix = " " .. host.instance()
+  local title = "decypher_title" .. suffix
+  local progress = "decypher_progress" .. suffix
+  assert(host.bounds(title, "x") == 130 and host.bounds(title, "y") == 380)
+  assert(host.bounds(progress, "x") == 162 and host.bounds(progress, "y") == 381)
+  assert(host.bounds(progress, "w") == 47, "The resumed tick did not use the reloaded progress policy")
+  return nil
+end
+
 local function rejected()
   local suffix = " " .. host.instance()
   local title = "decypher_title" .. suffix
@@ -44,4 +61,4 @@ local function rejected()
   return nil
 end
 
-return {moving = moving, rejected = rejected}
+return {moving = moving, approaching = approaching, landed = landed, rejected = rejected}

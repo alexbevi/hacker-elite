@@ -105,6 +105,16 @@ def task_panel_pack(root, base):
     panel = view_pack(root, model["version"], "decypher-panel", target, {
         "select": message("Pick a panel"), "working": message("Analyse vérifiée"),
     }, modules={"progress_panel": base / "src/ui/widgets/progress_panel.lua"})
+    manifest = json.loads((panel / "manifest.json").read_text(encoding="utf-8"))
+    extended = model["view_modules"]["extended_progress"]["script"]
+    shutil.copyfile(base / extended, panel / "extended_progress.lua")
+    manifest["view_modules"]["extended_progress"] = {"script": "extended_progress.lua"}
+    manifest["views"]["progress"] = {
+        "script": "progress.lua", "imports": ["extended_progress"], "replaces": "hacker-elite:decypher-progress",
+    }
+    write_json(panel / "manifest.json", manifest)
+    policy = (base / model["views"]["decypher-progress"]["script"]).read_text(encoding="utf-8")
+    (panel / "progress.lua").write_text(policy.replace("host.move_in(1000)", "host.move_in(1250)"), encoding="utf-8")
     source = (base / model["views"][target]["script"]).read_text()
     (panel / "layout.lua").write_text(
         source.replace('control("title", 265,', 'control("title", 255,')
@@ -123,6 +133,15 @@ def reload_panel_fixture(root, base):
     moved = (source.replace('control("progress", 285,', 'control("progress", 297,')
              .replace('"decypher_" .. role ..', '"decypher_" .. (role == "close" and "dismiss" or role) ..'))
     manifest = json.loads((pack / "manifest.json").read_text(encoding="utf-8"))
+    manifest["views"]["progress"] = {
+        "script": "progress.lua", "replaces": "hacker-elite:decypher-progress",
+    }
+    (pack / "progress.lua").write_text('''return { handle = function(work, landing)
+  if work then host.set_width(47) end
+  if landing then host.move_in(250); return "working" end
+  return ""
+end }
+''', encoding="utf-8")
     for name, layout in (
         ("moved", moved),
         ("bad", moved.replace('return "window"', 'error("fixture Decypher panel rejection")')),
