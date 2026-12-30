@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Expose pointer press and motion to standalone Lua views.**
-Let application packs opt in to logical press and move events so they can
-implement gestures and hit testing. Keep release-only entries compatible.
-Verify a press, move and release gesture in replay and preserve clipping
-when input starts outside the viewport.
+**Let standalone Lua views declare named hit regions.**
+Build bounded hit regions with the displayed frame. Deliver the topmost
+region's identity with input so Lua can route actions through reusable
+widgets. Verify overlap order and that deferred frames retain their hit
+regions until a replacement frame is published.
 
 ## Desktop and core simulation priorities
 

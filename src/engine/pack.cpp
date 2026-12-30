@@ -13,7 +13,7 @@ namespace HackerElite::Engine {
 namespace {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
-constexpr std::string_view scriptRuntimeContract = "pack-engine.lua-5.5.1.v2";
+constexpr std::string_view scriptRuntimeContract = "pack-engine.lua-5.5.1.v3";
 constexpr std::size_t maxRecordBytes = 1024 * 1024;
 
 void require(bool condition, const char *message) {

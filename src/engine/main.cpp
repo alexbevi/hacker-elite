@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/application.h"
 #include "engine/event_pump.h"
-#include "engine/pointer_coordinates.h"
+#include "engine/pointer_input.h"
 #include "engine/sdl_display.h"
 #include "content/sha256.h"
 #include "scripts/program.h"
@@ -46,16 +46,22 @@ std::optional<Input> normalize(const SDL_Event &event, SDL_WindowID window) {
     return {};
 }
 
-std::optional<Input> replay(const Application &app, std::uint64_t &ticks, SDL_WindowID window) {
+struct ReplayStep {
+    std::optional<Input> input;
+    bool repaint = false;
+};
+
+ReplayStep replay(const Pack &pack, const Application &app, std::uint64_t &ticks,
+                  SDL_WindowID window, PointerInput &pointer) {
     std::string line, kind;
     if (!std::getline(std::cin, line)) throw std::runtime_error("Replay ended before close");
     std::istringstream stream(line);
     stream >> kind;
-    if (kind == "repaint") return std::nullopt;
+    if (kind == "repaint") return {std::nullopt, true};
     SDL_Event event{};
     if (kind == "wake" && app.wake) {
         ticks = *app.wake;
-        return Input{"wake"};
+        return {Input{"wake"}};
     }
     if (kind == "quit") event.type = SDL_EVENT_QUIT;
     if (kind == "key") {
@@ -65,12 +71,19 @@ std::optional<Input> replay(const Application &app, std::uint64_t &ticks, SDL_Wi
         event.key.key = SDL_GetKeyFromName(key.c_str());
         if (!event.key.key) throw std::runtime_error("Unknown replay key");
     }
-    if (kind == "click") {
-        int x, y;
-        if (!(stream >> x >> y)) throw std::runtime_error("Invalid replay coordinates");
-        return Input{"click", {}, x, y};
+    if (kind == "click" || (pointer.gestures() && (kind == "press" || kind == "move"))) {
+        SDL_Point point{};
+        if (!(stream >> point.x >> point.y)) throw std::runtime_error("Invalid replay coordinates");
+        if (!pointer.gestures()) return {Input{"click", {}, point.x, point.y}};
+
+        auto phase = PointerPhase::Release;
+        if (kind == "press") phase = PointerPhase::Press;
+        else if (kind == "move") phase = PointerPhase::Move;
+        const bool inside = point.x >= 0 && point.y >= 0 && point.x < pack.width && point.y < pack.height;
+        return {pointer.route(phase, point, inside)};
     }
-    if (auto input = normalize(event, window)) return input;
+    if (kind == "cancel" && pointer.gestures()) return {pointer.cancel()};
+    if (auto input = normalize(event, window)) return {std::move(input)};
     throw std::runtime_error("Invalid replay event or missing wake");
 }
 
@@ -83,6 +96,7 @@ void run(const Pack &pack, SaveFile &save, bool scripted) {
 
     std::uint64_t ticks = scripted ? 0 : SDL_GetTicks();
     auto app = open(pack, save.restore(pack), ticks);
+    PointerInput pointer(app.pointerEvents);
     const auto present = [&] {
         if (scripted) std::cout << frameDigest(renderer) << std::endl;
         check(SDL_RenderPresent(renderer));
@@ -111,10 +125,9 @@ void run(const Pack &pack, SaveFile &save, bool scripted) {
     };
     while (!app.closing) {
         if (scripted) {
-            if (const auto input = replay(app, ticks, windowId))
-                dispatch(*input);
-            else
-                repaint();
+            const auto step = replay(pack, app, ticks, windowId, pointer);
+            if (step.input) dispatch(*step.input);
+            if (step.repaint) repaint();
             continue;
         }
         SDL_Event event{};
@@ -128,13 +141,10 @@ void run(const Pack &pack, SaveFile &save, bool scripted) {
             dispatchPendingEvents(event, [&](SDL_Event &next) {
                 ticks = SDL_GetTicks();
                 if (windowNeedsRedraw(next, windowId)) repaint();
-                if (next.type == SDL_EVENT_MOUSE_BUTTON_UP && next.button.button == SDL_BUTTON_LEFT &&
-                    next.button.windowID == windowId) {
-                    const auto point = windowToCanvasPixel(*renderer, {next.button.x, next.button.y});
-                    if (insideLogicalCanvas(*renderer, point)) dispatch({"click", {}, point.x, point.y});
-                } else if (const auto input = normalize(next, windowId)) {
+                if (const auto input = pointer.fromWindow(*renderer, windowId, next))
                     dispatch(*input);
-                }
+                else if (const auto input = normalize(next, windowId))
+                    dispatch(*input);
                 return !app.closing;
             });
         }

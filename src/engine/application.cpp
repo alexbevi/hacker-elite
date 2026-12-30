@@ -112,6 +112,11 @@ void route(const Pack &pack, Application &app, const Input *input, std::uint64_t
             app.closing = true;
             return {};
         }});
+    } else {
+        host.push_back({"pointer_events", {}, Nil, [&](Args) -> ScriptValue {
+            app.pointerEvents = true;
+            return {};
+        }});
     }
     ScriptProgram view(pack.entry.code, pack.entry.path, std::move(host));
     if (input) {
@@ -145,7 +150,8 @@ Application open(const Pack &pack, World world, std::uint64_t ticks) {
 }
 
 Application prepare(const Pack &pack, const Application &current, const Input &input, std::uint64_t ticks) {
-    Application next{current.world, current.screen, current.frame, current.wake};
+    auto next = current;
+    next.closing = false;
     route(pack, next, &input, ticks);
     return next;
 }

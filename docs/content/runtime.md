@@ -27,11 +27,12 @@ The UI retains one string between calls. Read the current record through
 and earliest deadline with `host.now()` and `host.deadline()` (zero if none).
 
 - `open() -> string` chooses the initial screen after restore and validation.
+  Call `host.pointer_events()` here to receive pointer gestures for this run.
 - `handle(screen, event, key, x, y) -> string` handles a key press (`key`,
   SDL key name), left release (`click`, canvas coordinates), `wake` or `quit`.
   Live clicks outside the logical canvas are discarded. Replay click coordinates
-  are already logical and go directly to the pack. Absent values are the empty
-  string and zero. Submit at most one
+  for release-only entries are already logical and go directly to the pack.
+  Absent values are the empty string and zero. Submit at most one
   `host.command(name, payload)` or `host.advance(positiveTicks)`.
   `host.close()` requests save and exit. The pack decides when to accept quit.
   Call `host.defer_frame()` to keep the last display list for this event.
@@ -39,6 +40,14 @@ and earliest deadline with `host.now()` and `host.deadline()` (zero if none).
 - `compose(screen) -> nil` draws the resulting state. Submit
   `host.rect(x, y, width, height, rgb)` in paint order over black.
   Rectangles must fit the canvas. Colors are 24-bit RGB integers.
+
+An entry that opts into pointer gestures receives `press` for a left press
+inside the canvas and `move` for motion inside it, including hover.
+`click` is the in-canvas release of an accepted press. Releasing outside or
+losing focus sends `cancel` once for an accepted press, with coordinates zero.
+A press outside the canvas cannot start a gesture. Replay applies the same
+clipping and press ownership to logical `press`, `move` and `click` coordinates.
+Replay `cancel` simulates losing focus.
 
 Both open and handle may call `host.wake(delayMs)` to replace the pending
 monotonic wake. Zero cancels it. SDL waits while idle, drains input before

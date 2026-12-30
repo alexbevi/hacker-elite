@@ -17,6 +17,7 @@ struct Application {
     std::shared_ptr<const Frame> frame;
     std::optional<std::uint64_t> wake;
     bool closing = false;
+    bool pointerEvents = false;
 };
 
 Application open(const Pack &pack, World world, std::uint64_t ticks);

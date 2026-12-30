@@ -110,6 +110,22 @@ with tempfile.TemporaryDirectory(prefix="pack café ") as folder:
     before, error = launch("key B", record=deferred_save, rejected=True)
     assert before == [bare] and "Pack script failed" in error
 
+    before, error = launch("press 8 9", rejected=True)
+    assert before == [bare] and "Invalid replay event" in error
+    config["entry"]["script"] = "src/app/gesture.lua"
+    manifest.write_text(json.dumps(config))
+    gesture, frames = launch(
+        "press -1 9", "move 8 9", "click 8 9",
+        "press 8 9", "move 12 13", "click 64 13",
+        "press 8 9", "cancel", "click 8 9",
+        "press 8 9", "move 12 13", "click 12 13", "quit",
+        record=root / "gesture.json",
+    )
+    held = frame((8, 9, 16, 12, 0x654321))
+    moved = frame((12, 13, 16, 12, 0x654321))
+    assert frames == [bare, held, moved, bare, held, bare, held, moved, seed]
+    assert gesture == planted
+
     # A presentation-only edit leaves the saved rules and queued order intact.
     config["entry"]["script"] = "src/app/overview.lua"
     manifest.write_text(json.dumps(config))

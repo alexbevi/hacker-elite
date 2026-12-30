@@ -2,6 +2,7 @@
 
 #include "engine/event_pump.h"
 #include "engine/pointer_coordinates.h"
+#include "engine/pointer_input.h"
 #include "engine/presentation_deadlines.h"
 #include "engine/sdl_display.h"
 
@@ -79,6 +80,45 @@ void exercisePointerCoordinates() {
     const auto unscaled = windowToCanvasPixel(renderer, {10.5f, 30});
     require(unscaled.x == 10 && unscaled.y == 30 && insideLogicalCanvas(renderer, unscaled),
             "Disabled logical presentation changed the window coordinates");
+}
+
+void exercisePointerInput() {
+    const SdlDisplay display("Pointer input contract", 100, 60, SDL_WINDOW_HIDDEN, SdlDisplay::Canvas{64, 48});
+    const auto window = SDL_GetWindowID(display.window());
+    auto &renderer = *display.renderer();
+    PointerInput gestures(true);
+    PointerInput legacy(false);
+
+    SDL_Event event{};
+    event.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+    event.button.windowID = window;
+    event.button.button = SDL_BUTTON_LEFT;
+    event.button.x = 9.5f;
+    event.button.y = 30;
+    require(!gestures.fromWindow(renderer, window, event), "A press began in the letterbox");
+    event.type = SDL_EVENT_MOUSE_BUTTON_UP;
+    event.button.x = 50;
+    require(!gestures.fromWindow(renderer, window, event), "Release after an outside press reached the view");
+    const auto click = legacy.fromWindow(renderer, window, event);
+    require(click && click->kind == "click" && click->x == 32, "Legacy left release changed");
+
+    event.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+    const auto press = gestures.fromWindow(renderer, window, event);
+    require(press && press->kind == "press" && press->x == 32 && press->y == 24, "Missing logical press");
+    event.type = SDL_EVENT_MOUSE_MOTION;
+    event.motion.windowID = window;
+    event.motion.x = 55;
+    event.motion.y = 35;
+    const auto move = gestures.fromWindow(renderer, window, event);
+    require(move && move->kind == "move" && move->x == 36 && move->y == 28, "Missing logical motion");
+    require(!legacy.fromWindow(renderer, window, event), "Legacy entry received pointer motion");
+    event.type = SDL_EVENT_WINDOW_FOCUS_LOST;
+    event.window.windowID = window + 1;
+    require(!gestures.fromWindow(renderer, window, event), "Another window interrupted the gesture");
+    event.window.windowID = window;
+    const auto cancel = gestures.fromWindow(renderer, window, event);
+    require(cancel && cancel->kind == "cancel", "Focus loss did not cancel the press");
+    require(!gestures.fromWindow(renderer, window, event), "Focus loss delivered cancellation twice");
 }
 
 void exerciseWindowRedraw() {
@@ -168,6 +208,7 @@ int main(int, char **) {
     try {
         exercisePresentationDeadlines();
         exercisePointerCoordinates();
+        exercisePointerInput();
         checkSDL(SDL_Init(SDL_INIT_EVENTS));
         const struct Lifetime {
             ~Lifetime() { SDL_Quit(); }
