@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/application.h"
 #include "engine/event_pump.h"
+#include "engine/pointer_coordinates.h"
 #include "engine/sdl_display.h"
 #include "content/sha256.h"
 #include "scripts/program.h"
@@ -42,8 +43,6 @@ std::string frameDigest(SDL_Renderer *renderer) {
 std::optional<Input> normalize(const SDL_Event &event, SDL_WindowID window) {
     if (classifyCloseEvent(event, window) == CloseEvent::Requested) return Input{"quit"};
     if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) return Input{"key", SDL_GetKeyName(event.key.key)};
-    if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_LEFT)
-        return Input{"click", {}, std::int64_t(event.button.x), std::int64_t(event.button.y)};
     return {};
 }
 
@@ -69,10 +68,7 @@ std::optional<Input> replay(const Application &app, std::uint64_t &ticks, SDL_Wi
     if (kind == "click") {
         int x, y;
         if (!(stream >> x >> y)) throw std::runtime_error("Invalid replay coordinates");
-        event.type = SDL_EVENT_MOUSE_BUTTON_UP;
-        event.button.button = SDL_BUTTON_LEFT;
-        event.button.x = float(x);
-        event.button.y = float(y);
+        return Input{"click", {}, x, y};
     }
     if (auto input = normalize(event, window)) return input;
     throw std::runtime_error("Invalid replay event or missing wake");
@@ -132,9 +128,13 @@ void run(const Pack &pack, SaveFile &save, bool scripted) {
             dispatchPendingEvents(event, [&](SDL_Event &next) {
                 ticks = SDL_GetTicks();
                 if (windowNeedsRedraw(next, windowId)) repaint();
-                if (next.type == SDL_EVENT_MOUSE_BUTTON_UP)
-                    check(SDL_ConvertEventToRenderCoordinates(renderer, &next));
-                if (const auto input = normalize(next, windowId)) dispatch(*input);
+                if (next.type == SDL_EVENT_MOUSE_BUTTON_UP && next.button.button == SDL_BUTTON_LEFT &&
+                    next.button.windowID == windowId) {
+                    const auto point = windowToCanvasPixel(*renderer, {next.button.x, next.button.y});
+                    if (insideLogicalCanvas(*renderer, point)) dispatch({"click", {}, point.x, point.y});
+                } else if (const auto input = normalize(next, windowId)) {
+                    dispatch(*input);
+                }
                 return !app.closing;
             });
         }

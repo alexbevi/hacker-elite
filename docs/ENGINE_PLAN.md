@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Share window-to-canvas pointer conversion.**
-Use one SDL primitive to convert live pointer input to logical canvas
-coordinates in both runtimes. Preserve button hit testing, letterbox
-behavior and replay coordinates. Check points inside and outside the
-viewport.
+**Expose pointer press and motion to standalone Lua views.**
+Let application packs opt in to logical press and move events so they can
+implement gestures and hit testing. Keep release-only entries compatible.
+Verify a press, move and release gesture in replay and preserve clipping
+when input starts outside the viewport.
 
 ## Desktop and core simulation priorities
 

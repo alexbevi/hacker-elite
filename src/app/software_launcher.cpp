@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/software_launcher.h"
 #include "app/view_audio.h"
+#include "engine/pointer_coordinates.h"
 #include <algorithm>
-#include <cmath>
 
 namespace HackerElite {
 namespace {
@@ -304,11 +304,9 @@ void SoftwareLauncher::event(const SDL_Event &source, std::uint32_t now) {
     if (!visible() || _failed || _messages.visible() || source.type != SDL_EVENT_MOUSE_BUTTON_UP ||
         source.button.button != SDL_BUTTON_LEFT ||
         source.button.windowID != SDL_GetWindowID(SDL_GetRenderWindow(&_renderer))) return;
-    auto e = source;
-    if (!SDL_ConvertEventToRenderCoordinates(&_renderer, &e)) throw std::runtime_error(SDL_GetError());
-    const auto x = std::floor(double(e.button.x)), y = std::floor(double(e.button.y));
-    if (!std::isfinite(x) || !std::isfinite(y)) throw std::runtime_error("Invalid software pointer");
-    if (x >= 0 && y >= 0 && x < 1024 && y < 768 && _buttons.findAt({int(x), int(y)})) return;
+    const auto point = Engine::windowToCanvas(_renderer, {source.button.x, source.button.y});
+    if (point.x >= 0 && point.y >= 0 && point.x < 1024 && point.y < 768 &&
+        _buttons.findAt({int(point.x), int(point.y)})) return;
     try {
         invoke("outside", nullptr, ViewMenu::Event::Outside);
     } catch (const std::exception &why) {

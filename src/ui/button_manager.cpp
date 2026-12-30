@@ -3,11 +3,10 @@
 #include "ui/button_manager.h"
 #include "ui/tooltip.h"
 #include "debug/log.h"
+#include "engine/pointer_coordinates.h"
 
 #include <algorithm>
-#include <cmath>
 #include <cstdint>
-#include <limits>
 #include <stdexcept>
 
 namespace HackerElite {
@@ -244,7 +243,7 @@ bool ButtonManager::pointerOutside(PointerAction action) {
     return false;
 }
 
-bool ButtonManager::event(SDL_Renderer &renderer, SDL_Event event, PointerRouting routing) {
+bool ButtonManager::event(SDL_Renderer &renderer, const SDL_Event &event, PointerRouting routing) {
     if (event.type == SDL_EVENT_WINDOW_MOUSE_LEAVE &&
         event.window.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&renderer)))
         return pointerOutside(PointerAction::Move);
@@ -258,32 +257,20 @@ bool ButtonManager::event(SDL_Renderer &renderer, SDL_Event event, PointerRoutin
         window = event.button.windowID;
     } else return false;
     if (window != SDL_GetWindowID(SDL_GetRenderWindow(&renderer))) return false;
-    const float windowX = action == PointerAction::Move ? event.motion.x : event.button.x;
-    const float windowY = action == PointerAction::Move ? event.motion.y : event.button.y;
-    if (!SDL_ConvertEventToRenderCoordinates(&renderer, &event)) throw std::runtime_error(SDL_GetError());
-    const auto coordinate = [](float value) {
-        const double result = std::floor(value);
-        if (!std::isfinite(result) || result < std::numeric_limits<int>::min() || result > std::numeric_limits<int>::max())
-            throw std::invalid_argument("Pointer coordinate exceeds the logical pixel range");
-        return static_cast<int>(result);
-    };
-    const float x = action == PointerAction::Move ? event.motion.x : event.button.x;
-    const float y = action == PointerAction::Move ? event.motion.y : event.button.y;
-    const int pixelX = coordinate(x), pixelY = coordinate(y);
+    const SDL_FPoint position = action == PointerAction::Move
+        ? SDL_FPoint{event.motion.x, event.motion.y}
+        : SDL_FPoint{event.button.x, event.button.y};
+    const auto point = Engine::windowToCanvasPixel(renderer, position);
     if (action != PointerAction::Move)
         HE_DEBUG(3, Debug::Component::Input, "Pointer mapping window=%.2f,%.2f logical=%d,%d routing=%u",
-                 windowX, windowY, pixelX, pixelY, static_cast<unsigned>(routing));
-    int width = 0, height = 0;
-    SDL_RendererLogicalPresentation mode;
-    if (!SDL_GetRenderLogicalPresentation(&renderer, &width, &height, &mode)) throw std::runtime_error(SDL_GetError());
-    if (mode != SDL_LOGICAL_PRESENTATION_DISABLED
-        && (pixelX < 0 || pixelY < 0 || pixelX >= width || pixelY >= height)) return pointerOutside(action);
+                 position.x, position.y, point.x, point.y, static_cast<unsigned>(routing));
+    if (!Engine::insideLogicalCanvas(renderer, point)) return pointerOutside(action);
     if (routing == PointerRouting::TrackOnly) {
-        _pointer = SDL_Point{pixelX, pixelY};
+        _pointer = point;
         if (action == PointerAction::Up) _pressed.reset();
         return true;
     }
-    return pointer(action, pixelX, pixelY);
+    return pointer(action, point.x, point.y);
 }
 ButtonState ButtonManager::state(const std::shared_ptr<Button> &button) const {
     if (button && _pressed.lock() == button) return ButtonState::Pressed;

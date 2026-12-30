@@ -85,11 +85,11 @@ with tempfile.TemporaryDirectory(prefix="pack café ") as folder:
     config["entry"]["script"] = "src/app/main.lua"
     manifest.write_text(json.dumps(config))
 
-    planted, frames = launch("click 8 9", "key Space", "click 3 6", "click 8 9", "quit", "key Space")
+    planted, frames = launch("click -1 9", "click 8 9", "key Space", "click 3 6", "click 8 9", "quit", "key Space")
     bare = frame((4, 6, 16, 12, 0x654321))
     active = frame((4, 6, 16, 12, 0xFFBB20))
     seed = frame((4, 6, 16, 12, 0x654321), (8, 14, 3, 1, 0x10DD55))
-    assert frames == [bare, bare, active, active, seed, seed]
+    assert frames == [bare, bare, bare, active, active, seed, seed]
     assert planted == timed and planted["fields"] == {"crop": "bean", "height": 1}
     assert planted["events"] == [{"name": name, "payload": "bean", "deadline": 1}
                                  for name in ("water", "grow")]

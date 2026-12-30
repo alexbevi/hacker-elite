@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "engine/event_pump.h"
+#include "engine/pointer_coordinates.h"
 #include "engine/presentation_deadlines.h"
+#include "engine/sdl_display.h"
 
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_main.h>
@@ -57,6 +59,26 @@ void exercisePresentationDeadlines() {
     deadlines.clear();
     require(!deadlines.takeDue(200u + maxDelay + 1u) && other.takeDue(202) == 201,
             "Cancelling an owner's timers did not keep another owner's deadline");
+}
+
+void exercisePointerCoordinates() {
+    const SdlDisplay display("Pointer contract", 100, 60, SDL_WINDOW_HIDDEN, SdlDisplay::Canvas{64, 48});
+    auto &renderer = *display.renderer();
+
+    const auto centre = windowToCanvasPixel(renderer, {50, 30});
+    require(centre.x == 32 && centre.y == 24 && insideLogicalCanvas(renderer, centre),
+            "Window centre missed the logical canvas centre");
+    const auto left = windowToCanvasPixel(renderer, {9.5f, 30});
+    require(left.x == -1 && !insideLogicalCanvas(renderer, left), "A letterbox fraction reached the first column");
+    const auto first = windowToCanvasPixel(renderer, {10.5f, 30});
+    require(first.x == 0 && insideLogicalCanvas(renderer, first), "The first logical column missed");
+    const auto right = windowToCanvasPixel(renderer, {90, 30});
+    require(right.x == 64 && !insideLogicalCanvas(renderer, right), "The right edge reached the canvas");
+
+    checkSDL(SDL_SetRenderLogicalPresentation(&renderer, 100, 60, SDL_LOGICAL_PRESENTATION_DISABLED));
+    const auto unscaled = windowToCanvasPixel(renderer, {10.5f, 30});
+    require(unscaled.x == 10 && unscaled.y == 30 && insideLogicalCanvas(renderer, unscaled),
+            "Disabled logical presentation changed the window coordinates");
 }
 
 void exerciseWindowRedraw() {
@@ -145,6 +167,7 @@ void exercisePump() {
 int main(int, char **) {
     try {
         exercisePresentationDeadlines();
+        exercisePointerCoordinates();
         checkSDL(SDL_Init(SDL_INIT_EVENTS));
         const struct Lifetime {
             ~Lifetime() { SDL_Quit(); }

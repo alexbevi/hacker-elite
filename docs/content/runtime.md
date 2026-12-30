@@ -29,7 +29,9 @@ and earliest deadline with `host.now()` and `host.deadline()` (zero if none).
 - `open() -> string` chooses the initial screen after restore and validation.
 - `handle(screen, event, key, x, y) -> string` handles a key press (`key`,
   SDL key name), left release (`click`, canvas coordinates), `wake` or `quit`.
-  Absent values are the empty string and zero. Submit at most one
+  Live clicks outside the logical canvas are discarded. Replay click coordinates
+  are already logical and go directly to the pack. Absent values are the empty
+  string and zero. Submit at most one
   `host.command(name, payload)` or `host.advance(positiveTicks)`.
   `host.close()` requests save and exit. The pack decides when to accept quit.
   Call `host.defer_frame()` to keep the last display list for this event.

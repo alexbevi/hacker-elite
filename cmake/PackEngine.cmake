@@ -24,7 +24,8 @@ if(BUILD_TESTING)
     target_compile_features(event-pump-contract PRIVATE cxx_std_20)
     target_link_libraries(event-pump-contract PRIVATE SDL3::SDL3-static)
     add_test(NAME event-pump-contract COMMAND event-pump-contract)
-    set_tests_properties(event-pump-contract PROPERTIES TIMEOUT 15)
+    set_tests_properties(event-pump-contract PROPERTIES TIMEOUT 15
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
 
     add_test(NAME pack-engine-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/pack_engine.py"
         "$<TARGET_FILE:pack-engine>")

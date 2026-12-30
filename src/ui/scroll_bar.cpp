@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/scroll_bar.h"
+#include "engine/pointer_coordinates.h"
 #include "resources/image.h"
 #include "resources/resources.h"
 #include <algorithm>
-#include <cmath>
 #include <limits>
 
 namespace HackerElite {
@@ -189,19 +189,9 @@ void ScrollBar::event(SDL_Renderer &renderer, const SDL_Event &input) {
     if (input.type != SDL_EVENT_MOUSE_MOTION || input.motion.windowID != window || !s->dragging ||
         s->count <= s->window)
         return;
-    auto event = input;
-    check(SDL_ConvertEventToRenderCoordinates(&renderer, &event));
-    const auto coordinate = [](float value) {
-        const auto result = std::floor(static_cast<double>(value));
-        if (!std::isfinite(result) || result < std::numeric_limits<int>::min() ||
-            result > std::numeric_limits<int>::max())
-            throw std::invalid_argument("Scrollbar pointer exceeds the logical pixel range");
-        return result;
-    };
-    coordinate(event.motion.x);
-    const auto y = coordinate(event.motion.y);
+    const auto point = Engine::windowToCanvasPixel(renderer, {input.motion.x, input.motion.y});
     const auto height = static_cast<long double>(s->bounds.h);
-    const auto fraction = std::clamp((y - s->bounds.y) / height - s->thumb().h / height * .5L, 0.0L, 1.0L);
+    const auto fraction = std::clamp((static_cast<long double>(point.y) - s->bounds.y) / height - s->thumb().h / height * .5L, 0.0L, 1.0L);
     s->change(static_cast<int>(fraction * s->count));
 }
 ScrollBarView::ScrollBarView(SDL_Renderer &renderer, const Theme &theme, const ScrollBar &bar)

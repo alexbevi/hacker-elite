@@ -141,7 +141,7 @@ public:
     // Copies the event before SDL conversion. Only this renderer's window and left-button
     // input participate. TrackOnly updates position/release state for an owner
     // capturing a gesture; it dispatches no hit callback.
-    bool event(SDL_Renderer &renderer, SDL_Event event, PointerRouting routing = PointerRouting::Dispatch);
+    bool event(SDL_Renderer &renderer, const SDL_Event &event, PointerRouting routing = PointerRouting::Dispatch);
     ButtonState state(const std::shared_ptr<Button> &button) const;
     std::vector<ButtonPresentation> drawing() const;
     // Last request, with one-space clearing exposed as empty; not the visible prefix.
