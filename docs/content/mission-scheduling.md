@@ -135,6 +135,17 @@ each legacy event that uses named seeding. Other legacy events use
 The host checks queue membership, eligibility, deadlines and insertion
 identities for both routes.
 
+Starting in runtime v1281, the stateless
+[legacy eligibility flow](../../packs/hacker-elite/src/game/world/legacy_opening_eligibility.lua)
+requires `legacy-opening-eligibility-v1` and exports `run() -> nil`.
+It reads saved queue presence with `host.queued(event)` and allows missing
+events through `host.allow(event)`. `host.fact(name)` exposes the booleans
+`growth-facts-known`, `growth-seed-allowed`, `company-world`, `npc-world`,
+`fine-phase-unknown`, and `membership-data`. The host rejects unknown or
+duplicate allowances, queued events, reinitializing a known fine phase,
+and membership registration with incomplete data. Schedules still choose
+which eligible events to register and in what order.
+
 When an older schedule queries `host.deadline` or registers without a date,
 the [legacy deadline selector](../../packs/hacker-elite/src/game/world/legacy_opening_deadline.lua)
 `hacker-elite:world.legacy-opening-deadline` supplies

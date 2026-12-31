@@ -242,9 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy opening event eligibility into Lua.**
-Feed the compatibility provider checked opening facts and existing queue
-entries. Keep validated registration and saved deadlines in the host.
+**Move legacy opening completion order into Lua.**
+Share recurring registration, campaign admission and pack simulation
+preparation with the bundled schedule. Keep candidate validation and
+rollback in the host.
 
 ## Desktop and core simulation priorities
 

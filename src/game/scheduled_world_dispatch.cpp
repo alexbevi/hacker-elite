@@ -332,22 +332,18 @@ public:
                               const ResolvedBehavior &provider, bool growthAllowed, const ScriptCancellation &cancellation)
         : _content(content), _state(state), _selectsDeadlines(provider.requirements.contains("world-schedule-deadlines-v1")),
           _events{{
-              {"company-growth", companyGrowthFactsKnown(state) && growthAllowed},
-              {"mission-generation", state.companyWorld.has_value()},
-              {"recent-hack-check", state.companyWorld.has_value()},
-              {"security-reset", true},
-              {fineDueEvent, !queue.missionDueEnabled.has_value()},
-              {"npc-dispatch", state.npcWorld.has_value()},
-              {"membership-fee", membershipFeeOpeningFacts(state).complete()},
-              {"offer-expiry", true},
-              {loanInterestEventName, true},
+              {"company-growth"}, {"mission-generation"}, {"recent-hack-check"}, {"security-reset"},
+              {fineDueEvent}, {"npc-dispatch"}, {"membership-fee"}, {"offer-expiry"}, {loanInterestEventName},
           }} {
         selectNamed(provider, cancellation);
         for (auto &entry : _events) {
-            entry.missing = !entry.named && std::ranges::none_of(queue.events, [&](const auto &event) {
+            entry.queued = std::ranges::any_of(queue.events, [&](const auto &event) {
                 return isStatelessPackEvent(event, openingScheduleOwner, entry.name);
             });
+            entry.missing = !entry.named && !entry.queued;
         }
+        if (!std::ranges::all_of(_events, &Event::queued))
+            selectEligibility(queue, growthAllowed, cancellation);
     }
 
     bool allowsNamedEvent(std::string_view name) const {
@@ -456,8 +452,8 @@ public:
 private:
     struct Event {
         std::string_view name;
-        bool eligible;
-        bool named = false, missing = false;
+        bool eligible = false;
+        bool named = false, missing = false, queued = false;
     };
 
     void selectNamed(const ResolvedBehavior &provider, const ScriptCancellation &cancellation) {
@@ -481,6 +477,42 @@ private:
         }, cancellation);
         selecting = true;
         rule->invoke("select", {}, cancellation);
+    }
+
+    void selectEligibility(const WorldSchedule &queue, bool growthAllowed, const ScriptCancellation &cancellation) {
+        using enum ScriptKind;
+        const auto membership = membershipFeeOpeningFacts(_state);
+        const bool finePhaseKnown = queue.missionDueEnabled.has_value();
+        const std::map<std::string_view, bool> facts{
+            {"growth-facts-known", companyGrowthFactsKnown(_state)},
+            {"growth-seed-allowed", growthAllowed},
+            {"company-world", _state.companyWorld.has_value()},
+            {"npc-world", _state.npcWorld.has_value()},
+            {"fine-phase-unknown", !finePhaseKnown},
+            {"membership-data", membership.complete()},
+        };
+        const auto event = [&](const ScriptValue &name) -> Event & {
+            const auto entry = std::ranges::find(_events, std::get<std::string>(name), &Event::name);
+            if (entry == _events.end()) throw std::runtime_error("Unknown legacy opening event");
+            return *entry;
+        };
+        invokeCheckedPackEffect(_content, "hacker-elite:world.legacy-opening-eligibility",
+                                "legacy-opening-eligibility-v1", {
+            {"fact", {String}, Boolean, [&](auto args) -> ScriptValue {
+                const auto found = facts.find(std::get<std::string>(args[0]));
+                if (found == facts.end()) throw std::runtime_error("Unknown legacy opening fact");
+                return found->second;
+            }},
+            {"queued", {String}, Boolean, [&](auto args) -> ScriptValue { return event(args[0]).queued; }},
+            {"allow", {String}, Nil, [&](auto args) -> ScriptValue {
+                auto &entry = event(args[0]);
+                if (entry.queued || entry.eligible || (entry.name == fineDueEvent && finePhaseKnown))
+                    throw std::runtime_error("Invalid legacy opening eligibility");
+                if (entry.name == "membership-fee") membership.requireComplete();
+                entry.eligible = true;
+                return {};
+            }},
+        }, cancellation, {}, "Legacy opening eligibility evaluation failed");
     }
 
     Event &requested(const ScriptValue &name, bool preparing) {

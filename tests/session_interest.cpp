@@ -222,7 +222,7 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
                             "stateless-interest-bypass", "stateless-unknown-membership", "stateless-unknown-growth",
                             "stateless-unknown-company", "stateless-retimed-interest", "stateless-omitted-interest",
                             "phase-without-deadline", "disabled-with-deadline", "phase-through-event", "phase-repeated",
-                            "legacy-deadline-rejected"}) {
+                            "legacy-deadline-rejected", "legacy-eligibility-duplicate"}) {
         const auto broken = ContentSet::load({base, root / name}, &data);
         rejects([&] { prepareWorldSchedule(broken, seed, true); });
     }
@@ -233,7 +233,8 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
     for (const auto &[acceptedPack, rejectedPack] : {
              std::pair{"selected-registration", "late-registration-failure"},
              std::pair{"compatibility-registration", "compatibility-registration-failure"},
-             std::pair{"legacy-deadline-selection", "legacy-deadline-rejected"}}) {
+             std::pair{"legacy-deadline-selection", "legacy-deadline-rejected"},
+             std::pair{"legacy-eligibility-selection", "legacy-eligibility-rejected"}}) {
         Fixture namedFixture(content, root / (std::string(acceptedPack) + "-profile"));
         auto unknownSchedule = *namedFixture.session.state();
         unknownSchedule.worldSchedule.reset();

@@ -166,6 +166,11 @@ def fixtures(root, base):
         'if host.available(event) then host.register(event) end end',
         "legacy-deadline-rejected": 'if host.available("loan-interest") then host.register("loan-interest") '
         'else host.register("security-reset") end',
+        "legacy-eligibility-selection": 'assert(not host.available("security-reset")); '
+        'for _, event in ipairs({"loan-interest", "offer-expiry", "mission-due-check"}) do '
+        'if host.available(event) then host.register(event) end end',
+        "legacy-eligibility-rejected": 'if host.available("loan-interest") then host.register("loan-interest") end',
+        "legacy-eligibility-duplicate": register,
     })
     for name, body in {
         "legacy-deadline-selection": 'if event == "loan-interest" then return host.interest_deadline() end; '
@@ -173,6 +178,9 @@ def fixtures(root, base):
         'return host.date() + (initial and 90 or 120)',
         "legacy-deadline-rejected": 'if event == "loan-interest" then return host.interest_deadline() + 1 end; '
         'assert(event == "security-reset"); return host.date()',
+        "legacy-eligibility-selection": 'if event == "loan-interest" then return host.interest_deadline() end; '
+        'if event == "mission-due-check" then return 0 end; assert(event == "offer-expiry"); '
+        'return host.date() + (initial and 90 or 120)',
     }.items():
         directory = root / name
         pack = json.loads((directory / "manifest.json").read_text())
@@ -183,6 +191,29 @@ def fixtures(root, base):
         (directory / "scripts/deadline.lua").write_text(
             f"return {{deadline = function(event, initial) {body} end}}", encoding="utf-8"
         )
+
+    for name, source in {
+        "legacy-eligibility-selection": """
+return {run = function()
+    for _, event in ipairs({"loan-interest", "offer-expiry"}) do
+        if not host.queued(event) then host.allow(event) end
+    end
+    if host.fact("fine-phase-unknown") then host.allow("mission-due-check") end
+    return nil
+end}
+""",
+        "legacy-eligibility-rejected": 'return {run = function() host.allow("loan-interest"); return nil end}',
+        "legacy-eligibility-duplicate": 'return {run = function() '
+                                        'host.allow("loan-interest"); host.allow("loan-interest"); return nil end}',
+    }.items():
+        directory = root / name
+        pack = json.loads((directory / "manifest.json").read_text())
+        target = "world.legacy-opening-eligibility"
+        pack["requires"].append("legacy-opening-eligibility-v1")
+        pack["behaviors"]["eligibility"] = dict(manifest["behaviors"][target], script="scripts/eligibility.lua")
+        pack["replacements"][f"hacker-elite:{target}"] = "eligibility"
+        write_json(directory / "manifest.json", pack)
+        (directory / "scripts/eligibility.lua").write_text(source, encoding="utf-8")
 
     scenario = Path(__file__).parent / "lua/scenarios/opening_schedule_registration.lua"
     shutil.copyfile(scenario, root / scenario.name)
