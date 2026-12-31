@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move actor lifecycle and legal rule prerequisites into pack data.**
-Validate actor history and rating features, legal providers and their
-selectors against the same manifest table.
+**Move campaign scene and program prerequisites into pack data.**
+Preserve the accepted version combinations for scene effects, plot replies
+and campaign program delivery.
 
 ## Desktop and core simulation priorities
 

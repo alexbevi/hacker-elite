@@ -359,6 +359,21 @@ class GameplayPack(unittest.TestCase):
                 self.manifest["requires"] = ["catalogs-v1", feature]
                 self.rejected(f"{feature} requires behaviors-v1")
 
+    def test_actor_lifecycle_and_legal_prerequisites(self):
+        self.check_prerequisites((
+            ("pack-person-legal-rule-v1", ("person-legal-v1",), ()),
+            ("pack-caught-legal-rule-v1", ("caught-legal-v1",), ()),
+        ))
+        for field in ("dependencies", "script_api", "lua", "behaviors", "replacements"):
+            del self.manifest[field]
+        for feature in (
+            "actor-history-preservation-v1", "actor-ratings-v1", "person-legal-rule-selector-v1",
+            "pack-person-legal-rule-v1", "pack-caught-legal-rule-v1", "player-runtime-v1", "obituary-v1",
+        ):
+            with self.subTest(feature=feature):
+                self.manifest["requires"] = ["catalogs-v1", feature]
+                self.rejected(f"{feature} requires behaviors-v1")
+
     def test_plot_scene_gameplay_diagnostic_order(self):
         for field in ("dependencies", "script_api", "lua", "behaviors", "replacements"):
             del self.manifest[field]
@@ -402,10 +417,6 @@ class GameplayPack(unittest.TestCase):
              "world-population-v3 requires behaviors-v1"),
             (lambda m: (m["requires"].append("criminal-world-v1"), m["requires"].remove("behaviors-v1")),
              "criminal-world-v1 requires behaviors-v1"),
-            (lambda m: (m["requires"].append("player-runtime-v1"), m["requires"].remove("behaviors-v1")),
-             "player-runtime-v1 requires behaviors-v1"),
-            (lambda m: (m["requires"].append("obituary-v1"), m["requires"].remove("behaviors-v1")),
-             "obituary-v1 requires behaviors-v1"),
             (lambda m: m.update(behaviors={}), "1..512"),
             (lambda m: m.update(behaviors={
                 f"sample.rule{index}": m["behaviors"]["sample.flow"] for index in range(513)

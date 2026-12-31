@@ -588,18 +588,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     if (features.contains("mission-generation-effects-v1") && (!gameplay || !missionGenerationVersion(features)))
         fail(context, "mission-generation-effects-v1 requires behaviors-v1 and a mission-generation feature");
     requireGameplay({
-        "rating-change-v1",
-        "caught-immediate-v2",
         "incoming-mail-v1",
-        "actor-history-preservation-v1",
-        "actor-connections-v1",
-        "person-legal-v1",
-        "pack-person-legal-rule-v1",
-        "person-legal-rule-selector-v1",
-        "actor-ratings-v1",
-        "actor-world-v1",
-        "player-runtime-v1",
-        "obituary-v1",
         "world-mail-v12",
         "world-mail-v11",
         "bank-robbery-v1",
@@ -610,9 +599,6 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "player-balance-change-v1",
         "fine-assignment-v1",
         "fine-mission-v2",
-        "caught-response-v3",
-        "caught-legal-v1",
-        "pack-caught-legal-rule-v1",
         "gateway-seizure-v2",
         "gateway-seizure-effects-v1",
         "gateway-seizure-selector-v1",
@@ -758,10 +744,6 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     if (features.contains("pack-robbery-outcome-rule-v1") &&
         (!features.contains("bank-robbery-outcome-v1") || !features.contains("world-event-handlers-v1")))
         fail(context, "pack-robbery-outcome-rule-v1 requires bank-robbery-outcome-v1 and world-event-handlers-v1");
-    if (features.contains("pack-person-legal-rule-v1") && !features.contains("person-legal-v1"))
-        fail(context, "pack-person-legal-rule-v1 requires person-legal-v1");
-    if (features.contains("pack-caught-legal-rule-v1") && !features.contains("caught-legal-v1"))
-        fail(context, "pack-caught-legal-rule-v1 requires caught-legal-v1");
     requireGameplay({
         "world-mail-v14",
         "remove-computer-mission-v1",
@@ -818,7 +800,6 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "log-target-task-v1",
     });
     requireGameplay({
-        "person-factory-v1",
         "company-administrators-v2",
         "company-admin-replacement-v1",
         "voice-phone-v1",
