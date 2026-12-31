@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Register the fine-expiry effect on its pack event.**
-Preserve selected outcome and follow-up rules, the checked publication order
-and the original event's legacy operations.
+**Register the security-reset effect on its pack event.**
+Preserve the checked sweep and recovery, cadence, and existing handlers that
+use the original operations.
 
 ## Desktop and core simulation priorities
 

@@ -305,11 +305,16 @@ rollback, resource failures, logging equality and saved continuation.
 
 The [stateless pack event](sessions.md#stateless-pack-events) `mission-due-check`
 uses its [Lua handler](../../packs/hacker-elite/src/game/missions/fine_expiry_event.lua)
-after recipient and mail preparation. Handlers declaring
-`pack-fine-expiry-effects-v1`, `fine-expiry-v2` and `pack-event-cadence-v1`
-can call `host.select_fine_expiry(rule)` once. The behavior name uses the
-[event cadence namespace rules](sessions.md#recurring-cadence) and must name a
-stateless fine expiry provider. The bundled handler chooses `missions.fine-expiry`
+after recipient and mail preparation. Its declaration registers
+`"event_effect": "fine-expiry"`, which replacement handlers inherit. Packs
+can register the effect on their own stateless events.
+
+Handlers using `pack-fine-expiry-effects-v2` can select an expiry rule by
+name only on events registered for this effect. The v2 feature builds on `pack-fine-expiry-effects-v1`, `fine-expiry-v2` and
+`pack-event-cadence-v1`. Handlers using v1 alone retain their original
+feature-based access. Call `host.select_fine_expiry(rule)` once with a
+stateless fine expiry provider under the
+[event cadence namespace rules](sessions.md#recurring-cadence). The bundled handler chooses `missions.fine-expiry`
 for both expiry and cadence. The host operation returns the count of selected
 fines. The check observes a compacting assignment list while the private world
 retains the selected fines for the next step.
@@ -346,8 +351,9 @@ It requires `fine-expiry-rule-selector-v1` and exports `select() -> nil`.
 Call `host.bind(rule)` once with a bare name in Hacker Elite or a qualified
 name in Hacker Elite or the selector provider's pack. The bundled selector
 binds `missions.fine-expiry`. A handler must pick one effect path. The
-live scheduler identifies the daily check by pack and event name. A completed
-queue requires a pending daily check for a known enabled phase.
+live scheduler identifies the original daily phase by pack and event name.
+A completed queue requires that check for a known enabled phase. An additional
+registered event retains its own owner and name when it recurs.
 
 Dispatch preserves strict event-date comparison, the detached due-prefix order
 and at most two scheduler passes. The default callback composes fine removals and

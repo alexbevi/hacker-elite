@@ -1484,6 +1484,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         const auto effect = content.eventEffect(target);
         const bool npcDispatchEffect = effect == "npc-dispatch";
         const bool recentHackEffect = effect == "recent-hack-update";
+        const bool fineExpiryEffect = effect == "fine-expiry";
         if (effect == "assignment-expiry")
             bindAssignmentDeadline(actions, event, handler, expiryAllowed);
         else if (effect == "gateway-exchange")
@@ -1501,7 +1502,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             addGatewaySeizureBindings(actions, event, handler, target, requiredEffect, seizureOutcome);
         else if (effect == "npc-attempt")
             addNpcAttemptBindings(actions, event, handler, npcAttempted, pendingNpcAttempt);
-        else if (!effect.empty() && !npcDispatchEffect && !recentHackEffect)
+        else if (!effect.empty() && !npcDispatchEffect && !recentHackEffect && !fineExpiryEffect)
             throw std::runtime_error("Unavailable pack event effect: " + std::string(effect));
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
         if (namedNotice || handler.requirements.contains("pack-event-notice-v1"))
@@ -1616,7 +1617,9 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 legacyFineFollowupProvider = selectLegacyFineFollowup(content, cancellation);
             return *legacyFineFollowupProvider;
         };
-        const bool selectsFineRule = handler.requirements.contains("pack-fine-expiry-effects-v1");
+        const bool registeredFineExpiry = handler.requirements.contains("pack-fine-expiry-effects-v2");
+        const bool selectsFineRule = registeredFineExpiry ? fineExpiryEffect
+            : handler.requirements.contains("pack-fine-expiry-effects-v1");
         if (selectsFineRule || handler.requirements.contains("fine-expiry-effects-v1")) {
             const bool selectsFollowup = handler.requirements.contains("pack-fine-followup-rule-v1");
             using RuleSelector = std::function<std::string_view()>;

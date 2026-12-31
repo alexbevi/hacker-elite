@@ -16,11 +16,12 @@ expiry = behavior_script(base, 'missions.fine-expiry').read_text()
 failure = behavior_script(base, 'missions.fine-failure').read_text()
 
 
-def invoke(root, name, cases, replacements=None, *, effects=False, rules=None, followup=False):
+def invoke(root, name, cases, replacements=None, *, effects=False, rules=None, followup=False, registered=False):
     home = root / name; home.mkdir(); write_json(home / 'cases.json', cases)
     command = [str(binary), str(data), str(base), str(home)]
     if followup:
-        scenario = Path(__file__).parent / 'lua/scenarios/fine_followup.lua'
+        filename = 'fine_registered_expiry.lua' if registered else 'fine_followup.lua'
+        scenario = Path(__file__).parent / 'lua/scenarios' / filename
         shutil.copyfile(scenario, home / 'scenario.lua')
     if replacements:
         pack = home / 'pack'; manifest = gameplay_pack(pack)
@@ -37,6 +38,8 @@ def invoke(root, name, cases, replacements=None, *, effects=False, rules=None, f
             manifest['requires'].append('fine-expiry-rule-selector-v1')
         elif rules or (followup and not legacy_followup):
             manifest['requires'] += ['pack-fine-expiry-effects-v1', 'pack-event-cadence-v1']
+        if registered:
+            manifest['requires'].append('pack-fine-expiry-effects-v2')
         if followup:
             manifest['requires'].append('messageformat-v1')
             if not legacy_followup:
@@ -57,8 +60,12 @@ def invoke(root, name, cases, replacements=None, *, effects=False, rules=None, f
         for behavior, script in replacements.items():
             declaration = copy.deepcopy(model['behaviors'][behavior])
             declaration.pop('imports', None)
+            declaration.pop('event_effect', None)
             declaration['script'] = 'scripts/' + behavior + '.lua'
             manifest['behaviors'][behavior] = declaration
+            if registered and behavior == 'events.mission-due-check':
+                manifest['behaviors']['events.extra-expiry'] = dict(declaration, event_effect='fine-expiry')
+                manifest['behaviors']['events.unregistered-expiry'] = dict(declaration)
             manifest['replacements']['hacker-elite:' + behavior] = behavior
             (pack / declaration['script']).write_text(script)
         write_json(pack / 'manifest.json', manifest); command.append(str(pack))
@@ -293,6 +300,16 @@ with tempfile.TemporaryDirectory(prefix='he daily phase ') as temporary:
     ]
     named_followup = invoke(root, 'named-followup-after-restore', followup_cases,
                             {'events.mission-due-check': handler.read_text()}, followup=True)
+    registered_cases = [
+        dict(case, event=4000000004, extra_event=dict(
+            owner='org.example.fine-dispatch', name='extra-expiry', date=99999))
+        for case in followup_cases
+    ]
+    registered_cases.append(dict(registered_cases[0], reload=False, expect_error=True, extra_event=dict(
+        owner='org.example.fine-dispatch', name='unregistered-expiry', date=99999)))
+    invoke(root, 'registered-followup-after-restore', registered_cases,
+           {'events.mission-due-check': handler.read_text()},
+           followup=True, registered=True, rules={'missions.fine-expiry': expiry})
     followup_selector = {'missions.fine-followup-compatibility':
                          'return {select=function() host.bind("org.example.fine-dispatch:missions.alternate-followup"); return nil end}'}
     for name, handler, effects in [('immediate', legacy, False), ('staged', staged, True)]:

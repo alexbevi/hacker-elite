@@ -289,6 +289,7 @@
     "pack-event-notice-v1": ["behaviors-v1"],
     "pack-event-notice-v2": ["behaviors-v1"],
     "pack-fine-expiry-effects-v1": ["fine-expiry-v2", "pack-event-cadence-v1"],
+    "pack-fine-expiry-effects-v2": ["pack-fine-expiry-effects-v1"],
     "pack-fine-followup-rule-v1": ["fine-failure-v1", "pack-fine-expiry-effects-v1"],
     "pack-gateway-delivery-rule-v1": ["gateway-ready-effects-v1", "world-event-handlers-v1"],
     "pack-hardware-delivery-rule-v1": ["hardware-delivery-effects-v1", "world-event-handlers-v1"],
@@ -807,6 +808,7 @@
     "legacy-fine-expiry-flow-v1",
     "fine-expiry-rule-selector-v1",
     "pack-fine-expiry-effects-v1",
+    "pack-fine-expiry-effects-v2",
     "pack-fine-followup-rule-v1",
     "fine-followup-rule-selector-v1",
     "bank-robbery-admission-v1",
@@ -3749,6 +3751,7 @@
       "state_schema": null
     },
     "events.mission-due-check": {
+      "event_effect": "fine-expiry",
       "script": "src/game/missions/fine_expiry_event.lua",
       "imports": ["fine_expiry_effects"],
       "exports": {

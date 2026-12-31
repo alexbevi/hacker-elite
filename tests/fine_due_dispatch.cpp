@@ -20,7 +20,12 @@ Json describe(const SessionState &state, bool includeReason) {
     Json missions = Json::array(), events = Json::array();
     for (const auto &mission : state.missions) missions.push_back(mission.id);
     for (const auto &event : state.worldSchedule->events) {
-        Json item{{"kind", worldEventKindName(Test::legacyFixtureEventKind(event))}, {"date", event.date}, {"sequence", event.sequence}};
+        const auto kind = Test::legacyFixtureEventKind(event);
+        Json item{{"kind", worldEventKindName(kind)}, {"date", event.date}, {"sequence", event.sequence}};
+        if (kind == WorldEventKind::Pack) {
+            item["owner"] = event.pack->owner;
+            item["name"] = event.pack->name;
+        }
         if (event.seizure) {
             const auto &reason = event.seizure->reason;
             item["amount"] = std::get<std::int64_t>(reason.arguments.at("amount"));
@@ -69,6 +74,11 @@ Json run(const ContentSet &content, const fs::path &root, const Json &cases, boo
         schedule.insertPack(*initial.loanInterestNext, Test::basePackEvent("loan-interest"));
         schedule.insertPack(test.value("event",99999u), Test::basePackEvent("mission-due-check"));
         schedule.missionDueEnabled = true;
+        if (test.contains("extra_event")) {
+            const auto &extra = test.at("extra_event");
+            schedule.insertPack(extra.at("date").get<std::uint32_t>(),
+                {extra.at("owner").get<std::string>(), extra.at("name").get<std::string>(), "", true});
+        }
         const bool paired = test.contains("second_event");
         if (paired) schedule.insertPack(test.at("second_event").get<std::uint32_t>(), Test::basePackEvent("mission-due-check"));
         const auto continueAt = test.value("continue_at", 0u);
