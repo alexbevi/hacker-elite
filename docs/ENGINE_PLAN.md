@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded-map label candidate placement into Lua.**
-Give the pack the marker bounds, measured label size and viewport. Let it
-choose candidate offsets and their order. Keep collision scoring, seeded
-search and clipping in C++. Verify the bundled placements against the
-solver fixture and replay a replacement placement rule.
+**Move expanded-map label occupancy geometry into Lua.**
+Let the pack declare which marker and clearance rectangles contribute to
+label collisions. Keep the occupancy grid and seeded search in C++.
+Verify bundled collision costs and temporary removal against the solver fixture.
 
 ## Desktop and core simulation priorities
 

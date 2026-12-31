@@ -613,9 +613,12 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         selected.message.text = caption;
         toolbar->publishCaption(toolbar->prepareCaption(statusIndex, selected, RemoteTextStyle::ClippedStatus));
     }
-    SDL_Rect markerBounds(WorldPoint location) const {
-        const auto point = camera->project(location);
+    static SDL_Rect markerBounds(const WorldMapViewport &viewport, WorldPoint location) {
+        const auto point = viewport.project(location);
         return {point.x - markerSize / 2, point.y - markerSize / 2, markerSize, markerSize};
+    }
+    SDL_Rect markerBounds(WorldPoint location) const {
+        return markerBounds(*camera, location);
     }
     void position() {
         for (const auto &node : nodes)
@@ -922,6 +925,39 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         accessPoll.emplace(form.content, "hacker-elite:expanded-map-account-poll", facts);
     }
 
+    void placeLabels(WorldMapLayout &layout, const std::vector<Node> &next, bool full) {
+        using enum ScriptKind;
+        using ViewArguments::number;
+        std::vector<SDL_Point> offsets;
+        auto view = form.content.activateView("hacker-elite:expanded-map-label-candidates", {
+            {"candidate", {Integer, Integer}, Nil, [&](std::span<const ScriptValue> args) -> ScriptValue {
+                if (offsets.size() == 32)
+                    throw std::runtime_error("Expanded map has too many label candidates");
+                constexpr auto low = std::numeric_limits<int>::min();
+                constexpr auto high = std::numeric_limits<int>::max();
+                offsets.push_back({number(args[0], low, high), number(args[1], low, high)});
+                return {};
+            }},
+        });
+        const auto bounds = camera->bounds();
+        const WorldMapViewport unzoomed(bounds);
+        for (const auto &node : next) {
+            if (!full && !node.temporary)
+                continue;
+            const auto marker = markerBounds(unzoomed, node.input.point);
+            const SDL_Point base{marker.x, marker.y};
+            const WorldMapLayout::LabelSize size{node.name.bounds.w, node.name.bounds.h};
+            const std::array<ScriptValue, 10> facts{
+                std::int64_t(marker.x), std::int64_t(marker.y), std::int64_t(marker.w), std::int64_t(marker.h),
+                std::int64_t(size.width), std::int64_t(size.height), std::int64_t(bounds.x), std::int64_t(bounds.y),
+                std::int64_t(bounds.w), std::int64_t(bounds.h)};
+            offsets.clear();
+            if (!std::holds_alternative<std::monostate>(view->invoke("candidates", facts)))
+                throw std::runtime_error("Expanded map label candidates must return nil");
+            layout.addLocation(node.input.address, base, size, offsets, node.temporary);
+        }
+    }
+
     void refresh(const SessionState &model, const std::function<void()> &publish = {}, bool resume = false) {
         auto values = inputs(model);
         auto nextAddresses = model.route;
@@ -968,14 +1004,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                                   : std::make_unique<WorldMapLayout>(*layout);
             if (!full && !sameTemporary)
                 candidate->removeTemporary();
-            const WorldMapViewport unzoomed(camera->bounds());
-            for (const auto &node : next)
-                if (full || (!sameTemporary && node.temporary)) {
-                    const auto p = unzoomed.project(node.input.point);
-                    candidate->addLocation(node.input.address, {p.x - 3, p.y - 3},
-                                           WorldMapLayout::LabelSize{node.name.bounds.w, node.name.bounds.h},
-                                           node.temporary);
-                }
+            if (!sameTemporary)
+                placeLabels(*candidate, next, full);
             if (full)
                 candidate->finish([] { return static_cast<std::uint32_t>(SDL_GetTicks()); });
             std::vector<std::shared_ptr<Button>> removed;

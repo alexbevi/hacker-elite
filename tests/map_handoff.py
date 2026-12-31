@@ -229,6 +229,18 @@ end}
             (pack / script).write_text(
                 f'return {{compose = function(_, w, h) {body} return nil end}}\n', encoding="utf-8")
             write_json(pack / f"{name}.json", manifest)
+        for name, body in (
+            ("move-label", "host.candidate(35, 28)"),
+            ("bad-label-candidates", "host.candidate(2147483648, 0)"),
+        ):
+            manifest = copy.deepcopy(original)
+            script = f"{name}.lua"
+            manifest["views"]["label-candidates"] = {
+                "script": script, "replaces": "hacker-elite:expanded-map-label-candidates",
+            }
+            (pack / script).write_text(
+                f"return {{candidates = function() {body} return nil end}}\n", encoding="utf-8")
+            write_json(pack / f"{name}.json", manifest)
         compact = copy.deepcopy(original)
         compact["views"]["alternate-map"]["replaces"] = "hacker-elite:compact-map"
         bad_compact = copy.deepcopy(compact)

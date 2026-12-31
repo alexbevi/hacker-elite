@@ -632,6 +632,34 @@ local function reload_outline()
   return nil
 end
 
+local function reload_labels()
+  click("worldmap_smallmap")
+  host.expect_cue("sounds/close.wav", 25)
+  local marker = "worldmap " .. host.hop(false, 1)
+  local x, y = host.bounds(marker, "x"), host.bounds(marker, "y")
+  local function moved_ink()
+    return host.ink(x + 35, y + 28, 70, 13, 190)
+  end
+  local original_ink = moved_ink()
+
+  host.select_manifest("map-reload", "move-label")
+  host.key("F5", false)
+  local accepted = host.diagnostic()
+  assert(not host.modal() and accepted == "", accepted)
+  local moved = moved_ink()
+  assert(moved > original_ink, "Replacement label did not draw at its marker-relative offset")
+  local retained = host.control(marker)
+
+  host.select_manifest("map-reload", "bad-label-candidates")
+  host.key("F5", false)
+  local rejected = host.diagnostic()
+  assert(host.modal() and host.contains(rejected, "View value outside supported range"), rejected)
+  assert(host.control(marker) == retained)
+  host.dismiss()
+  assert(moved_ink() == moved, "Rejected label placement changed the active drawing")
+  return nil
+end
+
 return {
   run = run,
   reload = reload,
@@ -645,6 +673,7 @@ return {
   reload_layers = reload_layers,
   reload_hover = reload_hover,
   reload_outline = reload_outline,
+  reload_labels = reload_labels,
   alternate = alternate,
   rollback = function() return rollback(nil, "Invalid map marker order") end,
   invalidStyle = function() return rollback("invalid", "outside supported range") end,

@@ -102,8 +102,9 @@ UI randomness remains separate from session RNG.
 
 English base ASCII names/owners retain the source's 63-byte payload limit. Other
 text stays UTF-8, uses measured shaping/fallback and never truncates bytes.
-WorldMapLayout now accepts measured height; the width-only API still means 13px.
-Upper candidates use -height-1 and 1-height, preserving native geometry at 13px.
+The [label candidate view](../content/runtime.md#map-locations) uses measured
+height. Its upper candidates use `-height-1` and `1-height`, preserving native
+geometry at 13px.
 A label that cannot fit is omitted; its marker remains. Labels and hover rows
 use the same single-line measurement and canvas text drawing. The camera
 scales each label's marker base and preserves its logical offset and glyph

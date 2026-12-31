@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/world_map_layout.h"
+#include "resources/detail.h"
+#include "scripts/program.h"
 #include <algorithm>
 #include <array>
 #include <iostream>
@@ -73,16 +75,46 @@ void verify(const WorldMapLayout &layout, SDL_Rect bounds) {
             require(location.positions.empty(), "A fitting label was omitted");
     }
 }
-WorldMapLayout crowded(SDL_Rect bounds) {
+class LabelFixture {
+public:
+    explicit LabelFixture(const std::string &source)
+        : policy(source, "map_label_candidates.lua", {
+            {"candidate", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+             [this](std::span<const ScriptValue> args) -> ScriptValue {
+                 offsets.push_back({static_cast<int>(std::get<std::int64_t>(args[0])),
+                                    static_cast<int>(std::get<std::int64_t>(args[1]))});
+                 return {};
+             }},
+        }) {}
+
+    void add(WorldMapLayout &layout, SDL_Rect bounds, std::string address, SDL_Point base,
+             WorldMapLayout::LabelSize size, bool temporary = false) {
+        offsets.clear();
+        const std::array<ScriptValue, 10> facts{
+            std::int64_t(base.x), std::int64_t(base.y), std::int64_t(7), std::int64_t(7),
+            std::int64_t(size.width), std::int64_t(size.height), std::int64_t(bounds.x), std::int64_t(bounds.y),
+            std::int64_t(bounds.w), std::int64_t(bounds.h)};
+        require(std::holds_alternative<std::monostate>(policy.invoke("candidates", facts)),
+                "Bundled candidate policy did not return nil");
+        layout.addLocation(std::move(address), base, size, offsets, temporary);
+    }
+
+private:
+    std::vector<SDL_Point> offsets;
+    ScriptProgram policy;
+};
+
+WorldMapLayout crowded(LabelFixture &fixture, SDL_Rect bounds) {
     WorldMapLayout layout(bounds, 11);
     for (int i = 0; i < 16; ++i)
-        layout.addLocation("host-" + std::to_string(i), {bounds.x + 30 + (i % 4) * 8, bounds.y + 30 + (i / 4) * 8}, 24);
+        fixture.add(layout, bounds, "host-" + std::to_string(i),
+                    {bounds.x + 30 + (i % 4) * 8, bounds.y + 30 + (i / 4) * 8}, {24, 13});
     return layout;
 }
-void candidates() {
+void candidates(LabelFixture &fixture) {
     const SDL_Rect bounds{0, 0, 100, 100};
     WorldMapLayout layout(bounds, 7);
-    layout.addLocation("all", {50, 50}, 11);
+    fixture.add(layout, bounds, "all", {50, 50}, {11, 13});
     const std::array<SDL_Rect, 8> expected{{{45, 36, 11, 13},
                                             {45, 57, 11, 13},
                                             {57, 57, 11, 13},
@@ -96,39 +128,40 @@ void candidates() {
     require(positions.size() == expected.size(), "Native candidate count changed");
     for (std::size_t i = 0; i < expected.size(); ++i)
         require(equal(positions[i], expected[i]), "Native candidate geometry/order changed");
-    layout.addLocation("too-wide", {50, 50}, std::numeric_limits<int>::max());
-    layout.addLocation("blank", {50, 50}, 0);
-    layout.addLocation("outside", {std::numeric_limits<int>::min(), std::numeric_limits<int>::max()}, 10);
+    constexpr std::array<SDL_Point, 1> direct{{{0, 0}}};
+    layout.addLocation("too-wide", {50, 50}, {std::numeric_limits<int>::max(), 13}, direct);
+    layout.addLocation("blank", {50, 50}, {0, 13}, direct);
+    layout.addLocation("outside", {std::numeric_limits<int>::min(), std::numeric_limits<int>::max()}, {10, 13}, direct);
     layout.finish([] { return 0; });
     verify(layout, bounds);
     for (std::size_t i = 1; i < layout.locations().size(); ++i)
         require(!layout.locations()[i].label, "An unfitting label was retained");
     const SDL_Rect exactBounds{0, 0, 20, 13};
     WorldMapLayout exact(exactBounds, 1);
-    exact.addLocation("edge", {-7, -7}, 20);
+    fixture.add(exact, exactBounds, "edge", {-7, -7}, {20, 13});
     require(exact.locations()[0].positions.size() == 1 && equal(*exact.locations()[0].label, exactBounds),
             "Exact right/bottom containment was rejected");
     exact.finish([] { return 0; });
     verify(exact, exactBounds);
     WorldMapLayout noLabels(bounds, 1);
-    noLabels.addLocation("point", {40, 40}, 0);
+    noLabels.addLocation("point", {40, 40}, {0, 13}, {});
     noLabels.finish([] { return 0; });
     require(noLabels.complete() && noLabels.cost() == 98, "Marker/halo overlap weight changed");
-    noLabels.addLocation("same-point", {40, 40}, 0, true);
+    noLabels.addLocation("same-point", {40, 40}, {0, 13}, {}, true);
     require(noLabels.cost() == 1225, "Multiple occupancy weight changed");
     noLabels.removeTemporary();
     require(noLabels.cost() == 98, "Temporary subtraction changed overlap weight");
     WorldMapLayout localized(bounds, 7);
-    localized.addLocation("tall-script", {50, 50}, WorldMapLayout::LabelSize{11, 24});
+    fixture.add(localized, bounds, "tall-script", {50, 50}, {11, 24});
     require(localized.locations()[0].positions[0].y == 25 && localized.locations()[0].positions[0].h == 24,
             "Measured label height was replaced by the native height");
     localized.finish([] { return 0; });
     verify(localized, bounds);
-    rejects([&] { localized.addLocation("invalid-height", {50, 50}, WorldMapLayout::LabelSize{10, 0}); });
+    rejects([&] { localized.addLocation("invalid-height", {50, 50}, {10, 0}, direct); });
 }
-void annealing() {
+void annealing(LabelFixture &fixture) {
     const SDL_Rect bounds{23, 50, 100, 100};
-    auto layout = crowded(bounds);
+    auto layout = crowded(fixture, bounds);
     auto repeat = layout;
     const auto initial = measuredCost(layout, bounds);
     unsigned updates = 0;
@@ -145,32 +178,32 @@ void annealing() {
     layout.finish([] { return 42; });
     require(same(layout, stable), "Completed layout continued moving labels");
     for (int i = 0; i < 12; ++i) {
-        layout.addLocation("temporary", {70, 90}, 35, true);
+        fixture.add(layout, bounds, "temporary", {70, 90}, {35, 13}, true);
         verify(layout, bounds);
         require(layout.complete(), "Temporary route label restarted completed placement");
         layout.removeTemporary();
         require(same(layout, stable), "Temporary route refresh moved known labels or retained occupancy");
     }
-    auto running = crowded(bounds);
+    auto running = crowded(fixture, bounds);
     const auto initialRunning = running;
     running.update();
-    require(same(initialRunning, crowded(bounds)), "Updating a copy changed the preceding layout");
-    running.addLocation("temporary", {60, 80}, 30, true);
+    require(same(initialRunning, crowded(fixture, bounds)), "Updating a copy changed the preceding layout");
+    fixture.add(running, bounds, "temporary", {60, 80}, {30, 13}, true);
     verify(running, bounds);
     running.update();
     verify(running, bounds);
     running.removeTemporary();
     verify(running, bounds);
-    running.addLocation("new-known", {75, 90}, 20);
+    fixture.add(running, bounds, "new-known", {75, 90}, {20, 13});
     require(!running.complete(), "New permanent location did not restart layout");
     running.update();
     verify(running, bounds);
     running.finish([] { return 0; });
     verify(running, bounds);
 }
-void clockAndValidation() {
+void clockAndValidation(LabelFixture &fixture) {
     const SDL_Rect bounds{23, 50, 100, 100};
-    auto timed = crowded(bounds), once = timed;
+    auto timed = crowded(fixture, bounds), once = timed;
     once.update();
     const std::array<std::uint32_t, 3> times{1000, 2499, 2500};
     std::size_t call = 0;
@@ -184,10 +217,10 @@ void clockAndValidation() {
     timed.finish([&] { return call++ ? 1484U : 0xfffffff0U; });
     require(call == 2 && same(timed, previous), "Wrapping clock admitted an update at exactly 1500ms");
     rejects([&] { timed.finish({}); });
-    rejects([&] { timed.addLocation("", {0, 0}, 1); });
-    rejects([&] { timed.addLocation(std::string("bad\0id", 6), {0, 0}, 1); });
-    rejects([&] { timed.addLocation("host-0", {0, 0}, 1); });
-    rejects([&] { timed.addLocation("bad-width", {0, 0}, -1); });
+    rejects([&] { timed.addLocation("", {0, 0}, {1, 13}, {}); });
+    rejects([&] { timed.addLocation(std::string("bad\0id", 6), {0, 0}, {1, 13}, {}); });
+    rejects([&] { timed.addLocation("host-0", {0, 0}, {1, 13}, {}); });
+    rejects([&] { timed.addLocation("bad-width", {0, 0}, {-1, 13}, {}); });
     require(same(timed, previous), "Rejected input changed prepared layout");
     auto replay = previous;
     timed.update();
@@ -206,11 +239,14 @@ void clockAndValidation() {
     require(empty.complete() && empty.cost() == 0, "Empty layout did not settle");
 }
 } // namespace
-int main() {
+int main(int argc, char **argv) {
     try {
-        candidates();
-        annealing();
-        clockAndValidation();
+        require(argc == 2, "Expected path to bundled label candidate policy");
+        const auto bytes = Detail::readFile(argv[1], 64 * 1024);
+        LabelFixture fixture(std::string(bytes.begin(), bytes.end()));
+        candidates(fixture);
+        annealing(fixture);
+        clockAndValidation(fixture);
         std::cout << "World map label layout checks passed\n";
         return 0;
     } catch (const std::exception &error) {

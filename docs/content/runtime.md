@@ -926,7 +926,7 @@ the sequence on open and reload. Each layer gets the caller's clip, then
 applies its own map or control clipping.
 
 With the expanded map active, **F5** stages the new Lua layout, motion,
-zoom policy, route style, markers and draw order. It preserves the route, zoom, pan,
+zoom policy, route style, markers, label candidates and draw order. It preserves the route, zoom, pan,
 route animation phase and pending feedback. The highlighted location follows
 its address if the replacement draws it. Failed preparation leaves the
 previous controls active.
@@ -960,6 +960,16 @@ in the selected order. Return `"form"` from each call.
 - Each hover row and tooltip takes a qualified catalog key and a field.
   Use `""` for plain text, or `"address"`, `"name"` or `"owner"` for a
   string argument of that name.
+
+The [label candidate view](../../packs/hacker-elite/src/ui/widgets/map_label_candidates.lua)
+exports `candidates(x, y, w, h, label_w, label_h, map_x, map_y, map_w, map_h)`.
+The arguments give the unzoomed marker rectangle, measured label size and
+unzoomed viewport in logical pixels. Call `host.candidate(dx, dy)` up to
+32 times with signed 32-bit offsets from the marker's top left, then return
+`nil`. Declaration order feeds the seeded search. Omit all candidates to hide
+the label. C++ discards rectangles outside the viewport and uses occupancy
+to choose among those that fit. Temporary-only refreshes keep permanent
+placements. Invalid output during preparation leaves the active map in place.
 
 The [account outline view](../../packs/hacker-elite/src/ui/widgets/map_outline.lua)
 exports `compose(style, width, height)` during map preparation. The adapter
