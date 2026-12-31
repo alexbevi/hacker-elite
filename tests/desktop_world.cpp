@@ -68,7 +68,7 @@ struct Fixture {
         }
         if (name == "npc-bad-notice" || name == "npc-map-keep" || name == "npc-map-invalid" ||
             name == "remote-refresh-rejected" || name == "remote-replacement-rejected" ||
-            name.starts_with("world-cues-") ||
+            name.starts_with("reset-map-") || name.starts_with("world-cues-") ||
             name.starts_with("world-presentation-") ||
             (name.starts_with("error-notices-") && name != "error-notices-default"))
             packs.push_back(root / name);
@@ -82,7 +82,7 @@ struct Fixture {
                 "Cannot prepare world UI profile");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
         const bool dedicatedFiles = name == "reset-dedicated" || name == "remote-refresh-rejected" ||
-                                    name == "remote-replacement-rejected";
+                                    name == "remote-replacement-rejected" || name.starts_with("reset-map-");
         const bool resetFiles = name == "reset-files" || dedicatedFiles;
         NewSessionFactory factory = [&](ScriptCancellation token) {
             auto state = createSession(*shared->content, profile,
@@ -751,6 +751,8 @@ void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,c
 void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f, const fs::path &root, std::string_view scenario) {
     const bool rejectsRefresh = scenario == "remote-refresh-rejected";
     const bool rejectsReplacement = scenario == "remote-replacement-rejected";
+    const bool testsMapHandoff = scenario == "reset-dedicated" || scenario.starts_with("reset-map-");
+    const bool rejectsMap = scenario == "reset-map-invalid";
     auto &state = *f.session.state();
     Desktop desktop(renderer, *f.shared, f.session, state, 0, Desktop::Entry::Restored);
     open(desktop, renderer);
@@ -805,19 +807,28 @@ void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f, const fs::path &root,
                 Test::firstScheduledDeadline(queue, kind) == deadline,
             "The reset retired the Files page at deadline equality");
 
+    std::shared_ptr<Button> map;
+    if (testsMapHandoff) {
+        click(desktop, renderer, "worldmap_smallmap", ++now);
+        map = desktop.buttons().get("worldmap_largemap");
+        require(bool(map), "The map did not open before the scheduled reset");
+    }
     state.date = std::max(deadline + 1, state.worldNextUpdate + 1);
-    if (rejectsReplacement) {
+    if (rejectsReplacement || rejectsMap) {
         f.enqueue();
         const auto pending = f.encoded();
         const auto saved = disk(root / "active");
         desktop.takeSoundCommands();
         desktop.update(++now);
         const auto error = desktop.takeError();
-        require(error && error->find("Invalid remote sign-in replacement") != std::string::npos &&
+        const auto diagnostic = rejectsMap ? "Invalid remote page map handoff" : "Invalid remote sign-in replacement";
+        require(error && error->find(diagnostic) != std::string::npos &&
                     f.encoded() == pending && disk(root / "active") == saved && desktop.takeSoundCommands().empty() &&
                     desktop.buttons().contains(row) && !desktop.buttons().get("useridscreen_name") &&
                     f.session.remoteAccessEpoch() == oldEpoch && f.session.permitsRemote(RemoteOperation::ListFiles),
-                "Incompatible sign-in operation published the reset or retired the active Files page");
+                "Rejected handoff published the reset or retired the active Files page");
+        if (rejectsMap)
+            require(desktop.buttons().contains(map), "Rejected handoff retired the expanded map");
         return;
     }
     desktop.update(++now);
@@ -831,6 +842,15 @@ void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f, const fs::path &root,
                 Test::firstScheduledDeadline(queue, kind) == deadline + 28800, "The scheduled reset did not publish its effects");
     require(!desktop.buttons().contains(row) && desktop.buttons().get("useridscreen_name"),
             "The scheduled reset left the old Files page instead of reopening sign-in");
+    if (map) {
+        if (scenario == "reset-map-collapse") {
+            require(!desktop.buttons().contains(map) && desktop.buttons().get("worldmap_smallmap"),
+                    "Selected world handoff did not restore the compact map");
+        } else {
+            require(desktop.buttons().contains(map), "Bundled world handoff replaced the expanded map");
+            click(desktop, renderer, "worldmap_close", ++now);
+        }
+    }
     if (rejectsRefresh)
         require(state.mail->pending.empty() && desktop.buttons().get("hud_message 1"),
                 "Mandatory sign-in replacement did not publish the accepted mail");
@@ -1498,7 +1518,7 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
     }
     rewardIdentity(renderer,root,data,base,font,example);
     for (const std::string_view name : {"reset-files", "reset-dedicated", "remote-refresh-rejected",
-                                         "remote-replacement-rejected"}) {
+                                         "remote-replacement-rejected", "reset-map-collapse", "reset-map-invalid"}) {
         Fixture fixture(root, data, base, font, example, name);
         rotateFilesAccess(renderer, fixture, root, name);
     }

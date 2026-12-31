@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move a desktop publication decision into the pack.** Use an existing
-Lua route and move its remaining view selection or handoff policy. Verify that
-a replacement can change the decision and a rejected preparation preserves
-the live route and controls.
+**Move a native gameplay decision behind an existing pack event.** Use a
+scheduled effect with an established save/restart check. Expose the candidate
+facts and keep native validation at publication. Verify the default result
+and a changed Lua rule through the same event.
 
 ## Desktop and core simulation priorities
 

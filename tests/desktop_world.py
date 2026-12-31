@@ -243,6 +243,20 @@ return {open = empty, compose = empty, handle = function() return "unavailable" 
     return "company.userid"
     """.strip()
     (rejected / "layout.lua").write_text(replacement.replace(marker, invalid_form), encoding="utf-8")
+    for name, choice in (("reset-map-collapse", "collapse"), ("reset-map-invalid", "invalid")):
+        policy = view_pack(root, manifest["version"], name, "remote-page-map-handoff")
+        (policy / "layout.lua").write_text(f"""
+local function empty() return "" end
+local function handle(kind, operation, transition)
+  if transition == "world" then
+    assert(kind == "file-server" and operation == "files.userid")
+    return "{choice}"
+  end
+  assert(transition == nil)
+  return "collapse"
+end
+return {{open = empty, compose = empty, handle = handle}}
+""", encoding="utf-8")
     audio_target = "world-update-audio"
     audio = (base / manifest["views"][audio_target]["script"]).read_text()
     for mode, source in (

@@ -898,7 +898,8 @@ return {{open = layout.open, compose = compose, handle = handle}}
         policy = view_pack(root, model["version"], name, "remote-page-map-handoff")
         (policy / "layout.lua").write_text(f"""
 local function empty() return "" end
-local function handle(source, destination)
+local function handle(source, destination, ...)
+    assert(select("#", ...) == 0, "Navigation changed the legacy map handoff arguments")
     if source == "public-service" and destination == "internic.password" then
         return "{choice}"
     end

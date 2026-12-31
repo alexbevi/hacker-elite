@@ -2011,9 +2011,10 @@ public:
 
     RemotePageReplacement(Desktop &desktop, std::string_view destination,
                           SourceControls source = SourceControls::Replace,
-                          ExpandedMapHandoff map = ExpandedMapHandoff::Select)
+                          ExpandedMapHandoff map = ExpandedMapHandoff::Select,
+                          std::string_view transition = {})
         : _desktop(desktop),
-          _collapse(collapseMap(desktop, destination, map)),
+          _collapse(collapseMap(desktop, destination, map, transition)),
           _controls(desktop._buttons, controlsToRemove(desktop, source, _collapse)) {
         if (_collapse) {
             _controls.attach(_desktop._map->registrations());
@@ -2055,12 +2056,16 @@ public:
     }
 
 private:
-    static bool collapseMap(const Desktop &desktop, std::string_view destination, ExpandedMapHandoff handoff) {
+    static bool collapseMap(const Desktop &desktop, std::string_view destination, ExpandedMapHandoff handoff,
+                            std::string_view transition) {
         if (!desktop._expandedActive) return false;
         if (handoff != ExpandedMapHandoff::Select) return handoff == ExpandedMapHandoff::Collapse;
 
-        const std::array<ScriptValue, 2> facts{std::string(desktop._remotePage.kind()), std::string(destination)};
-        const auto choice = desktop._shared->content->invokeView("hacker-elite:remote-page-map-handoff", "handle", facts, {});
+        const std::array<ScriptValue, 3> facts{
+            std::string(desktop._remotePage.kind()), std::string(destination), std::string(transition),
+        };
+        const auto args = std::span(facts).first(transition.empty() ? 2 : facts.size());
+        const auto choice = desktop._shared->content->invokeView("hacker-elite:remote-page-map-handoff", "handle", args, {});
         if (choice == "keep") return false;
         if (choice == "collapse") return true;
         throw std::runtime_error("Invalid remote page map handoff");
@@ -5802,14 +5807,13 @@ void Desktop::publishTerminalWorld(WorldUpdateId id, const SessionState &after) 
 
 void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const SessionState &after,
                                  std::span<const PlotMailDelivery> mailDeliveries, const std::function<void()> &accept) {
-    const auto replace = [&](auto makePage) {
-        ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
+    const auto replace = [&](std::string_view operation, auto makePage) {
+        RemotePageReplacement replacement(*this, operation, RemotePageReplacement::SourceControls::Replace,
+                                          ExpandedMapHandoff::Select, "world");
         auto page = makePage();
         page->draw();
         accept();
-        clearRemote();
-        _remotePage.install(std::move(page)).start();
-        commitRemotePage(replacement, "world");
+        replacement.publish(std::move(page), "world");
     };
 
     const auto *beforeSite = after.connected ? _session->state()->computerAt(after.route.back()) : nullptr;
@@ -5831,7 +5835,7 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
         if (closed || operation == "service.notice") {
             if (!closed || operation != "service.notice")
                 throw std::runtime_error("Invalid remote site notice replacement");
-            replace([&] {
+            replace(operation, [&] {
                 return std::make_unique<PublicServicePage>(*_renderer, *_shared, _buttons, _messages, *_session, after,
                     _now, PublicServicePage::Entry::Welcome, std::nullopt, std::nullopt, selectView, operation);
             });
@@ -5839,7 +5843,7 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
             if (!challenge) throw std::runtime_error("Invalid remote challenge replacement");
             HighSecurityPage::FormRoute route = std::string_view(operation);
             if (operation == "challenges") route = HighSecurityPage::ChallengeEntry::SecurityReset;
-            replace([&] {
+            replace(operation, [&] {
                 return std::make_unique<HighSecurityPage>(*_renderer, *_shared, _buttons, _messages, *_session, after,
                     HighSecurityPage::Kind::Parent, _now, 0, CypherGrid::Clock{}, selectView, route);
             });
@@ -5847,7 +5851,7 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
             auto screen = RemoteComputerPage::Screen::login(*_shared->content, *_session, after);
             if (operation != screen.operation)
                 throw std::runtime_error("Invalid remote sign-in replacement");
-            replace([&] {
+            replace(operation, [&] {
                 const auto *views = selectedView(operation);
                 return std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session, after,
                     _now, std::move(screen), views);

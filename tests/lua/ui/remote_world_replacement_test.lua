@@ -2,6 +2,7 @@
 
 local function cases()
   host.test("select", "hacker-elite:remote-world-replacement", "")
+  host.test("map_handoff", "hacker-elite:remote-page-map-handoff", "")
   return nil
 end
 
@@ -19,4 +20,10 @@ local function select()
   return nil
 end
 
-return {cases = cases, select = select}
+local function map_handoff()
+  assert(host.select_page("file-server", "files.userid", "world", "") == "keep")
+  assert(host.transition("file-server", "files.userid") == "collapse")
+  return nil
+end
+
+return {cases = cases, select = select, map_handoff = map_handoff}

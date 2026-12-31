@@ -3459,12 +3459,14 @@ its keys before handoff. Initial loading waits until the first visible step.
 ### Remote page map handoff
 
 When the expanded map is open, [remote-page-map-handoff](../../packs/hacker-elite/src/app/desktop/remote_page_map_handoff.lua)
-receives `handle(source_kind, destination)` for remote page entries without a
-specialized handoff. The source is the current remote page kind. The destination
-is the registered operation when available, or the semantic entry such as
-`remote-password`. The default returns `collapse`. A replacement can return
-`keep` to publish the new page beneath the same expanded map. Existing menu-child,
-Links and gateway policies continue to own their explicit handoffs.
+receives `handle(source_kind, destination, transition)` for remote page
+entries without a specialized handoff. The source is the current remote page
+kind and the destination is its selected operation or a semantic entry such
+as `remote-password`. Only scheduled replacements pass a third argument,
+`world`. The bundled policy keeps the map for scheduled replacements and
+collapses it for navigation. A replacement can
+choose `keep` or `collapse` before the session or controls publish. Existing
+menu-child, Links and gateway policies retain their explicit handoffs.
 
 Desktop prepares controls and any retained map connection update before
 publishing the navigation. An invalid policy result or failed page preparation
