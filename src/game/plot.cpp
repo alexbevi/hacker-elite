@@ -392,7 +392,10 @@ std::string selectAdmissionRule(const ContentSet &content, bool requestsFilter, 
     auto policy = content.activate(admissionSelector, {}, cancellation);
     const std::array<ScriptValue, 1> args{requestsFilter};
     auto choice = std::get<std::string>(policy->invoke("select", args, cancellation));
-    if (choice == "admit-all" || choice == "defer-all") return choice;
+    if (choice == "admit-all" || choice == "defer-all") {
+        const auto target = choice == "admit-all" ? "hacker-elite:world.plot-admit-all" : "hacker-elite:world.plot-defer-all";
+        return content.providers().contains(target) ? target : choice;
+    }
     return requirePackBehavior(choice, "hacker-elite", selected.provider, "Unavailable plot admission rule");
 }
 }

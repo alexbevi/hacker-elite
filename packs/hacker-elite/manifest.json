@@ -5379,6 +5379,20 @@
       },
       "state_schema": null
     },
+    "world.plot-admit-all": {
+      "script": "src/game/campaign/plot_admission_policy.lua",
+      "exports": {
+        "admits": {"function": "admit_all", "arguments": ["integer", "integer"], "result": "boolean"}
+      },
+      "state_schema": null
+    },
+    "world.plot-defer-all": {
+      "script": "src/game/campaign/plot_admission_policy.lua",
+      "exports": {
+        "admits": {"function": "defer_all", "arguments": ["integer", "integer"], "result": "boolean"}
+      },
+      "state_schema": null
+    },
     "world.plot-scene-admission": {
       "script": "src/game/campaign/plot_scene_admission.lua",
       "exports": {

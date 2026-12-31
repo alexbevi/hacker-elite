@@ -76,7 +76,8 @@ void runSelectedScene(const fs::path &root, const fs::path &base, const fs::path
                         variant == "compat-scene-immediate" || variant == "compat-scene-staged" ||
                         variant == "compat-scene-error", "Unknown scene fixture");
             const auto &admission = std::get<std::string>(args[1]);
-            require(admission.empty() || admission == "selected-admission" || admission == "selected-admission-error",
+            require(admission.empty() || admission == "selected-admission" || admission == "selected-admission-error" ||
+                        admission == "admit-all" || admission == "defer-all" || admission == "replaced-admit-all",
                     "Unknown admission fixture");
             std::vector packs{base, root / variant};
             if (!admission.empty()) packs.push_back(root / admission);

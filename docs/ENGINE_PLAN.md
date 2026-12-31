@@ -242,10 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Route campaign scene admission through the Lua policy.**
-Resolve the admission policy installed by the pack once and use it to
-classify retained and runnable scene deadlines. Preserve deadline and
-insertion identity across save and restore.
+**Move campaign faction interpretation into Lua.**
+Let the pack interpret the saved alignment for older campaign callbacks.
+Preserve the legacy faction names and the current saved campaign state.
 
 ## Desktop and core simulation priorities
 

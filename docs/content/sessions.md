@@ -317,15 +317,17 @@ When a versioned scene runner is available, the
 `hacker-elite:world.plot-admission-policy` uses the stateless, host-free
 `select(requests_filter) -> string` export from `pack-plot-admission-policy-v1`.
 The argument reports whether the scene runner declares `plot-scene-admission-v1`.
-Return `admit-all`, `defer-all`, or a behavior ID owned by Hacker Elite or the
-selected policy provider. The selected rule must declare `plot-scene-admission-v1`
-and export the stateless, host-free `admits(act, scene) -> boolean`. It is queried
-on reopening and when selected rules schedule scenes. False keeps the deadline
-outside the runnable list, even after it becomes overdue.
+Return a behavior ID owned by Hacker Elite or the selected policy provider.
+The selected rule must declare `plot-scene-admission-v1` and export the
+stateless, host-free `admits(act, scene) -> boolean`. The host resolves the
+rule once per reconciliation and asks it about each distinct scene.
+False keeps the deadline outside the runnable list, even after it becomes overdue.
 
 The default selector uses `hacker-elite:world.plot-scene-admission` when requested
-and otherwise admits every scene. Older packs without a selector use the same
-compatibility choice. The
+and `hacker-elite:world.plot-admit-all` otherwise. Older selectors can still
+return `admit-all` or `defer-all`. With the current base pack those aliases
+resolve to `hacker-elite:world.plot-admit-all` and `hacker-elite:world.plot-defer-all`.
+Older base packs retain their historical admission choices. The
 [bundled filter](../../packs/hacker-elite/src/game/campaign/plot_scene_admission.lua)
 admits Act 1 scenes 1 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes
 1 through 4, Act 4 scenes 1 through 15, Act 5 scenes 1 through 7, Act 6 scenes

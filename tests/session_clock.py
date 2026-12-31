@@ -296,7 +296,13 @@ end}}
 """, encoding="utf-8")
 
 
-    for fixture, reject_successor in (("selected-admission", False), ("selected-admission-error", True)):
+    for fixture, choice in (
+        ("selected-admission", "org.example.scene-admission:observatory"),
+        ("selected-admission-error", "org.example.scene-admission:observatory"),
+        ("admit-all", "admit-all"),
+        ("defer-all", "defer-all"),
+        ("replaced-admit-all", "admit-all"),
+    ):
         pack = root / fixture
         manifest = gameplay_pack(pack)
         manifest["id"] = "org.example.scene-admission"
@@ -309,15 +315,20 @@ end}}
             "observatory": dict(model["behaviors"][rule], script="scripts/admission.lua"),
         }
         manifest["replacements"] = {f"hacker-elite:{selector}": "selector"}
+        if fixture == "replaced-admit-all":
+            manifest["replacements"]["hacker-elite:world.plot-admit-all"] = "observatory"
         write_json(pack / "manifest.json", manifest)
         (pack / "scripts/flow.lua").write_text(
             'return {select = function(requests_filter) assert(requests_filter); '
-            'return "org.example.scene-admission:observatory" end}', encoding="utf-8")
-        reject = 'if act == 9 and scene == 2 then error("successor rejected") end' if reject_successor else ''
+            f'return {json.dumps(choice)} end}}', encoding="utf-8")
+        reject = ('if act == 9 and scene == 2 then error("successor rejected") end'
+                  if fixture == "selected-admission-error" else '')
+        admits = ('act == 9 and scene == 1' if fixture == "replaced-admit-all"
+                  else '(act == 1 and scene == 2) or (act == 9 and (scene == 1 or scene == 2))')
         (pack / "scripts/admission.lua").write_text(f"""
 return {{admits = function(act, scene)
     {reject}
-    return (act == 1 and scene == 2) or (act == 9 and (scene == 1 or scene == 2))
+    return {admits}
 end}}
 """, encoding="utf-8")
 

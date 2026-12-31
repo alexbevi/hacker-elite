@@ -1,0 +1,31 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+local function cases()
+  host.test("selector_chooses_rule", "hacker-elite:world.plot-admission-policy", "")
+  host.test("admit_all", "hacker-elite:world.plot-admit-all", "")
+  host.test("defer_all", "hacker-elite:world.plot-defer-all", "")
+  return nil
+end
+
+local function selector_chooses_rule()
+  assert(host.select(true) == "hacker-elite:world.plot-scene-admission")
+  assert(host.select(false) == "hacker-elite:world.plot-admit-all")
+  return nil
+end
+
+local function admit_all()
+  assert(host.admits(1, 2) and host.admits(9, 2))
+  return nil
+end
+
+local function defer_all()
+  assert(not host.admits(1, 2) and not host.admits(9, 2))
+  return nil
+end
+
+return {
+  cases = cases,
+  selector_chooses_rule = selector_chooses_rule,
+  admit_all = admit_all,
+  defer_all = defer_all,
+}
