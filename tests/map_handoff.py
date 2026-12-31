@@ -409,6 +409,14 @@ compose = function(state, part, ...)
   if part == "route" then error("Rejected compact route style") end
   return compose(state, part, ...)
 end"""))
+        for name, extra in (("compact-surface", ""), ("bad-compact-surface", "host.route()")):
+            manifest = copy.deepcopy(compact)
+            script = f"{name}.lua"
+            manifest["views"]["compact-surface"] = {"script": script, "replaces": "hacker-elite:compact-map-surface"}
+            (pack / script).write_text(
+                "return {compose = function(w, h) host.route() host.image_clip(0, 0, w, h) "
+                f"host.border(0, 0, w, h, 0x996633, 0x996633) {extra} return nil end}}\n", encoding="utf-8")
+            write_json(pack / f"{name}.json", manifest)
         animation = copy.deepcopy(compact)
         animation["views"]["animation"] = {
             "script": "src/ui/widgets/animation.lua", "replaces": "hacker-elite:map-route-animation"

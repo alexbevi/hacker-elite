@@ -379,7 +379,6 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             large->start();
             CompactMap small(*renderer, ViewSource(*shared, *shared->content), smallButtons, smallMessages,
                              session, state, 1024, "hacker-elite:compact-map");
-            CompactMapView smallView(small);
             small.start();
             std::vector<Frame> frames;
             using enum ScriptKind;
@@ -429,7 +428,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                         check(SDL_SetRenderClipRect(renderer.get(), nullptr));
                         check(SDL_SetRenderDrawColor(renderer.get(), 3, 5, 7, 255));
                         check(SDL_RenderClear(renderer.get()));
-                        smallView.draw(small);
+                        small.draw();
                         frames.emplace_back(SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
                         check(bool(frames.back()));
                     }

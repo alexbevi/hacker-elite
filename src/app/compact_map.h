@@ -2,13 +2,11 @@
 #pragma once
 #include "audio/sound_command.h"
 #include "game/game_session.h"
-#include "ui/image_texture.h"
 #include "ui/map_route.h"
 #include "ui/message_box.h"
 #include <functional>
 
 namespace HackerElite {
-class CompactMapView;
 struct ViewSource;
 
 enum class CompactMapAction { Expand, Disconnect };
@@ -27,6 +25,7 @@ public:
     void setEventTime(std::uint32_t now) noexcept;
     void event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
+    void draw();
     // Requests recheck the bound publication revision, agent and captured route/connection state.
     std::optional<CompactMapAction> takeRequest();
     std::optional<std::string> takeError();
@@ -39,24 +38,12 @@ private:
     std::vector<std::shared_ptr<Button>> registrations() const;
     MapAnimation animation() const noexcept;
     void setAnimation(MapAnimation value) noexcept;
-    std::unique_ptr<CompactMapView> reload(SDL_Renderer &renderer, const ViewSource &view, int screenWidth,
-                                           std::uint32_t now);
+    void reload(SDL_Renderer &renderer, const ViewSource &view, int screenWidth, std::uint32_t now);
     void publishDisconnect(const SessionState &candidate, const std::function<void()> &publish);
     void clearDisconnectCaption() noexcept;
     std::string connectionCaption(bool connected) const;
     void publishConnectionCaption(std::string caption) noexcept;
-    friend class CompactMapView;
     struct State;
     std::shared_ptr<State> _state;
-};
-class CompactMapView {
-public:
-    explicit CompactMapView(const CompactMap &map);
-    void draw(const CompactMap &map);
-
-private:
-    SDL_Renderer *_renderer;
-    std::weak_ptr<CompactMap::State> _owner;
-    ImageTexture _image;
 };
 } // namespace HackerElite

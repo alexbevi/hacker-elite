@@ -843,6 +843,20 @@ callbacks. The map supplies the viewport limits and connection state.
 | `host.transition_sound(sample, percent)` | Optional WAV under `sounds/` with gain 0–100. Play once after a successful expansion. |
 | `host.connected_button(labelKey)` | Bind a catalog caption and shared button painter to the preceding region. The button draws and accepts input only while connected. |
 
+The [surface view](../../packs/hacker-elite/src/ui/widgets/compact_map_surface.lua)
+`hacker-elite:compact-map-surface` exports
+`compose(width, height, border, highlight)`. Its arguments describe the
+bitmap size and the two colors declared by `host.route_map`. Declare up to
+nine layers in draw order, then return `nil`.
+
+- Declare exactly one `host.image_clip(x, y, w, h)` and one `host.route()`.
+  The image is opaque. Route markers can extend past the bitmap edge.
+- Declare `host.border(x, y, w, h, normal, highlight)` for any strokes.
+  The highlight color applies during hover or press. Rectangles use
+  positive dimensions and coordinates relative to the bitmap. They must
+  fit inside it.
+
+The bundled view draws the bitmap, route and then the border.
 [Switching maps](../evidence/map-handoff.md#standalone-ownership) preserves the
 [animation](#map-route-animation) phase and time boundary. On release the selected form receives
 `handle(state, action, connected)`. Return the same state with one

@@ -43,8 +43,9 @@ variant's TIFF, registers hit areas and chooses border colors, marker size,
 timing and actions. The [route rule](../content/runtime.md#map-route-styling)
 decides which hops and trace colors to show. [CompactMap](../../src/app/compact_map.cpp) checks
 the image, text, geometry and control ownership during composition. A failed
-view drops its registrations without selecting a fallback. The renderer draws
-the bitmap opaquely, then the route, markers and border. Its integer line
+view drops its registrations without selecting a fallback. The bundled surface
+recipe draws the bitmap opaquely, then the route, markers and border.
+Its integer line
 walker carries stipple phase across segments, excludes final endpoints and
 covers two minor-axis pixels. The shared canvas draws the connection strip
 and clips its caption to the button. Reference English uses separate integer
@@ -75,7 +76,9 @@ The [SDL harness](../../tests/compact_map.cpp) checks projection, border and
 marker pixels, clock wrap, modal ownership, rejected offline disconnects,
 cancellation, publication lifetime and unchanged storage. It compares the
 strip's normal, highlighted and pressed pixels with the reference centering
-formula and checks localized paint and clipping.
+formula and checks localized paint and clipping. The
+[handoff replay](../../tests/lua/scenarios/expanded_map.lua) checks replacement
+layer order and rollback after a repeated route layer.
 The observed Revelation branch and upgrade overlays beyond Map Show Trace
 remain outside this adapter. Synthetic data does not establish retail GL,
 input or font parity.

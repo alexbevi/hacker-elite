@@ -203,6 +203,47 @@ local function reload_compact_feedback()
   return nil
 end
 
+local function reload_compact_surface()
+  click("okbutton 0 0 127.0.0.1")
+  host.tick(101)
+  host.tick(101)
+  local remote = host.control("linksscreen_link 0")
+
+  host.select_manifest("map-reload", "compact")
+  host.key("Ctrl+F5", false)
+  local diagnostic = host.diagnostic()
+  assert(not host.modal() and diagnostic == "", diagnostic)
+  local initial = host.control("panel")
+  local route_is_visible = false
+  for x = 50, 62 do
+    local color = host.rgb(x, 61)
+    route_is_visible = route_is_visible or color == 0xaa44ee or color == 0x55ddaa
+  end
+  assert(route_is_visible, "The original route did not reach the sampled row")
+
+  host.select_manifest("map-reload", "compact-surface")
+  host.key("Ctrl+F5", false)
+  diagnostic = host.diagnostic()
+  assert(not host.modal() and diagnostic == "", diagnostic)
+  local panel = host.control("panel")
+  assert(panel ~= initial and host.control("linksscreen_link 0") == remote)
+  for x = 50, 62 do
+    assert(host.rgb(x, 61) == 0x14283c, "The bitmap did not cover the earlier route layer")
+  end
+  assert(host.rgb(20, 30) == 0x996633)
+
+  host.select_manifest("map-reload", "bad-compact-surface")
+  host.key("Ctrl+F5", false)
+  diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "Repeated compact map route layer"), diagnostic)
+  assert(host.control("panel") == panel and host.control("linksscreen_link 0") == remote)
+  host.dismiss()
+  assert(host.rgb(20, 30) == 0x996633 and host.rgb(56, 61) == 0x14283c)
+  click("toggle")
+  assert(host.exists("worldmap_largemap") and host.silent(), host.diagnostic())
+  return nil
+end
+
 local function reload_compact()
   click("okbutton 0 0 127.0.0.1")
   host.tick(101)
@@ -1040,6 +1081,7 @@ return {
   reload = reload,
   reload_compact = reload_compact,
   reload_compact_feedback = reload_compact_feedback,
+  reload_compact_surface = reload_compact_surface,
   reload_account_poll = reload_account_poll,
   reload_account_level = reload_account_level,
   reload_reference_emphasis = reload_reference_emphasis,

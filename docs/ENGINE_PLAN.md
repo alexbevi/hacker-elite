@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move compact map surface painting onto the shared canvas.**
-Let Lua compose the bitmap, route and border layers with shared drawing
-operations. Preserve the route projection, markers at the bitmap edges and
-caller clip restoration. Verify replacement layer order and reload rollback.
+**Let Lua select recent-hack-check eligibility during opening.**
+Expose the checked company and host facts needed by the opening policy.
+Verify that the bundled rule keeps the weekly deadline and equal-date order,
+and that a replacement can decline a missing event without changing a saved one.
 
 ## Desktop and core simulation priorities
 

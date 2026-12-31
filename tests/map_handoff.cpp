@@ -550,7 +550,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Desktop Load lost saved order or changed RNG/storage");
         require(desktop.buttons().contains(remote), "Remote page did not survive repeated modes");
     }
-    for (const std::string_view name : {"reload", "reload_compact", "reload_compact_feedback",
+    for (const std::string_view name : {"reload", "reload_compact", "reload_compact_feedback", "reload_compact_surface",
                                         "reload_account_poll", "reload_motion",
                                         "reload_order", "reload_marker_order", "reload_route_edit", "reload_zoom",
                                         "reload_layers", "reload_hover", "reload_outline", "reload_labels",
@@ -562,7 +562,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto shared = sharedData("reload");
         GameSession session;
         prepare(*shared, session);
-        session.state()->speed = name == "reload_compact" ? 1 : 0;
+        session.state()->speed = name == "reload_compact" || name == "reload_compact_surface" ? 1 : 0;
         if (name == "reload_order") {
             auto &model = *session.state();
             model.links.insert(model.links.begin(), {model.hosts.at(3).address, "unavailable"});

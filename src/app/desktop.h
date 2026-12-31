@@ -710,7 +710,6 @@ private:
     }
     ActiveLocalPane _localPane;
     MemoryViewState _memoryState;
-    std::unique_ptr<CompactMapView> _mapView;
     std::unique_ptr<HudNotificationsView> _notificationView;
     TooltipView _tooltips;
     MessageBoxView _messageView;

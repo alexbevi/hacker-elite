@@ -375,7 +375,6 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     _notifications = std::make_unique<HudNotifications>(content, shared.locale, _buttons, _messages,
                                                         sessionHudNotifications(initial), *shared.resources, 1024, 768,
                                                         now);
-    _mapView = std::make_unique<CompactMapView>(*_map);
     _notificationView = std::make_unique<HudNotificationsView>(renderer, *_notifications);
     prepareOverlayStacking(content);
     _candidate = &initial;
@@ -1933,7 +1932,7 @@ void Desktop::installMap(bool expanded, PaneHandoff handoff) {
     } else {
         replacement.attach(_map->registrations());
         _map->setAnimation(animation);
-        _mapView->draw(*_map);
+        _map->draw();
         replacement.commit();
     }
     _expandedActive = expanded;
@@ -2030,7 +2029,7 @@ public:
           _controls(desktop._buttons, controlsToRemove(desktop, source, _collapse)) {
         if (_collapse) {
             _controls.attach(_desktop._map->registrations());
-            _desktop._mapView->draw(*_desktop._map);
+            _desktop._map->draw();
         }
     }
 
@@ -3396,7 +3395,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
     }});
     offerHud(!_expandedActive && !_layout && bool(_map), {CompactMap::snapshot, [&] { return ownsPress(*_map); }, [&] {
         return publish(_map->routeName(), [&](const auto &candidate) {
-            _mapView = _map->reload(*_renderer, ViewSource(*_shared, *candidate), 1024, _now);
+            _map->reload(*_renderer, ViewSource(*_shared, *candidate), 1024, _now);
         });
     }});
     offerContext(taskWindow ? taskWindow->layoutView() : std::string_view{},
@@ -3591,7 +3590,7 @@ void Desktop::installDial(const LinkRequest *link, std::optional<AccountIdentity
     ButtonManager::Replacement replacement(_buttons, removed);
     if (collapse) {
         replacement.attach(_map->registrations());
-        _mapView->draw(*_map);
+        _map->draw();
     }
     auto next = std::make_unique<DesktopDialler>(
         *_renderer, _shared->assets->fonts.get(FontRole::Small), _shared->assets->theme, _buttons,
@@ -3920,7 +3919,7 @@ void Desktop::closeLayout() {
     const auto removed = _layout->registrations();
     ButtonManager::Replacement replacement(_buttons, removed);
     replacement.attach(_map->registrations());
-    _mapView->draw(*_map);
+    _map->draw();
     _layout.reset();
     replacement.commit();
 }
@@ -6153,7 +6152,7 @@ std::vector<Desktop::DrawLayer> Desktop::selectDrawLayers(std::optional<std::str
             d._buttonFlash.draw(*d._renderer, bounds, d._now);
         }},
         {"compact-map", [](Desktop &d) {
-            if (d._drawLayerPolicy || !d._layout) d._mapView->draw(*d._map);
+            if (d._drawLayerPolicy || !d._layout) d._map->draw();
         }},
         {"toolbar", [](Desktop &d) { d._toolbar->draw(); }},
         {"header", [](Desktop &d) { d._header->draw(); }},
@@ -6832,7 +6831,7 @@ void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
             layout = _layout->prepareHardware(gatewaySource(after.gateway, LocalFormPane::Display::Layout), _now);
         } else if (_layout) {
             overlayControls->attach(_map->registrations());
-            _mapView->draw(*_map);
+            _map->draw();
         }
         if (reopenSoftware)
             software = _software->prepareForGateway(*_shared, after.gateway.files, _now);
