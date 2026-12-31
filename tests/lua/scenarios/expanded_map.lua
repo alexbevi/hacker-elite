@@ -349,6 +349,39 @@ local function reload_order()
   return nil
 end
 
+local function reload_marker_order()
+  local a, b, c = host.hop(false, 0), host.hop(false, 1), host.hop(false, 2)
+  local permanent, temporary = "worldmap " .. b, "worldmaptempcon 0"
+  click("worldmap_smallmap")
+  host.expect_cue("sounds/close.wav", 25)
+  host.point_at(permanent)
+  assert(host.selection() == temporary, "Bundled order must give the temporary marker priority")
+
+  host.select_manifest("map-reload", "reverse-markers")
+  host.key("F5", false)
+  local accepted = host.diagnostic()
+  assert(not host.modal() and accepted == "", accepted)
+  host.point_at(permanent)
+  assert(host.selection() == permanent, "Replacement did not change overlap priority")
+  local saved_control, hop_control = host.control(permanent), host.control(temporary)
+
+  host.select_manifest("map-reload", "bad-markers")
+  host.key("F5", false)
+  local rejected = host.diagnostic()
+  assert(host.modal() and host.contains(rejected, "Duplicate expanded map marker registration"), rejected)
+  host.dismiss()
+  host.point_at(temporary)
+  assert(host.selection() == permanent)
+  assert(host.control(permanent) == saved_control and host.control(temporary) == hop_control)
+
+  host.offline()
+  host.tick(1)
+  click(temporary)
+  route(false, a, c)
+  assert(host.control(permanent) == saved_control and host.control(temporary) == hop_control)
+  return nil
+end
+
 return {
   run = run,
   reload = reload,
@@ -356,6 +389,7 @@ return {
   reload_account_poll = reload_account_poll,
   reload_motion = reload_motion,
   reload_order = reload_order,
+  reload_marker_order = reload_marker_order,
   alternate = alternate,
   rollback = function() return rollback(nil, "Invalid map marker order") end,
   invalidStyle = function() return rollback("invalid", "outside supported range") end,

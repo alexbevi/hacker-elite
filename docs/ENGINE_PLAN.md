@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded-map marker registration order into Lua.**
-Let the pack select the overlap priority of permanent and temporary controls.
-Keep registration lifetimes and checked event delivery in C++. Replay
-overlapping markers with the bundled order and a replacement, including
-control identity on route edits.
+**Move expanded-map route edit planning into Lua.**
+Let the pack compute the proposed route for append, remove, load and reset.
+Keep route validation and atomic publication in C++. Replay connected
+rejection, retained marker controls and a replacement edit rule.
 
 ## Desktop and core simulation priorities
 

@@ -64,6 +64,16 @@ end}}
             (pack / script).write_text(
                 f"return {{select = function(running, has_pointer) return {result} end}}\n", encoding="utf-8")
             write_json(pack / f"{name}.json", manifest)
+        for name, body in (("reverse-markers", "for i = count, 1, -1 do host.include(i) end"),
+                           ("bad-markers", "host.include(1) host.include(1)")):
+            manifest = copy.deepcopy(original)
+            script = f"{name}.lua"
+            manifest["views"]["marker-order"] = {
+                "script": script, "replaces": "hacker-elite:expanded-map-marker-order",
+            }
+            (pack / script).write_text(
+                f'return {{select = function(count) {body} return "ordered" end}}\n', encoding="utf-8")
+            write_json(pack / f"{name}.json", manifest)
         invalid = copy.deepcopy(replacement)
         script = Path(invalid["views"]["expanded"]["script"])
         invalid["views"]["expanded"]["script"] = script.with_name("rejected.lua").as_posix()

@@ -179,6 +179,51 @@ struct Node {
     Outline outline;
     std::shared_ptr<Button> button;
 };
+std::vector<Node *> orderNewMarkers(const ContentSet &content, std::vector<Node> &nodes,
+                                    const std::vector<std::string> &links) {
+    std::vector<Node *> unregistered;
+    for (auto &node : nodes)
+        if (!node.button)
+            unregistered.push_back(&node);
+    if (unregistered.empty())
+        return {};
+
+    using enum ScriptKind;
+    using namespace ViewArguments;
+    using Args = std::span<const ScriptValue>;
+    std::map<std::string_view, std::int64_t> linkRanks;
+    for (std::size_t i = 0; i < links.size(); ++i)
+        linkRanks.emplace(links[i], i + 1);
+    const int count = static_cast<int>(unregistered.size());
+    const auto index = [&](Args a) { return number(a[0], 1, count) - 1; };
+    std::vector<bool> included(count);
+    std::vector<Node *> order;
+    order.reserve(count);
+    ScriptLimits limits;
+    limits.hostCalls = 1536;
+    auto view = content.activateView("hacker-elite:expanded-map-marker-order", {
+        {"temporary", {Integer}, Boolean, [&](Args a) { return unregistered[index(a)]->temporary; }},
+        {"link_rank", {Integer}, Integer, [&](Args a) -> std::int64_t {
+            const auto rank = linkRanks.find(unregistered[index(a)]->input.address);
+            return rank == linkRanks.end() ? 0 : rank->second;
+        }},
+        {"include", {Integer}, Nil, [&](Args a) -> ScriptValue {
+            const int i = index(a);
+            if (included[i])
+                throw std::runtime_error("Duplicate expanded map marker registration");
+            included[i] = true;
+            order.push_back(unregistered[i]);
+            return {};
+        }},
+    }, limits);
+    const std::array<ScriptValue, 1> args{std::int64_t(count)};
+    const auto result = view->invoke("select", args);
+    const auto *status = std::get_if<std::string>(&result);
+    if (!status || *status != "ordered" || order.size() != unregistered.size())
+        throw std::runtime_error("Incomplete expanded map marker registration order");
+    return order;
+}
+
 struct Control {
     std::shared_ptr<Button> button;
     MapText caption;
@@ -796,17 +841,10 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 else
                     retained->button = old.button;
             }
+            const auto registration = orderNewMarkers(form.content, next, model.links);
             ButtonManager::Replacement replacement(*buttons, removed);
-            for (const auto &address : model.links) {
-                const auto node = std::ranges::find_if(next, [&](const Node &n) {
-                    return !n.button && !n.temporary && n.input.address == address;
-                });
-                if (node != next.end())
-                    addLocation(node->button, node->controlId, address, node->input.point);
-            }
-            for (auto &node : next)
-                if (!node.button)
-                    addLocation(node.button, node.controlId, node.input.address, node.input.point);
+            for (auto *node : registration)
+                addLocation(node->button, node->controlId, node->input.address, node->input.point);
             if (stopped())
                 throw std::runtime_error("Map preparation cancelled");
             if (publish) publish();

@@ -90,10 +90,10 @@ clear pending effects and report an error without a default fallback.
 The [location module](../content/runtime.md#map-locations) selects markers,
 colors, account outlines, hover fields and polling cadence. The adapter
 reuses its presentation until location inputs or remembered levels change.
-The [bundled order view](../content/runtime.md#map-locations) selects
-route-first labels. Saved-link controls use link order. A copied solver
-preserves existing placement when only temporary labels
-change. Hidden or unsaved hops have a single temporary control each.
+The [bundled order views](../content/runtime.md#map-locations) select
+route-first labels and register newly visible permanent saved markers in
+link order before temporary markers. A copied solver preserves existing
+placement when only temporary labels change. Hidden or unsaved hops have a single temporary control each.
 UI randomness remains separate from session RNG.
 
 English base ASCII names/owners retain the source's 63-byte payload limit. Other

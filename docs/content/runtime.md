@@ -900,7 +900,7 @@ exports `select(route_count, link_count)`. Read one-based addresses with
 an empty string. Call `host.include(address)` once for every known location
 in either list, starting with localhost, then return `"ordered"`. The bundled
 view lists route hops first, followed by the remaining known saved links in
-link order. Saved-link controls still register in saved-link order.
+link order.
 
 The [location module](../../packs/hacker-elite/src/ui/widgets/map_locations.lua)
 selects markers through `compose(state, width, defcon, first, last)`. On the
@@ -921,6 +921,16 @@ in the selected order. Return `"form"` from each call.
 - Each hover row and tooltip takes a qualified catalog key and a field.
   Use `""` for plain text, or `"address"`, `"name"` or `"owner"` for a
   string argument of that name.
+
+The [marker order view](../../packs/hacker-elite/src/ui/widgets/map_marker_order.lua)
+exports `select(count)` for markers that need a new control. Indices start at
+one and follow the selected location order. Read `host.temporary(i)` and
+`host.link_rank(i)`, which returns the saved-link position or zero. Call
+`host.include(i)` once for each new marker in back-to-front order and
+return `"ordered"`. The bundled rule registers saved permanent markers in
+link order, then the other markers in location order. Existing controls
+keep their relative registration order during route edits. Localhost keeps
+its fixed hover registration.
 
 The adapter samples account levels when location inputs change and when the
 map resumes. For a recurring sample on the live map, the selected

@@ -421,7 +421,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         return;
     }
     const auto script = Detail::readFile(root / "expanded_map.lua", maxScriptSourceBytes);
-    const auto scenario = [&](const std::string &name, Desktop &desktop, const CatalogLoginData &shared,
+    const auto scenario = [&](std::string_view name, Desktop &desktop, const CatalogLoginData &shared,
                               GameSession &session, std::uint32_t now) {
         using enum ScriptKind;
         using Test::Scenario::Args;
@@ -543,19 +543,22 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Desktop Load lost saved order or changed RNG/storage");
         require(desktop.buttons().contains(remote), "Remote page did not survive repeated modes");
     }
-    for (const auto name : {"reload", "reload_compact", "reload_account_poll", "reload_motion", "reload_order"}) {
+    for (const std::string_view name : {"reload", "reload_compact", "reload_account_poll", "reload_motion",
+                                        "reload_order", "reload_marker_order"}) {
         fs::copy_file(root / "map-reload/original.json", root / "map-reload/manifest.json",
                       fs::copy_options::overwrite_existing);
         auto shared = sharedData("reload");
         GameSession session;
         prepare(*shared, session);
-        session.state()->speed = std::string_view(name) == "reload_compact" ? 1 : 0;
-        if (std::string_view(name) == "reload_order") {
+        session.state()->speed = name == "reload_compact" ? 1 : 0;
+        if (name == "reload_order") {
             auto &model = *session.state();
             model.links.insert(model.links.begin(), {model.hosts.at(3).address, "unavailable"});
             model.links.push_back(model.hosts.at(4).address);
             model.validate(*shared->content);
         }
+        if (name == "reload_marker_order")
+            session.state()->hosts[2].location = session.state()->hosts[1].location;
         const auto files = snapshot(root / "active");
         const auto rng = session.state()->randomSeed;
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
