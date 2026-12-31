@@ -516,6 +516,11 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule,
         schedule.selectPlotScenes([runnable = target == "admit-all"](PlotScene) { return runnable; });
         return;
     }
+    applyPlotSceneAdmission(content, schedule, target, cancellation);
+}
+
+void applyPlotSceneAdmission(const ContentSet &content, WorldSchedule &schedule, std::string_view target,
+                             const ScriptCancellation &cancellation) {
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
@@ -2871,7 +2876,7 @@ PreparedPlotScene preparePlotScene(const ContentSet &content, SessionState &cand
 
 PlotEffects completePlotScene(const ContentSet &content, WorldSchedule &schedule, PreparedPlotScene prepared,
                               const ScriptCancellation &cancellation) {
-    if (prepared.needsAdmission) selectPlotSceneDispatch(content, schedule, cancellation);
+    if (prepared.queueChanged) selectPlotSceneDispatch(content, schedule, cancellation);
     return std::move(prepared.effects);
 }
 

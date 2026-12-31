@@ -74,7 +74,9 @@ void runSelectedScene(const fs::path &root, const fs::path &base, const fs::path
             require(variant == "selected-scene" || variant == "selected-scene-error" ||
                         variant == "selected-scene-foreign" || variant == "compat-scene-apply" ||
                         variant == "compat-scene-immediate" || variant == "compat-scene-staged" ||
-                        variant == "compat-scene-error", "Unknown scene fixture");
+                        variant == "compat-scene-error" || variant == "scene-admission-selected" ||
+                        variant == "scene-admission-authored" || variant == "scene-admission-foreign" ||
+                        variant == "scene-admission-missing", "Unknown scene fixture");
             const auto &admission = std::get<std::string>(args[1]);
             require(admission.empty() || admission == "selected-admission" || admission == "selected-admission-error" ||
                         admission == "admit-all" || admission == "defer-all" || admission == "replaced-admit-all",
@@ -683,6 +685,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         require(running.state()->sameWorld(beforeScene), "The prepared scene published early");
         runSelectedScene(root, base, sceneHome, data, sceneProfile, "execution");
         runSelectedScene(root, base, sceneHome, data, sceneProfile, "admission");
+        runSelectedScene(root, base, sceneHome, data, sceneProfile, "handler_admission");
         runSelectedScene(root, base, sceneHome, data, sceneProfile, "compatibility");
         for (const auto *handler : {"scene-handler-legacy", "scene-handler-mismatch", "scene-handler-duplicate",
                                     "scene-handler-successor", "scene-handler-omit", "scene-handler-incomplete"}) {

@@ -89,6 +89,40 @@ local function admission()
   return nil
 end
 
+local function handler_admission()
+  local function dispatch(fixture)
+    host.restore(fixture, "")
+    local successor = host.date() + 45
+    assert(host.deadline(1, 2, false) > 0 and host.count() == 0)
+    assert(host.dispatch() and host.count() == 1 and host.headline() == "Observatory opens")
+    assert(host.deadline(1, 2, false) == 0 and host.storage_unchanged())
+    return successor
+  end
+
+  local successor = dispatch("scene-admission-selected")
+  local first = host.sequence(2, 3, false)
+  local second = host.sequence(9, 2, true)
+  assert(first > 0 and second > first)
+  assert(host.deadline(2, 3, false) == successor and host.deadline(9, 2, true) == successor)
+
+  assert(dispatch("scene-admission-authored") == successor)
+  assert(host.deadline(2, 3, false) == 0 and host.deadline(9, 2, true) == 0)
+  assert(host.deadline(2, 3, true) == successor and host.sequence(2, 3, true) == first)
+  assert(host.deadline(9, 2, false) == successor and host.sequence(9, 2, false) == second)
+  host.at(successor)
+  assert(host.dispatch() and host.count() == 1)
+  host.at(successor + 1)
+  assert(host.dispatch() and host.count() == 2 and host.headline() == "Observatory expands")
+  assert(host.deadline(2, 3, true) == successor)
+
+  for _, fixture in ipairs({"scene-admission-foreign", "scene-admission-missing"}) do
+    host.restore(fixture, "")
+    host.remember()
+    assert(not host.dispatch() and host.unchanged() and host.storage_unchanged())
+  end
+  return nil
+end
+
 local function compatibility()
   for _, fixture in ipairs({"compat-scene-apply", "compat-scene-immediate", "compat-scene-staged"}) do
     host.restore(fixture, "")
@@ -136,4 +170,10 @@ local function defaults()
   return nil
 end
 
-return {execution = execution, admission = admission, compatibility = compatibility, defaults = defaults}
+return {
+  execution = execution,
+  admission = admission,
+  handler_admission = handler_admission,
+  compatibility = compatibility,
+  defaults = defaults,
+}

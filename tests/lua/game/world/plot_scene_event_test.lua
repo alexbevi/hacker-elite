@@ -3,15 +3,28 @@
 local target = "hacker-elite:events.plot-scene"
 
 local function cases()
-  host.test("run_once", target, "")
+  host.test("empty_queue_change", target, "")
+  host.test("successor_admission", target, "")
   return nil
 end
 
-local function run_once()
-  host.expect_string("select_plot_scene", "hacker-elite:world.plot-scene")
-  host.expect_call("complete_plot_scene")
+local function run(queue_changed, admission)
+  host.expect_string_flag_result("select_plot_scene", "hacker-elite:world.plot-scene", queue_changed)
+  host.expect_string("complete_plot_scene", admission)
   host.dispatch('{"act":1,"scene":2}', 100, 101)
   return nil
 end
 
-return { cases = cases, run_once = run_once }
+local function empty_queue_change()
+  return run(false, "")
+end
+
+local function successor_admission()
+  return run(true, "selected")
+end
+
+return {
+  cases = cases,
+  empty_queue_change = empty_queue_change,
+  successor_admission = successor_admission,
+}

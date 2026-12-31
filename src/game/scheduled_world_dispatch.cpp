@@ -1909,7 +1909,19 @@ public:
         using enum ScriptKind;
         actions.push_back({"plot_act", {}, Integer, [this](auto) { return std::int64_t(_scene.act); }});
         actions.push_back({"plot_scene", {}, Integer, [this](auto) { return std::int64_t(_scene.scene); }});
-        const ScriptHostFunction completion{"complete_plot_scene", {}, Nil, [this](auto) { return complete(); }};
+        if (handler.requirements.contains("plot-event-admission-v1")) {
+            actions.push_back(packRuleOperation("select_plot_scene", Boolean, _owner, handler,
+                "Unavailable plot scene rule", [this](std::string_view rule) {
+                    prepare(rule);
+                    return _prepared->queueChanged;
+                }));
+            actions.push_back({"complete_plot_scene", {String}, Nil, [this, provider = handler.provider](auto args) {
+                return completeWithAdmission(std::get<std::string>(args[0]), provider);
+            }});
+            return;
+        }
+
+        const ScriptHostFunction completion{"complete_plot_scene", {}, Nil, [this](auto) { return completeLegacy(); }};
         if (handler.requirements.contains("pack-plot-scene-rule-v1")) {
             actions.push_back(packRuleOperation("select_plot_scene", Nil, _owner, handler,
                 "Unavailable plot scene rule", [this](std::string_view rule) { return prepare(rule); }));
@@ -1964,13 +1976,36 @@ private:
         return {};
     }
 
-    ScriptValue complete() {
+    PreparedPlotScene &preparedScene() {
         if (!_prepared) throw std::runtime_error("Plot scene completion requires a prepared scene");
+        return *_prepared;
+    }
+
+    ScriptValue completeWithAdmission(std::string_view admission, std::string_view provider) {
+        auto &scene = preparedScene();
         const auto &security = _dispatch._security;
-        const bool hostsAdded = _prepared->hostsAdded;
-        _dispatch._effects.plot.merge(completePlotScene(*security._content, _dispatch._schedule,
-                                                        std::move(*_prepared), security._cancellation));
-        _dispatch._effects.generated |= hostsAdded;
+        auto &schedule = _dispatch._schedule;
+        if (admission == "selected") {
+            selectPlotSceneDispatch(*security._content, schedule, security._cancellation);
+        } else if (!admission.empty()) {
+            const auto rule = requirePackBehavior(admission, _owner, provider, "Unavailable plot admission rule");
+            applyPlotSceneAdmission(*security._content, schedule, rule, security._cancellation);
+        } else if (scene.queueChanged) {
+            throw std::runtime_error("Plot scene queued effects require admission");
+        }
+        return publish(scene.effects);
+    }
+
+    ScriptValue completeLegacy() {
+        const auto &security = _dispatch._security;
+        auto &scene = preparedScene();
+        return publish(completePlotScene(*security._content, _dispatch._schedule, std::move(scene),
+                                         security._cancellation));
+    }
+
+    ScriptValue publish(const PlotEffects &effects) {
+        _dispatch._effects.plot.merge(effects);
+        _dispatch._effects.generated |= _prepared->hostsAdded;
         _prepared.reset();
         _applied = true;
         return {};
@@ -1978,7 +2013,7 @@ private:
 
     ScriptValue playLegacy() {
         prepare(legacyRule());
-        return complete();
+        return completeLegacy();
     }
 
     ScheduledDispatch &_dispatch;

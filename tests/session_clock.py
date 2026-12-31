@@ -256,11 +256,18 @@ end}
         "compat-scene-staged": staged,
         "compat-scene-error": staged + '; error("scene-private-failure")',
     }
+    admission_handlers = {
+        "scene-admission-selected": "selected",
+        "scene-admission-authored": "org.example.scene-rules:admission",
+        "scene-admission-foreign": "unrelated:admission",
+        "scene-admission-missing": "",
+    }
     for name, target, finish in (
         ("selected-scene", "org.example.scene-rules:scene", "return nil"),
         ("selected-scene-error", "org.example.scene-rules:scene", 'error("scene-private-failure")'),
         ("selected-scene-foreign", "unrelated:scene", "return nil"),
         *((name, "org.example.scene-rules:scene", "return nil") for name in compatibility_handlers),
+        *((name, "org.example.scene-rules:scene", "return nil") for name in admission_handlers),
     ):
         pack = root / name
         manifest = gameplay_pack(pack)
@@ -281,6 +288,13 @@ end}
             },
         }
         manifest["behaviors"]["event"].pop("event_effect", None)
+        if name in admission_handlers:
+            manifest["requires"].extend(["plot-event-admission-v1", "plot-scene-admission-v1"])
+            manifest["behaviors"]["admission"] = dict(
+                model["behaviors"]["world.plot-scene-admission"], script="scripts/admission.lua")
+            (pack / "scripts/admission.lua").write_text(
+                'return {admits = function(act, scene) return act == 9 and scene == 2 end}',
+                encoding="utf-8")
         if name == "selected-scene":
             manifest["behaviors"]["events.copied-scene"] = dict(
                 manifest["behaviors"]["event"], event_effect="plot-scene")
@@ -297,6 +311,10 @@ end}
             "first": "Observatory opens", "next": "Observatory expands", "details": "News from the observatory."}})
         handler = compatibility_handlers.get(
             name, f'host.select_plot_scene({json.dumps(target)}); host.complete_plot_scene()')
+        if name in admission_handlers:
+            admission = json.dumps(admission_handlers[name])
+            handler = (f'local changed = host.select_plot_scene({json.dumps(target)}); '
+                       f'host.complete_plot_scene(changed and {admission} or "")')
         (pack / "scripts/flow.lua").write_text(
             'return {accepts = function(payload) return #payload > 0 end, '
             f'dispatch = function() {handler}; return nil end}}', encoding="utf-8")

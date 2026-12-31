@@ -5,8 +5,8 @@ local function accepts(payload)
 end
 
 local function dispatch()
-  host.select_plot_scene("hacker-elite:world.plot-scene")
-  host.complete_plot_scene()
+  local queue_changed = host.select_plot_scene("hacker-elite:world.plot-scene")
+  host.complete_plot_scene(queue_changed and "selected" or "")
   return nil
 end
 

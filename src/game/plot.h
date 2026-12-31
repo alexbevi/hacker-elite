@@ -11,6 +11,8 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
                                 std::string_view rule, ScriptCancellation cancellation = {});
 void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule,
                              const ScriptCancellation &cancellation = {});
+void applyPlotSceneAdmission(const ContentSet &content, WorldSchedule &schedule, std::string_view target,
+                             const ScriptCancellation &cancellation);
 void recordPlotSiteVisit(const ContentSet &content, SessionState &candidate, std::string_view destination,
                          ScriptCancellation cancellation = {});
 struct PlotMailDelivery {
@@ -31,7 +33,7 @@ struct PlotEffects {
 };
 struct PreparedPlotScene {
     PlotEffects effects;
-    bool needsAdmission;
+    bool queueChanged;
     bool hostsAdded;
 };
 PreparedPlotScene preparePlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
