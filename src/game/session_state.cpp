@@ -611,7 +611,8 @@ void SessionState::validate(const ContentSet &content) const {
     std::set<std::pair<std::string_view, std::uint32_t>> modems;
     for (const auto &host : hosts) {
         require(!host.address.empty() && text(host.address, 23) && seen.emplace(host.address).second
-            && host.location.x >= 0 && host.location.x < 594 && host.location.y >= 0 && host.location.y < 315
+            && host.location.x >= 0 && host.location.x < worldMapWidth
+            && host.location.y >= 0 && host.location.y < worldMapHeight
             && host.display <= 2);
         display(host.name); display(host.owner);
         if (host.lanDialUp) {

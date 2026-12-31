@@ -244,6 +244,46 @@ local function reload_compact_surface()
   return nil
 end
 
+local function reload_compact_projection()
+  click("okbutton 0 0 127.0.0.1")
+  host.tick(101)
+  host.tick(101)
+  local remote = host.control("linksscreen_link 0")
+  local a, b, c = host.hop(false, 0), host.hop(false, 1), host.hop(false, 2)
+
+  host.select_manifest("map-reload", "compact")
+  host.key("Ctrl+F5", false)
+  assert(not host.modal() and host.silent(), host.diagnostic())
+  local background = 0x14283c
+  local original = host.control("panel")
+  local origin = host.rgb(51, 61)
+  assert(origin == 0x55ddaa)
+
+  host.select_manifest("map-reload", "compact-projection")
+  host.key("Ctrl+F5", false)
+  assert(not host.modal() and host.silent(), host.diagnostic())
+  local panel, toggle = host.control("panel"), host.control("toggle")
+  assert(panel ~= original and host.control("linksscreen_link 0") == remote)
+  local new_origin, old_route = host.rgb(35, 61), host.rgb(60, 61)
+  assert(new_origin == origin and old_route == background,
+    ("Expected remapped origin %06x and background %06x, got %06x and %06x")
+      :format(origin, background, new_origin, old_route))
+  route(false, a, b, c)
+
+  host.select_manifest("map-reload", "bad-compact-projection")
+  host.key("Ctrl+F5", false)
+  local failure = host.diagnostic()
+  assert(host.modal() and host.contains(failure, "View value outside supported range"), failure)
+  assert(host.control("panel") == panel and host.control("toggle") == toggle)
+  assert(host.control("linksscreen_link 0") == remote)
+  host.dismiss()
+  assert(host.rgb(35, 61) == origin and host.rgb(60, 61) == background)
+  click("toggle")
+  assert(host.exists("worldmap_largemap") and host.silent(), host.diagnostic())
+  route(false, a, b, c)
+  return nil
+end
+
 local function reload_compact()
   click("okbutton 0 0 127.0.0.1")
   host.tick(101)
@@ -1082,6 +1122,7 @@ return {
   reload_compact = reload_compact,
   reload_compact_feedback = reload_compact_feedback,
   reload_compact_surface = reload_compact_surface,
+  reload_compact_projection = reload_compact_projection,
   reload_account_poll = reload_account_poll,
   reload_account_level = reload_account_level,
   reload_reference_emphasis = reload_reference_emphasis,

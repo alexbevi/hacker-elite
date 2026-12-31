@@ -860,6 +860,15 @@ nine layers in draw order, then return `nil`.
   fit inside it.
 
 The bundled view draws the bitmap, route and then the border.
+
+The [projection view](../../packs/hacker-elite/src/ui/widgets/compact_map_projection.lua)
+exports `compose(world_width, world_height)`. Call `host.extent(width, height)`
+once and return `nil`. Each integer extent must cover the corresponding world
+dimension so every valid route can be drawn. C++ caches the accepted pair and
+scales route points to the bitmap bounds with truncation. The bundled rule
+uses the whole 594×315 world. A replacement can pair a larger extent with
+corresponding artwork. Reload validates the extent before replacing the map.
+
 [Switching maps](../evidence/map-handoff.md#standalone-ownership) preserves the
 [animation](#map-route-animation) phase and time boundary. On release the selected form receives
 `handle(state, action, connected)`. Return the same state with one

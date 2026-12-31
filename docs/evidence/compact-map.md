@@ -27,8 +27,9 @@ multiplies by 100 and converts at 0x08085111. X uses FILD/FDIV/FILD/FMULP at
 0x08082776/7c/82/88, truncating FISTP at 0x08082797; Y corresponds at
 0x080828d6/dc/e2/e8 and 0x080828f7. No intermediate small-branch FST occurs.
 The default pack uses integer ratios 29/100 and 100/188 for the rectangle.
-The renderer retains long-double projection for host coordinates. The
-1024 and 640 pixel cases do not establish rounding at every resolution.
+The bundled Lua projection selects the 594×315 world extent. The renderer
+retains long-double projection for host coordinates. The 1024 and 640 pixel
+cases do not establish rounding at every resolution.
 
 At 1024px: bitmap (725,3), 296x157; strip (725,161), 296x15; corner (1021,0), 3x3.
 Coordinates truncate location/virtual extent * map extent. Disconnected planned

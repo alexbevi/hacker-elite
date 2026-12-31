@@ -5,6 +5,8 @@
 #include "app/view_audio.h"
 #include "app/map_route_view.h"
 #include "app/view_canvas.h"
+#include "game/world_limits.h"
+#include <limits>
 #include "ui/render_state.h"
 #include "ui/view_image.h"
 #include <utility>
@@ -19,18 +21,36 @@ struct Presentation {
     bool connected;
     std::vector<SDL_Point> points;
 };
-Presentation project(const SessionState &model, SDL_Rect bounds) {
+SDL_Point selectProjection(const ContentSet &content) {
+    using enum ScriptKind;
+    using ViewArguments::number;
+    std::optional<SDL_Point> extent;
+    const auto view = content.activateView("hacker-elite:compact-map-projection", {
+        {"extent", {Integer, Integer}, Nil, [&](std::span<const ScriptValue> args) -> ScriptValue {
+            if (extent) throw std::runtime_error("Repeated compact map projection extent");
+            constexpr auto limit = std::numeric_limits<int>::max();
+            extent = {number(args[0], worldMapWidth, limit), number(args[1], worldMapHeight, limit)};
+            return {};
+        }},
+    });
+    const std::array<ScriptValue, 2> args{std::int64_t(worldMapWidth), std::int64_t(worldMapHeight)};
+    if (!std::holds_alternative<std::monostate>(view->invoke("compose", args)) || !extent)
+        throw std::runtime_error("Incomplete compact map projection");
+    return *extent;
+}
+Presentation project(const SessionState &model, SDL_Rect bounds, SDL_Point extent) {
     if (model.route.empty() || model.route.size() > 256 || model.route.front() != "127.0.0.1" ||
         (model.connected && model.route.size() < 2))
         throw std::runtime_error("Invalid compact map route");
     Presentation result{model.connected, {}};
     for (const auto &address : model.route) {
         const auto *host = model.findHost(address);
-        if (!host || host->location.x < 0 || host->location.x >= 594 || host->location.y < 0 || host->location.y >= 315)
+        if (!host || host->location.x < 0 || host->location.x >= worldMapWidth ||
+            host->location.y < 0 || host->location.y >= worldMapHeight)
             throw std::runtime_error("Invalid compact map host location");
         result.points.push_back(
-            {bounds.x + static_cast<int>(static_cast<long double>(host->location.x) / 594 * bounds.w),
-             bounds.y + static_cast<int>(static_cast<long double>(host->location.y) / 315 * bounds.h)});
+            {bounds.x + static_cast<int>(static_cast<long double>(host->location.x) / extent.x * bounds.w),
+             bounds.y + static_cast<int>(static_cast<long double>(host->location.y) / extent.y * bounds.h)});
     }
     return result;
 }
@@ -60,6 +80,7 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
     ScriptCancellation cancellation;
     std::shared_ptr<Button> surface, strip;
     SDL_Rect bounds{};
+    const SDL_Point projection;
     Presentation initial{};
     MapRouteView routeView;
     MapRouteAnimation routeAnimation;
@@ -79,7 +100,7 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
         : form(source.content, route, GameEntry::Form::Direct::Desktop, snapshot),
           agent(model.profile.registration.name),
           gateway(model.profile.gateway), buttons(manager), messages(dialogs), session(&owner),
-          cancellation(std::move(token)), routeAnimation(source.content),
+          cancellation(std::move(token)), projection(selectProjection(source.content)), routeAnimation(source.content),
           failureFeedback(source.content, source.locale, MapFailureFeedback::Mode::Compact) {}
 
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
@@ -216,7 +237,7 @@ CompactMap::CompactMap(SDL_Renderer &renderer, const ViewSource &source, ButtonM
     _state = std::make_shared<State>(source, buttons, messages, session, initial, std::move(cancellation), route);
     _state->compose(renderer, source, width);
     if (_state->stopped()) throw std::runtime_error("Compact map preparation cancelled");
-    _state->initial = project(initial, _state->bounds);
+    _state->initial = project(initial, _state->bounds, _state->projection);
     _state->routeView.prepare(_state->form, initial.gateway.upgrades, initial.connected, _state->initial.points.size());
     _state->sync(initial);
 }
@@ -304,7 +325,7 @@ void CompactMap::reload(SDL_Renderer &renderer, const ViewSource &view, int scre
 void CompactMap::publishDisconnect(const SessionState &candidate, const std::function<void()> &publish) {
     auto &state = *_state;
     auto route = state.routeView;
-    const auto presentation = project(candidate, state.bounds);
+    const auto presentation = project(candidate, state.bounds, state.projection);
     route.prepare(state.form, candidate.gateway.upgrades, presentation.connected, presentation.points.size());
     publish();
     state.routeView = std::move(route);
@@ -321,7 +342,7 @@ void CompactMap::draw() {
     const auto *model = state.live();
     if (state.started && !model)
         return;
-    const auto presentation = model ? project(*model, state.bounds) : state.initial;
+    const auto presentation = model ? project(*model, state.bounds, state.projection) : state.initial;
     if (model && !state.failed) {
         try {
             state.routeView.prepare(state.form, model->gateway.upgrades, presentation.connected,

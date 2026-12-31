@@ -265,9 +265,9 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Move a desktop pane or map presentation decision into its reloadable
-view.** Verify a replacement on the same running session, including redraw,
-input ownership and rollback when the candidate is rejected.
+**Move another queued simulation decision into its selected pack rule.**
+Replay bundled and replacement decisions from the same pending save and
+verify that a rejected update preserves the queue and world.
 
 ## Desktop and core simulation priorities
 

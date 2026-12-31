@@ -1020,6 +1020,7 @@
     "obituary": { "script": "src/ui/screens/obituary.lua", "imports": ["terminal", "agent_labels"] },
     "map-route-animation": { "script": "src/ui/widgets/map_route_animation.lua" },
     "compact-map": { "script": "src/ui/widgets/compact_map.lua", "imports": ["map_controls"], "desktop_form": true, "desktop_snapshot": "compact-map" },
+    "compact-map-projection": {"script": "src/ui/widgets/compact_map_projection.lua"},
     "compact-map-surface": {"script": "src/ui/widgets/compact_map_surface.lua"},
     "expanded-map-surface": {"script": "src/ui/widgets/map_surface.lua"},
     "expanded-map-layers": {"script": "src/ui/widgets/map_layers.lua"},

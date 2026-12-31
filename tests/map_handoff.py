@@ -417,6 +417,16 @@ end"""))
                 "return {compose = function(w, h) host.route() host.image_clip(0, 0, w, h) "
                 f"host.border(0, 0, w, h, 0x996633, 0x996633) {extra} return nil end}}\n", encoding="utf-8")
             write_json(pack / f"{name}.json", manifest)
+        for name, width in (("compact-projection", "w * 2"), ("bad-compact-projection", "w - 1")):
+            manifest = copy.deepcopy(compact)
+            script = f"{name}.lua"
+            manifest["views"]["compact-projection"] = {
+                "script": script, "replaces": "hacker-elite:compact-map-projection",
+            }
+            (pack / script).write_text(
+                f"return {{compose = function(w, h) host.extent({width}, h) return nil end}}\n",
+                encoding="utf-8")
+            write_json(pack / f"{name}.json", manifest)
         animation = copy.deepcopy(compact)
         animation["views"]["animation"] = {
             "script": "src/ui/widgets/animation.lua", "replaces": "hacker-elite:map-route-animation"
