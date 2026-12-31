@@ -138,6 +138,7 @@
     "pack-mission-deadline-rule-v1",
     "world-housekeeping-v1",
     "pack-board-housekeeping-v2",
+    "offer-compatibility-rules-v1",
     "pack-mission-offer-effects-v2",
     "mission-contact-facts-v2",
     "mission-contact-v2",
@@ -1586,6 +1587,13 @@
       "state_schema": null,
       "exports": {
         "expire": { "function": "expire", "arguments": ["integer", "string", "integer", "integer"], "result": "boolean" }
+      }
+    },
+    "missions.offer-compatibility-rules": {
+      "script": "src/game/missions/offer_compatibility_rules.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": [], "result": "nil"}
       }
     },
     "missions.deadline-compatibility": {

@@ -223,6 +223,9 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
         'joint': default_expiry,
         'joint-legacy': default_expiry,
         'joint-staged-compat': default_expiry,
+        'joint-selected-compat': default_expiry,
+        'joint-v1-selected-compat': default_expiry,
+        'joint-compat-contact-error': default_expiry,
         'joint-incomplete': default_expiry,
         'joint-contact-error': default_expiry,
         'joint-generation-error': default_expiry,
@@ -275,21 +278,27 @@ return {
                 replacements['hacker-elite:' + event] = 'generation-event'
                 generation = '"org.example.expiry:generate"'
                 reschedule = f'host.reschedule(host.event_deadline({generation})); return nil'
-                if name == 'joint-staged-compat':
+                selected_compat = name in {
+                    'joint-selected-compat', 'joint-v1-selected-compat', 'joint-compat-contact-error',
+                }
+                if name == 'joint-staged-compat' or (selected_compat and name != 'joint-v1-selected-compat'):
                     requires.append('mission-generation-effects-v1')
-                    replacements['hacker-elite:missions.generate'] = 'generate'
+                    if not selected_compat:
+                        replacements['hacker-elite:missions.generate'] = 'generate'
                     begin = 'host.prepare_mission_generation(); host.complete_mission_generation(); '
                     finish = 'host.reschedule(host.next_deadline()); return nil'
-                elif name in {'joint-legacy', 'joint-generation-error'}:
+                elif name in {'joint-legacy', 'joint-generation-error', 'joint-v1-selected-compat'}:
                     requires.append('pack-mission-offer-effects-v1')
                     begin = f'host.apply_mission_offer_generation({generation}); '
                     finish = 'error("Rejected named generation after staging")' if name.endswith('error') else reschedule
                 else:
-                    requires.extend(['world-event-handlers-v1', 'pack-mission-offer-effects-v2',
-                                     'mission-contact-facts-v2', 'optional-exports-v1'])
+                    requires.extend(['world-event-handlers-v1', 'pack-mission-offer-effects-v2'])
                     begin = f'host.prepare_mission_offers({generation}); '
                     if name != 'joint-incomplete':
                         begin += 'host.capture_offer_contacts("org.example.expiry:offer-contacts"); '
+                    finish = reschedule
+                if name in {'joint', 'joint-incomplete', 'joint-contact-error'} or selected_compat:
+                    requires.extend(['mission-contact-facts-v2', 'optional-exports-v1'])
                     behaviors['offer-contacts'] = dict(model['behaviors']['missions.contact-facts'],
                                                       script='scripts/contacts.lua')
                     outcome = 'error("Rejected Contact terms")' if name.endswith('error') else 'return true'
@@ -311,7 +320,15 @@ return {
     end,
 }
 """, encoding='utf-8')
-                    finish = reschedule
+                if selected_compat:
+                    target = 'missions.offer-compatibility-rules'
+                    requires.append('offer-compatibility-rules-v1')
+                    behaviors['compatibility'] = dict(model['behaviors'][target], script='scripts/compatibility.lua')
+                    replacements[f'hacker-elite:{target}'] = 'compatibility'
+                    chosen_generation = '"missions.generate"' if name == 'joint-v1-selected-compat' else generation
+                    (folder / 'scripts/compatibility.lua').write_text(
+                        f'return {{select = function() host.bind({chosen_generation}, '
+                        '"org.example.expiry:offer-contacts"); return nil end}', encoding='utf-8')
                 (folder / 'scripts/generation-event.lua').write_text(
                     'return {accepts=function(payload) return payload=="" end, '
                     'dispatch=function() ' + begin + finish + ' end}', encoding='utf-8')

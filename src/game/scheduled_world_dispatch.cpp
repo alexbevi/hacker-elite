@@ -1281,6 +1281,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     std::optional<MissionExpiryPlan> offerExpiry;
     bool generationApplied = false;
     std::optional<std::size_t> generationPeopleBefore;
+    std::optional<LegacyMissionOfferRules> legacyOfferRules;
     FineExpiryEffects fineExpiry(*_security._content, _after, _schedule, _security._cancellation);
     bool resetApplied = false;
     std::optional<PreparedReset> pendingReset;
@@ -1447,7 +1448,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                                        "hacker-elite:world.offer-expiry-compatibility");
         }
         const MissionOfferEvent offers{_after, _source, _security.connectedEventSystems(_after),
-                                      _effects.generated, _effects.npcBorn, generationApplied, generationPeopleBefore};
+                                      _effects.generated, _effects.npcBorn, generationApplied, generationPeopleBefore, legacyOfferRules};
         if (!_security._generation.bindOfferEvent(actions, event, handler, offers)) {
             std::array<RecurringCompatibilityBinding, 2> legacy{{
                 {"mission-generation", [&](auto date) {

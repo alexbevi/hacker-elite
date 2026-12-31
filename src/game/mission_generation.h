@@ -23,6 +23,9 @@ struct MoneyTransferInvestigation {
     FinancialAccountReference source, destination;
     std::int32_t amount = 0;
 };
+struct LegacyMissionOfferRules {
+    std::string generation, contacts;
+};
 struct MissionOfferEvent {
     SessionState &candidate;
     const CompanyWorldSource &source;
@@ -31,6 +34,7 @@ struct MissionOfferEvent {
     bool &npcBorn;
     bool &started;
     std::optional<std::size_t> &peopleBefore;
+    std::optional<LegacyMissionOfferRules> &legacyRules;
 };
 // Content outlives this owner. Exports are stateless commands. A provider error
 // retires this session owner, including cadence queries; there is no default retry.
@@ -54,7 +58,8 @@ class MissionGeneration {
         std::optional<PersonId> hacker = {}, const MissionGenerationSource &source = {});
     // Generates the native type-6 board entry in a private world before direct NPC transfer.
     TraceAdmissionCandidate lanCaught(const SessionState &state, std::string_view address);
-    std::uint32_t nextDeadline(std::uint32_t date, bool initial = false);
+    std::uint32_t nextDeadline(std::uint32_t date, bool initial = false,
+                               std::string_view target = missionGenerationTarget);
     bool bindOfferEvent(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
                         const ResolvedBehavior &handler, MissionOfferEvent world);
     void bindLegacyOfferEvent(std::vector<ScriptHostFunction> &actions, MissionOfferEvent world,
@@ -67,7 +72,8 @@ class MissionGeneration {
     friend class SessionSecurity;
     ScriptValue prepareOfferEvent(MissionOfferEvent world, std::string_view target);
     ScriptValue completeOfferEvent(MissionOfferEvent world, std::string_view target);
-    ScriptValue applyOfferEvent(MissionOfferEvent world, std::string_view target);
+    ScriptValue applyOfferEvent(MissionOfferEvent world, std::string_view generation, std::string_view contacts);
+    const LegacyMissionOfferRules &legacyOfferRules(MissionOfferEvent world);
     void prepareOffers(SessionState &candidate, bool initial, const CompanyWorldSource *source,
                        std::span<const SecuritySystemState> connectedSystems,
                        std::vector<MissionGenerationObservation> *observations = nullptr,

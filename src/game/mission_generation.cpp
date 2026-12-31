@@ -1469,9 +1469,26 @@ ScriptValue MissionGeneration::completeOfferEvent(MissionOfferEvent world, std::
     return {};
 }
 
-ScriptValue MissionGeneration::applyOfferEvent(MissionOfferEvent world, std::string_view target) {
-    prepareOfferEvent(world, target);
-    return completeOfferEvent(world, missionContactFactsTarget);
+ScriptValue MissionGeneration::applyOfferEvent(MissionOfferEvent world, std::string_view generation,
+                                               std::string_view contacts) {
+    prepareOfferEvent(world, generation);
+    return completeOfferEvent(world, contacts);
+}
+
+const LegacyMissionOfferRules &MissionGeneration::legacyOfferRules(MissionOfferEvent world) {
+    require(checkActive(), "Mission generation is inactive");
+    if (!world.legacyRules) {
+        std::array<std::string, 2> selected;
+        try {
+            selectPackPolicyTargets(*_content, "hacker-elite:missions.offer-compatibility-rules",
+                                    "offer-compatibility-rules-v1", selected, _cancellation);
+        } catch (...) {
+            cancel();
+            throw;
+        }
+        world.legacyRules.emplace(std::move(selected[0]), std::move(selected[1]));
+    }
+    return *world.legacyRules;
 }
 
 bool MissionGeneration::bindOfferEvent(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
@@ -1490,7 +1507,9 @@ bool MissionGeneration::bindOfferEvent(std::vector<ScriptHostFunction> &actions,
 
     actions.push_back(packRuleOperation("apply_mission_offer_generation", Nil, event.pack->owner, handler,
         "Unavailable offer generation provider",
-        [this, world](std::string_view target) { return applyOfferEvent(world, target); }));
+        [this, world](std::string_view target) {
+            return applyOfferEvent(world, target, legacyOfferRules(world).contacts);
+        }));
     return true;
 }
 
@@ -1498,25 +1517,34 @@ void MissionGeneration::bindLegacyOfferEvent(std::vector<ScriptHostFunction> &ac
                                              std::optional<std::uint32_t> originalDate) {
     bindLegacyRecurringEvent(actions,
         {"generate_mission_offer", "mission_generation_deadline",
-         [this, world] { applyOfferEvent(world, missionGenerationTarget); },
+         [this, world] {
+             const auto &rules = legacyOfferRules(world);
+             applyOfferEvent(world, rules.generation, rules.contacts);
+         },
          [world] { return world.started; },
-         [this](auto date) { return nextDeadline(date); }},
+         [this, world](auto date) { return nextDeadline(date, false, legacyOfferRules(world).generation); }},
         originalDate);
 }
 
 void MissionGeneration::bindLegacyOfferEffects(std::vector<ScriptHostFunction> &actions, MissionOfferEvent world) {
     actions.push_back({"prepare_mission_generation", {}, ScriptKind::Nil, [this, world](auto) {
-        return prepareOfferEvent(world, missionGenerationTarget);
+        return prepareOfferEvent(world, legacyOfferRules(world).generation);
     }});
     actions.push_back({"complete_mission_generation", {}, ScriptKind::Nil, [this, world](auto) {
-        return completeOfferEvent(world, missionContactFactsTarget);
+        return completeOfferEvent(world, legacyOfferRules(world).contacts);
     }});
 }
 
-std::uint32_t MissionGeneration::nextDeadline(std::uint32_t date, bool initial) {
+std::uint32_t MissionGeneration::nextDeadline(std::uint32_t date, bool initial, std::string_view target) {
     require(checkActive(), "Mission generation is inactive");
+    auto provider = _provider;
     try {
-        auto instance = _content->activate(missionGenerationTarget, {}, _cancellation);
+        if (target != missionGenerationTarget) {
+            const auto selected = _content->behavior(target);
+            provider = selected.provider;
+            validateGenerationProvider(selected);
+        }
+        auto instance = _content->activate(target, {}, _cancellation);
         const std::array<ScriptValue, 2> args{std::int64_t(date), initial};
         const auto result = std::get<std::int64_t>(instance->invoke("next_deadline", args, _cancellation));
         require(checkActive() && result > 0 && result <= UINT32_MAX && (initial ? result >= date : result > date),
@@ -1524,10 +1552,10 @@ std::uint32_t MissionGeneration::nextDeadline(std::uint32_t date, bool initial) 
         return static_cast<std::uint32_t>(result);
     } catch (const ScriptError &error) {
         cancel();
-        throw ScriptError(error.reason, "Mission generation deadline failed: " + _content->behavior(missionGenerationTarget).provider);
+        throw ScriptError(error.reason, "Mission generation deadline failed: " + provider);
     } catch (...) {
         cancel();
-        throw std::runtime_error("Mission generation deadline failed: " + _content->behavior(missionGenerationTarget).provider);
+        throw std::runtime_error("Mission generation deadline failed: " + provider);
     }
 }
 SessionState prepareInitialMissionOffers(const ContentSet &content, const SessionState &state,

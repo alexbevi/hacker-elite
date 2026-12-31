@@ -493,7 +493,19 @@ The selector uses the [recurring compatibility operations](#legacy-recurring-ope
 Bind `mission-generation` for the named callbacks, with `original=true` to
 add the original aliases for the bundled event. Bind
 `mission-generation-staged` with `original=false` for preparation and
-Contact completion. The live scheduler routes generation by pack and event name. Opening converts older
+Contact completion.
+
+Runtime v1249 selects providers for those callbacks through
+[`missions.offer-compatibility-rules`](../../packs/hacker-elite/src/game/missions/offer_compatibility_rules.lua).
+The stateless `select() -> nil` export requires `offer-compatibility-rules-v1`
+and calls `host.bind(generation, contacts)` once. Bare names resolve in
+Hacker Elite. Qualified names may belong to Hacker Elite or the selector's pack.
+The bundled selector binds `missions.generate` and `missions.contact-facts`.
+The selected generation provider also supplies the legacy successor date.
+Packed v1 handlers still pass their own generation provider and use the
+selector's Contact provider. Each event reuses one selection.
+
+The live scheduler routes generation by pack and event name. Opening converts older
 typed generation rows to [stateless pack events](sessions.md#stateless-pack-events)
 in place, preserving their deadlines and insertion sequences. Each pending generation event gets one attempt on the state left by
 the preceding callbacks. A no-offer result keeps its draws and schedules a

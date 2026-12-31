@@ -3005,7 +3005,8 @@ together.
 
 Handlers declaring `pack-mission-offer-effects-v1` can still call
 `host.apply_mission_offer_generation(generation)` to prepare the offers and
-capture facts with the selected `hacker-elite:missions.contact-facts` rule.
+capture facts with the Contact provider selected by the
+[compatibility rule](mission-scheduling.md#dispatch).
 
 #### Event inbox notices
 

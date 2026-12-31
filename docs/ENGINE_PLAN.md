@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy offer-generation provider selection into Lua.**
-Let the [pack's compatibility policy](content/mission-scheduling.md#dispatch)
-choose the generation and Contact providers for legacy callbacks. Preserve
-provider scoping and the checked publication of both effects.
+**Move legacy offer-ageing provider selection into Lua.**
+Let the [pack's offer-expiry compatibility policy](content/mission-scheduling.md#offer-ageing-and-expiry)
+choose the rule used by legacy effects and cadence callbacks. Preserve
+transactional log, news, and board publication.
 
 ## Desktop and core simulation priorities
 
