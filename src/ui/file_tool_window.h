@@ -13,6 +13,7 @@ class MessageBox;
 struct ViewSource;
 struct FileToolWindowOptions {
     std::function<void(FileToolCommand)> execute;
+    std::function<std::optional<FileToolInteraction>()> observeInteraction;
     std::function<std::optional<TaskWindowCommand>(const ContentSet &, TaskWindowAction)> resolveAction;
     std::function<void()> raise;
     std::function<void(const SessionState &, const std::function<void()> &)> publishWorld;
@@ -31,15 +32,15 @@ class FileToolWindow : public ReloadableTaskWindow {
     FileToolWindow &operator=(const FileToolWindow &) = delete;
     TaskHandle task() const override;
     std::shared_ptr<FileToolPresentation> presentation() const;
-    void synchronize(std::optional<FileToolInteraction> state) noexcept;
     bool active() const override;
     bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
     void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
     bool animating() const override;
-    void setEventTime(std::uint32_t now) noexcept;
+    void synchronize(std::uint32_t now);
     TaskInputSlot inputSlot() const override { return TaskInputSlot::FileTool; }
     bool inputEvent(const SDL_Event &event, std::uint32_t now) override;
-    void update(std::uint32_t now, bool inputBlocked);
+    TaskWindowService updateService() const override { return {"file-tools", "file-tool"}; }
+    void serviceUpdate(std::uint32_t now, bool inputBlocked) override;
     void draw() override;
     void raise() override;
 

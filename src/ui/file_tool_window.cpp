@@ -1717,12 +1717,6 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, ViewSource source, Button
 FileToolWindow::~FileToolWindow() { _state->retire(); }
 TaskHandle FileToolWindow::task() const { return _state->values.interaction.identity.task; }
 std::shared_ptr<FileToolPresentation> FileToolWindow::presentation() const { return _state; }
-void FileToolWindow::synchronize(std::optional<FileToolInteraction> state) noexcept {
-    if (state && state->identity == _state->values.interaction.identity)
-        _state->values.interaction = *state;
-    else
-        _state->retire();
-}
 bool FileToolWindow::active() const { return _state->active(); }
 std::string_view FileToolWindow::layoutView() const { return _state->layoutTarget; }
 bool FileToolWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
@@ -1790,7 +1784,16 @@ bool FileToolWindow::animating() const {
     return active() && (_state->openEditor || _state->movement || _state->caption->reveal.active() ||
                         (_state->input && _state->input->animating()));
 }
-void FileToolWindow::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
+void FileToolWindow::synchronize(std::uint32_t now) {
+    auto &s = *_state;
+    s.now = now;
+    if (!s.options.observeInteraction) return;
+    const auto state = s.options.observeInteraction();
+    if (state && state->identity == s.values.interaction.identity)
+        s.values.interaction = *state;
+    else
+        s.retire();
+}
 bool FileToolWindow::inputEvent(const SDL_Event &event, std::uint32_t) {
     auto &s = *_state;
     if (!active() || !s.input || !s.values.interaction.running || s.messages.visible())
@@ -1806,9 +1809,9 @@ bool FileToolWindow::inputEvent(const SDL_Event &event, std::uint32_t) {
     if (!action.empty() && !s.input->composing() && s.routeEditorAction(action) != "input") return false;
     return s.input->event(event);
 }
-void FileToolWindow::update(std::uint32_t now, bool blocked) {
+void FileToolWindow::serviceUpdate(std::uint32_t now, bool blocked) {
     auto &s = *_state;
-    s.now = now;
+    synchronize(now);
     if (!active()) {
         s.retire();
         return;

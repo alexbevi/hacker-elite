@@ -19,6 +19,11 @@ enum class TaskWindowAction { Select, Close };
 enum class TaskWindowCommand { Select, Raise, SelectAndRaise, Close };
 using TaskWindowActionHandler = std::function<bool(const ContentSet &, TaskWindowAction)>;
 
+struct TaskWindowService {
+    std::string_view phase;
+    std::string_view diagnostic{};
+};
+
 class TaskWindow {
 public:
     virtual ~TaskWindow() = default;
@@ -26,6 +31,8 @@ public:
     virtual bool active() const = 0;
     virtual bool animating() const { return false; }
     virtual bool followsPointer() const { return false; }
+    virtual TaskWindowService updateService() const { return {}; }
+    virtual void serviceUpdate(std::uint32_t, bool) {}
     virtual TaskInputSlot inputSlot() const { return TaskInputSlot::None; }
     virtual bool inputEvent(const SDL_Event &, std::uint32_t) { return false; }
     std::string_view capability() const { return _capability; }

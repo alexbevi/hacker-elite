@@ -41,16 +41,14 @@ public:
     ~CanvasTaskWindow() override;
     TaskHandle task() const override { return _task; }
     bool active() const override;
-    bool documentView() const { return std::holds_alternative<Document>(_model); }
-    bool rowsView() const { return std::holds_alternative<Rows>(_model); }
-    bool editableView() const { return editor() != nullptr; }
     bool animating() const override;
     const ContentSet &content() const;
     std::string inputText() const;
     std::unique_ptr<InputFieldPublication> prepareInputCaption(InputCaption caption, std::string text = {});
     TaskInputSlot inputSlot() const override;
     bool inputEvent(const SDL_Event &event, std::uint32_t now) override;
-    void update(std::uint32_t now, bool blocked = false);
+    TaskWindowService updateService() const override;
+    void serviceUpdate(std::uint32_t now, bool blocked) override;
     std::string_view layoutView() const override { return _target; }
     bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
     void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
@@ -73,6 +71,8 @@ private:
         std::vector<std::shared_ptr<Button>> controls;
     };
     Editor *editor() const;
+    bool documentView() const { return std::holds_alternative<Document>(_model); }
+    bool editableView() const { return editor() != nullptr; }
     void dispatchInput(const std::string &action, bool blocked);
     void compose(const ContentSet &content, std::string state, std::uint32_t now);
 

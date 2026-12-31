@@ -232,7 +232,12 @@ void CanvasTaskWindow::dispatchInput(const std::string &action, bool blocked) {
     if (active() && !result.state.empty()) _page.state = std::move(result.state);
 }
 
-void CanvasTaskWindow::update(std::uint32_t now, bool blocked) {
+TaskWindowService CanvasTaskWindow::updateService() const {
+    if (editableView()) return {"ip-lookup"};
+    return {documentView() ? "revelation-tracker" : "agent-directory"};
+}
+
+void CanvasTaskWindow::serviceUpdate(std::uint32_t now, bool blocked) {
     if (!active()) return;
     if (auto *input = editor()) {
         _now = now;

@@ -465,10 +465,7 @@ private:
     bool applyTaskWindowCommand(TaskHandle task, TaskWindowCommand command);
     enum class TaskWindowEntry { Launch, Reopen, Attach };
     void presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindowEntry entry);
-    template <typename Window, typename Update>
-    void serviceTaskWindows(std::string_view component, Update update, bool (*matches)(const Window &) = nullptr);
-    template <typename Window>
-    void serviceModalTaskWindows(std::string_view component, std::uint32_t now, bool (*matches)(const Window &) = nullptr);
+    void serviceTaskWindows(std::string_view phase, std::uint32_t now);
     void serviceTasks(std::uint32_t now);
     void prepareTaskViewServices(const ContentSet &content);
     void prepareTaskViewAttachment(const ContentSet &content);
@@ -778,7 +775,8 @@ private:
     RequestOrders selectRequestOrders(const ContentSet &content, bool recover = false);
     RequestOrders _requests;
     OverlayStacking _overlayStacking;
-    std::vector<RequestDelivery> _taskViewServices;
+    using TaskViewService = std::variant<RequestDelivery, std::string_view>;
+    std::vector<TaskViewService> _taskViewServices;
     enum class CpuPanelStep { Request, Synchronize, Attach, SynchronizeAfterPresentation };
     std::array<std::array<std::vector<CpuPanelStep>, 2>, 4> _cpuPanelPlans;
     std::unique_ptr<ScriptProgram> _taskViewAttachment;

@@ -75,6 +75,8 @@ public:
     bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
     void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
     void setEventTime(std::uint32_t now) noexcept;
+    TaskWindowService updateService() const override;
+    void serviceUpdate(std::uint32_t now, bool blocked) override { update(now, blocked); }
     void update(std::uint32_t now, bool blocked);
     void draw() override;
     void raise() override;

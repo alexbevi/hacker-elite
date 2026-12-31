@@ -43,6 +43,12 @@ public:
              | std::views::transform([](const auto &window) { return window.get(); });
     }
 
+    auto updating(std::string_view phase) const {
+        return _windows
+             | std::views::filter([phase](const auto &window) { return window->updateService().phase == phase; })
+             | std::views::transform([](const auto &window) { return window.get(); });
+    }
+
     bool empty() const { return _windows.empty(); }
     TaskHandle frontTask() const { return _stacking.empty() ? TaskHandle{} : _stacking.back()->task(); }
 
@@ -72,10 +78,15 @@ public:
     }
 
     template<class Window>
-    void removeInactive(bool (*matches)(const Window &) = nullptr) {
-        eraseIf([matches](const TaskWindow &window) {
-            const auto *typed = dynamic_cast<const Window *>(&window);
-            return typed && (!matches || matches(*typed)) && !typed->active();
+    void removeInactive() {
+        eraseIf([](const TaskWindow &window) {
+            return dynamic_cast<const Window *>(&window) && !window.active();
+        });
+    }
+
+    void removeInactive(std::string_view phase) {
+        eraseIf([phase](const TaskWindow &window) {
+            return window.updateService().phase == phase && !window.active();
         });
     }
 

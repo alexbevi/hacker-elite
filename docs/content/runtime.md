@@ -2634,6 +2634,10 @@ The selected sequence is used after input and by both task view passes around
 the frame's task tick. An invalid order is reported once and uses the recovery
 sequence.
 
+Routine task windows report their own service phase. Desktop supplies the
+current frame time and modal state and removes inactive windows after that
+phase. A window's service phase is independent of its stacking position.
+
 The default services gateway devices and other task windows before the CPU
 panel. This lets the CPU rows reflect any tasks retired during the same pass.
 The stacking phase runs afterward. C++ stops the pass when Desktop retires

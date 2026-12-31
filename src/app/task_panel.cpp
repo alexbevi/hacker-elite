@@ -280,6 +280,15 @@ void TaskPanel::reload(std::shared_ptr<const ContentSet> content, std::uint32_t 
 
 void TaskPanel::setEventTime(std::uint32_t now) noexcept { _surface->now = now; }
 
+TaskWindowService TaskPanel::updateService() const {
+    switch (service()) {
+    case Service::Caption: return {"task-panel"};
+    case Service::Progress: return {"progress-tools", "security-disable"};
+    case Service::Decypher: return {"decypher"};
+    }
+    return {};
+}
+
 void TaskPanel::update(std::uint32_t now, bool blocked) {
     if (!active()) {
         _surface->retire();

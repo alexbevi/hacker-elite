@@ -242,13 +242,11 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Route task-window updates through their registered owners.**
-Replace concrete window-type delivery in
-[desktop task view services](content/runtime.md#desktop-task-view-services)
-where windows already own their update operations. Keep service order in
-Lua and preserve modal guards, cue timing, retirement and stacking.
-Verify the desktop task view services journey with default and replacement
-ordering.
+**Route desktop pointer capture through its registered owner.**
+Use the [pointer capture policy](content/runtime.md#desktop-early-input-order)
+with the registered window that holds the drag. Retire the native lookup for
+a specific window class. Preserve focus-loss cancellation, modal blocking,
+release delivery and the existing Lua override.
 
 ## Desktop and core simulation priorities
 

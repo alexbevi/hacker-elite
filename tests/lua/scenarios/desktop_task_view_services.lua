@@ -44,6 +44,21 @@ local function taskServices(name)
   assert(host.exists(row) == (name == "task_services_cpu_first"), "CPU rows refreshed out of order")
   host.point_at("hud_sendmail")
   assert(not host.exists(row) and host.exists("linksscreen_link 0") and host.diagnostic() == "")
+
+  host.install("IP_Probe", 10)
+  local probe = host.run_software("IP_Probe", 1)
+  assert(probe > 0)
+  host.tick(1)
+  host.activate(row)
+  host.point_at("hud_sendmail")
+  local close = "ipprobe_close " .. probe
+  assert(host.exists(close))
+  host.activate(close)
+  host.point_at("hud_sendmail")
+  assert(host.instance("IP_Probe") == 0 and not host.exists(close))
+  assert(host.exists(row) == (name == "task_services_cpu_first"), "CPU refreshed out of order for a canvas window")
+  host.point_at("hud_sendmail")
+  assert(not host.exists(row) and host.exists("linksscreen_link 0") and host.diagnostic() == "")
   return nil
 end
 

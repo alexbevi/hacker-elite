@@ -21,7 +21,8 @@ class PasswordBreakerWindow : public ReloadableTaskWindow {
     PasswordBreakerWindow(const PasswordBreakerWindow &) = delete;
     PasswordBreakerWindow &operator=(const PasswordBreakerWindow &) = delete;
     TaskHandle task() const override;
-    void update(bool inputBlocked);
+    TaskWindowService updateService() const override { return {"password-breaker"}; }
+    void serviceUpdate(std::uint32_t now, bool inputBlocked) override;
     void draw() override;
     void raise() override;
     bool active() const override;

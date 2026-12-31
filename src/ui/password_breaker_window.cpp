@@ -398,7 +398,7 @@ void PasswordBreakerWindow::reload(std::shared_ptr<const ContentSet> content, st
     _state = std::move(next);
     replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
 }
-void PasswordBreakerWindow::update(bool blocked) {
+void PasswordBreakerWindow::serviceUpdate(std::uint32_t, bool blocked) {
     auto &s = *_state;
     if (!active()) {
         s.retire();
