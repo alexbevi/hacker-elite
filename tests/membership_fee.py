@@ -16,11 +16,14 @@ from gameplay_pack_fixture import gameplay_pack
 from links import scroll_images
 
 
-def replacement(root, model, source, *, notice=False, chooses_order=False, writes_balance=False):
+def replacement(root, model, source, *, notice=False, chooses_order=False, writes_balance=False,
+                captured_indices=False):
     manifest = gameplay_pack(root)
     manifest["requires"].append("membership-fee-v1")
     if chooses_order:
         manifest["requires"].append("actor-account-order-v1")
+    if captured_indices:
+        manifest["requires"].append("actor-account-indices-v1")
     if writes_balance:
         manifest["requires"].append("actor-account-balance-v1")
     if notice:
@@ -28,6 +31,7 @@ def replacement(root, model, source, *, notice=False, chooses_order=False, write
     manifest["dependencies"] = {"hacker-elite": model["version"]}
     behavior = copy.deepcopy(model["behaviors"]["world.membership-fee"])
     behavior["script"] = "scripts/flow.lua"
+    behavior.pop("imports", None)
     manifest["behaviors"] = {"fee": behavior}
     manifest["replacements"] = {"hacker-elite:world.membership-fee": "fee"}
     write_json(root / "manifest.json", manifest)
@@ -156,6 +160,10 @@ return {
             setup = 'host.actor_order("storage"); host.set_person_balance(2, -500, text .. "receipt")'
             replacement(root / name, model, fee_rule("", invalid + "; return nil", setup=setup),
                         chooses_order=True, writes_balance=True)
+        for name, indices in (("membership-index-selection", "5"), ("membership-index-duplicate", "5, 5")):
+            indexed = fee_rule(legacy_charge(300), cadence=0).replace(
+                "for actor = 1, count do", f"for _, actor in ipairs({{{indices}}}) do")
+            replacement(root / name, model, indexed, captured_indices=True)
         late_order = fee_rule(
             legacy_charge(300), 'host.actor_order("name-preorder")', cadence=0,
             setup='host.actor_order("storage")',

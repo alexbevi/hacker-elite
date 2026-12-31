@@ -744,6 +744,29 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
             require(compatible.sameWorld(restored) && disk(insolvent.home) == saved,
                     "The legacy combined charge diverged on the saved tied fees");
 
+            Fixture selection(*shared, {base, root / "membership-index-selection"}, insolvent.home, false);
+            auto &selected = *selection.session->state();
+            selected.date = due + 1;
+            selected.worldNextUpdate = due;
+            const auto selectedSeed = selected.randomSeed;
+            selection.world();
+            const auto script = Detail::readFile(root / "registered_membership_fee.lua", maxScriptSourceBytes);
+            using enum ScriptKind;
+            ScriptProgram replay(std::string(script.begin(), script.end()), "registered_membership_fee.lua", {
+                {"balance", {}, Integer, [&](auto) { return std::int64_t(selected.account.balance); }},
+                {"player_unchanged", {}, Boolean, [&](auto) {
+                    return selected.account.logs.entries().size() == receipts &&
+                           selected.messages.size() == messages && selected.missions.size() == missions;
+                }},
+                {"same_recipient_inbox", {}, Boolean, [&](auto) {
+                    return selected.findPerson(10)->incomingMail == accountless.incomingMail;
+                }},
+                {"same_queue", {}, Boolean, [&](auto) { return selected.worldSchedule == restored.worldSchedule; }},
+                {"same_rng", {}, Boolean, [&](auto) { return selected.randomSeed == selectedSeed; }},
+                {"same_save", {}, Boolean, [&](auto) { return disk(insolvent.home) == saved; }},
+            });
+            replay.invoke("verify_indices");
+
             checkSettlementRejections(insolvent, "membership_fee_settlement.lua", isMembershipFee);
             checkRegisteredRecurringEvent(insolvent, "membership-registered", "registered_membership_fee.lua",
                                           isMembershipFee);

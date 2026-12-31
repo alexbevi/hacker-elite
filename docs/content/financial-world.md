@@ -597,8 +597,9 @@ the following month at 01:01:01 and advances each recurrence by one 30-day
 calendar month. The current date-only opening seeds from its resulting date.
 
 `collect(actor_count) -> nil` runs when the handler requests collection. `host.rank(index)`
-reads the signed Uplink rating at a one-based index. The bundled rule
-selects name preorder before collecting. It sends a 300-credit notice to each
+reads the signed Uplink rating at a one-based index. The bundled rule uses
+the [shared Lua name tree](../../packs/hacker-elite/src/game/world/name_tree.lua)
+to traverse the captured actors in native preorder. It sends a 300-credit notice to each
 actor with a positive rating and debits the actor if `host.has_account(index)`
 is true.
 

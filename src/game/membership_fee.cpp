@@ -115,9 +115,15 @@ ActorAccountEffects::ActorAccountEffects(const ContentSet &content, const Sessio
     const auto namesPreorder = [&] {
         return namePreorder(actors.size(), [&](std::size_t index) { return candidate.actorFacts(actors[index])->name; });
     };
-    const bool selectsOrder = selected.requirements.contains("actor-account-order-v1");
-    auto order = selectsOrder ? std::vector<std::size_t>{} : namesPreorder();
+    const bool usesCapturedIndices = selected.requirements.contains("actor-account-indices-v1");
+    const bool selectsOrder = !usesCapturedIndices && selected.requirements.contains("actor-account-order-v1");
+    auto order = usesCapturedIndices || selectsOrder ? std::vector<std::size_t>{} : namesPreorder();
     bool orderSelected = !selectsOrder;
+    std::vector<std::string_view> names;
+    if (usesCapturedIndices) {
+        names.reserve(actors.size());
+        for (const auto &actor : actors) names.push_back(candidate.actorFacts(actor)->name);
+    }
     struct Settlement {
         bool debited = false;
         bool notified = false;
@@ -203,7 +209,13 @@ ActorAccountEffects::ActorAccountEffects(const ContentSet &content, const Sessio
             return {};
         }});
     }
-    if (selectsOrder) {
+    if (usesCapturedIndices) {
+        hosts.push_back({"actor_compare", {Integer, Integer}, Integer, [&](auto args) -> ScriptValue {
+            const auto first = names[index(args[0])];
+            const auto second = names[index(args[1])];
+            return std::int64_t(first.compare(second));
+        }});
+    } else if (selectsOrder) {
         hosts.push_back({"actor_order", {String}, Nil, [&](auto args) -> ScriptValue {
             require(invoking && !orderSelected);
             const auto &traversal = std::get<std::string>(args[0]);

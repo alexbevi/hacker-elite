@@ -7,4 +7,14 @@ local function run()
   return nil
 end
 
-return {run = run}
+local function verify_indices()
+  assert(host.balance() == 100, "A Player outside the requested indices was charged")
+  assert(host.player_unchanged(), "The replacement published a Player receipt, notice, or fine")
+  assert(host.same_recipient_inbox(), "The selected accountless recipient lost its notices")
+  assert(host.same_queue(), "The new order changed the recurring queue")
+  assert(host.same_rng(), "A notice-only settlement consumed RNG")
+  assert(host.same_save(), "The replacement wrote the pending checkpoint")
+  return nil
+end
+
+return {run = run, verify_indices = verify_indices}

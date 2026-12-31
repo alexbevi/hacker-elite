@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
+local name_tree = (...).name_tree
 local month = 30 * 24 * 60 * 60
 local collection_time = 60 * 60 + 60 + 1
 local fee = 300
@@ -27,8 +28,7 @@ local function collect_from(actor)
 end
 
 local function collect(count)
-  host.actor_order("name-preorder")
-  for actor = 1, count do
+  for _, actor in ipairs(name_tree.preorder(count, host.actor_compare)) do
     if host.rank(actor) > 0 then
       collect_from(actor)
     end

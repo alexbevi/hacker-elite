@@ -3016,11 +3016,17 @@ exposes the named actor-account operations. Handlers declaring
 Names use the same pack scope as recurring cadence. The
 selected stateless behavior exports `collect(actor_count) -> nil`. It sees
 the signed rank and current account availability and can request one debit
-and one catalog notice per actor. A rule declaring `actor-account-order-v1`
-must call `host.actor_order(order)` once before reading or settling any actor.
-Use `name-preorder` for the reconstructed name tree or `storage` for saved
-actor order. The selection defines the one-based indices for the entire
-collection. Earlier rules receive name preorder automatically.
+and one catalog notice per actor.
+
+A rule declaring `actor-account-indices-v1` receives one-based indices in
+saved actor order. Call `host.actor_compare(first, second) -> integer` to
+compare the captured names in native byte order. The sign gives their
+ordering. Lua chooses which actors to settle and in what order.
+
+Rules declaring the earlier `actor-account-order-v1` call
+`host.actor_order(order)` once to select `name-preorder` or `storage` before
+reading or settling any actor. Earlier rules without either feature receive
+name preorder automatically.
 
 Rules declaring `actor-account-balance-v1` can inspect and replace the balance
 of an NPC's selected account during collection:

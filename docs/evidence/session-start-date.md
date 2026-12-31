@@ -10890,8 +10890,8 @@ The event consumed no draws and its successor was 1 April at 01:01:01.
 These reads used revision `1792887617858:2b0e7620:3`.
 
 [The standalone rule](../content/financial-world.md#monthly-membership-fee)
-uses the saved actor order to reconstruct the native name traversal. The Lua
-rule computes wrapped NPC balances. C++ checks each selected account, appends
+reconstructs the native name traversal in Lua from saved actor order and
+computes wrapped NPC balances. C++ checks each selected account, appends
 the receipt and publishes the inbox changes. The English notice uses
 standalone wording, with the charged amount as a catalog argument.
 
