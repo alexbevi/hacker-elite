@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move file-tool progress and caption application into the shared canvas.**
-Use accepted Lua observations to drive the shared controls. Verify work in
-progress, completion, and retained captions across a rejected reload.
+**Move file-tool control IDs and ordering into pack layout declarations.**
+Keep existing control identities for automation and preserve pointer priority
+when authored controls overlap or reload during a gesture.
 
 ## Desktop and core simulation priorities
 

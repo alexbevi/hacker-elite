@@ -664,6 +664,7 @@ void ViewCanvas::reveal(int duration, std::string initialKey) {
 RemoteText ViewCanvas::preparePrefix(const Item &item) const {
     auto value = *item.source;
     value.message.text = item.caption->text();
+    if (item.captionBaseline) return prepareBaselineLine(value, item.destination.w - item.captionBaseline->x);
     auto shown = prepareRemoteText(_shared.data, _shared.assets.fonts, value, item.text->style, item.destination,
                                    item.text->legacy);
     if (shown.style == Style::Body && shown.shaped) {
@@ -834,9 +835,50 @@ std::size_t ViewCanvas::bindFillCaption() {
     return _items.size() - 1;
 }
 
+std::size_t ViewCanvas::bindBaselineCaption(const std::shared_ptr<Button> &control, SDL_Point offset) {
+    const auto index = controlIndex(control);
+    auto &item = _items[index];
+    if (item.text || item.captionBaseline || offset.x < 0 || offset.x >= item.destination.w)
+        throw std::runtime_error("Invalid baseline caption binding");
+    item.captionBaseline = offset;
+    return index;
+}
+
+void ViewCanvas::drawBaselineCaption(std::size_t index) {
+    const auto &item = _items.at(index);
+    const auto &line = item.caption ? item.shown : item.text;
+    if (!line) return;
+    const auto offset = item.captionBaseline.value();
+    const auto &bounds = item.control->bounds;
+    drawText(*line, {bounds.x + offset.x, bounds.y + offset.y});
+}
+
+void ViewCanvas::publishProgressWidth(std::size_t index, int width) noexcept {
+    _items[index].control->bounds.w = width;
+}
+
+namespace {
+void sizeBaselineCaption(RemoteText &line, int width) {
+    const int above = line.shaped ? line.shaped->above : 0;
+    const int height = line.shaped ? above + line.shaped->below : line.bounds.h;
+    positionMeasuredLine(line, {0, -above, width, height}, 0, {255, 255, 255});
+    line.legacyOverflow = true;
+}
+}
+
+RemoteText ViewCanvas::prepareBaselineLine(const CatalogSelection &value, int width) const {
+    auto line = prepareMeasuredLine(_shared.data, _shared.assets.fonts, value, FontRole::Small, 13, 0, !_localized);
+    sizeBaselineCaption(line, width);
+    return line;
+}
+
 ViewCanvas::Caption ViewCanvas::prepareCaption(std::size_t index, const CatalogSelection &value,
                                                 RemoteTextStyle style) const {
     const auto &item = _items.at(index);
+    if (item.captionBaseline) {
+        const int width = item.destination.w - item.captionBaseline->x;
+        return {index, prepareBaselineLine(value, width), value.message.text};
+    }
     return {index, prepareRemoteText(_shared.data, _shared.assets.fonts, value, style,
                                      item.destination, !_localized), value.message.text};
 }
@@ -922,7 +964,7 @@ ViewCanvas::PreparedReveal ViewCanvas::prepareCaptionReveal(std::size_t index, C
                                                             std::uint32_t now) const {
     auto target = prepareCaption(index, source, style);
     const auto duration = std::uint64_t(TextBuffer(_shared.data, target.text).graphemes()) * rate;
-    if (!duration || duration > INT32_MAX)
+    if ((!duration && !_items[index].captionBaseline) || duration > INT32_MAX)
         throw std::runtime_error("Caption reveal timing is invalid");
     CaptionReveal timer(_shared.data, _items[index].control->caption);
     timer.start(target.text, now, static_cast<std::uint32_t>(duration));
@@ -947,6 +989,18 @@ void ViewCanvas::restoreCaptionReveal(std::size_t index, const ViewCanvas &previ
     publishCaptionReveal({std::move(target), *old.source, old.caption->clone()});
     _items[index].shown = std::move(shown.label);
     _items[index].control->caption = std::move(shown.text);
+}
+
+void ViewCanvas::restoreBaselineCaption(std::size_t index, const ViewCanvas &previous, std::size_t previousIndex) {
+    const auto &old = previous._items.at(previousIndex);
+    if (old.caption) {
+        restoreCaptionReveal(index, previous, previousIndex);
+    } else if (old.text) {
+        const auto &item = _items.at(index);
+        auto line = *old.text;
+        sizeBaselineCaption(line, item.destination.w - item.captionBaseline.value().x);
+        publishCaption({index, std::move(line), old.control->caption});
+    }
 }
 
 void ViewCanvas::clearCaption(std::size_t index) noexcept {
@@ -1110,7 +1164,7 @@ void ViewCanvas::render(bool complete, bool highlightIdle, std::span<const int> 
         }
     }
     for (const auto &item : _items) {
-        if ((item.hidden || (item.enabledOnly && !_enabled)) && !complete) continue;
+        if (item.captionBaseline || ((item.hidden || (item.enabledOnly && !_enabled)) && !complete)) continue;
         const auto &bounds = complete || item.hitBox ? item.destination : item.control->bounds;
         if (!item.sprite && item.duration && (bounds.x < 0 || bounds.y < 0)) continue;
         auto state = _controls.buttons().state(item.control);

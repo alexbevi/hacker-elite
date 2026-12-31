@@ -7,7 +7,6 @@
 #include "content/view_action.h"
 #include "math/extended_float.h"
 #include "ui/button_background.h"
-#include "ui/caption_reveal.h"
 #include "ui/login_input.h"
 #include "ui/panel_motion.h"
 #include "ui/progress_fills.h"
@@ -32,11 +31,6 @@ struct Commit final : FileToolPresentationCommit {
     std::function<void()> operation;
     explicit Commit(std::function<void()> value) : operation(std::move(value)) {}
     void publish() noexcept override { operation(); }
-};
-struct Caption {
-    CaptionReveal reveal;
-    CatalogSelection source;
-    RemoteText visible;
 };
 constexpr auto captionRequirementsTarget = "hacker-elite:file-tool-caption-requirements";
 constexpr auto fallbackCaptionTarget = "hacker-elite:file-tool-fallback-caption";
@@ -796,7 +790,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::array<std::shared_ptr<Button>, 4> controls;
     std::unique_ptr<ViewCanvas> canvas;
     ProgressBarMetrics progressBar;
-    SDL_Point captionOffset{};
+    std::size_t progressCaption = 0;
     std::optional<WorkProgress> workProgress;
     std::array<SDL_Point, 4> movementOffsets{};
     std::array<bool, 4> fitSprites{};
@@ -810,7 +804,6 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::unique_ptr<ImageTexture> icon;
     std::array<std::unique_ptr<ImageTexture>, 3> close, borders;
     ThemeColor borderOutline{};
-    std::unique_ptr<Caption> caption;
     std::array<TextButton, labelRoles.size()> textButtons;
     std::unique_ptr<ScriptProgram> startPolicy;
     std::optional<std::int32_t> defragCompleted;
@@ -1061,8 +1054,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         progressFills.draw(renderer, controls[2]->bounds, buttons.state(controls[2]) == ButtonState::Highlighted);
     }
     void drawProgressCaption() {
-        const auto &progress = controls[2]->bounds;
-        canvas->drawText(caption->visible, {progress.x + captionOffset.x, progress.y + captionOffset.y});
+        canvas->drawBaselineCaption(progressCaption);
     }
     void drawButtons() {
         if (close[0]) {
@@ -1104,18 +1096,6 @@ struct FileToolWindow::State final : FileToolPresentation,
             }
         }
     }
-    static void sizeCaption(RemoteText &line, int width) {
-        const int above = line.shaped ? line.shaped->above : 0;
-        const int height = line.shaped ? above + line.shaped->below : line.bounds.h;
-        positionMeasuredLine(line, {0, -above, width, height}, 0, {255, 255, 255});
-    }
-
-    RemoteText captionLine(const CatalogSelection &value, int width, bool referenceEnglish) const {
-        auto line = prepareMeasuredLine(data, fonts, value, FontRole::Small, 13, 0, referenceEnglish);
-        sizeCaption(line, width);
-        line.legacyOverflow = true;
-        return line;
-    }
     WidthConversion prepareWidthConversion(const ContentSet &views) const {
         auto policy = views.activateView("hacker-elite:file-tool-work-width");
         static const std::array<std::string, 1> exports{"conversion"};
@@ -1154,12 +1134,6 @@ struct FileToolWindow::State final : FileToolPresentation,
         applyProgress(progressAction(policy->invoke("progress", args)), progress, candidate);
         return progress;
     }
-    std::unique_ptr<Caption> prepareText(const CatalogSelection &value, int width) {
-        auto next = std::make_unique<Caption>(
-            Caption{CaptionReveal(data, value.message.text), value, captionLine(value, width, reference)});
-        canvas->drawText(next->visible, {0, 9}, nullptr, 0);
-        return next;
-    }
     PhaseCaption fallbackCaption(std::string_view recipe, bool immediate) const {
         using enum ScriptKind;
         const std::array<ScriptValue, 3> facts{std::string(profile(values.kind).catalogs), std::string(recipe), immediate};
@@ -1174,25 +1148,25 @@ struct FileToolWindow::State final : FileToolPresentation,
         if (key.empty() || !delay) throw std::runtime_error("Incomplete file tool fallback caption recipe");
         return {std::move(key), *delay};
     }
-    std::unique_ptr<Caption> prepareCaption(std::string_view key, bool immediate = false, const MessageArguments &arguments = {}) {
+    std::pair<CatalogSelection, int> resolveCaption(std::string_view key, bool immediate,
+                                                    const MessageArguments &arguments) const {
         const auto authored = phaseCaptions.find(key);
         const bool useFallback = authored == phaseCaptions.end();
         const auto recipe = useFallback ? fallbackCaption(key, immediate) : authored->second;
         const auto owner = useFallback ? fallbackCaptionTarget : std::string_view(layoutTarget);
-        const auto value = viewContent().viewText(owner, locale, recipe.key, arguments);
-        const int delay = recipe.millisPerGrapheme;
-        auto next = prepareText(value, progressBar.extent - captionOffset.x);
-        if (caption) {
-            next->reveal = CaptionReveal(data, caption->visible.text);
-            const TextBuffer text(data, value.message.text);
-            if (delay && text.graphemes() > std::size_t(INT32_MAX / delay))
-                throw std::runtime_error("File tool caption duration exhausted");
-            next->reveal.start(value.message.text, now, static_cast<std::uint32_t>(text.graphemes() * delay));
-            next->visible = caption->visible;
-        }
-        return next;
+        return {viewContent().viewText(owner, locale, recipe.key, arguments), recipe.millisPerGrapheme};
     }
-    std::unique_ptr<Caption> prepareInitialCaption(LogModifierPhase phase = LogModifierPhase::Target) {
+
+    using CaptionUpdate = std::shared_ptr<ViewCanvas::PreparedReveal>;
+
+    CaptionUpdate prepareCaption(std::string_view key, bool immediate = false, const MessageArguments &arguments = {}) {
+        auto [value, delay] = resolveCaption(key, immediate, arguments);
+        auto next = canvas->prepareCaptionReveal(progressCaption, std::move(value), RemoteTextStyle::Text, delay, now);
+        canvas->preflightCaption(next.target);
+        return std::make_shared<ViewCanvas::PreparedReveal>(std::move(next));
+    }
+
+    std::string initialCaption(LogModifierPhase phase = LogModifierPhase::Target) {
         const auto index = static_cast<std::size_t>(phase);
         const std::array<ScriptValue, 3> facts{
             std::string(profile(values.kind).catalogs), std::string(logModifierPhaseNames.at(index)),
@@ -1204,9 +1178,9 @@ struct FileToolWindow::State final : FileToolPresentation,
         const auto recipe = std::get<std::string>(policy->invoke("initial", facts));
         if (!phaseCaptions.contains(recipe) && recipe != "status.target" && recipe != "status.source")
             throw std::runtime_error("Unknown file tool initial caption recipe");
-        return prepareCaption(recipe);
+        return recipe;
     }
-    std::unique_ptr<Caption> prepareModifierCaption(LogModifierPhase previous, LogModifierPhase phase) {
+    CaptionUpdate prepareModifierCaption(LogModifierPhase previous, LogModifierPhase phase) {
         const auto index = static_cast<std::size_t>(phase);
         auto policy = activateModifierCaptionPolicy(viewContent());
         const auto recipe = selectModifierCaption(*policy, logModifierPhaseNames.at(static_cast<std::size_t>(previous)),
@@ -1313,33 +1287,33 @@ struct FileToolWindow::State final : FileToolPresentation,
     }
     std::unique_ptr<FileToolPresentationCommit> prepare(const FileCopierChange &change) override {
         if (!active()) throw std::runtime_error("File Copier view is inactive");
-        auto next = std::make_shared<std::unique_ptr<Caption>>();
+        CaptionUpdate next;
         auto progress = workProgress;
         if (!change.retired) {
             const FileCopierObservation sample{change.after, change.kind, change.action};
-            *next = prepareWorkPresentation(std::span(&sample, 1), change.before, values.version, progress);
+            next = prepareWorkPresentation(std::span(&sample, 1), change.before, values.version, progress);
         }
         return prepareWindow(std::move(next),
                              change.sourcePosition, change.pickup, change.retired, progress);
     }
     std::unique_ptr<FileToolPresentationCommit> prepare(const FileDeleterChange &change) override {
         if (!active()) throw std::runtime_error("File Deleter view is inactive");
-        auto next = std::make_shared<std::unique_ptr<Caption>>();
+        CaptionUpdate next;
         auto progress = workProgress;
         if (!change.retired) {
             const FileDeleterObservation sample{change.after};
-            *next = prepareWorkPresentation(std::span(&sample, 1), change.before, values.version, progress);
+            next = prepareWorkPresentation(std::span(&sample, 1), change.before, values.version, progress);
         }
         return prepareWindow(std::move(next),
                              change.target, change.pickup, change.retired, progress);
     }
     std::unique_ptr<FileToolPresentationCommit> prepare(const DecrypterChange &change) override {
         if (!active()) throw std::runtime_error("Decrypter view is inactive");
-        auto next = std::make_shared<std::unique_ptr<Caption>>();
+        CaptionUpdate next;
         auto progress = workProgress;
         if (!change.retired) {
             const DecrypterObservation sample{change.after, change.sourceMissing, change.work};
-            *next = prepareWorkPresentation(std::span(&sample, 1), change.before, values.version, progress);
+            next = prepareWorkPresentation(std::span(&sample, 1), change.before, values.version, progress);
         }
         return prepareWindow(std::move(next),
                              change.target, change.pickup, change.retired, progress);
@@ -1358,8 +1332,8 @@ struct FileToolWindow::State final : FileToolPresentation,
     }
 
     template<class Sample, class Work>
-    std::unique_ptr<Caption> prepareWorkPresentation(std::span<const Sample> samples, Work previous, float version,
-                                                        std::optional<WorkProgress> &progress) {
+    CaptionUpdate prepareWorkPresentation(std::span<const Sample> samples, Work previous, float version,
+                                          std::optional<WorkProgress> &progress) {
         std::optional<int> percent;
         bool immediate = false;
         auto action = ProgressAction::Retain;
@@ -1394,7 +1368,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         if (!workProgressPolicy)
             legacyProgress = viewContent().activateView("hacker-elite:file-tool-legacy-work-progress");
         const ScriptValue capability = std::string(profile(values.kind).catalogs);
-        std::unique_ptr<Caption> next;
+        CaptionUpdate next;
         for (const auto &sample : samples) {
             percent.reset();
             immediate = false;
@@ -1428,12 +1402,12 @@ struct FileToolWindow::State final : FileToolPresentation,
 
     std::unique_ptr<FileToolPresentationCommit> prepare(const LogDeleterChange &change) override {
         if (!active()) throw std::runtime_error("Log Deleter view is inactive");
-        auto next=std::make_shared<std::unique_ptr<Caption>>();
+        CaptionUpdate next;
         auto progress = workProgress;
         if (!change.retired) {
             const LogDeletionSample final{change.after,change.extent,change.outcome};
             const auto samples=change.samples.empty() ? std::span<const LogDeletionSample>(&final,1) : change.samples;
-            *next = prepareWorkPresentation(samples, change.before, change.version, progress);
+            next = prepareWorkPresentation(samples, change.before, change.version, progress);
         }
         std::optional<FileTargetPosition> position;
         if (change.target) position=FileTargetPosition{change.target->x,change.target->y};
@@ -1442,12 +1416,12 @@ struct FileToolWindow::State final : FileToolPresentation,
     }
     std::unique_ptr<FileToolPresentationCommit> prepare(const LogUndeleterChange &change) override {
         if (!active()) throw std::runtime_error("Log Undeleter view is inactive");
-        auto next=std::make_shared<std::unique_ptr<Caption>>();
+        CaptionUpdate next;
         auto progress = workProgress;
         if (!change.retired) {
             const LogRecoverySample final{change.after,change.outcome};
             const auto samples=change.samples.empty() ? std::span<const LogRecoverySample>(&final,1) : change.samples;
-            *next = prepareWorkPresentation(samples, change.before, change.version, progress);
+            next = prepareWorkPresentation(samples, change.before, change.version, progress);
         }
         std::optional<FileTargetPosition> position;
         if (change.target) position=FileTargetPosition{change.target->x,change.target->y};
@@ -1462,9 +1436,9 @@ struct FileToolWindow::State final : FileToolPresentation,
         const bool sameVisibilityFacts = phase == current && next.draft.has_value() == values.modifier->draft.has_value();
         const bool show = sameVisibilityFacts ? (input || openEditor) : showEditor(viewContent(), next);
         const auto progress = prepareModifierProgress(next, &*values.modifier);
-        auto preview = std::make_shared<std::unique_ptr<Caption>>();
+        CaptionUpdate preview;
         if (phase != current)
-            *preview = prepareModifierCaption(current, phase);
+            preview = prepareModifierCaption(current, phase);
         const auto destination = position ? std::optional(FileTargetPosition{position->x, position->y}) : std::nullopt;
         auto base = std::shared_ptr<Commit>(prepareWindow(std::move(preview), destination, false, false, progress));
         return std::make_unique<Commit>([self = shared_from_this(), base, accepted = LogModifierState(next), show]() mutable {
@@ -1482,17 +1456,15 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::unique_ptr<FileToolPresentationCommit> prepareDefrag(std::int32_t done, std::int32_t total,
                                                               bool finished) override {
         if (!isDefrag() || !active()) throw std::logic_error("Gateway compaction presentation is inactive");
-        auto next = std::make_shared<std::unique_ptr<Caption>>();
+        CaptionUpdate next;
         auto progress = workProgress;
         const DefragWork previous{defragCompleted ? DefragPhase::Working : DefragPhase::Target, total,
                                   defragCompleted.value_or(0)};
         const DefragObservation sample{{finished ? DefragPhase::Finished : DefragPhase::Working, total, done}};
-        *next = prepareWorkPresentation(std::span(&sample, 1), previous, values.version, progress);
+        next = prepareWorkPresentation(std::span(&sample, 1), previous, values.version, progress);
         return std::make_unique<Commit>([self = shared_from_this(), next, progress, done] {
-            self->controls[2]->bounds.w = self->progressBar.width(progress);
-            self->workProgress = progress;
+            self->publishWork(progress, self->progressBar.width(progress), next);
             self->defragCompleted = done;
-            if (*next) self->caption = std::move(*next);
         });
     }
     void publishFileBank(std::optional<std::string_view> address, const FileBank &preview,
@@ -1536,7 +1508,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         std::array<SDL_Point, 4> offsets{};
         std::array<bool, 4> fitSprites{};
         ProgressBarMetrics progressBar;
-        SDL_Point captionOffset{};
+        std::size_t progressCaption = 0;
         std::optional<std::uint32_t> moveDuration;
     };
     Chrome prepareChrome(const ContentSet &views, const FileToolLayout &layout, std::optional<SDL_Point> origin = {}) {
@@ -1549,7 +1521,6 @@ struct FileToolWindow::State final : FileToolPresentation,
                                                tool.catalogs, controlRoles, "pointer order");
         next.progressBar.restingFill = prepareRestingFill(views);
         next.progressBar.conversion = prepareWidthConversion(views);
-        next.captionOffset = layout.captionOffset.value();
         next.moveDuration = layout.travel.duration;
         const std::string prefix(tool.controls);
         const auto weak = weak_from_this();
@@ -1564,8 +1535,13 @@ struct FileToolWindow::State final : FileToolPresentation,
                 bounds.x = origin->x + offset.x;
                 bounds.y = origin->y + offset.y;
             }
-            next.controls[i] = next.canvas->registerControl(std::move(id), bounds);
-            if (i == 2) next.progressBar.extent = bounds.w;
+            if (i == 2) {
+                next.controls[i] = next.canvas->registerRegion(id, bounds);
+                next.progressCaption = next.canvas->bindBaselineCaption(next.controls[i], layout.captionOffset.value());
+                next.progressBar.extent = bounds.w;
+            } else {
+                next.controls[i] = next.canvas->registerControl(std::move(id), bounds);
+            }
             if (!control.action) {
                 next.controls[i]->on(PointerAction::Move, {});
                 next.controls[i]->on(PointerAction::Down, {});
@@ -1597,8 +1573,9 @@ struct FileToolWindow::State final : FileToolPresentation,
                 for (std::size_t j = 0; j < button.fills.size(); ++j)
                     button.fills[j] = style.fills[j].value();
                 const auto &control = next.controls[role];
-                button.caption = captionLine(views.viewText(layoutTarget, locale, layout.controls[role].label),
-                                             control->bounds.w - button.offset.x - labelTextInset, reference);
+                button.caption = next.canvas->prepareBaselineLine(
+                    views.viewText(layoutTarget, locale, layout.controls[role].label),
+                    control->bounds.w - button.offset.x - labelTextInset);
                 next.canvas->drawText(*button.caption, {0, 9}, nullptr, 0);
                 control->caption = button.caption->text;
             }
@@ -1639,12 +1616,18 @@ struct FileToolWindow::State final : FileToolPresentation,
         borderOutline = next.borderOutline;
         textButtons = std::move(next.textButtons);
         progressBar = next.progressBar;
-        captionOffset = next.captionOffset;
+        progressCaption = next.progressCaption;
         movementOffsets = next.offsets;
         moveDuration = next.moveDuration;
         fitSprites = next.fitSprites;
     }
-    std::unique_ptr<Commit> prepareWindow(std::shared_ptr<std::unique_ptr<Caption>> next,
+    void publishWork(std::optional<WorkProgress> progress, int width, const CaptionUpdate &next) noexcept {
+        canvas->publishProgressWidth(progressCaption, width);
+        workProgress = progress;
+        if (next) canvas->publishCaptionReveal(std::move(*next));
+    }
+
+    std::unique_ptr<Commit> prepareWindow(CaptionUpdate next,
         std::optional<FileTargetPosition> position, bool pickup, bool retired, std::optional<WorkProgress> progress) {
         const int width = progressBar.width(progress);
         auto motion = movement;
@@ -1661,10 +1644,8 @@ struct FileToolWindow::State final : FileToolPresentation,
         if (pickup) motion.reset();
         return std::make_unique<Commit>(
             [self = shared_from_this(), next, width, bar = progressBar, progress, motion, retired]() mutable {
-                self->controls[2]->bounds.w = self->progressBar == bar ? width : self->progressBar.width(progress);
-                self->workProgress = progress;
+                self->publishWork(progress, self->progressBar == bar ? width : self->progressBar.width(progress), next);
                 self->movement = motion;
-                if (*next) self->caption = std::move(*next);
                 if (retired) self->retire();
             });
     }
@@ -1696,16 +1677,18 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, ViewSource source, Button
     s.workProgressPolicy = prepared.workProgressPolicy;
     s.modifierCaptions = std::move(prepared.modifierCaptions);
     s.progressFills = std::move(prepared.palette.progressFills);
-    s.caption = s.prepareInitialCaption();
-    s.controls[2]->caption = s.caption->visible.text;
+    const auto initial = s.resolveCaption(s.initialCaption(), false, {}).first;
+    auto label = s.canvas->prepareCaption(s.progressCaption, initial, RemoteTextStyle::Text);
+    s.canvas->preflightCaption(label);
+    s.canvas->publishCaption(std::move(label));
     if (s.values.modifier) {
         const auto &progress = *s.values.modifier;
         if (progress.phase != LogModifierPhase::Target)
-            s.caption = s.prepareInitialCaption(progress.phase);
+            s.canvas->publishCaptionReveal(std::move(*s.prepareCaption(s.initialCaption(progress.phase))));
         s.workProgress = s.prepareModifierProgress(progress);
         if (s.showEditor(viewContent, progress)) s.createEditor(progress.draft.value());
     }
-    s.controls[2]->bounds.w = s.progressBar.width(s.workProgress);
+    s.canvas->publishProgressWidth(s.progressCaption, s.progressBar.width(s.workProgress));
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 FileToolWindow::~FileToolWindow() { _state->retire(); }
@@ -1745,9 +1728,8 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
             suspended = s.editorDraft();
         }
     }
-    next.controls[2]->bounds.w = next.progressBar.width(s.workProgress);
-    next.controls[2]->caption = s.caption->visible.text;
-    State::sizeCaption(s.caption->visible, next.progressBar.extent - next.captionOffset.x);
+    next.canvas->publishProgressWidth(next.progressCaption, next.progressBar.width(s.workProgress));
+    next.canvas->restoreBaselineCaption(next.progressCaption, *s.canvas, s.progressCaption);
 
     s.installChrome(std::move(next));
     s.phaseCaptions = std::move(layout.captions);
@@ -1775,7 +1757,7 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     s.accepted = std::move(content);
 }
 bool FileToolWindow::animating() const {
-    return active() && (_state->openEditor || _state->movement || _state->caption->reveal.active() ||
+    return active() && (_state->openEditor || _state->movement || _state->canvas->animating(_state->now) ||
                         (_state->input && _state->input->animating()));
 }
 void FileToolWindow::synchronize(std::uint32_t now) {
@@ -1849,14 +1831,7 @@ void FileToolWindow::serviceUpdate(std::uint32_t now, bool blocked) {
                 raise();
             }
         }
-        s.caption->reveal.update(now);
-        if (s.caption->visible.text != s.caption->reveal.text()) {
-            auto visible = s.caption->source;
-            visible.message.text = s.caption->reveal.text();
-            const bool referenceEnglish = s.reference && referenceText(s.caption->source);
-            s.caption->visible = s.captionLine(visible, s.progressBar.extent - s.captionOffset.x, referenceEnglish);
-            s.controls[2]->caption = s.caption->visible.text;
-        }
+        if (s.canvas) s.canvas->updateCaptions(now);
     } catch (...) {
         s.retire();
         try { s.options.execute({s.values.interaction.identity, FileToolAction::Fail}); }

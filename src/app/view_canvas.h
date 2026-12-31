@@ -65,6 +65,11 @@ public:
     std::size_t bindCenteredCaption(int normalOpacity);
     std::size_t bindBodyCaption();
     std::size_t bindFillCaption();
+    std::size_t bindBaselineCaption(const std::shared_ptr<Button> &control, SDL_Point offset);
+    RemoteText prepareBaselineLine(const CatalogSelection &value, int width) const;
+    void drawBaselineCaption(std::size_t index);
+    void publishProgressWidth(std::size_t index, int width) noexcept;
+    void restoreBaselineCaption(std::size_t index, const ViewCanvas &previous, std::size_t previousIndex);
     Caption prepareCaption(std::size_t index, const CatalogSelection &value,
                            RemoteTextStyle style = RemoteTextStyle::ClippedButton) const;
     Caption prepareLiveCaption(std::size_t index, const CatalogSelection &value, RemoteTextStyle style);
@@ -152,6 +157,7 @@ private:
         std::optional<RemoteText> text, shown;
         std::optional<CatalogSelection> source;
         std::optional<CaptionReveal> caption;
+        std::optional<SDL_Point> captionBaseline;
     };
 
     struct Indicator {
