@@ -14,4 +14,9 @@ local function verify_indices()
   return nil
 end
 
-return {run = run, verify_indices = verify_indices}
+local function verify_active_month()
+  assert(host.matches_month_offset(1), "Active quote selection changed prices, growth, RNG, or tied effects")
+  return nil
+end
+
+return {run = run, verify_indices = verify_indices, verify_active_month = verify_active_month}

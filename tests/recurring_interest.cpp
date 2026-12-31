@@ -894,8 +894,8 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
                     std::ranges::count_if(loaded.worldSchedule->events, isCompanyGrowth) == 2,
                 "The replacement handler could not defer growth while the tied fee ran");
     });
+    const auto source = Detail::readFile(fixture.home.parent_path() / "registered_company_growth.lua", 65536);
     verifyReplacement("growth-index-selection", [&](const SessionState &loaded) {
-        const auto source = Detail::readFile(fixture.home.parent_path() / "registered_company_growth.lua", 65536);
         using enum ScriptKind;
         ScriptProgram replay(std::string(source.begin(), source.end()), "registered_company_growth.lua", {
             {"company_changed", {Integer}, Boolean, [&](auto args) {
@@ -910,6 +910,22 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
             }},
         });
         replay.invoke("verify_indices");
+    });
+    verifyReplacement("growth-alternate-month", [&](const SessionState &loaded) {
+        using enum ScriptKind;
+        ScriptProgram replay(std::string(source.begin(), source.end()), "registered_company_growth.lua", {
+            {"matches_month_offset", {Integer}, Boolean, [&](auto args) {
+                const auto offset = std::get<std::int64_t>(args[0]);
+                require(offset >= 0 && offset < 12, "Invalid active stock month offset");
+                auto expectedWorld = restored;
+                for (auto &company : expectedWorld.companyWorld->companies) {
+                    auto &stock = company.stock.value();
+                    stock.month = static_cast<std::uint8_t>((stock.month + offset) % stock.prices.size());
+                }
+                return loaded.sameWorld(expectedWorld);
+            }},
+        });
+        replay.invoke("verify_active_month");
     });
     verifyReplacement("fee-handler-legacy", [&](const SessionState &loaded) {
         require(loaded.sameWorld(restored), "The legacy handler diverged on the tied membership fee");

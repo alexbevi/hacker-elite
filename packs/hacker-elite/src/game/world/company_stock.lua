@@ -40,6 +40,7 @@ local function grow(month, days, size, growth)
             or (next_size * draw) // 2147483648
         host.quote(at, price)
     end
+    if host.active_month then host.active_month(month) end
     return next_size
 end
 

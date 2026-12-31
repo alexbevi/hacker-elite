@@ -321,10 +321,13 @@ LAN and before the public bank location and account cursor draws. The opening
 population initializes Government's stock after its LAN.
 
 The C++ host invokes `grow(month, days, size, growth) -> integer` with zero
-days at birth. The month is zero-based and taken from the candidate's date.
+days at birth. The zero-based month comes from the candidate's date.
 `host.price(index)` reads a staged signed quote. `host.quote(index, value)`
-can write each of the twelve slots once and must write the current slot.
-The result is the new signed 32-bit size. Hosts also supply the session's
+can write each of the twelve slots once. With `company-stock-active-month-v1`,
+the rule calls `host.active_month(index)` once to choose which written quote
+becomes active. The bundled rule chooses the calendar month. Earlier rules
+still publish the calendar month's quote and must write that slot. The
+result is the new signed 32-bit size. Hosts also supply the session's
 `random31` and the existing extended arithmetic and binary32 stores.
 
 The default leaves size unchanged at zero days. It draws the current month's

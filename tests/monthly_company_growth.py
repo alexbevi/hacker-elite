@@ -147,6 +147,41 @@ advance = function(growth) host.grow_company(180); return growth + 5 end}""", le
         write_json(custom / "manifest.json", custom_manifest)
         stock = (base / model["behaviors"]["world.company-stock"]["script"]).read_text(encoding="utf-8")
         assert stock.count("    return next_size\n") == 1
+        select_month = "    if host.active_month then host.active_month(month) end"
+        assert stock.count(select_month) == 1
+        alternate_month = stock.replace(
+            "local function grow(month, days, size, growth)\n",
+            "local function grow(month, days, size, growth)\n"
+            "    local active = (month + 1) % 12\n"
+            "    local quoted = false\n",
+        ).replace(
+            "        host.quote(at, price)\n",
+            "        host.quote(at, price)\n"
+            "        if at == active then quoted = true end\n",
+        ).replace(
+            select_month,
+            "    if not quoted then host.quote(active, host.price(active)) end\n"
+            "    host.active_month(active)",
+        )
+        for name, source in (
+            ("growth-alternate-month", alternate_month),
+            ("growth-missing-active-month", stock.replace(select_month, "")),
+            ("growth-unquoted-active-month", """return {grow = function(month, _, size)
+    host.quote(month, 42)
+    host.active_month((month + 1) % 12)
+    return size
+end}"""),
+        ):
+            pack = root / name
+            manifest = gameplay_pack(pack)
+            manifest["dependencies"] = {"hacker-elite": model["version"]}
+            manifest["requires"].extend(["company-stock-v1", "company-stock-active-month-v1"])
+            manifest["behaviors"] = {
+                "stock": dict(model["behaviors"]["world.company-stock"], script="scripts/flow.lua"),
+            }
+            manifest["replacements"] = {"hacker-elite:world.company-stock": "stock"}
+            write_json(pack / "manifest.json", manifest)
+            (pack / "scripts/flow.lua").write_text(source, encoding="utf-8")
         traversal = ("    local order = imports.name_tree.preorder(company_count, host.company_compare)\n"
                      "    for _, index in ipairs(order) do")
         assert stock.count(traversal) == 1

@@ -56,7 +56,7 @@ void updateCompanyStock(const ContentSet &content, std::string_view target, Sess
             exports.at("grow").arguments == std::vector(4, Integer) && exports.at("grow").result == Integer);
 
     auto stock = company.stock.value_or(CompanyStockHistory{});
-    const auto month = static_cast<std::uint8_t>(GameDate(date).fields().month - 1);
+    const auto calendarMonth = static_cast<std::uint8_t>(GameDate(date).fields().month - 1);
     auto draws = random;
     ScriptExtendedMath math;
     auto hosts = math.bindings();
@@ -83,17 +83,27 @@ void updateCompanyStock(const ContentSet &content, std::string_view target, Sess
         require(invoking);
         return std::int64_t(draws.draw(0, INT32_MAX));
     }});
+    std::optional<std::size_t> activeMonth;
+    if (selected.requirements.contains("company-stock-active-month-v1")) {
+        hosts.push_back({"active_month", {Integer}, Nil, [&](auto args) -> ScriptValue {
+            require(!activeMonth);
+            activeMonth = index(args[0]);
+            return {};
+        }});
+    } else {
+        activeMonth = calendarMonth;
+    }
 
     auto rule = content.activate(target, std::move(hosts), cancellation);
-    const std::array<ScriptValue, 4> args{std::int64_t(month), std::int64_t(days),
+    const std::array<ScriptValue, 4> args{std::int64_t(calendarMonth), std::int64_t(days),
         std::int64_t(company.size), std::int64_t(company.growth)};
     invoking = true;
     math.begin();
     const auto size = std::get<std::int64_t>(rule->invoke("grow", args, cancellation));
     invoking = false;
     math.end();
-    require(written[month] && size >= INT32_MIN && size <= INT32_MAX);
-    stock.month = month;
+    require(activeMonth && written[*activeMonth] && size >= INT32_MIN && size <= INT32_MAX);
+    stock.month = static_cast<std::uint8_t>(*activeMonth);
     company.size = static_cast<std::int32_t>(size);
     company.stock = std::move(stock);
     random = draws;
