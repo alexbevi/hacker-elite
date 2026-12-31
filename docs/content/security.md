@@ -1518,7 +1518,7 @@ Lua still owns work budgets, advancement, trace requests, version/eligibility
 checks and partial outcomes. Each admitted visible task tick calls advance once
 with the CPU owner's units; the default advances one work unit regardless of
 that input. C++ owns Idle/Analyze/Disable/Failed/Success task phases, current
-endpoint and cancellation, progress conversion, and terminal presentation time.
+endpoint, cancellation and progress conversion.
 The tool can start on a supported connected computer before login.
 
 Go captures the current canonical endpoint, clears work and requests the selected
@@ -1535,11 +1535,21 @@ before task dispatch.
 Hidden/detached views return before endpoint or deadline checks. A visible
 positive-phase tick removes the task when its endpoint differs. A same-endpoint
 credential/reset publication does not invalidate the task; later work observes
-the current systems. Terminal completion retains the task until a later visible
-admitted tick observes whole seconds strictly greater than completion seconds
-plus two. C++ extends the scoped monotonic uint32 task clock across wrap, using
-the existing less-than-half-cycle observation bound. This is a presentation
-clock mapping, not a new game-time rule or a recovered Unix epoch phase.
+the current systems. On completion the selected
+[retirement rule](../../packs/hacker-elite/src/game/security/disabler_retirement.lua)
+`hacker-elite:tasks.security-disable-retirement` requires
+`security-disable-retirement-v1` and exports
+`retire_at(kind: string, outcome: string, completed_second: integer) -> integer`.
+It runs once in a fresh VM without domain hosts. The kind is `proxy` or
+`firewall`, and the outcome is `succeeded` or `failed`. The returned first
+eligible second must be between the completion second and the clock's
+representable limit. The bundled rule returns completion plus three, which
+preserves the native strict comparison to completion plus two.
+An invalid rule result rejects the entire completion.
+
+C++ extends the scoped monotonic uint32 presentation clock across wrap, using
+the existing less-than-half-cycle observation bound. A later visible admitted
+tick retires the task when that clock reaches the selected eligibility second.
 
 Work/flags/trace and prepared UI publish once after task/view/endpoint, session,
 access and security-epoch checks. Flag commits use SessionSecurityChange, keeping

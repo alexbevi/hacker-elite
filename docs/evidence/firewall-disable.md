@@ -42,8 +42,8 @@ There is no intermediate binary32 quotient store. Rendering remains C++ work.
 Success/Failed uses caption reveal and records time(NULL)+2. A later visible
 admitted Tick removes the task only after strict greater-than comparison.
 Hidden controls defer endpoint and terminal checks. Close does not enable systems
-or change codes. C++ owns these lifecycle facts in the shared live task;
-they are not effects of the private work API.
+or change codes. The [shared live task contract](../content/security.md#playable-security-disabling-tools-on-canonical-targets)
+defines checked retirement and the selected timing rule.
 
 The controls use firewalldisable_title/border/progress/close instance names and
 bounds 265,422,20,15; 285,422,120,15; 285,423,0,13; 405,423,13,13. Go uses

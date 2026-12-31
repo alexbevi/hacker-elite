@@ -57,9 +57,10 @@ struct Fixture {
         std::string name,float version=1,bool restart=false) : home(root/(name+"-saved")) {
         fs::create_directories(home);
         std::vector<std::string> args{"test","--login","macos",path(root),path(data),path(base),"--profiles",path(home),"--fallback",path(font)};
-        if(name=="custom"||name=="ui-custom"||name=="initialized-local-custom")args.insert(args.end(),{"--pack",path(root/"custom")});
+        if(name=="custom"||name=="ui-custom"||name=="initialized-local-custom"||name=="bad-retirement")args.insert(args.end(),{"--pack",path(root/"custom")});
         if(name=="ui-custom")args.insert(args.end(),{"--pack",path(root/"progress-view")});
-        if(name=="late-error"||name=="bad-caption")args.insert(args.end(),{"--pack",path(root/name)});
+        if(name=="custom")args.insert(args.end(),{"--pack",path(root/"long-retirement")});
+        if(name=="late-error"||name=="bad-caption"||name=="bad-retirement")args.insert(args.end(),{"--pack",path(root/name)});
         if(name=="initialized-local-trace")args.insert(args.end(),{"--pack",path(root/name)});
         std::vector<char *> argv;for(auto &arg:args)argv.push_back(arg.data());
         shared=loadCatalogLogin(argv.size(),argv.data(),1);
@@ -218,12 +219,28 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(systems[0].enabled==(std::string_view(name)=="custom")&&systems[1].enabled==(std::string_view(name)=="default")&&systems[2].enabled&&systems[3].enabled,
             "Partial/default/custom disables differ");
         require(s.state()->randomSeed==seed && &s.state()->findComputer(Test::companyInternal)->records==bank&&*bank==records,"Proxy work changed RNG, records or bank identity");
-        f.now=(f.now/1000+2)*1000;f.step();require(bool(s.securityDisable(task)),"Terminal task retired at whole-second equality");
-        view->visible=false;f.now+=10000;f.step();require(bool(s.securityDisable(task)),"Hidden terminal timer retired the task");
-        view->visible=true;f.step();require(!s.securityDisable(task),"Visible terminal timer did not retire the task");
+        const auto completedSecond = f.now / 1000;
+        if (std::string_view(name) == "custom") {
+            f.now = (completedSecond + 5) * 1000 - 200;
+            f.step();
+            require(bool(s.securityDisable(task)), "Selected deadline did not extend terminal visibility");
+            f.step();
+            require(!s.securityDisable(task), "Selected deadline did not retire at its first eligible tick");
+        } else {
+            f.now = (completedSecond + 2) * 1000;
+            f.step();
+            require(bool(s.securityDisable(task)), "Terminal task retired at whole-second equality");
+            view->visible = false;
+            f.now += 10000;
+            f.step();
+            require(bool(s.securityDisable(task)), "Hidden terminal timer retired the task");
+            view->visible = true;
+            f.step();
+            require(!s.securityDisable(task), "Visible terminal timer did not retire the task");
+        }
         f.homeConnection();s.save(*f.shared->sessions,*f.shared->content);
     }
-    for(const auto name:{"failure","late-error","stale"}) {
+    for(const auto name:{"failure","late-error","stale","bad-retirement"}) {
         Fixture f(root,data,base,font,name);f.connect();const auto task=f.launch();
         auto view=std::make_shared<View>();f.session.attachSecurityDisable(task,view);f.session.goSecurityDisable(task);
         f.until(task,SecurityDisablePhase::Disable);

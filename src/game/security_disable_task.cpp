@@ -71,7 +71,9 @@ class GameSession::SecurityDisableTask final : public Task {
             else if (progress.outcome == SecurityDisableOutcome::Succeeded || progress.outcome == SecurityDisableOutcome::Failed) {
                 next.phase = progress.outcome == SecurityDisableOutcome::Succeeded ? SecurityDisablePhase::Success : SecurityDisablePhase::Failed;
                 require(bool(_session._taskDispatchClock), "Security Disable requires a scoped task clock");
-                sample = (*_session._taskDispatchClock)(); time = sample; deadline = time / 1000 + 2;
+                sample = (*_session._taskDispatchClock)();
+                time = sample;
+                deadline = _rule.retirementSecond(_kind, progress.outcome, sample / 1000);
             }
             if (progress.trace || !progress.disabled.empty())
                 security.emplace(_session.prepareSystemDisable({progress.disabled, progress.trace}, _token));
@@ -80,7 +82,7 @@ class GameSession::SecurityDisableTask final : public Task {
             const auto now = (*_session._taskDispatchClock)();
             const auto delta = now - sample;
             require(delta <= INT32_MAX && time <= UINT64_MAX - delta, "Security Disable clock regressed or exhausted");
-            time += delta; sample = now; retire = time / 1000 > deadline;
+            time += delta; sample = now; retire = time / 1000 >= deadline;
         }
         auto presentation = view->prepare({_state, next, work, retire});
         require(bool(presentation), "Missing Security Disable presentation preparation");

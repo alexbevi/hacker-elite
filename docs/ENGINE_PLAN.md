@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move security-disabler retirement timing into Lua.** Give the selected
-task policy the sampled clock and captured outcome. Keep clock validation,
-endpoint checks and task retirement native. Verify the default boundary and
-check that a replacement can change how long a completed panel stays open.
+**Move progress-panel motion selection into Lua.** Let the pack select
+the interpolation profile used by LAN tools and Decypher. Keep interpolation,
+control lifetimes and checked publication in the shared host. Verify the
+default trajectories, reload continuity and a replacement profile.
 
 ## Desktop and core simulation priorities
 

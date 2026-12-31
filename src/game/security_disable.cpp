@@ -64,6 +64,33 @@ std::int32_t SecurityDisableRule::required(SecurityDisableStage stage, std::int3
         throw std::runtime_error("Security Disable required-work evaluation failed: " + _provider);
     }
 }
+std::uint64_t SecurityDisableRule::retirementSecond(SecurityDisableKind kind, SecurityDisableOutcome outcome,
+                                                   std::uint32_t completedSecond) {
+    require(outcome == SecurityDisableOutcome::Succeeded || outcome == SecurityDisableOutcome::Failed);
+    if (!checkActive()) throw std::runtime_error("Security Disable rule is inactive");
+
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:tasks.security-disable-retirement";
+    const auto selected = _content->behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto operation = exports.find("retire_at");
+    require(selected.requirements.contains("security-disable-retirement-v1") && !selected.declaration.stateSchema &&
+            exports.size() == 1 && operation != exports.end() &&
+            operation->second.arguments == std::vector{String, String, Integer} && operation->second.result == Integer);
+    try {
+        const std::array<ScriptValue, 3> args{
+            std::string(kind == SecurityDisableKind::Proxy ? "proxy" : "firewall"),
+            std::string(outcomes[static_cast<std::size_t>(outcome)]), std::int64_t(completedSecond)};
+        auto instance = _content->activate(target, {}, _cancellation);
+        const auto result = std::get<std::int64_t>(instance->invoke("retire_at", args, _cancellation));
+        require(result >= completedSecond && std::uint64_t(result) <= UINT64_MAX / 1000 && checkActive());
+        return std::uint64_t(result);
+    } catch (...) {
+        _failed = true;
+        throw std::runtime_error("Security Disable retirement evaluation failed: " + selected.provider);
+    }
+}
+
 SecurityDisableProgress SecurityDisableRule::advance(const SecurityDisableWork &work,
                                               std::span<const SecuritySystemState> systems) {
     const auto name = stageName(work.stage);

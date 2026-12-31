@@ -79,6 +79,23 @@ advance=function(s,r,c,u,v)
             manifest['replacements'] = {'hacker-elite:tasks.'+tool+'-disable': 'rule'}
             write_json(folder/'manifest.json', manifest)
             (folder/'scripts/flow.lua').write_text(source)
+        retirement = 'tasks.security-disable-retirement'
+        for name, body in (
+            ('long-retirement', f'assert(kind == "{tool}" and outcome == "succeeded"); return completed + 5'),
+            ('bad-retirement', 'return completed - 1'),
+        ):
+            folder = root / name
+            manifest = gameplay_pack(folder)
+            manifest['id'] = 'org.example.' + name
+            manifest['dependencies'] = {'hacker-elite': model['version']}
+            manifest['requires'].append('security-disable-retirement-v1')
+            declaration = copy.deepcopy(model['behaviors'][retirement])
+            declaration['script'] = 'scripts/retirement.lua'
+            manifest.setdefault('behaviors', {})['retirement'] = declaration
+            manifest.setdefault('replacements', {})['hacker-elite:' + retirement] = 'retirement'
+            write_json(folder / 'manifest.json', manifest)
+            (folder / declaration['script']).write_text(
+                'return { retire_at = function(kind, outcome, completed) ' + body + ' end }')
         folder = root/'initialized-local-trace'
         manifest = gameplay_pack(folder)
         manifest['requires'].append('world-security-v10')

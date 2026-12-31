@@ -29,6 +29,8 @@ class SecurityDisableRule {
     SecurityDisableRule &operator=(const SecurityDisableRule &) = delete;
     std::int32_t required(SecurityDisableStage stage, std::int32_t systems);
     SecurityDisableProgress advance(const SecurityDisableWork &work, std::span<const SecuritySystemState> systems);
+    std::uint64_t retirementSecond(SecurityDisableKind kind, SecurityDisableOutcome outcome,
+                                   std::uint32_t completedSecond);
     bool checkActive();
 
   private:

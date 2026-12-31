@@ -440,6 +440,7 @@
     "saved-agent-home-v1": ["plot-agent-name-snapshot-v1", "campaign-agent-home-effects-v1"],
     "saved-agent-home-v2": ["saved-agent-home-v1"],
     "security-bypass-v1": ["behaviors-v1"],
+    "security-disable-retirement-v1": ["behaviors-v1"],
     "security-device-toggle-v1": ["behaviors-v1"],
     "security-offline-recovery-v1": ["behaviors-v1"],
     "security-offline-recovery-v2": ["behaviors-v1"],
@@ -696,6 +697,7 @@
     "social-security-record-v1",
     "proxy-disable-v1",
     "firewall-disable-v1",
+    "security-disable-retirement-v1",
     "lan-discovery-admission-v1",
     "lan-target-admission-v1",
     "lan-tool-selection-v1",
@@ -3617,6 +3619,13 @@
         "heap_bytes": 1048576,
         "instructions": 100000,
         "host_calls": 128
+      },
+      "state_schema": null
+    },
+    "tasks.security-disable-retirement": {
+      "script": "src/game/security/disabler_retirement.lua",
+      "exports": {
+        "retire_at": {"function": "retire_at", "arguments": ["string", "string", "integer"], "result": "integer"}
       },
       "state_schema": null
     },
