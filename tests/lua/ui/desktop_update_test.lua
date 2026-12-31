@@ -41,7 +41,10 @@ local function memory()
 end
 
 local function paused_game_forms()
-  for _, form in ipairs({ "", "finance", "memory" }) do
+  check("finance", {
+    "hud", "expanded_map", "launcher", "update_local_form", "gateway_layout", "public_form", "lan", "remote"
+  }, false, true, false, false)
+  for _, form in ipairs({ "", "memory" }) do
     check(form, {
       "hud", "expanded_map", "launcher", "gateway_layout", "public_form", "lan", "remote"
     }, false, true, false, false)

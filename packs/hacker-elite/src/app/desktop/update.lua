@@ -15,7 +15,7 @@ local function update(running, expanded, layout, remote_first)
   end
   host.launcher()
   local form = host.active_local_form()
-  if form == "inspection" or (running and form == "finance") then
+  if form == "inspection" or form == "finance" then
     host.update_local_form()
   end
   host.gateway_layout()

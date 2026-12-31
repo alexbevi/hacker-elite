@@ -74,8 +74,8 @@ owns the grant and customer-page rules.
 
 Native epoch seconds are replaced by the existing source UI tick adapter:
 first advance polls immediately, later polls require more than five integral
-seconds, with unsigned-wrap handling. Game speed gates calls but does not scale
-this clock. No system clock, account mutation or immediate save is added.
+seconds, with unsigned-wrap handling. The bundled poll policy requires
+positive speed and uses unscaled UI time.
 
 Base English keeps legacy columns and splits Logging on... as native words.
 Translated/custom loading stays one complete message. Headings and account

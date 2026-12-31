@@ -73,6 +73,23 @@ struct LocalFormPane::HardwareSnapshot {
 struct LocalFormPane::AccountTable {
     explicit AccountTable(const GameSession &session) : session(session) {}
 
+    void selectPollPolicy(const ContentSet &content) {
+        constexpr auto target = "hacker-elite:finance-poll";
+        const std::array<std::string, 1> exports{"ready"};
+        auto policy = content.activateView(target);
+        policy->requireExports(exports);
+        if (delay) {
+            // Probe the staged timer before the pane owns the policy.
+            ready(*policy, start);
+            policy = content.activateView(target);
+        }
+        pollPolicy = std::move(policy);
+    }
+
+    bool pollDue(std::uint32_t now) const {
+        return delay && ready(*pollPolicy, now);
+    }
+
     int selectedRow(const SessionState &state) const {
         const auto selected = std::ranges::find(references,
             FinancialAccountReference{state.account.bank, state.account.number});
@@ -146,8 +163,22 @@ struct LocalFormPane::AccountTable {
     const GameSession &session;
     std::vector<FinancialAccountReference> references;
     std::vector<std::int32_t> balances;
+
+private:
+    bool ready(ScriptProgram &policy, std::uint32_t now) const {
+        const std::uint32_t elapsed = now - start;
+        const std::array<ScriptValue, 3> facts{std::int64_t(session.state()->speed), std::int64_t(elapsed),
+                                              std::int64_t(delay.value())};
+        const auto result = policy.invoke("ready", facts);
+        const auto *admitted = std::get_if<bool>(&result);
+        if (!admitted) throw std::runtime_error("Finance poll policy must return a boolean");
+        return *admitted;
+    }
+
+    std::unique_ptr<ScriptProgram> pollPolicy;
     std::optional<std::uint32_t> delay;
     std::uint32_t start = 0;
+
 };
 
 struct LocalFormPane::FileTable {
@@ -310,6 +341,7 @@ LocalFormPane::LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &sha
         _registeredForm = std::get<RegisteredForm>(std::move(source));
     _view = compose(content, ratings(), _closeSound, now, _accounts.get(), _files.get(), _connection.get(), _document.get(),
                     notification ? notification->candidate : nullptr);
+    if (_accounts) _accounts->selectPollPolicy(content);
     if (!_current()) throw std::runtime_error("Local form cancelled during preparation");
 }
 
@@ -579,6 +611,7 @@ void LocalFormPane::reload(const ContentSet &content, std::uint32_t now) {
     }
     if (_accounts && !_accounts->balances.empty())
         accounts->refresh(*next, *accounts->session.state(), now, false, _current);
+    if (accounts) accounts->selectPollPolicy(content);
     if (!_current()) throw std::runtime_error("Local form cancelled during reload");
 
     if (editor) editor->retainReveals(*_editor);
@@ -640,10 +673,11 @@ void LocalFormPane::update(std::uint32_t now, bool animateButtons) {
             if (bank != _files->bank) refreshFiles(bank, _view->listOffset());
             return;
         }
-        _view->update(now, animateButtons);
+        if (!_accounts || _accounts->session.state()->speed != 0)
+            _view->update(now, animateButtons);
         if (_document && _document->poll(now))
             _request = _document->act(*_view, {{"action", "poll"}}, now, _error);
-        if (_accounts && _accounts->delay && now - _accounts->start >= *_accounts->delay)
+        if (_accounts && _accounts->pollDue(now))
             _accounts->refresh(*_view, *_accounts->session.state(), now, false, _current);
     } catch (const std::exception &why) {
         failure(why);

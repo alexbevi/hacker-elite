@@ -23,6 +23,17 @@ def fixtures(root, base):
     shutil.copyfile(tests / "lua/scenarios/finance.lua", root / "finance.lua")
     shutil.copytree(tests / "fixtures/view-packs/alternate-finance", root / "finance-alternate")
     reload_fixture(root, "alternate-finance")
+    reload_pack = root / "alternate-finance"
+    for name, result in (
+        ("paused-poll", "elapsed >= delay"),
+        ("invalid-poll", '"invalid"'),
+    ):
+        manifest = json.loads((reload_pack / "replacement.json").read_text())
+        script = f"{name}.lua"
+        manifest["views"]["poll"] = {"script": script, "replaces": "hacker-elite:finance-poll"}
+        (reload_pack / script).write_text(
+            f"return {{ready = function(speed, elapsed, delay) return {result} end}}", encoding="utf-8")
+        write_json(reload_pack / f"{name}.json", manifest)
     failure = root / "alternate-finance/src/ui/panes/failed.lua"
     failure.write_text("""
 return {

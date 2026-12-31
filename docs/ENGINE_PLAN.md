@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Finance poll admission into Lua.**
-Let the pack decide when to consume an armed refresh using the current speed
-and elapsed presentation time. Retain checked row publication and existing
-saved-world behavior. Exercise pause, resume and reload with a pending poll.
+**Move bank account snapshot polling into Lua.**
+Expose the armed delay, elapsed UI time and current account-view facts to a
+pack policy. Keep session authorization and atomic snapshot replacement in
+the host. Exercise the account view across a scheduled balance change and
+a rejected refresh.
 
 ## Desktop and core simulation priorities
 

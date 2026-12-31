@@ -523,6 +523,7 @@
     "mail-reader": {"script": "src/ui/panes/mail_reader.lua", "imports": ["document"]},
     "mission-details": {"script": "src/ui/panes/mission.lua", "imports": ["document"]},
     "memory-pane": {"script": "src/ui/panes/memory.lua", "imports": ["inspection"], "desktop_form": true, "desktop_snapshot": "gateway-files"},
+    "finance-poll": {"script": "src/ui/panes/finance_poll.lua"},
     "finance-pane": {"script": "src/ui/panes/finance.lua", "imports": ["inspection"], "desktop_form": true, "desktop_snapshot": "player-accounts"},
     "file-copier-window": { "script": "src/ui/tasks/file_copier.lua", "imports": ["file_tool_window", "file_tool_work_captions", "file_tool_work_progress"] },
     "progress-panel-caption-requirements": { "script": "src/ui/tasks/progress_panel_caption_requirements.lua", "imports": ["progress_panel_definitions"] },

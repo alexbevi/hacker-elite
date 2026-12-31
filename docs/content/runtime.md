@@ -1381,20 +1381,28 @@ one-based row, `host.bank(i)` supplies the address and `host.number(i, field)`
 accepts `number`, `balance` or, up to `previous_count`, `previous` for the last
 published balance at that row.
 
-Call `host.refresh_after(ms)` once per composition to request a refresh after
-0–2147483647 milliseconds. Zero requests the next running update. Omit the
-call to stop polling. The game pauses refreshes at zero speed. The clock
-is unsigned 32-bit UI time. The default form schedules the sixth whole
-second after a poll or the tick rollover, whichever comes first.
+Call `host.refresh_after(ms)` once per composition to arm a refresh after
+0–2147483647 milliseconds. Omit the call to stop polling. The default form
+arms its first poll with zero and later polls for the sixth whole second
+after refresh or the tick rollover, whichever comes first.
+
+During an armed update, the selected
+[Finance poll policy](../../packs/hacker-elite/src/ui/panes/finance_poll.lua)
+receives `ready(speed, elapsed_ms, delay_ms)`. Elapsed time is unsigned 32-bit
+UI time since the refresh was armed. The bundled policy returns true at
+positive speed once the delay elapses. A false result leaves the timer armed.
+A true result requests one checked row refresh. Successful composition
+publishes the rows and arms the next timer. Finance animation updates pause
+at zero speed. A replacement poll policy can choose different admission timing.
+
 A [selection or world change](financial-world.md#current-account-selection-candidates)
 previews the candidate through the same composition without advancing the
-clock or publishing captions, callbacks or previous balances.
-
-During [development reload](#development-reload), F5 prepares a new frame
-and reads current account values if the old pane had already completed a
-poll. The new form chooses its next refresh from the reload time. Later
-polls still pause at zero speed. On success, reopening uses the accepted
-selection. A layout or refresh error leaves the prior pane and timer in place.
+clock or publishing captions, callbacks or previous balances. During
+[development reload](#development-reload), F5 prepares a new frame and reads
+current account values if the old pane had already completed a poll. The
+new form chooses its next refresh from the reload time. The replacement poll
+policy is checked against that staged timer before publication. A rejected
+reload preserves the previous controls, policy, and timer.
 
 `handle(state, action, current, row)` receives the current-account flag and
 one-based clicked row, or zero for a static control. Return the original
