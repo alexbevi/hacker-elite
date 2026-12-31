@@ -3,6 +3,7 @@
 #include "game/bank_loan_terms.h"
 #include "game/session_state.h"
 #include "scripts/extended_math.h"
+#include <array>
 #include <utility>
 
 namespace HackerElite {
@@ -74,6 +75,7 @@ private:
     LoanInterestCharge &stageCharge(std::int64_t index, std::int64_t amount,
                                     std::optional<std::int64_t> resultingLoan = std::nullopt);
     void setNotice(LoanInterestCharge &charge, const std::string &subject, const std::string &body);
+    std::string resolveSender(const LoanInterestAccount &account, std::string_view source);
     void validateNotice(const LoanInterestCharge &charge) const;
     void active() const;
     const LoanInterestAccount &account(std::int64_t index) const;
@@ -85,6 +87,7 @@ private:
     ScriptExtendedMath _math;
     std::unique_ptr<BehaviorInstance> _instance;
     std::string _target;
+    std::array<std::optional<std::string>, 2> _senderSources;
     const LoanInterestInput *_input = nullptr;
     std::optional<LoanInterestEvaluation> _pending;
     bool _failed = false;

@@ -165,6 +165,39 @@ void BankLoanInterest::validateNotice(const LoanInterestCharge &charge) const {
     require(!charge.subject.key.empty() && formatSessionText(*_content, "en", charge.subject).size() <= 127 &&
             formatSessionText(*_content, "en", charge.body).size() <= 32768);
 }
+std::string BankLoanInterest::resolveSender(const LoanInterestAccount &account, std::string_view source) {
+    if (source == "selected") {
+        const bool saved = account.computerName.has_value();
+        auto &choice = _senderSources[saved];
+        if (!choice) {
+            constexpr auto target = "hacker-elite:bank.loan-interest-sender";
+            const auto selected = _content->behavior(target);
+            const auto &exports = selected.declaration.exports;
+            const auto entry = exports.find("source");
+            using enum ScriptKind;
+            require(selected.requirements.contains("loan-interest-sender-rule-v1") && !selected.declaration.stateSchema &&
+                    exports.size() == 1 && entry != exports.end() && entry->second.arguments == std::vector{Boolean} &&
+                    entry->second.result == String);
+            auto rule = _content->activate(target, {}, _cancellation);
+            const std::array<ScriptValue, 1> args{saved};
+            auto picked = std::get<std::string>(rule->invoke("source", args, _cancellation));
+            require(picked == "initializer" || (picked == "saved" && saved));
+            choice = std::move(picked);
+        }
+        source = *choice;
+    }
+    std::string name;
+    if (source == "saved") {
+        require(account.computerName.has_value());
+        name = *account.computerName;
+    } else {
+        require(source == "initializer");
+        name = queryComputerName(*_content, account.bank, _cancellation);
+    }
+    text(name, 63);
+    return name;
+}
+
 void BankLoanInterest::addNoticeBindings(std::vector<ScriptHostFunction> &hosts, const ResolvedBehavior &selected) {
     const auto current = [this]() -> LoanInterestCharge & {
         active();
@@ -205,18 +238,9 @@ void BankLoanInterest::addNoticeBindings(std::vector<ScriptHostFunction> &hosts,
                      [this, current](std::span<const ScriptValue> values) -> ScriptValue {
                          auto &charge = current();
                          setNotice(charge, std::get<std::string>(values[0]), std::get<std::string>(values[1]));
-                         if (values.size() == 3) {
-                             const auto &source = std::get<std::string>(values[2]);
-                             const auto &bank = _input->accounts[charge.account];
-                             if (source == "saved") {
-                                 require(bank.computerName.has_value());
-                                 charge.sender = *bank.computerName;
-                             } else {
-                                 require(source == "initializer");
-                                 charge.sender = queryComputerName(*_content, bank.bank, _cancellation);
-                             }
-                             text(charge.sender, 63);
-                         }
+                         if (values.size() == 3)
+                             charge.sender = resolveSender(_input->accounts[charge.account],
+                                                           std::get<std::string>(values[2]));
                          return {};
                      }});
     hosts.push_back({"notice_text", {ScriptKind::String, ScriptKind::String}, ScriptKind::Nil,
@@ -262,11 +286,8 @@ void BankLoanInterest::settleEvent(SessionState &after, Settlement settlement) {
         std::map<std::string, std::map<std::int32_t, std::int32_t>> loans;
         for (auto &charge : settlement._evaluation.charges) {
             const auto &captured = input.accounts[charge.account];
-            if (charge.sender.empty()) {
-                charge.sender = captured.computerName ? *captured.computerName
-                    : queryComputerName(*_content, captured.bank, _cancellation);
-                text(charge.sender, 63);
-            }
+            if (charge.sender.empty())
+                charge.sender = resolveSender(captured, "selected");
             if (captured.address == after.account.bank && captured.account == after.account.number)
                 after.account.loan = charge.loan;
             else

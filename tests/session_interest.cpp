@@ -480,6 +480,74 @@ void pairedInterest(const IcuData &data, const ContentSet &content, const fs::pa
         reopen();
     }
 }
+void senderReplay(const IcuData &data, const ContentSet &content, const fs::path &base, const fs::path &root) {
+    Fixture fixture(content, root / "sender-replay");
+    const SessionStorage storage(fixture.home);
+    Test::addFinancialWorld(*fixture.session.state());
+    fixture.session.save(storage, content);
+    auto prepared = prepareSession(storage, content, fixture.profile, {});
+    fixture.session.publish(prepared, content);
+    auto &state = *fixture.session.state();
+    fixture.due();
+    const auto due = *state.loanInterestNext;
+    auto &queue = *state.worldSchedule;
+    for (auto &event : queue.events)
+        if (!isLoanInterestEvent(event)) event.date = due + 3 * period;
+    std::ranges::sort(queue.events, [](const auto &a, const auto &b) {
+        return std::tie(a.date, a.sequence) < std::tie(b.date, b.sequence);
+    });
+    queue.insertPack(due, Test::basePackEvent("loan-interest"));
+    const auto sequence = queue.nextSequence;
+    const auto firstNotice = state.messages.size();
+    fixture.session.save(storage, content);
+    const auto files = disk(fixture.home);
+    std::optional<SessionState> accepted;
+    bool unchanged = false;
+    const auto notice = [&](std::span<const ScriptValue> args) -> const SessionMessage & {
+        return accepted->messages.at(firstNotice + std::get<std::int64_t>(args[0]));
+    };
+    const auto source = Detail::readFile(root / "loan_interest_sender.lua", maxScriptSourceBytes);
+    using enum ScriptKind;
+    ScriptProgram replay(std::string(source.begin(), source.end()), "loan_interest_sender.lua", {
+        {"dispatch", {String, Boolean}, String, [&](auto args) {
+            const auto &provider = std::get<std::string>(args[0]);
+            std::vector<fs::path> packs{base};
+            if (provider != "default") packs.push_back(root / provider);
+            if (std::get<bool>(args[1])) packs.push_back(root / "cadence");
+            const auto selected = ContentSet::load(packs, &data);
+            GameSession game;
+            auto opening = prepareSession(storage, selected, fixture.profile, {});
+            game.publish(opening, selected);
+            require(game.state()->sameWorld(state), "Sender replay changed the pending save during restore");
+            const auto before = encodeSessionRecord(*game.state(), selected);
+            try {
+                auto update = game.prepareWorldUpdate();
+                game.commitSecurity(update);
+            } catch (const std::exception &error) {
+                unchanged = encodeSessionRecord(*game.state(), selected) == before;
+                return std::string(error.what());
+            }
+            accepted = *game.state();
+            return std::string{};
+        }},
+        {"notice_count", {}, Integer, [&](auto) { return std::int64_t(accepted->messages.size() - firstNotice); }},
+        {"sender", {Integer}, String, [&](auto args) { return notice(args).sender; }},
+        {"noticed_loan", {Integer}, Integer, [&](auto args) {
+            return std::get<std::int64_t>(notice(args).body.arguments.at("loan"));
+        }},
+        {"loan", {}, Integer, [&](auto) { return std::int64_t(accepted->account.loan); }},
+        {"deadline", {Integer}, Integer, [&](auto args) {
+            const auto &events = accepted->worldSchedule->events;
+            const auto found = std::ranges::find(events, sequence + std::get<std::int64_t>(args[0]), &WorldEvent::sequence);
+            return found != events.end() && isLoanInterestEvent(*found) ? std::int64_t(found->date) : 0;
+        }},
+        {"unchanged", {}, Boolean, [&](auto) { return unchanged; }},
+        {"save_unchanged", {}, Boolean, [&](auto) { return disk(fixture.home) == files; }},
+    });
+    const std::array<ScriptValue, 2> args{state.findComputer(state.account.bank)->name, std::int64_t(due)};
+    std::get<std::monostate>(replay.invoke("run", args));
+}
+
 void selected(const IcuData &data, const fs::path &base, const fs::path &root, const fs::path &examples) {
     for (const auto name : {"loan-interest", "loan-terms"}) {
         const auto content = ContentSet::load({base, examples / (std::string("org.example.") + name)}, &data);
@@ -954,6 +1022,7 @@ int main(int argc, char *argv[]) {
         defaults(content, root);
         catchUp(content, root);
         pairedInterest(data, content, base, root);
+        senderReplay(data, content, base, root);
         selected(data, base, root, examples);
         failures(data, content, base, root);
         staleWorldFields(content, root);

@@ -265,9 +265,9 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Move another queued world decision into its pack rule.**
-Replay the default and replacement from the same pending save. Compare
-the order of effects and verify rollback after a rejected candidate.
+**Move another Desktop pane decision into a reloadable Lua view.**
+Apply a pack edit on the running session and verify that a rejected edit
+preserves the accepted controls and session state.
 
 ## Desktop and core simulation priorities
 

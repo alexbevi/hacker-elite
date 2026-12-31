@@ -20,6 +20,20 @@ def fixtures(root, base):
     (root / "names").mkdir()
     name_fixtures(root / "names", base)
     manifest = json.loads((base / "manifest.json").read_text())
+    sender_target = "bank.loan-interest-sender"
+    for name, source in (("sender-selected", "initializer"), ("sender-rejected", "selected")):
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack["id"] = f"org.example.{name}"
+        pack["dependencies"] = {"hacker-elite": manifest["version"]}
+        pack["requires"].append("loan-interest-sender-rule-v1")
+        pack["behaviors"] = {"sender": dict(manifest["behaviors"][sender_target], script="scripts/sender.lua")}
+        pack["replacements"] = {f"hacker-elite:{sender_target}": "sender"}
+        write_json(folder / "manifest.json", pack)
+        (folder / "scripts/sender.lua").write_text(
+            f'return {{source = function(has_saved) assert(has_saved); return "{source}" end}}',
+            encoding="utf-8",
+        )
     def registration_packs(target, features, scripts, *, named=False):
         for name, body in scripts.items():
             directory = root / name
@@ -521,7 +535,7 @@ end}
         )
         (failure / "scripts/update.lua").write_text(source, encoding="utf-8")
 
-    for name in ("live_world_sweep.lua", "opening_world_sweep.lua"):
+    for name in ("live_world_sweep.lua", "loan_interest_sender.lua", "opening_world_sweep.lua"):
         shutil.copyfile(Path(__file__).parent / "lua/scenarios" / name, root / name)
     security = behavior_script(base, "world.security").read_text()
     for name, logic in {

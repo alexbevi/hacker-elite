@@ -96,11 +96,18 @@ all provider contracts.
 A provider that also declares `bank-loan-interest-sender-v1` can call
 `host.has_computer_name(index)` and must supply a third argument to `host.notice`.
 Use `"saved"` for the captured computer name or `"initializer"` to ask the
-selected initializer for the bank's raw name. An unknown source, missing
-requested saved name or invalid name rejects the event. The default Lua rule
-chooses the saved name when present and requests the initializer only for an
-account without a saved computer. Older providers keep this same fallback
-through the compatibility path.
+selected initializer for the bank's raw name. Use `"selected"` to invoke the
+shared [sender rule](../../packs/hacker-elite/src/game/bank/loan_interest_sender.lua),
+`hacker-elite:bank.loan-interest-sender`. The bundled interest provider and
+providers that omit a sender both use the shared rule.
+
+The sender rule requires `loan-interest-sender-rule-v1` and exports
+`source(has_saved_name: boolean) -> string` with a null state schema. Return
+`"saved"` or `"initializer"`. The bundled rule chooses the saved name when
+present and otherwise selects the initializer. The owner caches the
+validated choice separately for each input, using a fresh instance on its
+first use. An unknown source, missing requested saved name or invalid name
+rejects the event.
 
 The ten existing [extended operations](../evidence/task-cpu-policy.md) retain
 finite values, signed-int32 conversion and invocation-scoped handles. There is
