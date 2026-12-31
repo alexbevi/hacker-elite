@@ -166,14 +166,21 @@ private:
     bool deliverLocalInput(LocalInputSlot slot, const SDL_Event &event, std::uint32_t now, bool enter);
     void reportLocalInputFailure();
     enum class OverlayStackPhase { Navigation, LauncherRequests, Gateway, Tasks, MapExpanded, MapCompact, Count };
+    enum class OverlayStackEvent { Navigation, Requests, LauncherRequests, Count };
+    static constexpr std::size_t overlayEventFactCount = 16;
     static constexpr std::string_view overlayStackPhaseName(OverlayStackPhase phase);
     using OverlayRaise = void (*)(Desktop &);
     using OverlayStacking = std::array<std::vector<OverlayRaise>, static_cast<std::size_t>(OverlayStackPhase::Count)>;
+    using OverlayPhaseOrder = std::vector<OverlayStackPhase>;
+    using OverlayEventOrders = std::array<std::array<OverlayPhaseOrder, overlayEventFactCount>,
+                                          static_cast<std::size_t>(OverlayStackEvent::Count)>;
+    static OverlayPhaseOrder selectOverlayPhases(std::string names);
     static OverlayStacking selectOverlayStacking(const ContentSet *content);
+    static OverlayEventOrders selectOverlayEventOrders(const ContentSet *content);
     void prepareOverlayStacking(const ContentSet &content);
     void raiseOverlays(std::span<const OverlayRaise> order);
     void raiseOverlays(OverlayStackPhase phase);
-    OverlayStackPhase mapStackPhase() const;
+    void raiseEventOverlays(OverlayStackEvent event, bool mapChanged = false);
     void consumePublicService(PublicServicePage &page, std::uint32_t now);
     enum class FormInput { Links, Computer, Quotes, BankAccount, Registration, PublicEditor };
     enum class FormDelivery { Controls, Form, Ignore };
@@ -776,6 +783,7 @@ private:
     RequestOrders selectRequestOrders(const ContentSet &content, bool recover = false);
     RequestOrders _requests;
     OverlayStacking _overlayStacking;
+    OverlayEventOrders _overlayEventOrders;
     using TaskViewService = std::variant<RequestDelivery, std::string_view>;
     std::vector<TaskViewService> _taskViewServices;
     enum class CpuPanelStep { Request, Synchronize, Attach, SynchronizeAfterPresentation };

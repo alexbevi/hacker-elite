@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move navigation and map-change stacking decisions into Lua.**
-Let the pack choose when to apply navigation and map phases during normal
-input and request delivery. Preserve modal priority, overlap behavior and
-the identity of retained controls.
+**Route task and gateway presentation stacking through the pack policy.**
+Apply the same phase selection used by navigation and requests to task
+presentation and gateway layout replacement. Preserve modal priority and
+control identity when task or gateway state publishes.
 
 ## Desktop and core simulation priorities
 

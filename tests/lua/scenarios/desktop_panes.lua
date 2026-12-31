@@ -24,6 +24,8 @@ local function cases()
     host.scenario("stale_map_request", "en", "requests-local-first", "", "", 12345, false)
     host.scenario("map_stack_default", "en", "map-stacking-panes", "", "", 12345, false)
     host.scenario("map_stack_replaced", "en", "map-stacking-panes", "map-stacking-front", "", 12345, false)
+    host.scenario("map_stack_events_reload", "en", "map-stacking-panes", "map-stacking-front",
+                  "map-events-development", 12345, false)
     host.scenario("pane_phase_reordered", "en", "pane-phase", "", "", 12345, false)
     host.scenario("pane_phase_invalid", "en", "pane-phase", "", "", 12345, false)
     host.scenario("pack_form", "en", "", "", "local-form", 12345, false)
@@ -313,6 +315,46 @@ end
 
 function check.map_stack_replaced()
     map_stacking(true)
+end
+
+function check.map_stack_events_reload()
+    local dialler = "dialler.number"
+    click("linksscreen_link " .. host.link("128.185.0.4"))
+    local number, compact = host.control(dialler), host.control(small)
+    local record = host.record()
+    click(small)
+    local expanded = host.control(large)
+    assert(host.hit_target(dialler) == large, "Stock policy did not apply the expanded phase")
+    click("worldmap_close")
+
+    host.write_lua_source("layout", [[
+return {order = function(event, launcher, layout, expanded, changed)
+    if event == "launcher-requests" then return launcher and "launcher-requests" or "" end
+    if event == "navigation" then return changed and not layout and "navigation compact" or "navigation" end
+    return changed and launcher and not layout and "compact" or ""
+end}
+]])
+    host.key("Shift+Alt+F5", false)
+    assert(host.diagnostic() == "" and not host.modal())
+    click(small)
+    assert(host.control(large) == expanded and host.control(dialler) == number)
+    assert(host.hit_target(dialler) == dialler, "Reload did not change the phase used for map navigation")
+    click("worldmap_close")
+
+    host.write_lua_source("layout", [[
+return {order = function(_, _, layout, expanded, changed)
+    if layout and expanded and changed then return "navigation navigation" end
+    return ""
+end}
+]])
+    host.key("Shift+Alt+F5", false)
+    local diagnostic = host.diagnostic()
+    assert(host.modal() and host.contains(diagnostic, "hacker-elite:desktop-overlay-events"), diagnostic)
+    host.dismiss()
+    assert(host.control(small) == compact)
+    click(small)
+    assert(host.control(large) == expanded and host.control(dialler) == number and host.record() == record)
+    assert(host.hit_target(dialler) == dialler, "Rejected policy displaced the active map phase")
 end
 
 function check.overlays()

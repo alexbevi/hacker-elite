@@ -1296,9 +1296,17 @@ The compact order raises the dialler. The existing
 [map handoff](../evidence/map-handoff.md#standalone-ownership) preserves the
 animation cursor and restores the registered controls.
 
-Desktop validates both views' orders before accepting them. A rejected startup
-policy reports one diagnostic and uses the recovery order. Each raise resolves
-the current owner and its live registrations. Modal controls retain priority.
+The [overlay event view](../../packs/hacker-elite/src/app/desktop/overlay_events.lua)
+chooses which phases to apply after navigation, inside launcher request
+delivery, and after the request batch. Its
+`order(event, launcher, gateway_layout, expanded_map, map_changed)` export
+receives `navigation`, `launcher-requests` or `requests` and four booleans.
+Return phase IDs in application order, with no repeats. Desktop validates and
+caches the orders for every fact combination before accepting the view.
+
+A rejected startup policy reports one diagnostic and uses the recovery order.
+Each raise resolves the current owner and its live registrations. Modal
+controls retain priority.
 On [layer reload](#development-reload), the
 [reload stacking view](../../packs/hacker-elite/src/app/desktop/reload_stacking.lua)
 receives `order(launcher, gateway_layout, expanded_map)`. The booleans

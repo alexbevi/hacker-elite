@@ -476,9 +476,7 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
             throw std::runtime_error("Desktop start must supply a remote page");
         const bool expanded = _expandedActive;
         std::visit([&](const auto &action) { handleAction(action, failure); }, navigation);
-        raiseOverlays(OverlayStackPhase::Navigation);
-        if (expanded != _expandedActive && !_layout)
-            raiseOverlays(mapStackPhase());
+        raiseEventOverlays(OverlayStackEvent::Navigation, expanded != _expandedActive);
         _sounds.publish();
     } catch (const DialSiteError &error) {
         if (_candidate) throw;
@@ -4328,14 +4326,26 @@ void Desktop::consume(std::uint32_t now) {
     const bool expanded = _expandedActive;
     for (const auto deliver : _requests.desktop)
         deliver(*this, now);
-    if (_software && expanded != _expandedActive && !_layout)
-        raiseOverlays(mapStackPhase());
+    raiseEventOverlays(OverlayStackEvent::Requests, expanded != _expandedActive);
 }
 
 constexpr std::string_view Desktop::overlayStackPhaseName(OverlayStackPhase phase) {
     constexpr std::array names{"navigation", "launcher-requests", "gateway", "tasks", "expanded", "compact"};
     static_assert(names.size() == static_cast<std::size_t>(OverlayStackPhase::Count));
     return names[static_cast<std::size_t>(phase)];
+}
+
+Desktop::OverlayPhaseOrder Desktop::selectOverlayPhases(std::string names) {
+    using enum OverlayStackPhase;
+    static constexpr DesktopOperation<OverlayStackPhase> phases[]{
+        {overlayStackPhaseName(Navigation), Navigation},
+        {overlayStackPhaseName(LauncherRequests), LauncherRequests},
+        {overlayStackPhaseName(Gateway), Gateway},
+        {overlayStackPhaseName(Tasks), Tasks},
+        {overlayStackPhaseName(MapExpanded), MapExpanded},
+        {overlayStackPhaseName(MapCompact), MapCompact},
+    };
+    return desktopSelection(std::move(names), phases);
 }
 
 Desktop::OverlayStacking Desktop::selectOverlayStacking(const ContentSet *content) {
@@ -4373,12 +4383,53 @@ Desktop::OverlayStacking Desktop::selectOverlayStacking(const ContentSet *conten
     return candidate;
 }
 
+namespace {
+constexpr std::size_t launcherPresent = 1, layoutPresent = 2, mapExpanded = 4, mapModeChanged = 8;
+}
+
+Desktop::OverlayEventOrders Desktop::selectOverlayEventOrders(const ContentSet *content) {
+    using Phase = OverlayStackPhase;
+    constexpr std::array events{"navigation", "requests", "launcher-requests"};
+    static_assert(events.size() == static_cast<std::size_t>(OverlayStackEvent::Count));
+    constexpr auto target = "hacker-elite:desktop-overlay-events";
+    auto view = content ? content->activateView(target) : nullptr;
+    OverlayEventOrders orders;
+    for (std::size_t i = 0; i < events.size(); ++i) {
+        const auto event = static_cast<OverlayStackEvent>(i);
+        for (std::size_t facts = 0; facts < orders[i].size(); ++facts) {
+            const bool launcher = (facts & launcherPresent) != 0;
+            const bool layout = (facts & layoutPresent) != 0;
+            const bool expanded = (facts & mapExpanded) != 0;
+            const bool changed = (facts & mapModeChanged) != 0;
+            auto &order = orders[i][facts];
+            if (view) {
+                const std::array<ScriptValue, 5> args{std::string(events[i]), launcher, layout, expanded, changed};
+                try {
+                    order = selectOverlayPhases(std::get<std::string>(view->invoke("order", args)));
+                } catch (const std::exception &error) {
+                    throw std::runtime_error(std::string(target) + ": " + error.what());
+                }
+            } else if (event == OverlayStackEvent::LauncherRequests) {
+                if (launcher) order.push_back(Phase::LauncherRequests);
+            } else {
+                const bool navigation = event == OverlayStackEvent::Navigation;
+                if (navigation) order.push_back(Phase::Navigation);
+                if (changed && !layout && (navigation || launcher))
+                    order.push_back(expanded ? Phase::MapExpanded : Phase::MapCompact);
+            }
+        }
+    }
+    return orders;
+}
+
 void Desktop::prepareOverlayStacking(const ContentSet &content) {
     try {
         _overlayStacking = selectOverlayStacking(&content);
+        _overlayEventOrders = selectOverlayEventOrders(&content);
     } catch (const std::exception &) {
         record("hacker-elite:desktop-overlay-stacking", "Invalid Desktop overlay stacking order; using recovery order");
         _overlayStacking = selectOverlayStacking(nullptr);
+        _overlayEventOrders = selectOverlayEventOrders(nullptr);
     }
 }
 
@@ -4392,8 +4443,11 @@ void Desktop::raiseOverlays(OverlayStackPhase phase) {
     raiseOverlays(_overlayStacking[static_cast<std::size_t>(phase)]);
 }
 
-Desktop::OverlayStackPhase Desktop::mapStackPhase() const {
-    return _expandedActive ? OverlayStackPhase::MapExpanded : OverlayStackPhase::MapCompact;
+void Desktop::raiseEventOverlays(OverlayStackEvent event, bool mapChanged) {
+    const auto facts = (_software ? launcherPresent : 0) | (_layout ? layoutPresent : 0) |
+                       (_expandedActive ? mapExpanded : 0) | (mapChanged ? mapModeChanged : 0);
+    for (const auto phase : _overlayEventOrders[static_cast<std::size_t>(event)][facts])
+        raiseOverlays(phase);
 }
 
 std::vector<Desktop::RequestDelivery> Desktop::selectDesktopRequests(const ContentSet &content, bool recover) {
@@ -4472,8 +4526,7 @@ std::vector<Desktop::RequestDelivery> Desktop::selectDesktopRequests(const Conte
             }
         }},
         {"raise-overlays", [](Desktop &d, std::uint32_t) {
-            if (d._software)
-                d.raiseOverlays(OverlayStackPhase::LauncherRequests);
+            d.raiseEventOverlays(OverlayStackEvent::LauncherRequests);
         }},
     };
     constexpr auto target = "hacker-elite:desktop-requests";
@@ -6263,24 +6316,17 @@ Desktop::RequestOrders Desktop::selectRequestOrders(const ContentSet &content, b
 }
 
 void Desktop::reloadDesktopLayers(const ContentSet &content) {
-    using enum OverlayStackPhase;
-    static constexpr DesktopOperation<OverlayStackPhase> phases[]{
-        {overlayStackPhaseName(Navigation), Navigation},
-        {overlayStackPhaseName(LauncherRequests), LauncherRequests},
-        {overlayStackPhaseName(Gateway), Gateway},
-        {overlayStackPhaseName(Tasks), Tasks},
-        {overlayStackPhaseName(MapExpanded), MapExpanded},
-        {overlayStackPhaseName(MapCompact), MapCompact},
-    };
     auto stacking = selectOverlayStacking(&content);
+    auto events = selectOverlayEventOrders(&content);
     const auto policy = content.activateView("hacker-elite:desktop-reload-stacking");
     const std::array<ScriptValue, 3> facts{bool(_software), bool(_layout), _expandedActive};
-    const auto order = desktopSelection(std::get<std::string>(policy->invoke("order", facts)), phases);
+    const auto order = selectOverlayPhases(std::get<std::string>(policy->invoke("order", facts)));
     ButtonManager::Replacement controls(_buttons, {});
     for (const auto phase : order)
         raiseOverlays(stacking[static_cast<std::size_t>(phase)]);
     prepareDrawLayers(content, drawLayerFacts());
     _overlayStacking = std::move(stacking);
+    _overlayEventOrders = std::move(events);
     controls.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 

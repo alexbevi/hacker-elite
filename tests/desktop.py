@@ -611,6 +611,8 @@ return {open = empty, compose = empty, handle = handle}
 local order = {expanded = "local-pane dialler map", compact = "dialler"}
 return {order = function(mode) return assert(order[mode]) end}
 """, encoding="utf-8")
+    map_events = view_pack(root, "0.1.0", "map-events-development", "desktop-overlay-events")
+    (map_events / "layout.lua").write_bytes((scripts / "overlay_events.lua").read_bytes())
 
 
 def layer_fixtures(root, base):
