@@ -3,6 +3,7 @@
 #include "game/game_session.h"
 #include "game/voice_transfer.h"
 #include "game/voice_waveform.h"
+#include "i18n/utf8.h"
 #include "resources/gateway_definitions.h"
 #include "debug/log.h"
 #include <algorithm>
@@ -62,14 +63,53 @@ std::string firstToken(std::string_view title) {
     const auto end = title.find_first_of(space, first);
     return std::string(title.substr(first, end == title.npos ? end : end - first));
 }
-FileData recording(const VoiceSample &sample) {
-    auto title = sample.phone + " " + sample.name;
-    if (title.size() > 63) {
-        std::size_t end = 63;
-        while ((static_cast<unsigned char>(title[end]) & 0xc0) == 0x80) --end;
-        title.resize(end);
+FileData prepareRecording(const ContentSet &content, const ScriptCancellation &token, const VoiceSample &sample) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:voice.analyser-file";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto compose = exports.find("compose");
+    require(selected.requirements.contains("voice-analyser-file-v1") && !selected.declaration.stateSchema &&
+                exports.size() == 1 && compose != exports.end() &&
+                compose->second.arguments == std::vector{String, String} && compose->second.result == Nil,
+            "Invalid Voice Analyser file contract");
+
+    bool running = false;
+    std::optional<FileData> file;
+    const auto integer = [](const ScriptValue &value) {
+        const auto number = std::get<std::int64_t>(value);
+        require(number >= 0 && number <= INT32_MAX, "Voice Analyser file field is out of range");
+        return static_cast<std::int32_t>(number);
+    };
+    try {
+        auto rule = content.activate(target, {{
+            "recording", {String, Integer, Integer, Integer, Integer, Number, Integer}, Nil,
+            [&](auto args) -> ScriptValue {
+                require(running && !file, "Expected one Voice Analyser file proposal");
+                auto title = std::get<std::string>(args[0]);
+                require(validUtf8(title) && title.find('\0') == title.npos, "Invalid Voice Analyser file title");
+                if (title.size() > 63) {
+                    std::size_t end = 63;
+                    while ((static_cast<unsigned char>(title[end]) & 0xc0) == 0x80) --end;
+                    title.resize(end);
+                }
+                const auto version = std::get<double>(args[5]);
+                require(version >= 0 && version <= 1000, "Voice Analyser file version is out of range");
+                file = FileData{std::move(title), integer(args[1]), integer(args[2]), integer(args[3]),
+                                integer(args[4]), static_cast<float>(version), integer(args[6])};
+                require(file->size > 0, "Voice Analyser file requires positive size");
+                file->validate();
+                return {};
+            },
+        }}, token);
+        running = true;
+        const std::array<ScriptValue, 2> args{sample.phone, sample.name};
+        (void)rule->invoke("compose", args, token);
+        require(file.has_value(), "Missing Voice Analyser file proposal");
+        return std::move(*file);
+    } catch (...) {
+        throw std::runtime_error("Voice Analyser file composition failed: " + selected.provider);
     }
-    return {std::move(title), 1, 1, 0, 0, 1, 0};
 }
 struct TargetCommit final : FileTaskTargetCommit {
     std::function<void()> operation;
@@ -330,7 +370,7 @@ class GameSession::VoiceAnalyserTask final : public Task {
         const bool available = ready || next.phase == VoiceAnalyserPhase::Awaiting;
         const auto *file = available ? destination->atMemory(memory) : nullptr;
         const auto loaded = file ? sample(before, firstToken(file->data.title)) : std::nullopt;
-        auto stored = ready ? std::optional(recording(next.sample)) : std::nullopt;
+        auto stored = ready ? std::optional(prepareRecording(_content, _token, next.sample)) : std::nullopt;
         const auto start = stored && memory == -1 ? destination->findPlacement(*stored).value_or(-1) : memory;
         const auto storable = stored && destination->placement(*stored, start) == FileBank::Placement::Free;
         const auto intent = selectFileTarget(loaded.has_value(), storable);

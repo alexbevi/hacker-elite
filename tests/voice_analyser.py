@@ -126,6 +126,25 @@ end}
         'return {select=function(title) return title=="Voice_Studio" and "voice-analyser" or "legacy" end}',
         encoding="utf-8",
     )
+    metadata_target = "voice.analyser-file"
+    for name, proposal in (
+        ("voice-recording-metadata", 'phone .. " " .. string.rep("x", 50) .. "é", 1, 2, 3, 4, 2.5, 0'),
+        ("voice-invalid-metadata", 'phone .. " " .. name, 1, 65537, 0, 0, 1.0, 0'),
+    ):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["id"] = name
+        manifest["requires"].append("voice-analyser-file-v1")
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        rule = copy.deepcopy(model["behaviors"][metadata_target])
+        rule["script"] = "scripts/metadata.lua"
+        manifest["behaviors"] = {"metadata": rule}
+        manifest["replacements"] = {f"hacker-elite:{metadata_target}": "metadata"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / rule["script"]).write_text(
+            f'return {{compose = function(phone, name) host.recording({proposal}); return nil end}}',
+            encoding="utf-8")
+
     target_behavior = "voice.analyser-file-target"
     for name, source in (
         ("voice-legacy-file-target", """return {choose = function(version, phase, loadable, storable)

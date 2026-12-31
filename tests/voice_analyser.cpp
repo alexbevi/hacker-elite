@@ -249,7 +249,13 @@ void observers(Fixture &f) {
     rejects([&]{f.step();}); require(!f.game.voiceAnalyser(h),"Stale preparation left a live observer");
     require(before!=afterCall,"Phone fixture did not exercise connection publication");
 }
-void files(Fixture &f, bool custom, bool persist, float version = 2) {
+FileData defaultRecording() {
+    return {std::string(phoneAddress) + " Speaker", 1, 1, 0, 0, 1, 0};
+}
+FileData customRecording() {
+    return {std::string(phoneAddress) + " " + std::string(50, 'x'), 1, 2, 3, 4, 2.5f, 0};
+}
+void files(Fixture &f, bool custom, bool persist, float version = 2, const FileData &expected = defaultRecording()) {
     stage = custom ? "custom files" : "default files";
     const auto slot=f.addSample(); const auto h=f.launch(version); auto view=std::make_shared<View>();
     f.game.attachVoiceAnalyser(h,view); const auto before=f.record();
@@ -266,10 +272,9 @@ void files(Fixture &f, bool custom, bool persist, float version = 2) {
     const auto sourceId=source->id;
     view->preflight=[&]{f.game.state()->gateway.files.erase(sourceId);};f.step();view->preflight={};
     require(f.game.voiceAnalyser(h),"Ready sample retained a source dependency during presentation");
-    const auto expected=FileData{std::string(phoneAddress)+" Speaker",1,1,0,0,1,0};
     auto store=f.gatewayTarget(h,-1); const auto *after=store.bankAfter(); require(after,"No stored recording candidate");
     const auto found=std::ranges::find_if(after->entries(),[&](const auto &e){return e && e->data==expected;});
-    require(found!=after->entries().end(),"Recording metadata cloned source or used a voice-specific type");
+    require(found!=after->entries().end(),"Recording metadata differs from the selected proposal");
     f.game.commitFileTarget(store); require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Stored,"Store did not hold its phase");
     f.step(); require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Ready,"Store did not return to ready next Tick");
     f.game.playVoiceAnalyser(h); require(view->last->playVoice==2,"Stored sample cannot play");
@@ -978,15 +983,34 @@ void desktop(Fixture &f, SDL_Renderer &renderer, const fs::path &missingArt = {}
     }
     click("analyser_close "+suffix);require(!f.game.voiceAnalyser(h),"Desktop Close retained task");
 }
+void restoredRecording(Fixture &f, const FileData &expected) {
+    require(f.game.tasks()->snapshot().empty(), "Restore retained transient tasks");
+    const auto task = f.launch();
+    auto view = std::make_shared<View>();
+    f.game.attachVoiceAnalyser(task, view);
+    const auto &bank = f.game.state()->gateway.files;
+    const auto stored = std::ranges::find_if(bank.entries(), [&](const auto &file) {
+        return file && file->data == expected;
+    });
+    require(stored != bank.entries().end(), "Fresh-process restore lost recording metadata");
+    const auto slot = bank.memoryIndex(static_cast<std::int32_t>(stored - bank.entries().begin()));
+    auto target = f.gatewayTarget(task, slot);
+    f.game.commitFileTarget(target);
+    f.step();
+    for (int tick = 0; tick < 100 && f.game.voiceAnalyser(task)->phase != VoiceAnalyserPhase::Ready; ++tick) f.step();
+    f.game.playVoiceAnalyser(task);
+    require(view->last->playVoice == 2, "Restored recording cannot play");
+}
+
 void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,bool restore) {
-    if(restore) {
-        Fixture f(root,data,base,font,"persist",2,{},true); const auto h=f.launch();auto view=std::make_shared<View>();f.game.attachVoiceAnalyser(h,view);
-        require(f.game.tasks()->snapshot().size()==1,"Restore retained transient tasks");
-        auto &bank=f.game.state()->gateway.files;int slot=-1;
-        for(std::size_t i=0;i<bank.entries().size();++i)if(bank.entries()[i] && bank.entries()[i]->data.title==std::string(phoneAddress)+" Speaker")slot=bank.memoryIndex(i);
-        require(slot>=0,"Fresh-process restore lost recording"); auto target=f.gatewayTarget(h,slot);f.game.commitFileTarget(target);
-        f.step();for(int i=0;i<100 && f.game.voiceAnalyser(h)->phase!=VoiceAnalyserPhase::Ready;++i)f.step();
-        f.game.playVoiceAnalyser(h);require(view->last->playVoice==2,"Restored recording cannot play");return;
+    if (restore) {
+        {
+            Fixture original(root, data, base, font, "persist", 2, {}, true);
+            restoredRecording(original, defaultRecording());
+        }
+        Fixture replacement(root, data, base, font, "metadata-persist", 2, "voice-recording-metadata", true);
+        restoredRecording(replacement, customRecording());
+        return;
     }
     check(SDL_Init(SDL_INIT_VIDEO));struct Quit{~Quit(){SDL_Quit();}}quit;
     auto window=std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)>(SDL_CreateWindow("Analyser",1024,768,0),SDL_DestroyWindow);check(bool(window));
@@ -1002,6 +1026,24 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         phaseTiming(f, provider);
     }
     {Fixture f(root,data,base,font,"persist");files(f,false,true);}
+    {
+        Fixture f(root, data, base, font, "metadata-persist", 2, "voice-recording-metadata");
+        files(f, false, true, 2, customRecording());
+    }
+    {
+        Fixture f(root, data, base, font, "invalid-metadata", 2, "voice-invalid-metadata");
+        const auto task = f.launch();
+        auto view = std::make_shared<View>();
+        f.game.attachVoiceAnalyser(task, view);
+        ready(f, task, view);
+        const auto before = f.record();
+        const auto state = *f.game.voiceAnalyser(task);
+        bool prepared = false;
+        view->preflight = [&] { prepared = true; };
+        rejects([&] { f.gatewayTarget(task, -1); });
+        require(!prepared && *f.game.voiceAnalyser(task) == state && f.record() == before,
+                "Invalid recording metadata published a candidate");
+    }
     {Fixture f(root,data,base,font,"custom",2,"custom");files(f,true,false);}
     {
         Fixture f(root,data,base,font,"selected-legacy-file-target",1,"voice-legacy-file-target");

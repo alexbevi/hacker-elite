@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move Voice Analyser recording metadata into Lua.** Let the pack
-compose the recorded file title and attributes from the captured sample.
-Keep UTF-8 bounds, file validation, placement and publication native. Verify
-default storage and a replacement through save and restore.
+**Move Voice Analyser pointer-follow policy into Lua.** Let the view
+choose when a selected analyser follows the pointer and where it sits. Keep
+input capture, coordinate bounds, control lifetime and animation native.
+Verify default placement, paused or blocked input, and live reload.
 
 ## Desktop and core simulation priorities
 

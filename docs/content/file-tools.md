@@ -656,7 +656,8 @@ operation on an earlier installed version.
 
 The host exposes `loadable` in awaiting or ready for a present file whose
 first ASCII-whitespace-delimited title token resolves to a canonical type-32
-computer. `storable` requires a ready sample and free placement. The host rejects
+computer. `storable` requires a ready sample, a valid recording proposal and
+free placement for that proposal. The host rejects
 a request to load or store when the corresponding fact is false.
 Data type, encryption, compression, version and title suffix do not supply
 sample identity or a work multiplier. The phone's current raw company field
@@ -667,10 +668,19 @@ A missing source slot or observed remote disconnect retires a downloading task;
 ready samples have no source dependency. Binding uses the physical slot, matching
 native source rereads, with complete-world guards for deferred targets.
 
-A store request creates a new type-1, size-1, unencrypted/uncompressed, version-1
-file; it does not clone a source. The title is phone plus space plus raw name,
-limited to 63 bytes on a complete UTF-8 boundary. Slot -1 requests first placement;
-occupied/full destinations do not consume the sample. Bank and task phase publish
+For a ready sample the selected [recording metadata rule](../../packs/hacker-elite/src/game/software/voice_analyser_file.lua)
+`hacker-elite:voice.analyser-file` requires `voice-analyser-file-v1`.
+It exports `compose(phone: string, name: string) -> nil` and proposes exactly
+one file with `host.recording(title, type, size, encrypted, compressed, version, software_type)`.
+Title is text, version is a number, and the other fields are integers.
+The host checks the proposed fields as file data, requires positive size,
+and limits the UTF-8 title to 63 bytes at a complete character boundary.
+The bundled rule joins the phone and raw name with a space and proposes a
+type-1, size-1, unencrypted, uncompressed, version-1 file with software type 0.
+
+A store request inserts the validated proposal into the destination bank.
+Slot -1 requests first placement. Occupied or full destinations leave the
+sample available. Bank and task phase publish
 once after preflight and current-world/view/selection checks. Changed captions
 or movement invalidate retained presentation preparations. The next visible
 Tick returns from stored to ready and retains the sample for repeat playback or
