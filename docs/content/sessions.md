@@ -196,8 +196,12 @@ After plot-company startup, the
 initial notifications and selects the campaign initializer before warm-up.
 With `opening-campaign-rule-v1`, `prepare_campaign(initializer)` takes a
 behavior ID owned by Hacker Elite or the selected schedule provider. The
-bundled flow names `hacker-elite:world.plot-opening`. Older flows use the
-zero-argument call to select that same target.
+bundled flow names `hacker-elite:world.plot-opening`. For the zero-argument
+call used by older flows, the host activates
+[`hacker-elite:session.legacy-campaign-initializer`](../../packs/hacker-elite/src/game/session/opening_schedule.lua).
+It requires `legacy-campaign-initializer-v1`. Its stateless `select() -> nil`
+uses `host.bind(initializer)` once with an ID in Hacker Elite or the selector
+provider's pack. The bundled selector shares the bundled flow's target.
 
 The selected behavior is stateless, exports `initialize() -> nil` and
 requires `plot-opening-v1` through `plot-opening-v4`, API 1 and `behaviors-v1`.

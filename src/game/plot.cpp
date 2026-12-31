@@ -196,7 +196,7 @@ void appendCampaignProgramHosts(std::vector<ScriptHostFunction> &hosts, SessionS
 }
 }
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state,
-                                ScriptCancellation cancellation, std::string_view rule) {
+                                std::string_view rule, ScriptCancellation cancellation) {
     require(state.worldSchedule && !state.campaignPrograms &&
                 !state.plotPhase && !state.plotVictory && !state.plotRecoveryGate && !state.plotInfectionAttempts &&
                 !state.hasCampaignVersionReport() && state.worldSchedule->pendingPlots.empty(),

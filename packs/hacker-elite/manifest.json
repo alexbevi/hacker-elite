@@ -26,6 +26,7 @@
     "legacy-opening-eligibility-v1",
     "legacy-opening-completion-v1",
     "opening-campaign-rule-v1",
+    "legacy-campaign-initializer-v1",
     "world-schedule-stateless-v11",
     "world-schedule-seed-selection-v5",
     "pack-event-cadence-v1",
@@ -835,6 +836,13 @@
       "state_schema": null,
       "exports": {
         "prepare": {"function": "prepare", "arguments": ["boolean"], "result": "nil"}
+      }
+    },
+    "session.legacy-campaign-initializer": {
+      "script": "src/game/session/opening_schedule.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": [], "result": "nil"}
       }
     },
     "session.legacy-authored-opening": {

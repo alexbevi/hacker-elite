@@ -9,7 +9,17 @@ local function run()
   assert(host.contains(failure, "Plot opening failed: org.example.opening-deadlines:world.plot-opening"), failure)
   assert(host.empty_storage())
 
-  local result = host.open("selected-campaign-opening")
+  failure = host.open("legacy-foreign-campaign-opening")
+  assert(host.contains(failure, "Pack policy must belong to the owner or selected provider"), failure)
+  assert(host.empty_storage())
+
+  local result = host.open("legacy-selected-campaign-opening")
+  assert(result == "", result)
+  assert(host.campaign_program_version("survey") == 2.5)
+  assert(host.scene_sequence(7, 4, false) > 0 and host.scene_sequence(8, 3, true) > 0)
+  assert(host.empty_storage())
+
+  result = host.open("selected-campaign-opening")
   assert(result == "", result)
   assert(host.empty_storage())
 
@@ -31,6 +41,8 @@ local function run()
   host.reopen("")
   check_campaign()
   host.reopen("selected-campaign-failure")
+  check_campaign()
+  host.reopen("legacy-foreign-campaign-opening")
   check_campaign()
   return nil
 end

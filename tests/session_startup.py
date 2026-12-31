@@ -476,12 +476,26 @@ def campaign_opening_fixtures(root, model):
         ("selected-campaign-opening", "org.example.opening-deadlines:world.plot-opening"),
         ("selected-campaign-failure", "org.example.opening-deadlines:world.plot-opening"),
         ("foreign-campaign-opening", "unrelated:initializer"),
+        ("legacy-selected-campaign-opening", "org.example.opening-deadlines:world.plot-opening"),
+        ("legacy-foreign-campaign-opening", "unrelated:initializer"),
     ):
         pack = root / "boot-fixtures" / fixture
         shutil.copytree(stock, pack)
         path = pack / "manifest.json"
         manifest = json.loads(path.read_text())
-        manifest["requires"] += ["opening-schedule-flow-v1", "opening-campaign-rule-v1"]
+        manifest["requires"].append("opening-schedule-flow-v1")
+        campaign_args = f'"{rule}"'
+        if fixture.startswith("legacy-"):
+            campaign_args = ""
+            manifest["requires"].append("legacy-campaign-initializer-v1")
+            selector = "session.legacy-campaign-initializer"
+            manifest["behaviors"]["initializer"] = dict(model["behaviors"][selector], script="scripts/initializer.lua")
+            manifest["replacements"][f"hacker-elite:{selector}"] = "initializer"
+            (pack / "scripts/initializer.lua").write_text(
+                f'return {{select = function() host.bind("{rule}"); return nil end}}', encoding="utf-8"
+            )
+        else:
+            manifest["requires"].append("opening-campaign-rule-v1")
         target = "session.opening-schedule"
         del manifest["replacements"]["hacker-elite:world.plot-opening"]
         manifest["behaviors"]["opening"] = dict(model["behaviors"][target], script="scripts/opening.lua")
@@ -490,7 +504,7 @@ def campaign_opening_fixtures(root, model):
 return {{prepare = function(campaign_available)
     host.prepare_interest_deadline()
     host.prepare_notifications()
-    if campaign_available then host.prepare_campaign("{rule}") end
+    if campaign_available then host.prepare_campaign({campaign_args}) end
     return nil
 end}}
 """, encoding="utf-8")

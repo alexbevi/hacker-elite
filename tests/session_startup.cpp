@@ -10634,7 +10634,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         std::erase_if(plotInput.worldSchedule->events, [](const auto &event) { return event.plotScene().has_value(); });
         plotInput.randomSeed = 90817;
         const auto expectedDate = plotStart + 3600;
-        const auto plotOnly = prepareOpeningPlot(*shared->content, plotInput);
+        const auto plotOnly = prepareOpeningPlot(*shared->content, plotInput, "hacker-elite:world.plot-opening");
         require(plotOnly.worldSchedule->pendingPlots == std::vector{PlotSceneEvent{expectedDate, plotInput.worldSchedule->nextSequence, 1, 2}} &&
                     plotOnly.worldSchedule->events == plotInput.worldSchedule->events &&
                     plotOnly.randomSeed == 1498041062u,
@@ -10642,7 +10642,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto customStart = ContentSet::load({base, root / "boot-fixtures/custom-opening-deadlines"}, &shared->data);
         const auto deadline = GameDate::fromFields({2010, 3, 26, 7, 0, 0})->seconds();
         const auto sequence = plotInput.worldSchedule->nextSequence;
-        auto customOpening = prepareOpeningPlot(customStart, plotInput);
+        auto customOpening = prepareOpeningPlot(customStart, plotInput, "hacker-elite:world.plot-opening");
         const std::vector customDeadlines{PlotSceneEvent{deadline, sequence + 1, 7, 4},
                                           PlotSceneEvent{deadline + 60, sequence, 8, 3}};
         require(customOpening.worldSchedule->pendingPlots == customDeadlines && customOpening.randomSeed == plotInput.randomSeed,
@@ -10664,7 +10664,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     restoredOpening.campaignVersionReport.front().label.key == "org.example.opening-deadlines:sample.text",
                 "The custom version did not survive scene dispatch and save/reload");
         plotInput.campaignState.set("org.example.opening-deadlines", "skip", 1);
-        const auto noScene = prepareOpeningPlot(customStart, plotInput);
+        const auto noScene = prepareOpeningPlot(customStart, plotInput, "hacker-elite:world.plot-opening");
         require(noScene.worldSchedule == plotInput.worldSchedule && noScene.randomSeed == plotInput.randomSeed,
                 "An initializer with no deadlines acquired an engine-selected event");
         fs::remove(authoredFile);

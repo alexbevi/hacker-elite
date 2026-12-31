@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy campaign initializer selection into Lua.**
-Resolve the campaign initializer through the pack when an older opening
-schedule calls `prepare_campaign()`. Keep initializer scope checks and
-candidate publication in the host.
+**Move legacy campaign starting values into Lua.**
+Use the pack to initialize the campaign program versions and alignment
+that older initializer contracts omit. Preserve their opening RNG and
+queued scenes through the first save and restore.
 
 ## Desktop and core simulation priorities
 

@@ -290,11 +290,15 @@ void prepareOpeningSchedule(const ContentSet &content, SessionState &state, bool
     OpeningSteps steps("Opening schedule", builtIn | (sequencesAuthoredEvents ? authoredEvents : 0), cancellation);
     const bool selectsInitializer = selected.requirements.contains("opening-campaign-rule-v1");
     const auto prepareCampaign = [&](std::span<const ScriptValue> args) {
-        const auto initializer = selectsInitializer
-            ? requirePackBehavior(std::get<std::string>(args[0]), "hacker-elite", selected.provider,
-                                  "Unavailable campaign initializer")
-            : std::string(plotOpeningTarget);
-        state = prepareOpeningPlot(content, state, cancellation, initializer);
+        std::array<std::string, 1> initializer;
+        if (selectsInitializer) {
+            initializer.front() = requirePackBehavior(std::get<std::string>(args[0]), "hacker-elite", selected.provider,
+                                                      "Unavailable campaign initializer");
+        } else {
+            selectPackPolicyTargets(content, "hacker-elite:session.legacy-campaign-initializer",
+                                    "legacy-campaign-initializer-v1", initializer, cancellation);
+        }
+        state = prepareOpeningPlot(content, state, initializer.front(), cancellation);
         selectPlotSceneDispatch(content, *state.worldSchedule, cancellation);
     };
     const auto seedAuthoredEvents = [&] {
