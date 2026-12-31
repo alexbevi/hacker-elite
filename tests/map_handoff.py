@@ -64,6 +64,20 @@ end}}
             (pack / script).write_text(
                 f"return {{select = function(running, has_pointer) return {result} end}}\n", encoding="utf-8")
             write_json(pack / f"{name}.json", manifest)
+        for name, inset in (("inset-surface", 40), ("bad-surface-clip", -1)):
+            manifest = copy.deepcopy(original)
+            script = f"{name}.lua"
+            manifest["views"]["surface"] = {
+                "script": script, "replaces": "hacker-elite:expanded-map-surface",
+            }
+            (pack / script).write_text(f"""
+return {{compose = function(w, h)
+  host.image_clip({inset}, 24, w - 80, h - 48)
+  host.border(40, 24, w - 80, h - 48, 0xff00aa)
+  return nil
+end}}
+""", encoding="utf-8")
+            write_json(pack / f"{name}.json", manifest)
         for name, world_width, zoom_min, zoom_max in (
             ("limited-camera", 640, "1.5", "2.0"),
             ("camera-too-small", 150, "1.5", "2.0"),

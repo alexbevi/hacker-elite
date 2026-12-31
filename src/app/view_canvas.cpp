@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/view_canvas.h"
 #include "ui/caption_batch.h"
+#include "ui/render_state.h"
 #include "ui/view_image.h"
 #include "app/view_arguments.h"
 
@@ -77,6 +78,14 @@ RemoteText positioned(RemoteText text, SDL_Rect bounds) {
     }
     return text;
 }
+void drawBorder(SDL_Renderer &renderer, SDL_Rect bounds, Rgb color, std::uint8_t opacity = 255) {
+    const SDL_FRect frame{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
+    if (opacity < 255)
+        check(SDL_SetRenderDrawBlendMode(&renderer, SDL_BLENDMODE_BLEND));
+    check(SDL_SetRenderDrawColor(&renderer, color.r, color.g, color.b, opacity));
+    check(SDL_RenderRect(&renderer, &frame));
+}
+
 } // namespace
 
 ViewCanvas::ViewCanvas(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons,
@@ -724,10 +733,7 @@ void ViewCanvas::drawFill(SDL_Rect bounds, Rgb color) {
 }
 
 void ViewCanvas::border(SDL_Rect bounds, Rgb color, std::uint8_t opacity) {
-    const SDL_FRect frame{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
-    if (opacity < 255) check(SDL_SetRenderDrawBlendMode(&_renderer, SDL_BLENDMODE_BLEND));
-    check(SDL_SetRenderDrawColor(&_renderer, color.r, color.g, color.b, opacity));
-    check(SDL_RenderRect(&_renderer, &frame));
+    drawBorder(_renderer, bounds, color, opacity);
 }
 
 void ViewCanvas::gradient(SDL_Rect bounds, const std::array<Rgb, 3> &colors, const SamplePlot *plot,
@@ -966,6 +972,27 @@ std::shared_ptr<const ImageTexture> ViewCanvas::panelBackground(SDL_Point size, 
     auto texture = std::make_shared<const ImageTexture>(_renderer, image);
     _panelBackgrounds.emplace(key, texture);
     return texture;
+}
+
+void ViewCanvas::drawSurface(SDL_Renderer &renderer, const ImageTexture &image, SDL_Rect bounds,
+                             SDL_Point imageOffset, std::span<const SurfaceElement> elements) {
+    RenderState state(renderer);
+    check(SDL_SetRenderDrawBlendMode(&renderer, SDL_BLENDMODE_NONE));
+    const auto translate = [&](SDL_Rect rect) {
+        return SDL_Rect{bounds.x + rect.x, bounds.y + rect.y, rect.w, rect.h};
+    };
+    for (const auto &element : elements) {
+        if (const auto *clip = std::get_if<SDL_Rect>(&element)) {
+            const auto requested = translate(*clip);
+            SDL_Rect region;
+            if (SDL_GetRectIntersection(&bounds, &requested, &region) && state.within(region))
+                image.draw(bounds.x - imageOffset.x, bounds.y - imageOffset.y, ImageDrawMode::Opaque);
+        } else {
+            const auto &stroke = std::get<PanelBorder>(element);
+            if (state.within(bounds))
+                drawBorder(renderer, translate(stroke.bounds), stroke.color);
+        }
+    }
 }
 
 void ViewCanvas::drawPanel(std::span<const PanelElement> elements, SDL_Point origin, const SDL_Rect &clip) {

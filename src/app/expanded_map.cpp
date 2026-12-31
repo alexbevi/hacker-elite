@@ -9,6 +9,7 @@
 #include "app/view_poll_policy.h"
 #include "ui/view_image.h"
 #include "ui/render_state.h"
+#include "ui/scaled_image.h"
 #include "ui/caption_reveal.h"
 #include "game/access_codes.h"
 #include "game/session_command.h"
@@ -314,7 +315,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     bool force, started = false, failed = false, cancelled = false, connected = false;
     ScriptCancellation cancellation;
     std::optional<WorldMapViewport> camera;
-    std::optional<WorldMapViewportView> viewport;
+    std::optional<ScaledImage> surfaceImage;
+    std::vector<ViewCanvas::SurfaceElement> surfaceDrawing;
     std::optional<SDL_FPoint> panDelta;
     std::unique_ptr<ScriptProgram> panPolicy;
     std::unique_ptr<WorldMapLayout> layout;
@@ -472,7 +474,9 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 throw std::runtime_error("Invalid expanded map surface");
             interval = number(a[7], 0, 60000);
             camera.emplace(box, selectCameraSettings(box));
-            viewport.emplace(*renderer, loadViewImage(resources, string(a[1]), 100, images++, bytes), *camera);
+            surfaceDrawing = selectSurfaceDrawing(box);
+            surfaceImage.emplace(*renderer, loadViewImage(resources, string(a[1]), 100, images++, bytes),
+                                 camera->scaledSize());
             surface = add(string(a[0]), box);
             surface->on(PointerAction::Move, [weak = weak_from_this()](Button &) {
                 if (auto owner = weak.lock())
@@ -708,7 +712,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
 
     void prepareCamera(const WorldMapViewport &candidate) {
         auto drawing = slider ? prepareSlider(candidate) : std::vector<ViewCanvas::Fill>{};
-        viewport->prepare(candidate);
+        surfaceImage->prepare(candidate.scaledSize());
         *camera = candidate;
         sliderDrawing = std::move(drawing);
     }
@@ -983,6 +987,36 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         const std::array<ScriptValue, 3> facts{std::int64_t(model.speed),
             std::int64_t(now - lastAccess.value_or(now)), std::int64_t(accessInterval)};
         accessPoll.emplace(form.content, "hacker-elite:expanded-map-account-poll", facts);
+    }
+
+    std::vector<ViewCanvas::SurfaceElement> selectSurfaceDrawing(SDL_Rect bounds) const {
+        using enum ScriptKind;
+        using namespace ViewArguments;
+        using Args = std::span<const ScriptValue>;
+        std::vector<ViewCanvas::SurfaceElement> elements;
+        bool hasImage = false;
+        const auto rect = [&](Args args) -> SDL_Rect {
+            const auto x = number(args[0], 0, bounds.w - 1);
+            const auto y = number(args[1], 0, bounds.h - 1);
+            return {x, y, number(args[2], 1, bounds.w - x), number(args[3], 1, bounds.h - y)};
+        };
+        auto view = form.content.activateView("hacker-elite:expanded-map-surface", {
+            {"image_clip", {Integer, Integer, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
+                if (hasImage)
+                    throw std::runtime_error("Expanded map surface requires one image clip");
+                elements.emplace_back(rect(args));
+                hasImage = true;
+                return {};
+            }},
+            {"border", {Integer, Integer, Integer, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
+                elements.emplace_back(ViewCanvas::PanelBorder{rect(args), packedColor(args[4])});
+                return {};
+            }},
+        }, ScriptLimits{.hostCalls = 9});
+        const std::array<ScriptValue, 2> facts{std::int64_t(bounds.w), std::int64_t(bounds.h)};
+        if (!std::holds_alternative<std::monostate>(view->invoke("compose", facts)) || !hasImage)
+            throw std::runtime_error("Incomplete expanded map surface drawing");
+        return elements;
     }
 
     WorldMapViewport::Settings selectCameraSettings(SDL_Rect bounds) const {
@@ -1287,7 +1321,10 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         return *node;
     }
 
-    void drawSurface(RenderState &) { viewport->draw(*camera); }
+    void drawSurface(RenderState &) {
+        ViewCanvas::drawSurface(*renderer, surfaceImage->texture(camera->scaledSize()), camera->bounds(),
+                                camera->imageOrigin(), surfaceDrawing);
+    }
 
     void drawLabels(RenderState &restore) {
         if (!restore.within(camera->bounds()))

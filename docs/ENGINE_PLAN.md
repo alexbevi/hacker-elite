@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Draw the expanded-map surface through the shared canvas.**
-Let the map compose its image and camera clip through a reusable canvas
-operation. Keep texture preparation and scaling in C++. Verify surface
-precedence, zoom, clipping and resource lifetime with the map renderer.
+**Move expanded-map remembered-account level selection into Lua.**
+Pass matched numeric security levels to the pack and let it choose the
+level that drives the outline. Keep credential matching and account records
+private to C++. Verify the bundled minimum-level rule and poll cadence.
 
 ## Desktop and core simulation priorities
 

@@ -626,6 +626,38 @@ local function reload_layers()
   return nil
 end
 
+local function reload_surface()
+  click("worldmap_smallmap")
+  host.expect_cue("sounds/close.wav", 25)
+  click("worldmap_zoomin")
+  local surface, marker = "worldmap_largemap", "worldmap " .. host.hop(false, 1)
+  local left, top = host.bounds(surface, "x"), host.bounds(surface, "y")
+  local zoomed = host.bounds(marker, "x")
+  local function pixel(dx, dy)
+    return host.rgb(left + dx, top + dy)
+  end
+  local image = pixel(20, 32)
+  assert(pixel(0, 32) == 0x518ad7 and pixel(45, 32) == image)
+
+  host.select_manifest("map-reload", "inset-surface")
+  host.key("F5", false)
+  local accepted = host.diagnostic()
+  assert(not host.modal() and accepted == "", accepted)
+  assert(host.bounds(marker, "x") == zoomed, "Surface reload reset zoom")
+  assert(pixel(20, 32) ~= image and pixel(45, 32) == image, "Replacement image clip did not apply")
+  assert(pixel(40, 32) == 0xff00aa and pixel(0, 32) ~= 0x518ad7, "Replacement border did not apply")
+  local retained = host.control(surface)
+
+  host.select_manifest("map-reload", "bad-surface-clip")
+  host.key("F5", false)
+  local rejected = host.diagnostic()
+  assert(host.modal() and host.contains(rejected, "View value outside supported range"), rejected)
+  assert(host.control(surface) == retained)
+  host.dismiss()
+  assert(pixel(40, 32) == 0xff00aa and pixel(20, 32) ~= image and pixel(45, 32) == image)
+  return nil
+end
+
 local function reload_hover()
   click("worldmap_smallmap")
   host.expect_cue("sounds/close.wav", 25)
@@ -799,6 +831,7 @@ return {
   reload_zoom = reload_zoom,
   reload_camera = reload_camera,
   reload_layers = reload_layers,
+  reload_surface = reload_surface,
   reload_hover = reload_hover,
   reload_outline = reload_outline,
   reload_labels = reload_labels,

@@ -45,7 +45,7 @@ clock subtraction; native long-uptime clock wrap is not established.
 
 The stored 0.42 is slightly below its decimal value: at width 1000, the native
 wider product truncates to 419. Rounding the product to double first gives 420.
-A fused residual detects that rounded-up integer on either long-double width.
+The bundled Lua rule preserves this boundary with integer arithmetic.
 Synthetic projection oracles use exact rational arithmetic plus the float store;
 at zoom 3.3 and initial centred scroll, x=237/267 projects to 185/348 including
 origin, where a collapsed expression gives 186/349.
@@ -55,12 +55,12 @@ origin, where a collapsed expression gives 186/349.
 [WorldMapViewport](../../src/ui/world_map_viewport.h) is a copied camera value;
 [ExpandedMap](../../src/app/expanded_map.cpp) retains it across modes and
 skips pan while hidden or paused. The [view](../content/runtime.md#expanded-map)
-chooses the bounds and ordinary or DEFCON image. The adapter supplies the
-decoded opaque image to WorldMapViewportView, which retains the pixels.
-Existing Image.scaled and ImageTexture supply
-the CPU bilinear cache and SDL upload. A new cache is prepared before camera
-publication; panning changes only the integer crop. Drawing checks preparation,
-intersects caller/map clips and restores clip, blend and floating draw colour.
+chooses the bounds and ordinary or DEFCON image. [ScaledImage](../../src/ui/scaled_image.h)
+owns decoded pixels and uses Image.scaled and ImageTexture for the CPU
+bilinear cache and SDL upload. A new cache is prepared before camera
+publication. Panning changes only the integer crop. The pack supplies the
+surface clip and border to the [shared canvas](../../src/app/view_canvas.cpp),
+which intersects the clip and restores caller render state.
 Maximum zoom must fit the existing 64MiB image budget and SDL texture admission.
 
 CPU scaling/cropping is a standalone adaptation. It is not a native GL_LINEAR/
@@ -74,6 +74,6 @@ finite inputs and rejection atomicity, strict pan/timestamp/bounds/wrap behavior
 camera copying, selected-only/missing/corrupt images, opaque quadrant pixels,
 resource-owner teardown, staged zoom, cache reuse under pan and clip/state
 restoration. It also rejects drawing an unprepared camera while the preceding
-camera remains usable. Allocation failure is handled by ownership/order but is
-not fault-injected. CTest runs this driver under the existing platform CI jobs;
-configuration is not a remote result.
+camera remains usable. A rejected oversize rescale leaves the previous
+texture available. SDL allocation failure is not fault-injected. The driver
+is also registered in the platform CI jobs.

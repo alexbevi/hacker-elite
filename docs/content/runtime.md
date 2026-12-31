@@ -863,6 +863,17 @@ controls. Use qualified catalog keys for text.
 | `host.account_poll(ms)` | Arm one interval (1–60000 ms) for refreshing remembered account levels. |
 | `host.transition_sound(sample, percent)`, `host.edit_sound(sample, percent)` | Optional WAVs under `sounds/` with gain 0–100. Play after explicit close or a successful append/remove, respectively. Omit for silence. |
 
+The [surface drawing view](../../packs/hacker-elite/src/ui/widgets/map_surface.lua)
+exports `compose(width, height)` for the logical surface size. Declare one
+`host.image_clip(x, y, w, h)` and up to eight `host.border(x, y, w, h, rgb)`
+rectangles, then return `nil`. Rectangles must fit inside the surface and
+use surface-relative coordinates. The clip reveals the corresponding part
+of the camera image. It does not move or resize the image, marker hit areas,
+or other map layers. The shared canvas draws in declaration order and
+intersects each draw with the caller's clip. The bundled view draws the full
+camera image followed by a blue border. F5 checks the new drawing before
+replacing the active surface.
+
 On release, `handle(state, action, connected, planned, saved, routed)` sees
 whether the current route extends beyond localhost, a saved route exists
 and the clicked address is on the current route. Return the same state

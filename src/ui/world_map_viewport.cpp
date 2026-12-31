@@ -5,14 +5,9 @@
 #include <climits>
 #include <cmath>
 #include <stdexcept>
-#include <utility>
 
 namespace HackerElite {
 namespace {
-void check(bool ok) {
-    if (!ok)
-        throw std::runtime_error(SDL_GetError());
-}
 void finite(float value) {
     if (!std::isfinite(value))
         throw std::invalid_argument("Map camera values must be finite");
@@ -89,51 +84,5 @@ SDL_Point WorldMapViewport::imageOrigin() const {
     const auto size = scaledSize();
     return {std::clamp(static_cast<int>(_bounds.w * _scroll.x * _zoom), 0, size.x - _bounds.w),
             std::clamp(static_cast<int>(_bounds.h * _scroll.y * _zoom), 0, size.y - _bounds.h)};
-}
-WorldMapViewportView::WorldMapViewportView(SDL_Renderer &renderer, Image source, const WorldMapViewport &viewport)
-    : _renderer(&renderer), _source(std::move(source)) {
-    prepare(viewport);
-}
-void WorldMapViewportView::prepare(const WorldMapViewport &viewport) {
-    const auto next = viewport.scaledSize();
-    if (_image && next.x == _size.x && next.y == _size.y)
-        return;
-    auto image = std::make_unique<ImageTexture>(*_renderer, _source.scaled(next.x, next.y));
-    _image = std::move(image);
-    _size = next;
-}
-void WorldMapViewportView::draw(const WorldMapViewport &viewport) const {
-    const auto size = viewport.scaledSize();
-    if (!_image || size.x != _size.x || size.y != _size.y)
-        throw std::logic_error("Map camera must be prepared before drawing");
-    const auto bounds = viewport.bounds();
-    SDL_Rect clip = bounds, previous{};
-    const bool clipped = SDL_RenderClipEnabled(_renderer);
-    check(SDL_GetRenderClipRect(_renderer, &previous));
-    if (clipped && !SDL_GetRectIntersection(&bounds, &previous, &clip))
-        return;
-    SDL_BlendMode blend;
-    float r, g, b, a;
-    check(SDL_GetRenderDrawBlendMode(_renderer, &blend));
-    check(SDL_GetRenderDrawColorFloat(_renderer, &r, &g, &b, &a));
-    struct Restore {
-        SDL_Renderer *renderer;
-        SDL_Rect clip;
-        bool clipped;
-        SDL_BlendMode blend;
-        float r, g, b, a;
-        ~Restore() {
-            SDL_SetRenderClipRect(renderer, clipped ? &clip : nullptr);
-            SDL_SetRenderDrawBlendMode(renderer, blend);
-            SDL_SetRenderDrawColorFloat(renderer, r, g, b, a);
-        }
-    } restore{_renderer, previous, clipped, blend, r, g, b, a};
-    check(SDL_SetRenderClipRect(_renderer, &clip));
-    const auto origin = viewport.imageOrigin();
-    _image->draw(bounds.x - origin.x, bounds.y - origin.y, ImageDrawMode::Opaque);
-    check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
-    check(SDL_SetRenderDrawColor(_renderer, 81, 138, 215, 255));
-    const SDL_FRect border{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
-    check(SDL_RenderRect(_renderer, &border));
 }
 } // namespace HackerElite

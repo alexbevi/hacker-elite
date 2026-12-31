@@ -62,6 +62,9 @@ public:
         SDL_Rect bounds;
         Rgb color;
     };
+    using SurfaceElement = std::variant<SDL_Rect, PanelBorder>;
+    static void drawSurface(SDL_Renderer &renderer, const ImageTexture &image, SDL_Rect bounds,
+                            SDL_Point imageOffset, std::span<const SurfaceElement> elements);
     using PanelElement = std::variant<std::shared_ptr<const ImageTexture>, PanelBorder, RemoteText>;
     std::shared_ptr<const ImageTexture> panelBackground(SDL_Point size, Rgb first, Rgb last);
     void drawPanel(std::span<const PanelElement> elements, SDL_Point origin, const SDL_Rect &clip);

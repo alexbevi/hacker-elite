@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/world_point.h"
-#include "ui/image_texture.h"
+#include <SDL3/SDL_rect.h>
 
 namespace HackerElite {
 // Transient viewport geometry. The map owner retains it across mode changes.
@@ -33,20 +33,4 @@ private:
     SDL_FPoint _scroll{0, 0};
 };
 
-class WorldMapViewportView {
-public:
-    // Main thread. Renderer outlives the view. Only the selected large-map image
-    // is loaded; owned pixels support later zoom preparation without resource I/O.
-    WorldMapViewportView(SDL_Renderer &renderer, Image source, const WorldMapViewport &viewport);
-    // Prepare a candidate camera before assigning it to the live map. Allocation
-    // failure retains the preceding texture; panning alone needs no preparation.
-    void prepare(const WorldMapViewport &viewport);
-    void draw(const WorldMapViewport &viewport) const;
-
-private:
-    SDL_Renderer *_renderer;
-    Image _source;
-    SDL_Point _size{0, 0};
-    std::unique_ptr<ImageTexture> _image;
-};
 } // namespace HackerElite

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/world_map_viewport.h"
 #include "ui/view_image.h"
+#include "ui/scaled_image.h"
+#include "app/view_canvas.h"
 #include "resources/detail.h"
 #include "scripts/program.h"
 #include <SDL3/SDL_main.h>
@@ -181,7 +183,7 @@ void clear(SDL_Renderer &renderer) {
 }
 void rendering(SDL_Renderer &renderer, const std::filesystem::path &root, bool defcon, bool reject) {
     WorldMapViewport camera({23, 50, 978, 519}, bundledCamera);
-    std::unique_ptr<WorldMapViewportView> view;
+    std::unique_ptr<ScaledImage> scaled;
     {
         Resources resources;
         resources.load(root, ResourceVariant::MacOS);
@@ -190,19 +192,27 @@ void rendering(SDL_Renderer &renderer, const std::filesystem::path &root, bool d
             return loadViewImage(resources, alternate ? "worldmaplarge_defcon.tif" : "worldmaplarge.tif", 100, 0, bytes);
         };
         if (reject) {
-            rejects([&] { WorldMapViewportView invalid(renderer, load(defcon), camera); });
+            rejects([&] { ScaledImage invalid(renderer, load(defcon), camera.scaledSize()); });
             return;
         }
-        view = std::make_unique<WorldMapViewportView>(renderer, load(defcon), camera);
+        scaled = std::make_unique<ScaledImage>(renderer, load(defcon), camera.scaledSize());
         // The other variant is deliberately corrupt; it must not be read above.
-        rejects([&] { WorldMapViewportView invalid(renderer, load(!defcon), camera); });
+        rejects([&] { ScaledImage invalid(renderer, load(!defcon), camera.scaledSize()); });
     }
+    const std::array<ViewCanvas::SurfaceElement, 2> drawing{
+        SDL_Rect{0, 0, camera.bounds().w, camera.bounds().h},
+        ViewCanvas::PanelBorder{{0, 0, camera.bounds().w, camera.bounds().h}, {81, 138, 215}},
+    };
+    const auto draw = [&](const WorldMapViewport &viewport) {
+        ViewCanvas::drawSurface(renderer, scaled->texture(viewport.scaledSize()), viewport.bounds(),
+                                viewport.imageOrigin(), drawing);
+    };
     std::filesystem::remove_all(root / "graphics");
     const std::array<Colour, 4> colours =
         defcon ? std::array<Colour, 4>{{{40, 20, 80}, {60, 30, 100}, {80, 40, 120}, {100, 50, 140}}}
                : std::array<Colour, 4>{{{100, 20, 10}, {20, 100, 30}, {30, 40, 120}, {120, 100, 20}}};
     clear(renderer);
-    view->draw(camera);
+    draw(camera);
     auto frame = read(renderer);
     pixel(*frame, 200, 150, colours[0]);
     pixel(*frame, 800, 150, colours[1]);
@@ -216,18 +226,19 @@ void rendering(SDL_Renderer &renderer, const std::filesystem::path &root, bool d
 
     auto candidate = camera;
     candidate.setZoom(2);
-    rejects([&] { view->draw(candidate); });
-    view->draw(camera);
-    view->prepare(candidate);
+    rejects([&] { draw(candidate); });
+    rejects([&] { scaled->prepare({32768, 32}); });
+    draw(camera);
+    scaled->prepare(candidate.scaledSize());
     camera = candidate;
     clear(renderer);
-    view->draw(camera);
+    draw(camera);
     frame = read(renderer);
     pixel(*frame, 200, 150, colours[0]);
     pixel(*frame, 800, 450, colours[3]);
     camera.scrollBy(1, -1);
     clear(renderer);
-    view->draw(camera);
+    draw(camera);
     frame = read(renderer);
     pixel(*frame, 200, 150, colours[1]);
     pixel(*frame, 800, 450, colours[1]);
@@ -235,14 +246,14 @@ void rendering(SDL_Renderer &renderer, const std::filesystem::path &root, bool d
     candidate = camera;
     candidate.setZoom(4);
     candidate.scrollBy(1, 1);
-    view->prepare(candidate);
+    scaled->prepare(candidate.scaledSize());
     camera = candidate;
     clear(renderer);
     const SDL_Rect clip{100, 100, 100, 100};
     check(SDL_SetRenderClipRect(&renderer, &clip));
     check(SDL_SetRenderDrawBlendMode(&renderer, SDL_BLENDMODE_ADD));
     check(SDL_SetRenderDrawColorFloat(&renderer, .1f, .2f, .3f, .4f));
-    view->draw(camera);
+    draw(camera);
     SDL_Rect actual;
     SDL_BlendMode blend;
     float r, g, b, a;
@@ -258,7 +269,7 @@ void rendering(SDL_Renderer &renderer, const std::filesystem::path &root, bool d
     pixel(*frame, 200, 150, {3, 5, 7});
     const SDL_Rect outside{0, 0, 10, 10};
     check(SDL_SetRenderClipRect(&renderer, &outside));
-    view->draw(camera);
+    draw(camera);
     check(SDL_GetRenderClipRect(&renderer, &actual));
     require(SDL_RectsEqual(&outside, &actual), "Empty intersection changed clip");
     check(SDL_SetRenderClipRect(&renderer, nullptr));
