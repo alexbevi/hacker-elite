@@ -3,6 +3,7 @@
 import copy
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -26,6 +27,10 @@ def fixtures(root, base, case=None):
     query = 'if host.contains(host.body(), host.claim_description(i)) then outcome = host.remove_computer_result(i)'
     assert mail.count(record) == mail.count(query) == 1
     variants = {
+        'progress-custom': [('world.mission-progress', 'mission-progress-v1',
+                            'return {advance=function(counter,current) assert(counter=="systems-destroyed"); return current+3 end}')],
+        'progress-out-of-range': [('world.mission-progress', 'mission-progress-v1',
+                                  'return {advance=function() return 2147483648 end}')],
         'custom-query': [('missions.remove-computer','remove-computer-mission-v1','return {evaluate=function()return "completed" end}')],
         'query-error': [('missions.remove-computer','remove-computer-mission-v1','error("remove-computer-private-query")')],
         'late-query-error': [('missions.remove-computer','remove-computer-mission-v1','return {evaluate=function(a)if a=="10.20.30.40" then error("remove-computer-private-query")end return "completed" end}')],
@@ -75,6 +80,7 @@ def fixtures(root, base, case=None):
         vectors['cases']=[row for row in vectors['cases'] if row['name']==case]
         assert len(vectors['cases'])==1,case
     write_json(root/'vectors.json',vectors)
+    shutil.copyfile(Path(__file__).parent/'lua/scenarios/mission_progress.lua', root/'mission_progress.lua')
 
 
 if __name__=='__main__':

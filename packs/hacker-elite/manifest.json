@@ -509,6 +509,7 @@
     "world-mail-v19": ["behaviors-v1"],
     "world-mail-v20": ["behaviors-v1"],
     "world-mail-v21": ["behaviors-v1"],
+    "mission-progress-v1": ["behaviors-v1"],
     "world-mail-v8": ["behaviors-v1"],
     "world-mail-v9": ["behaviors-v1"],
     "world-placement-mask-v1": ["behaviors-v1"],
@@ -623,6 +624,7 @@
     "file-mission-v1",
     "all-file-theft-v1",
     "world-mail-v21",
+    "mission-progress-v1",
     "mission-board-v6",
     "board-contribution-selection-v1",
     "gateway-catalogue-v1",
@@ -2842,6 +2844,13 @@
         "instructions": 1000000,
         "host_calls": 32768
       }
+    },
+    "world.mission-progress": {
+      "script": "src/game/missions/progress.lua",
+      "exports": {
+        "advance": {"function": "advance", "arguments": ["string", "integer"], "result": "integer"}
+      },
+      "state_schema": null
     },
     "missions.contribution-selection": {
       "script": "src/game/missions/contribution_selection.lua",

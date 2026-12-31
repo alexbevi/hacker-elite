@@ -327,6 +327,39 @@ int main(int argc,char **argv) {
                             "The recovery retry changed across a fresh-process restart");
                 }
                 require(snapshot(home)==disk,"Saved destruction continuation wrote storage");
+                if (scenario == "full") {
+                    const auto script = Detail::readFile(root / "mission_progress.lua", 65536);
+                    std::optional<SessionProgress> progress;
+                    bool unchanged = false;
+                    using enum ScriptKind;
+                    ScriptProgram check(std::string(script.begin(), script.end()), "mission_progress.lua", {
+                        {"replay", {String}, Boolean, [&](auto args) {
+                            const auto rules = selected(std::get<std::string>(args[0]));
+                            auto checkpoint = prepareSession(SessionStorage(home), rules, profile, {}, {},
+                                                             nullptr, resources.reader());
+                            GameSession replay;
+                            replay.publish(checkpoint, rules);
+                            const auto before = encodeSessionRecord(*replay.state(), rules);
+                            progress.reset();
+                            unchanged = false;
+                            try {
+                                auto update = replay.prepareWorldUpdate();
+                                replay.commitSecurity(update);
+                            } catch (const std::exception &) {
+                                unchanged = before == encodeSessionRecord(*replay.state(), rules);
+                                return false;
+                            }
+                            const auto record = encodeSessionRecord(*replay.state(), rules);
+                            progress = decodeSessionRecord(record, profile, rules).progress;
+                            return true;
+                        }},
+                        {"systems", {}, Integer, [&](auto) { return std::int64_t(progress.value().systemsDestroyed); }},
+                        {"lives", {}, Integer, [&](auto) { return std::int64_t(progress.value().livesRuined); }},
+                        {"unchanged", {}, Boolean, [&](auto) { return unchanged; }},
+                        {"save_unchanged", {}, Boolean, [&](auto) { return snapshot(home) == disk; }},
+                    });
+                    check.invoke("run");
+                }
             }
             return 0;
         }

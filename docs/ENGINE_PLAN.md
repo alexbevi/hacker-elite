@@ -265,9 +265,9 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Move a persisted gameplay decision into the owning pack.** Keep the
-engine's checked save and publication mechanisms. Verify the default rule
-and a replacement after reopening the same save.
+**Retire a native desktop presentation decision.** Put the view's ordering
+or lifecycle policy in Lua. Verify a replacement against the live desktop
+with the existing controls and state retained through reload.
 
 ## Desktop and core simulation priorities
 

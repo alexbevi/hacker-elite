@@ -109,7 +109,7 @@ captured type-10 assignment.
 | Host | Contract |
 | --- | --- |
 | `remove_user_result(index: integer) -> string` | Query selected `missions.remove-user` using the captured raw person name and known delivery-time news. Cache the result for the assignment. Unknown news returns `unsupported`. |
-| `record_life_ruined(index: integer) -> nil` | Require a completed query, sender `PLAYER`, and a bound counter mechanism. Record the life at most once before common rewards. Known progress increments with signed-32 wrapping; unknown progress stays unknown. |
+| `record_life_ruined(index: integer) -> nil` | Require a completed query, sender `PLAYER`, and a bound counter mechanism. Record the life at most once before common rewards through the [mission statistics rule](#mission-statistics). |
 
 The selected query exports `evaluate(person: string) -> string` and requires
 `remove-user-mission-v1` and a null state schema. It borrows the same zero-based
@@ -136,7 +136,7 @@ recipient-process operations for captured type-8 assignments:
 | Host | Contract |
 | --- | --- |
 | `remove_computer_result(index: integer) -> string` | Resolve the assignment's raw data location to its owning computer and require known news. Run the selected missions.remove-computer query over delivery-time ordered metadata. Return completed, partial, awaiting-news or unsupported. Missing observations return unsupported. Cache the first result for this assignment in the invocation. |
-| `record_destruction(index: integer) -> nil` | Require sender PLAYER, a completed query, a bound counter mechanism and one call per assignment. Apply preceding private effects, then increment known systems-destroyed progress with signed-32 wrapping. Unknown progress stays unknown. This does not shut down a computer. |
+| `record_destruction(index: integer) -> nil` | Require sender PLAYER, a completed query, a bound counter mechanism and one call per assignment. Apply preceding private effects, then update the [systems-destroyed statistic](#mission-statistics). |
 
 The default requires exact mailbox/contact equality, a captured claim and its
 case-sensitive description substring. It queries the raw data address rather
@@ -193,7 +193,7 @@ recipient-process operations for captured type-6 assignments:
 | Host | Contract |
 | --- | --- |
 | `trace_user_result(index: integer) -> string` | Run the selected missions.trace-user query over captured culprit/receiver names and the submitted body. Return completed, receiver-only, not-responsible or unsupported. An absent culprit returns unsupported. Remember completed results for this invocation. |
-| `identify_hacker(index: integer) -> nil` | Require sender PLAYER, a completed query for this assignment and a bound identification mechanism. At most once per assignment. C++ increments the known lives-ruined counter with signed-32 wrapping before rewards. Unknown progress stays unknown. |
+| `identify_hacker(index: integer) -> nil` | Require sender PLAYER, a completed query for this assignment and a bound identification mechanism. Update the [lives-ruined statistic](#mission-statistics) at most once per assignment before rewards. |
 | `trace_consequence(index: integer) -> nil` | Require prior identification and a bound caught mechanism. At most once per assignment. Apply the parent's current private effects before running the selected claim consequence flow against the captured culprit and first link. A child failure rejects the parent. |
 
 The default requires exact contact/mailbox equality, a captured claim and its
@@ -245,6 +245,22 @@ saved boundaries under default/custom rules. Larger-network recovery remains ope
 
 [Native mapping](../evidence/account-change-missions.md#deferred-trace-user-claims),
 [publication and restart checks](../../tests/trace_user_mail.py).
+
+### Mission statistics
+
+For known Player progress, the checked mail operation activates
+[`world.mission-progress`](../../packs/hacker-elite/src/game/missions/progress.lua)
+with `mission-progress-v1` and a null state schema. Its sole export is
+`advance(counter, current) -> integer`, with `lives-ruined` or
+`systems-destroyed` as the counter name. The bundled rule adds one with
+signed 32-bit wrapping. The host rejects a result outside that range.
+Unknown progress stays unknown and skips the callback.
+
+The result writes the existing saved counter before common rewards.
+Each invocation receives the current value from the private candidate,
+including earlier completed claims in the same dispatch. A failed rule
+discards the counter and the rest of the dispatch. Reopening a pending
+claim uses the active selection.
 
 ### Account-change completion mail
 

@@ -10,7 +10,6 @@
 #include <array>
 #include "game/session_creation.h"
 #include <algorithm>
-#include <bit>
 #include <exception>
 #include <set>
 #include <type_traits>
@@ -67,6 +66,26 @@ FinePaymentSource finePaymentSource(const SessionState &state) {
 MailRatings mailRatings(const SessionState &state) {
     return {state.mail->uplinkScore, state.mail->neuromancerScore, state.uplinkRating, state.neuromancerRating, state.creditRating};
 }
+
+std::int32_t advanceMissionProgress(const ContentSet &content, std::string_view name, std::int32_t current,
+                                    const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:world.mission-progress";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto advance = exports.find("advance");
+    if (!selected.requirements.contains("mission-progress-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || advance == exports.end() || advance->second.result != Integer ||
+        !std::ranges::equal(advance->second.arguments, std::array{String, Integer}))
+        throw std::runtime_error("Invalid mission progress rule");
+
+    const std::array<ScriptValue, 2> args{std::string(name), std::int64_t(current)};
+    auto rule = content.activate(target, {}, cancellation);
+    const auto next = std::get<std::int64_t>(rule->invoke("advance", args, cancellation));
+    if (next < INT32_MIN || next > INT32_MAX) throw std::runtime_error("Mission progress value is out of range");
+    return static_cast<std::int32_t>(next);
+}
+
 MailInput mailInput(const ContentSet &content, SessionState &after, MailSubmission submission, MailEvent event,
                    ScriptCancellation cancellation) {
     MailInput input;
@@ -623,22 +642,19 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
                             after.messages.size(), after.account.logs.size()};
                     };
                 }
-                input.recordLifeRuined = [&](const MailEvaluation &effects, const SessionMission &mission) {
+                const auto recordProgress = [&](const MailEvaluation &effects, std::int32_t SessionProgress::*field,
+                                                std::string_view name) {
                     applyMailEffects(after, effects, applied);
-                    if (mission.type != 5 && mission.type != 6 && mission.type != 10)
-                        throw std::runtime_error("Life counter requires a person assignment");
-                    // Older saves can have unknown progress; do not invent its prior total.
-                    if (after.progress)
-                        after.progress->livesRuined = std::bit_cast<std::int32_t>(
-                            std::bit_cast<std::uint32_t>(after.progress->livesRuined) + std::uint32_t{1});
+                    if (after.progress) {
+                        auto &value = (*after.progress).*field;
+                        value = advanceMissionProgress(*_content, name, value, _cancellation);
+                    }
                 };
-                input.recordDestruction = [&](const MailEvaluation &effects, const SessionMission &mission) {
-                    applyMailEffects(after, effects, applied);
-                    if (mission.type != 8 && mission.frameUserCrime != FrameUserCrime::Destruction)
-                        throw std::runtime_error("Destruction requires a computer destruction assignment");
-                    if (after.progress)
-                        after.progress->systemsDestroyed = std::bit_cast<std::int32_t>(
-                            std::bit_cast<std::uint32_t>(after.progress->systemsDestroyed) + std::uint32_t{1});
+                input.recordLifeRuined = [&](const MailEvaluation &effects, const SessionMission &) {
+                    recordProgress(effects, &SessionProgress::livesRuined, "lives-ruined");
+                };
+                input.recordDestruction = [&](const MailEvaluation &effects, const SessionMission &) {
+                    recordProgress(effects, &SessionProgress::systemsDestroyed, "systems-destroyed");
                 };
                 input.traceConsequence = [&](const MailEvaluation &effects, const SessionMission &mission) {
                     applyMailEffects(after, effects, applied);
