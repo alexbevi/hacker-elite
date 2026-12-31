@@ -21,13 +21,8 @@ bool validContentPackId(std::string_view id);
 bool validCatalogLocale(std::string_view locale);
 bool validMissionDefinitionId(std::string_view id);
 
-struct ManifestFeatureContract {
-    bool (&supports)(std::string_view feature);
-    void (&validatePrerequisites)(const std::set<std::string> &features, const std::string &context);
-};
-
 struct PackLoadContract {
-    ManifestFeatureContract features;
+    bool (&supportsFeature)(std::string_view feature);
     std::string_view runtimeContract, packRecordKind, selectionRecordKind;
     struct Rename {
         std::string_view retired, current;

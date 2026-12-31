@@ -358,15 +358,15 @@ bool validMissionDefinitionId(std::string_view id) {
 }
 
 namespace {
-bool supportedFeature(std::string_view feature, const ManifestFeatureContract &contract) {
+bool supportedFeature(std::string_view feature, const PackLoadContract &contract) {
     constexpr auto formatFeatures = std::to_array<std::string_view>({
         "behaviors-v1", "catalogs-v1", "messageformat-v1", "mission-contributions-v1",
         "optional-exports-v1", "translations-v1", "views-v1", "desktop-forms-v1",
     });
-    return std::ranges::find(formatFeatures, feature) != formatFeatures.end() || contract.supports(feature);
+    return std::ranges::find(formatFeatures, feature) != formatFeatures.end() || contract.supportsFeature(feature);
 }
 
-auto readFeaturePrerequisites(const Json &declaration, const ManifestFeatureContract &contract,
+auto readFeaturePrerequisites(const Json &declaration, const PackLoadContract &contract,
                               const std::string &context) {
     if (!declaration.is_object()) fail(context, "expected an object of feature prerequisites");
     PackLoadContract::FeaturePrerequisites::Rules rules;
@@ -398,7 +398,7 @@ auto readFeaturePrerequisites(const Json &declaration, const ManifestFeatureCont
     return rules;
 }
 
-std::set<std::string> readManifestFeatures(const Json &manifest, const ManifestFeatureContract &contract,
+std::set<std::string> readManifestFeatures(const Json &manifest, const PackLoadContract &contract,
                                            const std::string &context) {
     const auto &requirements = manifest.at("requires");
     if (!requirements.is_array() || requirements.empty())
@@ -418,7 +418,6 @@ std::set<std::string> readManifestFeatures(const Json &manifest, const ManifestF
         fail(context, "missions and mission-contributions-v1 require each other and behaviors-v1");
     if (features.contains("optional-exports-v1") && !gameplay)
         fail(context, "optional-exports-v1 requires behaviors-v1");
-    contract.validatePrerequisites(features, context);
     const bool views = features.contains("views-v1");
     if (!views && features.contains("desktop-forms-v1")) fail(context, "desktop-forms-v1 requires views-v1");
     if (!views && manifest.contains("entry")) fail(context, "entry requires views-v1");
@@ -453,7 +452,7 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const Pack
 
 ContentPack::Prerequisites ContentPack::defaultPrerequisites(const PackLoadContract &contract) {
     if (!contract.prerequisitePolicy || contract.prerequisitePolicy->defaults.empty()) return {};
-    return readFeaturePrerequisites(Json::parse(contract.prerequisitePolicy->defaults), contract.features,
+    return readFeaturePrerequisites(Json::parse(contract.prerequisitePolicy->defaults), contract,
                                     "Built-in feature prerequisites");
 }
 
@@ -488,7 +487,7 @@ ContentDetail::PackManifest ContentPack::readManifest(const std::filesystem::pat
            {"dependencies", "translations", "script_api", "lua", "behaviors", "replacements", "missions", "views",
             "view_modules", "behavior_modules", "entry", "feature_prerequisites"});
     version(manifest.at("format_version"), context);
-    candidate.features = readManifestFeatures(manifest, contract.features, context);
+    candidate.features = readManifestFeatures(manifest, contract, context);
     candidate.id = text(manifest.at("id"), context + " id", 128);
     if (contract.rename && candidate.id == contract.rename->retired)
         fail(context, "reserved pack id '" + candidate.id + "' was renamed to '" + std::string(contract.rename->current) + "'");
@@ -498,7 +497,7 @@ ContentDetail::PackManifest ContentPack::readManifest(const std::filesystem::pat
         if (!candidate.features.contains("behaviors-v1") || !contract.prerequisitePolicy ||
             candidate.id != contract.prerequisitePolicy->owner)
             fail(context, "feature prerequisites require the configured gameplay policy owner");
-        candidate.prerequisites = readFeaturePrerequisites(manifest.at("feature_prerequisites"), contract.features, context);
+        candidate.prerequisites = readFeaturePrerequisites(manifest.at("feature_prerequisites"), contract, context);
     }
     return candidate;
 }

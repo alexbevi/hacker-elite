@@ -20,11 +20,6 @@ bool supportsFeature(std::string_view feature) {
     return feature == "fixture-catalog-v1" || feature == "fixture-base-v1";
 }
 
-void validatePrerequisites(const std::set<std::string> &features, const std::string &context) {
-    if (features.contains("fixture-catalog-v1") && !features.contains("fixture-base-v1"))
-        throw std::runtime_error(context + ": fixture-catalog-v1 requires fixture-base-v1");
-}
-
 void checkGameplayIdentity(const std::filesystem::path &owner, const std::filesystem::path &addon,
                            const HackerElite::PackLoadContract &contract) {
     const auto pack = HackerElite::ContentPack::load(owner, contract);
@@ -50,8 +45,11 @@ void checkGameplayIdentity(const std::filesystem::path &owner, const std::filesy
 
 void run(const std::filesystem::path &root, const std::filesystem::path &owner, const std::filesystem::path &addon) {
     constexpr HackerElite::PackLoadContract contract{
-        {supportsFeature, validatePrerequisites},
+        supportsFeature,
         "fixture.lua.1", "fixture.pack-gameplay.v1", "fixture.gameplay-selection.v1", std::nullopt,
+        HackerElite::PackLoadContract::FeaturePrerequisites{
+            "org.hackerelite.base", R"({"fixture-catalog-v1":["fixture-base-v1"]})",
+        },
     };
     const auto original = HackerElite::ContentPack::load(root, contract);
     const auto catalogs = HackerElite::CatalogSet::load({root}, contract);

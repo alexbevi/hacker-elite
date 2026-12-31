@@ -518,8 +518,10 @@ whole pass. Fatal outcomes use the terminal save path above.
 
 ## Scripts and content
 
-[Pack loading](src/content/content_pack.cpp) validates manifest feature
-prerequisites before loading catalogs and behavior sources.
+[Pack loading](src/content/content_pack.cpp) validates feature prerequisites
+before loading catalogs and behavior sources. The
+[base manifest](packs/hacker-elite/manifest.json) owns the game's prerequisite
+policy. The game adapter supplies the supported feature IDs.
 
 The base pack is `hacker-elite`. Default and custom rules use
 `ContentSet::activate`, explicit replacements, typed exports and the same host

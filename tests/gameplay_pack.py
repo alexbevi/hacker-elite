@@ -467,18 +467,26 @@ class GameplayPack(unittest.TestCase):
                 self.manifest["requires"] = ["catalogs-v1", feature]
                 self.rejected(f"{feature} requires behaviors-v1")
 
+    def test_task_and_world_prerequisites(self):
+        self.check_prerequisites((
+            ("lan-link-anchors-v1", ("lan-factory-v1",), ()),
+            ("software-lan-launch-v1", ("software-launch-v1",), ()),
+            ("software-market-quotes-v2", ("software-market-v1",), ()),
+            ("pack-robbery-outcome-rule-v1", ("bank-robbery-outcome-v1", "world-event-handlers-v1"), ()),
+        ))
+        for field in ("dependencies", "script_api", "lua", "behaviors", "replacements"):
+            del self.manifest[field]
+        for feature in ("voice-transfer-v1", "world-population-v3", "criminal-world-v1", "task-registry-policy-v2"):
+            with self.subTest(feature=feature):
+                self.manifest["requires"] = ["catalogs-v1", feature]
+                self.rejected(f"{feature} requires behaviors-v1")
+
     def test_bad_declarations(self):
         original = copy.deepcopy(self.manifest)
         mutations = [
             (lambda m: m.update(script_api=2), "script_api"),
             (lambda m: m.update(lua="5.4"), "Lua language"),
             (lambda m: m["requires"].remove("behaviors-v1"), "behaviors-v1"),
-            (lambda m: (m["requires"].append("voice-transfer-v1"), m["requires"].remove("behaviors-v1")),
-             "voice-transfer-v1 requires behaviors-v1"),
-            (lambda m: (m["requires"].append("world-population-v3"), m["requires"].remove("behaviors-v1")),
-             "world-population-v3 requires behaviors-v1"),
-            (lambda m: (m["requires"].append("criminal-world-v1"), m["requires"].remove("behaviors-v1")),
-             "criminal-world-v1 requires behaviors-v1"),
             (lambda m: m.update(behaviors={}), "1..512"),
             (lambda m: m.update(behaviors={
                 f"sample.rule{index}": m["behaviors"]["sample.flow"] for index in range(513)

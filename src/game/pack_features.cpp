@@ -8,8 +8,6 @@
 
 #include <algorithm>
 #include <array>
-#include <initializer_list>
-#include <stdexcept>
 
 namespace HackerElite {
 namespace {
@@ -550,198 +548,16 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "voice-waveform-v1",
 });
 
-[[noreturn]] void fail(const std::string &context, const std::string &message) {
-    throw std::runtime_error(context + ": " + message);
-}
-
 bool supportsFeature(std::string_view feature) {
     return std::ranges::find(gameFeatures, feature) != gameFeatures.end() ||
            std::ranges::find(plotSceneFeatures, feature) != plotSceneFeatures.end() ||
            std::ranges::find(missionGenerationFeatures, feature) != missionGenerationFeatures.end();
 }
 
-void validatePrerequisites(const std::set<std::string> &features, const std::string &context) {
-    const bool gameplay = features.contains("behaviors-v1");
-    const auto requireGameplay = [&](std::initializer_list<const char *> orderedFeatures) {
-        if (gameplay)
-            return;
-        for (const auto *feature : orderedFeatures)
-            if (features.contains(feature))
-                fail(context, std::string(feature) + " requires behaviors-v1");
-    };
-    requireGameplay({
-        "bank-robbery-v1",
-        "bank-robbery-admission-v1",
-        "bank-robbery-outcome-v1",
-        "robbery-outcome-selector-v1",
-        "fine-payment-v1",
-        "player-balance-change-v1",
-        "fine-assignment-v1",
-        "gateway-seizure-v2",
-        "gateway-seizure-effects-v1",
-        "gateway-seizure-selector-v1",
-        "legacy-seizure-effects-v1",
-    });
-    requireGameplay({
-        "security-offline-recovery-v1",
-        "security-offline-recovery-v2",
-        "security-offline-recovery-v3",
-        "security-offline-recovery-v4",
-        "file-server-v1",
-        "lan-factory-v1",
-    });
-    if (features.contains("lan-link-anchors-v1") && !features.contains("lan-factory-v1"))
-        fail(context, "lan-link-anchors-v1 requires lan-factory-v1");
-    requireGameplay({
-        "central-mainframe-v1",
-        "internal-services-v1",
-        "computer-revelation-v1",
-    });
-    requireGameplay({
-        "debug-log-v1",
-        "world-placement-mask-v1",
-        "pack-session-actions-v1",
-    });
-    if (features.contains("robbery-rating-effects-v1") && !features.contains("bank-robbery-outcome-v1"))
-        fail(context, "robbery-rating-effects-v1 requires bank-robbery-outcome-v1");
-    if (features.contains("pack-robbery-outcome-rule-v1") &&
-        (!features.contains("bank-robbery-outcome-v1") || !features.contains("world-event-handlers-v1")))
-        fail(context, "pack-robbery-outcome-rule-v1 requires bank-robbery-outcome-v1 and world-event-handlers-v1");
-    requireGameplay({
-        "npc-connection-v1",
-        "npc-connection-v2",
-        "log-trace-v2",
-        "software-launch-v1",
-        "software-lan-launch-v1",
-        "trace-tracker-v1",
-        "ip-addressing-flow-v1",
-        "ip-probe-v1",
-        "ip-probe-report-v1",
-        "file-defrag-v1",
-        "security-device-toggle-v1",
-    });
-    if (features.contains("software-lan-launch-v1") && !features.contains("software-launch-v1"))
-        fail(context, "software-lan-launch-v1 requires software-launch-v1");
-    requireGameplay({
-        "world-authentication-v10",
-        "world-security-v10",
-        "world-security-v11",
-        "academic-access-v1",
-        "social-security-access-v1",
-        "world-population-v2",
-        "world-population-v3",
-        "academic-record-v1",
-        "social-security-record-v1",
-        "criminal-record-v1",
-        "high-security-v3",
-        "high-security-review-systems-v1",
-        "criminal-world-v1",
-        "console-operations-v1",
-        "console-program-feedback-v1",
-        "access-logs-console-v1",
-    });
-    if (features.contains("access-logs-file-row-v1") && !features.contains("access-logs-v5"))
-        fail(context, "access-logs-file-row-v1 requires access-logs-v5");
-    requireGameplay({
-        "access-logs-v5",
-        "log-undeleter-v1",
-        "log-modifier-v1",
-        "log-deleter-v1",
-        "log-tool-reselect-v1",
-        "log-tool-reselect-v2",
-        "log-target-task-v1",
-    });
-    requireGameplay({
-        "company-administrators-v2",
-        "company-admin-replacement-v1",
-        "voice-phone-v1",
-        "voice-identification-v1",
-        "initialized-computers-v3",
-        "computer-activity-v1",
-        "computer-activity-v2",
-        "computer-activity-v3",
-        "computer-activity-v4",
-        "computer-shutdown-order-v1",
-        "computer-shutdown-order-v2",
-        "computer-activity-order-v1",
-        "computer-activity-log-fields-v1",
-        "computer-activity-log-order-v1",
-        "computer-activity-file-fields-v1",
-        "company-stock-v1",
-        "proxy-disable-v1",
-        "lan-locks-v1",
-        "lan-arrival-v1",
-        "lan-hop-v1",
-        "lan-isolation-v1",
-        "lan-radio-v1",
-        "lan-pursuit-v1",
-        "lan-probe-v1",
-        "lan-probe-v2",
-        "lan-probe-flow-v1",
-        "lan-discovery-admission-v1",
-        "lan-target-admission-v1",
-        "lan-tool-selection-v1",
-        "lan-spoof-v1",
-        "lan-spoof-flow-v1",
-        "lan-force-v1",
-        "lan-force-flow-v1",
-        "lan-scan-v1",
-        "lan-scan-flow-v1",
-        "firewall-disable-v1",
-        "agent-rankings-v1",
-        "agent-directory-projection-v1",
-        "criminal-arrest-v1",
-        "criminal-edit-v1",
-        "decypher-v1",
-        "decypher-target-systems-v1",
-        "decypher-window-flow-v1",
-        "decrypter-v1",
-        "decrypter-flow-v1",
-    });
-    if (features.contains("decypher-target-systems-v1") && !features.contains("decypher-v1"))
-        fail(context, "decypher-target-systems-v1 requires decypher-v1");
-    if (features.contains("high-security-review-systems-v1") && !features.contains("high-security-v3"))
-        fail(context, "high-security-review-systems-v1 requires high-security-v3");
-    requireGameplay({"security-bypass-v1",
-                     "gateway-devices-v1", "gateway-replacement-select-v1"});
-    if (features.contains("gateway-revelation-v1") && !features.contains("gateway-devices-v1"))
-        fail(context, "gateway-revelation-v1 requires gateway-devices-v1");
-    requireGameplay({
-        "task-startup-v1",
-        "revelation-launch-v1",
-        "revelation-dispatch-v1",
-        "revelation-clock-v1",
-        "campaign-deferred-v1",
-        "campaign-task-routing-v1",
-        "campaign-task-routing-v2",
-        "faith-local-v1",
-        "faith-target-v1",
-        "file-deleter-v1",
-        "file-deleter-pickup-v2",
-        "voice-transfer-v1",
-        "voice-waveform-v1",
-        "file-copier-v1",
-        "file-copier-reselect-v2",
-        "file-target-task-v1",
-        "password-breaker-v2",
-        "software-market-price-v1",
-    });
-    if (features.contains("software-market-quotes-v2") && !features.contains("software-market-v1")) fail(context, "software-market-quotes-v2 requires software-market-v1");
-    requireGameplay({
-        "software-market-v1",
-        "world-link-policy-v1",
-        "tutorial-progression-v6",
-        "task-cpu-policy-v1",
-        "task-registry-policy-v1",
-        "task-registry-policy-v2",
-        "session-clock-v2",
-    });
-}
-
 constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1308";
 #include "pack_feature_prerequisites.inc"
 constexpr PackLoadContract gamePackContract{
-    {supportsFeature, validatePrerequisites},
+    supportsFeature,
     scriptRuntimeContract,
     "hacker-elite.pack-gameplay.v1",
     "hacker-elite.gameplay-selection.v1",

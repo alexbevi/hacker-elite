@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Remove the remaining C++ feature prerequisite checks.**
-Move the remaining game policies into the manifest and remove the loader's
-native prerequisite callback. Verify the bundled fallback and legacy and
-mixed-provider selections.
+**Move file-tool task window routing behind pack registration.**
+Use the shared canvas host for the file-tool family and remove its dedicated
+desktop dispatch branches. Verify open, focus, close and reload through the
+existing task window scenarios.
 
 ## Desktop and core simulation priorities
 
