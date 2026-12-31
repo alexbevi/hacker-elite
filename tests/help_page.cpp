@@ -585,7 +585,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 const auto entry = root / "editable/src/app/main.lua";
                 fs::copy_file(root / "router.lua", entry, fs::copy_options::overwrite_existing);
                 reload("briefing.json");
-                require(desktop.takeError().value_or("").find("Cannot change a snapshot") != std::string::npos &&
+                require(desktop.takeError().value_or("").find("Cannot change a data source during reload") != std::string::npos &&
                             desktop.buttons().contains(faith) && session.remoteAccessEpoch() == epoch,
                         "Reload discarded the active report snapshot");
                 click("msgbox_close");
