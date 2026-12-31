@@ -61,7 +61,7 @@ class MissionGeneration {
     std::uint32_t nextDeadline(std::uint32_t date, bool initial = false,
                                std::string_view target = missionGenerationTarget);
     bool bindOfferEvent(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
-                        const ResolvedBehavior &handler, MissionOfferEvent world);
+                        const ResolvedBehavior &handler, bool effectRegistered, MissionOfferEvent world);
     void bindLegacyOfferEvent(std::vector<ScriptHostFunction> &actions, MissionOfferEvent world,
                               std::optional<std::uint32_t> originalDate);
     void bindLegacyOfferEffects(std::vector<ScriptHostFunction> &actions, MissionOfferEvent world);

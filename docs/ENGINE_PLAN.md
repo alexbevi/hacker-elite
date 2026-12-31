@@ -242,9 +242,11 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Register the mission-offer effect on the generation event.**
-Preserve selected proposal and contact rules, publication order, saved cadence,
-and existing immediate and staged handlers.
+**Centralize native scheduled-effect selection by declaration.**
+Every built-in handler now declares its effect in the pack. Give each checked
+effect one native binding entry and keep legacy feature-based admission at the
+compatibility boundary. Compare saved due batches including ordering and
+transaction rollback.
 
 ## Desktop and core simulation priorities
 

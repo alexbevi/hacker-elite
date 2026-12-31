@@ -1500,8 +1500,9 @@ const LegacyMissionOfferRules &MissionGeneration::legacyOfferRules(MissionOfferE
 }
 
 bool MissionGeneration::bindOfferEvent(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
-                                       const ResolvedBehavior &handler, MissionOfferEvent world) {
+                                       const ResolvedBehavior &handler, bool effectRegistered, MissionOfferEvent world) {
     using enum ScriptKind;
+    if (handler.requirements.contains("pack-mission-offer-effects-v3") && !effectRegistered) return false;
     if (handler.requirements.contains("pack-mission-offer-effects-v2")) {
         actions.push_back(packRuleOperation("prepare_mission_offers", Nil, event.pack->owner, handler,
             "Unavailable offer generation provider",

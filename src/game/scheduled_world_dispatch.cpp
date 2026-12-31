@@ -1490,6 +1490,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         const bool actorAccountEffect = effect == "actor-account-settlement";
         const bool companyStockEffect = effect == "company-stock";
         const bool boardHousekeepingEffect = effect == "board-housekeeping";
+        const bool missionOfferEffect = effect == "mission-offer-generation";
         if (effect == "assignment-expiry")
             bindAssignmentDeadline(actions, event, handler, expiryAllowed);
         else if (effect == "gateway-exchange")
@@ -1509,7 +1510,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             addNpcAttemptBindings(actions, event, handler, npcAttempted, pendingNpcAttempt);
         else if (!effect.empty() && !npcDispatchEffect && !recentHackEffect && !fineExpiryEffect &&
                  !securityResetEffect && !loanInterestEffect && !actorAccountEffect && !companyStockEffect &&
-                 !boardHousekeepingEffect)
+                 !boardHousekeepingEffect && !missionOfferEffect)
             throw std::runtime_error("Unavailable pack event effect: " + std::string(effect));
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
         if (namedNotice || handler.requirements.contains("pack-event-notice-v1"))
@@ -1605,7 +1606,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         }
         const MissionOfferEvent offers{_after, _source, _security.connectedEventSystems(_after),
                                       _effects.generated, _effects.npcBorn, generationApplied, generationPeopleBefore, legacyOfferRules};
-        if (!_security._generation.bindOfferEvent(actions, event, handler, offers)) {
+        if (!_security._generation.bindOfferEvent(actions, event, handler, missionOfferEffect, offers)) {
             std::array<RecurringCompatibilityBinding, 2> legacy{{
                 {"mission-generation", [&](auto date) {
                     _security._generation.bindLegacyOfferEvent(actions, offers, date);

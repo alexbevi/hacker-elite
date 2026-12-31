@@ -3063,9 +3063,11 @@ binds the selected expiry provider and requires all three effects to finish.
 
 #### Event mission offer generation
 
-A stateless handler declaring `pack-mission-offer-effects-v2` calls
-`host.prepare_mission_offers(generation)` followed by
-`host.capture_offer_contacts(contacts)` to generate offers and fill missing
+A stateless event can register `"event_effect": "mission-offer-generation"`.
+For handlers declaring `pack-mission-offer-effects-v3`, this registration
+exposes the named offer operations. Earlier features retain feature-based
+access. A handler using v2 or v3 calls `host.prepare_mission_offers(generation)`
+then `host.capture_offer_contacts(contacts)` to generate offers and fill missing
 [Contact facts](mission-contact.md#contact-fact-preparation). Each name uses
 the same pack scope as recurring cadence. The two operations run once per
 attempt against the private candidate. Duplicate or incomplete work rejects

@@ -390,11 +390,15 @@ void verifyScheduledOffer(const fs::path &root, const ContentSet &content, const
     std::get<std::monostate>(suite.invoke("verify", args));
 }
 void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
-    for (const std::string_view name : {"joint", "joint-legacy", "joint-staged-compat", "joint-selected-compat",
+    for (const std::string_view name : {"joint", "joint-inherited", "joint-registered", "joint-unregistered",
+                                       "joint-legacy", "joint-staged-compat", "joint-selected-compat",
                                        "joint-v1-selected-compat", "joint-compat-contact-error", "joint-error",
                                        "joint-cadence-error", "joint-generation-error", "joint-incomplete",
                                        "joint-contact-error", "joint-flow-incomplete", "joint-flow-failed"}) {
-        const auto content = ContentSet::load({base, root / name}, &data);
+        const bool unregistered = name == "joint-unregistered";
+        const bool customEvent = name == "joint-registered" || unregistered;
+        const bool registrationFixture = customEvent || name == "joint-inherited";
+        const auto content = ContentSet::load({base, root / (registrationFixture ? "joint-registration" : name)}, &data);
         const auto home = root / (std::string(name) + "-profiles");
         const auto profile = checkpoint(content, home);
         SessionStorage storage(home);
@@ -408,9 +412,18 @@ void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
         auto &state = *session.state(); state.bootComplete = true;
         const auto first = state.date - 1;
         state.worldSchedule.emplace();
-        state.worldSchedule->insertPack(first, Test::basePackEvent("mission-generation"));
+        const auto generation = customEvent
+            ? PackEvent{"org.example.expiry", unregistered ? "unregistered" : "registered", "", true}
+            : Test::basePackEvent("mission-generation");
+        state.worldSchedule->insertPack(first, generation);
         state.worldSchedule->insertPack(first, Test::basePackEvent("offer-expiry"));
         state.worldSchedule->insertPack(first, Test::basePackEvent("loan-interest"));
+        std::optional<WorldEvent> futureGeneration;
+        if (customEvent) {
+            const auto future = first + 100 * week;
+            state.worldSchedule->insertPack(future, Test::basePackEvent("mission-generation"));
+            futureGeneration = state.worldSchedule->events.back();
+        }
         state.loanInterestNext = first;
         state.worldNextUpdate = first;
         seedHousekeeping(state, state.date);
@@ -418,26 +431,38 @@ void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
         const auto claim = formatSessionText(content, "en", mission.description);
         state.mail->pending.push_back({state.mail->nextQueueId++, first, "PLAYER", mission.contact,
             {mission.contact, "Reply", claim, FileData{"Uplink test data",1,6}, {{mission.id,claim}}}});
+        const auto saved = [&]() -> std::optional<StoredSession> {
+            if (!registrationFixture) return {};
+            session.save(storage, content);
+            auto checkpoint = storage.load(profile, content);
+            require(checkpoint.has_value() && checkpoint->state.worldSchedule == state.worldSchedule,
+                    "Saving changed the pending generation event");
+            return checkpoint;
+        }();
         const auto before = encodeSessionRecord(state, content);
-        const bool customContacts = name == "joint" || name == "joint-selected-compat" ||
+        const bool customContacts = registrationFixture || name == "joint" || name == "joint-selected-compat" ||
                                     name == "joint-v1-selected-compat";
-        if (!customContacts && name != "joint-legacy" && name != "joint-staged-compat") {
+        if (unregistered || (!customContacts && name != "joint-legacy" && name != "joint-staged-compat")) {
             rejects([&] { (void)session.prepareWorldUpdate(); });
             rejects([&] { (void)session.prepareWorldUpdate(); });
             require(encodeSessionRecord(state, content) == before, "A failed tied event published earlier mail or generation effects");
+            if (saved) (void)storage.verifyCurrent(profile, content, *saved);
             continue;
         }
         auto pending = session.prepareWorldUpdate();
         verifyHousekeeping(root, pending.state(), false, true);
         verifyScheduledOffer(root, content, pending.state(), customContacts);
+        const auto sequence = state.worldSchedule->nextSequence;
+        std::vector<WorldEvent> expectedEvents{
+            {.kind = WorldEventKind::Pack, .date = first + week, .sequence = sequence, .pack = generation},
+            expectedExpiry(first + week, sequence + 1),
+            {.kind = WorldEventKind::Pack, .date = first + 30 * day, .sequence = sequence + 2,
+             .pack = PackEvent{"hacker-elite", "loan-interest", "", true}},
+        };
+        if (futureGeneration) expectedEvents.push_back(*futureGeneration);
         require(ids(pending.state()) == std::vector<std::uint32_t>{7} && pending.state().missions.empty() &&
                     pending.state().missionBoard->nextMissionId == 8 && pending.state().account.loan == 3050 &&
-                    pending.state().worldSchedule->events == std::vector<WorldEvent>{
-                        {.kind = WorldEventKind::Pack, .date = first + week, .sequence = 4,
-                         .pack = PackEvent{"hacker-elite", "mission-generation", "", true}},
-                        expectedExpiry(first + week, 5),
-                        {.kind = WorldEventKind::Pack, .date = first + 30 * day, .sequence = 6,
-                         .pack = PackEvent{"hacker-elite", "loan-interest", "", true}}} && encodeSessionRecord(state, content) == before,
+                    pending.state().worldSchedule->events == expectedEvents && encodeSessionRecord(state, content) == before,
                 "Mail/generation/expiry/interest order or shared candidate differs");
         auto stale = session.prepareWorldUpdate();
         const auto *owner = &*logComputer(state).logs;

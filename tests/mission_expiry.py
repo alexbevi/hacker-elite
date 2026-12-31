@@ -2,6 +2,7 @@
 """Check native/custom expiry decisions, shared dispatch and process continuation."""
 import copy
 import json
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -401,6 +402,7 @@ return {
                 requires.append('pack-event-cadence-v1')
                 behaviors['generation-event'] = dict(model['behaviors'][event], script='scripts/generation-event.lua')
                 behaviors['generation-event'].pop('imports', None)
+                behaviors['generation-event'].pop('event_effect', None)
                 replacements['hacker-elite:' + event] = 'generation-event'
                 generation = '"org.example.expiry:generate"'
                 reschedule = f'host.reschedule(host.event_deadline({generation})); return nil'
@@ -490,6 +492,15 @@ return {
             'public': 'Live terms', 'contact-answer': 'The replacement Contact approved these terms.',
             'details': {'format': 'icu-mf1', 'text': 'Send {target_file} to {contact}.',
             'arguments': {'target_file': 'string', 'contact': 'string'}}}}))
+
+    registered = root / "joint-registration"
+    shutil.copytree(root / "joint", registered)
+    manifest = json.loads((registered / "manifest.json").read_text(encoding="utf-8"))
+    manifest["requires"].append("pack-mission-offer-effects-v3")
+    handler = manifest["behaviors"]["generation-event"]
+    manifest["behaviors"]["events.registered"] = dict(handler, event_effect="mission-offer-generation")
+    manifest["behaviors"]["events.unregistered"] = dict(handler)
+    write_json(registered / "manifest.json", manifest)
 
 
 if __name__ == '__main__':

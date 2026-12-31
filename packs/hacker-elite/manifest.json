@@ -300,6 +300,7 @@
     "pack-loan-interest-rule-v2": ["pack-loan-interest-rule-v1"],
     "pack-mission-deadline-rule-v1": ["mission-deadline-v1", "world-event-handlers-v1"],
     "pack-mission-offer-effects-v2": ["behaviors-v1", "world-event-handlers-v1"],
+    "pack-mission-offer-effects-v3": ["pack-mission-offer-effects-v2"],
     "pack-npc-attempt-effects-v1": ["npc-mission-attempt-v1"],
     "pack-npc-dispatch-effects-v1": ["npc-mission-dispatch-v3", "pack-event-cadence-v1"],
     "pack-opening-events-v1": ["behaviors-v1"],
@@ -680,6 +681,7 @@
     "offer-expiry-rule-selector-v1",
     "offer-compatibility-rules-v1",
     "pack-mission-offer-effects-v2",
+    "pack-mission-offer-effects-v3",
     "legacy-mission-offer-flow-v1",
     "mission-contact-facts-v2",
     "mission-contact-v2",
@@ -3811,6 +3813,7 @@
       }
     },
     "events.mission-generation": {
+      "event_effect": "mission-offer-generation",
       "script": "src/game/missions/generation_event.lua",
       "imports": ["offer_generation_effects"],
       "exports": {

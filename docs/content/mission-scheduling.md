@@ -527,8 +527,9 @@ Newly generated jobs observe ranks changed by earlier mail. The default live rul
 publishes the current world date.
 It skips shuffle/pack and their RNG draws when connected_address names the target.
 The [Lua handler](../../packs/hacker-elite/src/game/missions/generation_event.lua)
-runs as `hacker-elite:events.mission-generation`. The bundled handler
-selects `missions.generate` and `missions.contact-facts` through
+runs as `hacker-elite:events.mission-generation`. The owning event registers
+the mission-offer effect. The bundled handler selects `missions.generate`
+and `missions.contact-facts` through
 [separate checked operations](sessions.md#event-mission-offer-generation).
 It reads its successor through the [shared cadence operation](sessions.md#recurring-cadence)
 with `host.event_deadline("missions.generate")`.
