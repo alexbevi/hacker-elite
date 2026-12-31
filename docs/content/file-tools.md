@@ -708,10 +708,18 @@ A store request inserts the validated proposal into the destination bank.
 Slot -1 requests first placement. Occupied or full destinations leave the
 sample available. Bank and task phase publish
 once after preflight and current-world/view/selection checks. Changed captions
-or movement invalidate retained presentation preparations. The next visible
-Tick returns from stored to ready and retains the sample for repeat playback or
-storage. Stored files use existing body-45 file storage and survive fresh-process
-reload.
+or movement invalidate retained presentation preparations. Stored files use
+existing body-45 file storage and survive fresh-process reload.
+
+The [tick rule](../../packs/hacker-elite/src/game/software/voice_analyser_tick.lua)
+`hacker-elite:voice.analyser-tick` requires `voice-analyser-tick-v1`.
+Each task invokes `choose(phase: string) -> string` on visible ticks.
+The bundled routes are `phone` for awaiting and recording, `timed` for analysing
+and playing, `download` for download-start and downloading, `ready` for stored,
+and `idle` for ready. The host accepts the corresponding route for the current
+phase or `idle` in any phase. `ready` keeps the sample for playback or storage.
+After the chosen service runs, waveform sampling still uses the incoming phase,
+including during idle ticks. Retirement ends the observation before sampling.
 
 English voice-analyser.ui IDs own captions and tooltips. The default Lua view
 reveals captions at 50 ms per grapheme and moves to a file source over 1,000 ms.

@@ -202,6 +202,33 @@ void phaseCompletion(Fixture &f) {
     require(view->last->playback == VoicePlaybackAction::None, "Replacement finished playback twice");
 }
 
+void storedTickRoute(Fixture &f) {
+    using enum VoiceAnalyserPhase;
+    stage = "stored tick route";
+    const auto task = f.launch();
+    auto view = std::make_shared<View>();
+    f.game.attachVoiceAnalyser(task, view);
+    ready(f, task, view);
+    auto store = f.gatewayTarget(task, -1);
+    require(bool(store.bankAfter()), "Recording placement was not prepared");
+    f.game.commitFileTarget(store);
+    const auto sample = f.game.voiceAnalyser(task)->sample;
+    const auto before = f.record();
+
+    const auto checkTick = [&](double now, VoiceAnalyserPhase expected) {
+        view->now = now;
+        f.step();
+        const auto *state = f.game.voiceAnalyser(task);
+        require(state && state->phase == expected && state->sample == sample && f.record() == before,
+                "Tick route changed the wrong facts");
+        require(state->waveformTime == view->now &&
+                    std::ranges::all_of(state->waveform, [](auto height) { return height == 0; }),
+                "Waveform did not use the stored phase of the incoming observation");
+    };
+    checkTick(6100, Stored);
+    checkTick(6200, Ready);
+}
+
 void recordingFlow(Fixture &f, bool invalid) {
     using enum VoiceAnalyserPhase;
     using Stage = VoicePhoneObservation::Stage;
@@ -1142,6 +1169,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     for (const std::string provider : {"voice-phase-timing", "voice-invalid-analysis", "voice-invalid-playback"}) {
         Fixture f(root, data, base, font, provider, 2, provider);
         phaseTiming(f, provider);
+    }
+    {
+        Fixture f(root, data, base, font, "voice-tick-hold-stored", 2, "voice-tick-hold-stored");
+        storedTickRoute(f);
     }
     {Fixture f(root,data,base,font,"persist");files(f,false,true);}
     {

@@ -288,6 +288,26 @@ end}"""),
 end}
 """, encoding="utf-8")
 
+    tick_target = "voice.analyser-tick"
+    folder = root / "voice-tick-hold-stored"
+    manifest = gameplay_pack(folder)
+    manifest["id"] = folder.name
+    manifest["requires"].append("voice-analyser-tick-v1")
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
+    rule = copy.deepcopy(model["behaviors"][tick_target])
+    rule["script"] = "scripts/tick.lua"
+    manifest["behaviors"] = {"tick": rule}
+    manifest["replacements"] = {f"hacker-elite:{tick_target}": "tick"}
+    write_json(folder / "manifest.json", manifest)
+    script = (base / model["behaviors"][tick_target]["script"]).read_text(encoding="utf-8")
+    script = script.replace("local function choose(phase)", """local stored_observed = false
+local function choose(phase)
+  if phase == "stored" and not stored_observed then
+    stored_observed = true
+    return "idle"
+  end""")
+    (folder / rule["script"]).write_text(script, encoding="utf-8")
+
     waveform_target = "voice.waveform"
     waveform = """return {observe = function(phase, now, previous, count)
   if phase == "initial" then

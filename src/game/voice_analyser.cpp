@@ -143,6 +143,8 @@ class GameSession::VoiceAnalyserTask final : public Task {
           _downloadSource(activateAnalyserChoice(c, _token, "hacker-elite:voice.analyser-download-source",
                                                  "voice-download-source-v1",
                                                  {ScriptKind::String, ScriptKind::String, ScriptKind::Boolean, ScriptKind::Boolean})),
+          _tickRoute(activateAnalyserChoice(c, _token, "hacker-elite:voice.analyser-tick",
+                                            "voice-analyser-tick-v1", {ScriptKind::String})),
           _waveform(c) {}
     void bind(TaskHandle h) noexcept { _handle = h; _random = SessionRandom(static_cast<std::uint32_t>(h.instance)); }
     void cancel() noexcept override { _token->store(true); }
@@ -229,16 +231,59 @@ class GameSession::VoiceAnalyserTask final : public Task {
         }
     }
 
+    std::optional<TaskRetirement> observeDownload(VoiceAnalyserState &next, bool remote, bool connected,
+                                                   bool present, std::int32_t units) {
+        using enum VoiceAnalyserPhase;
+        const bool downloading = next.phase == Downloading;
+        std::string kind = "unbound";
+        if (_source) kind = remote ? "remote" : "gateway";
+        const std::array<ScriptValue, 4> args{std::string(voiceAnalyserPhaseName(next.phase)), kind, connected, present};
+        const auto choice = std::get<std::string>(_downloadSource->invoke("choose", args, _token));
+        if (choice == "hold") return {};
+        if (choice == "begin") {
+            require(!downloading && _source, "Voice Analyser cannot begin without a pending source");
+            next.phase = Downloading;
+            next.percentage = 0;
+            return {};
+        }
+        const bool available = present && (!remote || connected);
+        if (choice == "retire") {
+            require(downloading && !available, "Voice Analyser cannot retire an available download");
+            return remote && !connected ? TaskRetirement::Disconnected : TaskRetirement::SourceLost;
+        }
+        require(choice == "transfer" && downloading && available && _transfer,
+                "Invalid Voice Analyser download source choice");
+        if (next.completed < std::max(1, next.required))
+            next.completed = _transfer->advance(next.required, next.completed, units);
+        const auto progress = _transfer->progress(next.required, next.completed, units);
+        if (progress.complete) {
+            next.phase = Ready;
+            next.deadline = 0;
+        }
+        if (progress.percentage) next.percentage = *progress.percentage;
+        return {};
+    }
+
     void tick(std::int32_t units) override {
+        using enum VoiceAnalyserPhase;
         const auto view = _view.lock();
         if (!current() || !view || !view->active()) return;
         require(!_busy && _serial != UINT64_MAX, "Voice Analyser work is reentered or exhausted");
         _busy = true;
         struct Leave { bool &busy; ~Leave() { busy = false; } } leave{_busy};
         const auto serial = _serial;
-        const bool observesPhone = _state.phase == VoiceAnalyserPhase::Awaiting || _state.phase == VoiceAnalyserPhase::Recording;
-        const bool downloading = _state.phase == VoiceAnalyserPhase::Downloading;
-        const bool observesSource = downloading || _state.phase == VoiceAnalyserPhase::DownloadStart;
+        const auto phase = _state.phase;
+        const std::string phaseName(voiceAnalyserPhaseName(phase));
+        const std::array<ScriptValue, 1> routeArgs{phaseName};
+        const auto route = std::get<std::string>(_tickRoute->invoke("choose", routeArgs, _token));
+        const bool observesPhone = route == "phone";
+        const bool observesSource = route == "download";
+        const bool downloading = observesSource && phase == Downloading;
+        require(route == "idle" || (route == "ready" && phase == Stored) ||
+                    (observesPhone && (phase == Awaiting || phase == Recording)) ||
+                    (observesSource && (phase == DownloadStart || phase == Downloading)) ||
+                    (route == "timed" && (phase == Analysing || phase == Playing)),
+                "Invalid Voice Analyser tick route");
         const bool remote = observesSource && _source && _source->address.has_value();
         const auto epoch = _session._accessEpoch;
         const auto phone = observesPhone ? view->phone() : std::nullopt;
@@ -250,66 +295,27 @@ class GameSession::VoiceAnalyserTask final : public Task {
         const auto now = time(*view);
         next.observedTime = now;
         auto playback = VoicePlaybackAction::None;
-        bool retire = false;
-        switch (_state.phase) {
-        case VoiceAnalyserPhase::Awaiting:
-        case VoiceAnalyserPhase::Recording:
+        if (observesPhone) {
             observeRecording(next, heard ? phoneStageName(phone->stage) : "unavailable", heard);
-            break;
-        case VoiceAnalyserPhase::Ready: break;
-        case VoiceAnalyserPhase::Analysing:
-        case VoiceAnalyserPhase::Playing: {
-            const std::array<ScriptValue, 3> args{std::string(voiceAnalyserPhaseName(_state.phase)), now, next.deadline};
+        } else if (route == "timed") {
+            const std::array<ScriptValue, 3> args{phaseName, now, next.deadline};
             const auto choice = std::get<std::string>(_completion->invoke("choose", args, _token));
             require(choice == "hold" || choice == "complete", "Invalid Voice Analyser completion choice");
             if (choice == "complete") {
-                next.phase = VoiceAnalyserPhase::Ready;
+                next.phase = Ready;
                 next.deadline = 0;
-                if (_state.phase == VoiceAnalyserPhase::Playing) playback = VoicePlaybackAction::Finish;
+                if (phase == Playing) playback = VoicePlaybackAction::Finish;
             }
-            break;
-        }
-        case VoiceAnalyserPhase::DownloadStart:
-        case VoiceAnalyserPhase::Downloading: {
-            std::string kind = "unbound";
-            if (_source) kind = remote ? "remote" : "gateway";
-            const std::array<ScriptValue, 4> args{std::string(voiceAnalyserPhaseName(_state.phase)), kind,
-                                                 connected, beforeSource.has_value()};
-            const auto choice = std::get<std::string>(_downloadSource->invoke("choose", args, _token));
-            if (choice == "hold") break;
-            if (choice == "begin") {
-                require(!downloading && _source, "Voice Analyser cannot begin without a pending source");
-                next.phase = VoiceAnalyserPhase::Downloading;
-                next.percentage = 0;
-                break;
+        } else if (observesSource) {
+            const auto retirement = observeDownload(next, remote, connected, beforeSource.has_value(), units);
+            if (retirement) {
+                require(_registry.lock()->remove(_handle, *retirement), "Voice Analyser disappeared during retirement");
+                return;
             }
-            const bool available = beforeSource && (!remote || connected);
-            if (choice == "retire") {
-                require(downloading && !available, "Voice Analyser cannot retire an available download");
-                retire = true;
-                break;
-            }
-            require(choice == "transfer" && downloading && available && _transfer,
-                    "Invalid Voice Analyser download source choice");
-            if (next.completed < std::max(1, next.required))
-                next.completed = _transfer->advance(next.required, next.completed, units);
-            const auto progress = _transfer->progress(next.required, next.completed, units);
-            if (progress.complete) {
-                next.phase = VoiceAnalyserPhase::Ready;
-                next.deadline = 0;
-            }
-            if (progress.percentage) next.percentage = *progress.percentage;
-            break;
+        } else if (route == "ready") {
+            next.phase = Ready;
         }
-        case VoiceAnalyserPhase::Stored: next.phase = VoiceAnalyserPhase::Ready; break;
-        }
-        if (retire) {
-            const auto reason = remote && !connected ? TaskRetirement::Disconnected : TaskRetirement::SourceLost;
-            require(_registry.lock()->remove(_handle, reason), "Voice Analyser disappeared during retirement");
-            return;
-        }
-        const auto wave = _waveform.sample(voiceAnalyserPhaseName(_state.phase), now,
-                                           _state.waveformTime, _state.waveform, _random);
+        const auto wave = _waveform.sample(phaseName, now, _state.waveformTime, _state.waveform, _random);
         if (wave) {
             next.waveform = wave->heights;
             next.waveformTime = wave->sampledAt;
@@ -452,6 +458,7 @@ class GameSession::VoiceAnalyserTask final : public Task {
     std::unique_ptr<BehaviorInstance> _recording;
     std::unique_ptr<BehaviorInstance> _completion;
     std::unique_ptr<BehaviorInstance> _downloadSource;
+    std::unique_ptr<BehaviorInstance> _tickRoute;
     VoiceWaveformRule _waveform;
     VoiceAnalyserState _state;
     SessionRandom _random{1};

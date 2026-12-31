@@ -478,6 +478,7 @@
     "voice-analyser-file-target-v1": ["behaviors-v1"],
     "voice-analyser-file-v1": ["behaviors-v1"],
     "voice-analyser-recording-v1": ["behaviors-v1"],
+    "voice-analyser-tick-v1": ["behaviors-v1"],
     "voice-analyser-timing-v1": ["behaviors-v1"],
     "voice-identification-v1": ["behaviors-v1"],
     "voice-phone-v1": ["behaviors-v1"],
@@ -815,6 +816,7 @@
     "voice-analyser-file-target-v1",
     "voice-analyser-file-v1",
     "voice-analyser-recording-v1",
+    "voice-analyser-tick-v1",
     "voice-analyser-timing-v1",
     "voice-transfer-v1",
     "voice-waveform-v1",
@@ -5096,6 +5098,13 @@
       "script": "src/game/software/voice_analyser_completion.lua",
       "exports": {
         "choose": {"function": "choose", "arguments": ["string", "number", "number"], "result": "string"}
+      },
+      "state_schema": null
+    },
+    "voice.analyser-tick": {
+      "script": "src/game/software/voice_analyser_tick.lua",
+      "exports": {
+        "choose": {"function": "choose", "arguments": ["string"], "result": "string"}
       },
       "state_schema": null
     },

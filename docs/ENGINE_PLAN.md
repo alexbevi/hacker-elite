@@ -242,11 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move Voice Analyser tick dispatch into Lua.** Let the pack select which
-observation services run for each task phase and when a stored recording
-returns to ready. Reuse the existing recording, completion and download
-rules. Verify that idle ticks and stored recordings preserve their native
-waveform and phase order.
+**Move Voice Analyser Play control availability into Lua.** Let the pack
+choose when to display and accept input on Play from observed task facts.
+Use the same decision for drawing and hit testing. Keep the checked playback
+command native and verify replacement visibility and pointer handling.
 
 ## Desktop and core simulation priorities
 
