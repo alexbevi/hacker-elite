@@ -5,6 +5,7 @@
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
 #include <algorithm>
 #include <iostream>
 
@@ -168,25 +169,53 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
         const auto rejected = storage.load(profile(late), late);
         require(game.state()->sameWorld(untouched) && rejected && rejected->record == archived->record,
                 "Late warning failure published status, news or queue changes");
-        for (const auto name : {"changed-subject", "wrong-warning-phase", "legacy-event", "missing-rule",
-                                "compat-warning-error"}) {
-            stage = name;
-            const auto replacement = load(name);
-            game.reset();
-            auto selected = prepareSession(storage, replacement, profile(replacement), {}, {}, nullptr, read);
-            game.publish(selected, replacement);
-            const auto original = *game.state();
-            if (std::string_view(name) == "legacy-event") {
-                auto legacy = game.prepareWorldUpdate();
-                require(legacy.state().actorFacts(PersonActor{7})->status == 1 && legacy.state().news->size() == 1,
-                        "Legacy warning handler lost due legal effects");
-            } else {
-                rejects([&] { (void)game.prepareWorldUpdate(); });
-            }
-            const auto saved = storage.load(profile(replacement), replacement);
-            require(game.state()->sameWorld(original) && saved && saved->record == archived->record,
-                    "Replacement handler published early or changed the saved queue");
-        }
+        bool worldUnchanged = false, saveUnchanged = false;
+        std::optional<std::pair<std::int64_t, std::int64_t>> result;
+        const auto source = Detail::readFile(root / "scheduled_legal.lua", maxScriptSourceBytes);
+        using enum ScriptKind;
+        ScriptProgram dispatch(std::string(source.begin(), source.end()), "scheduled_legal.lua", {
+            {"prepare", {String, Boolean}, Boolean, [&](auto args) -> ScriptValue {
+                const auto &name = std::get<std::string>(args[0]);
+                stage = name;
+                const auto replacement = load(name);
+                auto selected = prepareSession(storage, replacement, profile(replacement), {}, {}, nullptr, read);
+                GameSession replay;
+                replay.publish(selected, replacement);
+                auto &state = *replay.state();
+                if (std::get<bool>(args[1])) {
+                    auto &events = state.worldSchedule->events;
+                    const auto warning = std::ranges::find_if(events, isArrestWarningEvent);
+                    require(warning != events.end() && warning->pack.has_value(), "Missing saved warning to rename");
+                    warning->pack->owner = "org.example.flow";
+                    warning->pack->name = "copied-legal";
+                    warning->legal.reset();
+                }
+                const auto original = state;
+                result.reset();
+                std::optional<SessionSecurityChange> candidate;
+                try {
+                    candidate.emplace(replay.prepareWorldUpdate());
+                } catch (const std::exception &error) {
+                    require(std::string_view(error.what()).find("legal-private-marker") == std::string_view::npos,
+                            "Private provider error escaped");
+                }
+                if (candidate) {
+                    const auto &after = candidate->state();
+                    const auto actor = after.actorFacts(PersonActor{7});
+                    require(actor && actor->status && after.news, "Prepared legal candidate lost actor or news facts");
+                    result.emplace(*actor->status, after.news->size());
+                }
+                const auto saved = storage.load(profile(replacement), replacement);
+                worldUnchanged = state.sameWorld(original);
+                saveUnchanged = saved && saved->record == archived->record;
+                return result.has_value();
+            }},
+            {"status", {}, Integer, [&](auto) { return result.value().first; }},
+            {"news_count", {}, Integer, [&](auto) { return result.value().second; }},
+            {"world_unchanged", {}, Boolean, [&](auto) { return worldUnchanged; }},
+            {"save_unchanged", {}, Boolean, [&](auto) { return saveUnchanged; }},
+        });
+        dispatch.invoke("run");
         stage = "saved pending legal events";
         game.reset();
         const auto changed = load("selected-rule");

@@ -17,6 +17,8 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='he scheduled legal ') as directory:
         root = Path(directory)
         fixtures(root, base)
+        scenario = Path(__file__).resolve().parent / "lua/scenarios/scheduled_legal.lua"
+        shutil.copyfile(scenario, root / scenario.name)
         packs(root, base)
         model = json.loads((base / 'manifest.json').read_text())
         folder = root / 'late-description'
@@ -44,8 +46,12 @@ if __name__ == '__main__':
             manifest['dependencies'] = {'hacker-elite': model['version']}
             declaration = copy.deepcopy(model['behaviors'][target])
             declaration.pop('one_shot', None)
+            declaration.pop('event_effect', None)
             declaration['script'] = 'scripts/event.lua'
             manifest['behaviors'] = {'warning': declaration}
+            if name == 'legacy-event':
+                manifest['behaviors']['events.copied-legal'] = dict(
+                    declaration, event_effect='person-legal', one_shot=True)
             manifest['replacements'] = {'hacker-elite:' + target: 'warning'}
             (folder / declaration['script']).write_text(
                 'return {accepts=function(payload) return payload == "v1" end, '
@@ -58,6 +64,7 @@ if __name__ == '__main__':
             target = 'events.arrest'
             declaration = copy.deepcopy(model['behaviors'][target])
             declaration['script'] = 'scripts/event.lua'
+            declaration.pop('event_effect', None)
             manifest['behaviors']['arrest'] = declaration
             manifest['replacements'] = {'hacker-elite:' + target: 'arrest'}
             (folder / declaration['script']).write_text(
@@ -81,6 +88,7 @@ end}
             for kind in ('arrest', 'arrest-warning', 'shot-by-feds-warning'):
                 event = 'events.' + kind
                 declaration = dict(model['behaviors'][event], script=f'scripts/{kind}.lua')
+                declaration.pop('event_effect', None)
                 manifest['behaviors'][kind] = declaration
                 manifest['replacements'][f'hacker-elite:{event}'] = kind
                 effect = 'host.apply()'

@@ -3837,6 +3837,7 @@
       "one_shot": true
     },
     "events.arrest-warning": {
+      "event_effect": "person-legal",
       "script": "src/game/security/person_legal_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
@@ -3846,6 +3847,7 @@
       "one_shot": true
     },
     "events.arrest": {
+      "event_effect": "person-legal",
       "script": "src/game/security/person_legal_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
@@ -3855,6 +3857,7 @@
       "one_shot": true
     },
     "events.shot-by-feds-warning": {
+      "event_effect": "person-legal",
       "script": "src/game/security/person_legal_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
@@ -3864,6 +3867,7 @@
       "one_shot": true
     },
     "events.shot-by-feds": {
+      "event_effect": "person-legal",
       "script": "src/game/security/person_legal_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},

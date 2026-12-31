@@ -1492,6 +1492,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             addBankRobberyBindings(actions, event, handler, requiredEffect);
         else if (effect == "plot-scene")
             addPlotSceneBindings(actions, event, handler, requiredEffect, pendingPlotScene);
+        else if (effect == "person-legal")
+            addPersonLegalBindings(actions, event, handler, requiredEffect);
         else if (!effect.empty())
             throw std::runtime_error("Unavailable pack event effect: " + std::string(effect));
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
@@ -1750,8 +1752,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         }
         if (isGatewaySeizureEvent(event))
             addGatewaySeizureBindings(actions, event, handler, target, requiredEffect, seizureOutcome);
-        if (isPersonLegalEvent(event))
-            addPersonLegalBindings(actions, event, handler, requiredEffect);
     }
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
@@ -1959,8 +1959,10 @@ void SessionSecurity::ScheduledDispatch::addPersonLegalBindings(std::vector<Scri
                                                                 std::optional<bool> &requiredEffect) {
     auto &applied = requiredEffect.emplace(false);
     using enum ScriptKind;
+    if (!isPersonLegalEvent(event) || !event.legal)
+        throw std::runtime_error("Person legal effect requires a saved legal capture");
     const auto &name = event.pack->name;
-    const auto &payload = event.legal.value();
+    const auto &payload = *event.legal;
     const auto apply = [this, &name, &payload, &applied](std::string_view target) -> ScriptValue {
         if (applied) throw std::runtime_error("Duplicate pack event effect");
         _after = preparePersonLegal(*_security._content, _after, _source, target, name, payload, _security._cancellation);

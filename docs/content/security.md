@@ -213,6 +213,9 @@ warm-up. Native initial dynamic and plot news remain open. A custom old-history
 capture is explicit policy, not evidence that an old native list was empty.
 
 The scheduler selects arrest and shooting handlers by pack and event name.
+The four event declarations register `"event_effect": "person-legal"`.
+Replacement handlers inherit this effect. The host requires a typed capture
+from the canonical legal event before it exposes the effect.
 [preparePersonLegal](../../src/game/person_legal.h) receives that name and the
 [captured payload](sessions.md#saved-person-legal-events-and-news). It validates
 the payload and returns a private SessionState candidate.

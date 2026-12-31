@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Register scheduled person legal effects on their pack events.**
-Preserve typed captures and the checked outcome transaction. Move effect
-selection out of the event-name branch.
+**Register gateway seizure effects on their pack events.**
+Preserve warning and terminal captures, saved outcomes and the checked
+publication transaction. Move effect selection out of the event-name branch.
 
 ## Desktop and core simulation priorities
 
