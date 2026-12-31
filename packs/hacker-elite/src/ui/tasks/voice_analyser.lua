@@ -41,6 +41,7 @@ local function compose(_, instance)
   host.anchor("play", 170, 45)
 
   host.timing(50, 1000)
+  host.source_motion("float-rate")
   for _, phase in ipairs(phases) do
     host.caption(phase, key("status." .. phase))
   end

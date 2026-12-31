@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <limits>
 #include <stdexcept>
+#include <string_view>
 
 namespace HackerElite {
 inline SDL_Point offsetPanelPoint(SDL_Point point, std::int64_t dx, std::int64_t dy) {
@@ -26,6 +27,14 @@ inline SDL_Point taskPickupOrigin(SDL_Point pointer) {
 class PanelMotion {
 public:
     enum class Sampling { IntegerOffset, FloatRate, Absolute };
+
+    static Sampling samplingProfile(std::string_view profile) {
+        using enum Sampling;
+        if (profile == "absolute") return Absolute;
+        if (profile == "float-rate") return FloatRate;
+        if (profile == "integer-offset") return IntegerOffset;
+        throw std::runtime_error("Unknown panel movement sampling profile");
+    }
 
     PanelMotion() = default;
     PanelMotion(SDL_Point from, SDL_Point to, std::uint32_t started, std::uint32_t duration, Sampling sampling)

@@ -679,14 +679,18 @@ void timing(Fixture &f, SDL_Renderer &renderer, const fs::path &base, const fs::
     rejects(load);
     require(f.record() == before && *f.game.voiceAnalyser(task) == awaiting && title().x == 200,
             "Rejected caption changed the task, movement or world");
-    window->reload(std::make_shared<const ContentSet>(ContentSet::load({base}, &shared.data)), now);
+    const auto legacy = std::make_shared<const ContentSet>(
+        ContentSet::load({base, root / "voice-legacy-motion"}, &shared.data));
+    window->reload(legacy, now);
 
     load();
     tick(1400);
     const auto statusBounds = [&] { return buttons.get("analyser_text" + suffix)->bounds; };
     require(title().x == 125 && statusBounds().x == title().x,
-            "Source slide lost its native float-rate position or original layout");
+            "Legacy layout lost its float-rate position or original geometry");
     window->reload(replacement, now);
+    tick(1401);
+    require(title().x == 125, "Reload changed the sampling of the in-flight source slide");
     tick(1999);
     require(title().x != 11, "Reload shortened the running source movement");
     tick(2000);
@@ -703,8 +707,10 @@ void timing(Fixture &f, SDL_Renderer &renderer, const fs::path &base, const fs::
     require(status->caption == "R", "Replacement could not start a reveal during an unchanged awaiting phase");
     const auto sourceStart = now;
     load();
-    tick(sourceStart + 399);
-    require(title().x != 11, "Selected source movement completed before its Lua deadline");
+    tick(sourceStart + 1);
+    require(title().x == 218, "New source slide did not use the layout's absolute sampling");
+    tick(sourceStart + 398);
+    require(title().x == 12, "Selected source movement did not approach its Lua deadline at the expected rate");
     tick(sourceStart + 400);
     require(title().x == 11 && title().y == 101, "Selected source movement ignored its Lua deadline");
 

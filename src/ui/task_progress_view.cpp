@@ -28,15 +28,6 @@ constexpr unsigned dispatchCase(bool blocked, bool close, bool work) {
     return (unsigned(blocked) << 2) | (unsigned(close) << 1) | unsigned(work);
 }
 
-PanelMotion::Sampling motionSampling(const ScriptValue &value) {
-    using enum PanelMotion::Sampling;
-    const auto &profile = ViewArguments::string(value);
-    if (profile == "absolute") return Absolute;
-    if (profile == "float-rate") return FloatRate;
-    if (profile == "integer-offset") return IntegerOffset;
-    throw std::runtime_error("Unknown progress panel motion profile");
-}
-
 constexpr std::string_view workCommand(std::optional<TaskProgressView::Action> action) {
     using enum TaskProgressView::Action;
     if (action == Start) return "start";
@@ -80,7 +71,7 @@ TaskProgressPolicy::TaskProgressPolicy(const ContentSet &content, std::string_vi
             return move(args[0], sampling);
         }});
         bindings.push_back({"move_with", {String, Integer}, Nil, [move](auto args) {
-            return move(args[1], motionSampling(args[0]));
+            return move(args[1], PanelMotion::samplingProfile(string(args[0])));
         }});
     }
     _program = content.activateView(target, std::move(bindings));

@@ -242,10 +242,11 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move Voice Analyser source movement sampling into Lua.** Let the layout
-choose a supported interpolation profile from the shared movement primitive.
-Keep the bundled float-rate slide and the deadline of any in-flight motion
-during reload. Verify a replacement profile at a fractional position.
+**Move Voice Analyser caption arguments into the layout.** Let the pack
+declare which observed task facts populate each caption recipe. Reuse the
+checked catalog formatting and keep the current reveal and its deadline
+during reload. Verify a replacement that displays progress in a different
+caption recipe.
 
 ## Desktop and core simulation priorities
 

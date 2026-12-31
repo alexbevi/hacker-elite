@@ -37,6 +37,7 @@ struct Chrome {
     std::array<std::string, captionRecipes.size()> captions;
     std::optional<std::size_t> caption;
     std::optional<Timing> timing;
+    std::optional<PanelMotion::Sampling> sourceSampling;
     PointerFollow follow;
     std::array<std::size_t, roles.size()> inputOrder{};
     std::array<bool, std::size_t(VoiceAnalyserPhase::Stored) + 1> playByPhase{};
@@ -188,6 +189,11 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
                                  static_cast<std::uint32_t>(number(args[1], 1, 60000))};
             return {};
         }});
+        hosts.push_back({"source_motion", {String}, Nil, [&](auto args) -> ScriptValue {
+            if (next.sourceSampling) throw std::runtime_error("Duplicate Voice Analyser source motion profile");
+            next.sourceSampling = PanelMotion::samplingProfile(string(args[0]));
+            return {};
+        }});
         const std::array<ScriptValue, 2> args{viewState, std::to_string(handle.instance)};
         if (source.invokeView(target, "compose", args, std::move(hosts)) != "window" || !next.caption || !next.timing ||
             next.canvas->registrations().size() != roles.size() ||
@@ -236,8 +242,8 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
             const auto p = *change.sourcePosition;
             if (p.x < 0 || p.x > 1024 || p.y < 0 || p.y > 768)
                 throw std::invalid_argument("Voice Analyser movement target is outside the logical canvas");
-            motion.emplace(chrome.controls, chrome.offsets, SDL_Point{p.x, p.y},
-                           now, chrome.timing->moveDuration, PanelMotion::Sampling::FloatRate);
+            const auto sampling = chrome.sourceSampling.value_or(PanelMotion::Sampling::FloatRate);
+            motion.emplace(chrome.controls, chrome.offsets, SDL_Point{p.x, p.y}, now, chrome.timing->moveDuration, sampling);
         }
         std::optional<PlaySound> sound;
         if (change.playVoice) {
