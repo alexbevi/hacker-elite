@@ -55,6 +55,15 @@ def packs(root, base):
     shutil.copyfile(folder / "moved.json", folder / "manifest.json")
     scenario = Path(__file__).parent / "lua/scenarios/voice_analyser_reload.lua"
     shutil.copyfile(scenario, root / "voice_analyser_reload.lua")
+    input_target = "voice-analyser-input-order"
+    input_source = (base / model["views"][input_target]["script"]).read_text(encoding="utf-8")
+    for name, sequence in (
+        ("voice-play-first", "play close title status waveform"),
+        ("voice-invalid-input-order", "play play title status waveform"),
+    ):
+        input_pack = view_pack(root, model["version"], name, input_target)
+        (input_pack / "layout.lua").write_text(
+            input_source.replace("close title play status waveform", sequence), encoding="utf-8")
     audio_target = "voice-analyser-audio"
     audio = (base / model["views"][audio_target]["script"]).read_text(encoding="utf-8")
     for name, script in (

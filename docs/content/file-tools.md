@@ -761,7 +761,13 @@ and returns `"window"`. Use the instance in each registration ID.
 `close` requests retirement through the [desktop task router](runtime.md#desktop-task-window-routing),
 and `play` requires a ready sample. The host validates
 the entire layout before attaching the view and discards pending releases when
-modal input blocks the task window.
+modal input blocks the task window. The selected
+[input-order view](../../packs/hacker-elite/src/ui/tasks/voice_analyser_input_order.lua)
+`hacker-elite:voice-analyser-input-order` returns all five control roles exactly
+once from `handle()`, in a space-separated order. The bundled order is
+`close title play status waveform`. That order applies only to queued releases.
+Before dispatch, the host checks the control and task again. An accepted Close
+ends dispatch for the retired task.
 
 The selected [pointer-follow view](../../packs/hacker-elite/src/ui/tasks/pointer_follow.lua)
 `hacker-elite:voice-analyser-pointer-follow` declares the offsets from the

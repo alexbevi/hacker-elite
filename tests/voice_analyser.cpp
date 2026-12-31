@@ -473,6 +473,55 @@ void ui(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool custom) {
     buttons.activate(id("analyser_close"));recreated->update(static_cast<std::uint32_t>(now)+1,false);
     require(closeRequested && f.game.voiceAnalyser(h), "Close did not request retirement through the host");
 }
+void releaseOrder(Fixture &f, SDL_Renderer &renderer, const fs::path &base, const fs::path &root) {
+    const auto &shared = *f.shared;
+    const auto playFirst = std::make_shared<const ContentSet>(
+        ContentSet::load({base, root / "voice-play-first"}, &shared.data));
+    const auto invalid = std::make_shared<const ContentSet>(
+        ContentSet::load({base, root / "voice-invalid-input-order"}, &shared.data));
+    const auto slot = f.addSample();
+    for (bool replacement : {false, true}) {
+        const auto task = f.launch();
+        ButtonManager buttons;
+        MessageBox messages(shared.data, buttons, shared.assets->fonts, *shared.content, "en", 1024, 768);
+        std::vector<SoundCommand> audio;
+        VoiceAnalyserWindow window(renderer, shared, buttons, messages, f.game, task, audio, 0,
+            [&](const ContentSet &, TaskWindowAction action) {
+                return action == TaskWindowAction::Close && f.game.tasks()->remove(task, TaskRetirement::Closed);
+            }, {}, [] { return 1.0; });
+        auto target = f.gatewayTarget(task, slot);
+        f.game.commitFileTarget(target);
+        for (int tick = 0; tick < 100 && f.game.voiceAnalyser(task)->phase != VoiceAnalyserPhase::Ready; ++tick) f.step();
+        require(f.game.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Ready, "Input-order fixture needs a ready sample");
+
+        const auto suffix = " " + std::to_string(task.instance);
+        const auto play = "analyser_play" + suffix;
+        const auto close = "analyser_close" + suffix;
+        const auto accepted = buttons.get(close);
+        if (replacement) {
+            rejects([&] { window.reload(invalid, 0); });
+            require(buttons.get(close) == accepted, "Invalid input order replaced the accepted controls");
+            window.reload(playFirst, 0);
+            require(buttons.get(close) != accepted, "Replacement input order did not reload");
+        }
+
+        const auto queueBoth = [&] {
+            buttons.activate(close);
+            buttons.activate(play);
+        };
+        queueBoth();
+        window.update(1, true);
+        window.update(2, false);
+        require(f.game.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Ready && audio.empty(),
+                "Blocked releases reached the Voice Analyser");
+
+        queueBoth();
+        window.update(3, false);
+        require(!f.game.voiceAnalyser(task) && audio.size() == (replacement ? 1u : 0u),
+                "Simultaneous Play and Close did not use the selected input order");
+    }
+}
+
 void timing(Fixture &f, SDL_Renderer &renderer, const fs::path &base, const fs::path &root) {
     const auto &shared = *f.shared;
     const auto replacement = std::make_shared<const ContentSet>(
@@ -1099,6 +1148,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     {Fixture f(root,data,base,font,"desktop-layout",2,"voice-layout");desktop(f,*renderer);}
     {Fixture f(root,data,base,font,"desktop-incomplete",2,"voice-incomplete");desktop(f,*renderer);}
     {Fixture f(root,data,base,font,"voice-timing");timing(f,*renderer,base,root);}
+    {Fixture f(root,data,base,font,"voice-release-order");releaseOrder(f,*renderer,base,root);}
     {Fixture f(root,data,base,font,"desktop-reload");
         f.shared->developmentPacks = {base, root / "voice-reload"}; desktop(f,*renderer);}
     {Fixture f(root,data,base,font,"child-waveform",2,"voice-waveform");waveformProvider(f,*renderer,false);}

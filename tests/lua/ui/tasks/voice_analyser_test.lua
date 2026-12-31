@@ -2,6 +2,7 @@
 
 local function cases()
   host.test("action", "hacker-elite:voice-analyser-window", "")
+  host.test("input_order", "hacker-elite:voice-analyser-input-order", "")
   return nil
 end
 
@@ -15,4 +16,9 @@ local function action()
   return nil
 end
 
-return {cases = cases, action = action}
+local function input_order()
+  assert(host.layout("handle", "") == "close title play status waveform")
+  return nil
+end
+
+return {cases = cases, action = action, input_order = input_order}

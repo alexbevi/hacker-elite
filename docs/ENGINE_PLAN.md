@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move Voice Analyser input ordering into Lua.** Let the pack order
-queued control releases while the host checks input availability, task
-authority and control lifetime. Verify simultaneous input, blocked delivery
-and a replacement order.
+**Move Voice Analyser caption update eligibility into Lua.** Let the
+caption policy decide when to begin a reveal from the checked observation.
+Keep text shaping, reveal scheduling and publication native. Verify the
+bundled update cadence and a replacement that changes it.
 
 ## Desktop and core simulation priorities
 

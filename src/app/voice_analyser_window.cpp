@@ -5,6 +5,7 @@
 #include "app/view_arguments.h"
 #include "app/view_audio.h"
 #include "app/view_canvas.h"
+#include "app/view_order.h"
 #include "content/view_action.h"
 #include "ui/render_state.h"
 #include "ui/caption_reveal.h"
@@ -36,6 +37,7 @@ struct Chrome {
     std::optional<std::size_t> caption;
     std::optional<Timing> timing;
     PointerFollow follow;
+    std::array<std::size_t, roles.size()> inputOrder{};
 };
 
 std::size_t indexOf(std::span<const std::string_view> names, std::string_view name) {
@@ -152,6 +154,8 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
         using namespace ViewArguments;
         Chrome next;
         next.follow = composePointerFollow(source, "hacker-elite:voice-analyser-pointer-follow");
+        next.inputOrder = orderedIndices(source.invokeView("hacker-elite:voice-analyser-input-order", "handle", {}, {}),
+                                         roles, "Voice Analyser input order");
         const auto current = [weak = weak_from_this()](const Button &button) {
             auto owner = weak.lock();
             auto role = owner ? owner->interactiveRole(button) : std::nullopt;
@@ -379,9 +383,10 @@ void VoiceAnalyserWindow::update(std::uint32_t now, bool blocked) {
     if (!active()) { s.retire(); return; }
     const auto requested = std::exchange(s.requested, {});
     if (!blocked) {
-        for (const auto role : {1u, 0u, 4u, 2u, 3u}) {
-            if (requested[role]) s.dispatch(*requested[role]);
-            if (!s.alive) return;
+        for (const auto role : s.chrome.inputOrder) {
+            if (!requested[role] || !s.interactiveRole(*s.chrome.controls[role])) continue;
+            s.dispatch(*requested[role]);
+            if (!s.active()) { s.retire(); return; }
         }
     }
     if (s.movement) {
