@@ -1368,7 +1368,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             const auto r = *location.label;
             const SDL_Point origin{p.x + r.x - location.base.x, p.y + r.y - location.base.y};
             if (origin.x >= 0 && origin.y >= 0)
-                toolbar->drawText(name, origin, clip);
+                toolbar->drawText(name, origin, &clip);
         }
     }
 

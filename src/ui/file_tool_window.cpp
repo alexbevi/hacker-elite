@@ -33,10 +33,9 @@ struct Commit final : FileToolPresentationCommit {
     void publish() noexcept override { operation(); }
 };
 struct Caption {
-    std::unique_ptr<CaptionReveal> reveal;
-    std::string text, language;
-    bool referenceEnglish = false, legacy = false;
-    std::optional<TextBox> shaped;
+    CaptionReveal reveal;
+    CatalogSelection source;
+    RemoteText visible;
 };
 constexpr auto captionRequirementsTarget = "hacker-elite:file-tool-caption-requirements";
 constexpr auto fallbackCaptionTarget = "hacker-elite:file-tool-fallback-caption";
@@ -128,7 +127,7 @@ constexpr std::array<std::size_t, 2> labelControls{0, 3};
 constexpr int labelTextInset = 5;
 
 struct TextButton {
-    std::unique_ptr<Caption> caption;
+    std::optional<RemoteText> caption;
     std::array<Rgb, appearances.size()> fills;
     SDL_Point offset{};
 };
@@ -850,7 +849,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::unique_ptr<ImageTexture> icon;
     std::array<std::unique_ptr<ImageTexture>, 3> close, borders;
     ThemeColor borderOutline{};
-    TextRenderer legacy, shaped;
+    TextRenderer shaped;
     std::unique_ptr<Caption> caption;
     std::array<TextButton, labelRoles.size()> textButtons;
     std::unique_ptr<ScriptProgram> startPolicy;
@@ -883,7 +882,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         : renderer(r), data(source.data), content(source.content), locale(std::move(source.locale)),
           fonts(source.assets.fonts), resources(source.resources), buttons(b), messages(m), theme(source.assets.theme),
           localized(source.localized), values(std::move(initial)), now(time), reference(!localized && locale == "en"),
-          legacy(r, fonts.get(FontRole::Small)), shaped(r, fonts.cascade(FontRole::Small)) {}
+          shaped(r, fonts.cascade(FontRole::Small)) {}
     ~State() { retire(); }
     const ContentSet &viewContent() const { return accepted ? *accepted : content; }
     bool isDefrag() const { return values.kind == FileToolKind::Defrag; }
@@ -1057,8 +1056,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     }
     void drawProgressCaption() {
         const auto &progress = controls[2]->bounds;
-        paint(*caption, progress.x + captionOffset.x, progress.y + captionOffset.y,
-              progressBar.extent - captionOffset.x);
+        canvas->drawText(caption->visible, {progress.x + captionOffset.x, progress.y + captionOffset.y});
     }
     void drawButtons() {
         if (close[0]) {
@@ -1078,7 +1076,7 @@ struct FileToolWindow::State final : FileToolPresentation,
             const auto &bounds = controls[labelControls[i]]->bounds;
             const auto &button = textButtons[i];
             const int inset = button.offset.x + labelTextInset;
-            paint(*button.caption, bounds.x + inset, bounds.y + button.offset.y, bounds.w - inset);
+            canvas->drawText(*button.caption, {bounds.x + inset, bounds.y + button.offset.y});
         }
     }
     void fillEditorControl(EditorControl role) {
@@ -1112,19 +1110,17 @@ struct FileToolWindow::State final : FileToolPresentation,
             else input->draw(now / 1000);
         }
     }
-    void frame(Caption &value, int extent) {
-        value.text = value.reveal->text();
-        value.legacy = value.referenceEnglish;
-        if (value.legacy) {
-            value.shaped.reset();
-            fonts.get(FontRole::Small).layoutLegacy(value.text);
-        } else {
-            value.shaped = shape(value, extent);
-        }
+    static void sizeCaption(RemoteText &line, int width) {
+        const int above = line.shaped ? line.shaped->above : 0;
+        const int height = line.shaped ? above + line.shaped->below : line.bounds.h;
+        positionMeasuredLine(line, {0, -above, width, height}, 0, {255, 255, 255});
     }
-    TextBox shape(const Caption &value, int extent) const {
-        return prepareTextLine(data, value.text, value.language, "file-tool.caption", fonts,
-                               {0, 0, extent, 13}, FontRole::Small);
+
+    RemoteText captionLine(const CatalogSelection &value, int width, bool referenceEnglish) const {
+        auto line = prepareMeasuredLine(data, fonts, value, FontRole::Small, 13, 0, referenceEnglish);
+        sizeCaption(line, width);
+        line.legacyOverflow = true;
+        return line;
     }
     WidthConversion prepareWidthConversion(const ContentSet &views) const {
         auto policy = views.activateView("hacker-elite:file-tool-work-width");
@@ -1164,30 +1160,10 @@ struct FileToolWindow::State final : FileToolPresentation,
         applyProgress(progressAction(policy->invoke("progress", args)), progress, candidate);
         return progress;
     }
-    void paint(const Caption &value, int left, int baseline, int width, std::uint8_t opacity = 255) {
-        const RestoreClip clip(&renderer);
-        check(SDL_SetRenderClipRect(&renderer, nullptr));
-        if (value.legacy) legacy.drawLegacy(value.text, left, baseline, {255, 255, 255}, opacity);
-        else {
-            const auto &box = *value.shaped;
-            const SDL_Rect bounds{left, baseline - box.above, width, box.above + box.below};
-            check(SDL_SetRenderClipRect(&renderer, &bounds));
-            const auto &line = box.lines.front();
-            const int origin = line.rightToLeft ? left + width - line.right : left - line.left;
-            shaped.drawShaped(line.shaped.runs, origin, baseline, {255, 255, 255}, opacity);
-        }
-    }
-    std::unique_ptr<Caption> prepareText(const CatalogSelection &value, int extent) {
-        if (value.message.text.find_first_of("\r\n\v\f") != std::string::npos)
-            throw std::runtime_error("File tool captions must be single lines");
-        const bool english = reference && value.provider == "hacker-elite" && value.message.locale == "en" &&
-                             std::ranges::all_of(value.message.text, [](unsigned char c) { return c < 128; });
-        auto next = std::make_unique<Caption>();
-        next->language = value.message.locale;
-        next->referenceEnglish = english;
-        next->reveal = std::make_unique<CaptionReveal>(data, value.message.text);
-        frame(*next, extent);
-        paint(*next, 0, 9, extent, 0);
+    std::unique_ptr<Caption> prepareText(const CatalogSelection &value, int width) {
+        auto next = std::make_unique<Caption>(
+            Caption{CaptionReveal(data, value.message.text), value, captionLine(value, width, reference)});
+        canvas->drawText(next->visible, {0, 9}, nullptr, 0);
         return next;
     }
     PhaseCaption fallbackCaption(std::string_view recipe, bool immediate) const {
@@ -1211,16 +1187,14 @@ struct FileToolWindow::State final : FileToolPresentation,
         const auto owner = useFallback ? fallbackCaptionTarget : std::string_view(layoutTarget);
         const auto value = viewContent().viewText(owner, locale, recipe.key, arguments);
         const int delay = recipe.millisPerGrapheme;
-        auto next = prepareText(value, progressBar.extent);
+        auto next = prepareText(value, progressBar.extent - captionOffset.x);
         if (caption) {
-            next->reveal = std::make_unique<CaptionReveal>(data, caption->text);
+            next->reveal = CaptionReveal(data, caption->visible.text);
             const TextBuffer text(data, value.message.text);
             if (delay && text.graphemes() > std::size_t(INT32_MAX / delay))
                 throw std::runtime_error("File tool caption duration exhausted");
-            next->reveal->start(value.message.text, now, static_cast<std::uint32_t>(text.graphemes() * delay));
-            next->text = caption->text;
-            next->legacy = caption->legacy;
-            next->shaped = caption->shaped;
+            next->reveal.start(value.message.text, now, static_cast<std::uint32_t>(text.graphemes() * delay));
+            next->visible = caption->visible;
         }
         return next;
     }
@@ -1628,8 +1602,9 @@ struct FileToolWindow::State final : FileToolPresentation,
                 for (std::size_t j = 0; j < button.fills.size(); ++j)
                     button.fills[j] = style.fills[j].value();
                 const auto &control = next.controls[role];
-                button.caption = prepareText(views.viewText(layoutTarget, locale, layout.controls[role].label),
-                                             control->bounds.w - button.offset.x);
+                button.caption = captionLine(views.viewText(layoutTarget, locale, layout.controls[role].label),
+                                             control->bounds.w - button.offset.x - labelTextInset, reference);
+                next.canvas->drawText(*button.caption, {0, 9}, nullptr, 0);
                 control->caption = button.caption->text;
             }
         }
@@ -1728,7 +1703,7 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, ViewSource source, Button
     s.modifierCaptions = std::move(prepared.modifierCaptions);
     s.progressFills = std::move(prepared.palette.progressFills);
     s.caption = s.prepareInitialCaption();
-    s.controls[2]->caption = s.caption->text;
+    s.controls[2]->caption = s.caption->visible.text;
     if (s.values.modifier) {
         const auto &progress = *s.values.modifier;
         if (progress.phase != LogModifierPhase::Target)
@@ -1783,9 +1758,8 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
         }
     }
     next.controls[2]->bounds.w = next.progressBar.width(s.workProgress);
-    next.controls[2]->caption = s.caption->text;
-    std::optional<TextBox> shaped;
-    if (!s.caption->legacy) shaped = s.shape(*s.caption, next.progressBar.extent);
+    next.controls[2]->caption = s.caption->visible.text;
+    State::sizeCaption(s.caption->visible, next.progressBar.extent - next.captionOffset.x);
 
     s.installChrome(std::move(next));
     s.phaseCaptions = std::move(layout.captions);
@@ -1803,7 +1777,6 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
         s.editor[Submit]->caption.swap(submit);
         s.layoutEditor();
     }
-    s.caption->shaped = std::move(shaped);
     s.now = now;
     replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
     if (suspended) {
@@ -1814,7 +1787,7 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     s.accepted = std::move(content);
 }
 bool FileToolWindow::animating() const {
-    return active() && (_state->openEditor || _state->movement || _state->caption->reveal->active() ||
+    return active() && (_state->openEditor || _state->movement || _state->caption->reveal.active() ||
                         (_state->input && _state->input->animating()));
 }
 void FileToolWindow::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
@@ -1879,10 +1852,13 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
                 raise();
             }
         }
-        s.caption->reveal->update(now);
-        if (s.caption->text != s.caption->reveal->text()) {
-            s.frame(*s.caption, s.progressBar.extent);
-            s.controls[2]->caption = s.caption->text;
+        s.caption->reveal.update(now);
+        if (s.caption->visible.text != s.caption->reveal.text()) {
+            auto visible = s.caption->source;
+            visible.message.text = s.caption->reveal.text();
+            const bool referenceEnglish = s.reference && referenceText(s.caption->source);
+            s.caption->visible = s.captionLine(visible, s.progressBar.extent - s.captionOffset.x, referenceEnglish);
+            s.controls[2]->caption = s.caption->visible.text;
         }
     } catch (...) {
         s.retire();

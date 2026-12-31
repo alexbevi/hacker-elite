@@ -98,7 +98,7 @@ public:
     using PanelElement = std::variant<std::shared_ptr<const ImageTexture>, PanelBorder, RemoteText>;
     std::shared_ptr<const ImageTexture> panelBackground(SDL_Point size, Rgb first, Rgb last);
     void drawPanel(std::span<const PanelElement> elements, SDL_Point origin, const SDL_Rect &clip);
-    void drawText(const RemoteText &text, SDL_Point origin, const SDL_Rect &clip);
+    void drawText(const RemoteText &text, SDL_Point origin, const SDL_Rect *clip = nullptr, std::uint8_t opacity = 255);
     void drawFill(SDL_Rect bounds, Rgb color);
     void drawClippedControl(const std::shared_ptr<Button> &control, SDL_Rect clip,
                             std::span<const Fill> decorations = {});

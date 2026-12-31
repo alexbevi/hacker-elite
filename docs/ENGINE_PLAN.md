@@ -237,16 +237,17 @@ task host. These ports retired 598 gross native lines in dedicated window
 classes and cut **61 nonblank native lines net** across the controllers,
 shared host, data bindings and desktop call sites. The file-tool window family also uses the
 common canvas for control ownership, pointer callbacks and drawing scope.
-That consolidation cut a further **18 nonblank native lines**.
+Control and caption consolidation in the file-tool family cut a further
+**43 nonblank native lines**.
 
 ## Next checkpoint
 
-**Share file-tool caption rendering with the canvas text primitive.**
-Move single-line shaping, clipping and reveal rendering out of the file-tool
-adapter. Preserve the reference English overflow and localized alignment,
-including accepted caption state during reload. Use the
-[File Copier journey](../tests/lua/scenarios/file_copier.lua) and
-`decrypter-task-contract` to verify the work display and its replacement.
+**Build Log Modifier's draft editor on the shared canvas input primitives.**
+Retire its separate field registration and text drawing paths. Preserve
+draft edits, focus and modal routing during movement and reload. Keep log
+mutation behind checked publication. Verify the
+[Log Modifier layout journey](../tests/lua/scenarios/log_modifier_layout.lua)
+through `log-modifier-ui-contract`.
 
 ## Desktop and core simulation priorities
 

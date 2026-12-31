@@ -1027,9 +1027,11 @@ bundled view uses a five-pixel inset and a baseline three pixels below half the
 control height. The offset is validated before opening or reload and stays
 relative to the progress control during movement and work.
 
-Reference English stays unclipped. Localized captions reveal whole graphemes
-and clip between the inset and the authored right edge. Right-to-left text
-aligns to that edge.
+The [shared canvas painter](../../src/ui/remote_text.cpp) draws the prepared
+single-line captions. Reference English stays unclipped. Localized captions
+reveal whole graphemes and clip between the inset and the authored right edge.
+Right-to-left text aligns to that edge. A reload repositions the visible line
+within the new extent while the current reveal continues.
 
 In [development mode](runtime.md#development-reload), point at a file tool
 window and press **F5**. The replacement can update selection and close policy
