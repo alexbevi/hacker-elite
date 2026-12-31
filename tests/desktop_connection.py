@@ -28,6 +28,27 @@ local function handle(gateway, phone, server, remote, service)
 end
 return {open = empty, compose = empty, handle = handle}
 ''', encoding="utf-8")
+    for name, result, available in (
+        ("declined-map-dial", "", "true"),
+        ("invalid-map-dial", "account", "true"),
+        ("unavailable-map-dial", "dial", "false"),
+    ):
+        request = view_pack(root, "0.1.0", name, "desktop-dialler-request")
+        (request / "layout.lua").write_text(f"""
+return {{handle = function(source, available)
+  if source == "saved-link" and available then return "dial" end
+  assert(source == "map" and available == {available})
+  return "{result}"
+end}}
+""", encoding="utf-8")
+    map_site = view_pack(root, "0.1.0", "unavailable-map-site", "desktop-dial-site")
+    (map_site / "layout.lua").write_text("""
+local function empty() return "" end
+local function handle(gateway, _, server)
+  return gateway ~= "" and gateway or server
+end
+return {open = empty, compose = empty, handle = handle}
+""", encoding="utf-8")
     for name, operation in [
         ("rejected-routed", "gateway.restore"),
         ("rejected-bad-form", "gateway.exchange"),

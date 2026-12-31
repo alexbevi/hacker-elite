@@ -3519,6 +3519,15 @@ Desktop checks the selection for dial and page preparation. An open page
 retains its classified adapter and rechecks its captured routing facts and
 connection authority before use.
 
+The [dial request policy](../../packs/hacker-elite/src/app/desktop/dialler_request.lua)
+`hacker-elite:desktop-dialler-request` receives `handle(source, available)` for
+a map or saved-link dial. Source is `map` or `saved-link`. Return `dial` for an
+available destination, `unavailable` to request the standard navigation notice,
+or an empty string to decline the request. Desktop checks the captured source
+and destination before allowing the dial. The bundled policy dials available
+destinations and reports unavailable ones. A declined or invalid request keeps
+the current route, map and pending keypad.
+
 The selected
 [`hacker-elite:desktop-dialler-launch`](../../packs/hacker-elite/src/app/desktop/dialler_launch.lua)
 view receives `handle(source, expanded)` after Desktop validates the dial

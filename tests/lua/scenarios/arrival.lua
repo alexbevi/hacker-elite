@@ -47,6 +47,10 @@ local function cases()
   host.scenario("selected-dial-handoff", "en", "selected-dial-handoff", "", "", 12345, false)
   host.scenario("missing-dial-handoff", "en", "missing-dial-handoff", "", "", 12345, false)
   host.scenario("selected-dial-site", "en", "selected-dial-site", "", "", 12345, false)
+  for _, name in ipairs({"declined-map-dial", "invalid-map-dial"}) do
+    host.scenario(name, "en", name, "", "", 12345, false)
+  end
+  host.scenario("unavailable-map-dial", "en", "unavailable-map-dial", "unavailable-map-site", "", 12345, false)
   host.scenario("dialler-ownership", "en", "", "", "", 12345, false)
   return nil
 end
@@ -152,6 +156,36 @@ local function check_dial_site()
   return nil
 end
 
+local function check_dial_request(name)
+  click("linksscreen_link " .. host.link(server))
+  local pending = host.control(dialler)
+  assert(pending ~= 0 and host.fact("connected") == 0, host.diagnostic())
+  click("worldmap_smallmap")
+  host.advance(1000)
+  click("worldmap " .. server)
+  assert(host.hop(1) == server)
+  if name == "unavailable-map-dial" then
+    host.plan_route(server, relay)
+  end
+
+  local expanded, previous = host.control("worldmap_largemap"), host.control(links)
+  local world, disk = host.record(), host.disk()
+  click("worldmap_connect")
+  if name ~= "declined-map-dial" then
+    assert(host.modal() and host.contains(host.diagnostic(), "Invalid dial request action"))
+    host.dismiss()
+  else
+    assert(not host.modal() and host.diagnostic() == "")
+  end
+  assert(host.control("worldmap_largemap") == expanded and host.control(dialler) == pending)
+  assert(host.control(links) == previous and host.record() == world and host.disk() == disk)
+
+  await_retirement(dialler)
+  assert(host.destination() == server and host.fact("connected") == 1)
+  assert(host.hop(1) == server and host.hop(2) == "" and host.disk() == disk)
+  return nil
+end
+
 local function finish(name)
   if quick_links[name] then
     click("linksscreen_link " .. host.link(quick_links[name]))
@@ -204,6 +238,9 @@ local function run(name)
   host.advance(1000)
   if name == "selected-dial-handoff" then return check_selected_handoff() end
   if name == "selected-dial-site" then return check_dial_site() end
+  if name == "declined-map-dial" or name == "invalid-map-dial" or name == "unavailable-map-dial" then
+    return check_dial_request(name)
+  end
   if name == "selected-dial-form" or name == "rejected-dial-form" or name == "missing-dial-handoff" then
     return check_dial_form(name)
   end

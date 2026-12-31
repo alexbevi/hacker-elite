@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move another desktop route behind the pack router.** Use a route that
-can share the existing desktop bindings. Remove its native selection policy
-and check the default route, a replacement and rejected publication through
-the Lua desktop tests.
+**Move a queued world update into the pack scheduler.** Use a recurring
+update with a saved deadline and an existing replay. Move eligibility, effects
+and recurrence into a pack event handler. Compare event order and saved state
+across restart before retiring the native dispatch branch.
 
 ## Desktop and core simulation priorities
 

@@ -38,8 +38,9 @@ UI time while pausing dial progression and Return; mouse actions remain availabl
 
 ## Policy and publication
 
-[Desktop](../../src/app/desktop.cpp) checks the destination before replacing
-the [keypad](../content/runtime.md#desktop-dialler). A successful map dial
+For both map and saved-link requests, the [dial request policy](../content/runtime.md#desktop-dialler)
+chooses whether to dial or issue a notice. [Desktop](../../src/app/desktop.cpp)
+checks destination availability before replacing the keypad. A successful map dial
 collapses the expanded map silently, retaining the old remote page and
 planned and saved routes. The keypad advances only at positive speed.
 Completion checks registration ownership and resolves the current route

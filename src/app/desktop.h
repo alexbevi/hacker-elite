@@ -387,8 +387,7 @@ private:
     static bool deliverSimulationInput(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter);
     static bool deliverSecondaryRelease(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter);
     static bool deliverCapturedPointer(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter);
-    void installDial(const LinkRequest *link, std::optional<AccountIdentity> account, Connection *connection,
-                     FailureRoute &failure);
+    void installDial(const LinkRequest *link, std::optional<AccountIdentity> account, FailureRoute &failure);
     void updateDialler(std::uint32_t now);
     void retireDialler() noexcept;
     void installDisconnection(Disconnection &disconnect, const std::function<void()> &publishRemote = {});
