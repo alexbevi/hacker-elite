@@ -776,9 +776,15 @@ and returns `"window"`. Use the instance in each registration ID.
 
 - Create the title with `text`, the close and play controls with `image`, and
   the status and waveform regions with `gradient`. After creating each
-  control, call `anchor(role, dx, dy)` once for its role. The offsets position
-  the control during pointer movement and source targeting.
-- Use `live_body()` after anchoring `status`. It receives the revealed body
+  control, call `anchor(role, dx, dy)` once with a unique role ID. The offsets
+  position the control during pointer movement and source targeting. A layout
+  may register up to 32 anchored controls.
+- Use `window_origin()` and `play_control()` on the anchors that supply the
+  reload origin and Play visibility. Use `control_order(roles)` to choose the
+  hit-test stacking order, from back to front. Without an order, explicit layouts use
+  registration order. Legacy layouts can keep their five original roles and
+  omit these declarations.
+- Use `live_body()` after anchoring the control that receives the revealed body
   caption. Register up to 64 recipes with `caption_template(recipe, key)`.
   Recipe IDs use lowercase identifiers with digits, hyphens or dot-separated
   segments, up to 64 characters. After declaring a template, call
@@ -789,7 +795,7 @@ and returns `"window"`. Use the instance in each registration ID.
   for `downloading`.
 - Use `sample_plot` on the waveform region to style the task's current sample
   data. The selected Play policy controls drawing and hit testing for the
-  `play` anchor.
+  Play control.
 - Call `timing(grapheme_ms, source_move_ms)` once. Both values are integers
   from 1 to 60,000 ms. A first caption appears immediately. Changed captions and
   moves to a file source use the declared durations. Declare
@@ -808,8 +814,8 @@ attaching the view. The Analyser uses the shared task panel release queue,
 which discards releases when modal input blocks the window and rejects layout
 replacement while releases are pending. The selected
 [input-order view](../../packs/hacker-elite/src/ui/tasks/voice_analyser_input_order.lua)
-`hacker-elite:voice-analyser-input-order` returns all five control roles exactly
-once from `handle()`, in a space-separated order. The bundled order is
+`hacker-elite:voice-analyser-input-order` returns every declared control role
+exactly once from `handle()`, in a space-separated order. The bundled order is
 `close title play status waveform`. That order applies only to queued releases.
 Before dispatch, the host checks the control and task again. An accepted Close
 ends dispatch for the retired task.

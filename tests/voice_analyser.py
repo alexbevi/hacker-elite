@@ -31,9 +31,33 @@ def packs(root, base):
                                        encoding="utf-8")
     legacy_motion = view_pack(root, model["version"], "voice-legacy-motion", view)
     legacy = (source.replace('  host.source_motion("float-rate")\n', '')
+                    .replace('  host.window_origin()\n', '')
+                    .replace('  host.play_control()\n', '')
+                    .replace('  host.control_order("title close status waveform play")\n', '')
                     .replace('host.caption_template(', 'host.caption(')
                     .replace('  host.caption_argument("downloading", "percentage", "percentage")\n', ''))
     (legacy_motion / "layout.lua").write_text(legacy, encoding="utf-8")
+    anchors = view_pack(root, model["version"], "voice-custom-anchors", view)
+    anchors_manifest = json.loads((anchors / "manifest.json").read_text(encoding="utf-8"))
+    anchors_manifest["views"]["order"] = {
+        "script": "order.lua", "replaces": "hacker-elite:voice-analyser-input-order",
+    }
+    write_json(anchors / "manifest.json", anchors_manifest)
+    (anchors / "order.lua").write_text("""local function empty() return "" end
+return {open = empty, compose = empty, handle = function()
+  return "close header listen body waveform badge"
+end}
+""", encoding="utf-8")
+    custom_anchors = (source.replace('host.anchor("title"', 'host.anchor("header"')
+                            .replace('host.anchor("status"', 'host.anchor("body"')
+                            .replace('host.anchor("play"', 'host.anchor("listen"')
+                            .replace("200, 400, 275, 13", "219, 400, 256, 13")
+                            .replace("200, 413, 188, 50", "230, 413, 178, 50")
+                            .replace('  host.control_order("title close status waveform play")',
+                                     '  host.gradient(id("badge"), 250, 400, 12, 8, 0, 0, 0, "", "")\n'
+                                     '  host.anchor("badge", 32, 1)\n'
+                                     '  host.control_order("header close body waveform listen badge")'))
+    (anchors / "layout.lua").write_text(custom_anchors, encoding="utf-8")
     folder = view_pack(root, model["version"], "voice-reload", view, {
         "title": message("Reloaded analyser"),
         "recording": {

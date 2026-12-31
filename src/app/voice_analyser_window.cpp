@@ -22,7 +22,8 @@ struct Commit final : VoiceAnalyserCommit {
     bool current() const noexcept override { return valid(); }
     void publish() noexcept override { operation(); }
 };
-constexpr std::array<std::string_view, 5> roles{"title", "close", "status", "waveform", "play"};
+constexpr std::size_t maxAnchors = 32;
+constexpr auto legacyLayers = "title close status waveform play";
 constexpr auto captionPolicy = "hacker-elite:voice-analyser-captions";
 
 enum class CaptionFact { Percentage, WorkUnits };
@@ -44,15 +45,30 @@ struct Timing {
 struct Chrome {
     std::shared_ptr<TaskControlInput> input;
     std::unique_ptr<ViewCanvas> canvas;
-    std::array<std::shared_ptr<Button>, roles.size()> controls;
-    std::array<SDL_Point, roles.size()> offsets{};
+    std::vector<std::string> roles;
+    std::vector<SDL_Point> offsets;
+    std::vector<std::size_t> layers;
+    std::size_t origin = 0, play = 0;
+    std::shared_ptr<Button> body;
     std::map<std::string, CaptionRecipe, std::less<>> captions;
     std::optional<std::size_t> caption;
     std::optional<Timing> timing;
     std::optional<PanelMotion::Sampling> sourceSampling;
     PointerFollow follow;
-    std::array<std::size_t, roles.size()> inputOrder{};
+    std::vector<std::size_t> inputOrder;
     std::array<bool, std::size_t(VoiceAnalyserPhase::Stored) + 1> playByPhase{};
+
+    const auto &controls() const { return canvas->registrations(); }
+
+    std::optional<std::size_t> roleIndex(std::string_view role) const {
+        const auto found = std::ranges::find(roles, role);
+        if (found == roles.end()) return {};
+        return static_cast<std::size_t>(found - roles.begin());
+    }
+
+    void raise(ButtonManager &buttons) const {
+        for (const auto index : layers) buttons.bringToFront(controls()[index]->id());
+    }
 
     const CaptionRecipe &requireCaption(std::string_view recipe) const {
         const auto found = captions.find(recipe);
@@ -62,17 +78,11 @@ struct Chrome {
     }
 
     void showPhase(VoiceAnalyserPhase phase) const noexcept {
-        controls.back()->visible = playByPhase[std::size_t(phase)];
+        controls()[play]->visible = playByPhase[std::size_t(phase)];
     }
 };
 
-std::size_t indexOf(std::span<const std::string_view> names, std::string_view name) {
-    const auto found = std::ranges::find(names, name);
-    if (found == names.end()) throw std::runtime_error("Unknown Voice Analyser role or caption");
-    return static_cast<std::size_t>(found - names.begin());
-}
-
-using Movement = PanelGroupMotion<roles.size()>;
+using Movement = PanelGroupMotion<maxAnchors>;
 } // namespace
 struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
                                          std::enable_shared_from_this<State> {
@@ -111,11 +121,12 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
     ~State() { retire(); }
     bool active() const noexcept override {
         return alive && session.revision() == revision && session.tasks() && session.tasks()->active() &&
-            session.voiceAnalyser(handle) && std::ranges::all_of(chrome.controls, [&](const auto &b) { return b && buttons.contains(b); });
+            session.voiceAnalyser(handle) && chrome.canvas &&
+            std::ranges::all_of(chrome.controls(), [&](const auto &b) { return buttons.contains(b); });
     }
     void retire() noexcept {
         if (!std::exchange(alive, false)) return;
-        for (const auto &b : chrome.controls) if (b) buttons.remove(b);
+        if (chrome.canvas) for (const auto &b : chrome.controls()) buttons.remove(b);
     }
     double time() const override { return clock(); }
     std::optional<VoicePhoneObservation> phone() const override { return active() && observePhone ? observePhone() : std::nullopt; }
@@ -165,8 +176,6 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
         using namespace ViewArguments;
         Chrome next;
         next.follow = composePointerFollow(source, "hacker-elite:voice-analyser-pointer-follow");
-        next.inputOrder = orderedIndices(source.invokeView("hacker-elite:voice-analyser-input-order", "handle", {}, {}),
-                                         roles, "Voice Analyser input order");
         for (std::size_t i = 0; i < next.playByPhase.size(); ++i) {
             const std::array<ScriptValue, 1> args{std::string(voiceAnalyserPhaseName(static_cast<VoiceAnalyserPhase>(i)))};
             const auto result = source.invokeView("hacker-elite:voice-analyser-play", "handle", args, {});
@@ -181,19 +190,40 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
         next.canvas = std::make_unique<ViewCanvas>(renderer, ViewSource(shared, source), buttons, messages,
             target, now, next.input->binding());
         auto hosts = next.canvas->bindings();
+        std::optional<std::size_t> declaredOrigin, declaredPlay;
+        std::optional<std::string> declaredLayers;
+        const auto currentAnchor = [&] {
+            if (next.roles.empty() || next.roles.size() != next.controls().size())
+                throw std::runtime_error("Voice Analyser control requires an anchor");
+            return next.roles.size() - 1;
+        };
         hosts.push_back({"anchor", {String, Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
-            const auto role = indexOf(roles, string(args[0]));
-            const auto &controls = next.canvas->registrations();
-            if (controls.empty() || next.controls[role] || std::ranges::find(next.controls, controls.back()) != next.controls.end())
+            const auto &role = string(args[0]);
+            if (next.roles.size() >= maxAnchors || next.controls().size() != next.roles.size() + 1 ||
+                !validContentPackId(role) || next.roleIndex(role))
                 throw std::runtime_error("Invalid or duplicate Voice Analyser anchor");
-            next.controls[role] = controls.back();
-            next.offsets[role] = {number(args[1], -1023, 1023), number(args[2], -767, 767)};
+            next.roles.push_back(role);
+            next.offsets.push_back({number(args[1], -1023, 1023), number(args[2], -768, 768)});
+            return {};
+        }});
+        hosts.push_back({"window_origin", {}, Nil, [&](auto) -> ScriptValue {
+            if (declaredOrigin) throw std::runtime_error("Duplicate Voice Analyser window origin");
+            declaredOrigin = currentAnchor();
+            return {};
+        }});
+        hosts.push_back({"play_control", {}, Nil, [&](auto) -> ScriptValue {
+            if (declaredPlay) throw std::runtime_error("Duplicate Voice Analyser Play control");
+            declaredPlay = currentAnchor();
+            return {};
+        }});
+        hosts.push_back({"control_order", {String}, Nil, [&](auto args) -> ScriptValue {
+            if (declaredLayers) throw std::runtime_error("Duplicate Voice Analyser control order");
+            declaredLayers = string(args[0]);
             return {};
         }});
         hosts.push_back({"live_body", {}, Nil, [&](auto) -> ScriptValue {
-            const auto &controls = next.canvas->registrations();
-            if (controls.empty() || controls.back() != next.controls[2] || next.caption)
-                throw std::runtime_error("Live body requires the status region");
+            if (next.body) throw std::runtime_error("Duplicate Voice Analyser live body");
+            next.body = next.controls()[currentAnchor()];
             next.caption = next.canvas->bindBodyCaption();
             return {};
         }});
@@ -239,19 +269,29 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
         }});
         const std::array<ScriptValue, 2> args{viewState, std::to_string(handle.instance)};
         if (source.invokeView(target, "compose", args, std::move(hosts)) != "window" || !next.caption || !next.timing ||
-            next.canvas->registrations().size() != roles.size() ||
-            std::ranges::any_of(next.controls, [](const auto &control) { return !control; }) ||
-            next.captions.empty())
+            next.controls().size() != next.roles.size() || next.captions.empty())
             throw std::runtime_error("Incomplete Voice Analyser layout");
+        const auto origin = declaredOrigin ? declaredOrigin : next.roleIndex("title");
+        const auto play = declaredPlay ? declaredPlay : next.roleIndex("play");
+        if (!origin || !play) throw std::runtime_error("Voice Analyser layout requires origin and Play controls");
+        next.origin = *origin;
+        next.play = *play;
+        if (declaredLayers || (!declaredOrigin && !declaredPlay)) {
+            next.layers = orderedIndices(declaredLayers.value_or(legacyLayers), next.roles, "Voice Analyser control order");
+        } else {
+            for (std::size_t i = 0; i < next.controls().size(); ++i) next.layers.push_back(i);
+        }
+        next.inputOrder = orderedIndices(source.invokeView("hacker-elite:voice-analyser-input-order", "handle", {}, {}),
+                                         next.roles, "Voice Analyser input order");
         if (anchor) {
-            const auto &title = next.controls[0]->bounds;
+            const auto &title = next.controls()[next.origin]->bounds;
             const auto delta = SDL_Point{anchor->x - title.x, anchor->y - title.y};
-            for (const auto &control : next.controls) {
+            for (const auto &control : next.controls()) {
                 control->bounds.x += delta.x;
                 control->bounds.y += delta.y;
             }
         }
-        for (const auto &button : next.controls) buttons.bringToFront(button->id());
+        next.raise(buttons);
         const auto requirements = source.invokeView(captionPolicy, "compose", {}, {
             {"require_caption", {String}, Nil, [&](auto args) -> ScriptValue {
                 (void)next.requireCaption(string(args[0]));
@@ -263,7 +303,7 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
         for (const auto &[id, caption] : next.captions)
             (void)next.canvas->prepareLiveCaption(*next.caption,
                 selectCaption(source, caption, {INT32_MIN, INT32_MAX}), RemoteTextStyle::ClippedBody);
-        for (auto &role : next.inputOrder) role = next.input->indexOf(next.controls[role]);
+        for (auto &role : next.inputOrder) role = next.input->indexOf(next.controls()[role]);
         next.showPhase(session.voiceAnalyser(handle)->phase);
         return next;
     }
@@ -281,7 +321,7 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
                 animation = std::make_shared<CaptionReveal>(shared.data, full.text);
                 next = std::move(full);
             } else {
-                animation = std::make_shared<CaptionReveal>(shared.data, chrome.controls[2]->caption);
+                animation = std::make_shared<CaptionReveal>(shared.data, chrome.body->caption);
                 const TextBuffer target(shared.data, full.text);
                 const auto interval = chrome.timing->graphemeInterval;
                 if (target.graphemes() > INT32_MAX / interval)
@@ -295,7 +335,7 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
             if (p.x < 0 || p.x > 1024 || p.y < 0 || p.y > 768)
                 throw std::invalid_argument("Voice Analyser movement target is outside the logical canvas");
             const auto sampling = chrome.sourceSampling.value_or(PanelMotion::Sampling::FloatRate);
-            motion.emplace(chrome.controls, chrome.offsets, SDL_Point{p.x, p.y}, now, chrome.timing->moveDuration, sampling);
+            motion.emplace(chrome.controls(), chrome.offsets, SDL_Point{p.x, p.y}, now, chrome.timing->moveDuration, sampling);
         }
         std::optional<PlaySound> sound;
         if (change.playVoice) {
@@ -367,8 +407,9 @@ void VoiceAnalyserWindow::onFocusSelection() {
 }
 std::string_view VoiceAnalyserWindow::layoutView() const { return _state->target; }
 bool VoiceAnalyserWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
-    const auto &controls = _state->chrome.controls;
-    return button && active() && std::ranges::find(controls, button) != controls.end();
+    if (!button || !active()) return false;
+    const auto &controls = _state->chrome.controls();
+    return std::ranges::find(controls, button) != controls.end();
 }
 void VoiceAnalyserWindow::reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) {
     auto &s = *_state;
@@ -377,8 +418,8 @@ void VoiceAnalyserWindow::reload(std::shared_ptr<const ContentSet> content, std:
 
     RenderState restore(s.renderer);
     using Replacement = ButtonManager::Replacement;
-    Replacement replacement(s.buttons, s.chrome.controls);
-    const auto &title = s.chrome.controls[0]->bounds;
+    Replacement replacement(s.buttons, s.chrome.controls());
+    const auto &title = s.chrome.controls()[s.chrome.origin]->bounds;
     auto next = s.prepareChrome(*content, SDL_Point{title.x, title.y});
     const auto &captionRecipe = next.requireCaption(s.captionRecipe);
     const bool revealing = s.reveal->active();
@@ -395,10 +436,11 @@ void VoiceAnalyserWindow::reload(std::shared_ptr<const ContentSet> content, std:
     next.canvas->publishCaption(std::move(caption));
     auto movement = s.movement;
     if (movement) {
-        for (std::size_t i = 0; i < next.controls.size(); ++i) {
-            const auto &before = s.chrome.controls[i]->bounds;
-            const auto &after = next.controls[i]->bounds;
-            movement->translate(i, {after.x - before.x, after.y - before.y});
+        for (std::size_t i = 0; i < next.controls().size(); ++i) {
+            const auto previous = s.chrome.roleIndex(next.roles[i]).value_or(s.chrome.origin);
+            const auto &before = s.chrome.controls()[previous]->bounds;
+            const auto &after = next.controls()[i]->bounds;
+            movement->rebase(i, *s.movement, previous, {after.x - before.x, after.y - before.y});
         }
     }
 
@@ -436,12 +478,12 @@ void VoiceAnalyserWindow::update(std::uint32_t now, bool blocked) {
     }
     if (s.movement) {
         if (s.serial == UINT64_MAX) throw std::runtime_error("Voice Analyser view identity is exhausted");
-        if (s.movement->advance(s.chrome.controls, now)) s.movement.reset();
+        if (s.movement->advance(s.chrome.controls(), now)) s.movement.reset();
         ++s.serial;
     }
     if (s.reveal) {
         s.reveal->update(now);
-        if (s.reveal->text() != s.chrome.controls[2]->caption) {
+        if (s.reveal->text() != s.chrome.body->caption) {
             if (s.serial == UINT64_MAX) throw std::runtime_error("Voice Analyser view identity is exhausted");
             auto selection = s.captionSelection;
             selection.message.text = s.reveal->text();
@@ -456,7 +498,7 @@ void VoiceAnalyserWindow::update(std::uint32_t now, bool blocked) {
         if (const auto p = s.buttons.pointerPosition()) {
             if (s.serial == UINT64_MAX) throw std::runtime_error("Voice Analyser view identity is exhausted");
             const auto origin = offsetPanelPoint(*p, follow->x, follow->y);
-            Movement::place(s.chrome.controls, s.chrome.offsets, origin);
+            Movement::place(s.chrome.controls(), s.chrome.offsets, origin);
             s.movement.reset();
             ++s.serial;
             raise();
@@ -464,12 +506,12 @@ void VoiceAnalyserWindow::update(std::uint32_t now, bool blocked) {
     }
 }
 void VoiceAnalyserWindow::raise() {
-    if (active()) for (const auto &b : _state->chrome.controls) _state->buttons.bringToFront(b->id());
+    if (active()) _state->chrome.raise(_state->buttons);
 }
 void VoiceAnalyserWindow::draw() {
     if (!active()) return;
     auto &s = *_state;
-    s.chrome.canvas->signals(0, s.chrome.controls.back()->visible);
+    s.chrome.canvas->signals(0, s.chrome.controls()[s.chrome.play]->visible);
     s.chrome.canvas->draw(false, {}, false, s.session.voiceAnalyser(s.handle)->waveform);
 }
 } // namespace HackerElite

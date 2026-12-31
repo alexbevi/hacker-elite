@@ -242,10 +242,11 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move Voice Analyser anchor roles into its Lua layout.** Let the layout
-register movable controls and declare which controls own caption and Play
-behavior. Preserve native placement and provide a legacy declaration path
-for existing layouts. Verify replacement control roles and reload.
+**Expose Voice Analyser task observations through shared view bindings.**
+Project the checked phase, waveform and pending media facts through reusable
+task view services. Keep source publication and audio lifetime checked.
+Verify a second view consuming those facts without a dedicated observation
+binding.
 
 ## Desktop and core simulation priorities
 

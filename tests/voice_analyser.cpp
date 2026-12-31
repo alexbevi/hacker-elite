@@ -691,11 +691,21 @@ void timing(Fixture &f, SDL_Renderer &renderer, const fs::path &base, const fs::
     window->reload(replacement, now);
     tick(1401);
     require(title().x == 125, "Reload changed the sampling of the in-flight source slide");
+    const auto anchors = std::make_shared<const ContentSet>(
+        ContentSet::load({base, root / "voice-custom-anchors"}, &shared.data));
+    window->reload(anchors, now);
     tick(1999);
     require(title().x != 11, "Reload shortened the running source movement");
     tick(2000);
     require(title().x == 11 && statusBounds().x == 22 && statusBounds().w == 178,
             "Reload changed the source deadline or lost the replacement status geometry");
+    const auto badge = buttons.get("analyser_badge" + suffix);
+    require(badge && badge->bounds.x == 42 && badge->bounds.y == 101 &&
+                buttons.findAt({43, 102}) == badge,
+            "New anchor did not move with the window or use its declared layer");
+    const auto hiddenPlay = buttons.get("analyser_play" + suffix);
+    require(hiddenPlay && !hiddenPlay->visible && buttons.findAt({hiddenPlay->bounds.x + 1, hiddenPlay->bounds.y + 1}) != hiddenPlay,
+            "Renamed Play role did not use the shared visibility decision");
 
     window.reset();
     window = open(replacement);
