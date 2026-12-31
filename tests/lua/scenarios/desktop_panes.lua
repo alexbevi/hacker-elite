@@ -329,6 +329,7 @@ function check.map_stack_events_reload()
 
     host.write_lua_source("layout", [[
 return {order = function(event, launcher, layout, expanded, changed)
+    if event == "gateway" or event == "tasks" then return event end
     if event == "launcher-requests" then return launcher and "launcher-requests" or "" end
     if event == "navigation" then return changed and not layout and "navigation compact" or "navigation" end
     return changed and launcher and not layout and "compact" or ""

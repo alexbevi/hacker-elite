@@ -166,7 +166,7 @@ private:
     bool deliverLocalInput(LocalInputSlot slot, const SDL_Event &event, std::uint32_t now, bool enter);
     void reportLocalInputFailure();
     enum class OverlayStackPhase { Navigation, LauncherRequests, Gateway, Tasks, MapExpanded, MapCompact, Count };
-    enum class OverlayStackEvent { Navigation, Requests, LauncherRequests, Count };
+    enum class OverlayStackEvent { Navigation, Requests, LauncherRequests, Gateway, Tasks, Count };
     static constexpr std::size_t overlayEventFactCount = 16;
     static constexpr std::string_view overlayStackPhaseName(OverlayStackPhase phase);
     using OverlayRaise = void (*)(Desktop &);

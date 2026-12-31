@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Route task and gateway presentation stacking through the pack policy.**
-Apply the same phase selection used by navigation and requests to task
-presentation and gateway layout replacement. Preserve modal priority and
-control identity when task or gateway state publishes.
+**Move the legacy opening event inventory into the world schedule policy.**
+Have the pack declare the event names and their legacy or named registration
+path once. Preserve existing saved queues, registration order and rejection
+of unavailable or repeated events.
 
 ## Desktop and core simulation priorities
 

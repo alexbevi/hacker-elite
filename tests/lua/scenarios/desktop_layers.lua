@@ -12,6 +12,7 @@ local function cases()
   host.scenario("stacking_replacement", "en", "stacking-layout", "stacking-layout-first", "", 12345, false)
   host.scenario("stacking_invalid", "en", "stacking-layout", "stacking-invalid", "", 12345, false)
   host.scenario("stacking_reload", "en", "stacking-layout", "", "stacking-development", 12345, false)
+  host.scenario("stacking_task_event", "en", "stacking-layout", "", "stacking-task-development", 12345, false)
   host.scenario("hud_reload_registration", "en", "", "", "hud-reload-development", 12345, false)
   host.scenario("hud_reload_visibility", "en", "", "", "hud-visibility-development", 12345, false)
   return nil
@@ -272,6 +273,48 @@ local function reload_stacking()
   return nil
 end
 
+local function stacking_task_event()
+  open_overlaps()
+  host.point_at(category)
+  host.tick(600)
+  local program = host.find_control("hud_software ", "File_Copier")
+  assert(program ~= "", host.diagnostic())
+  click(program)
+  host.tick(1)
+  local instance = host.instance("File_Copier")
+  assert(instance > 0, host.diagnostic())
+  local task = "filecopier_title " .. instance
+  local window = host.control(task)
+  if not host.exists(category) then click("hud_software") end
+  host.tick(600)
+  local layout, launcher = host.control(close), host.control(category)
+  assert(host.hit_target(category) == category, "Expected the launcher above the layout")
+
+  host.write_lua_source("stacking", [[
+return {order = function(phase)
+  if phase == "gateway" then return "launcher gateway-layout" end
+  if phase == "tasks" then return "task-windows" end
+  return "gateway-layout launcher"
+end}
+]])
+  host.write_lua_source("layout", [[
+return {order = function(event, launcher, layout)
+  if event == "tasks" then return launcher and layout and "tasks gateway" or "tasks" end
+  if event == "requests" then return "" end
+  return event
+end}
+]])
+  host.key(shortcut, false)
+  local diagnostic = host.diagnostic()
+  assert(diagnostic == "" and not host.modal(), diagnostic)
+  host.tick(1)
+  assert(host.hit_target(category) == close, "Task service did not apply the selected phase")
+  assert(host.control(close) == layout and host.control(category) == launcher and host.control(task) == window)
+  dismiss_overlapping_modal()
+  assert(host.control(close) == layout and host.control(category) == launcher and host.control(task) == window)
+  return nil
+end
+
 local function reload_hud()
   local header, toolbar, pane = "hud_speed 2", "hud_hardware", "hw_showgateway"
   local key = "Ctrl+Alt+F5"
@@ -403,6 +446,7 @@ local function layers(name)
   if name == "hud_reload_registration" then return reload_hud() end
   if name == "hud_reload_visibility" then return reload_hud_visibility() end
   if name == "stacking_reload" then return reload_stacking() end
+  if name == "stacking_task_event" then return stacking_task_event() end
   if name:sub(1, 9) == "stacking_" then return stacking(name) end
   if name == "layers_reload" then return reload_layers() end
   local invalid = name == "layers_duplicate" or name == "layers_omitted"

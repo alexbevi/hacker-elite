@@ -1297,10 +1297,14 @@ The compact order raises the dialler. The existing
 animation cursor and restores the registered controls.
 
 The [overlay event view](../../packs/hacker-elite/src/app/desktop/overlay_events.lua)
-chooses which phases to apply after navigation, inside launcher request
-delivery, and after the request batch. Its
+chooses which phases to apply during navigation, request delivery, gateway
+presentation and task service. Its
 `order(event, launcher, gateway_layout, expanded_map, map_changed)` export
-receives `navigation`, `launcher-requests` or `requests` and four booleans.
+receives one of `navigation`, `launcher-requests`, `requests`, `gateway` or
+`tasks`, followed by four booleans. `gateway` follows publication of the
+replacement gateway presentation. `tasks` follows the task view services.
+Existing replacement views can return those two IDs unchanged to preserve
+their default phases.
 Return phase IDs in application order, with no repeats. Desktop validates and
 caches the orders for every fact combination before accepting the view.
 

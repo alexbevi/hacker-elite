@@ -4389,7 +4389,7 @@ constexpr std::size_t launcherPresent = 1, layoutPresent = 2, mapExpanded = 4, m
 
 Desktop::OverlayEventOrders Desktop::selectOverlayEventOrders(const ContentSet *content) {
     using Phase = OverlayStackPhase;
-    constexpr std::array events{"navigation", "requests", "launcher-requests"};
+    constexpr std::array events{"navigation", "requests", "launcher-requests", "gateway", "tasks"};
     static_assert(events.size() == static_cast<std::size_t>(OverlayStackEvent::Count));
     constexpr auto target = "hacker-elite:desktop-overlay-events";
     auto view = content ? content->activateView(target) : nullptr;
@@ -4411,6 +4411,10 @@ Desktop::OverlayEventOrders Desktop::selectOverlayEventOrders(const ContentSet *
                 }
             } else if (event == OverlayStackEvent::LauncherRequests) {
                 if (launcher) order.push_back(Phase::LauncherRequests);
+            } else if (event == OverlayStackEvent::Gateway) {
+                order.push_back(Phase::Gateway);
+            } else if (event == OverlayStackEvent::Tasks) {
+                order.push_back(Phase::Tasks);
             } else {
                 const bool navigation = event == OverlayStackEvent::Navigation;
                 if (navigation) order.push_back(Phase::Navigation);
@@ -6945,7 +6949,7 @@ void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
     _layout = std::move(layout);
     _software = std::move(software);
     if (overlayControls) overlayControls->commit(ButtonManager::Replacement::Interaction::Retain);
-    raiseOverlays(OverlayStackPhase::Gateway);
+    raiseEventOverlays(OverlayStackEvent::Gateway);
     if (lostSelection || closePane)
         installLocal(HudToolbar::ClosePane{});
 }
@@ -7195,7 +7199,7 @@ void Desktop::serviceTasks(std::uint32_t now) {
             std::get<RequestDelivery>(service)(*this, now);
         if (!live()) return;
     }
-    raiseOverlays(OverlayStackPhase::Tasks);
+    raiseEventOverlays(OverlayStackEvent::Tasks);
 }
 
 void Desktop::refreshTutorialWindows(std::uint32_t now) {
