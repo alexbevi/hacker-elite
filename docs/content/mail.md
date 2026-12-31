@@ -1547,9 +1547,15 @@ for `plot-reply-v22`. It returns the pending assignment's captured completion
 address, or an empty string if the address or assignment is absent. The
 Directory rule uses that address when present. It uses the first saved link
 for an older assignment whose completion address is empty.
-Older `plot-reply-v13` providers keep `special_delivery_claim(number) -> string`,
-which performs the pending delivery match in the engine and returns an empty
-string when the claim fails.
+Older `plot-reply-v13` providers keep `special_delivery_claim(number) -> string`.
+The host checks that the pending assignment belongs to the recipient and has
+exactly one saved link. Then the stateless
+[`hacker-elite:world.legacy-delivery-claim`](../../packs/hacker-elite/src/game/campaign/legacy_delivery_claim.lua)
+rule requires `legacy-delivery-claim-v1` and exports
+`matches(body, wording) -> boolean`. It receives the captured wording or the
+saved English description when no wording was captured. The bundled rule
+requires nonempty wording and uses the `contains_literal` host. A match returns the saved link to the
+reply, and a mismatch returns an empty string.
 
 The default rule checks objective 10 at the bank captured on the assignment.
 It reads the first unencrypted file for each numbered fragment and recognizes

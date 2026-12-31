@@ -33,6 +33,39 @@ template<class F> void rejects(F operation) {
     }
     throw std::runtime_error("Expected incoming-mail rejection");
 }
+void legacyDeliveryClaim(const ContentSet &legacy, const ContentSet &exact, SessionState world) {
+    constexpr auto contact = "dispatch@survey.net";
+    world = prepareWorldSchedule(legacy, world, false);
+    world.progress = SessionProgress{};
+    auto &assignment = world.missions.front();
+    assignment.type = 0;
+    assignment.specialMission = 17;
+    assignment.contact = contact;
+    assignment.links = {Test::companyInternal};
+    const std::string wording = "Survey [relay].%";
+    const auto fallback = formatSessionText(legacy, "en", assignment.description);
+    SessionDraft draft{contact, "Legacy claim", "Report: " + wording, {}, {{assignment.id, wording}}};
+    const auto handled = [&](const ContentSet &content) {
+        return runPlotReply(content, world, contact, draft).handled;
+    };
+
+    require(handled(legacy) && !handled(exact), "The selected delivery rule did not decide the literal claim");
+    draft.body = wording;
+    require(handled(exact), "The replacement claim rule did not accept the exact captured wording");
+    draft.body = fallback;
+    require(!handled(legacy), "Delivery used the current description instead of captured wording");
+    draft.claims.clear();
+    require(handled(legacy), "Delivery lost the saved English fallback for an older draft");
+
+    draft.body = wording;
+    draft.claims = {{assignment.id, wording}};
+    assignment.links.push_back(Test::companyPublic);
+    require(!handled(exact), "Delivery returned a link from an ambiguous assignment");
+    assignment.links = {Test::companyInternal};
+    assignment.contact = "elsewhere@survey.net";
+    require(!handled(exact), "Delivery accepted a claim for another contact");
+}
+
 void campaignContact(const ContentSet &selected, const ContentSet &skipScope, const ContentSet &widenScope,
                      const SessionState &seed, const fs::path &home) {
     constexpr auto contact = "dispatch@survey.net";
@@ -1870,6 +1903,9 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     for (const auto &actor : known.actorWorld->order) if (!std::holds_alternative<PlayerActor>(actor))
         require(known.findIncomingMail(actor) && *known.findIncomingMail(actor) == SessionIncomingMail{},
                 "Selected preparation omitted a missing inbox");
+    const auto legacyDelivery = selected("legacy-delivery-reply");
+    const auto exactDelivery = ContentSet::load({base, root / "legacy-delivery-reply", root / "legacy-delivery-exact"}, &icu);
+    legacyDeliveryClaim(legacyDelivery, exactDelivery, known);
     const auto contactWithScope = [&](std::string_view scope) {
         return ContentSet::load({base, root / "campaign-contact", root / scope}, &icu);
     };

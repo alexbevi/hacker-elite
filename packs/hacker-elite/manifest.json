@@ -361,6 +361,7 @@
     "plot-reply-v22",
     "plot-reply-scope-v1",
     "plot-reply-objective-scope-v1",
+    "legacy-delivery-claim-v1",
     "campaign-delivery-bank-v1",
     "special-assignment-contact-v1",
     "plot-scene-repeatable-award-v1",
@@ -1872,6 +1873,13 @@
       "state_schema": null,
       "exports": {
         "scope": {"function": "scope", "arguments": ["boolean", "boolean", "integer", "integer"], "result": "string"}
+      }
+    },
+    "world.legacy-delivery-claim": {
+      "script": "src/game/campaign/legacy_delivery_claim.lua",
+      "state_schema": null,
+      "exports": {
+        "matches": {"function": "matches", "arguments": ["string", "string"], "result": "boolean"}
       }
     },
     "world.mail-head-choice": {

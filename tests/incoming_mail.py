@@ -14,6 +14,22 @@ from mission_board import mission_pack
 def fixtures(root, base, case):
     model = json.loads((base / 'manifest.json').read_text())
     survey_fixture(root, model)
+    legacy_claims = (
+        ('legacy-delivery-reply', 'world.plot-reply', 'plot-reply-v13',
+         'return {handle = function() return host.special_delivery_claim(17) == "10.20.30.41" end}'),
+        ('legacy-delivery-exact', 'world.legacy-delivery-claim', 'legacy-delivery-claim-v1',
+         'return {matches = function(body, wording) return body == wording end}'),
+    )
+    for name, target, feature, source in legacy_claims:
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest['id'] = f'org.example.{name}'
+        manifest['dependencies'] = {'hacker-elite': model['version']}
+        manifest['requires'].append(feature)
+        manifest['behaviors'] = {'rule': dict(model['behaviors'][target], script='scripts/flow.lua')}
+        manifest['replacements'] = {'hacker-elite:' + target: 'rule'}
+        write_json(folder / 'manifest.json', manifest)
+        (folder / 'scripts/flow.lua').write_text(source, encoding='utf-8')
     for name, assignment_scope in [('scope-skip', 'skip'), ('scope-widen', 'assignment')]:
         folder = root / name
         manifest = gameplay_pack(folder)

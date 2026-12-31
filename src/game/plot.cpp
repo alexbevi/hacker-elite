@@ -450,6 +450,30 @@ std::unique_ptr<BehaviorInstance> activateReplyObjectiveScope(const ContentSet &
     return content.activate(target, {}, cancellation);
 }
 
+ScriptHostFunction literalMatchHost(auto active) {
+    using enum ScriptKind;
+    return {"contains_literal", {String, String}, Boolean, [active](auto args) -> ScriptValue {
+        active();
+        const auto &text = std::get<std::string>(args[0]);
+        const auto &literal = std::get<std::string>(args[1]);
+        return text.find(literal) != std::string::npos;
+    }};
+}
+
+std::unique_ptr<BehaviorInstance> activateLegacyDeliveryClaim(const ContentSet &content,
+                                                              const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:world.legacy-delivery-claim";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto matches = exports.find("matches");
+    require(selected.requirements.contains("legacy-delivery-claim-v1") && !selected.declaration.stateSchema &&
+                exports.size() == 1 && matches != exports.end() &&
+                matches->second.arguments == std::vector{String, String} &&
+                matches->second.result == Boolean, "Invalid legacy delivery claim contract");
+    return content.activate(target, {literalMatchHost([] {})}, cancellation);
+}
+
 std::string selectAdmissionRule(const ContentSet &content, bool requestsFilter, const ScriptCancellation &cancellation) {
     if (!content.providers().contains(admissionSelector))
         return std::string(requestsFilter ? legacyAdmissionTarget : "admit-all");
@@ -837,6 +861,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         }});
     }
     std::unique_ptr<BehaviorInstance> replyObjectiveScope;
+    std::unique_ptr<BehaviorInstance> legacyDeliveryClaim;
     if (capabilities.replyScope) {
         hosts.push_back({"reply_scope", {Integer}, String, [&](auto args) -> ScriptValue {
             active();
@@ -860,12 +885,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             *capabilities.deferredReply = true;
             return {};
         }});
-        hosts.push_back({"contains_literal", {String, String}, Boolean, [&](auto args) -> ScriptValue {
-            active();
-            const auto &text = std::get<std::string>(args[0]);
-            const auto &literal = std::get<std::string>(args[1]);
-            return text.find(literal) != std::string::npos;
-        }});
+        hosts.push_back(literalMatchHost(active));
     }
     if (capabilities.readRecoveryGate) {
         hosts.push_back({"campaign_recovery_gate", {}, Integer, [&](auto) -> ScriptValue {
@@ -1534,13 +1554,14 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 }
             } else {
                 hosts.push_back({"special_delivery_claim", {Integer}, String,
-                        [claim, pendingSpecial, description](auto args) -> ScriptValue {
+                        [&, claim, pendingSpecial, description](auto args) -> ScriptValue {
                     const auto *assignment = pendingSpecial(args[0]);
                     if (!assignment || assignment->contact != claim->recipient || assignment->links.size() != 1)
                         return std::string{};
-                    const auto wording = description(*assignment);
-                    return !wording.empty() && claim->draft.body.find(wording) != std::string::npos
-                        ? assignment->links.front() : std::string{};
+                    if (!legacyDeliveryClaim) legacyDeliveryClaim = activateLegacyDeliveryClaim(content, cancellation);
+                    const std::array<ScriptValue, 2> facts{claim->draft.body, description(*assignment)};
+                    const auto matches = std::get<bool>(legacyDeliveryClaim->invoke("matches", facts, cancellation));
+                    return matches ? assignment->links.front() : std::string{};
                 }});
             }
         }
