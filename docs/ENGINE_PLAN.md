@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Register gateway seizure effects on their pack events.**
-Preserve warning and terminal captures, saved outcomes and the checked
-publication transaction. Move effect selection out of the event-name branch.
+**Register the checked NPC mission attempt effect on its pack event.**
+Keep captured investigator identity, queue order, and rejected-attempt
+rollback. Move effect selection out of the event-name branch.
 
 ## Desktop and core simulation priorities
 

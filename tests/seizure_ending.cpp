@@ -11,7 +11,9 @@
 #include "resources/detail.h"
 #include "financial_world_fixture.h"
 #include <SDL3/SDL_main.h>
+#include <algorithm>
 #include <bit>
+#include <ranges>
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -136,17 +138,14 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
         auto change=game.prepareWorldUpdate();
         require(encodeSessionRecord(state,rules)==before && files(home)==disk,"Seizure preparation published early");
         if (scenario == Scenario::Default) {
-            for (const std::string_view handler : {"seizure-handler-legacy", "seizure-handler-explicit", "seizure-handler-mismatch",
-                                                   "seizure-handler-duplicate", "seizure-handler-incomplete", "clock-invalid",
-                                                   "seizure-selector-staged", "seizure-selector-legacy", "seizure-selector-error",
-                                                   "legacy-effect-missing", "legacy-effect-wrong", "legacy-effect-late"}) {
+            for (const std::string_view handler : {"seizure-handler-legacy", "seizure-handler-explicit",
+                                                   "seizure-selector-staged", "seizure-selector-legacy"}) {
                 const auto replacement = selected(handler);
                 auto restored = prepareSession(storage, replacement, profile, {});
                 GameSession replay;
                 replay.publish(restored, replacement);
-                const auto snapshot = encodeSessionRecord(*replay.state(), replacement);
+                auto pending = replay.prepareWorldUpdate();
                 if (handler == "seizure-handler-legacy" || handler == "seizure-handler-explicit") {
-                    auto pending = replay.prepareWorldUpdate();
                     auto comparable = pending.state();
                     require(comparable.obituary && change.state().obituary &&
                             formatSessionText(replacement, "en", comparable.obituary->reason) ==
@@ -154,8 +153,7 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
                             "Legacy seizure handler rendered a different disavowal reason");
                     comparable.obituary->reason.behavior = change.state().obituary->reason.behavior;
                     require(comparable.sameWorld(change.state()), "Legacy seizure handlers diverged on the saved tie");
-                } else if (handler == "seizure-selector-staged" || handler == "seizure-selector-legacy") {
-                    auto pending = replay.prepareWorldUpdate();
+                } else {
                     replay.commitSecurity(pending);
                     const auto &live = *replay.state();
                     const auto proximity = std::bit_cast<std::int32_t>(std::uint32_t(INT32_MAX) + 10u);
@@ -163,26 +161,53 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
                                 live.mail == state.mail && live.randomSeed == state.randomSeed &&
                                 seizureEvents(*live.worldSchedule) == keptEvents,
                             "Lua-selected seizure changed the wrong facts or lost the saved event order");
-                } else {
-                    bool rejected = false;
-                    try {
-                        (void)replay.prepareWorldUpdate();
-                    } catch (const std::runtime_error &error) {
-                        rejected = true;
-                        if (handler == "clock-invalid") {
-                            const std::array<ScriptValue, 1> args{std::string(error.what())};
-                            clock.invoke("reject_speed", args);
-                        }
-                        if (handler == "seizure-handler-incomplete")
-                            require(dynamic_cast<const ScriptError *>(&error) == nullptr,
-                                    "The incomplete seizure handler must return before its missing effect is rejected");
-                    }
-                    require(rejected, "Invalid seizure handler was accepted");
-                    require(encodeSessionRecord(*replay.state(), replacement) == snapshot,
-                            "Rejected seizure handler published an earlier warning or resolution");
                 }
                 require(files(home) == disk, "Replacement seizure handler wrote the checkpoint");
             }
+
+            const auto source = Detail::readFile(root / "gateway_seizure_dispatch.lua", maxScriptSourceBytes);
+            bool worldUnchanged = false, saveUnchanged = false;
+            using enum ScriptKind;
+            ScriptProgram rejection(std::string(source.begin(), source.end()), "gateway_seizure_dispatch.lua", {
+                {"prepare", {String, String}, String, [&](auto args) -> ScriptValue {
+                    const auto &handler = std::get<std::string>(args[0]);
+                    const auto &rename = std::get<std::string>(args[1]);
+                    const auto replacement = selected(handler);
+                    auto restored = prepareSession(storage, replacement, profile, {});
+                    GameSession replay;
+                    replay.publish(restored, replacement);
+                    auto &live = *replay.state();
+                    if (!rename.empty()) {
+                        auto events = live.worldSchedule->events | std::views::reverse;
+                        const auto warning = rename == "warning";
+                        const auto entry = std::ranges::find_if(events, [&](const WorldEvent &event) {
+                            return event.date < live.date && isGatewaySeizureEvent(event) &&
+                                   isGatewaySeizureWarningEvent(event) == warning;
+                        });
+                        require(entry != events.end() && entry->pack.has_value(), "Missing due seizure event");
+                        entry->pack->owner = "org.example.flow";
+                        entry->pack->name = "copied-seizure";
+                        entry->seizure.reset();
+                    }
+                    const auto snapshot = encodeSessionRecord(live, replacement);
+                    std::string result;
+                    try {
+                        (void)replay.prepareWorldUpdate();
+                    } catch (const std::runtime_error &error) {
+                        if (handler == "clock-invalid") {
+                            const std::array<ScriptValue, 1> details{std::string(error.what())};
+                            clock.invoke("reject_speed", details);
+                        }
+                        result = dynamic_cast<const ScriptError *>(&error) ? "script-error" : "host-error";
+                    }
+                    worldUnchanged = encodeSessionRecord(live, replacement) == snapshot;
+                    saveUnchanged = files(home) == disk;
+                    return result;
+                }},
+                {"world_unchanged", {}, Boolean, [&](auto) { return worldUnchanged; }},
+                {"save_unchanged", {}, Boolean, [&](auto) { return saveUnchanged; }},
+            });
+            rejection.invoke("run");
         }
         const auto expected=std::bit_cast<std::int32_t>(std::uint32_t(INT32_MAX)+std::uint32_t(declined?-6:4));
         require(change.state().gateway.proximity==expected,"Warning lookup, ID guard, order or wrapping differs");

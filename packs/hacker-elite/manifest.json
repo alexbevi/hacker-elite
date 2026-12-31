@@ -3887,6 +3887,7 @@
       "one_shot": true
     },
     "events.gateway-seizure-warning": {
+      "event_effect": "gateway-seizure",
       "script": "src/game/security/gateway_seizure_event.lua",
       "imports": ["gateway_seizure_effects"],
       "exports": {
@@ -3897,6 +3898,7 @@
       "one_shot": true
     },
     "events.gateway-seizure": {
+      "event_effect": "gateway-seizure",
       "script": "src/game/security/gateway_seizure_event.lua",
       "imports": ["gateway_seizure_effects"],
       "exports": {

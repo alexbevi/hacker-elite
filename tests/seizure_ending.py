@@ -23,7 +23,8 @@ if __name__ == '__main__':
         broken = shutil.copytree(root / "moved-slots", root / "broken-slots")
         widget = broken / "src/ui/widgets/quicksaves.lua"
         widget.write_text(widget.read_text().replace('return "form"', 'error("broken widget")'))
-        shutil.copyfile(Path(__file__).parent / "lua/scenarios/ending.lua", root / "ending.lua")
+        for script in ("ending.lua", "gateway_seizure_dispatch.lua"):
+            shutil.copyfile(Path(__file__).parent / "lua/scenarios" / script, root / script)
         pressed=root/'graphics/mainmenu/exitgame_c.tif'
         pressed.parent.mkdir(parents=True,exist_ok=True)
         pressed.write_bytes(tiff(40,40,3,bytes((20,220,50))*1600))
@@ -78,12 +79,16 @@ end}
                 script = f'scripts/{key}.lua'
                 declaration = dict(model['behaviors'][target], script=script)
                 declaration.pop('one_shot', None)
+                declaration.pop('event_effect', None)
                 declaration.pop('imports', None)
                 manifest['behaviors'][key] = declaration
                 manifest['replacements'][f'hacker-elite:{target}'] = key
                 (folder / script).write_text(
                     'return {accepts=function(payload) return payload=="v1" end,'
                     f'dispatch=function() {body}; return nil end}}', encoding='utf-8')
+            if name == 'seizure-handler-legacy':
+                manifest['behaviors']['events.copied-seizure'] = dict(
+                    manifest['behaviors']['gateway-seizure'], event_effect='gateway-seizure', one_shot=True)
             write_json(folder / 'manifest.json', manifest)
         for name, source in {
             'legacy-effect-missing': 'return {run=function() host.prepare_gateway_seizure(); return nil end}',

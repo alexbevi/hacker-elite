@@ -1287,7 +1287,9 @@ void SessionSecurity::ScheduledDispatch::addGatewaySeizureBindings(std::vector<S
     std::optional<bool> &requiredEffect, std::optional<GatewaySeizureOutcome> &prepared) {
     auto &applied = requiredEffect.emplace(false);
     using enum ScriptKind;
-    const auto &payload = event.seizure.value();
+    if (!isGatewaySeizureEvent(event) || !event.seizure)
+        throw std::runtime_error("Gateway seizure effect requires a saved seizure capture");
+    const auto &payload = *event.seizure;
     const bool warning = isGatewaySeizureWarningEvent(event);
     const auto selectRule = [this, warning] {
         const std::array<ScriptValue, 1> args{warning};
@@ -1494,6 +1496,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             addPlotSceneBindings(actions, event, handler, requiredEffect, pendingPlotScene);
         else if (effect == "person-legal")
             addPersonLegalBindings(actions, event, handler, requiredEffect);
+        else if (effect == "gateway-seizure")
+            addGatewaySeizureBindings(actions, event, handler, target, requiredEffect, seizureOutcome);
         else if (!effect.empty())
             throw std::runtime_error("Unavailable pack event effect: " + std::string(effect));
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
@@ -1750,8 +1754,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             actions.push_back(queueNpcAttempt);
             actions.push_back(completeNpcDispatch);
         }
-        if (isGatewaySeizureEvent(event))
-            addGatewaySeizureBindings(actions, event, handler, target, requiredEffect, seizureOutcome);
     }
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
