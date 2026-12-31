@@ -15,7 +15,7 @@ void stopped(const ScriptCancellation &cancellation) {
     if (cancellation && cancellation->load())
         throw ScriptError(ScriptFailure::Cancelled, "Fine expiry cancelled");
 }
-ResolvedBehavior selected(const ContentSet &content, std::string_view target = fineExpiryTarget) {
+ResolvedBehavior selected(const ContentSet &content, std::string_view target) {
     const auto result = content.behavior(target);
     const auto &exports = result.declaration.exports;
     require(result.requirements.contains("fine-expiry-v2") && !result.declaration.stateSchema &&
@@ -81,10 +81,10 @@ std::string check(const ContentSet &content, std::string_view target, std::uint3
 }
 }
 
-void stageFineExpiry(const ContentSet &content, SessionState &after, WorldSchedule &schedule,
-                     ScriptCancellation cancellation) {
+std::string stageFineExpiry(const ContentSet &content, SessionState &after, WorldSchedule &schedule,
+                            std::string_view target, ScriptCancellation cancellation) {
     require(!after.worldSchedule);
-    check(content, fineExpiryTarget, after.date, cancellation,
+    return check(content, target, after.date, cancellation,
         [&] { return after.missions.size(); },
         [&](auto i) -> const SessionMission & { return after.missions[i]; },
         [&](auto i, const auto &mission) {
@@ -143,7 +143,8 @@ FineExpiryEffects::FineExpiryEffects(const ContentSet &content, SessionState &wo
     : _content(content), _world(world), _queue(queue), _cancellation(std::move(cancellation)) {}
 
 void FineExpiryEffects::bind(std::vector<ScriptHostFunction> &hosts, std::string_view owner,
-                             const ResolvedBehavior &handler, bool namedExpiry, bool namedFollowup) {
+                             const ResolvedBehavior &handler, bool namedExpiry, bool namedFollowup,
+                             std::function<std::string_view()> legacyExpiry) {
     using enum ScriptKind;
     const auto select = [this](std::string_view target) -> ScriptValue {
         if (std::exchange(applied, true)) throw std::runtime_error("Duplicate fine expiry preparation");
@@ -154,7 +155,9 @@ void FineExpiryEffects::bind(std::vector<ScriptHostFunction> &hosts, std::string
         hosts.push_back(packRuleOperation("select_fine_expiry", Integer, owner, handler,
                                           "Unavailable fine expiry provider", select));
     else
-        hosts.push_back({"prepare_fine_expiry", {}, Integer, [select](auto) { return select(fineExpiryTarget); }});
+        hosts.push_back({"prepare_fine_expiry", {}, Integer, [select, legacyExpiry = std::move(legacyExpiry)](auto) {
+            return select(legacyExpiry());
+        }});
 
     const auto followup = [this](std::string_view target) -> ScriptValue {
         if (!_plan) throw std::runtime_error("Fine follow-up requires a prepared expiry");
@@ -224,11 +227,11 @@ SessionState prepareFineExpiry(const ContentSet &content, const SessionState &st
     detached.worldSchedule = std::move(schedule);
     detached.validate(content); return detached;
 }
-std::uint32_t fineExpiryDeadline(const ContentSet &content, std::uint32_t previous, bool initial,
-        ScriptCancellation cancellation) {
-    stopped(cancellation); require(previous); const auto provider = selected(content);
+std::uint32_t fineExpiryDeadline(const ContentSet &content, std::string_view target, std::uint32_t previous,
+        bool initial, ScriptCancellation cancellation) {
+    stopped(cancellation); require(previous); const auto provider = selected(content, target);
     try {
-        auto instance = content.activate(fineExpiryTarget, {}, cancellation);
+        auto instance = content.activate(target, {}, cancellation);
         const std::array<ScriptValue, 2> args{std::int64_t(previous), initial};
         const auto value = instance->invoke("next_deadline", args, cancellation); stopped(cancellation);
         const auto n = std::get<std::int64_t>(value); require(n > 0 && std::uint64_t(n) <= UINT32_MAX);

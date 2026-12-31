@@ -242,10 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy fine expiry provider selection into Lua.**
-Let pack policy select the rule used by older fine expiry effects and cadence
-callbacks. Preserve fine removal and follow-up scheduling in the same checked
-world candidate.
+**Move legacy loan interest provider selection into Lua.**
+Let pack policy select the rule used by immediate and staged interest
+callbacks. Preserve the saved interest phase and atomic settlement.
 
 ## Desktop and core simulation priorities
 

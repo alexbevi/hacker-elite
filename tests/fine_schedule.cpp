@@ -86,7 +86,7 @@ void phase(const ContentSet &content,PhaseOptions options={}) {
 }
 void query(const ContentSet &content) {
     const auto initialize = [&](std::uint32_t date, bool initial, ScriptCancellation cancellation = {}) {
-        return packEventCadence(content, fineExpiryTarget, {date, initial, PackCadenceOperation::InitializePhase},
+        return packEventCadence(content, "hacker-elite:missions.fine-expiry", {date, initial, PackCadenceOperation::InitializePhase},
                                 nullptr, std::move(cancellation));
     };
     for(const auto now:{1u,UINT32_MAX})

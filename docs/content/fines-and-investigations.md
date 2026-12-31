@@ -324,12 +324,17 @@ before returning. The bundled handler names `missions.fine-failure`.
 Handlers without the feature use `host.schedule_fine_followup()` to
 invoke that same target through the legacy binding.
 
-Legacy handlers keep the fixed `missions.fine-expiry` target. They can call
-`host.expire_due_fines()` to resolve each failure as the check requests it, or
-declare `fine-expiry-effects-v1` and call `host.prepare_fine_expiry()` followed
-by the split operations. They can use `host.fine_expiry_deadline(date)`, or
-call `host.apply()` followed by `host.next_deadline()` on the original event.
-A handler must pick one effect path. The live scheduler identifies the daily
+Legacy handlers can call `host.expire_due_fines()` to resolve each failure
+as the check requests it, or declare `fine-expiry-effects-v1` and call
+`host.prepare_fine_expiry()` followed by the split operations. They can use
+`host.fine_expiry_deadline(date)`, or call `host.apply()` followed by
+`host.next_deadline()` on the original event. Starting in runtime v1254,
+these callbacks share one lazy selection per dispatch from the stateless
+[compatibility policy](../../packs/hacker-elite/src/game/missions/fine_expiry_compatibility.lua).
+It requires `fine-expiry-rule-selector-v1` and exports `select() -> nil`.
+Call `host.bind(rule)` once with a bare name in Hacker Elite or a qualified
+name in Hacker Elite or the selector provider's pack. The bundled selector
+binds `missions.fine-expiry`. A handler must pick one effect path. The live scheduler identifies the daily
 check by pack and event name. A completed queue requires a pending daily check
 for a known enabled phase.
 

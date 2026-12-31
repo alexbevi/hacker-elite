@@ -28,7 +28,9 @@ def invoke(root, name, cases, replacements=None, *, effects=False, rules=None, f
         manifest['requires'] += ['fine-expiry-v2', 'fine-failure-v1', 'fine-payment-v1']
         if effects:
             manifest['requires'].append('fine-expiry-effects-v1')
-        if rules or followup:
+        if 'missions.fine-expiry-compatibility' in replacements:
+            manifest['requires'].append('fine-expiry-rule-selector-v1')
+        elif rules or followup:
             manifest['requires'] += ['pack-fine-expiry-effects-v1', 'pack-event-cadence-v1']
         if followup:
             manifest['requires'] += ['messageformat-v1', 'pack-fine-followup-rule-v1']
@@ -233,6 +235,23 @@ with tempfile.TemporaryDirectory(prefix='he daily phase ') as temporary:
     ], selected_handler, rules=rules)
     assert live == restored and live['missions'] == [2, 3] and live['continued']['missions'] == [3], (live, restored)
     assert cursor(live)['date'] == 100089 and cursor(live['continued'])['date'] == 100179, live
+    selector = {'missions.fine-expiry-compatibility':
+                f'return {{select=function() host.bind("{alternate}"); return nil end}}'}
+    staged = daily_handler("""
+        for _ = 1, host.prepare_fine_expiry() do
+            host.schedule_fine_followup()
+            host.remove_expired_fine()
+        end
+        host.reschedule(host.fine_expiry_deadline(deadline))
+    """)
+    replay = dict(missions=[dict(due=100000), dict(due=100002, amount=501), None],
+                  continue_at=100090, reload=True)
+    for name, handler, effects in [('legacy-immediate', legacy, False), ('legacy-staged', staged, True)]:
+        assert invoke(root, name, [replay], handler | selector, rules=rules, effects=effects) == [restored]
+
+    invalid_cadence = alternate_rule.replace('previous + 90', 'previous')
+    assert invoke(root, 'legacy-invalid-cadence', failure_case, staged | selector,
+                  rules={'missions.alternate-expiry': invalid_cadence}, effects=True) == [dict(error=True)]
     for name, body in [
         ('foreign-rule', alternate_body.replace(alternate, 'org.example.other:missions.alternate-expiry')),
         ('absent-rule', alternate_body.replace(alternate, 'missions.unknown-expiry')),

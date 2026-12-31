@@ -4,13 +4,12 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
-inline constexpr std::string_view fineExpiryTarget = "hacker-elite:missions.fine-expiry";
 // Private due-list transaction. The caller owns dispatch and checked publication.
 SessionState prepareFineExpiry(const ContentSet &content, const SessionState &state,
     ScriptCancellation cancellation = {});
 // The caller discards both private candidates on failure and validates the complete world after reattaching the schedule.
-void stageFineExpiry(const ContentSet &content, SessionState &world, WorldSchedule &schedule,
-    ScriptCancellation cancellation = {});
+std::string stageFineExpiry(const ContentSet &content, SessionState &world, WorldSchedule &schedule,
+    std::string_view target, ScriptCancellation cancellation);
 class FineExpiryPlan {
 public:
     FineExpiryPlan(const ContentSet &content, const SessionState &world, std::string_view target,
@@ -40,7 +39,7 @@ public:
     FineExpiryEffects(const ContentSet &content, SessionState &world, WorldSchedule &queue,
                       ScriptCancellation cancellation);
     void bind(std::vector<ScriptHostFunction> &hosts, std::string_view owner, const ResolvedBehavior &handler,
-              bool namedExpiry, bool namedFollowup);
+              bool namedExpiry, bool namedFollowup, std::function<std::string_view()> legacyExpiry = {});
     void finish() const;
     const std::vector<std::uint32_t> &removed() const { return _removed; }
     std::size_t requestCount() const { return _requestCount; }
@@ -57,6 +56,6 @@ private:
     std::size_t _requestCount = 0;
 };
 
-std::uint32_t fineExpiryDeadline(const ContentSet &content, std::uint32_t previous, bool initial,
-    ScriptCancellation cancellation = {});
+std::uint32_t fineExpiryDeadline(const ContentSet &content, std::string_view target, std::uint32_t previous,
+    bool initial, ScriptCancellation cancellation = {});
 }

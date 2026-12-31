@@ -72,7 +72,9 @@ Json run(const ContentSet &content,const fs::path &root) {
         auto cancellation=std::make_shared<std::atomic_bool>(test.value("cancelled",false));Json result;
         try {
             if(test.value("deadline",false)) {
-                result={{"date",fineExpiryDeadline(content,test.value("previous",state.date),test.value("initial",false),cancellation)}};
+                const auto date = fineExpiryDeadline(content, "hacker-elite:missions.fine-expiry",
+                    test.value("previous", state.date), test.value("initial", false), cancellation);
+                result = {{"date", date}};
             } else {
                 const auto after=prepareFineExpiry(content,state,cancellation);Json events=Json::array(),remaining=Json::array();
                 for(const auto &event:after.worldSchedule->events)if(event.sequence>=state.worldSchedule->nextSequence)events.push_back(describe(content,event));
