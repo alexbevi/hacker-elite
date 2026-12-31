@@ -1709,8 +1709,13 @@ void SessionSecurity::ScheduledDispatch::addPlotSceneBindings(
         return;
     }
 
-    const auto play = [prepare, complete]() -> ScriptValue {
-        prepare(plotSceneTarget);
+    const auto selectLegacyRule = [this, scene] {
+        const std::array<ScriptValue, 2> args{std::int64_t(scene.act), std::int64_t(scene.scene)};
+        return selectLegacyEventRule(*_security._content, "hacker-elite:world.plot-scene-compatibility",
+                                     "plot-scene-rule-selector-v1", _security._cancellation, args);
+    };
+    const auto play = [prepare, complete, selectLegacyRule]() -> ScriptValue {
+        prepare(selectLegacyRule());
         return complete();
     };
     actions.push_back({"run_plot_scene", {Integer, Integer}, Nil, [play, checkIdentity](auto args) {
@@ -1719,9 +1724,9 @@ void SessionSecurity::ScheduledDispatch::addPlotSceneBindings(
     }});
     actions.push_back({"apply", {}, Nil, [play](auto) { return play(); }});
     if (handler.requirements.contains("plot-scene-effects-v1")) {
-        actions.push_back({"prepare_plot_scene", {Integer, Integer}, Nil, [prepare, checkIdentity](auto args) {
+        actions.push_back({"prepare_plot_scene", {Integer, Integer}, Nil, [prepare, checkIdentity, selectLegacyRule](auto args) {
             checkIdentity(args);
-            return prepare(plotSceneTarget);
+            return prepare(selectLegacyRule());
         }});
         actions.push_back({"complete_plot_scene", {}, Nil, [complete](auto) { return complete(); }});
     }

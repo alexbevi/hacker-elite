@@ -228,17 +228,28 @@ end}
             f'dispatch=function(_, deadline) {body}\nreturn nil end}}', encoding='utf-8')
 
 
+    staged = 'host.prepare_plot_scene(host.plot_act(), host.plot_scene()); host.complete_plot_scene()'
+    compatibility_handlers = {
+        "compat-scene-apply": "host.apply()",
+        "compat-scene-immediate": play,
+        "compat-scene-staged": staged,
+        "compat-scene-error": staged + '; error("scene-private-failure")',
+    }
     for name, target, finish in (
         ("selected-scene", "org.example.scene-rules:scene", "return nil"),
         ("selected-scene-error", "org.example.scene-rules:scene", 'error("scene-private-failure")'),
         ("selected-scene-foreign", "unrelated:scene", "return nil"),
+        *((name, "org.example.scene-rules:scene", "return nil") for name in compatibility_handlers),
     ):
         pack = root / name
         manifest = gameplay_pack(pack)
         manifest["id"] = "org.example.scene-rules"
         manifest["dependencies"] = {"hacker-elite": model["version"]}
-        manifest["requires"].extend(["plot-scene-v1", "plot-scene-effects-v1", "campaign-state-v1",
-                                     "world-event-handlers-v1", "pack-plot-scene-rule-v1"])
+        compatibility = name in compatibility_handlers
+        manifest["requires"].extend(["plot-scene-v1", "campaign-state-v1", "world-event-handlers-v1"])
+        if not compatibility or name in {"compat-scene-staged", "compat-scene-error"}:
+            manifest["requires"].append("plot-scene-effects-v1")
+        manifest["requires"].append("plot-scene-rule-selector-v1" if compatibility else "pack-plot-scene-rule-v1")
         event = "events.plot-scene"
         manifest["behaviors"] = {
             "event": dict(model["behaviors"][event], script="scripts/flow.lua"),
@@ -249,13 +260,21 @@ end}
             },
         }
         manifest["replacements"] = {f"hacker-elite:{event}": "event"}
+        if compatibility:
+            selector = "world.plot-scene-compatibility"
+            manifest["behaviors"]["selector"] = dict(model["behaviors"][selector], script="scripts/select.lua")
+            manifest["replacements"][f"hacker-elite:{selector}"] = "selector"
+            (pack / "scripts/select.lua").write_text(
+                'return {select=function(act, scene) assert(act == 1 and scene == 2 or act == 2 and scene == 3); '
+                f'host.bind({json.dumps(target)}); return nil end}}', encoding="utf-8")
         write_json(pack / "manifest.json", manifest)
         write_json(pack / "locales/en.json", {"format_version": 1, "locale": "en", "messages": {
             "first": "Observatory opens", "next": "Observatory expands", "details": "News from the observatory."}})
+        handler = compatibility_handlers.get(
+            name, f'host.select_plot_scene({json.dumps(target)}); host.complete_plot_scene()')
         (pack / "scripts/flow.lua").write_text(
             'return {accepts = function(payload) return #payload > 0 end, '
-            f'dispatch = function() host.select_plot_scene({json.dumps(target)}); '
-            'host.complete_plot_scene(); return nil end}', encoding="utf-8")
+            f'dispatch = function() {handler}; return nil end}}', encoding="utf-8")
         (pack / "scripts/scene.lua").write_text(f"""
 local catalog = "org.example.scene-rules:"
 return {{run = function(date, act, scene)

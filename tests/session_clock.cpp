@@ -72,7 +72,9 @@ void runSelectedScene(const fs::path &root, const fs::path &base, const fs::path
         {"restore", {String, String}, Nil, [&](Args args) -> ScriptValue {
             const auto &variant = std::get<std::string>(args[0]);
             require(variant == "selected-scene" || variant == "selected-scene-error" ||
-                        variant == "selected-scene-foreign", "Unknown scene fixture");
+                        variant == "selected-scene-foreign" || variant == "compat-scene-apply" ||
+                        variant == "compat-scene-immediate" || variant == "compat-scene-staged" ||
+                        variant == "compat-scene-error", "Unknown scene fixture");
             const auto &admission = std::get<std::string>(args[1]);
             require(admission.empty() || admission == "selected-admission" || admission == "selected-admission-error",
                     "Unknown admission fixture");
@@ -615,6 +617,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         require(running.state()->sameWorld(beforeScene), "The prepared scene published early");
         runSelectedScene(root, base, sceneHome, data, sceneProfile, "execution");
         runSelectedScene(root, base, sceneHome, data, sceneProfile, "admission");
+        runSelectedScene(root, base, sceneHome, data, sceneProfile, "compatibility");
         for (const auto *handler : {"scene-handler-legacy", "scene-handler-mismatch", "scene-handler-duplicate",
                                     "scene-handler-successor", "scene-handler-omit", "scene-handler-incomplete"}) {
             const auto replacement = ContentSet::load({base, root / variant, root / handler}, &data);

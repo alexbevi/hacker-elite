@@ -315,6 +315,7 @@
     "plot-scene-faith-v1",
     "plot-scene-effects-v1",
     "pack-plot-scene-rule-v1",
+    "plot-scene-rule-selector-v1",
     "plot-scene-try-agent-file-v1",
     "plot-scene-calendar-v1",
     "plot-scene-agent-name-news-v1",
@@ -5180,6 +5181,13 @@
         "visits": {"function": "visits", "arguments": ["string"], "result": "boolean"}
       },
       "state_schema": null
+    },
+    "world.plot-scene-compatibility": {
+      "script": "src/game/campaign/plot_scene_compatibility.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": ["integer", "integer"], "result": "nil"}
+      }
     },
     "world.plot-scene": {
       "script": "src/game/campaign/plot_scene.lua",

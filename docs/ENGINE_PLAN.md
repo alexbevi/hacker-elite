@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy plot scene rule selection into Lua.**
-Let pack policy choose the rule used by immediate and staged scene handlers.
-Preserve saved scene identity and publish scene effects together.
+**Move legacy person legal rule selection into Lua.**
+Let pack policy choose the rule for older warning and resolution callbacks.
+Preserve saved subject validation and checked publication.
 
 ## Desktop and core simulation priorities
 

@@ -334,7 +334,13 @@ scene admission policy to new deadlines. A handler must complete the saved
 scene once and consume its entry. Earlier handlers can use
 `host.prepare_plot_scene(act, scene)` with `host.complete_plot_scene()` when
 they declare `plot-scene-effects-v1`, or call `host.run_plot_scene(act, scene)`
-or `host.apply()`. Only admitted scenes enter the strictly due prefix. Opening
+or `host.apply()`. Starting in runtime v1261, these callbacks use the
+stateless [legacy scene selector](../../packs/hacker-elite/src/game/campaign/plot_scene_compatibility.lua).
+It requires `plot-scene-rule-selector-v1` and exports
+`select(act, scene) -> nil` with the saved IDs. Call `host.bind(rule)` once
+with a bare name in Hacker Elite or a qualified name in Hacker Elite or the
+selector provider's pack. The bundled selector binds `world.plot-scene`.
+Only admitted scenes enter the strictly due prefix. Opening
 selects runnable scenes before validating their event handlers. With no versioned
 scene runner, all scenes keep their date and sequence outside the runnable queue.
 New deadlines go before the first queued event with a later date. The fast clock
