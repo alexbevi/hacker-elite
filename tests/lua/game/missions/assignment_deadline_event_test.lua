@@ -1,12 +1,15 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local target = "hacker-elite:events.mission-deadline"
+local legacy = "hacker-elite:missions.deadline-legacy-effects"
 
 local function cases()
   host.test("canonical_assignment_id", target, "")
   host.test("expire_once", target, "")
   host.test("retain_without_approval", target, "")
   host.test("missing_assignment", target, "")
+  host.test("legacy_expire_once", legacy, "")
+  host.test("legacy_retain_without_approval", legacy, "")
   return nil
 end
 
@@ -40,10 +43,25 @@ local function missing_assignment()
   return nil
 end
 
+local function legacy_expire_once()
+  host.expect_boolean_result("expiry_allowed", true)
+  host.expect_call("expire_assignment")
+  host.run()
+  return nil
+end
+
+local function legacy_retain_without_approval()
+  host.expect_boolean_result("expiry_allowed", false)
+  host.run()
+  return nil
+end
+
 return {
   cases = cases,
   canonical_assignment_id = canonical_assignment_id,
   expire_once = expire_once,
   retain_without_approval = retain_without_approval,
   missing_assignment = missing_assignment,
+  legacy_expire_once = legacy_expire_once,
+  legacy_retain_without_approval = legacy_retain_without_approval,
 }

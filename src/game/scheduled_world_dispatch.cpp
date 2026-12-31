@@ -1397,26 +1397,31 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 expiryAllowed = missionExpiryAllowed(*rule, *mission, deadline);
                 return *expiryAllowed;
             };
-            const auto remove = [this, &expiryAllowed, mission](std::span<const ScriptValue>) -> ScriptValue {
+            const ScriptHostFunction remove{"expire_assignment", {}, Nil, [this, &expiryAllowed, mission](auto) -> ScriptValue {
                 if (!expiryAllowed.value_or(false)) throw std::runtime_error("Assignment expiry requires approval");
                 _effects.expiredContributions.push_back(mission->id);
                 _after.missions.erase(mission);
                 expiryAllowed = false;
                 return {};
-            };
+            }};
             if (handler.requirements.contains("pack-mission-deadline-rule-v1")) {
                 actions.push_back(packRuleOperation("select_assignment_expiry", Boolean, event.pack->owner, handler,
                                                    "Unavailable assignment expiry rule", check));
             } else {
-                actions.push_back({"expiry_allowed", {}, Boolean, [check](auto) {
+                const ScriptHostFunction approve{"expiry_allowed", {}, Boolean, [check](auto) {
                     return check(std::nullopt);
-                }});
-                actions.push_back({"apply", {}, Nil, [check, remove](auto) -> ScriptValue {
-                    if (std::get<bool>(check(std::nullopt))) remove({});
+                }};
+                actions.push_back(approve);
+                actions.push_back({"apply", {}, Nil, [&content, cancellation, &expiryAllowed, approve, remove](auto) -> ScriptValue {
+                    if (expiryAllowed) throw std::runtime_error("Duplicate assignment expiry evaluation");
+                    runEventEffectFlow(content, "hacker-elite:missions.deadline-legacy-effects", "legacy-assignment-expiry-v1",
+                                       {approve, remove}, cancellation);
+                    if (!expiryAllowed || *expiryAllowed)
+                        throw std::runtime_error("Incomplete legacy assignment expiry");
                     return {};
                 }});
             }
-            actions.push_back({"expire_assignment", {}, Nil, remove});
+            actions.push_back(remove);
         }
         if (isGatewayExchangeEvent(event))
             addGatewayExchangeBindings(actions, event, handler, target, requiredEffect, exchangeStaged);

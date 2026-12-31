@@ -140,6 +140,7 @@
     "mission-expiry-v1",
     "mission-deadline-v1",
     "deadline-compatibility-v1",
+    "legacy-assignment-expiry-v1",
     "pack-mission-deadline-rule-v1",
     "world-housekeeping-v1",
     "pack-board-housekeeping-v2",
@@ -738,6 +739,7 @@
   },
   "behavior_modules": {
     "gateway_exchange_notices": {"script": "src/game/hardware/gateway_exchange_notices.lua"},
+    "assignment_expiry": {"script": "src/game/missions/assignment_expiry.lua"},
     "hardware_delivery_effects": {"script": "src/game/hardware/delivery_effects.lua"},
     "system_status": {"script": "src/game/security/system_status.lua"},
     "gateway_seizure_effects": {"script": "src/game/security/gateway_seizure_effects.lua"},
@@ -1620,6 +1622,14 @@
       "state_schema": null,
       "exports": {
         "select": {"function": "select", "arguments": [], "result": "nil"}
+      }
+    },
+    "missions.deadline-legacy-effects": {
+      "script": "src/game/missions/assignment_expiry_legacy.lua",
+      "imports": ["assignment_expiry"],
+      "state_schema": null,
+      "exports": {
+        "run": { "function": "run", "arguments": [], "result": "nil" }
       }
     },
     "missions.deadline-compatibility": {
@@ -3207,6 +3217,7 @@
     },
     "events.mission-deadline": {
       "script": "src/game/missions/assignment_deadline_event.lua",
+      "imports": ["assignment_expiry"],
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}

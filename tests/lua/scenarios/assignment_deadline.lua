@@ -13,6 +13,14 @@ local function run()
     assert(host.reject_replay("deadline-legacy-invalid") ~= "")
     assert(host.live_unchanged() and host.save_unchanged(), "An unavailable compatibility rule published an expiry")
 
+    for provider, failure in pairs({
+        ["deadline-legacy-incomplete-flow"] = "script-error",
+        ["deadline-legacy-failed-flow"] = "instruction-limit",
+    }) do
+        assert(host.reject_replay(provider) == failure, provider)
+        assert(host.live_unchanged() and host.save_unchanged(), provider)
+    end
+
     host.replay("deadline-legacy-selected")
     assert(host.pending_deadlines() == 0 and host.assignment_count() == 2)
     assert(host.late_assignment_active(), "The compatibility selector should retain the late assignment")

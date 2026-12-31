@@ -57,7 +57,8 @@ def fixtures(root, base):
     event_declaration = model["behaviors"][event_target]
 
     def write_deadline_event(folder, manifest, dispatch):
-        declaration = copy.deepcopy(event_declaration)
+        declaration = dict(event_declaration)
+        declaration.pop("imports", None)
         declaration["script"] = "scripts/event.lua"
         manifest["behaviors"]["event"] = declaration
         manifest["replacements"]["hacker-elite:" + event_target] = "event"
@@ -110,6 +111,8 @@ def fixtures(root, base):
         "deadline-legacy-selected": "host.apply()",
         "deadline-legacy-invalid": "if host.expiry_allowed() then host.expire_assignment() end",
         "deadline-unchecked": "host.expire_assignment()",
+        "deadline-legacy-incomplete-flow": "host.apply()",
+        "deadline-legacy-failed-flow": "host.apply()",
     }.items():
         folder = root / name
         manifest = gameplay_pack(folder)
@@ -128,6 +131,18 @@ def fixtures(root, base):
             write_deadline_compatibility(folder, manifest, f'host.bind("{manifest["id"]}:deadline")')
         elif name == "deadline-legacy-invalid":
             write_deadline_compatibility(folder, manifest, 'host.bind("org.example.unrelated:deadline")')
+        elif name in ("deadline-legacy-incomplete-flow", "deadline-legacy-failed-flow"):
+            target = "missions.deadline-legacy-effects"
+            declaration = dict(model["behaviors"][target], script="scripts/legacy.lua")
+            declaration.pop("imports", None)
+            manifest["requires"].append("legacy-assignment-expiry-v1")
+            manifest["behaviors"]["legacy-flow"] = declaration
+            manifest["replacements"]["hacker-elite:" + target] = "legacy-flow"
+            body = "assert(host.expiry_allowed())"
+            if name == "deadline-legacy-failed-flow":
+                body += "; host.expire_assignment(); while true do end"
+            (folder / declaration["script"]).write_text(
+                f"return {{run = function() {body}; return nil end}}", encoding="utf-8")
         write_json(folder / "manifest.json", manifest)
 
     staged = 'host.prepare_board_housekeeping("missions.expire"); '

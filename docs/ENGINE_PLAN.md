@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy assignment expiry sequencing into Lua.**
-Use a pack flow to select the expiry rule, check the assignment and request
-removal for older providers calling `apply()`. Keep the checked removal
-operation and verify missing assignments, retained assignments and rollback.
+**Move legacy fine expiry sequencing into Lua.**
+Use the shared fine expiry flow for the scheduled compatibility operation.
+Preserve selected expiry and follow-up providers, effect order, recurrence
+and rollback.
 
 ## Desktop and core simulation priorities
 

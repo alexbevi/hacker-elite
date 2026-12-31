@@ -608,6 +608,12 @@ It requires `deadline-compatibility-v1` and exports `select() -> nil`.
 Call `host.bind(rule)` once with a bare name in Hacker Elite or a qualified
 name in Hacker Elite or the selector's pack. The bundled selector binds
 `missions.deadline`. Named handlers select their own rule.
+Starting in runtime v1270, `host.apply()` runs the stateless
+[legacy expiry flow](../../packs/hacker-elite/src/game/missions/assignment_expiry_legacy.lua).
+It requires `legacy-assignment-expiry-v1` and exports `run() -> nil`.
+It calls `host.expiry_allowed()` once and requests `host.expire_assignment()`
+after approval, using the same Lua sequence as the bundled handler. The
+host rejects an omitted check or approved removal.
 The default policy approves due assignments. An invalid result or script
 failure discards the complete update, including any earlier expiry in the
 due batch. Equal-date deadlines
