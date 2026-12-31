@@ -224,9 +224,13 @@ for missing [NPC dispatch events](npc.md#opening-dispatch-eligibility).
 Earlier schedules can still read the `growth-seed-allowed` and
 `membership-data` facts.
 
-The [opening compatibility policy](../../packs/hacker-elite/src/game/world/opening_compatibility.lua)
-owns the historical event inventory and the first named-registration version
-for each event. `world.opening-event-inventory` requires
+The [opening event definitions](../../packs/hacker-elite/src/game/world/opening_events.lua)
+supply event order, the first named-registration version, and cadence choices
+to the bundled named schedule and legacy compatibility policies. Named
+registration uses the selected security-reset policy. Legacy registration
+uses the default reset rule ID.
+
+`world.opening-event-inventory` requires
 `opening-event-inventory-v1` and declares each name once through
 `host.declare(name)` in a stateless `run() -> nil` export. Each name must resolve
 to a registered stateless handler in the base event namespace. The named

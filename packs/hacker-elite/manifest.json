@@ -784,6 +784,7 @@
     "fine_expiry_effects": {"script": "src/game/missions/fine_expiry_effects.lua"},
     "security_reset_effects": {"script": "src/game/world/security_reset_effects.lua"},
     "opening_schedule_completion": {"script": "src/game/world/opening_schedule_completion.lua"},
+    "opening_events": {"script": "src/game/world/opening_events.lua"},
     "security_reset_policy": {"script": "src/game/world/security_reset_policy.lua"}
   },
   "behaviors": {
@@ -1775,6 +1776,7 @@
     },
     "world.legacy-opening-deadline": {
       "script": "src/game/world/legacy_opening_deadline.lua",
+      "imports": ["opening_events"],
       "exports": {
         "deadline": {"function": "deadline", "arguments": ["string", "boolean"], "result": "integer"}
       },
@@ -1797,6 +1799,7 @@
     },
     "world.opening-event-inventory": {
       "script": "src/game/world/opening_compatibility.lua",
+      "imports": ["opening_events"],
       "state_schema": null,
       "exports": {
         "run": {"function": "run", "arguments": [], "result": "nil"}
@@ -1804,6 +1807,7 @@
     },
     "world.opening-compatibility": {
       "script": "src/game/world/opening_compatibility.lua",
+      "imports": ["opening_events"],
       "exports": {
         "select": {"function": "select", "arguments": [], "result": "nil"}
       },
@@ -1818,7 +1822,7 @@
     },
     "world.schedule": {
       "script": "src/game/world/schedule.lua",
-      "imports": ["security_reset_policy", "opening_schedule_completion"],
+      "imports": ["security_reset_policy", "opening_schedule_completion", "opening_events"],
       "state_schema": null,
       "exports": {
         "prepare": { "function": "prepare", "arguments": [], "result": "nil" }

@@ -153,6 +153,7 @@ def fixtures(root, base):
         pack = json.loads((directory / "manifest.json").read_text())
         selector = "world.opening-compatibility"
         pack["behaviors"]["compatibility"] = dict(manifest["behaviors"][selector], script="scripts/compatibility.lua")
+        pack["behaviors"]["compatibility"].pop("imports")
         pack["replacements"][f"hacker-elite:{selector}"] = "compatibility"
         write_json(directory / "manifest.json", pack)
         (directory / "scripts/compatibility.lua").write_text(
@@ -186,6 +187,7 @@ def fixtures(root, base):
         target = "world.opening-event-inventory"
         pack["requires"].append("opening-event-inventory-v1")
         pack["behaviors"]["inventory"] = dict(manifest["behaviors"][target], script="scripts/inventory.lua")
+        pack["behaviors"]["inventory"].pop("imports")
         pack["replacements"][f"hacker-elite:{target}"] = "inventory"
         write_json(path, pack)
         declarations = "; ".join(f'host.declare("{event}")' for event in events)
@@ -206,6 +208,7 @@ def fixtures(root, base):
         pack = json.loads((directory / "manifest.json").read_text())
         target = "world.legacy-opening-deadline"
         pack["behaviors"]["deadline"] = dict(manifest["behaviors"][target], script="scripts/deadline.lua")
+        pack["behaviors"]["deadline"].pop("imports")
         pack["replacements"][f"hacker-elite:{target}"] = "deadline"
         write_json(directory / "manifest.json", pack)
         (directory / "scripts/deadline.lua").write_text(

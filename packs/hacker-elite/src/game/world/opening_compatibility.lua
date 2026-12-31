@@ -1,29 +1,20 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
-local namedEvents = {
-  {"company-growth", "membership-fee"},
-  {"offer-expiry"},
-  {"mission-generation"},
-  {"security-reset"},
-  {"npc-dispatch"},
-  {"mission-due-check"},
-  {"recent-hack-check"},
-  {"loan-interest"},
-}
+local opening = (...).opening_events
 
 local function declare()
-  for _, events in ipairs(namedEvents) do
-    for _, event in ipairs(events) do
+  for _, version in ipairs(opening.named_versions) do
+    for _, event in ipairs(opening.by_named_version[version]) do
       host.declare(event)
     end
   end
   return nil
 end
 
-local function selectNamed()
-  for version, events in ipairs(namedEvents) do
+local function select_named()
+  for _, version in ipairs(opening.named_versions) do
     if host.has_feature("world-schedule-stateless-v" .. version) then
-      for _, event in ipairs(events) do
+      for _, event in ipairs(opening.by_named_version[version]) do
         if host.declared(event) then host.allow_named(event) end
       end
     end
@@ -31,4 +22,4 @@ local function selectNamed()
   return nil
 end
 
-return {run = declare, select = selectNamed}
+return {run = declare, select = select_named}

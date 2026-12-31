@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Share opening event cadence metadata across legacy and named schedules.**
-Give the pack one definition of each opening event and its cadence choices.
-Preserve provider-specific rule IDs, calendar start rules, equal-date order,
-and the deadlines loaded from existing saves.
+**Move legacy opening deadline resolution order into Lua.**
+Let the pack complete undated legacy registration requests before publishing
+the recurring queue. Preserve insertion order, the prepared interest deadline
+and the saved mission-due phase.
 
 ## Desktop and core simulation priorities
 

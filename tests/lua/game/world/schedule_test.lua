@@ -9,6 +9,7 @@ local function cases()
   host.test("disabled_fine_phase", target, "")
   host.test("retained_fine_phase", target, "")
   host.test("legacy_completion", "hacker-elite:world.legacy-opening-completion", "")
+  host.test("legacy_deadlines", "hacker-elite:world.legacy-opening-deadline", "")
   return nil
 end
 
@@ -74,6 +75,25 @@ end
 local function legacy_completion()
   expect_completion()
   host.run()
+  return nil
+end
+
+local function legacy_deadlines()
+  host.fresh_invocations()
+  for index, kind in ipairs(opening_order) do
+    local deadline = 1200 + index
+    if kind == "loan-interest" then
+      host.expect_count("interest_deadline", deadline)
+    elseif kind == "mission-due-check" then
+      deadline = 0
+      host.expect_string_flag_integer("event_initial_date", "missions.fine-expiry", false, deadline)
+    else
+      local calendar_start = kind == "membership-fee" or kind == "recent-hack-check"
+      host.expect_string_flag_integer("event_deadline", stateless_cadences[kind], calendar_start, deadline)
+      if calendar_start then host.stub_count("date", 1200) end
+    end
+    assert(host.deadline(kind, false) == deadline)
+  end
   return nil
 end
 
@@ -147,4 +167,5 @@ return {
   disabled_fine_phase = disabled_fine_phase,
   retained_fine_phase = retained_fine_phase,
   legacy_completion = legacy_completion,
+  legacy_deadlines = legacy_deadlines,
 }
