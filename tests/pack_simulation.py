@@ -484,6 +484,12 @@ def follow_up(root):
         invalid_flow = scheduler_policy(root / (name + "-flow"), "flow", f"return {{run = function() {body}\nreturn nil end}}")
         run(home, "reject-flow", pack, invalid_flow)
 
+    initializer = scheduler_policy(root / "initializer-flow", "flow", """
+        host.dispatch_batch()
+        return {run = function() return nil end}
+    """)
+    run(home, "reject-flow", pack, initializer)
+
     defer = scheduler_policy(root / "defer-flow", "flow", """
         return {run = function()
           host.dispatch_batch()

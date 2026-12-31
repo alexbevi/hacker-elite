@@ -3,7 +3,6 @@
 #include "content/content_set.h"
 #include "engine/pack_rule.h"
 #include <array>
-#include <exception>
 #include <stdexcept>
 #include <utility>
 
@@ -28,24 +27,13 @@ void invokeQueueFlow(const ContentSet &content, std::string_view selector,
     unsigned batches = 0;
     bool consulted = false;
     const bool selectsRules = selected.requirements.contains("world-scheduler-flow-rules-v1");
-    std::exception_ptr failure;
-    const auto checked = [&](auto action) {
-        return [&, action](std::string_view rule) -> ScriptValue {
-            try {
-                return action(rule);
-            } catch (...) {
-                failure = std::current_exception();
-                throw;
-            }
-        };
-    };
-    const auto dispatch = checked([&](std::string_view rule) -> ScriptValue {
+    const auto dispatch = [&](std::string_view rule) -> ScriptValue {
         if (++batches > 2)
             throw std::runtime_error("World scheduler flow exceeds two batches");
         dispatchBatch(batches, rule);
         return {};
-    });
-    const auto followUp = checked([&](std::string_view rule) {
+    };
+    const auto followUp = [&](std::string_view rule) {
         if (batches != 1 || std::exchange(consulted, true))
             throw std::runtime_error("World scheduler flow consulted the pass rule out of sequence");
         const auto policy = content.behavior(rule);
@@ -56,7 +44,7 @@ void invokeQueueFlow(const ContentSet &content, std::string_view selector,
             throw std::runtime_error("World scheduler flow selected an invalid pass rule");
         const std::array<ScriptValue, 2> counts{std::int64_t(remaining), std::int64_t(queuedCount())};
         return content.activate(rule, {}, cancellation)->invoke("second_pass", counts, cancellation);
-    });
+    };
 
     std::vector<ScriptHostFunction> hosts;
     if (selectsRules) {
@@ -73,13 +61,8 @@ void invokeQueueFlow(const ContentSet &content, std::string_view selector,
             return followUp(passTarget);
         }});
     }
-    try {
-        auto flow = content.activate(flowTarget, std::move(hosts), cancellation);
-        flow->invoke("run", {}, cancellation);
-    } catch (const ScriptError &error) {
-        if (failure) std::rethrow_exception(failure);
-        throw ScriptError(error.reason, "World scheduler flow evaluation failed");
-    }
+    invokeCheckedPackFlow(content, flowTarget, std::move(hosts), cancellation, {},
+                          "World scheduler flow evaluation failed");
     if (batches == 0) throw std::runtime_error("World scheduler flow omitted the first batch");
 }
 

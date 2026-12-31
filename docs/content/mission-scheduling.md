@@ -459,7 +459,10 @@ flow target's pack. A qualified name can also refer to the selected flow
 provider's pack. The same sequencing rules apply. A replacement flow can
 defer freshly due events or dispatch the second batch directly. An empty
 initial prefix skips the selector and flow. Invalid operations and failed
-callbacks discard the entire update, including completed batches.
+callbacks discard the entire update, including completed batches. The batch
+flow and dispatch update expose host operations only during `run()`. They
+preserve host failure categories and report script failures with dispatch
+context, including invalid host calls during module initialization.
 
 The bundled update selects `world.dispatch-policy` for batches. When a
 batch ran or the candidate is terminal, it applies

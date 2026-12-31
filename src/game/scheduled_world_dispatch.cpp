@@ -892,39 +892,22 @@ SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run(std::strin
 
     bool evaluated = false;
     bool appliedSpeed = false;
-    std::exception_ptr failure;
-    const auto checked = [&](auto action) {
-        return [&, action](std::string_view rule) -> ScriptValue {
-            try {
-                return action(rule);
-            } catch (...) {
-                failure = std::current_exception();
-                throw;
-            }
-        };
-    };
-    auto flow = content.activate(target, {
+    invokeCheckedPackFlow(content, target, {
         packRuleOperation("dispatch_due", Boolean, "hacker-elite", selected,
-                          "World dispatch selected an unavailable batch policy", checked([&](std::string_view rule) {
+                          "World dispatch selected an unavailable batch policy", [&](std::string_view rule) {
             if (std::exchange(evaluated, true)) throw std::runtime_error("World dispatch evaluated the queue twice");
             return dispatchPackBatches(content, _schedule, _after.date, rule, cancellation,
                                       [&](const WorldEvent &event) { dispatchEvent(event); });
-        })),
+        }),
         {"is_terminal", {}, Boolean, [&](auto) { return _after.obituary.has_value(); }},
         packRuleOperation("apply_speed", Nil, "hacker-elite", selected,
-                          "World dispatch selected an unavailable speed rule", checked([&](std::string_view rule) -> ScriptValue {
+                          "World dispatch selected an unavailable speed rule", [&](std::string_view rule) -> ScriptValue {
             if (!evaluated || std::exchange(appliedSpeed, true))
                 throw std::runtime_error("World dispatch applied speed out of sequence");
             _after.speed = postDispatchSpeed(content, rule, _after.speed, _after.obituary.has_value(), cancellation);
             return {};
-        })),
-    }, cancellation);
-    try {
-        flow->invoke("run", {}, cancellation);
-    } catch (const ScriptError &error) {
-        if (failure) std::rethrow_exception(failure);
-        throw ScriptError(error.reason, "World dispatch update evaluation failed");
-    }
+        }),
+    }, cancellation, {}, "World dispatch update evaluation failed");
     if (!evaluated) throw std::runtime_error("World dispatch omitted queue evaluation");
     _after.loanInterestNext = _schedule.firstLoanInterestDeadline();
     _after.worldSchedule = std::move(_schedule);

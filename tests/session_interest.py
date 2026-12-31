@@ -391,24 +391,26 @@ def fixtures(root, base):
         "return {select_speed=function(_, terminal) return terminal and 0 or 2 end}", encoding="utf-8"
     )
 
-    failure = root / "opening-update-failure"
-    pack = gameplay_pack(failure)
-    pack["id"] = "opening-update-failure"
-    pack["dependencies"] = {"hacker-elite": manifest["version"]}
-    pack["requires"].extend(("world-dispatch-update-v1", "dispatch-update-selection-v1"))
-    pack["behaviors"] = {
-        "selection": dict(manifest["behaviors"][update_selector], script="scripts/select.lua"),
-        "update": dict(manifest["behaviors"][update], script="scripts/update.lua"),
-    }
-    pack["replacements"] = {f"hacker-elite:{update_selector}": "selection"}
-    write_json(failure / "manifest.json", pack)
-    (failure / "scripts/select.lua").write_text(
-        'return {select=function() host.bind("opening-update-failure:update"); return nil end}',
-        encoding="utf-8"
-    )
-    (failure / "scripts/update.lua").write_text(
-        f'return {{run=function() {dispatch}; error("reject after dispatch") end}}', encoding="utf-8"
-    )
+    for name, source in {
+        "opening-update-failure": f'return {{run=function() {dispatch}; error("reject after dispatch") end}}',
+        "opening-update-initializer": f'{dispatch}; return {{run=function() return nil end}}',
+    }.items():
+        failure = root / name
+        pack = gameplay_pack(failure)
+        pack["id"] = name
+        pack["dependencies"] = {"hacker-elite": manifest["version"]}
+        pack["requires"].extend(("world-dispatch-update-v1", "dispatch-update-selection-v1"))
+        pack["behaviors"] = {
+            "selection": dict(manifest["behaviors"][update_selector], script="scripts/select.lua"),
+            "update": dict(manifest["behaviors"][update], script="scripts/update.lua"),
+        }
+        pack["replacements"] = {f"hacker-elite:{update_selector}": "selection"}
+        write_json(failure / "manifest.json", pack)
+        (failure / "scripts/select.lua").write_text(
+            f'return {{select=function() host.bind("{name}:update"); return nil end}}',
+            encoding="utf-8"
+        )
+        (failure / "scripts/update.lua").write_text(source, encoding="utf-8")
 
     for name in ("live_world_sweep.lua", "opening_world_sweep.lua"):
         shutil.copyfile(Path(__file__).parent / "lua/scenarios" / name, root / name)

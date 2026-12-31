@@ -242,9 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Use checked Lua flow execution for scheduler dispatch.**
-Share the host-call lifetime and failure guard with selected dispatch updates
-and scheduler batches. Preserve bounded passes and nested failure categories.
+**Use checked Lua flow execution for due-event ordering.**
+Share the host-call lifetime and failure guard for direct dispatch and
+legacy permutation assembly. Preserve sequence validation and nested
+failure categories.
 
 ## Desktop and core simulation priorities
 

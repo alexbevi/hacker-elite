@@ -750,7 +750,7 @@ void openingSweep(const IcuData &data, const ContentSet &content, const fs::path
     for (const std::string name : {"default", "opening-events-first", "opening-failed", "opening-duplicate",
                                    "opening-omitted", "opening-selected", "opening-selected-failure",
                                    "opening-selected-foreign", "opening-selected-invalid", "worker-selected-sweep",
-                                   "opening-update-failure"}) {
+                                   "opening-update-failure", "opening-update-initializer"}) {
         const auto directories = name == "worker-selected-sweep" ? std::vector{root / name} : std::vector{base, root / name};
         const auto selected = name == "default" ? content : ContentSet::load(directories, &data);
         auto candidate = seed;

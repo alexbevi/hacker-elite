@@ -7,6 +7,7 @@ local expected_failures = {
   ["opening-selected-failure"] = "World sweep evaluation failed",
   ["opening-selected-foreign"] = "Pack policy must belong to the owner or selected provider",
   ["opening-selected-invalid"] = "Invalid opening world sweep contract",
+  ["opening-update-initializer"] = "World dispatch update evaluation failed",
   ["opening-update-failure"] = "World dispatch update evaluation failed",
 }
 
