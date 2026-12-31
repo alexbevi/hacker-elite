@@ -96,6 +96,12 @@ private:
     void remove() noexcept;
     void shape(Caption &value);
     void paint(const Caption &value, int x, int y, std::uint8_t opacity = 255);
+    void drawIcon();
+    void drawBorder();
+    void drawFill();
+    void drawCaption();
+    void drawClose();
+    using DrawLayer = void (TaskProgressView::*)();
 
     SDL_Renderer &_renderer;
     const IcuData &_data;
@@ -105,6 +111,7 @@ private:
     ButtonManager &_buttons;
     bool _reference;
     Controls _controls;
+    std::array<DrawLayer, 5> _drawOrder{};
     std::array<std::vector<Action>, 8> _inputOrders;
     std::shared_ptr<PendingInput> _pendingInput = std::make_shared<PendingInput>();
     std::array<SDL_Point, ControlCount> _motionAdjustments{};

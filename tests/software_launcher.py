@@ -362,6 +362,18 @@ return { open = empty, compose = compose, handle = empty }
         write_json(progress_pack / (name + ".json"), progress_manifest)
         (progress_pack / (name + ".lua")).write_text(source, encoding="utf-8")
     progress_manifest["views"]["window"]["script"] = "moved.lua"
+    for name, layers in (
+        ("progress-under-border", "icon progress border caption close"),
+        ("invalid-layers", "icon progress border caption progress"),
+    ):
+        progress_manifest["views"]["layers"] = {
+            "script": name + ".lua", "replaces": "hacker-elite:progress-panel-layers",
+        }
+        (progress_pack / (name + ".lua")).write_text(
+            'return {order = function(program) assert(program == "Proxy_Disable"); return "%s" end}' % layers,
+            encoding="utf-8")
+        write_json(progress_pack / (name + ".json"), progress_manifest)
+    del progress_manifest["views"]["layers"]
     progress_manifest["views"]["update"]["script"] = "invalid-update.lua"
     (progress_pack / "invalid-update.lua").write_text("return {}", encoding="utf-8")
     write_json(progress_pack / "invalid-update.json", progress_manifest)

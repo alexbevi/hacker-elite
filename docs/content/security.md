@@ -1601,6 +1601,13 @@ The renderer uses the nearest endpoint color outside the declared range and
 clips the rectangle using the actual signed width. Reload validates the
 palette before publishing the candidate.
 
+The [layer view](../../packs/hacker-elite/src/ui/tasks/progress_panel_layers.lua)
+receives `order(program)` at attachment and on F5. Return a space-separated
+sequence containing `icon`, `border`, `progress`, `caption` and `close` once each.
+The bundled view draws them in that order. Layer ordering controls painting.
+Control declaration order still determines pointer priority. An invalid order
+rejects the candidate and leaves the current panel available.
+
 The bundled view keeps the existing control identities and passive disabler bar.
 Its terminal captions advance by complete graphemes at 50 milliseconds each.
 For a disabler, the registered

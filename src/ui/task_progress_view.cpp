@@ -2,6 +2,7 @@
 #include "ui/task_progress_view.h"
 #include "app/view_audio.h"
 #include "app/view_canvas.h"
+#include "app/view_order.h"
 #include "content/content_set.h"
 #include "ui/button_background.h"
 #include "ui/render_state.h"
@@ -159,6 +160,23 @@ void TaskProgressView::compose(const Resources &resources, std::string instance,
         });
     if (inputResult != "input") throw std::runtime_error("Invalid progress panel input composition");
     composeInputOrder(string(args[2]), input.workAction);
+
+    struct Layer {
+        std::string_view name;
+        DrawLayer draw;
+    };
+    static constexpr std::array layers{
+        Layer{"icon", &TaskProgressView::drawIcon},
+        Layer{"border", &TaskProgressView::drawBorder},
+        Layer{"progress", &TaskProgressView::drawFill},
+        Layer{"caption", &TaskProgressView::drawCaption},
+        Layer{"close", &TaskProgressView::drawClose},
+    };
+    static_assert(layers.size() == std::tuple_size_v<decltype(_drawOrder)>);
+    auto drawOrder = _content.activateView("hacker-elite:progress-panel-layers");
+    const auto indices = orderedIndices(string(drawOrder->invoke("order", std::span(args).last<1>())),
+                                        layers, "progress panel draw order", &Layer::name);
+    std::ranges::transform(indices, _drawOrder.begin(), [&](auto index) { return layers[index].draw; });
 
     const auto result = _content.invokeView(_target, "compose", args, {
         {"control", {String, String, Integer, Integer, Integer, Integer, String, String}, Nil,
@@ -364,19 +382,38 @@ std::unique_ptr<TaskProgressView::Caption> TaskProgressView::prepareCaption(std:
 void TaskProgressView::draw() {
     RenderState restore(_renderer);
     check(SDL_SetRenderClipRect(&_renderer, nullptr));
-    const auto &icon = _controls[Title]->bounds, &border = _controls[Border]->bounds, &bar = _controls[Progress]->bounds, &close = _controls[Close]->bounds;
-    _icon->draw(icon.x, icon.y, ImageDrawMode::Blend);
+    check(SDL_SetRenderDrawBlendMode(&_renderer, SDL_BLENDMODE_BLEND));
+    for (const auto layer : _drawOrder) (this->*layer)();
+}
+
+void TaskProgressView::drawIcon() {
+    const auto &bounds = _controls[Title]->bounds;
+    _icon->draw(bounds.x, bounds.y, ImageDrawMode::Blend);
+}
+
+void TaskProgressView::drawBorder() {
+    const auto &border = _controls[Border]->bounds;
     const auto appearance = _buttons.state(_controls[Border]);
     _borders[unsigned(appearance)]->draw(border.x, border.y, ImageDrawMode::Blend, {255, 255, 255}, _borderOpacity);
-    check(SDL_SetRenderDrawBlendMode(&_renderer, SDL_BLENDMODE_BLEND));
     if (appearance != ButtonState::Normal) {
         const auto &color = _borderOutline;
         check(SDL_SetRenderDrawColorFloat(&_renderer, color.r, color.g, color.b, color.a));
         const SDL_FRect box{float(border.x), float(border.y), float(border.w), float(border.h)};
         check(SDL_RenderRect(&_renderer, &box));
     }
-    _fills.draw(_renderer, bar, _buttons.state(_controls[Progress]) == ButtonState::Highlighted);
-    paint(*_caption,bar.x,bar.y);
-    _close[unsigned(_buttons.state(_controls[Close]))]->draw(close.x,close.y,ImageDrawMode::Blend);
+}
+
+void TaskProgressView::drawFill() {
+    _fills.draw(_renderer, _controls[Progress]->bounds, _buttons.state(_controls[Progress]) == ButtonState::Highlighted);
+}
+
+void TaskProgressView::drawCaption() {
+    const auto &bar = _controls[Progress]->bounds;
+    paint(*_caption, bar.x, bar.y);
+}
+
+void TaskProgressView::drawClose() {
+    const auto &bounds = _controls[Close]->bounds;
+    _close[unsigned(_buttons.state(_controls[Close]))]->draw(bounds.x, bounds.y, ImageDrawMode::Blend);
 }
 } // namespace HackerElite

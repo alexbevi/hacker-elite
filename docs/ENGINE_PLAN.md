@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move progress-tool drawing composition into Lua.**
-Let the [progress widget](content/security.md#progress-tool-view) order artwork,
-fill, and caption layers. Keep rendering, clip restoration and grapheme timing
-in shared primitives, and preserve the layout through task updates and reload.
+**Move progress caption placement into Lua.**
+Let the [progress layouts](content/security.md#progress-tool-view) select the
+caption inset and clipping area. Preserve reference text positioning, grapheme
+reveal, and caption state across a task's movement and reload.
 
 ## Desktop and core simulation priorities
 

@@ -2,6 +2,7 @@
 #include "ui/file_tool_window.h"
 #include "app/view_arguments.h"
 #include "app/view_canvas.h"
+#include "app/view_order.h"
 #include "content/content_set.h"
 #include "math/extended_float.h"
 #include "ui/button_background.h"
@@ -17,7 +18,6 @@
 #include <iterator>
 #include <map>
 #include <span>
-#include <sstream>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -105,20 +105,7 @@ std::array<std::size_t, Count> prepareOrder(const ContentSet &views, std::string
     const auto *sequence = std::get_if<std::string>(&value);
     if (!sequence) throw std::runtime_error("Expected a file tool " + std::string(description));
 
-    std::istringstream names(*sequence);
-    std::array<std::size_t, Count> order{};
-    std::array<bool, Count> seen{};
-    std::size_t count = 0;
-    for (std::string name; names >> name;) {
-        const auto item = std::ranges::find(items, name, nameOf);
-        const auto index = static_cast<std::size_t>(item - items.begin());
-        if (item == items.end() || seen[index])
-            throw std::runtime_error("Unknown or repeated file tool " + std::string(description) + " entry: " + name);
-        seen[index] = true;
-        order[count++] = index;
-    }
-    if (count != order.size()) throw std::runtime_error("Incomplete file tool " + std::string(description));
-    return order;
+    return ViewArguments::orderedIndices(*sequence, items, "file tool " + std::string(description), nameOf);
 }
 
 constexpr std::array<std::string_view, 3> appearances{"normal", "hover", "pressed"};
