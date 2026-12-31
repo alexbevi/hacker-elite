@@ -878,7 +878,16 @@ and issue at most one `host.command(name, argument)`. Omit it to ignore input.
   [handoff](../evidence/map-handoff.md#standalone-ownership) retains the
   camera and clears transient feedback on reopen.
 
-With the expanded map active, **F5** stages the new Lua layout, route style and
+The [expanded-map motion view](../../packs/hacker-elite/src/ui/widgets/expanded_map_motion.lua)
+exports `select(running, has_pointer)`. Return an integer mask with bit values
+`1` for label layout, `2` for edge panning, and `4` to pass `running = true`
+to the [route animation policy](#map-route-animation). Return `0` to admit none.
+Panning requires a logical pointer. The adapter evaluates all four combinations
+once when preparing the view and uses the results for updates and redraw
+activity. The bundled view admits motion while the game runs. Caption reveal
+continues while paused.
+
+With the expanded map active, **F5** stages the new Lua layout, motion, route style and
 markers. It preserves the route, zoom, pan, route animation phase and pending
 feedback. The highlighted location follows its address if the replacement
 draws it. Failed preparation leaves the previous controls active.

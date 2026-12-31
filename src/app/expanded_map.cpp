@@ -3,6 +3,7 @@
 
 #include "app/expanded_map.h"
 #include "app/game_entry.h"
+#include "app/view_arguments.h"
 #include "app/view_audio.h"
 #include "app/view_poll_policy.h"
 #include "ui/view_image.h"
@@ -153,6 +154,27 @@ struct Status {
     CatalogSelection selected;
     std::uint32_t duration;
 };
+enum MapMotion {
+    Layout = 1,
+    Pan = 2,
+    Route = 4,
+};
+using MapMotionTable = std::array<std::array<int, 2>, 2>;
+
+MapMotionTable selectMotion(const ContentSet &content) {
+    auto policy = content.activateView("hacker-elite:expanded-map-motion");
+    MapMotionTable table{};
+    for (bool running : {false, true}) {
+        for (bool hasPointer : {false, true}) {
+            const std::array<ScriptValue, 2> facts{running, hasPointer};
+            const int motion = ViewArguments::number(policy->invoke("select", facts), 0, Layout | Pan | Route);
+            if (!hasPointer && (motion & Pan))
+                throw std::runtime_error("Expanded map motion requires a pointer for panning");
+            table[running][hasPointer] = motion;
+        }
+    }
+    return table;
+}
 } // namespace
 struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     SDL_Renderer *renderer;
@@ -179,6 +201,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     std::vector<int> observedAccess;
     std::vector<Input> observed;
     std::vector<Node> nodes;
+    MapMotionTable motion;
     MapRouteView routeView;
     MapRouteAnimation routeAnimation;
     std::vector<WorldPoint> route;
@@ -212,10 +235,13 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
           fonts(&faces), buttons(&manager), messages(&dialogs),
           session(&owner), locale(std::move(language)), agent(initial.profile.registration.name),
           gateway(initial.profile.gateway), seed(uiSeed), force(localized), cancellation(std::move(token)),
-          routeAnimation(packs), backgrounds(output, theme),
+          motion(selectMotion(packs)), routeAnimation(packs), backgrounds(output, theme),
           legacy(output, faces.get(FontRole::Small)), shaped(output, faces.cascade(FontRole::Small)),
           foreground(theme.color("DefaultText").rgb()), background(theme.color("Background").rgb()), reveal(runtime) {}
     ~State() { retire(); }
+    int activeMotion(const SessionState &model, bool hasPointer) const {
+        return motion[model.speed != 0][hasPointer];
+    }
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
     const SessionState *live() const {
         const auto *model = session->state();
@@ -1063,15 +1089,14 @@ void ExpandedMap::update(std::uint32_t now) {
             if (s.statusText.text != s.reveal.text())
                 s.showStatus(s.reveal.text());
         }
-        if (model->speed) {
+        const auto pointer = s.buttons->pointerPosition();
+        const int motion = s.activeMotion(*model, pointer.has_value());
+        if (motion & Layout)
             s.layout->update();
-            if (auto pointer = s.buttons->pointerPosition()) {
-                if (s.camera->pan(*pointer, now))
-                    s.position();
-            }
-        }
+        if ((motion & Pan) && s.camera->pan(*pointer, now))
+            s.position();
         if (!s.stopped())
-            s.routeAnimation.update(now, s.interval, model->speed != 0);
+            s.routeAnimation.update(now, s.interval, (motion & Route) != 0);
     } catch (const std::exception &why) {
         s.fail(why);
     }
@@ -1079,7 +1104,8 @@ void ExpandedMap::update(std::uint32_t now) {
 void ExpandedMap::draw() { _state->draw(); }
 bool ExpandedMap::animating() const {
     const auto *model = _state->live();
-    return model && !_state->failed && (model->speed || _state->reveal.active());
+    return model && !_state->failed &&
+           (_state->activeMotion(*model, _state->buttons->pointerPosition().has_value()) || _state->reveal.active());
 }
 std::optional<ExpandedMapAction> ExpandedMap::takeRequest() {
     auto request = std::exchange(_state->pending, {});

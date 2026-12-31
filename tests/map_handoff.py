@@ -55,6 +55,15 @@ return {{ready = function(speed, elapsed, interval)
 end}}
 """, encoding="utf-8")
             write_json(pack / f"{name}.json", manifest)
+        for name, result in (("motion", "not running and has_pointer and 2 or 0"), ("bad-motion", "2")):
+            manifest = copy.deepcopy(original)
+            script = f"{name}.lua"
+            manifest["views"]["motion"] = {
+                "script": script, "replaces": "hacker-elite:expanded-map-motion",
+            }
+            (pack / script).write_text(
+                f"return {{select = function(running, has_pointer) return {result} end}}\n", encoding="utf-8")
+            write_json(pack / f"{name}.json", manifest)
         invalid = copy.deepcopy(replacement)
         script = Path(invalid["views"]["expanded"]["script"])
         invalid["views"]["expanded"]["script"] = script.with_name("rejected.lua").as_posix()

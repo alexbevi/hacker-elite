@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded-map motion admission into Lua.**
-Let the pack decide which presentation motion updates run for the current
-speed and pointer state. Keep coordinate conversion and layout mechanics in
-C++. Exercise paused and resumed panning and retained layout on reload.
+**Move expanded-map location ordering into Lua.**
+Give the pack route and saved-link facts so it can choose the map's location
+order. Keep host reference validation and coordinate bounds in C++. Replay
+the default route-first order, shared route and saved locations, and a
+replacement that changes the order of saved locations.
 
 ## Desktop and core simulation priorities
 

@@ -269,11 +269,54 @@ local function reload_account_poll()
   return nil
 end
 
+local function reload_motion()
+  click("worldmap_smallmap")
+  host.expect_cue("sounds/close.wav", 25)
+  click("worldmap_zoomin")
+  local surface = "worldmap_largemap"
+  local marker = "worldmaptempcon 0"
+  local function x()
+    return host.bounds(marker, "x")
+  end
+  host.point(1001, 309)
+  local zoomed = x()
+  host.tick(21)
+  assert(x() == zoomed, "Default motion moved a paused map")
+
+  host.speed(1)
+  host.tick(21)
+  local panned = x()
+  assert(panned < zoomed, "Resuming did not pan toward the right edge")
+
+  host.select_manifest("map-reload", "bad-motion")
+  local original = host.control(surface)
+  host.key("F5", false)
+  local rejected = host.diagnostic()
+  assert(host.modal() and host.contains(rejected, "requires a pointer for panning"), rejected)
+  assert(host.control(surface) == original and x() == panned)
+  host.dismiss()
+
+  host.select_manifest("map-reload", "motion")
+  host.key("F5", false)
+  local accepted = host.diagnostic()
+  assert(not host.modal() and accepted == "", accepted)
+  assert(host.control(surface) ~= original and x() == panned, "Reload lost the camera")
+  host.point(1001, 309)
+  host.tick(21)
+  assert(x() == panned, "Replacement did not suppress running pan")
+
+  host.speed(0)
+  host.tick(21)
+  assert(x() < panned, "Replacement did not pan while paused")
+  return nil
+end
+
 return {
   run = run,
   reload = reload,
   reload_compact = reload_compact,
   reload_account_poll = reload_account_poll,
+  reload_motion = reload_motion,
   alternate = alternate,
   rollback = function() return rollback(nil, "Invalid map marker order") end,
   invalidStyle = function() return rollback("invalid", "outside supported range") end,

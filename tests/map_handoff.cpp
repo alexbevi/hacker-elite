@@ -6,6 +6,7 @@
 #include "notice_scenario.h"
 #include "game/access_codes.h"
 #include "game/session_creation.h"
+#include "game/session_command.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
@@ -443,6 +444,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             return button ? button->id() : std::string{};
         }});
         host.push_back({"animating", {}, Boolean, [&](Args) { return desktop.animating(); }});
+        host.push_back({"point", {Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
+            input.point(number(a[0]), number(a[1]), false);
+            return {};
+        }});
+        host.push_back({"speed", {Integer}, Nil, [&](Args a) -> ScriptValue {
+            prepareSessionCommand(session, SetSessionSpeed{static_cast<unsigned>(number(a[0]))}).commit(session);
+            return {};
+        }});
         host.push_back({"offline", {}, Nil, [&](Args) -> ScriptValue {
             auto offline = session.prepareConnection(session.state()->route, false, *shared.content);
             session.commitConnection(offline);
@@ -531,7 +540,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Desktop Load lost saved order or changed RNG/storage");
         require(desktop.buttons().contains(remote), "Remote page did not survive repeated modes");
     }
-    for (const auto name : {"reload", "reload_compact", "reload_account_poll"}) {
+    for (const auto name : {"reload", "reload_compact", "reload_account_poll", "reload_motion"}) {
         fs::copy_file(root / "map-reload/original.json", root / "map-reload/manifest.json",
                       fs::copy_options::overwrite_existing);
         auto shared = sharedData("reload");
