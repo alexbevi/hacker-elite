@@ -1,42 +1,40 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "app/agent_directory_window.h"
+#include "app/canvas_task_window.h"
 #include "app/view_arguments.h"
 #include "engine/view.h"
-#include "game/game_session.h"
+#include <iterator>
 #include <utility>
 
 namespace HackerElite {
 
-AgentDirectoryWindow::AgentDirectoryWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                                           MessageBox &messages, GameSession &session, TaskHandle task, std::uint32_t now,
-                                           std::string target, std::shared_ptr<const ContentSet> accepted,
-                                           TaskWindowActionHandler routeAction)
-    : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages), _session(session), _task(task),
+CanvasTaskWindow::CanvasTaskWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
+                                   MessageBox &messages, TaskHandle task, std::uint32_t now, std::string target,
+                                   std::shared_ptr<const ContentSet> accepted, Rows rows, TaskWindowActionHandler routeAction)
+    : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages), _rows(std::move(rows)), _task(task),
       _target(std::move(target)), _accepted(std::move(accepted)), _routeAction(std::move(routeAction)) {
     compose(content(), content().invokeView(_target, "open", {}, {}), now);
 }
 
-const ContentSet &AgentDirectoryWindow::content() const {
+const ContentSet &CanvasTaskWindow::content() const {
     return _accepted ? *_accepted : *_shared.content;
 }
 
-bool AgentDirectoryWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
+bool CanvasTaskWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
     return button && active() && std::ranges::find(_page.canvas->registrations(), button) !=
                                     _page.canvas->registrations().end();
 }
 
-void AgentDirectoryWindow::reload(std::shared_ptr<const ContentSet> source, std::uint32_t now) {
+void CanvasTaskWindow::reload(std::shared_ptr<const ContentSet> source, std::uint32_t now) {
     compose(*source, _page.state, now);
     _accepted = std::move(source);
 }
 
-bool AgentDirectoryWindow::active() const { return _session.agentDirectory(_task); }
+bool CanvasTaskWindow::active() const { return _rows.count().has_value(); }
 
-void AgentDirectoryWindow::compose(const ContentSet &source, std::string state, std::uint32_t now) {
-    using enum ScriptKind;
+void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std::uint32_t now) {
     using namespace ViewArguments;
-    const auto *rows = _session.agentDirectory(_task);
-    if (!rows) throw std::logic_error("Agent Directory is unavailable");
+    const auto count = _rows.count();
+    if (!count) throw std::logic_error("Canvas task rows are unavailable");
     const auto previous = _page.canvas ? std::span<const std::shared_ptr<Button>>(_page.canvas->registrations())
                                        : std::span<const std::shared_ptr<Button>>{};
     ButtonManager::Replacement replacement(_buttons, previous);
@@ -54,48 +52,37 @@ void AgentDirectoryWindow::compose(const ContentSet &source, std::string state, 
         if (const auto found = captions.find(key); found != captions.end()) return found->second;
         return source.viewText(_target, _shared.locale, key);
     });
-    const auto row = [&](const ScriptValue &index) -> const AgentDirectoryRow & {
-        return (*rows)[number(index, 1, static_cast<int>(rows->size())) - 1];
-    };
-    hosts.push_back({"encrypted", {Integer}, Boolean, [&](auto args) -> ScriptValue {
-        return row(args[0]).encrypted;
-    }});
-    hosts.push_back({"cell", {Integer, String, String}, String, [&](auto args) -> ScriptValue {
-        if (captions.size() == 256) throw std::runtime_error("Too many Agent Directory captions");
-        const auto &entry = row(args[0]);
-        const auto &column = string(args[1]);
-        auto caption = source.viewText(_target, _shared.locale, string(args[2]));
-        if (column == "handle") caption.message.text = entry.handle;
-        else if (column == "identity") {
-            if (entry.name) caption.message.text = *entry.name;
-        } else {
-            throw std::runtime_error("Unknown Agent Directory column");
-        }
+    const Caption caption = [&](std::string_view fallback, std::optional<std::string_view> value) -> ScriptValue {
+        if (captions.size() == 256) throw std::runtime_error("Too many canvas task captions");
+        auto selection = source.viewText(_target, _shared.locale, fallback);
+        if (value) selection.message.text = *value;
         auto key = "@" + std::to_string(captions.size());
-        captions.emplace(key, std::move(caption));
+        captions.emplace(key, std::move(selection));
         return key;
-    }});
+    };
+    auto fields = _rows.bindings(caption);
+    std::move(fields.begin(), fields.end(), std::back_inserter(hosts));
 
-    const std::array<ScriptValue, 3> args{next.state, std::int64_t(rows->size()), std::to_string(_task.instance)};
+    const std::array<ScriptValue, 3> args{next.state, *count, std::to_string(_task.instance)};
     if (source.invokeView(_target, "compose", args, std::move(hosts)) != "window" ||
         next.canvas->registrations().empty())
-        throw std::runtime_error("Incomplete Agent Directory layout");
+        throw std::runtime_error("Incomplete canvas task layout");
     replacement.commit(ButtonManager::Replacement::Interaction::Retain,
                        ButtonManager::Replacement::Placement::PreviousLayer);
     _page = std::move(next);
 }
 
-void AgentDirectoryWindow::update(std::uint32_t now) {
-    const auto *rows = _session.agentDirectory(_task);
-    if (!rows) return;
+void CanvasTaskWindow::update(std::uint32_t now) {
+    const auto count = _rows.count();
+    if (!count) return;
     auto action = std::exchange(*_page.action, {});
     if (action) {
         std::optional<Engine::ViewCommand> command;
-        const std::array<ScriptValue, 3> args{_page.state, std::move(*action), std::int64_t(rows->size())};
+        const std::array<ScriptValue, 3> args{_page.state, std::move(*action), *count};
         auto state = content().invokeView(_target, "handle", args, {Engine::commandBinding(command)});
         if (command) {
             if (command->name != "close" || !command->argument.empty())
-                throw std::runtime_error("Unknown Agent Directory command");
+                throw std::runtime_error("Unknown canvas task command");
             _routeAction(content(), TaskWindowAction::Close);
             if (!active()) return;
         } else if (state != _page.state) {
@@ -105,11 +92,11 @@ void AgentDirectoryWindow::update(std::uint32_t now) {
     _page.canvas->update(now);
 }
 
-void AgentDirectoryWindow::draw() {
+void CanvasTaskWindow::draw() {
     if (active()) _page.canvas->draw();
 }
 
-void AgentDirectoryWindow::raise() {
+void CanvasTaskWindow::raise() {
     if (active())
         for (const auto &button : _page.canvas->registrations()) _buttons.bringToFront(button->id());
 }

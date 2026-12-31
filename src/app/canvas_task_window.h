@@ -5,13 +5,17 @@
 #include "ui/task_window.h"
 
 namespace HackerElite {
-class GameSession;
-
-class AgentDirectoryWindow : public ReloadableTaskWindow {
+class CanvasTaskWindow final : public ReloadableTaskWindow {
 public:
-    AgentDirectoryWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                         MessageBox &messages, GameSession &session, TaskHandle task, std::uint32_t now,
-                         std::string target, std::shared_ptr<const ContentSet> accepted, TaskWindowActionHandler routeAction);
+    using Caption = std::function<ScriptValue(std::string_view, std::optional<std::string_view>)>;
+    struct Rows {
+        std::function<std::optional<std::int64_t>()> count;
+        std::function<std::vector<ScriptHostFunction>(const Caption &)> bindings;
+    };
+
+    CanvasTaskWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
+                     MessageBox &messages, TaskHandle task, std::uint32_t now, std::string target,
+                     std::shared_ptr<const ContentSet> accepted, Rows rows, TaskWindowActionHandler routeAction);
 
     TaskHandle task() const override { return _task; }
     bool active() const override;
@@ -35,7 +39,7 @@ private:
     const CatalogLoginData &_shared;
     ButtonManager &_buttons;
     MessageBox &_messages;
-    GameSession &_session;
+    Rows _rows;
     TaskHandle _task;
     std::string _target;
     std::shared_ptr<const ContentSet> _accepted;

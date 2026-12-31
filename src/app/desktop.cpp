@@ -3,13 +3,14 @@
 #include "app/timed_form_session.h"
 #include "app/view_tooltip.h"
 #include "app/desktop.h"
-#include "app/agent_directory_window.h"
+#include "app/canvas_task_window.h"
 #include "app/decypher_panel.h"
 #include "app/ip_lookup_window.h"
 #include "app/revelation_tracker_window.h"
 #include "app/task_panel.h"
 #include "app/progress_tool_panel.h"
 #include "app/trace_tracker_panel.h"
+#include "app/view_arguments.h"
 #include "app/view_audio.h"
 #include "content/view_action.h"
 #include "app/remote_page_input.h"
@@ -6621,12 +6622,39 @@ void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now, std::string ta
         std::move(target), publish, taskWindowActions(task),
         accepted == _viewSources.end() ? nullptr : accepted->second));
 }
-void Desktop::presentAgentDirectory(TaskHandle task, std::uint32_t now, std::string target) {
-    const auto accepted = _viewSources.find(target);
-    _taskWindows.add(std::make_unique<AgentDirectoryWindow>(
-        *_renderer, *_shared, _buttons, _messages, *_session, task, now, std::move(target),
-        accepted == _viewSources.end() ? nullptr : accepted->second, taskWindowActions(task)));
+namespace {
+CanvasTaskWindow::Rows directoryRows(GameSession &session, TaskHandle task) {
+    return {
+        [&session, task]() -> std::optional<std::int64_t> {
+            const auto *rows = session.agentDirectory(task);
+            if (!rows) return {};
+            return std::int64_t(rows->size());
+        },
+        [&session, task](const CanvasTaskWindow::Caption &caption) -> std::vector<ScriptHostFunction> {
+            using enum ScriptKind;
+            using namespace ViewArguments;
+            const auto *rows = session.agentDirectory(task);
+            if (!rows) throw std::logic_error("Agent Directory is unavailable");
+            const auto row = [rows](const ScriptValue &index) -> const AgentDirectoryRow & {
+                return (*rows)[number(index, 1, static_cast<int>(rows->size())) - 1];
+            };
+            return {
+                {"encrypted", {Integer}, Boolean, [row](auto args) -> ScriptValue {
+                    return row(args[0]).encrypted;
+                }},
+                {"cell", {Integer, String, String}, String, [row, &caption](auto args) -> ScriptValue {
+                    const auto &entry = row(args[0]);
+                    const auto &column = string(args[1]);
+                    if (column == "handle") return caption(string(args[2]), entry.handle);
+                    if (column == "identity") return caption(string(args[2]), entry.name);
+                    throw std::runtime_error("Unknown Agent Directory column");
+                }},
+            };
+        },
+    };
 }
+} // namespace
+
 void Desktop::presentRevelationTracker(TaskHandle task, std::uint32_t now, std::string target) {
     const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<RevelationTrackerWindow>(
@@ -6701,7 +6729,15 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         static constexpr TaskWindowPresenter presenters[]{
             taskPresenter<&Desktop::presentVoiceAnalyser, VoiceAnalyser>("voice-analyser"),
             taskPresenter<&Desktop::presentIpLookup, IpLookup>("ip-lookup"),
-            taskPresenter<&Desktop::presentAgentDirectory, AgentDirectory>("agent-directory"),
+            {"agent-directory", acceptsWindowKind<AgentDirectory>,
+                [](Desktop &desktop, TaskWindowPresentation request) {
+                    const auto accepted = desktop._viewSources.find(request.target);
+                    desktop._taskWindows.add(std::make_unique<CanvasTaskWindow>(
+                        *desktop._renderer, *desktop._shared, desktop._buttons, desktop._messages, request.handle,
+                        request.now, std::move(request.target),
+                        accepted == desktop._viewSources.end() ? nullptr : accepted->second,
+                        directoryRows(*desktop._session, request.handle), desktop.taskWindowActions(request.handle)));
+                }},
             taskPresenter<&Desktop::presentRevelationTracker, RevelationTracker>("revelation-tracker"),
             taskPresenter<&Desktop::presentSecurityBypass, SecurityBypass>("security-bypass"),
             taskPresenter<&Desktop::presentProgressTool, ProgressTool>("progress-tool"),
@@ -7077,7 +7113,7 @@ void Desktop::prepareTaskViewServices(const ContentSet &content) {
             d.serviceModalTaskWindows<IpLookupWindow>("ip-lookup", now);
         }},
         {"agent-directory", [](Desktop &d, std::uint32_t now) {
-            d.serviceTaskWindows<AgentDirectoryWindow>("agent-directory", [now](auto &view) { view.update(now); });
+            d.serviceTaskWindows<CanvasTaskWindow>("agent-directory", [now](auto &view) { view.update(now); });
         }},
         {"revelation-tracker", [](Desktop &d, std::uint32_t now) {
             d.serviceTaskWindows<RevelationTrackerWindow>("revelation-tracker", [now](auto &view) { view.update(now); });

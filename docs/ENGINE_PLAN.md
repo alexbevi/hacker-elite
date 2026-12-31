@@ -232,17 +232,20 @@ game-independent APIs. Resource selection, screen layout, catalog choices,
 event reactions and game rules belong in the pack. Save migrations keep
 [schema and owner compatibility](content/sessions.md#saves-and-compatibility).
 
+The Agent Directory port retired its 143-line controller and added the shared
+canvas task host and row binding. The affected native files grew by **25
+nonblank lines**. Measure net removal again when another controller shares
+the host.
+
 ## Next checkpoint
 
-**Retire the dedicated Agent Directory task-window controller.**
-Use a shared canvas task window for the existing Lua view. Keep the accepted
-launch snapshot and encrypted-row text contract, and preserve paging, focus,
-close and reload rollback. Remove `AgentDirectoryWindow` and its dedicated
-desktop construction and service path. Its implementation and header total
-143 nonblank lines before those call sites. Record the net native change and
-verify the [Agent Directory scenario](../tests/mainframe_access.py) through
-`agent-directory-contract`. Reuse the proven host for another task window
-only when its document or input needs fit.
+**Retire the dedicated Revelation Tracker task-window controller.**
+Reuse the canvas task lifecycle for its existing Lua view. Keep scroll state,
+the timed report wake, row formatting and close/select behavior through
+reload. Remove the dedicated window and its desktop service path, then
+measure net native lines across the two ports. Use the
+[Tracker journey](../tests/lua/scenarios/revelation_tracker.lua) to check
+default and replacement reports.
 
 ## Desktop and core simulation priorities
 

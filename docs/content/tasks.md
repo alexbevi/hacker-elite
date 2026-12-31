@@ -582,10 +582,11 @@ callback can be published.
 ### Agent Directory view
 
 The [selected Lua view](../../packs/hacker-elite/src/ui/tasks/agent_directory.lua)
-owns the page size, layout, caption choices and navigation. The window host
-validates the row reads against the launch snapshot and publishes a composed
-page as one control replacement. The base view displays up to eight rows and
-omits unavailable navigation buttons. [F5 reload](runtime.md#development-reload)
+owns the page size, layout, caption choices and navigation. The
+[canvas task host](../../src/app/canvas_task_window.cpp) owns control lifetime
+and publishes each composed page as one replacement. A small desktop binding
+validates row reads against the launch snapshot. The base view displays up to
+eight rows and omits unavailable navigation buttons. [F5 reload](runtime.md#development-reload)
 recomposes the current offset using the original launch snapshot.
 
 `open()` returns the initial page state. `compose(state, count, instance)`
