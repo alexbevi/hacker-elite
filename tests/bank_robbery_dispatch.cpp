@@ -16,6 +16,7 @@
 #include <iostream>
 #include <map>
 #include <memory>
+#include <ranges>
 
 namespace {
 using namespace HackerElite;
@@ -83,7 +84,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, const
         // Equal and later dates must survive the due-prefix pass unchanged.
         queueBankRobberyAttempt(*seed.worldSchedule, seed.date, event);
         queueBankRobberyAttempt(*seed.worldSchedule, seed.date + 5, event);
-        if (receipt || fixture == "legacy-save") {
+        if (receipt || fixture == "legacy-save" || fixture == "renamed-save") {
             auto second = event; second.transfer.source.account = "050"; second.transfer.amount = 2;
             queueBankRobberyAttempt(*seed.worldSchedule, seed.date - 1, second);
         }
@@ -93,6 +94,15 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, const
             queueBankRobberyAttempt(*seed.worldSchedule, seed.date - 1, last);
         }
 
+        if (fixture == "renamed-save") {
+            auto due = seed.worldSchedule->events | std::views::reverse;
+            const auto renamed = std::ranges::find_if(due, [&](const WorldEvent &queued) {
+                return isBankRobberyEvent(queued) && queued.date < seed.date;
+            });
+            require(renamed != due.end() && renamed->pack.has_value(), "Missing saved attempt to rename");
+            renamed->pack->owner = "org.example.flow";
+            renamed->pack->name = "copied-robbery";
+        }
         const auto queue = *seed.worldSchedule;
         if (fixture == "legacy-save") {
             for (auto &queued : seed.worldSchedule->events) {
@@ -105,7 +115,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, const
         }
 
         SessionStorage storage(home);
-        storage.save(seed, defaults);
+        storage.save(seed, fixture == "renamed-save" ? rules : defaults);
         const auto disk = files(home);
         const auto *active = &rules;
         auto game = std::make_unique<GameSession>();

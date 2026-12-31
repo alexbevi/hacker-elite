@@ -1488,10 +1488,10 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         else if (effect == "hardware-delivery")
             addHardwareDeliveryBindings(actions, event, handler, target, requiredEffect, deliveryText,
                                         installStaged, preparedDelivery);
+        else if (effect == "bank-robbery")
+            addBankRobberyBindings(actions, event, handler, requiredEffect);
         else if (!effect.empty())
             throw std::runtime_error("Unavailable pack event effect: " + std::string(effect));
-        if (isBankRobberyEvent(event))
-            addBankRobberyBindings(actions, event, handler, requiredEffect);
         if (const auto scene = event.plotScene())
             addPlotSceneBindings(actions, *scene, event, handler, requiredEffect, pendingPlotScene);
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
@@ -1925,8 +1925,9 @@ void SessionSecurity::ScheduledDispatch::addBankRobberyBindings(std::vector<Scri
     using enum ScriptKind;
     const auto resolve = [this, &event, &applied](std::string_view target) -> ScriptValue {
         if (applied) throw std::runtime_error("Duplicate pack event effect");
-        const auto captured = bankRobberyEventData(event).value();
-        auto resolved = prepareBankRobberyOutcome(*_security._content, _after, captured, target, _security._cancellation);
+        const auto captured = bankRobberyEventData(event);
+        if (!captured) throw std::runtime_error("Bank robbery requires a saved attempt");
+        auto resolved = prepareBankRobberyOutcome(*_security._content, _after, *captured, target, _security._cancellation);
         if (resolved.outcome == BankRobberyOutcome::Unsupported)
             throw std::runtime_error("Bank robbery outcome is unavailable");
         _after = std::move(resolved.state);

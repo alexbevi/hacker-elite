@@ -3872,6 +3872,7 @@
       "one_shot": true
     },
     "events.bank-robbery": {
+      "event_effect": "bank-robbery",
       "script": "src/game/bank/robbery_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},

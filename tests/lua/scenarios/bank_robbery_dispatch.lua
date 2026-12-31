@@ -19,6 +19,7 @@ local scenarios = {
     retry = {score = 460, rating = 12, notices = 2}},
   {name = "skipped-event", pack = "skipped-event", reject = true},
   {name = "legacy-event", pack = "legacy-event", uplink = 310},
+  {name = "renamed-event", pack = "legacy-event", fixture = "renamed-save", reject = true},
   {name = "legacy-resolve", pack = "legacy-resolve", uplink = 310},
   {name = "compat-apply", pack = "compat-apply", uplink = 183, neuromancer = -14},
   {name = "compat-resolve", pack = "compat-resolve", uplink = 183, neuromancer = -14},

@@ -955,8 +955,12 @@ This private composition grants no transfer authority. Captured events use the
 Playable opening retains pending attempts and prepares missing history without
 executing outcomes. The shared queue dispatches by pack and event name.
 The [stateless pack handler](sessions.md#stateless-pack-events)
-`hacker-elite:events.bank-robbery` runs after queued recipient mail. With
-`pack-robbery-outcome-rule-v1` the handler calls
+`hacker-elite:events.bank-robbery` runs after queued recipient mail.
+Its owning declaration registers `"event_effect": "bank-robbery"`, which
+replacement handlers inherit. The effect requires the saved attempt's
+canonical event identity.
+
+With `pack-robbery-outcome-rule-v1` the handler calls
 `host.select_robbery_outcome(rule)` once. The host applies that rule to the
 captured transfer and attempt date. The rule must implement
 `bank-robbery-outcome-v1` and belong to the event owner or selected handler's

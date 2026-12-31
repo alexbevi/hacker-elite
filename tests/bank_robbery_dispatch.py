@@ -80,11 +80,15 @@ if __name__ == '__main__':
             ]
             declaration=copy.deepcopy(model['behaviors'][target]);declaration['script']='scripts/rule.lua'
             declaration.pop('one_shot', None)
+            declaration.pop('event_effect', None)
             (path/declaration['script']).write_text(source)
             manifest['behaviors']={'rule':declaration}
             manifest['replacements']={'hacker-elite:'+target:'rule'}
             if name in ('legacy-event', 'legacy-resolve'):
                 manifest['requires'].remove('pack-robbery-outcome-rule-v1')
+            if name == 'legacy-event':
+                manifest['behaviors']['events.copied-robbery'] = dict(
+                    declaration, event_effect='bank-robbery', one_shot=True)
             if name == 'custom':
                 manifest['requires'].remove('robbery-rating-effects-v1')
             if name in ('selected', 'selected-caught'):
