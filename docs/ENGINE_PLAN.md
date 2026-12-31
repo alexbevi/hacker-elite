@@ -242,9 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move checked delivery state into the hardware and Gateway bindings.**
-Give each delivery its own preparation and completion checks. Preserve
-notice ordering, payload validation, and the one-shot consumption rules.
+**Move Gateway seizure and person-legal state into their bindings.**
+Keep saved subject and reason validation with each effect. Preserve
+notice order and one-shot consumption while separating these effects
+from the due-batch transaction.
 
 ## Desktop and core simulation priorities
 

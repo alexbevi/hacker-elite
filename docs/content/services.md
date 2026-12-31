@@ -348,7 +348,8 @@ queue dispatches by pack and event name through the [Lua delivery handler](../..
 `hacker-elite:events.hardware-warning` and `hacker-elite:events.hardware-install`.
 Both declarations register `"event_effect": "hardware-delivery"`.
 Replacement handlers inherit this effect. The host checks the saved event
-identity to determine which stage of the paid order is due.
+identity to determine which stage of the paid order is due. The native
+delivery binding owns the prepared outcome and notice for this event.
 
 The handler reads the stage with `host.hardware_warning()` and the captured
 fields with `host.order_kind()`, `host.order_amount()` and `host.order_price()`.
@@ -797,7 +798,8 @@ for `hacker-elite:events.gateway-exchange` requests one checked Ready transition
 The owning declaration registers `"event_effect": "gateway-exchange"`.
 Replacement handlers inherit this effect and receive the saved paid order.
 The host requires the canonical exchange event identity when it decodes the
-order.
+order. The native delivery binding tracks the staged exchange and Ready
+notice through completion.
 
 A handler can read the saved name with `host.exchange_definition()`, the
 captured limits with `host.exchange_cpu_limit()`, `host.exchange_memory_limit()`

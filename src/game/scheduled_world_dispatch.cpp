@@ -1015,16 +1015,11 @@ private:
     class ResetEvent;
     class NpcUptakeEvent;
     class NpcAttemptEvent;
+    class HardwareDeliveryEvent;
+    class GatewayExchangeEvent;
     static WorldSchedule detachSchedule(SessionState &candidate);
     void dispatchEvent(const WorldEvent &event);
     void evaluate(const WorldEvent &event);
-    void addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
-                                     const ResolvedBehavior &handler, const std::string &target,
-                                     std::optional<bool> &requiredEffect, std::optional<HardwareDeliveryText> &deliveryText,
-                                     bool &installStaged, std::optional<PreparedHardwareDelivery> &preparedDelivery);
-    void addGatewayExchangeBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
-                                    const ResolvedBehavior &handler, const std::string &target,
-                                    std::optional<bool> &requiredEffect, bool &exchangeStaged);
     void addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
                                    const ResolvedBehavior &handler, const std::string &target,
                                    std::optional<bool> &requiredEffect, std::optional<GatewaySeizureOutcome> &prepared);
@@ -1377,220 +1372,267 @@ SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run(std::strin
     return std::move(_effects);
 }
 
-void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions,
-    const WorldEvent &event, const ResolvedBehavior &handler, const std::string &target,
-    std::optional<bool> &requiredEffect, std::optional<HardwareDeliveryText> &deliveryText,
-    bool &installStaged, std::optional<PreparedHardwareDelivery> &preparedDelivery) {
-    auto &applied = requiredEffect.emplace(false);
-    using enum ScriptKind;
-    const auto order = hardwareEventOrder(event);
-    const auto category = hardwareKindName(order.kind);
-    const bool warning = isHardwareWarningEvent(event);
-    const bool selectsDelivery = handler.requirements.contains("pack-hardware-delivery-rule-v1");
-    const bool authoredWarning = warning && handler.requirements.contains("hardware-warning-notice-v1");
-    const bool authoredInstall = !warning && handler.requirements.contains("hardware-install-notice-v1");
-    if (authoredWarning) {
-        actions.push_back({"warning_notice", {String, String, String, String}, Nil,
-            [&deliveryText, &applied](auto args) -> ScriptValue {
-                if (deliveryText || applied) throw std::runtime_error("Hardware warning requires one notice before delivery");
-                deliveryText = HardwareDeliveryText::fromScript(args);
+namespace {
+void requireConsumedEffect(bool applied, std::optional<std::uint32_t> successor) {
+    if (!applied || successor)
+        throw std::runtime_error("Pack event must apply once and consume its entry");
+}
+} // namespace
+
+class SessionSecurity::ScheduledDispatch::HardwareDeliveryEvent {
+public:
+    HardwareDeliveryEvent(ScheduledDispatch &dispatch, const WorldEvent &event, std::string_view target)
+        : _dispatch(dispatch), _event(event), _target(target), _order(hardwareEventOrder(event)),
+          _warning(isHardwareWarningEvent(event)) {}
+
+    void bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler) {
+        using enum ScriptKind;
+        const bool selectsDelivery = handler.requirements.contains("pack-hardware-delivery-rule-v1");
+        const bool authoredWarning = _warning && handler.requirements.contains("hardware-warning-notice-v1");
+        const bool authoredInstall = !_warning && handler.requirements.contains("hardware-install-notice-v1");
+        if (authoredWarning) {
+            actions.push_back({"warning_notice", {String, String, String, String}, Nil, [this](auto args) -> ScriptValue {
+                if (_text || _applied) throw std::runtime_error("Hardware warning requires one notice before delivery");
+                _text = HardwareDeliveryText::fromScript(args);
                 return {};
             }});
-    }
-    if (authoredInstall) {
-        actions.push_back({"installation_notice", {String, String, String, String}, Nil,
-            [this, target, order, &installStaged, &applied, &preparedDelivery, &deliveryText](auto args) -> ScriptValue {
-                if (applied || deliveryText || (!installStaged && !preparedDelivery))
-                    throw std::runtime_error("Installation requires one notice after its effect");
-                auto text = HardwareDeliveryText::fromScript(args);
-                if (installStaged) {
-                    appendHardwareDeliveryNotice(_after, order, target, text);
-                    applied = true;
-                } else {
-                    deliveryText = std::move(text);
-                }
-                return {};
-            }});
-    }
-    const auto selectLegacyRule = [this, warning] {
-        const std::array<ScriptValue, 1> args{warning};
-        return selectEventRule(*_security._content, "hacker-elite:hardware.delivery-compatibility",
-                               "hardware-delivery-selector-v1", _security._cancellation, args);
-    };
-    const auto prepare = [this, &event, &preparedDelivery, &applied](std::string_view rule) -> ScriptValue {
-        if (applied || preparedDelivery) throw std::runtime_error("Duplicate pack event effect");
-        preparedDelivery.emplace(*_security._content, _after, event, _security._resources, _security._cancellation, rule);
-        return preparedDelivery->outcome() == HardwareDeliveryOutcome::Refunded;
-    };
-    const auto describe = [this, &preparedDelivery, &deliveryText, &applied, &installStaged, order](auto) -> ScriptValue {
-        if (applied || installStaged || !preparedDelivery || deliveryText)
-            throw std::runtime_error("Default hardware notice requires a prepared delivery");
-        deliveryText = defaultHardwareDeliveryNotice(*_security._content, order.kind,
-            preparedDelivery->outcome(), _security._cancellation);
-        return {};
-    };
-    const auto complete = [this, &preparedDelivery, &deliveryText, &applied, &installStaged, order](
-                              std::string_view producer) -> ScriptValue {
-        if (applied || installStaged || !preparedDelivery || !deliveryText)
-            throw std::runtime_error("Hardware delivery completion requires a prepared outcome and notice");
-        preparedDelivery->apply(*_security._content, _after, _security._cancellation);
-        appendHardwareDeliveryNotice(_after, order, producer, *deliveryText);
-        applied = true;
-        return {};
-    };
-    actions.push_back({"hardware_warning", {}, Boolean, [warning](auto) -> ScriptValue { return warning; }});
-    actions.push_back({"order_kind", {}, String, [category](auto) -> ScriptValue { return std::string(category); }});
-    actions.push_back({"order_amount", {}, Integer, [order](auto) -> ScriptValue { return std::int64_t(order.amount); }});
-    actions.push_back({"order_price", {}, Integer, [order](auto) -> ScriptValue { return std::int64_t(order.price); }});
-    const auto checkOrder = [order, category](auto args) {
-        if (std::get<std::string>(args[0]) != category || std::get<std::int64_t>(args[1]) != order.amount ||
-            std::get<std::int64_t>(args[2]) != order.price)
-            throw std::runtime_error("Hardware delivery requires the saved order");
-    };
-    if (!selectsDelivery) {
-        const auto deliver = [this, &applied, &deliveryText, &installStaged, &preparedDelivery, target,
-                              authoredWarning, authoredInstall, selectLegacyRule, prepare, describe, complete]() -> ScriptValue {
-            if (authoredWarning && !deliveryText) throw std::runtime_error("Missing hardware warning notice");
-            if (applied || preparedDelivery) throw std::runtime_error("Duplicate pack event effect");
-            std::vector<ScriptHostFunction> effects{
-                {"prepare_hardware_delivery", {}, Boolean, [&](auto) { return prepare(selectLegacyRule()); }},
-            };
-            if (authoredInstall) {
-                effects.push_back({"stage_hardware_installation", {}, Nil, [&](auto) -> ScriptValue {
-                    if (installStaged || !preparedDelivery)
-                        throw std::runtime_error("Installation requires one prepared hardware delivery");
-                    preparedDelivery->apply(*_security._content, _after, _security._cancellation);
-                    installStaged = true;
+        }
+        if (authoredInstall) {
+            actions.push_back({"installation_notice", {String, String, String, String}, Nil,
+                [this](auto args) -> ScriptValue {
+                    if (_applied || _text || (!_installStaged && !_prepared))
+                        throw std::runtime_error("Installation requires one notice after its effect");
+                    auto text = HardwareDeliveryText::fromScript(args);
+                    if (_installStaged) {
+                        appendHardwareDeliveryNotice(_dispatch._after, _order, _target, text);
+                        _applied = true;
+                    } else {
+                        _text = std::move(text);
+                    }
                     return {};
                 }});
+        }
+        actions.push_back({"hardware_warning", {}, Boolean, [this](auto) { return _warning; }});
+        actions.push_back({"order_kind", {}, String, [this](auto) { return std::string(hardwareKindName(_order.kind)); }});
+        actions.push_back({"order_amount", {}, Integer, [this](auto) { return std::int64_t(_order.amount); }});
+        actions.push_back({"order_price", {}, Integer, [this](auto) { return std::int64_t(_order.price); }});
+        if (!selectsDelivery) {
+            actions.push_back({_warning ? "warn_hardware_order" : "install_hardware_order",
+                {String, Integer, Integer}, authoredInstall ? Boolean : Nil,
+                [this, authoredWarning, authoredInstall](auto args) {
+                    checkOrder(args);
+                    return deliverLegacy(authoredWarning, authoredInstall);
+                }});
+            if (!authoredInstall)
+                actions.push_back({"apply", {}, Nil, [this, authoredWarning](auto) {
+                    return deliverLegacy(authoredWarning, false);
+                }});
+        }
+        if (!handler.requirements.contains("hardware-delivery-effects-v1")) return;
+        if (selectsDelivery) {
+            actions.push_back(packRuleOperation("select_hardware_delivery", Boolean, _event.pack->owner, handler,
+                "Unavailable hardware delivery rule", [this](std::string_view rule) { return prepare(rule); }));
+        } else {
+            actions.push_back({"prepare_hardware_delivery", {String, Integer, Integer}, Boolean, [this](auto args) {
+                checkOrder(args);
+                return prepare(legacyRule());
+            }});
+        }
+        if (handler.requirements.contains(defaultHardwareNoticeFeature))
+            actions.push_back({"default_hardware_notice", {}, Nil, [this](auto) { return describe(); }});
+        actions.push_back({"complete_hardware_delivery", {}, Nil, [this](auto) { return complete(_target); }});
+    }
+
+    void finish(std::optional<std::uint32_t> successor) const { requireConsumedEffect(_applied, successor); }
+
+private:
+    void checkOrder(std::span<const ScriptValue> args) const {
+        if (std::get<std::string>(args[0]) != hardwareKindName(_order.kind) ||
+            std::get<std::int64_t>(args[1]) != _order.amount || std::get<std::int64_t>(args[2]) != _order.price)
+            throw std::runtime_error("Hardware delivery requires the saved order");
+    }
+
+    std::string legacyRule() const {
+        const auto &security = _dispatch._security;
+        const std::array<ScriptValue, 1> args{_warning};
+        return selectEventRule(*security._content, "hacker-elite:hardware.delivery-compatibility",
+                               "hardware-delivery-selector-v1", security._cancellation, args);
+    }
+
+    ScriptValue prepare(std::string_view rule) {
+        if (_applied || _prepared) throw std::runtime_error("Duplicate pack event effect");
+        const auto &security = _dispatch._security;
+        _prepared.emplace(*security._content, _dispatch._after, _event, security._resources, security._cancellation, rule);
+        return _prepared->outcome() == HardwareDeliveryOutcome::Refunded;
+    }
+
+    ScriptValue describe() {
+        if (_applied || _installStaged || !_prepared || _text)
+            throw std::runtime_error("Default hardware notice requires a prepared delivery");
+        const auto &security = _dispatch._security;
+        _text = defaultHardwareDeliveryNotice(*security._content, _order.kind, _prepared->outcome(),
+                                              security._cancellation);
+        return {};
+    }
+
+    ScriptValue complete(std::string_view producer) {
+        if (_applied || _installStaged || !_prepared || !_text)
+            throw std::runtime_error("Hardware delivery completion requires a prepared outcome and notice");
+        const auto &security = _dispatch._security;
+        _prepared->apply(*security._content, _dispatch._after, security._cancellation);
+        appendHardwareDeliveryNotice(_dispatch._after, _order, producer, *_text);
+        _applied = true;
+        return {};
+    }
+
+    ScriptValue deliverLegacy(bool authoredWarning, bool authoredInstall) {
+        using enum ScriptKind;
+        if (authoredWarning && !_text) throw std::runtime_error("Missing hardware warning notice");
+        if (_applied || _prepared) throw std::runtime_error("Duplicate pack event effect");
+        std::vector<ScriptHostFunction> effects{
+            {"prepare_hardware_delivery", {}, Boolean, [this](auto) { return prepare(legacyRule()); }},
+        };
+        if (authoredInstall) {
+            effects.push_back({"stage_hardware_installation", {}, Nil, [this](auto) -> ScriptValue {
+                if (_installStaged || !_prepared)
+                    throw std::runtime_error("Installation requires one prepared hardware delivery");
+                const auto &security = _dispatch._security;
+                _prepared->apply(*security._content, _dispatch._after, security._cancellation);
+                _installStaged = true;
+                return {};
+            }});
+        } else {
+            if (!authoredWarning)
+                effects.push_back({"default_hardware_notice", {}, Nil, [this](auto) { return describe(); }});
+            effects.push_back({"complete_hardware_delivery", {}, Nil, [this, authoredWarning](auto) {
+                return complete(authoredWarning ? std::string_view(_target) : hardwareMarketTarget);
+            }});
+        }
+        const auto &security = _dispatch._security;
+        const std::array<ScriptValue, 2> args{authoredWarning, authoredInstall};
+        invokeCheckedPackEffect(*security._content, "hacker-elite:hardware.delivery-legacy-effects",
+                                "legacy-hardware-delivery-v1", std::move(effects), security._cancellation, args);
+        if (authoredInstall && _installStaged) return _prepared->outcome() == HardwareDeliveryOutcome::Refunded;
+        if (!_applied) throw std::runtime_error("Legacy hardware delivery omitted its effect");
+        return {};
+    }
+
+    ScheduledDispatch &_dispatch;
+    const WorldEvent &_event;
+    std::string _target;
+    HardwareOrder _order;
+    std::optional<HardwareDeliveryText> _text;
+    std::optional<PreparedHardwareDelivery> _prepared;
+    bool _warning;
+    bool _installStaged = false;
+    bool _applied = false;
+};
+
+class SessionSecurity::ScheduledDispatch::GatewayExchangeEvent {
+public:
+    GatewayExchangeEvent(ScheduledDispatch &dispatch, const WorldEvent &event, std::string_view target)
+        : _dispatch(dispatch), _event(event), _target(target), _order(gatewayExchangeOrder(event)) {}
+
+    void bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler) {
+        using enum ScriptKind;
+        actions.push_back({"exchange_definition", {}, String, [this](auto) { return _order.definition; }});
+        actions.push_back({"exchange_cpu_limit", {}, Integer, [this](auto) { return std::int64_t(_order.maxCpus); }});
+        actions.push_back({"exchange_memory_limit", {}, Integer, [this](auto) { return std::int64_t(_order.maxMemory); }});
+        actions.push_back({"exchange_security_limit", {}, Integer, [this](auto) { return std::int64_t(_order.maxSecurity); }});
+        actions.push_back({"exchange_value", {}, Integer, [this](auto) { return std::int64_t(_order.value); }});
+        if (handler.requirements.contains("gateway-ready-effects-v1")) {
+            if (handler.requirements.contains("pack-gateway-delivery-rule-v1")) {
+                actions.push_back(packRuleOperation("select_gateway_delivery", Nil, _event.pack->owner, handler,
+                    "Unavailable gateway delivery rule", [this](std::string_view rule) { return stage(rule); }));
             } else {
-                if (!authoredWarning)
-                    effects.push_back({"default_hardware_notice", {}, Nil, describe});
-                effects.push_back({"complete_hardware_delivery", {}, Nil, [&](auto) {
-                    return complete(authoredWarning ? std::string_view(target) : hardwareMarketTarget);
+                actions.push_back({"stage_gateway_exchange", {String}, Nil, [this](auto args) {
+                    checkDefinition(args[0]);
+                    return stage(legacyRule());
                 }});
             }
-            const std::array<ScriptValue, 2> args{authoredWarning, authoredInstall};
-            invokeCheckedPackEffect(*_security._content, "hacker-elite:hardware.delivery-legacy-effects",
-                               "legacy-hardware-delivery-v1", std::move(effects), _security._cancellation, args);
-            if (authoredInstall && installStaged)
-                return preparedDelivery->outcome() == HardwareDeliveryOutcome::Refunded;
-            if (!applied) throw std::runtime_error("Legacy hardware delivery omitted its effect");
-            return {};
-        };
-        actions.push_back({warning ? "warn_hardware_order" : "install_hardware_order",
-            {String, Integer, Integer}, authoredInstall ? Boolean : Nil,
-            [deliver, checkOrder](auto args) {
-                checkOrder(args);
-                return deliver();
-            }});
-        if (!authoredInstall)
-            actions.push_back({"apply", {}, Nil, [deliver](auto) { return deliver(); }});
-    }
-    if (handler.requirements.contains("hardware-delivery-effects-v1")) {
-        if (selectsDelivery)
-            actions.push_back(packRuleOperation("select_hardware_delivery", Boolean, event.pack->owner, handler,
-                                               "Unavailable hardware delivery rule", prepare));
-        else
-            actions.push_back({"prepare_hardware_delivery", {String, Integer, Integer}, Boolean,
-                [prepare, checkOrder, selectLegacyRule](auto args) {
-                    checkOrder(args);
-                    return prepare(selectLegacyRule());
-                }});
-        if (handler.requirements.contains(defaultHardwareNoticeFeature))
-            actions.push_back({"default_hardware_notice", {}, Nil, describe});
-        actions.push_back({"complete_hardware_delivery", {}, Nil,
-            [complete, target](auto) { return complete(target); }});
-    }
-}
+            actions.push_back({"send_gateway_ready_notice", {String, String, String}, Nil,
+                [this](auto args) { return complete(args); }});
+            return;
+        }
 
-void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<ScriptHostFunction> &actions,
-    const WorldEvent &event, const ResolvedBehavior &handler, const std::string &target,
-    std::optional<bool> &requiredEffect, bool &exchangeStaged) {
-    auto &applied = requiredEffect.emplace(false);
-    using enum ScriptKind;
-    const auto order = gatewayExchangeOrder(event);
-    const bool authoredNotice = handler.requirements.contains("gateway-ready-notice-v1");
-    const auto stage = [this, &event, &exchangeStaged](std::string_view rule) -> ScriptValue {
-        if (exchangeStaged) throw std::runtime_error("Duplicate pack event effect");
-        stageGatewayExchange(*_security._content, _after, event, rule, _security._cancellation);
-        exchangeStaged = true;
-        return {};
-    };
-    const auto selectLegacyRule = [this] {
-        return selectEventRule(*_security._content, "hacker-elite:gateway.delivery-compatibility",
-                               "gateway-delivery-selector-v1", _security._cancellation);
-    };
-    const auto sendNotice = [this, target](std::span<const ScriptValue> args) {
-        const auto field = [&target](const ScriptValue &key) {
-            return SessionText{target, std::get<std::string>(key), {}};
-        };
-        appendActorNotice(_after, PlayerActor{}, {"Uplink Corporation", field(args[0]), field(args[1]), field(args[2])});
-    };
-    const auto complete = [&exchangeStaged, &applied](auto notice) -> ScriptValue {
-        if (applied || !exchangeStaged)
-            throw std::runtime_error("A Gateway Ready notice requires one staged exchange");
-        notice();
-        applied = true;
-        return {};
-    };
-    const auto checkDefinition = [name = order.definition](const ScriptValue &definition) {
-        if (std::get<std::string>(definition) != name)
+        const bool authoredNotice = handler.requirements.contains("gateway-ready-notice-v1");
+        const auto deliveryArgs = authoredNotice ? std::vector(4, String) : std::vector{String};
+        actions.push_back({"deliver_gateway_exchange", deliveryArgs, Nil, [this](auto args) {
+            checkDefinition(args[0]);
+            return deliverLegacy(args.subspan(1));
+        }});
+        if (!authoredNotice)
+            actions.push_back({"apply", {}, Nil, [this](auto) { return deliverLegacy({}); }});
+    }
+
+    void finish(std::optional<std::uint32_t> successor) const { requireConsumedEffect(_applied, successor); }
+
+private:
+    void checkDefinition(const ScriptValue &definition) const {
+        if (std::get<std::string>(definition) != _order.definition)
             throw std::runtime_error("Gateway exchange requires the saved definition");
-    };
-    actions.push_back({"exchange_definition", {}, String, [name = order.definition](auto) -> ScriptValue { return name; }});
-    actions.push_back({"exchange_cpu_limit", {}, Integer,
-        [limit = order.maxCpus](auto) -> ScriptValue { return std::int64_t(limit); }});
-    actions.push_back({"exchange_memory_limit", {}, Integer,
-        [limit = order.maxMemory](auto) -> ScriptValue { return std::int64_t(limit); }});
-    actions.push_back({"exchange_security_limit", {}, Integer,
-        [limit = order.maxSecurity](auto) -> ScriptValue { return std::int64_t(limit); }});
-    actions.push_back({"exchange_value", {}, Integer, [value = order.value](auto) -> ScriptValue { return std::int64_t(value); }});
-    if (handler.requirements.contains("gateway-ready-effects-v1")) {
-        if (handler.requirements.contains("pack-gateway-delivery-rule-v1"))
-            actions.push_back(packRuleOperation("select_gateway_delivery", Nil, event.pack->owner, handler,
-                                               "Unavailable gateway delivery rule", stage));
-        else
-            actions.push_back({"stage_gateway_exchange", {String}, Nil, [stage, checkDefinition, selectLegacyRule](auto args) {
-                checkDefinition(args[0]);
-                return stage(selectLegacyRule());
-            }});
-        actions.push_back({"send_gateway_ready_notice", {String, String, String}, Nil,
-            [complete, sendNotice](auto args) { return complete([&] { sendNotice(args); }); }});
-        return;
     }
 
-    const auto deliver = [this, &applied, stage, complete, sendNotice, selectLegacyRule](
-                             std::span<const ScriptValue> notice) -> ScriptValue {
-        if (applied) throw std::runtime_error("Duplicate pack event effect");
+    std::string legacyRule() const {
+        const auto &security = _dispatch._security;
+        return selectEventRule(*security._content, "hacker-elite:gateway.delivery-compatibility",
+                               "gateway-delivery-selector-v1", security._cancellation);
+    }
+
+    ScriptValue stage(std::string_view rule) {
+        if (_staged) throw std::runtime_error("Duplicate pack event effect");
+        const auto &security = _dispatch._security;
+        stageGatewayExchange(*security._content, _dispatch._after, _event, rule, security._cancellation);
+        _staged = true;
+        return {};
+    }
+
+    ScriptValue complete(std::span<const ScriptValue> notice) {
+        if (_applied || !_staged)
+            throw std::runtime_error("A Gateway Ready notice requires one staged exchange");
+        if (notice.empty()) {
+            const auto &security = _dispatch._security;
+            sendLegacyGatewayReadyNotice(*security._content, _dispatch._after, security._cancellation);
+        } else {
+            const auto field = [this](const ScriptValue &key) {
+                return SessionText{_target, std::get<std::string>(key), {}};
+            };
+            appendActorNotice(_dispatch._after, PlayerActor{},
+                {"Uplink Corporation", field(notice[0]), field(notice[1]), field(notice[2])});
+        }
+        _applied = true;
+        return {};
+    }
+
+    ScriptValue deliverLegacy(std::span<const ScriptValue> notice) {
+        using enum ScriptKind;
+        if (_applied) throw std::runtime_error("Duplicate pack event effect");
         const bool authored = !notice.empty();
         const std::array<ScriptValue, 1> args{authored};
-        invokeCheckedPackEffect(*_security._content, "hacker-elite:gateway.delivery-legacy-effects",
+        const auto &security = _dispatch._security;
+        invokeCheckedPackEffect(*security._content, "hacker-elite:gateway.delivery-legacy-effects",
             "legacy-gateway-ready-effects-v1", {
-                {"stage_gateway_exchange", {}, Nil, [&](auto) { return stage(selectLegacyRule()); }},
-                {"send_gateway_ready_notice", {}, Nil, [&](auto) {
-                    if (!authored) throw std::runtime_error("Gateway Ready notice keys are unavailable");
-                    return complete([&] { sendNotice(notice); });
+                {"stage_gateway_exchange", {}, Nil, [this](auto) { return stage(legacyRule()); }},
+                {"send_gateway_ready_notice", {}, Nil, [this, notice](auto) {
+                    if (notice.empty()) throw std::runtime_error("Gateway Ready notice keys are unavailable");
+                    return complete(notice);
                 }},
-                {"send_legacy_gateway_ready_notice", {}, Nil, [&](auto) {
+                {"send_legacy_gateway_ready_notice", {}, Nil, [this, authored](auto) {
                     if (authored) throw std::runtime_error("Gateway Ready notice requires the supplied keys");
-                    return complete([&] {
-                        sendLegacyGatewayReadyNotice(*_security._content, _after, _security._cancellation);
-                    });
+                    return complete({});
                 }},
-            }, _security._cancellation, args);
-        if (!applied) throw std::runtime_error("Legacy gateway delivery omitted its Ready notice");
+            }, security._cancellation, args);
+        if (!_applied) throw std::runtime_error("Legacy gateway delivery omitted its Ready notice");
         return {};
-    };
-    const auto deliveryArgs = authoredNotice ? std::vector(4, String) : std::vector{String};
-    actions.push_back({"deliver_gateway_exchange", deliveryArgs, Nil,
-        [deliver, checkDefinition](auto args) -> ScriptValue {
-            checkDefinition(args[0]);
-            return deliver(args.subspan(1));
-        }});
-    if (!authoredNotice)
-        actions.push_back({"apply", {}, Nil, [deliver](auto) { return deliver({}); }});
-}
+    }
+
+    ScheduledDispatch &_dispatch;
+    const WorldEvent &_event;
+    std::string _target;
+    GatewayExchange _order;
+    bool _staged = false;
+    bool _applied = false;
+};
 
 void SessionSecurity::ScheduledDispatch::addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions,
     const WorldEvent &event, const ResolvedBehavior &handler, const std::string &target,
@@ -1756,13 +1798,11 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     NpcAttemptEvent npcAttempt(*this, event);
     std::optional<bool> expiryAllowed;
     EventNotice notice;
-    std::optional<HardwareDeliveryText> deliveryText;
-    bool installStaged = false;
-    bool exchangeStaged = false;
+    std::optional<HardwareDeliveryEvent> hardware;
+    std::optional<GatewayExchangeEvent> gatewayExchange;
     std::optional<bool> requiredEffect;
     std::optional<PreparedPlotScene> pendingPlotScene;
     std::optional<GatewaySeizureOutcome> seizureOutcome;
-    std::optional<PreparedHardwareDelivery> preparedDelivery;
     if (event.pack->stateless) {
         const auto &content = *_security._content;
         const auto cancellation = _security._cancellation;
@@ -1791,10 +1831,9 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         if (matchesEffect("assignment-expiry"))
             bindAssignmentDeadline(actions, event, handler, expiryAllowed);
         else if (matchesEffect("gateway-exchange"))
-            addGatewayExchangeBindings(actions, event, handler, target, requiredEffect, exchangeStaged);
+            gatewayExchange.emplace(*this, event, target).bind(actions, handler);
         else if (matchesEffect("hardware-delivery"))
-            addHardwareDeliveryBindings(actions, event, handler, target, requiredEffect, deliveryText,
-                                        installStaged, preparedDelivery);
+            hardware.emplace(*this, event, target).bind(actions, handler);
         else if (matchesEffect("bank-robbery"))
             addBankRobberyBindings(actions, event, handler, requiredEffect);
         else if (matchesEffect("plot-scene"))
@@ -1937,8 +1976,9 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     }
     notice.finish();
     _effects.companyGrowth |= companyGrowth.has_value();
-    if (requiredEffect.has_value() && (!*requiredEffect || successor))
-        throw std::runtime_error("Pack event must apply once and consume its entry");
+    if (requiredEffect) requireConsumedEffect(*requiredEffect, successor);
+    if (hardware) hardware->finish(successor);
+    if (gatewayExchange) gatewayExchange->finish(successor);
     npcUptake.recordSuccessor(successor);
 }
 
