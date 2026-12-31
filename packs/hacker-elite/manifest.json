@@ -295,6 +295,7 @@
     "pack-board-housekeeping-v3": ["pack-board-housekeeping-v2"],
     "pack-caught-legal-rule-v1": ["behaviors-v1", "caught-legal-v1"],
     "pack-company-stock-effects-v2": ["pack-company-stock-effects-v1"],
+    "pack-company-stock-effects-v3": ["pack-company-stock-effects-v2"],
     "pack-event-cadence-v1": ["behaviors-v1"],
     "pack-event-notice-v1": ["behaviors-v1"],
     "pack-event-notice-v2": ["behaviors-v1"],
@@ -768,6 +769,7 @@
     "legacy-company-growth-flow-v1",
     "pack-company-stock-effects-v1",
     "pack-company-stock-effects-v2",
+    "pack-company-stock-effects-v3",
     "initialized-computers-v3",
     "criminal-record-v1",
     "criminal-world-v1",
@@ -3742,6 +3744,13 @@
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
+      },
+      "state_schema": null
+    },
+    "world.company-growth-compatibility": {
+      "script": "src/game/world/company_growth_compatibility.lua",
+      "exports": {
+        "bind": {"function": "bind", "arguments": ["string", "string"], "result": "nil"}
       },
       "state_schema": null
     },

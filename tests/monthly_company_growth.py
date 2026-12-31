@@ -241,6 +241,16 @@ end}
         fee = "events.membership-fee"
         legacy = "host.apply(); host.reschedule(host.next_deadline())"
         handler_pack(root / "growth-handler-legacy", model, growth, legacy)
+        denied = root / "growth-routing-denied"
+        handler_pack(denied, model, growth, legacy)
+        manifest_path = denied / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        selector = "world.company-growth-compatibility"
+        declaration = dict(model["behaviors"][selector], script="scripts/route.lua")
+        manifest["behaviors"]["route"] = declaration
+        manifest["replacements"]["hacker-elite:" + selector] = "route"
+        write_json(manifest_path, manifest)
+        (denied / declaration["script"]).write_text("return {bind = function() return nil end}\n", encoding="utf-8")
         handler_pack(root / "growth-handler-defer", model, growth,
                      "host.reschedule(host.company_growth_deadline(deadline) + 45)")
         handler_pack(root / "growth-handler-partial", model, growth,

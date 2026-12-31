@@ -357,6 +357,12 @@ and stock rules through the
 It applies the staged updates in order, publishes their RNG state, and uses
 [shared cadence](sessions.md#recurring-cadence) for its successor.
 
+The [Lua compatibility selector](../../packs/hacker-elite/src/game/world/company_growth_compatibility.lua)
+binds legacy operations for the original event or a handler declaring
+`company-growth-v1`. Only the original event receives the short aliases.
+Handlers declaring `pack-company-stock-effects-v3` use the registered effect
+exclusively.
+
 Older handlers declaring `company-growth-effects-v1` can still prepare and
 consume individual updates with `host.prepare_company_growth()` and
 `host.apply_company_growth()`, then publish RNG with

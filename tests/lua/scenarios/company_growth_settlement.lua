@@ -10,6 +10,7 @@ local function run()
     "growth-handler-no-rng",
     "growth-flow-partial",
     "growth-flow-failed",
+    "growth-routing-denied",
   }) do
     assert(not host.prepare(provider), provider .. " accepted invalid growth")
     assert(host.unchanged(), provider .. " changed companies, RNG, or the saved queue")

@@ -45,5 +45,6 @@ private:
 
 void bindCompanyStockEvent(std::vector<ScriptHostFunction> &actions, std::optional<CompanyGrowthPlan> &plan,
                            const ContentSet &content, SessionState &candidate, const WorldEvent &event,
-                           const ResolvedBehavior &handler, bool effectRegistered, ScriptCancellation cancellation);
+                           const ResolvedBehavior &handler, bool named, std::optional<std::uint32_t> originalDate,
+                           ScriptCancellation cancellation);
 }

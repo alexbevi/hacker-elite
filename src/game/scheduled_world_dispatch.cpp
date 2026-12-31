@@ -2130,8 +2130,21 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
         if (namedNotice || handler.requirements.contains("pack-event-notice-v1"))
             notice.bind(actions, _after, target, namedNotice);
-        bindCompanyStockEvent(actions, companyGrowth, content, _after, event, handler,
-                              matchesEffect("company-stock"), cancellation);
+        const bool stockRegistered = matchesEffect("company-stock");
+        const bool namedStock = handler.requirements.contains("pack-company-stock-effects-v2") ? stockRegistered
+            : handler.requirements.contains("pack-company-stock-effects-v1");
+        const auto bindStock = [&](bool named, std::optional<std::uint32_t> originalDate) {
+            bindCompanyStockEvent(actions, companyGrowth, content, _after, event, handler, named, originalDate, cancellation);
+        };
+        if (namedStock) {
+            bindStock(true, std::nullopt);
+        } else if (!handler.requirements.contains("pack-company-stock-effects-v3")) {
+            std::array<RecurringCompatibilityBinding, 1> legacy{{
+                {"company-growth", [&](auto date) { bindStock(false, date); }},
+            }};
+            bindRecurringCompatibility(content, event, handler, legacy, cancellation,
+                                       "hacker-elite:world.company-growth-compatibility");
+        }
         bindActorAccountEvent(actions, actorAccounts, content, _after, event, handler,
                               matchesEffect("actor-account-settlement"), cancellation);
         const auto legacyRule = [&content, cancellation](std::optional<std::string> &provider,

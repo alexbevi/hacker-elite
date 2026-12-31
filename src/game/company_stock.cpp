@@ -265,7 +265,8 @@ void CompanyGrowthPlan::publishRandom(SessionState &state) {
 
 void bindCompanyStockEvent(std::vector<ScriptHostFunction> &actions, std::optional<CompanyGrowthPlan> &plan,
                            const ContentSet &content, SessionState &candidate, const WorldEvent &event,
-                           const ResolvedBehavior &handler, bool effectRegistered, ScriptCancellation cancellation) {
+                           const ResolvedBehavior &handler, bool named, std::optional<std::uint32_t> originalDate,
+                           ScriptCancellation cancellation) {
     using enum ScriptKind;
     const auto prepare = [&plan, &content, &candidate, cancellation](std::string_view growth, std::string_view stock)
                              -> ScriptValue {
@@ -299,9 +300,7 @@ void bindCompanyStockEvent(std::vector<ScriptHostFunction> &actions, std::option
         actions.push_back({applyName, {}, Nil, applyNext});
         actions.push_back({"publish_company_growth_rng", {}, Nil, publishRandom});
     };
-    const bool selectsRules = handler.requirements.contains("pack-company-stock-effects-v2") ? effectRegistered
-        : handler.requirements.contains("pack-company-stock-effects-v1");
-    if (selectsRules) {
+    if (named) {
         const auto bindNamed = [&](const char *name, ScriptKind result, auto operation) {
             actions.push_back({name, {String, String}, result,
                 [owner = event.pack->owner, provider = handler.provider, operation](auto args) -> ScriptValue {
@@ -317,14 +316,12 @@ void bindCompanyStockEvent(std::vector<ScriptHostFunction> &actions, std::option
         return;
     }
 
-    const bool legacy = isStatelessPackEvent(event, "hacker-elite", "company-growth");
-    if (!legacy && !handler.requirements.contains("company-growth-v1")) return;
     bindLegacyRecurringEvent(actions,
         {"grow_companies", "company_growth_deadline",
          [apply] { apply(companyGrowthTarget, stockTarget); },
          [&plan] { return plan.has_value(); },
          [&content, cancellation](auto date) { return companyGrowthDeadline(content, date, false, cancellation); }},
-        legacy ? std::optional{event.date} : std::nullopt);
+        originalDate);
     if (handler.requirements.contains("company-growth-effects-v1")) {
         actions.push_back({"prepare_company_growth", {}, Integer, [prepare](auto) {
             return prepare(companyGrowthTarget, stockTarget);

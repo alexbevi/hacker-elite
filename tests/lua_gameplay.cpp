@@ -591,6 +591,7 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
             return {};
         }},
         {"expect_string", {String, String}, Nil, expect},
+        {"expect_string_flag", {String, String, Boolean}, Nil, expect},
         {"expect_strings", {String, String, String}, Nil, expect},
         {"expect_strings_flag", {String, String, String, Boolean}, Nil, expect},
         {"expect_three_strings", {String, String, String, String}, Nil, expect},

@@ -265,9 +265,9 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Retire a native world-event dispatch branch.** Move one ordered event
-through the registered pack handler and checked publication. Verify default
-and replacement outcomes, including a save with the event still pending.
+**Move a desktop control decision into its owning view.** Route a pane or
+task action through the existing view commands and retire the corresponding
+native decision. Verify default and replacement input across reload.
 
 ## Desktop and core simulation priorities
 
