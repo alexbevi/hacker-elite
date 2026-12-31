@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy hardware delivery rule selection into Lua.**
-Let pack policy choose the delivery rule for older order handlers. Preserve
-saved order validation, payment or refund effects and notice publication.
+**Move legacy gateway delivery rule selection into Lua.**
+Let pack policy choose the gateway delivery rule for older exchange handlers.
+Preserve saved exchange validation and publication of delivery notices.
 
 ## Desktop and core simulation priorities
 

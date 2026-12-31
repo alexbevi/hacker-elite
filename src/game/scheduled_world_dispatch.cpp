@@ -996,12 +996,21 @@ void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector
                 return {};
             }});
     }
+    const auto selectLegacyRule = [this, warning] {
+        std::array<std::string, 1> selection;
+        const std::array<ScriptValue, 1> args{warning};
+        selectPackPolicyTargets(*_security._content, "hacker-elite:hardware.delivery-compatibility",
+                                "hardware-delivery-selector-v1", selection, _security._cancellation, args);
+        return std::move(selection.front());
+    };
     const auto deliver = [this, &applied, &event, &deliveryText, &installStaged, &preparedDelivery, target, order,
-                          authoredWarning, authoredInstall]() -> ScriptValue {
+                          authoredWarning, authoredInstall, selectLegacyRule]() -> ScriptValue {
         if (authoredWarning && !deliveryText) throw std::runtime_error("Missing hardware warning notice");
         if (applied || installStaged || preparedDelivery) throw std::runtime_error("Duplicate pack event effect");
-        const auto outcome = deliverHardware(*_security._content, _after, event, _security._resources,
-                                             _security._cancellation);
+        const PreparedHardwareDelivery delivery(*_security._content, _after, event, _security._resources,
+                                                _security._cancellation, selectLegacyRule());
+        delivery.apply(*_security._content, _after, _security._cancellation);
+        const auto outcome = delivery.outcome();
         if (authoredInstall) {
             installStaged = true;
             return outcome == HardwareDeliveryOutcome::Refunded;
@@ -1045,9 +1054,9 @@ void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector
                                                "Unavailable hardware delivery rule", prepare));
         else
             actions.push_back({"prepare_hardware_delivery", {String, Integer, Integer}, Boolean,
-                [prepare, checkOrder](auto args) {
+                [prepare, checkOrder, selectLegacyRule](auto args) {
                     checkOrder(args);
-                    return prepare(hardwareMarketTarget);
+                    return prepare(selectLegacyRule());
                 }});
         if (handler.requirements.contains(defaultHardwareNoticeFeature)) {
             actions.push_back({"default_hardware_notice", {}, Nil,

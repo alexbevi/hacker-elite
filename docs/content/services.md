@@ -383,8 +383,14 @@ earlier handlers, which retain the market's catalog scope. Default keys
 must be readable by the producer that stores the notice.
 
 Earlier handlers with `hardware-delivery-effects-v1` pass the exact saved
-fields to `host.prepare_hardware_delivery(kind, amount, price)`, which selects
-the active market provider.
+fields to `host.prepare_hardware_delivery(kind, amount, price)`. Starting
+in runtime v1259, this operation and the earlier immediate callbacks choose
+their rule through the stateless
+[legacy delivery selector](../../packs/hacker-elite/src/game/hardware/delivery_compatibility.lua).
+It requires `hardware-delivery-selector-v1` and exports
+`select(warning: boolean) -> nil`. Call `host.bind(rule)` once with a bare
+name in Hacker Elite or a qualified name in Hacker Elite or the selector
+provider's pack. The bundled selector binds `hardware.market` for both stages.
 Earlier handlers can use `host.warn_hardware_order(kind, amount, price)` or
 `host.install_hardware_order(kind, amount, price)`. With
 `hardware-warning-notice-v1` the handler supplies the notice before issuing

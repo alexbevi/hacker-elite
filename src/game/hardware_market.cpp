@@ -359,13 +359,6 @@ void PreparedHardwareDelivery::apply(const ContentSet &content, SessionState &ca
         candidate = preparePlayerBalanceChange(content, candidate, _order.price, *_refund, cancellation);
 }
 
-HardwareDeliveryOutcome deliverHardware(const ContentSet &content, SessionState &candidate, const WorldEvent &event,
-    const Resources::Reader &resources, ScriptCancellation cancellation) {
-    const PreparedHardwareDelivery prepared(content, candidate, event, resources, cancellation);
-    prepared.apply(content, candidate, cancellation);
-    return prepared.outcome();
-}
-
 void appendHardwareDeliveryNotice(SessionState &candidate, const HardwareOrder &order,
     std::string_view producer, const HardwareDeliveryText &text) {
     const auto field = [producer](const std::string &key) {

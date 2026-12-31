@@ -44,6 +44,19 @@ local function run()
   host.at(install + 1)
   check_refunds(messages + orders * 2)
 
+  for _, pack in ipairs({"hardware-compat-apply", "hardware-compat-immediate", "hardware-compat-staged"}) do
+    host.restore(pack)
+    warn()
+    host.at(install + 1)
+    check_refunds(messages + orders * 2)
+  end
+
+  host.restore("hardware-compat-invalid")
+  warn()
+  host.at(install + 1)
+  before = host.record()
+  assert(not host.dispatch() and host.record() == before and host.saved() == saved)
+
   host.restore("hardware-selected-delivery")
   warn()
   host.at(install + 1)

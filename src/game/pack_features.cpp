@@ -433,6 +433,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "hardware-default-driver-v1",
     "hardware-default-notice-v1",
     "pack-hardware-delivery-rule-v1",
+    "hardware-delivery-selector-v1",
     "internal-services-v1",
 
     // Authentication and LAN access
@@ -779,7 +780,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         fail(context, "opening-campaign-rule-v1 requires opening-schedule-flow-v1");
     if (features.contains("opening-mission-rules-v1") && !features.contains("opening-missions-v1"))
         fail(context, "opening-mission-rules-v1 requires opening-missions-v1");
-    requireGameplay({"hardware-delivery-v1"});
+    requireGameplay({"hardware-delivery-v1", "hardware-delivery-selector-v1"});
     if (features.contains("world-schedule-deadlines-v1") && !features.contains("world-schedule-facts-v1"))
         fail(context, "world-schedule-deadlines-v1 requires world-schedule-facts-v1");
     if (features.contains("world-schedule-stateless-v1") && !features.contains("world-schedule-deadlines-v1"))
@@ -1088,7 +1089,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
                      "loan-interest-rule-selector-v1", "fine-followup-rule-selector-v1", "npc-attempt-rule-selector-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1258";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1259";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

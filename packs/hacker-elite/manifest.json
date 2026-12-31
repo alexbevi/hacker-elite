@@ -103,6 +103,7 @@
     "hardware-default-driver-v1",
     "hardware-default-notice-v1",
     "pack-hardware-delivery-rule-v1",
+    "hardware-delivery-selector-v1",
     "gateway-devices-v1",
     "gateway-device-identity-v1",
     "gateway-revelation-v1",
@@ -2171,6 +2172,13 @@
         "instructions": 200000,
         "host_calls": 4096,
         "heap_bytes": 1048576
+      }
+    },
+    "hardware.delivery-compatibility": {
+      "script": "src/game/hardware/delivery_compatibility.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": ["boolean"], "result": "nil"}
       }
     },
     "hardware.delivery-notice": {

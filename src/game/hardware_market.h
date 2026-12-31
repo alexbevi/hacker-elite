@@ -26,7 +26,7 @@ class PreparedHardwareDelivery {
 public:
     PreparedHardwareDelivery(const ContentSet &content, const SessionState &state, const WorldEvent &event,
                              const Resources::Reader &resources, ScriptCancellation cancellation,
-                             std::string_view target = hardwareMarketTarget);
+                             std::string_view target);
     HardwareDeliveryOutcome outcome() const { return _outcome; }
     void apply(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) const;
 
@@ -45,8 +45,6 @@ private:
     std::optional<FileData> _driver;
 };
 
-HardwareDeliveryOutcome deliverHardware(const ContentSet &content, SessionState &candidate, const WorldEvent &event,
-    const Resources::Reader &resources, ScriptCancellation cancellation);
 void appendHardwareDeliveryNotice(SessionState &candidate, const HardwareOrder &order,
     std::string_view producer, const HardwareDeliveryText &text);
 HardwareDeliveryText defaultHardwareDeliveryNotice(const ContentSet &content, HardwareKind kind,

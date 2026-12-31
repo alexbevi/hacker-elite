@@ -190,7 +190,7 @@ void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::f
             return {};
         }},
         {"subject", {}, String, [&](Args) { return world().messages.back().subject.key; }},
-    }, {.hostCalls = 512});
+    }, {.hostCalls = 640});
     suite.invoke("run");
 }
 
