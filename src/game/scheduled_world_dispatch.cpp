@@ -1017,28 +1017,20 @@ private:
     class NpcAttemptEvent;
     class HardwareDeliveryEvent;
     class GatewayExchangeEvent;
+    class GatewaySeizureEvent;
+    class PersonLegalEvent;
     static WorldSchedule detachSchedule(SessionState &candidate);
     void dispatchEvent(const WorldEvent &event);
     void evaluate(const WorldEvent &event);
-    void addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
-                                   const ResolvedBehavior &handler, const std::string &target,
-                                   std::optional<bool> &requiredEffect, std::optional<GatewaySeizureOutcome> &prepared);
     void addPlotSceneBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
                               const ResolvedBehavior &handler,
                               std::optional<bool> &requiredEffect, std::optional<PreparedPlotScene> &pendingPlotScene);
     void publishPlotScene(PreparedPlotScene prepared);
     void addBankRobberyBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
                                 const ResolvedBehavior &handler, std::optional<bool> &requiredEffect);
-    void addPersonLegalBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
-                                const ResolvedBehavior &handler, std::optional<bool> &requiredEffect);
     void bindAssignmentDeadline(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
                                 const ResolvedBehavior &handler, std::optional<bool> &expiryAllowed);
     bool missionExpiryAllowed(std::string_view target, const SessionMission &mission, std::uint32_t deadline) const;
-    void warnGatewaySeizure(const GatewaySeizureEventData &payload, std::string_view target);
-    GatewaySeizureOutcome resolveGatewaySeizure(const GatewaySeizureEventData &payload, std::string_view target);
-    void applyGatewayEscape(const GatewaySeizureOutcome &outcome);
-    void captureGatewayDisavowal(const GatewaySeizureEventData &payload, std::string producer, std::string key);
-
     SessionSecurity &_security;
     SessionState &_after;
     std::vector<SecurityBreachObservation> &_breaches;
@@ -1634,103 +1626,238 @@ private:
     bool _applied = false;
 };
 
-void SessionSecurity::ScheduledDispatch::addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions,
-    const WorldEvent &event, const ResolvedBehavior &handler, const std::string &target,
-    std::optional<bool> &requiredEffect, std::optional<GatewaySeizureOutcome> &prepared) {
-    auto &applied = requiredEffect.emplace(false);
-    using enum ScriptKind;
-    if (!isGatewaySeizureEvent(event) || !event.seizure)
-        throw std::runtime_error("Gateway seizure effect requires a saved seizure capture");
-    const auto &payload = *event.seizure;
-    const bool warning = isGatewaySeizureWarningEvent(event);
-    const auto selectRule = [this, warning] {
-        const std::array<ScriptValue, 1> args{warning};
-        return selectEventRule(*_security._content, "hacker-elite:world.gateway-seizure-selector",
-                               "gateway-seizure-selector-v1", _security._cancellation, args);
-    };
-    const bool scriptedEffects = handler.requirements.contains("gateway-seizure-effects-v1");
-    const auto checkIdentity = [&payload](auto args) {
-        if (std::get<std::string>(args[0]) != payload.name || std::get<std::int64_t>(args[1]) != payload.gatewayId)
-            throw std::runtime_error("Gateway seizure requires the saved subject and gateway");
-    };
-    actions.push_back({"seizure_warning", {}, Boolean, [warning](auto) -> ScriptValue { return warning; }});
-    actions.push_back({"seizure_subject", {}, String, [&payload](auto) -> ScriptValue { return payload.name; }});
-    actions.push_back({"seizure_gateway_id", {}, Integer,
-        [&payload](auto) -> ScriptValue { return std::int64_t(payload.gatewayId); }});
-    if (warning) {
-        const auto apply = [this, &applied, &payload, selectRule]() -> ScriptValue {
-            if (applied) throw std::runtime_error("Duplicate pack event effect");
-            warnGatewaySeizure(payload, selectRule());
-            applied = true;
-            return {};
-        };
-        actions.push_back({"warn_gateway_seizure", {String, Integer}, Nil, [apply, checkIdentity](auto args) {
+class SessionSecurity::ScheduledDispatch::GatewaySeizureEvent {
+public:
+    GatewaySeizureEvent(ScheduledDispatch &dispatch, const WorldEvent &event)
+        : _dispatch(dispatch), _payload(savedCapture(event)), _warning(isGatewaySeizureWarningEvent(event)) {}
+
+    void bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler, std::string_view target) {
+        using enum ScriptKind;
+        const bool scriptedEffects = handler.requirements.contains("gateway-seizure-effects-v1");
+        actions.push_back({"seizure_warning", {}, Boolean, [this](auto) { return _warning; }});
+        actions.push_back({"seizure_subject", {}, String, [this](auto) { return _payload.name; }});
+        actions.push_back({"seizure_gateway_id", {}, Integer,
+            [this](auto) { return std::int64_t(_payload.gatewayId); }});
+        if (_warning) {
+            actions.push_back({"warn_gateway_seizure", {String, Integer}, Nil, [this](auto args) {
+                checkIdentity(args);
+                return warn();
+            }});
+            if (!scriptedEffects)
+                actions.push_back({"apply", {}, Nil, [this](auto) { return warn(); }});
+            return;
+        }
+
+        if (scriptedEffects) {
+            auto effects = completionBindings(target);
+            actions.push_back({"prepare_gateway_seizure", {String, Integer}, String, [this](auto args) {
+                checkIdentity(args);
+                return prepare();
+            }});
+            actions.insert(actions.end(), std::make_move_iterator(effects.begin()), std::make_move_iterator(effects.end()));
+            return;
+        }
+
+        actions.push_back({"resolve_gateway_seizure", {String, Integer}, Nil, [this](auto args) {
             checkIdentity(args);
-            return apply();
+            return applyLegacy();
         }});
-        if (!scriptedEffects)
-            actions.push_back({"apply", {}, Nil, [apply](auto) { return apply(); }});
-        return;
+        actions.push_back({"apply", {}, Nil, [this](auto) { return applyLegacy(); }});
     }
 
-    const auto prepare = [this, &prepared, &payload, selectRule](auto) -> ScriptValue {
-        if (prepared) throw std::runtime_error("Duplicate Gateway seizure preparation");
-        prepared = resolveGatewaySeizure(payload, selectRule());
-        switch (prepared->kind) {
+    void finish(std::optional<std::uint32_t> successor) const { requireConsumedEffect(_applied, successor); }
+
+private:
+    static const GatewaySeizureEventData &savedCapture(const WorldEvent &event) {
+        if (!isGatewaySeizureEvent(event) || !event.seizure)
+            throw std::runtime_error("Gateway seizure effect requires a saved seizure capture");
+        return *event.seizure;
+    }
+
+    void checkIdentity(std::span<const ScriptValue> args) const {
+        if (std::get<std::string>(args[0]) != _payload.name || std::get<std::int64_t>(args[1]) != _payload.gatewayId)
+            throw std::runtime_error("Gateway seizure requires the saved subject and gateway");
+    }
+
+    std::string selectRule() const {
+        const auto &security = _dispatch._security;
+        const std::array<ScriptValue, 1> args{_warning};
+        return selectEventRule(*security._content, "hacker-elite:world.gateway-seizure-selector",
+                               "gateway-seizure-selector-v1", security._cancellation, args);
+    }
+
+    ScriptValue warn() {
+        if (_applied) throw std::runtime_error("Duplicate pack event effect");
+        applyWarning(selectRule());
+        _applied = true;
+        return {};
+    }
+
+    ScriptValue prepare() {
+        if (_prepared) throw std::runtime_error("Duplicate Gateway seizure preparation");
+        _prepared = resolve(selectRule());
+        switch (_prepared->kind) {
         case GatewaySeizureKind::None: return std::string("none");
         case GatewaySeizureKind::Escaped: return std::string("escape");
         case GatewaySeizureKind::Disavowed: return std::string("disavow");
         }
         throw std::logic_error("Unknown Gateway seizure outcome");
-    };
-    const auto requiresOutcome = [&prepared, &applied](GatewaySeizureKind kind) -> const GatewaySeizureOutcome & {
-        if (applied || !prepared || prepared->kind != kind)
-            throw std::runtime_error("Gateway seizure effect must match its prepared outcome");
-        return *prepared;
-    };
-    const auto reasonProducer = scriptedEffects ? target : std::string(gatewaySeizureTarget);
-    std::vector<ScriptHostFunction> effects{
-        {"finish_gateway_seizure", {}, Nil, [&applied, requiresOutcome](auto) -> ScriptValue {
-            requiresOutcome(GatewaySeizureKind::None);
-            applied = true;
-            return {};
-        }},
-        {"apply_gateway_escape", {}, Nil, [this, &applied, requiresOutcome](auto) -> ScriptValue {
-            applyGatewayEscape(requiresOutcome(GatewaySeizureKind::Escaped));
-            applied = true;
-            return {};
-        }},
-        {"capture_gateway_disavowal", {String}, Nil,
-            [this, &applied, &payload, requiresOutcome, reasonProducer](auto args) -> ScriptValue {
-                requiresOutcome(GatewaySeizureKind::Disavowed);
-                captureGatewayDisavowal(payload, reasonProducer, std::get<std::string>(args[0]));
-                applied = true;
-                return {};
-            }},
-    };
-    if (scriptedEffects) {
-        actions.push_back({"prepare_gateway_seizure", {String, Integer}, String, [prepare, checkIdentity](auto args) {
-            checkIdentity(args);
-            return prepare(args);
-        }});
-        actions.insert(actions.end(), std::make_move_iterator(effects.begin()), std::make_move_iterator(effects.end()));
-        return;
     }
 
-    effects.push_back({"prepare_gateway_seizure", {}, String, prepare});
-    const auto apply = [this, &applied, effects = std::move(effects)]() -> ScriptValue {
-        if (applied) throw std::runtime_error("Duplicate pack event effect");
-        invokeCheckedPackEffect(*_security._content, "hacker-elite:world.gateway-seizure-legacy-effects",
-                           "legacy-seizure-effects-v1", effects, _security._cancellation);
-        if (!applied) throw std::runtime_error("Legacy Gateway seizure omitted its effect");
+    const GatewaySeizureOutcome &requireOutcome(GatewaySeizureKind kind) const {
+        if (_applied || !_prepared || _prepared->kind != kind)
+            throw std::runtime_error("Gateway seizure effect must match its prepared outcome");
+        return *_prepared;
+    }
+
+    std::vector<ScriptHostFunction> completionBindings(std::string_view producer) {
+        using enum ScriptKind;
+        return {
+            {"finish_gateway_seizure", {}, Nil, [this](auto) -> ScriptValue {
+                requireOutcome(GatewaySeizureKind::None);
+                _applied = true;
+                return {};
+            }},
+            {"apply_gateway_escape", {}, Nil, [this](auto) -> ScriptValue {
+                applyEscape(requireOutcome(GatewaySeizureKind::Escaped));
+                _applied = true;
+                return {};
+            }},
+            {"capture_gateway_disavowal", {String}, Nil, [this, producer = std::string(producer)](auto args) -> ScriptValue {
+                requireOutcome(GatewaySeizureKind::Disavowed);
+                captureDisavowal(producer, std::get<std::string>(args[0]));
+                _applied = true;
+                return {};
+            }},
+        };
+    }
+
+    ScriptValue applyLegacy() {
+        if (_applied) throw std::runtime_error("Duplicate pack event effect");
+        auto effects = completionBindings(gatewaySeizureTarget);
+        effects.push_back({"prepare_gateway_seizure", {}, ScriptKind::String, [this](auto) { return prepare(); }});
+        const auto &security = _dispatch._security;
+        invokeCheckedPackEffect(*security._content, "hacker-elite:world.gateway-seizure-legacy-effects",
+                                "legacy-seizure-effects-v1", std::move(effects), security._cancellation);
+        if (!_applied) throw std::runtime_error("Legacy Gateway seizure omitted its effect");
         return {};
-    };
-    actions.push_back({"resolve_gateway_seizure", {String, Integer}, Nil, [apply, checkIdentity](auto args) {
-        checkIdentity(args);
-        return apply();
-    }});
-    actions.push_back({"apply", {}, Nil, [apply](auto) { return apply(); }});
+    }
+
+    void applyWarning(std::string_view target);
+    GatewaySeizureOutcome resolve(std::string_view target);
+    void applyEscape(const GatewaySeizureOutcome &outcome);
+    void captureDisavowal(std::string producer, std::string key);
+
+    ScheduledDispatch &_dispatch;
+    const GatewaySeizureEventData &_payload;
+    const bool _warning;
+    std::optional<GatewaySeizureOutcome> _prepared;
+    bool _applied = false;
+};
+
+void SessionSecurity::ScheduledDispatch::GatewaySeizureEvent::applyWarning(std::string_view target) {
+    auto &gateway = _dispatch._after.gateway;
+    if (!gateway.proximity) throw std::runtime_error("Gateway proximity history is unknown");
+    const auto &security = _dispatch._security;
+    GatewaySeizureRule rule(*security._content, target, security._cancellation);
+    const auto delta = rule.warning({_payload.name == "PLAYER", _payload.gatewayId, gateway.instanceId}, *gateway.proximity);
+    gateway.proximity = std::bit_cast<std::int32_t>(
+        std::uint32_t(*gateway.proximity) + std::uint32_t(delta));
 }
+
+GatewaySeizureOutcome SessionSecurity::ScheduledDispatch::GatewaySeizureEvent::resolve(std::string_view target) {
+    const auto &candidate = _dispatch._after;
+    bool resolved = _payload.name == "PLAYER";
+    if (!resolved && candidate.actorWorld)
+        for (const auto &actor : candidate.actorWorld->order) {
+            const auto person = candidate.actorFacts(actor);
+            if (person && person->name == _payload.name) {
+                resolved = true;
+                break;
+            }
+        }
+    if (!resolved) throw std::runtime_error("Seizure person is unavailable");
+    const auto &security = _dispatch._security;
+    GatewaySeizureRule rule(*security._content, target, security._cancellation);
+    const auto outcome = rule.resolve({_payload.name == "PLAYER", _payload.gatewayId, candidate.gateway.instanceId});
+    if (outcome.kind != GatewaySeizureKind::Escaped && (outcome.uplinkDelta || outcome.neuromancerDelta))
+        throw std::runtime_error("Non-escape seizure rating effects are unavailable");
+    return outcome;
+}
+
+void SessionSecurity::ScheduledDispatch::GatewaySeizureEvent::applyEscape(const GatewaySeizureOutcome &outcome) {
+    auto &candidate = _dispatch._after;
+    candidate = _dispatch._security._mail.prepareGatewayEscape(candidate, {outcome.uplinkDelta, outcome.neuromancerDelta});
+}
+
+void SessionSecurity::ScheduledDispatch::GatewaySeizureEvent::captureDisavowal(std::string producer, std::string key) {
+    const auto &security = _dispatch._security;
+    auto &candidate = _dispatch._after;
+    const auto &content = *security._content;
+    SessionText reason{std::move(producer), std::move(key),
+        {{"date", formatGameDate(content.catalogs(), "en", GameDate(candidate.date)).longText.message.text},
+         {"reason", formatSessionText(content, "en", _payload.reason)}}};
+    candidate.obituary = captureObituary(content, candidate, std::move(reason), security._cancellation);
+}
+
+class SessionSecurity::ScheduledDispatch::PersonLegalEvent {
+public:
+    PersonLegalEvent(ScheduledDispatch &dispatch, const WorldEvent &event)
+        : _dispatch(dispatch), _payload(savedCapture(event)), _name(event.pack->name), _owner(event.pack->owner),
+          _warning(isPersonLegalWarningEvent(event)) {}
+
+    void bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler) {
+        using enum ScriptKind;
+        actions.push_back({"legal_event_kind", {}, String, [this](auto) { return _name; }});
+        actions.push_back({"legal_subject", {}, String, [this](auto) { return _payload.name; }});
+        if (handler.requirements.contains("pack-person-legal-rule-v1")) {
+            actions.push_back(packRuleOperation("select_person_legal", Nil, _owner, handler,
+                "Unavailable person legal rule", [this](std::string_view rule) { return apply(rule); }));
+            return;
+        }
+        actions.push_back({_warning ? "warn_person_legal" : "resolve_person_legal", {String}, Nil, [this](auto args) {
+            if (std::get<std::string>(args[0]) != _payload.name)
+                throw std::runtime_error("Person legal event requires the saved subject");
+            return applyLegacy();
+        }});
+        actions.push_back({"apply", {}, Nil, [this](auto) { return applyLegacy(); }});
+    }
+
+    void finish(std::optional<std::uint32_t> successor) const { requireConsumedEffect(_applied, successor); }
+
+private:
+    static const PersonLegalEventData &savedCapture(const WorldEvent &event) {
+        if (!isPersonLegalEvent(event) || !event.legal)
+            throw std::runtime_error("Person legal effect requires a saved legal capture");
+        return *event.legal;
+    }
+
+    ScriptValue apply(std::string_view rule) {
+        if (_applied) throw std::runtime_error("Duplicate pack event effect");
+        const auto &security = _dispatch._security;
+        auto &candidate = _dispatch._after;
+        candidate = preparePersonLegal(*security._content, candidate, _dispatch._source, rule, _name, _payload,
+                                       security._cancellation);
+        _dispatch._effects.legal = true;
+        _applied = true;
+        return {};
+    }
+
+    ScriptValue applyLegacy() {
+        if (_applied) throw std::runtime_error("Duplicate pack event effect");
+        const auto &security = _dispatch._security;
+        const std::array<ScriptValue, 1> args{_name};
+        return apply(selectEventRule(*security._content, "hacker-elite:world.person-legal-compatibility",
+                                     "person-legal-rule-selector-v1", security._cancellation, args));
+    }
+
+    ScheduledDispatch &_dispatch;
+    const PersonLegalEventData &_payload;
+    const std::string &_name;
+    const std::string &_owner;
+    const bool _warning;
+    bool _applied = false;
+};
 
 namespace {
 class EventNotice {
@@ -1802,7 +1929,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     std::optional<GatewayExchangeEvent> gatewayExchange;
     std::optional<bool> requiredEffect;
     std::optional<PreparedPlotScene> pendingPlotScene;
-    std::optional<GatewaySeizureOutcome> seizureOutcome;
+    std::optional<GatewaySeizureEvent> seizure;
+    std::optional<PersonLegalEvent> personLegal;
     if (event.pack->stateless) {
         const auto &content = *_security._content;
         const auto cancellation = _security._cancellation;
@@ -1839,9 +1967,9 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         else if (matchesEffect("plot-scene"))
             addPlotSceneBindings(actions, event, handler, requiredEffect, pendingPlotScene);
         else if (matchesEffect("person-legal"))
-            addPersonLegalBindings(actions, event, handler, requiredEffect);
+            personLegal.emplace(*this, event).bind(actions, handler);
         else if (matchesEffect("gateway-seizure"))
-            addGatewaySeizureBindings(actions, event, handler, target, requiredEffect, seizureOutcome);
+            seizure.emplace(*this, event).bind(actions, handler, target);
         else if (matchesEffect("npc-attempt"))
             npcAttempt.bind(actions, handler);
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
@@ -1979,6 +2107,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     if (requiredEffect) requireConsumedEffect(*requiredEffect, successor);
     if (hardware) hardware->finish(successor);
     if (gatewayExchange) gatewayExchange->finish(successor);
+    if (seizure) seizure->finish(successor);
+    if (personLegal) personLegal->finish(successor);
     npcUptake.recordSuccessor(successor);
 }
 
@@ -2150,88 +2280,6 @@ void SessionSecurity::ScheduledDispatch::addBankRobberyBindings(std::vector<Scri
         return resolveLegacy();
     }});
     actions.push_back({"apply", {}, Nil, [resolveLegacy](auto) { return resolveLegacy(); }});
-}
-
-void SessionSecurity::ScheduledDispatch::addPersonLegalBindings(std::vector<ScriptHostFunction> &actions,
-                                                                const WorldEvent &event, const ResolvedBehavior &handler,
-                                                                std::optional<bool> &requiredEffect) {
-    auto &applied = requiredEffect.emplace(false);
-    using enum ScriptKind;
-    if (!isPersonLegalEvent(event) || !event.legal)
-        throw std::runtime_error("Person legal effect requires a saved legal capture");
-    const auto &name = event.pack->name;
-    const auto &payload = *event.legal;
-    const auto apply = [this, &name, &payload, &applied](std::string_view target) -> ScriptValue {
-        if (applied) throw std::runtime_error("Duplicate pack event effect");
-        _after = preparePersonLegal(*_security._content, _after, _source, target, name, payload, _security._cancellation);
-        _effects.legal = true;
-        applied = true;
-        return {};
-    };
-    actions.push_back({"legal_event_kind", {}, String, [&name](auto) -> ScriptValue {
-        return name;
-    }});
-    actions.push_back({"legal_subject", {}, String, [&payload](auto) -> ScriptValue { return payload.name; }});
-    if (handler.requirements.contains("pack-person-legal-rule-v1")) {
-        actions.push_back(packRuleOperation("select_person_legal", Nil, event.pack->owner, handler,
-                                           "Unavailable person legal rule", apply));
-        return;
-    }
-    const auto applyLegacyRule = [this, &name, &applied, apply]() {
-        if (applied) throw std::runtime_error("Duplicate pack event effect");
-        const std::array<ScriptValue, 1> args{name};
-        return apply(selectEventRule(*_security._content, "hacker-elite:world.person-legal-compatibility",
-                                     "person-legal-rule-selector-v1", _security._cancellation, args));
-    };
-    const bool warning = isPersonLegalWarningEvent(event);
-    actions.push_back({warning ? "warn_person_legal" : "resolve_person_legal", {String}, Nil,
-        [applyLegacyRule, &payload](auto args) {
-            if (std::get<std::string>(args[0]) != payload.name)
-                throw std::runtime_error("Person legal event requires the saved subject");
-            return applyLegacyRule();
-        }});
-    actions.push_back({"apply", {}, Nil, [applyLegacyRule](auto) { return applyLegacyRule(); }});
-}
-
-void SessionSecurity::ScheduledDispatch::warnGatewaySeizure(const GatewaySeizureEventData &payload,
-                                                            std::string_view target) {
-    if (!_after.gateway.proximity) throw std::runtime_error("Gateway proximity history is unknown");
-    GatewaySeizureRule rule(*_security._content, target, _security._cancellation);
-    const auto delta = rule.warning({payload.name == "PLAYER", payload.gatewayId, _after.gateway.instanceId},
-                                    *_after.gateway.proximity);
-    _after.gateway.proximity = std::bit_cast<std::int32_t>(
-        std::uint32_t(*_after.gateway.proximity) + std::uint32_t(delta));
-}
-
-GatewaySeizureOutcome SessionSecurity::ScheduledDispatch::resolveGatewaySeizure(
-        const GatewaySeizureEventData &payload, std::string_view target) {
-    bool resolved = payload.name == "PLAYER";
-    if (!resolved && _after.actorWorld)
-        for (const auto &actor : _after.actorWorld->order) {
-            const auto person = _after.actorFacts(actor);
-            if (person && person->name == payload.name) {
-                resolved = true;
-                break;
-            }
-        }
-    if (!resolved) throw std::runtime_error("Seizure person is unavailable");
-    GatewaySeizureRule rule(*_security._content, target, _security._cancellation);
-    const auto outcome = rule.resolve({payload.name == "PLAYER", payload.gatewayId, _after.gateway.instanceId});
-    if (outcome.kind != GatewaySeizureKind::Escaped && (outcome.uplinkDelta || outcome.neuromancerDelta))
-        throw std::runtime_error("Non-escape seizure rating effects are unavailable");
-    return outcome;
-}
-
-void SessionSecurity::ScheduledDispatch::applyGatewayEscape(const GatewaySeizureOutcome &outcome) {
-    _after = _security._mail.prepareGatewayEscape(_after, {outcome.uplinkDelta, outcome.neuromancerDelta});
-}
-
-void SessionSecurity::ScheduledDispatch::captureGatewayDisavowal(const GatewaySeizureEventData &payload,
-                                                                std::string producer, std::string key) {
-    SessionText reason{std::move(producer), std::move(key),
-        {{"date", formatGameDate(_security._content->catalogs(), "en", GameDate(_after.date)).longText.message.text},
-         {"reason", formatSessionText(*_security._content, "en", payload.reason)}}};
-    _after.obituary = captureObituary(*_security._content, _after, std::move(reason), _security._cancellation);
 }
 
 std::span<const SecuritySystemState> SessionSecurity::connectedEventSystems(const SessionState &candidate) const {

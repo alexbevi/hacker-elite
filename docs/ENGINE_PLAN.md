@@ -242,10 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move Gateway seizure and person-legal state into their bindings.**
-Keep saved subject and reason validation with each effect. Preserve
-notice order and one-shot consumption while separating these effects
-from the due-batch transaction.
+**Move plot-scene and bank-robbery completion into their bindings.**
+Keep each effect’s checked publication and one-shot completion with its
+binding and remove the remaining shared completion state.
 
 ## Desktop and core simulation priorities
 

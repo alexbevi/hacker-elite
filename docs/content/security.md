@@ -300,9 +300,9 @@ shootings and their independent warnings select a rule once with
 `host.select_person_legal(rule)` under `pack-person-legal-rule-v1`. A bare
 name resolves in the event owner's pack. A qualified name can also select a
 rule in the handler provider's pack. The rule must implement `person-legal-v1`.
-The bundled handlers select `world.person-legal`. The host supplies the
-saved kind and subject and rejects missing or repeated selection. Arrest
-news uses the selected rule's catalog authority.
+The bundled handlers select `world.person-legal`. The native binding supplies
+the saved kind and subject and requires one application before the entry can be
+consumed. Arrest news uses the selected rule's catalog authority.
 
 Handlers can inspect `host.legal_event_kind()` and `host.legal_subject()`.
 Earlier handlers use `host.warn_person_legal(subject)` or
@@ -495,8 +495,9 @@ The [Lua handler](../../packs/hacker-elite/src/game/security/gateway_seizure_eve
 is selected by the queued pack and event name for
 `hacker-elite:events.gateway-seizure-warning` and `hacker-elite:events.gateway-seizure`.
 Both declarations register `"event_effect": "gateway-seizure"`, which
-replacement handlers inherit. The host requires a typed capture from the
-canonical seizure event before exposing the effect.
+replacement handlers inherit. The native binding owns the prepared outcome
+and its completion checks. It requires a typed capture from the canonical
+seizure event before exposing the effect.
 
 Restoring an older typed row preserves the attached payload and promotes it to
 the same named event before dispatch. The handler reads the event stage, subject and gateway with `host.seizure_warning()`,
