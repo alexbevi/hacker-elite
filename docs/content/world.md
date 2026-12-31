@@ -350,8 +350,9 @@ The plot-company constructors still need their birth sequence.
 
 The [stateless pack event](sessions.md#stateless-pack-events) `company-growth`
 uses its [Lua handler](../../packs/hacker-elite/src/game/world/company_growth_event.lua)
-to apply growth and requeue from the saved deadline. The default handler
-selects its growth and stock rules through the
+to apply growth and requeue from the saved deadline. The owning event
+registers the company-stock effect. The default handler selects its growth
+and stock rules through the
 [shared company stock operations](sessions.md#event-company-stock-effects).
 It applies the staged updates in order, publishes their RNG state, and uses
 [shared cadence](sessions.md#recurring-cadence) for its successor.

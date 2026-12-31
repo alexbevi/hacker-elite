@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Register the company-stock effect on the company-growth event.**
-Preserve selected growth and stock rules, effect order, RNG publication, and
-legacy monthly-growth callbacks.
+**Register the board-housekeeping effect on the offer-expiry event.**
+Preserve offer, log and news retention, saved cadence, and the legacy expiry
+operations.
 
 ## Desktop and core simulation priorities
 

@@ -495,28 +495,37 @@ void checkMembershipWorld(const SessionState &state, int fee, int payments, Sess
             "Membership notices lost accountless members or reached zero-rank recipients");
 }
 
-void checkRegisteredMembership(Fixture &fixture) {
+void checkRegisteredRecurringEvent(Fixture &fixture, std::string_view provider, const char *scriptName,
+                                    bool (*matches)(const WorldEvent &)) {
     const auto root = fixture.home.parent_path();
-    const auto selected = root / "membership-registered";
+    const auto selected = root / provider;
     const auto saved = disk(fixture.home);
-    const auto script = Detail::readFile(root / "registered_membership_fee.lua", maxScriptSourceBytes);
+    const auto script = Detail::readFile(root / scriptName, maxScriptSourceBytes);
+    const auto secondTiedEvent = [matches](WorldSchedule &schedule) -> WorldEvent & {
+        auto &events = schedule.events;
+        const auto first = std::ranges::find_if(events, matches);
+        require(first != events.end(), "The first recurring event is missing");
+        const auto second = std::find_if(first + 1, events.end(), matches);
+        require(second != events.end() && first->date == second->date, "The second recurring event is missing or staggered");
+        return *second;
+    };
     Fixture canonical(*fixture.shared, {fixture.packs.front(), selected}, fixture.home, false);
     auto &reference = *canonical.session->state();
-    const auto due = scheduledEvent(reference, isMembershipFee).date;
+    const auto due = secondTiedEvent(*reference.worldSchedule).date;
+    const auto initialRandom = reference.randomSeed;
     reference.date = due + 1;
     reference.worldNextUpdate = due;
     canonical.world();
     using enum ScriptKind;
-    ScriptProgram scenario(std::string(script.begin(), script.end()), "registered_membership_fee.lua", {
+    ScriptProgram scenario(std::string(script.begin(), script.end()), scriptName, {
         {"balance", {}, Integer, [&](auto) { return std::int64_t(reference.account.balance); }},
+        {"rng_advanced", {}, Boolean, [&](auto) { return reference.randomSeed != initialRandom; }},
         {"replay", {Boolean}, Boolean, [&](auto args) {
             const bool registered = std::get<bool>(args[0]);
             Fixture replay(*fixture.shared, {fixture.packs.front(), selected}, fixture.home, false);
             auto &state = *replay.session->state();
-            auto &event = state.worldSchedule->events[1];
-            require(isMembershipFee(event) && event.date == due, "The second saved fee is missing");
-            const PackEvent identity{"org.example.flow", registered ? "alternate-fee" : "unregistered-fee", "", true};
-            event.pack = identity;
+            const PackEvent identity{"org.example.flow", registered ? "registered" : "unregistered", "", true};
+            secondTiedEvent(*state.worldSchedule).pack = identity;
             state.date = due + 1;
             state.worldNextUpdate = due;
             const auto before = replay.encoded();
@@ -526,10 +535,10 @@ void checkRegisteredMembership(Fixture &fixture) {
             }
 
             auto candidate = replay.session->prepareWorldUpdate();
-            require(replay.encoded() == before, "Preparing a registered fee changed the live world");
+            require(replay.encoded() == before, "Preparing a registered event changed the live world");
             replay.session->commitSecurity(candidate);
             auto expected = reference;
-            expected.worldSchedule->events[1].pack = identity;
+            secondTiedEvent(*expected.worldSchedule).pack = identity;
             const auto decoded = decodeSessionRecord(replay.encoded(), state.profile, *replay.content);
             return state.sameWorld(expected) && decoded.sameWorld(expected) && disk(fixture.home) == saved;
         }},
@@ -735,7 +744,8 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
                     "The legacy combined charge diverged on the saved tied fees");
 
             checkSettlementRejections(insolvent, "membership_fee_settlement.lua", isMembershipFee);
-            checkRegisteredMembership(insolvent);
+            checkRegisteredRecurringEvent(insolvent, "membership-registered", "registered_membership_fee.lua",
+                                          isMembershipFee);
 
             insolvent.save();
             insolvent.restart();
@@ -870,6 +880,7 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
                     scheduledEvent(loaded, isMembershipFee).sequence == events[1].sequence,
                 "The replacement handler could not defer collection while both tied growth events ran");
     });
+    checkRegisteredRecurringEvent(fixture, "growth-registered", "registered_company_growth.lua", isCompanyGrowth);
     fixture.save();
     fixture.restart();
 }

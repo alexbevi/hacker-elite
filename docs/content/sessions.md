@@ -3011,9 +3011,12 @@ the candidate. Effects and successors publish together.
 
 #### Event company stock effects
 
-A stateless handler declaring `pack-company-stock-effects-v1` can call
-`host.prepare_company_stock_effects(growth, stock) -> integer` once as of
-runtime v1090. Each name uses the same pack scope as recurring cadence.
+A stateless event can register `"event_effect": "company-stock"`. For
+handlers declaring `pack-company-stock-effects-v2`, this registration exposes
+the named company-stock operations. Handlers declaring
+`pack-company-stock-effects-v1` alone retain feature-based access. Call
+`host.prepare_company_stock_effects(growth, stock) -> integer` once. Each
+name uses the same pack scope as recurring cadence.
 The first behavior chooses companies and their order. The second calculates
 each stock update against the dispatch date and staged RNG. Preparation
 returns the number of staged updates. `host.apply_company_stock_effect()`

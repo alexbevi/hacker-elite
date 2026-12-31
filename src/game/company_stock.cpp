@@ -244,7 +244,7 @@ void CompanyGrowthPlan::publishRandom(SessionState &state) {
 
 void bindCompanyStockEvent(std::vector<ScriptHostFunction> &actions, std::optional<CompanyGrowthPlan> &plan,
                            const ContentSet &content, SessionState &candidate, const WorldEvent &event,
-                           const ResolvedBehavior &handler, ScriptCancellation cancellation) {
+                           const ResolvedBehavior &handler, bool effectRegistered, ScriptCancellation cancellation) {
     using enum ScriptKind;
     const auto prepare = [&plan, &content, &candidate, cancellation](std::string_view growth, std::string_view stock)
                              -> ScriptValue {
@@ -278,7 +278,9 @@ void bindCompanyStockEvent(std::vector<ScriptHostFunction> &actions, std::option
         actions.push_back({applyName, {}, Nil, applyNext});
         actions.push_back({"publish_company_growth_rng", {}, Nil, publishRandom});
     };
-    if (handler.requirements.contains("pack-company-stock-effects-v1")) {
+    const bool selectsRules = handler.requirements.contains("pack-company-stock-effects-v2") ? effectRegistered
+        : handler.requirements.contains("pack-company-stock-effects-v1");
+    if (selectsRules) {
         const auto bindNamed = [&](const char *name, ScriptKind result, auto operation) {
             actions.push_back({name, {String, String}, result,
                 [owner = event.pack->owner, provider = handler.provider, operation](auto args) -> ScriptValue {

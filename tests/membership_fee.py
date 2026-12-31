@@ -110,8 +110,8 @@ return {
         handler.pop("event_effect", None)
         registered_manifest["behaviors"].update({
             "event": handler,
-            "events.alternate-fee": dict(handler, event_effect="actor-account-settlement"),
-            "events.unregistered-fee": dict(handler),
+            "events.registered": dict(handler, event_effect="actor-account-settlement"),
+            "events.unregistered": dict(handler),
         })
         registered_manifest["replacements"]["hacker-elite:events.membership-fee"] = "event"
         write_json(registered / "manifest.json", registered_manifest)

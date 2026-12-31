@@ -102,6 +102,7 @@ def handler_pack(root, model, event, body, *, requires=()):
     manifest["dependencies"] = {"hacker-elite": model["version"]}
     declaration = dict(model["behaviors"][event], script="scripts/flow.lua")
     declaration.pop("imports", None)
+    declaration.pop("event_effect", None)
     manifest["behaviors"] = {"event": declaration}
     manifest["replacements"] = {f"hacker-elite:{event}": "event"}
     write_json(root / "manifest.json", manifest)
@@ -135,6 +136,7 @@ advance = function(growth) host.grow_company(180); return growth + 5 end}""", le
         custom_manifest["behaviors"]["event"] = dict(model["behaviors"]["events.company-growth"],
                                                      script="scripts/event.lua")
         custom_manifest["behaviors"]["event"].pop("imports", None)
+        custom_manifest["behaviors"]["event"].pop("event_effect", None)
         custom_manifest["replacements"]["hacker-elite:events.company-growth"] = "event"
         write_json(custom / "manifest.json", custom_manifest)
         stock = (base / model["behaviors"]["world.company-stock"]["script"]).read_text(encoding="utf-8")
@@ -153,6 +155,19 @@ return {
   end,
 }
 """, encoding="utf-8")
+        registered = root / "growth-registered"
+        shutil.copytree(custom, registered)
+        custom_manifest["requires"].append("pack-company-stock-effects-v2")
+        handler = custom_manifest["behaviors"]["event"]
+        custom_manifest["behaviors"].update({
+            "events.registered": dict(handler, event_effect="company-stock"),
+            "events.unregistered": dict(handler),
+        })
+        write_json(registered / "manifest.json", custom_manifest)
+        script = registered / handler["script"]
+        script.write_text(script.read_text(encoding="utf-8").replace(
+            'host.event_deadline("world.company-growth")', 'host.event_deadline("org.example.flow:growth")'),
+            encoding="utf-8")
         growth_pack(root / "growth-error", model, """return {
 next_deadline = """ + cadence + """,
 seed_allowed = function(companies, histories) return companies > 0 and companies == histories end,
@@ -253,8 +268,9 @@ end}
             (pack / declaration["script"]).write_text(
                 f"return {{run = function() {flow_body}; return nil end}}", encoding="utf-8")
             write_json(manifest_path, manifest)
-        scenario = Path(__file__).parent / "lua/scenarios/company_growth_settlement.lua"
-        shutil.copyfile(scenario, root / scenario.name)
+        scenarios = Path(__file__).parent / "lua/scenarios"
+        for name in ("company_growth_settlement.lua", "registered_company_growth.lua"):
+            shutil.copyfile(scenarios / name, root / name)
         handler_pack(root / "fee-handler-legacy", model, fee, legacy)
         handler_pack(root / "fee-handler-defer", model, fee,
                      "host.reschedule(host.membership_fee_deadline(deadline) + 45)")

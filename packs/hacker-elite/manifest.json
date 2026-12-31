@@ -286,6 +286,7 @@
     "pack-actor-account-effects-v2": ["pack-actor-account-effects-v1"],
     "pack-board-housekeeping-v2": ["mission-expiry-v1", "world-event-handlers-v1"],
     "pack-caught-legal-rule-v1": ["behaviors-v1", "caught-legal-v1"],
+    "pack-company-stock-effects-v2": ["pack-company-stock-effects-v1"],
     "pack-event-cadence-v1": ["behaviors-v1"],
     "pack-event-notice-v1": ["behaviors-v1"],
     "pack-event-notice-v2": ["behaviors-v1"],
@@ -738,6 +739,7 @@
     "company-growth-v1",
     "legacy-company-growth-flow-v1",
     "pack-company-stock-effects-v1",
+    "pack-company-stock-effects-v2",
     "initialized-computers-v3",
     "criminal-record-v1",
     "criminal-world-v1",
@@ -3692,6 +3694,7 @@
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 258}
     },
     "events.company-growth": {
+      "event_effect": "company-stock",
       "script": "src/game/world/company_growth_event.lua",
       "imports": ["company_growth_effects"],
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 512},
