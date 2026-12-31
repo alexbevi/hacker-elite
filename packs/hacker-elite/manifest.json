@@ -73,6 +73,7 @@
     "company-mainframe-creation-v1": [["company-world-v1", "financial-world-v1", "financial-world-v2"]],
     "company-stock-v1": ["behaviors-v1"],
     "company-world-v1": ["behaviors-v1"],
+    "computer-activity-key-order-v1": ["computer-activity-order-v1", "computer-activity-log-order-v1"],
     "computer-activity-file-fields-v1": ["behaviors-v1"],
     "computer-activity-log-fields-v1": ["behaviors-v1"],
     "computer-activity-log-order-v1": ["behaviors-v1"],
@@ -757,6 +758,7 @@
     "legacy-recent-hack-flow-v1",
     "computer-shutdown-order-v2",
     "computer-activity-order-v1",
+    "computer-activity-key-order-v1",
     "computer-activity-log-fields-v1",
     "computer-activity-log-order-v1",
     "computer-activity-file-fields-v1",
@@ -4086,11 +4088,12 @@
     },
     "world.computer-activity": {
       "script": "src/game/world/computer_activity.lua",
+      "imports": ["name_tree"],
       "exports": {
         "update": {"function": "update", "arguments": ["integer", "integer"], "result": "nil"}
       },
       "state_schema": null,
-      "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 8192}
+      "limits": {"heap_bytes": 8388608, "instructions": 250000, "host_calls": 8192}
     },
     "world.recent-hacks-opening": {
       "script": "src/game/world/recent_hacks_opening.lua",

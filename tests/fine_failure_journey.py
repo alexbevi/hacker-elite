@@ -21,6 +21,7 @@ def prepare(root, base):
     isolated = root / 'fine-no-offers'
     manifest = json.loads((isolated / 'manifest.json').read_text())
     activity = copy.deepcopy(model['behaviors']['world.computer-activity'])
+    activity.pop("imports", None)
     activity['script'] = 'scripts/activity.lua'
     manifest['requires'].append('computer-activity-v1')
     manifest['behaviors']['activity'] = activity
@@ -33,17 +34,23 @@ def prepare(root, base):
     pack = gameplay_pack(clock)
     pack['id'] = 'org.example.fine-presentation-clock'
     pack['dependencies'] = {'hacker-elite': model['version']}
-    pack['requires'].append('session-clock-v2')
+    pack['requires'].append('session-clock-v3')
     declaration = copy.deepcopy(model['behaviors']['session.clock'])
     declaration['script'] = 'scripts/flow.lua'
     pack['behaviors'] = {'clock': declaration}
     pack['replacements'] = {'hacker-elite:session.clock': 'clock'}
     write_json(clock / 'manifest.json', pack)
     native_clock = behavior_script(base, 'session.clock').read_text()
-    advance = 'advance = function(speed, elapsed, date, head)'
-    assert native_clock.count(advance) == 1
-    (clock / declaration['script']).write_text(
-        native_clock.replace(advance, advance + '\n    if speed == 1 then return nil end'))
+    (clock / declaration['script']).write_text(f"""
+local native = (function()
+{native_clock}
+end)()
+local function advance(speed, ...)
+  if speed == 1 then return nil end
+  return native.advance(speed, ...)
+end
+return {{advance = advance}}
+""", encoding="utf-8")
 
     native = behavior_script(base, 'missions.fine-expiry').read_text()
     for name, source in (

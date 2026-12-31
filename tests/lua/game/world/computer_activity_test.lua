@@ -14,6 +14,7 @@ local function cases()
     host.test("shutdown_sequence", target, "org.example.activity-shutdown-order")
     host.test("default_draw_order", target, "")
     host.test("log_source_address_preorder", target, "")
+    host.test("maximum_world_preorder", target, "")
     host.test("log_source_storage_order", target, "org.example.activity-log-order")
     host.test("invalid_log_source_rolls_back", target, "org.example.activity-log-order")
     host.test("legacy_provider", target, "org.example.activity-custom")
@@ -96,6 +97,19 @@ end
 
 local function log_source_address_preorder()
     assert_log_source("30.0.0.2")
+    return nil
+end
+
+local function maximum_world_preorder()
+    local log = '[100,"10.0.001.168"," ",1,0,"Accessed File",true]'
+    local inputs = {'["20.0.0.2","Root",true,6,null]'}
+    local expected = {row("20.0.0.2", true, 6, 1, {}, {log})}
+    for i = 1, 511 do
+        local address = string.format("10.0.%03d.%03d", i // 256, i % 256)
+        inputs[i + 1] = string.format('["%s","Computer%03d",false,6,null]', address, i)
+        expected[i + 1] = row(address, false, 6, 1, {}, {})
+    end
+    expect(true, false, 3289488034, expected, sweep(inputs))
     return nil
 end
 
@@ -264,6 +278,7 @@ return {
     shutdown_sequence = shutdown_sequence,
     default_draw_order = default_draw_order,
     log_source_address_preorder = log_source_address_preorder,
+    maximum_world_preorder = maximum_world_preorder,
     log_source_storage_order = log_source_storage_order,
     invalid_log_source_rolls_back = invalid_log_source_rolls_back,
     legacy_provider = legacy_provider,

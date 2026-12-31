@@ -1,12 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
-local function preorder(count, compare)
-    local sorted, stack, root = {}, {}, nil
-    for index = 1, count do sorted[index] = index end
-    table.sort(sorted, function(a, b)
-        local relative = compare(a, b)
-        return relative < 0 or (relative == 0 and a > b)
-    end)
+local function preorder_from_sorted(sorted)
+    local stack, root = {}, nil
 
     -- The sorted keys give the tree's in-order traversal. Earlier insertions are ancestors.
     for _, index in ipairs(sorted) do
@@ -30,4 +25,14 @@ local function preorder(count, compare)
     return result
 end
 
-return {preorder = preorder}
+local function preorder(count, compare)
+    local sorted = {}
+    for index = 1, count do sorted[index] = index end
+    table.sort(sorted, function(a, b)
+        local relative = compare(a, b)
+        return relative < 0 or (relative == 0 and a > b)
+    end)
+    return preorder_from_sorted(sorted)
+end
+
+return {preorder = preorder, preorder_from_sorted = preorder_from_sorted}

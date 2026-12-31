@@ -293,6 +293,7 @@ end, visits=function(company) return company == "Uplink" end}''')
         manifest["dependencies"] = {"hacker-elite": model["version"]}
         manifest["requires"].append(f"computer-activity-v{version}")
         activity = copy.deepcopy(model["behaviors"]["world.computer-activity"])
+        activity.pop("imports", None)
         activity["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"activity": activity}
         manifest["replacements"] = {"hacker-elite:world.computer-activity": "activity"}
@@ -326,6 +327,7 @@ end}''')
         manifest['behaviors'] = {}
         for target, script in [('world.computer-activity', 'sweep'), ('world.plot-recovery', 'recovery')]:
             declaration = copy.deepcopy(model['behaviors'][target])
+            declaration.pop("imports", None)
             declaration['script'] = f'scripts/{script}.lua'
             manifest['behaviors'][script] = declaration
             manifest['replacements']['hacker-elite:' + target] = script

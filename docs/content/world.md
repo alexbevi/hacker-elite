@@ -446,9 +446,18 @@ The returned index identifies the current visit and is the only computer
 index accepted by read and write operations until the next visit. The pack
 can choose positions in any order. Duplicate, missing, out-of-range or
 wrong-computer operations reject the sweep, including its staged effects
-and RNG. The bundled rule visits every name-preorder position in sequence.
-Existing providers without the feature still receive preorder indices
-directly. The bundled rule scales 31-bit portable draws for the file and log gates,
+and RNG. Providers without this feature receive preorder indices directly.
+
+The bundled rule uses `computer-activity-key-order-v1` and the shared
+[Lua tree module](../../packs/hacker-elite/src/game/world/name_tree.lua).
+`host.computer_name_order()` sorts the captured names by raw bytes.
+`host.location_address_order()` sorts the current host addresses, including
+locations added earlier in the sweep. Each returns a sequence of one-based
+storage indices as unsigned 16-bit little-endian values. Equal keys use
+reverse storage order. Lua builds the native preorder and passes storage
+indices to the checked operations. The compatibility traversal names still work.
+
+The bundled rule scales 31-bit portable draws for the file and log gates,
 file suffix and size, and source location. A file gate runs only when the
 computer has a live file. The log gate still runs if the file attempt fails.
 [Native activity draws](../evidence/session-start-date.md#scaled-computer-activity-draws).
@@ -490,9 +499,9 @@ the host list in insertion order. Both include locations without computers.
 Call `location_count()` for the size of that list when drawing a source
 position. The host resolves the one-based position against the candidate's
 current locations, including hosts added earlier in the sweep. The bundled
-rule uses `address-preorder`, which is also the implicit order for older
-providers. An invalid traversal or source rejects the sweep. Runtime v1073
-adds the choice of source traversal.
+rule builds the address preorder on the first log draw and rebuilds it if the
+list grows. `address-preorder` is the implicit order for older providers. An
+invalid traversal or source rejects the sweep.
 
 `computer-activity-v2` adds three hosts. `infection_version(computer)`
 returns the captured version or zero if it is unknown. `infection_age(computer)`

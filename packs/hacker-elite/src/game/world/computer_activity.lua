@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local name_tree = (...).name_tree
 local timed_shutdown = "spread stop format-files clear-logs untrack recover"
 local ambient_file = {kind = 1, encryption = 0, compression = 0, version = 1.0, software_type = 0}
 
@@ -14,9 +15,19 @@ local function shutdown(index)
     host.shutdown_infected_in_order(index, sequence)
 end
 
-local function update(computers)
-    for position = 1, computers do
-        local index = host.visit_computer(position, "name-preorder")
+local function preorder(bytes)
+    local sorted = {}
+    for offset = 1, #bytes, 2 do
+        sorted[#sorted + 1] = string.unpack("<I2", bytes, offset)
+    end
+    return name_tree.preorder_from_sorted(sorted)
+end
+
+local function update()
+    local addresses
+    local visits = preorder(host.computer_name_order())
+    for _, computer in ipairs(visits) do
+        local index = host.visit_computer(computer, "storage")
         if host.running(index) then
             if host.infection_version(index) > 1 and host.infection_age(index) > 180 then
                 shutdown(index)
@@ -28,8 +39,12 @@ local function update(computers)
                     ambient_file.compression, ambient_file.version, ambient_file.software_type)
             end
             if scaled_draw(1000) == 0 then
-                local source = scaled_draw(host.location_count()) + 1
-                host.add_log(index, source, "hacker-elite:access-log.file-access", " ", 1, 0, "address-preorder")
+                local locations = host.location_count()
+                local position = scaled_draw(locations) + 1
+                if not addresses or #addresses ~= locations then
+                    addresses = preorder(host.location_address_order())
+                end
+                host.add_log(index, addresses[position], "hacker-elite:access-log.file-access", " ", 1, 0, "storage")
             end
         end
     end

@@ -265,9 +265,9 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Move the next queued simulation decision into its pack handler.**
-Replay the same pending save with the bundled and replacement rules. Check
-publication order and rollback.
+**Move the next desktop routing decision into its reloadable pack view.**
+Exercise the selected action in a running session and verify that an invalid
+replacement preserves the active route.
 
 ## Desktop and core simulation priorities
 

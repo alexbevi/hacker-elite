@@ -9,6 +9,7 @@
 #include <array>
 #include <limits>
 #include <map>
+#include <numeric>
 #include <ranges>
 #include <span>
 #include <utility>
@@ -29,6 +30,24 @@ std::int32_t integer(const ScriptValue &argument) {
 
 bool hasFiles(const SessionHost &host) {
     return host.files && std::ranges::any_of(host.files->entries(), [](const auto &file) { return file.has_value(); });
+}
+
+template<class KeyAt>
+std::string sortedKeyIndices(std::size_t count, KeyAt keyAt) {
+    std::vector<std::size_t> indices(count);
+    std::iota(indices.begin(), indices.end(), std::size_t{0});
+    std::ranges::sort(indices, [&](std::size_t first, std::size_t second) {
+        const int order = keyAt(first).compare(keyAt(second));
+        return order < 0 || (order == 0 && first > second);
+    });
+    std::string bytes;
+    bytes.reserve(2 * count);
+    for (const auto index : indices) {
+        const auto slot = index + 1;
+        bytes.push_back(static_cast<char>(slot & 0xff));
+        bytes.push_back(static_cast<char>(slot >> 8));
+    }
+    return bytes;
 }
 
 using namespace InfectionEffects;
@@ -127,6 +146,7 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
     const bool composesLog = selected.requirements.contains("computer-activity-log-fields-v1");
     const bool selectsLogOrder = selected.requirements.contains("computer-activity-log-order-v1");
     const bool selectsOrder = selected.requirements.contains("computer-activity-order-v1");
+    const bool readsSortedKeys = selected.requirements.contains("computer-activity-key-order-v1");
     const bool selectsDisconnect = selected.requirements.contains("computer-shutdown-order-v2");
     const bool ordersShutdown = selectsDisconnect || selected.requirements.contains("computer-shutdown-order-v1");
     const bool selectsEffects = selected.requirements.contains("computer-activity-v4");
@@ -151,7 +171,10 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
         result._observations.push_back({computer.name, computer.address, host, computer.running, hasFiles(state.hosts[host]),
                                         computer.revelationVersion, computer.revelationDate});
     }
-    const auto order = namePreorder(computers.size(), [&](auto i) -> std::string_view { return computers[i].name; });
+    const auto makeLegacyOrder = [&] {
+        return namePreorder(computers.size(), [&](auto i) -> std::string_view { return computers[i].name; });
+    };
+    auto order = selectsOrder ? std::vector<std::size_t>{} : makeLegacyOrder();
     std::vector<Update> updates;
     updates.reserve(computers.size());
     for (std::size_t i = 0; i < computers.size(); ++i)
@@ -271,12 +294,27 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
             hosts.push_back({"visit_computer", {Integer, String}, Integer, [&](auto a) -> ScriptValue {
                 auto i = index(a[0], updates.size());
                 const auto &traversal = std::get<std::string>(a[1]);
-                if (traversal == "name-preorder") i = order[i];
-                else require(traversal == "storage", "Unknown computer activity traversal");
+                if (traversal == "name-preorder") {
+                    if (order.empty()) order = makeLegacyOrder();
+                    i = order[i];
+                } else {
+                    require(traversal == "storage", "Unknown computer activity traversal");
+                }
                 require(!std::exchange(updates[i].visited, true), "Duplicate computer activity visit");
                 visiting = i;
                 visits.push_back(i);
                 return std::int64_t(i + 1);
+            }});
+        }
+        if (readsSortedKeys) {
+            hosts.push_back({"computer_name_order", {}, String, [&](auto) -> ScriptValue {
+                active();
+                return sortedKeyIndices(computers.size(), [&](auto i) -> std::string_view { return computers[i].name; });
+            }});
+            hosts.push_back({"location_address_order", {}, String, [&](auto) -> ScriptValue {
+                active();
+                const auto &locations = current().hosts;
+                return sortedKeyIndices(locations.size(), [&](auto i) -> std::string_view { return locations[i].address; });
             }});
         }
         if (infections) {

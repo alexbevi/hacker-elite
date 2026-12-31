@@ -45,6 +45,7 @@ def prepare(root,base):
     # Background computer activity runs before scheduled offers and shares their RNG.
     manifest = json.loads((parent / 'manifest.json').read_text())
     activity = copy.deepcopy(model['behaviors']['world.computer-activity'])
+    activity.pop("imports", None)
     activity['script'] = 'scripts/activity.lua'
     manifest['requires'].append('computer-activity-v1')
     manifest['behaviors']['activity'] = activity
