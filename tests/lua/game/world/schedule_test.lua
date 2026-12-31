@@ -33,7 +33,9 @@ local stateless_cadences = {
 }
 
 local function expect_event(kind, initial, deadline)
-  if kind == "recent-hack-check" then
+  if kind == "mission-generation" then
+    host.expect_string_flag_result("mission_generation_seed_allowed", "missions.generation-opening", true)
+  elseif kind == "recent-hack-check" then
     host.expect_string_flag_result("recent_hack_seed_allowed", "world.recent-hacks-opening", true)
   elseif kind == "membership-fee" then
     host.expect_string_flag_result("membership_fee_seed_allowed", "world.membership-fee-opening", true)
@@ -54,7 +56,6 @@ local function opening()
   set_missing(true)
   host.stub_flag("fact", "new-world", true)
   host.expect_string_flag_result("company_growth_seed_allowed", "world.company-growth", true)
-  host.stub_flag("fact", "company-world", true)
   host.stub_flag("fact", "npc-world", true)
   host.stub_flag("fact", "fine-phase-unknown", true)
   for index, kind in ipairs(opening_order) do
@@ -69,7 +70,7 @@ local function partial()
   host.stub_flag("missing", "loan-interest", false)
   host.stub_flag("fact", "new-world", false)
   host.expect_string_flag_result("company_growth_seed_allowed", "world.company-growth", false)
-  host.stub_flag("fact", "company-world", false)
+  host.expect_string_flag_result("mission_generation_seed_allowed", "missions.generation-opening", false)
   host.stub_flag("fact", "npc-world", false)
   host.stub_flag("fact", "fine-phase-unknown", false)
   expect_event("security-reset", false, 2000)

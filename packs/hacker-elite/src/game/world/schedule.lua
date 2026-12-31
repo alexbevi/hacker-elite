@@ -6,6 +6,10 @@ local function can_seed_growth()
   return host.company_growth_seed_allowed("world.company-growth")
 end
 
+local function can_seed_mission_generation()
+  return host.mission_generation_seed_allowed("missions.generation-opening")
+end
+
 local function can_seed_recent_hack_check()
   return host.recent_hack_seed_allowed("world.recent-hacks-opening")
 end
@@ -16,7 +20,7 @@ end
 
 local recurring = {
   { kind = "company-growth", eligible = can_seed_growth, cadence = "world.company-growth" },
-  { kind = "mission-generation", fact = "company-world", cadence = "missions.generate" },
+  { kind = "mission-generation", eligible = can_seed_mission_generation, cadence = "missions.generate" },
   { kind = "security-reset", cadence = reset_policy.rule },
   { kind = "mission-due-check", fact = "fine-phase-unknown", cadence = "missions.fine-expiry", initializes_phase = true },
   { kind = "recent-hack-check", eligible = can_seed_recent_hack_check, calendar_start = true, cadence = "world.recent-hacks" },

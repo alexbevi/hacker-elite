@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua select mission-generation eligibility during opening.**
-Supply checked company-world and mission-board facts to the selected policy.
-Verify the bundled deadline and queue order, and check that a replacement can
-decline seeding without consuming randomness or changing a saved event.
+**Let Lua select NPC mission dispatch eligibility during opening.**
+Supply checked NPC-world facts to the selected rule. Verify that the bundled
+rule preserves the opening schedule and that a replacement can decline a
+missing dispatch event while retaining one already saved.
 
 ## Desktop and core simulation priorities
 

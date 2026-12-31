@@ -497,7 +497,8 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
                 }
             }));
     };
-    const bool selectsRecentHackSeed = selected.requirements.contains("world-schedule-seed-selection-v3");
+    const bool selectsMissionSeed = selected.requirements.contains("world-schedule-seed-selection-v4");
+    const bool selectsRecentHackSeed = selectsMissionSeed || selected.requirements.contains("world-schedule-seed-selection-v3");
     const bool selectsFeeSeed = selectsRecentHackSeed || selected.requirements.contains("world-schedule-seed-selection-v2");
     if (selectsFeeSeed || selected.requirements.contains("world-schedule-seed-selection-v1")) {
         bindSeedRule("company_growth_seed_allowed", "Unavailable company growth seed rule", [&](std::string_view rule) {
@@ -521,6 +522,18 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             const auto allowed = openingSeedAllowed(content, rule, {Boolean, Integer}, args, cancellation);
             if (allowed && !known)
                 throw std::runtime_error("Recent-hack opening event requires canonical computers");
+            return allowed;
+        });
+    }
+    if (selectsMissionSeed) {
+        bindSeedRule("mission_generation_seed_allowed", "Unavailable mission-generation seed rule", [&](std::string_view rule) {
+            const bool companyKnown = state.companyWorld.has_value();
+            const bool boardKnown = state.missionBoard.has_value();
+            const auto offers = boardKnown ? state.missionBoard->offers.size() : 0;
+            const std::array<ScriptValue, 3> args{companyKnown, boardKnown, std::int64_t(offers)};
+            const auto allowed = openingSeedAllowed(content, rule, {Boolean, Boolean, Integer}, args, cancellation);
+            if (allowed && (!companyKnown || !boardKnown))
+                throw std::runtime_error("Mission generation requires a known company world and mission board");
             return allowed;
         });
     }

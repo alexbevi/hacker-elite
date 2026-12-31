@@ -145,6 +145,9 @@ The bundled schedule queries `world.membership-fee-opening` for a missing
 with the same namespace rules. The bundled schedule selects
 `world.recent-hacks-opening` only when the
 [recent-hack event](security.md#scheduled-recent-hack-updates) is missing.
+`world-schedule-seed-selection-v4` adds
+`host.mission_generation_seed_allowed(rule)` for missing
+[mission-generation events](mission-generation.md#scheduled-offer-admission).
 
 Earlier schedules can still read the `growth-seed-allowed` and
 `membership-data` facts.

@@ -436,6 +436,17 @@ warm-up iteration with same-owner pairs for theft and deletion. It verifies the
 redrawn pair's offer and file, along with the RNG state, after the resulting
 world is saved and reopened.
 
+## Scheduled offer admission
+
+For a missing recurring generation event, the
+[opening scheduler](mission-scheduling.md#opening-registration) selects a
+stateless `seed_allowed(company_world_known, board_known, offer_count) -> boolean`
+rule. The bundled `missions.generation-opening` rule requires a prepared
+company world and mission board, including an empty board. A replacement can
+decline seeding based on the current offer count. The rule runs without
+generation or RNG operations. An existing event keeps its deadline and queue
+position through opening.
+
 ## File offer generation
 
 ### Single-file target selection

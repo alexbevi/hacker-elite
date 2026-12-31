@@ -224,6 +224,20 @@ end
             'bad-move': source.replace('return nil', 'host.offer_move(1, 1); return nil'),
         }
         model = json.loads((base / 'manifest.json').read_text())
+        for name, source in (
+            ('generation-seed-off',
+             'return {seed_allowed=function(company, board, offers) assert(company and board and offers == 0); '
+             'return false end}'),
+            ('generation-seed-guard', 'return {seed_allowed=function() error("Saved generation bypasses eligibility") end}'),
+        ):
+            folder = root / name
+            manifest = gameplay_pack(folder)
+            manifest['dependencies'] = {'hacker-elite': model['version']}
+            target = 'missions.generation-opening'
+            manifest['behaviors'] = {'opening': dict(model['behaviors'][target], script='scripts/flow.lua')}
+            manifest['replacements'] = {f'hacker-elite:{target}': 'opening'}
+            write_json(folder / 'manifest.json', manifest)
+            (folder / 'scripts/flow.lua').write_text(source, encoding='utf-8')
         for name, body in {
             'generation-handler-legacy': 'host.apply(); host.reschedule(host.next_deadline())',
             'generation-handler-defer': 'host.reschedule(host.mission_generation_deadline(deadline) + 45)',

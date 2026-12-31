@@ -23,7 +23,7 @@
     "opening-schedule-selection-v1",
     "opening-campaign-rule-v1",
     "world-schedule-stateless-v9",
-    "world-schedule-seed-selection-v3",
+    "world-schedule-seed-selection-v4",
     "pack-event-cadence-v1",
     "world-scheduler-dispatch-v1",
     "world-dispatch-update-v1",
@@ -2942,6 +2942,13 @@
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
+      },
+      "state_schema": null
+    },
+    "missions.generation-opening": {
+      "script": "src/game/missions/generation_opening.lua",
+      "exports": {
+        "seed_allowed": {"function": "seed_allowed", "arguments": ["boolean", "boolean", "integer"], "result": "boolean"}
       },
       "state_schema": null
     },

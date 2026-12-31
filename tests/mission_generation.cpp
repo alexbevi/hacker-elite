@@ -100,12 +100,19 @@ Json summary(const SessionState &state, const ContentSet &content) {
     return {{"seed", std::get<std::uint32_t>(state.randomSeed.value())}, {"next", state.missionBoard->nextMissionId},
         {"offers", offers}, {"banks", banks}};
 }
-void clockSchedule(const ContentSet &content, const SessionState &initial) {
+void clockSchedule(const ContentSet &content, const SessionState &initial,
+                   const ContentSet &decline, const ContentSet &guard) {
     const auto seeded = prepareWorldSchedule(content, initial, true);
     require(isStatelessPackEvent(seeded.worldSchedule->events.front(), "hacker-elite", "mission-generation") &&
                 seeded.worldSchedule->events.front().kind == WorldEventKind::Pack &&
                 seeded.worldSchedule->events.front().date == initial.date && seeded.randomSeed == initial.randomSeed,
             "New-world generation did not use selected opening phase");
+    auto pending = seeded;
+    std::erase_if(pending.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration));
+    require(prepareWorldSchedule(decline, pending, false).sameWorld(pending),
+            "A replacement could not decline a missing generation event or changed its world");
+    require(prepareWorldSchedule(guard, seeded, false).sameWorld(seeded),
+            "Opening evaluated eligibility for saved generation or changed its queue");
     auto older = initial;
     older.worldSchedule.emplace();
     older.worldSchedule->insertPack(*older.loanInterestNext, Test::basePackEvent("loan-interest"));
@@ -1434,7 +1441,9 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
         token->store(false);
         rejects([&] { (void)stopped.nextDeadline(initial.date); });
     }
-    clockSchedule(content, initial);
+    const auto decline = ContentSet::load({base, root / "generation-seed-off"}, &data);
+    const auto guard = ContentSet::load({base, root / "generation-seed-guard"}, &data);
+    clockSchedule(content, initial, decline, guard);
     scheduled(data, base, root);
     scheduledNoOffer(data, base, root);
     const auto pairedHome = root / "paired-generation-profiles";
