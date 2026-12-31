@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move HUD reload visibility policy into Lua.**
-Let the reload registry decide which live HUD owners are eligible for the
-current desktop layout. Keep native owner lifetimes, press capture and
-replacement publication checked. Preserve aliases and held-input behavior.
+**Move contextual page reload visibility into Lua.**
+Let the pack decide when live remote and LAN page owners are eligible for
+reload. Preserve stacked controls, held-input ownership and atomic
+replacement.
 
 ## Desktop and core simulation priorities
 

@@ -665,6 +665,9 @@ return {{order = function() return nil end, visible = visible}}
     }
     write_json(manifest_path, manifest)
 
+    pack = view_pack(root, "0.1.0", "hud-visibility-development", "hud-reload-visibility")
+    (pack / "layout.lua").write_bytes((scripts / "hud_reload_visibility.lua").read_bytes())
+
     layout = view_pack(root, "0.1.0", "stacking-layout", "gateway-layout")
     (layout / "layout.lua").write_text("""
 local function open() return "fixture" end

@@ -13,6 +13,7 @@ local function cases()
   host.scenario("stacking_invalid", "en", "stacking-layout", "stacking-invalid", "", 12345, false)
   host.scenario("stacking_reload", "en", "stacking-layout", "", "stacking-development", 12345, false)
   host.scenario("hud_reload_registration", "en", "", "", "hud-reload-development", 12345, false)
+  host.scenario("hud_reload_visibility", "en", "", "", "hud-visibility-development", 12345, false)
   return nil
 end
 
@@ -296,8 +297,63 @@ local function reload_hud()
   return nil
 end
 
+local function reload_hud_visibility()
+  local header, small, large = "hud_speed 2", "worldmap_smallmap", "worldmap_largemap"
+  local map_key, header_key = "Ctrl+F5", "Shift+F5"
+  click("okbutton 0 0 127.0.0.1")
+  host.tick(1000)
+  host.set("speed", 0)
+
+  local old_header, old_map = host.control(header), host.control(small)
+  click(small)
+  local expanded = host.control(large)
+  host.key(map_key, false)
+  host.key(header_key, false)
+  assert(host.control(large) == expanded and not host.exists(small))
+  click("worldmap_close")
+  assert(host.control(header) == old_header and host.control(small) == old_map and host.diagnostic() == "")
+
+  click("hud_hardware")
+  click("hw_showgateway")
+  assert(host.exists("gateway_picture") and not host.exists(small))
+  host.key(map_key, false)
+  assert(not host.exists(small) and host.diagnostic() == "")
+  click("gateway_close")
+  assert(host.control(small) == old_map)
+
+  host.write_lua_source("layout", [[return {eligible = function(owner, expanded_map, gateway_layout)
+    if owner == "compact-map" then return expanded_map or gateway_layout end
+    return true
+  end}]])
+  host.key(shortcut, false)
+  assert(host.diagnostic() == "")
+  host.key(map_key, false)
+  assert(host.control(small) == old_map)
+
+  click(small)
+  expanded = host.control(large)
+  local connect, state = host.control("worldmap_connect"), host.record()
+  host.key(map_key, false)
+  local diagnostic = host.diagnostic()
+  assert(diagnostic == "" and not host.exists(small), diagnostic)
+  assert(host.control(large) == expanded and host.control("worldmap_connect") == connect)
+  assert(host.record() == state)
+  click("worldmap_close")
+  local new_map = host.control(small)
+  assert(new_map ~= old_map, "Reload failed to replace the detached compact map")
+
+  host.write_lua_source("layout", [[return {eligible = function() return "invalid" end}]])
+  host.key(shortcut, false)
+  assert(host.modal() and host.contains(host.diagnostic(), "Invalid HUD reload visibility result"))
+  host.dismiss()
+  host.key(map_key, false)
+  assert(host.control(small) == new_map and host.diagnostic() == "")
+  return nil
+end
+
 local function layers(name)
   if name == "hud_reload_registration" then return reload_hud() end
+  if name == "hud_reload_visibility" then return reload_hud_visibility() end
   if name == "stacking_reload" then return reload_stacking() end
   if name:sub(1, 9) == "stacking_" then return stacking(name) end
   if name == "layers_reload" then return reload_layers() end

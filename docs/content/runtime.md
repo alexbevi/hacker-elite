@@ -3781,6 +3781,13 @@ offered ID or an empty string to leave the view alone. IDs cover `layers`, `quic
 `launcher`, `gateway`, `inspection`, `pane`, `expanded-map`, the retained
 `lan-overlay`, and the active remote `page` in the bundled pack.
 
+[HUD reload visibility](../../packs/hacker-elite/src/app/desktop/hud_reload_visibility.lua)
+receives `eligible(owner, expanded_map, gateway_layout) -> boolean` for each
+HUD owner with a live native replacement. The bundled policy omits the header
+while the map is expanded and omits the compact map while the expanded map or
+gateway layout is active. If a replacement policy makes the detached compact
+map eligible, its new controls remain detached until the map returns.
+
 [HUD reload registration](../../packs/hacker-elite/src/app/desktop/hud_reload_registration.lua)
 receives `register(...)` with the live owners among `quicksaves`, `hud.cpu`,
 `hud.header`, `hud.toolbar`, `hud.notifications` and `compact-map`. Call
@@ -3806,8 +3813,8 @@ either ID explicitly. Reloading the lower page keeps its controls in their
 previous layer. An expanded map suppresses both page candidates. During a held
 press, only the chosen target that owns the pressed control can reload.
 The active shortcut policy selects the
-`layers` reload. Desktop validates the candidate registrations against the
-live owners, then probes the candidate shortcut policy with all eight
+`layers` reload. Desktop evaluates candidate HUD eligibility and validates
+the candidate registrations against the eligible live owners, then probes the candidate shortcut policy with all eight
 modifier combinations and its resulting targets. The policies publish
 with the layers. The next shortcut uses the accepted policies and that
 event's live owners.

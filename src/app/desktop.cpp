@@ -3289,14 +3289,20 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
     };
     const auto registerTargets = [&](const ContentSet &content) {
         using enum ScriptKind;
+        auto visibility = content.activateView("hacker-elite:hud-reload-visibility");
         std::vector<ScriptValue> liveHud;
         std::set<std::string, std::less<>> ids;
         std::set<std::string_view> reservedForContext{"inspection"};
         for (const auto &target : targets) {
             if (target.registration == Registration::Fixed) ids.emplace(target.owner);
             if (target.registration == Registration::Context) reservedForContext.emplace(target.owner);
-            if (target.registration == Registration::Hud && target.available)
-                liveHud.emplace_back(std::string(target.owner));
+            if (target.registration != Registration::Hud || !target.available) continue;
+            const std::array<ScriptValue, 3> args{
+                std::string(target.owner), _expandedActive, bool(_layout)};
+            const auto eligible = visibility->invoke("eligible", args);
+            const auto *visible = std::get_if<bool>(&eligible);
+            if (!visible) throw std::runtime_error("Invalid HUD reload visibility result");
+            if (*visible) liveHud.push_back(args.front());
         }
         std::map<std::string, std::string, std::less<>> registrations;
         auto registry = content.activateView("hacker-elite:hud-reload-registration", {{
@@ -3370,7 +3376,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             _cpu->reload(ViewSource(*_shared, *candidate), tasks->snapshot(), _now);
         });
     }});
-    offerHud(!_expandedActive && bool(_header), {HudHeader::operation, [&] { return ownsPress(*_header); }, [&] {
+    offerHud(bool(_header), {HudHeader::operation, [&] { return ownsPress(*_header); }, [&] {
         return publish(HudHeader::operation, [&](const auto &candidate) {
             _header->reload(*_renderer, ViewSource(*_shared, *candidate), sessionHudHeader(*_session->state()), _now);
         });
@@ -3394,7 +3400,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
         });
     }});
-    offerHud(!_expandedActive && !_layout && bool(_map), {CompactMap::snapshot, [&] { return ownsPress(*_map); }, [&] {
+    offerHud(bool(_map), {CompactMap::snapshot, [&] { return ownsPress(*_map); }, [&] {
         return publish(_map->routeName(), [&](const auto &candidate) {
             _map->reload(*_renderer, ViewSource(*_shared, *candidate), 1024, _now);
         });

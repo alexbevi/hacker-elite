@@ -83,15 +83,17 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
           failureFeedback(source.content, source.locale, MapFailureFeedback::Mode::Compact) {}
 
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
-    const SessionState *live() const {
+    bool mounted() const { return buttons.contains(surface); }
+    const SessionState *currentModel() const {
         if (stopped() || !started)
             return nullptr;
         const auto *model = session->state();
-        return buttons.contains(surface) && model && model->profile.registration.name == agent &&
+        return model && model->profile.registration.name == agent &&
                        session->revision() == revision && model->profile.gateway == gateway
                    ? model
                    : nullptr;
     }
+    const SessionState *live() const { return mounted() ? currentModel() : nullptr; }
     void fail(MapFailure phase, const std::exception &why) {
         pending.reset();
         if (stopped())
@@ -276,11 +278,16 @@ void CompactMap::publishConnectionCaption(std::string caption) noexcept {
 }
 void CompactMap::reload(SDL_Renderer &renderer, const ViewSource &view, int screenWidth, std::uint32_t now) {
     auto &old = *_state;
-    const auto *model = old.live();
+    const auto *model = old.currentModel();
     if (!model || old.pending)
         throw std::runtime_error("Compact map cannot reload during a transition");
     using Replacement = ButtonManager::Replacement;
-    Replacement replacement(old.buttons, old.canvas->registrations());
+    const bool mounted = old.mounted();
+    const auto registered = old.buttons.registrations();
+    // An unmounted map can share control IDs with the visible layout.
+    const auto controls = mounted ? registrations()
+        : std::vector<std::shared_ptr<Button>>(registered.begin(), registered.end());
+    Replacement replacement(old.buttons, controls);
     CompactMap next(renderer, view, old.buttons, old.messages, *old.session, *model, screenWidth,
                     old.form.operation, old.cancellation);
     next.setAnimation(animation());
@@ -291,7 +298,8 @@ void CompactMap::reload(SDL_Renderer &renderer, const ViewSource &view, int scre
 
     _state.swap(next._state);
     start();
-    replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
+    if (mounted)
+        replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
 }
 void CompactMap::publishDisconnect(const SessionState &candidate, const std::function<void()> &publish) {
     auto &state = *_state;
