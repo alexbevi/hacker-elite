@@ -18,6 +18,7 @@
 #include <map>
 #include <span>
 #include <sstream>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -308,35 +309,8 @@ std::string selectModifierCaption(ScriptProgram &policy, std::string_view previo
 
 enum EditorControl : std::size_t { Panel, From, Data, Type, Submit, EditorControlCount };
 constexpr std::array<std::string_view, EditorControlCount> editorRoles{"panel", "from", "data", "type", "submit"};
-enum EditorLabel : std::size_t { FromLabel, DetailsLabel, ToLabel, TypeLabel, TypeValue, SubmitLabel, EditorLabelCount };
-constexpr std::array<std::string_view, EditorLabelCount> editorLabels{"from", "details", "to", "type", "type-value", "submit"};
-
 enum class EditorSurface { EditableText };
-using EditorDraw = std::variant<EditorControl, EditorLabel, EditorSurface>;
-
-std::vector<EditorDraw> prepareEditorDrawing(const ContentSet &views, bool destination) {
-    using enum ScriptKind;
-    std::vector<EditorDraw> drawing;
-    const auto append = [&](EditorDraw operation) {
-        if (std::ranges::find(drawing, operation) != drawing.end())
-            throw std::runtime_error("Repeated file editor drawing operation");
-        drawing.push_back(operation);
-        return ScriptValue{};
-    };
-    const std::array<ScriptValue, 1> facts{destination};
-    const auto result = views.invokeView("hacker-elite:log-modifier-editor-drawing", "compose", facts, {
-        {"fill", {String}, Nil, [&](auto args) {
-            return append(static_cast<EditorControl>(roleIndex(editorRoles, ViewArguments::string(args[0]))));
-        }},
-        {"label", {String}, Nil, [&](auto args) {
-            return append(static_cast<EditorLabel>(roleIndex(editorLabels, ViewArguments::string(args[0]))));
-        }},
-        {"editable_text", {}, Nil, [&](auto) { return append(EditorSurface::EditableText); }},
-    });
-    if (result != "editor" || std::ranges::find(drawing, EditorDraw{EditorSurface::EditableText}) == drawing.end())
-        throw std::runtime_error("Incomplete file editor drawing");
-    return drawing;
-}
+using EditorDraw = std::variant<EditorControl, RemoteText, EditorSurface>;
 
 enum class EditorCommand { None, CycleType, Submit };
 constexpr std::array<std::string_view, 3> editorCommandNames{"", "cycle-type", "submit"};
@@ -377,8 +351,7 @@ struct EditorCommands {
 
 struct EditorLayout {
     std::array<SDL_Rect, EditorControlCount> controls{};
-    std::array<SDL_Rect, EditorLabelCount> labels{};
-    std::array<std::string, EditorLabelCount> labelKeys;
+    std::string submitKey;
     std::array<std::string, 9> typeKeys;
     std::array<bool, 9> destinationLabel{};
     std::array<int, 9> nextType{};
@@ -545,15 +518,11 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
             bounds = region(values.subspan(1));
             return {};
         }},
-        {"editor_label", {String, Integer, Integer, Integer, String}, Nil, [&](auto values) -> ScriptValue {
-            const auto role = roleIndex(editorLabels, string(values[0]));
-            auto &bounds = layout.editor.labels[role];
-            const auto &key = string(values[4]);
-            if (kind != FileToolKind::LogModifier || bounds.w || (key.empty() != (role == TypeValue)))
-                throw std::runtime_error("Invalid file editor label");
-            bounds = {number(values[1], 0, 1023), number(values[2], 13, 762) - 13,
-                      number(values[3], 1, 1024), 18};
-            layout.editor.labelKeys[role] = key;
+        {"editor_submit_label", {String}, Nil, [&](auto values) -> ScriptValue {
+            auto &key = layout.editor.submitKey;
+            if (kind != FileToolKind::LogModifier || !key.empty() || string(values[0]).empty())
+                throw std::runtime_error("Invalid file editor submit label");
+            key = string(values[0]);
             return {};
         }},
         {"editor_type", {Integer, String, Boolean}, Nil, [&](auto values) -> ScriptValue {
@@ -627,7 +596,7 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
             return bounds.w > 0 && bounds.x + bounds.w <= panel.w && bounds.y + bounds.h <= panel.h;
         };
         if (!panel.w || !std::ranges::all_of(std::span(editor.controls).subspan(1), fits) ||
-            !std::ranges::all_of(editor.labels, fits) ||
+            editor.submitKey.empty() ||
             std::ranges::any_of(editor.typeKeys, [](const auto &key) { return key.empty(); }))
             throw std::runtime_error("Incomplete file editor layout");
         layout.editor.prepareTypeTraversal(content, typeOrder);
@@ -865,9 +834,12 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::optional<std::uint32_t> moveDuration;
     struct EditorView {
         EditorLayout layout;
-        std::array<RemoteText, EditorLabelCount> labels;
-        std::array<RemoteText, 9> types;
-        std::array<std::vector<EditorDraw>, 2> drawing;
+        std::string submitCaption;
+        struct Type {
+            std::string caption;
+            std::vector<EditorDraw> drawing;
+        };
+        std::array<Type, 9> types;
         std::unique_ptr<ScriptProgram> inputPolicy;
     };
     std::optional<EditorView> editorView;
@@ -919,24 +891,57 @@ struct FileToolWindow::State final : FileToolPresentation,
         auto policy = views.activateView("hacker-elite:log-modifier-editor-input");
         static const std::array<std::string, 1> exports{"accept"};
         policy->requireExports(exports);
-        EditorView result{layout, {}, {}, {prepareEditorDrawing(views, false), prepareEditorDrawing(views, true)},
-                          std::move(policy)};
-        const auto label = [&](const std::string &key, SDL_Rect bounds) {
-            const auto selected = views.viewText(layoutTarget, locale, key);
-            const auto &text = selected.message.text;
+        const auto label = [&](const std::string &key) {
+            auto text = views.viewText(layoutTarget, locale, key).message.text;
             if (text.find_first_of("\r\n\v\f") != std::string::npos)
                 throw std::runtime_error("File editor labels must be single lines");
-            RemoteText line{text, RemoteTextStyle::Text, FontRole::Small, bounds, false, {},
-                            prepareTextLine(data, text, locale, "file-tool.editor", fonts, bounds, FontRole::Small)};
-            line.shaped->alignment = TextAlignment::PenOrigin;
-            positionMeasuredLine(line, bounds, bounds.y + 13, layout.ink);
-            return line;
+            return text;
         };
-        for (std::size_t i = 0; i < result.labels.size(); ++i) {
-            if (i != TypeValue) result.labels[i] = label(layout.labelKeys[i], layout.labels[i]);
+        EditorView result{layout, label(layout.submitKey), {}, std::move(policy)};
+        const auto panel = layout.controls[Panel];
+        using enum ScriptKind;
+        using namespace ViewArguments;
+        for (std::size_t i = 0; i < result.types.size(); ++i) {
+            auto &type = result.types[i];
+            type.caption = label(layout.typeKeys[i]);
+            std::array<bool, EditorControlCount> fills{};
+            bool editable = false;
+            const std::array<ScriptValue, 4> facts{
+                layout.destinationLabel[i], layout.typeKeys[i], layout.submitKey, std::int64_t(i) - 1,
+            };
+            const auto composed = views.invokeView("hacker-elite:log-modifier-editor-drawing", "compose", facts, {
+                {"fill", {String}, Nil, [&](auto args) -> ScriptValue {
+                    const auto role = static_cast<EditorControl>(roleIndex(editorRoles, string(args[0])));
+                    if (std::exchange(fills[role], true))
+                        throw std::runtime_error("Repeated file editor drawing operation");
+                    type.drawing.emplace_back(role);
+                    return {};
+                }},
+                {"text", {String, Integer, Integer, Integer, Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
+                    const auto bounds = region(args.subspan(1, 4));
+                    if (bounds.x + bounds.w > panel.w || bounds.y + bounds.h > panel.h)
+                        throw std::runtime_error("File editor text exceeds the panel");
+                    if (type.drawing.size() >= 64)
+                        throw std::runtime_error("Too many file editor drawing operations");
+                    const int baseline = bounds.y + number(args[5], 0, bounds.h);
+                    auto text = label(string(args[0]));
+                    auto box = prepareTextLine(data, text, locale, "file-tool.editor", fonts, bounds, FontRole::Small);
+                    box.alignment = TextAlignment::PenOrigin;
+                    RemoteText line{std::move(text), RemoteTextStyle::Text, FontRole::Small, bounds, false, {}, std::move(box)};
+                    positionMeasuredLine(line, bounds, baseline, layout.ink);
+                    type.drawing.emplace_back(std::move(line));
+                    return {};
+                }},
+                {"editable_text", {}, Nil, [&](auto) -> ScriptValue {
+                    if (std::exchange(editable, true))
+                        throw std::runtime_error("Repeated file editor drawing operation");
+                    type.drawing.emplace_back(EditorSurface::EditableText);
+                    return {};
+                }},
+            });
+            if (composed != "editor" || !editable)
+                throw std::runtime_error("Incomplete file editor drawing");
         }
-        for (std::size_t i = 0; i < result.types.size(); ++i)
-            result.types[i] = label(layout.typeKeys[i], layout.labels[TypeValue]);
         return result;
     }
     std::string routeEditorAction(std::string_view action) {
@@ -973,7 +978,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         }
         if (command == "cycle-type") {
             const int next = editorView->layout.nextType[editedType + 1];
-            editor[Type]->caption = editorView->types[next + 1].text;
+            editor[Type]->caption = editorView->types[next + 1].caption;
             editedType = next;
             return true;
         }
@@ -1015,9 +1020,9 @@ struct FileToolWindow::State final : FileToolPresentation,
             const auto bounds = editorView->layout.controls[i];
             fields[i] = i == From || i == Data ? form->registerRegion(id, bounds) : form->registerControl(id, bounds);
         }
-        fields[Submit]->caption = editorView->labels[SubmitLabel].text;
+        fields[Submit]->caption = editorView->submitCaption;
         const int type = std::clamp(draft.type, -1, 7);
-        fields[Type]->caption = editorView->types[type + 1].text;
+        fields[Type]->caption = editorView->types[type + 1].caption;
         const auto weak = weak_from_this();
         for (const auto control : editorCommandControls) {
             fields[control]->on(PointerAction::Up, [weak, control](Button &button) {
@@ -1086,29 +1091,23 @@ struct FileToolWindow::State final : FileToolPresentation,
             canvas->drawText(*button.caption, {bounds.x + inset, bounds.y + button.offset.y});
         }
     }
-    void fillEditorControl(EditorControl role) {
-        const auto &layout = editorView->layout;
-        auto color = layout.background;
-        if (role != Panel)
-            color = buttons.state(editor[role]) == ButtonState::Normal ? layout.field : layout.active;
-        const auto &rect = editor[role]->bounds;
-        check(SDL_SetRenderDrawColor(&renderer, color.r, color.g, color.b, 255));
-        const SDL_FRect area{float(rect.x), float(rect.y), float(rect.w), float(rect.h)};
-        check(SDL_RenderFillRect(&renderer, &area));
-    }
-    void drawEditorLabel(EditorLabel role) {
-        const auto &view = *editorView;
-        const auto &text = role == TypeValue ? view.types[editedType + 1] : view.labels[role];
-        const auto &panel = editor[Panel]->bounds;
-        editorCanvas->drawText(text, {panel.x, panel.y});
-    }
     void drawEditor() {
         if (!input) return;
         const auto &view = *editorView;
-        for (const auto &operation : view.drawing[view.layout.destinationLabel[editedType + 1]]) {
-            if (const auto *control = std::get_if<EditorControl>(&operation)) fillEditorControl(*control);
-            else if (const auto *label = std::get_if<EditorLabel>(&operation)) drawEditorLabel(*label);
-            else input->draw(now / 1000);
+        const auto &panel = editor[Panel]->bounds;
+        for (const auto &operation : view.types[editedType + 1].drawing) {
+            if (const auto *role = std::get_if<EditorControl>(&operation)) {
+                const auto &control = editor[*role];
+                const auto &layout = view.layout;
+                auto color = layout.background;
+                if (*role != Panel)
+                    color = buttons.state(control) == ButtonState::Normal ? layout.field : layout.active;
+                editorCanvas->drawFill(control->bounds, color);
+            } else if (const auto *text = std::get_if<RemoteText>(&operation)) {
+                editorCanvas->drawText(*text, {panel.x, panel.y});
+            } else {
+                input->draw(now / 1000);
+            }
         }
     }
     static void sizeCaption(RemoteText &line, int width) {
@@ -1752,8 +1751,8 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     std::optional<LogModificationDraft> suspended;
     if (s.input) {
         if (show) {
-            editedType = editor->types[s.editedType + 1].text;
-            submit = editor->labels[SubmitLabel].text;
+            editedType = editor->types[s.editedType + 1].caption;
+            submit = editor->submitCaption;
         } else {
             suspended = s.editorDraft();
         }

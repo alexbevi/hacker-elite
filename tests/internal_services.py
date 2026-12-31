@@ -552,8 +552,13 @@ return {open = empty, handle = empty, compose = compose}
     drawing = (base / model["views"]["log-modifier-editor-drawing"]["script"]).read_text()
     drawing = drawing.replace('{"panel", "from", "data", "type", "submit"}',
                               '{"from", "data", "type", "submit", "panel"}')
+    extra_label = '  if selectType == 5 then label(submitKey, 8, 122, 66) end'
+    type_specific = drawing.replace("typeKey, submitKey)", "typeKey, submitKey, selectType)")
+    type_specific = type_specific.replace("  host.editable_text()", extra_label + "\n  host.editable_text()")
     for name, composition in (
         ("panel-over-fields", drawing),
+        ("type-specific-label", type_specific),
+        ("editor-text-outside-panel", type_specific.replace('8, 122, 66', '270, 122, 66')),
         ("bad-editor-drawing", drawing.replace("  host.editable_text()", "  if not destination then host.editable_text() end")),
     ):
         drawing_manifest["views"]["drawing"] = {

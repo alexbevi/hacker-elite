@@ -90,6 +90,27 @@ local function reload()
   host.key("Backspace", false)
   draft_is_intact()
 
+  host.select_manifest("modifier-layout", "type-specific-label")
+  host.key("F5", false)
+  assert(host.diagnostic() == "" and not host.modal())
+  draft_is_intact()
+  local function extra_label_pixels()
+    return host.ink(x + 8, y + 110, 66, 16, 150)
+  end
+  assert(extra_label_pixels() > 0, "Expected Lua to draw the extra label for this type")
+  host.activate(kind)
+  assert(extra_label_pixels() == 0, "Lua drew the extra label for another type")
+  for _ = 1, 8 do host.activate(kind) end
+  draft_is_intact()
+
+  local composed = host.control(progress)
+  host.select_manifest("modifier-layout", "editor-text-outside-panel")
+  host.key("F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "File editor text exceeds the panel"))
+  host.dismiss()
+  assert(host.control(progress) == composed and extra_label_pixels() > 0)
+  draft_is_intact()
+
   local accepted = host.control(progress)
   host.select_manifest("modifier-layout", "bad-editor-drawing")
   host.key("F5", false)

@@ -476,19 +476,25 @@ and text rendering. Submission uses the checked session command.
 | `editor_panel(dx, dy, w, h, background, field, active, ink)` | Panel offset from the task title and four packed RGB colors. |
 | `editor_control(role, x, y, w, h)` | One rectangle for each of `from`, `data`, `type`, and `submit`, relative to the editor. |
 | `editor_command(role, command)` | Bind `type` or `submit` once to `cycle-type`, `submit`, or the empty string to disable pointer activation. |
-| `editor_label(role, x, baseline, width, key)` | Declare `from`, `details`, `to`, `type`, `type-value`, and `submit`. Supply qualified catalog keys or an empty key for the dynamic `type-value` label. |
+| `editor_submit_label(key)` | Supply the catalog key for the submit control caption. |
 | `editor_type(value, key, destination_label)` | Declare each type ID from −1 through 7 once. The boolean chooses whether the second field uses the `to` or `details` label. |
 
 The [editor drawing view](../../packs/hacker-elite/src/ui/tasks/log_modifier_editor_drawing.lua)
-exports `open`, `handle` and `compose`. The adapter calls `compose(destination)`
-for both values of the type's destination-label flag and caches the draw lists.
-Call `host.fill(role)` with a declared panel or control, `host.label(role)`
-with a declared label, and `host.editable_text()` to draw both native text
-fields with their caret and composition preview. Draw calls are applied in
-declaration order. Include editable text exactly once and use each fill or
-label at most once. Return `"editor"`. The bundled view draws backgrounds
-first, then labels, then editable text. The adapter owns text shaping,
-clipping, focus and draft lifetime. An invalid list rejects the reload.
+exports `open`, `handle` and
+`compose(destination, type_key, submit_key, type_id)`.
+The adapter caches each declared type's composition before accepting a view.
+Call `host.fill(role)` with a declared panel or control and
+`host.text(key, x, y, width, height, baseline)` for a single-line catalog
+label relative to the panel. The text rectangle clips the glyphs and its
+baseline is relative to the rectangle. The current type and submit catalog
+keys come from the window layout. Call `host.editable_text()` once to draw
+both fields with their caret and composition preview. Draw calls run in
+declaration order. Each fill can appear once. Return `"editor"`. An invalid
+composition rejects the reload.
+
+Move older replacements' `editor_label` rectangles and keys to `host.text`
+calls in the drawing view. Keep the submit control's key in
+`editor_submit_label`.
 
 The [editor type view](../../packs/hacker-elite/src/ui/tasks/log_modifier_editor_types.lua)
 receives all nine type IDs in layout declaration order through `compose`. It
