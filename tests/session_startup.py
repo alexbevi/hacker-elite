@@ -524,10 +524,13 @@ def legacy_campaign_value_fixtures(root, model):
     script = Path(__file__).parent / "lua/scenarios/legacy_campaign_values.lua"
     shutil.copyfile(script, root / script.name)
     stock = root / "boot-fixtures/inquiry-at-cutover"
-    for fixture, defaults in (
-        ("legacy-campaign-defaults", ""),
-        ("custom-campaign-defaults", "host.seed_defaults(0.5, -1)"),
-        ("duplicate-campaign-defaults", "host.seed_defaults(0.0, 0); host.seed_defaults(0.0, 0)"),
+    defaults = "host.seed_defaults(0.5, -1)"
+    duplicate_defaults = "host.seed_defaults(0.0, 0); host.seed_defaults(0.0, 0)"
+    for fixture, values, scene in (
+        ("legacy-campaign-defaults", "", ""),
+        ("custom-campaign-defaults", defaults, "host.select_scene(1, 3)"),
+        ("duplicate-campaign-defaults", duplicate_defaults, ""),
+        ("duplicate-legacy-scene", "", "host.select_scene(1, 2); host.select_scene(1, 3)"),
     ):
         pack = root / "boot-fixtures" / fixture
         shutil.copytree(stock, pack)
@@ -539,18 +542,22 @@ return {initialize = function()
     return nil
 end}
 """, encoding="utf-8")
-        if defaults:
-            path = pack / "manifest.json"
-            manifest = json.loads(path.read_text())
-            manifest["requires"].append("legacy-plot-opening-values-v1")
-            target = "world.legacy-plot-opening-values"
+        path = pack / "manifest.json"
+        manifest = json.loads(path.read_text())
+        for suffix, body in (("values", values), ("scene", scene)):
+            if not body:
+                continue
+            name = f"legacy-plot-opening-{suffix}"
+            target = f"world.{name}"
             declaration = model["behaviors"][target]
-            manifest["behaviors"]["defaults"] = dict(declaration, script="scripts/defaults.lua")
-            manifest["replacements"][f"hacker-elite:{target}"] = "defaults"
-            (pack / "scripts/defaults.lua").write_text(
-                f"return {{legacy_values = function() {defaults}; return nil end}}", encoding="utf-8"
+            source = f"scripts/{suffix}.lua"
+            manifest["requires"].append(f"{name}-v1")
+            manifest["behaviors"][suffix] = dict(declaration, script=source)
+            manifest["replacements"][f"hacker-elite:{target}"] = suffix
+            (pack / source).write_text(
+                f"return {{legacy_{suffix} = function() {body}; return nil end}}", encoding="utf-8"
             )
-            write_json(path, manifest)
+        write_json(path, manifest)
 
 
 if __name__ == "__main__":

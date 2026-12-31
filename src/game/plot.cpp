@@ -258,22 +258,38 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
                 return {};
             }});
         }
+        const auto checkSceneRequest = [&] {
+            active();
+            require(namedPrograms || candidate.campaignProgramVersion("revelation").has_value(),
+                    "Plot deadline requires an initialized campaign");
+        };
+        const auto scheduleScene = [&](std::uint32_t date, PlotScene scene) {
+            auto &schedule = *candidate.worldSchedule;
+            if (schedule.pendingPlots.empty()) schedule.retainPlotScene(date, scene.act, scene.scene);
+            else schedule.insertPlotScene(date, scene);
+        };
         if (choosesScenes) {
-            hosts.push_back({"schedule_scene", {Integer, Integer, Integer}, Nil, [&](auto a) -> ScriptValue {
-                active();
-                require(namedPrograms || candidate.campaignProgramVersion("revelation").has_value(), "Plot deadline requires an initialized campaign");
-                const auto date = positive(a[0]);
-                const PlotScene scene{positive(a[1]), positive(a[2])};
-                auto &schedule = *candidate.worldSchedule;
-                if (schedule.pendingPlots.empty()) schedule.retainPlotScene(date, scene.act, scene.scene);
-                else schedule.insertPlotScene(date, scene);
+            hosts.push_back({"schedule_scene", {Integer, Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
+                checkSceneRequest();
+                scheduleScene(positive(args[0]), {positive(args[1]), positive(args[2])});
                 return {};
             }});
         } else {
-            hosts.push_back({"schedule_scene_two", {Integer}, Nil, [&](auto a) -> ScriptValue {
-                active();
-                require(namedPrograms || candidate.campaignProgramVersion("revelation").has_value(), "Plot deadline requires an initialized campaign");
-                candidate.worldSchedule->retainPlotScene(positive(a[0]), 1, 2);
+            hosts.push_back({"schedule_scene_two", {Integer}, Nil, [&](auto args) -> ScriptValue {
+                checkSceneRequest();
+                require(candidate.worldSchedule->pendingPlots.empty(), "Legacy plot opening already has a scene");
+                const auto date = positive(args[0]);
+                std::optional<PlotScene> scene;
+                invokeCheckedPackEffect(content, "hacker-elite:world.legacy-plot-opening-scene",
+                                        "legacy-plot-opening-scene-v1", {
+                    {"select_scene", {Integer, Integer}, Nil, [&](auto selection) -> ScriptValue {
+                        require(!scene, "Legacy plot opening selected more than one scene");
+                        scene = PlotScene{positive(selection[0]), positive(selection[1])};
+                        return {};
+                    }},
+                }, cancellation);
+                require(scene.has_value(), "Legacy plot opening selector omitted its scene");
+                scheduleScene(date, *scene);
                 return {};
             }});
         }

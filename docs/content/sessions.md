@@ -233,7 +233,12 @@ Version 3 also requires a captured Revelation version. Versions 3 and 4
 can submit any number of opening scenes
 within the scheduler's capacity, including zero. The selected scene
 admission rule determines which saved deadlines run. The older
-`schedule_scene_two(date)` host requires exactly one Act 1 scene 2 deadline.
+`schedule_scene_two(date)` host uses
+[`hacker-elite:world.legacy-plot-opening-scene`](../../packs/hacker-elite/src/game/campaign/plot_opening.lua).
+The stateless provider requires `legacy-plot-opening-scene-v1`, exports
+`run() -> nil`, and calls `host.select_scene(act, scene)` exactly once.
+The host queues that scene at the original deadline and accepts exactly
+one scene per legacy initializer. The bundled selector chooses Act 1 scene 2.
 The initialization publishes its versions, deadlines, insertion identities
 and RNG together. Runtime v416 adds explicit opening scene selection.
 

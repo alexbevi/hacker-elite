@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move the legacy opening scene identity into Lua.**
-Translate `schedule_scene_two(date)` into the same checked scene scheduling
-used by newer initializers. Preserve the deadline, insertion identity and
-one-scene requirement for older providers.
+**Move legacy campaign site-visit state transitions into Lua.**
+Have the pack decide when to record a qualifying visit and when to skip a
+repeat. Preserve the candidate connection and save behavior for older
+visit providers.
 
 ## Desktop and core simulation priorities
 
