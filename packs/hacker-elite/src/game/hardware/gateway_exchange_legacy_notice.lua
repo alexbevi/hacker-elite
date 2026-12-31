@@ -7,4 +7,8 @@ local function describe(stage)
   return nil
 end
 
-return {describe = describe}
+local function admits_removal(items)
+  return items ~= ""
+end
+
+return {describe = describe, admits_removal = admits_removal}

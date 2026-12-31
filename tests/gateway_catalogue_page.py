@@ -122,6 +122,7 @@ def variants(root, base):
             return table.concat(labels, " / ")
         end""",
         "exchange-removals-invalid": 'function(count) return host.item_label(count + 1, "") end',
+        "exchange-removals-empty": 'function(count) assert(count == 6); return "" end',
         "exchange-removals-authored": authored_removals,
         "exchange-removals-foreign": authored_removals.replace("org.example.flow:", "undeclared:"),
         "exchange-removals-silent": "function(count) assert(count == 6); return nil end",
@@ -147,6 +148,27 @@ def variants(root, base):
         manifest["replacements"] = {f"hacker-elite:{removal_rule}": "removals"}
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(f"return {{{export} = {compose}}}", encoding="utf-8")
+    for name, decision in (
+        ("removal-admission-silent", "return false"),
+        ("removal-admission-error", 'error("Removal admission failed")'),
+    ):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["id"] = "org.example." + name
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["requires"].append("gateway-removal-admission-v1")
+        target = "gateway.exchange-removal-admission"
+        declaration = dict(model["behaviors"][target], script="scripts/flow.lua")
+        declaration.pop("imports")
+        manifest["behaviors"] = {"admission": declaration}
+        manifest["replacements"] = {"hacker-elite:" + target: "admission"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/flow.lua").write_text(f"""
+return {{admits_removal = function(items)
+    assert(items ~= "")
+    {decision}
+end}}
+""", encoding="utf-8")
     authored_delivery = (
         'host.deliver_gateway_exchange(host.exchange_definition(), "hacker-elite:gateway.exchange.sender", '
         '"org.example.flow:exchange.ready.subject", "hacker-elite:gateway.exchange.ready.body")'

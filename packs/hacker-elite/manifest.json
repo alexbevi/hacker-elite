@@ -97,6 +97,7 @@
     "gateway-order-effects-v1",
     "gateway-removal-notice-v1",
     "gateway-legacy-notice-v1",
+    "gateway-removal-admission-v1",
     "legacy-gateway-ready-effects-v1",
     "gateway-restore-v1",
     "hardware-market-v2",
@@ -2414,6 +2415,14 @@
       "state_schema": null,
       "exports": {
         "describe": {"function": "describe", "arguments": ["string"], "result": "nil"}
+      }
+    },
+    "gateway.exchange-removal-admission": {
+      "script": "src/game/hardware/gateway_exchange_legacy_notice.lua",
+      "imports": ["gateway_exchange_notices"],
+      "state_schema": null,
+      "exports": {
+        "admits": {"function": "admits_removal", "arguments": ["string"], "result": "boolean"}
       }
     },
     "gateway.exchange-removals": {

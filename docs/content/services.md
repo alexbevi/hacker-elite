@@ -881,10 +881,13 @@ With `gateway-removal-notice-v1`, `compose_notice(count)` returns nil and may ca
 must be qualified and readable by the selected provider. The host supplies
 the `items` body argument, assigns the gateway service sender identity and
 stages the mail with the completed exchange. Older providers return a
-string from `compose(count)` for the shared `removed` recipe. An empty legacy
-result or an authored composition that omits the call suppresses mail. An
-error rejects the proposed restore and leaves the saved Ready transfer
-available for retry.
+string from `compose(count)`. The stateless
+[`hacker-elite:gateway.exchange-removal-admission`](../../packs/hacker-elite/src/game/hardware/gateway_exchange_legacy_notice.lua)
+requires `gateway-removal-admission-v1` and exports `admits(items) -> boolean`.
+The bundled rule admits a nonempty summary to the shared `removed` recipe.
+An authored composition that omits the notice call suppresses mail. An error
+rejects the proposed restore and leaves the saved Ready transfer available
+for retry.
 
 The bundled order, Ready and removal handlers import the same
 [notice recipes](../../packs/hacker-elite/src/game/hardware/gateway_exchange_notices.lua).

@@ -7,6 +7,7 @@ local function cases()
   host.test("order_payload", target, "")
   host.test("deliver_once", target, "")
   host.test("legacy_notices", "hacker-elite:gateway.exchange-legacy-notice", "")
+  host.test("legacy_removal_admission", "hacker-elite:gateway.exchange-removal-admission", "")
   return nil
 end
 
@@ -34,4 +35,16 @@ local function legacy_notices()
   return nil
 end
 
-return { cases = cases, order_payload = order_payload, deliver_once = deliver_once, legacy_notices = legacy_notices }
+local function legacy_removal_admission()
+  assert(not host.admits(""))
+  assert(host.admits("CPU (20 GHz)"))
+  return nil
+end
+
+return {
+  cases = cases,
+  order_payload = order_payload,
+  deliver_once = deliver_once,
+  legacy_notices = legacy_notices,
+  legacy_removal_admission = legacy_removal_admission,
+}

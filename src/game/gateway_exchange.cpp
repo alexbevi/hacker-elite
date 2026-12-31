@@ -83,6 +83,23 @@ MailResponse legacyExchangeNotice(const ContentSet &content, std::string_view st
     return std::move(*notice);
 }
 
+std::optional<MailResponse> legacyRemovalNotice(const ContentSet &content, std::string items,
+                                                const ScriptCancellation &cancellation) {
+    constexpr auto target = "hacker-elite:gateway.exchange-removal-admission";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto admits = exports.find("admits");
+    require(selected.requirements.contains("gateway-removal-admission-v1") && !selected.declaration.stateSchema &&
+                exports.size() == 1 && admits != exports.end() &&
+                admits->second.arguments == std::vector{Kind::String} && admits->second.result == Kind::Boolean,
+            "Gateway legacy removal admission policy has an invalid contract");
+
+    auto rule = content.activate(target, {}, cancellation);
+    const std::array<ScriptValue, 1> args{items};
+    if (!std::get<bool>(rule->invoke("admits", args, cancellation))) return std::nullopt;
+    return legacyExchangeNotice(content, "removed", cancellation, {{"items", std::move(items)}});
+}
+
 std::size_t index(const ScriptValue &value, std::size_t size) {
     const auto ordinal = std::get<std::int64_t>(value);
     require(ordinal > 0 && std::uint64_t(ordinal) <= size, "Gateway exchange device ordinal is out of range");
@@ -141,9 +158,7 @@ std::optional<MailResponse> composeRemovalNotice(const ContentSet &content, std:
     auto result = rule->invoke(compose->first, args, cancellation);
     if (authoredNotice) return notice;
 
-    auto items = std::get<std::string>(std::move(result));
-    if (items.empty()) return std::nullopt;
-    return legacyExchangeNotice(content, "removed", cancellation, {{"items", std::move(items)}});
+    return legacyRemovalNotice(content, std::get<std::string>(std::move(result)), cancellation);
 }
 
 std::int32_t negate(std::int32_t value) { return std::bit_cast<std::int32_t>(0u - std::uint32_t(value)); }

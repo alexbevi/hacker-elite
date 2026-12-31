@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy gateway removal notice admission into Lua.**
-Let the pack decide whether a legacy removal summary should stage a notice.
-Preserve the current wording and keep notice publication with the
-gateway exchange candidate.
+**Move legacy gateway install completion order into Lua.**
+Let the pack sequence device preparation, installation and removal mail for
+older exchange providers. Preserve atomic publication and Ready-transfer
+retry behavior.
 
 ## Desktop and core simulation priorities
 

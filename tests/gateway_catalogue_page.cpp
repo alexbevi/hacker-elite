@@ -1030,6 +1030,27 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                         silentRestore.state()->messages == downgrade.messages && diskSnapshot(home) == ready,
                     "A silent removal provider changed anything beyond the exchange");
 
+            const auto emptyLegacy = ContentSet::load({base, root / "exchange-removals-empty"}, &shared->data);
+            const auto silentLegacy = ContentSet::load(
+                {base, root / "exchange-removals-reverse", root / "removal-admission-silent"}, &shared->data);
+            for (const auto *content : {&emptyLegacy, &silentLegacy}) {
+                const auto restored = prepareSession(*shared->sessions, *content, profile, {}, {}, nullptr,
+                                                     shared->resources->reader());
+                require(restored.gatewayExchanged() && restored.state()->gateway == authoredState.gateway &&
+                            restored.state()->messages == downgrade.messages && diskSnapshot(home) == ready,
+                        "A declined legacy removal notice changed the transfer or published mail");
+            }
+            const auto failedAdmission = ContentSet::load(
+                {base, root / "exchange-removals-reverse", root / "removal-admission-error"}, &shared->data);
+            bool rejectedAdmission = false;
+            try {
+                (void)prepareSession(*shared->sessions, failedAdmission, profile, {}, {}, nullptr,
+                                     shared->resources->reader());
+            } catch (const std::runtime_error &error) {
+                rejectedAdmission = std::string_view(error.what()).find("Removal admission failed") != std::string_view::npos;
+            }
+            require(rejectedAdmission && diskSnapshot(home) == ready, "Failed removal admission changed the saved Ready transfer");
+
             const auto selected = ContentSet::load({base, root / "exchange-removals-reverse"}, &shared->data);
             auto prepared = prepareSession(*shared->sessions, selected, profile, {}, {}, nullptr, shared->resources->reader());
             require(prepared.gatewayExchanged() && prepared.state()->messages.size() == downgrade.messages.size() + 1 &&
