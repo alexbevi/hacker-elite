@@ -246,15 +246,42 @@ class GameplayPack(unittest.TestCase):
         self.manifest["feature_prerequisites"] = {}
         self.rejected("feature prerequisites require the configured gameplay policy owner")
 
-    def test_plot_scene_feature_prerequisites(self):
-        self.manifest["requires"] += ["plot-scene-v35", "plot-scene-v1", "repeatable-program-delivery-v1"]
-        self.selected()
+    def test_campaign_scene_version_prerequisites(self):
+        baseline = self.manifest["requires"]
+        for feature, minimum in (
+            ("campaign-agent-home-effects-v1", 32),
+            ("campaign-version-report-v1", 34),
+            ("repeatable-program-delivery-v1", 35),
+        ):
+            with self.subTest(feature=feature):
+                self.manifest["requires"] = baseline + [feature, f"plot-scene-v{minimum - 1}"]
+                self.rejected(f"{feature} requires one of")
+                for version in (minimum, 41):
+                    self.manifest["requires"] = baseline + [feature, "plot-scene-v1", f"plot-scene-v{version}"]
+                    self.selected()
 
-        self.manifest["requires"].remove("plot-scene-v35")
-        self.rejected("repeatable-program-delivery-v1 requires behaviors-v1 and plot-scene-v35 or later")
-
-        self.manifest["requires"] += ["plot-scene-v42", "plot-scene-v41"]
+        self.manifest["requires"] = baseline + ["plot-scene-v42", "plot-scene-v41"]
         self.rejected("unsupported or duplicate required feature 'plot-scene-v42'")
+
+    def test_campaign_scene_and_program_providers(self):
+        self.check_alternatives((
+            ("repeatable-special-v1", ("plot-reply-v22", "plot-scene-v41")),
+            ("plot-tracer-install-v1", ("plot-program-v4", "plot-program-v5")),
+            ("campaign-infection-headlines-v1", ("plot-program-v4", "plot-program-v5", "plot-scene-v41")),
+            ("special-assignment-contact-v1", ("plot-recovery-v6", "plot-scene-v41")),
+        ))
+        self.check_prerequisites((
+            ("plot-scene-calendar-v1", ("plot-scene-v41",), ("plot-scene-v40",)),
+            ("plot-outbreak-v2", ("campaign-state-v1",), ()),
+        ))
+        baseline = self.manifest["requires"]
+        self.manifest["requires"] = baseline + ["plot-scene-effects-v1"]
+        self.rejected("plot-scene-effects-v1 requires one of")
+        for provider in (["plot-scene-v1"], ["plot-scene-v24"], ["pack-plot-scene-rule-v1", "world-event-handlers-v1"]):
+            self.manifest["requires"] = baseline + ["plot-scene-effects-v1", *provider]
+            self.selected()
+        self.manifest["requires"].remove("world-event-handlers-v1")
+        self.rejected("pack-plot-scene-rule-v1 requires world-event-handlers-v1")
 
     def check_prerequisites(self, cases):
         baseline = self.manifest["requires"]
@@ -374,17 +401,24 @@ class GameplayPack(unittest.TestCase):
                 self.manifest["requires"] = ["catalogs-v1", feature]
                 self.rejected(f"{feature} requires behaviors-v1")
 
-    def test_plot_scene_gameplay_diagnostic_order(self):
+    def test_catalog_only_campaign_requirements(self):
         for field in ("dependencies", "script_api", "lua", "behaviors", "replacements"):
             del self.manifest[field]
 
-        self.manifest["requires"] = ["catalogs-v1", "plot-scene-v21", "plot-scene-v40",
-                                     "plot-scene-v20", "plot-scene-v24"]
-        for version in (20, 40, 21):
-            feature = f"plot-scene-v{version}"
-            self.rejected(f"{feature} requires behaviors-v1")
-            self.manifest["requires"].remove(feature)
-        self.selected()
+        for family, legacy_versions, catalog_versions in (
+            ("plot-scene", (*range(1, 24), *range(39, 42)), range(24, 39)),
+            ("plot-reply", (*range(1, 13), *range(19, 23)), range(13, 19)),
+        ):
+            for version in legacy_versions:
+                feature = f"{family}-v{version}"
+                with self.subTest(feature=feature):
+                    self.manifest["requires"] = ["catalogs-v1", feature]
+                    self.rejected(f"{feature} requires behaviors-v1")
+            for version in catalog_versions:
+                feature = f"{family}-v{version}"
+                with self.subTest(feature=feature):
+                    self.manifest["requires"] = ["catalogs-v1", feature]
+                    self.selected()
 
     def test_catalog_only_mission_generation_requirements(self):
         for field in ("dependencies", "script_api", "lua", "behaviors", "replacements"):

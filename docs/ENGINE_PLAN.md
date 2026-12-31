@@ -242,9 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move campaign scene and program prerequisites into pack data.**
-Preserve the accepted version combinations for scene effects, plot replies
-and campaign program delivery.
+**Move mission generation and mail prerequisites into pack data.**
+Preserve the catalog-only mission generation exception and verify that
+mission effects and the versioned mail providers require the appropriate
+gameplay features.
 
 ## Desktop and core simulation priorities
 

@@ -554,15 +554,6 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     throw std::runtime_error(context + ": " + message);
 }
 
-void requirePlotSceneGameplay(const std::set<std::string> &features, const std::string &context,
-                              std::size_t first, std::size_t last) {
-    for (std::size_t version = first; version <= last; ++version) {
-        const auto feature = std::string(plotSceneFeatures[version - 1]);
-        if (features.contains(feature))
-            fail(context, feature + " requires behaviors-v1");
-    }
-}
-
 bool supportsFeature(std::string_view feature) {
     return std::ranges::find(gameFeatures, feature) != gameFeatures.end() ||
            std::ranges::find(plotSceneFeatures, feature) != plotSceneFeatures.end() ||
@@ -583,8 +574,6 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "mission-contact-facts-v1",
         "mission-contact-facts-v2",
     });
-    if (features.contains("campaign-state-text-v1") && !(gameplay && features.contains("campaign-state-v1")))
-        fail(context, "campaign-state-text-v1 requires behaviors-v1 and campaign-state-v1");
     if (features.contains("mission-generation-effects-v1") && (!gameplay || !missionGenerationVersion(features)))
         fail(context, "mission-generation-effects-v1 requires behaviors-v1 and a mission-generation feature");
     requireGameplay({
@@ -624,112 +613,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     });
     if (features.contains("lan-link-anchors-v1") && !features.contains("lan-factory-v1"))
         fail(context, "lan-link-anchors-v1 requires lan-factory-v1");
-    requireGameplay({"plot-companies-v1"});
-    const auto sceneVersion = plotSceneVersion(features);
-    const bool sceneVersion41 = features.contains("plot-scene-v41");
-    if (features.contains("campaign-agent-home-effects-v1") && (!gameplay || sceneVersion < 32))
-        fail(context, "campaign-agent-home-effects-v1 requires behaviors-v1 and plot-scene-v32 or later");
-    if (features.contains("repeatable-special-v1") &&
-        (!gameplay || (!features.contains("plot-reply-v22") && !sceneVersion41)))
-        fail(context, "repeatable-special-v1 requires behaviors-v1 and plot-reply-v22 or plot-scene-v41");
-    if (features.contains("repeatable-program-delivery-v1") && (!gameplay || sceneVersion < 35))
-        fail(context, "repeatable-program-delivery-v1 requires behaviors-v1 and plot-scene-v35 or later");
-    requireGameplay({"pack-plot-admission-policy-v1", "legacy-plot-site-visit-v1", "plot-site-visit-fact-v1",
-                     "legacy-campaign-faction-v1", "revelation-release-fact-v1"});
-    if (features.contains("campaign-version-report-v1") && (!gameplay || sceneVersion < 34))
-        fail(context, "campaign-version-report-v1 requires behaviors-v1 and plot-scene-v34 or later");
-    if ((features.contains("special-objectives-v1") || features.contains("protovision-completion-v2")) && !gameplay)
-        fail(context, "Campaign objective features require behaviors-v1");
-    requireGameplay({"campaign-winning-code-v1", "campaign-program-versions-v1"});
-    if (!gameplay) {
-        requirePlotSceneGameplay(features, context, 1, 20);
-        requirePlotSceneGameplay(features, context, 39, 41);
-    }
-    const bool selectsPlotSceneRule = features.contains("pack-plot-scene-rule-v1");
-    if (features.contains("plot-scene-effects-v1") && (!gameplay || (!selectsPlotSceneRule && sceneVersion == 0)))
-        fail(context, "plot-scene-effects-v1 requires behaviors-v1 and a plot-scene feature");
-    if (selectsPlotSceneRule &&
-        (!features.contains("plot-scene-effects-v1") || !features.contains("world-event-handlers-v1")))
-        fail(context, "pack-plot-scene-rule-v1 requires plot-scene-effects-v1 and world-event-handlers-v1");
-    if (features.contains("plot-scene-faith-v1") && !sceneVersion41)
-        fail(context, "plot-scene-faith-v1 requires plot-scene-v41");
-    if (features.contains("plot-scene-try-agent-file-v1") && !sceneVersion41)
-        fail(context, "plot-scene-try-agent-file-v1 requires plot-scene-v41");
-    if (features.contains("plot-scene-repeatable-award-v1") && !sceneVersion41)
-        fail(context, "plot-scene-repeatable-award-v1 requires plot-scene-v41");
-    if (features.contains("plot-scene-calendar-v1") && !sceneVersion41)
-        fail(context, "plot-scene-calendar-v1 requires plot-scene-v41");
-    if (features.contains("plot-scene-agent-name-news-v1") && !sceneVersion41)
-        fail(context, "plot-scene-agent-name-news-v1 requires plot-scene-v41");
-    if (features.contains("plot-agent-name-snapshot-v1") && !features.contains("plot-scene-agent-name-news-v1"))
-        fail(context, "plot-agent-name-snapshot-v1 requires plot-scene-agent-name-news-v1");
-    if (features.contains("saved-agent-alias-v1") && !features.contains("plot-agent-name-snapshot-v1"))
-        fail(context, "saved-agent-alias-v1 requires plot-agent-name-snapshot-v1");
-    if (features.contains("plot-person-name-v1") &&
-        !sceneVersion41 && !features.contains("plot-reply-v22"))
-        fail(context, "plot-person-name-v1 requires plot-scene-v41 or plot-reply-v22");
-    if (features.contains("saved-agent-home-v1") &&
-        !(features.contains("plot-agent-name-snapshot-v1") && features.contains("campaign-agent-home-effects-v1")))
-        fail(context, "saved-agent-home-v1 requires saved Agent names and Agent home closure effects");
-    if (features.contains("saved-agent-home-v2") && !features.contains("saved-agent-home-v1"))
-        fail(context, "saved-agent-home-v2 requires saved-agent-home-v1");
-    if (features.contains("special-assignment-contact-v1") &&
-        !sceneVersion41 && !features.contains("plot-recovery-v6"))
-        fail(context, "special-assignment-contact-v1 requires plot-scene-v41 or plot-recovery-v6");
-    if (features.contains("plot-scene-offline-delivery-v1") && !sceneVersion41)
-        fail(context, "plot-scene-offline-delivery-v1 requires plot-scene-v41");
-    const bool plotProgramLaunch = features.contains("plot-program-v4") || features.contains("plot-program-v5");
-    if (features.contains("campaign-infection-headlines-v1") && !plotProgramLaunch && !sceneVersion41)
-        fail(context, "campaign-infection-headlines-v1 requires plot-program-v4 or later, or plot-scene-v41");
-    if (!gameplay)
-        requirePlotSceneGameplay(features, context, 21, 23);
     requireGameplay({
-        "plot-reply-v1",
-        "plot-reply-v2",
-        "plot-reply-v3",
-        "plot-reply-v4",
-        "plot-reply-v5",
-        "plot-reply-v6",
-        "plot-reply-v7",
-        "plot-reply-v8",
-        "plot-reply-v9",
-        "plot-reply-v19",
-        "plot-reply-v20",
-        "plot-reply-v21",
-        "plot-reply-v22",
-        "plot-reply-scope-v1",
-        "plot-reply-objective-scope-v1",
-        "legacy-delivery-claim-v1",
-        "plot-reply-v10",
-        "plot-reply-v11",
-        "plot-reply-v12",
-        "plot-recovery-v1",
-        "plot-recovery-v2",
-        "plot-recovery-v3",
-        "plot-recovery-v4",
-        "plot-recovery-v5",
-        "plot-recovery-v6",
-        "plot-recovery-phase-policy-v1",
-    });
-    if (features.contains("plot-outbreak-release-v1") && !features.contains("plot-outbreak-v2"))
-        fail(context, "plot-outbreak-release-v1 requires plot-outbreak-v2");
-    if (features.contains("plot-outbreak-v2") && !(gameplay && features.contains("campaign-state-v1")))
-        fail(context, "plot-outbreak-v2 requires behaviors-v1 and campaign-state-v1");
-    requireGameplay({
-        "plot-transmission-v1",
-        "plot-outbreak-v1",
-        "plot-program-v1",
-        "plot-program-v2",
-        "plot-program-v3",
-        "plot-program-v4",
-        "plot-program-v5",
-    });
-    if (features.contains("plot-tracer-install-v1") && !plotProgramLaunch)
-        fail(context, "plot-tracer-install-v1 requires plot-program-v4 or later");
-    requireGameplay({
-        "plot-transmission-v2",
-        "plot-transmission-v3",
-        "plot-transmission-v4",
         "central-mainframe-v1",
         "internal-services-v1",
         "computer-revelation-v1",
@@ -894,7 +778,6 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "task-registry-policy-v2",
         "session-clock-v2",
     });
-    requireGameplay({"plot-scene-rule-selector-v1"});
 }
 
 constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1308";

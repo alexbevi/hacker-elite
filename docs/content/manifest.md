@@ -88,7 +88,8 @@ startup, [campaign opening](sessions.md#opening-campaign-state),
 [recurring world events](mission-scheduling.md#scheduled-world-events),
 hardware delivery, gateway exchange,
 [company and financial world preparation](financial-world.md#selected-financial-world-preparation),
-and actor lifecycle and [legal rules](security.md#caught-legal-request-candidates).
+actor lifecycle and [legal rules](security.md#caught-legal-request-candidates),
+and [campaign scenes and programs](sessions.md#campaign-scene-queue).
 Only the configured base pack can supply the table. The build reads the same
 data for single-pack probes and selections with an older or absent base
 manifest. The table is included in the base pack's gameplay fingerprint.
