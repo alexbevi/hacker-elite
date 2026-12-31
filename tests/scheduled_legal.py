@@ -64,6 +64,39 @@ if __name__ == '__main__':
                 'return {accepts=function(payload) return payload == "v1" end, '
                 f'dispatch=function() host.select_person_legal("{rule}"); return nil end}}')
             write_json(folder / 'manifest.json', manifest)
+        for name in ('compat-apply', 'compat-named', 'compat-warning-error'):
+            folder = shutil.copytree(root / 'custom', root / name)
+            manifest = json.loads((folder / 'manifest.json').read_text())
+            manifest['requires'].append('person-legal-rule-selector-v1')
+            selector = 'world.person-legal-compatibility'
+            manifest['behaviors']['selector'] = dict(model['behaviors'][selector], script='scripts/select.lua')
+            manifest['replacements'] = {f'hacker-elite:{selector}': 'selector'}
+            (folder / 'scripts/select.lua').write_text("""
+return {select=function(kind)
+    assert(kind == "arrest" or kind == "arrest-warning" or kind == "shot-by-feds-warning")
+    host.bind("org.example.legal:legal")
+    return nil
+end}
+""")
+            for kind in ('arrest', 'arrest-warning', 'shot-by-feds-warning'):
+                event = 'events.' + kind
+                declaration = dict(model['behaviors'][event], script=f'scripts/{kind}.lua')
+                manifest['behaviors'][kind] = declaration
+                manifest['replacements'][f'hacker-elite:{event}'] = kind
+                effect = 'host.apply()'
+                if name != 'compat-apply':
+                    operation = 'warn_person_legal' if kind.endswith('warning') else 'resolve_person_legal'
+                    effect = f'host.{operation}(host.legal_subject())'
+                (folder / declaration['script']).write_text(
+                    'return {accepts=function(payload) return payload == "v1" end, '
+                    f'dispatch=function() {effect}; return nil end}}')
+            if name == 'compat-warning-error':
+                path = folder / manifest['behaviors']['legal']['script']
+                script = path.read_text().replace(
+                    'resolve=function(kind) once();',
+                    'resolve=function(kind) once(); if kind == "arrest-warning" then error("legal-private-marker") end;')
+                path.write_text(script)
+            write_json(folder / 'manifest.json', manifest)
         for suffix in [[], ['restart']]:
             result = subprocess.run([str(binary), str(root), str(data), str(base), *suffix],
                                     capture_output=True, text=True, cwd=root, timeout=210)

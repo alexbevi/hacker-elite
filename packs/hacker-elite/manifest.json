@@ -255,6 +255,7 @@
     "actor-connections-v1",
     "person-legal-v1",
     "pack-person-legal-rule-v1",
+    "person-legal-rule-selector-v1",
     "caught-legal-v1",
     "pack-caught-legal-rule-v1",
     "caught-response-v3",
@@ -4253,6 +4254,13 @@
         "heap_bytes": 1048576,
         "instructions": 10000,
         "host_calls": 1024
+      }
+    },
+    "world.person-legal-compatibility": {
+      "script": "src/game/security/person_legal_compatibility.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": ["string"], "result": "nil"}
       }
     },
     "world.person-legal": {

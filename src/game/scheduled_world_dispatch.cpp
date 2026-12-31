@@ -1787,13 +1787,20 @@ void SessionSecurity::ScheduledDispatch::addPersonLegalBindings(std::vector<Scri
                                            "Unavailable person legal rule", apply));
         return;
     }
+    const auto applyLegacyRule = [this, &name, &applied, apply]() {
+        if (applied) throw std::runtime_error("Duplicate pack event effect");
+        const std::array<ScriptValue, 1> args{name};
+        return apply(selectLegacyEventRule(*_security._content, "hacker-elite:world.person-legal-compatibility",
+                                           "person-legal-rule-selector-v1", _security._cancellation, args));
+    };
     const bool warning = isPersonLegalWarningEvent(event);
-    actions.push_back({warning ? "warn_person_legal" : "resolve_person_legal", {String}, Nil, [apply, &payload](auto args) {
-        if (std::get<std::string>(args[0]) != payload.name)
-            throw std::runtime_error("Person legal event requires the saved subject");
-        return apply(personLegalTarget);
-    }});
-    actions.push_back({"apply", {}, Nil, [apply](auto) { return apply(personLegalTarget); }});
+    actions.push_back({warning ? "warn_person_legal" : "resolve_person_legal", {String}, Nil,
+        [applyLegacyRule, &payload](auto args) {
+            if (std::get<std::string>(args[0]) != payload.name)
+                throw std::runtime_error("Person legal event requires the saved subject");
+            return applyLegacyRule();
+        }});
+    actions.push_back({"apply", {}, Nil, [applyLegacyRule](auto) { return applyLegacyRule(); }});
 }
 
 NpcDispatchObservation SessionSecurity::ScheduledDispatch::stageNpcMission(const WorldEvent &event,

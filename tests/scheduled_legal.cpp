@@ -168,7 +168,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
         const auto rejected = storage.load(profile(late), late);
         require(game.state()->sameWorld(untouched) && rejected && rejected->record == archived->record,
                 "Late warning failure published status, news or queue changes");
-        for (const auto name : {"changed-subject", "wrong-warning-phase", "legacy-event", "missing-rule"}) {
+        for (const auto name : {"changed-subject", "wrong-warning-phase", "legacy-event", "missing-rule",
+                                "compat-warning-error"}) {
             stage = name;
             const auto replacement = load(name);
             game.reset();
@@ -200,6 +201,18 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
         const auto &headline = std::get<SessionText>(expected.news->front().headline);
         require(headline.behavior == "org.example.legal:legal" && formatSessionText(changed, "en", headline) == "Lua headline",
                 "Arrest news lost the selected rule's catalog authority");
+        for (const auto name : {"compat-apply", "compat-named"}) {
+            stage = name;
+            const auto replacement = load(name);
+            auto restored = prepareSession(storage, replacement, profile(replacement), {}, {}, nullptr, read);
+            GameSession replay;
+            replay.publish(restored, replacement);
+            auto candidate = replay.prepareWorldUpdate();
+            replay.commitSecurity(candidate);
+            require(replay.state()->sameWorld(expected), "Legacy legal selection diverged from the named rule");
+            const auto saved = storage.load(profile(replacement), replacement);
+            require(saved && saved->record == archived->record, "Legacy legal selection wrote the checkpoint");
+        }
         game.commitSecurity(change);
         require(game.state()->sameWorld(expected), "Fresh-process legal continuation published an incomplete candidate");
         game.save(storage, changed);

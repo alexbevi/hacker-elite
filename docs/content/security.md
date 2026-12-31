@@ -304,8 +304,13 @@ news uses the selected rule's catalog authority.
 Handlers can inspect `host.legal_event_kind()` and `host.legal_subject()`.
 Earlier handlers use `host.warn_person_legal(subject)` or
 `host.resolve_person_legal(subject)` for the queued phase, or `host.apply()`.
-The named operations require the saved subject. All three use
-`hacker-elite:world.person-legal`.
+The named operations require the saved subject. Starting in runtime v1262,
+these operations choose their rule through the stateless
+[legacy legal selector](../../packs/hacker-elite/src/game/security/person_legal_compatibility.lua).
+It requires `person-legal-rule-selector-v1` and exports
+`select(kind: string) -> nil` with the saved event kind. Call `host.bind(rule)`
+once with a bare name in Hacker Elite or a qualified name in Hacker Elite or
+the selector provider's pack. The bundled selector binds `world.person-legal`.
 
 Opening converts legacy rows in place, preserving the subject, reason,
 optional arrest address, wrapped date, deadline and insertion sequence.
