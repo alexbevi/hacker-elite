@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move remaining opening flow prerequisites into pack data.**
-Use the manifest prerequisite table for the authored events, campaign,
-mission and delivery contracts. Preserve the feature combinations accepted
-by standalone tools and selected packs.
+**Move recurring world event prerequisites into pack data.**
+Use the same manifest checks for cadence, event notices, and queue policies.
+Preserve the feature combinations accepted by standalone tools and selected
+packs.
 
 ## Desktop and core simulation priorities
 

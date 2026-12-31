@@ -680,9 +680,6 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     });
     if (features.contains("lan-link-anchors-v1") && !features.contains("lan-factory-v1"))
         fail(context, "lan-link-anchors-v1 requires lan-factory-v1");
-    requireGameplay({"authored-lan-opening-v1"});
-    if (features.contains("authored-main-server-security-v1") && !features.contains("authored-lan-opening-v1"))
-        fail(context, "authored-main-server-security-v1 requires authored-lan-opening-v1");
     requireGameplay({"plot-companies-v1"});
     const auto sceneVersion = plotSceneVersion(features);
     const bool sceneVersion41 = features.contains("plot-scene-v41");
@@ -693,19 +690,13 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         fail(context, "repeatable-special-v1 requires behaviors-v1 and plot-reply-v22 or plot-scene-v41");
     if (features.contains("repeatable-program-delivery-v1") && (!gameplay || sceneVersion < 35))
         fail(context, "repeatable-program-delivery-v1 requires behaviors-v1 and plot-scene-v35 or later");
-    requireGameplay({"plot-opening-v1", "legacy-plot-opening-values-v1", "legacy-plot-opening-scene-v1",
-                     "pack-plot-admission-policy-v1", "legacy-plot-site-visit-v1", "plot-site-visit-fact-v1",
+    requireGameplay({"pack-plot-admission-policy-v1", "legacy-plot-site-visit-v1", "plot-site-visit-fact-v1",
                      "legacy-campaign-faction-v1", "revelation-release-fact-v1"});
     if (features.contains("campaign-version-report-v1") && (!gameplay || sceneVersion < 34))
         fail(context, "campaign-version-report-v1 requires behaviors-v1 and plot-scene-v34 or later");
     if ((features.contains("special-objectives-v1") || features.contains("protovision-completion-v2")) && !gameplay)
         fail(context, "Campaign objective features require behaviors-v1");
     requireGameplay({"campaign-winning-code-v1", "campaign-program-versions-v1"});
-    if (features.contains("plot-opening-v4") && !features.contains("campaign-program-versions-v1"))
-        fail(context, "plot-opening-v4 requires campaign-program-versions-v1");
-    if ((features.contains("plot-opening-v2") || features.contains("plot-opening-v3") || features.contains("plot-opening-v4")) &&
-        !(gameplay && features.contains("campaign-state-v1")))
-        fail(context, "Pack-owned plot opening requires behaviors-v1 and campaign-state-v1");
     if (!gameplay) {
         requirePlotSceneGameplay(features, context, 1, 20);
         requirePlotSceneGameplay(features, context, 39, 41);
@@ -805,25 +796,12 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         if (features.contains(feature) && !features.contains("company-world-v1") &&
             !features.contains("financial-world-v1") && !features.contains("financial-world-v2"))
             fail(context, std::string(feature) + " requires company-world-v1 or a financial-world feature");
-    requireGameplay({"debug-log-v1", "opening-registration-v1", "opening-registration-flow-v1",
-                     "opening-route-handoff-v1", "opening-menu-update-v1", "opening-public-connection-v1",
-                     "late-world-opening-v1", "opening-schedule-flow-v1", "opening-authored-events-flow-v1",
-                     "legacy-authored-opening-v1", "opening-schedule-selection-v1", "legacy-opening-eligibility-v1",
-                     "opening-event-inventory-v1", "legacy-opening-completion-v1", "legacy-campaign-initializer-v1",
-                     "legacy-opening-requests-v1", "opening-host-capabilities-v1", "world-schedule-facts-v1",
-                     "session-finalization-v1", "world-placement-mask-v1",
-                     "world-schedule-stateless-v9", "world-schedule-stateless-v10", "world-schedule-stateless-v11",
-                     "world-schedule-seed-selection-v1",
-                     "world-schedule-seed-selection-v2", "world-schedule-seed-selection-v3",
-                     "world-schedule-seed-selection-v4", "world-schedule-seed-selection-v5",
-                     "opening-finalization-v1",
-                     "opening-actors-v1", "opening-missions-v1", "new-session-world-v1",
-                     "restore-session-world-v1", "restore-world-repairs-v1",
+    requireGameplay({"debug-log-v1", "world-placement-mask-v1",
                      "world-scheduler-dispatch-v1", "world-scheduler-flow-rules-v1",
-                     "connected-sweep-selection-v1", "disconnected-sweep-selection-v1", "opening-sweep-selection-v1",
+                     "connected-sweep-selection-v1", "disconnected-sweep-selection-v1",
                      "world-dispatch-update-v1", "dispatch-update-selection-v1",
                      "world-dispatch-policy-v1", "world-queue-policy-v1", "queue-policy-selection-v1",
-                     "pack-opening-events-v1", "pack-event-notice-v1", "pack-event-notice-v2", "pack-event-cadence-v1",
+                     "pack-event-notice-v1", "pack-event-notice-v2", "pack-event-cadence-v1",
                      "pack-session-actions-v1", "hardware-warning-notice-v1", "hardware-install-notice-v1"});
     if (features.contains("hardware-delivery-effects-v1") &&
         (!features.contains("hardware-warning-notice-v1") || !features.contains("hardware-install-notice-v1")))
@@ -831,15 +809,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     if (features.contains("pack-hardware-delivery-rule-v1") &&
         (!features.contains("hardware-delivery-effects-v1") || !features.contains("world-event-handlers-v1")))
         fail(context, "pack-hardware-delivery-rule-v1 requires hardware-delivery-effects-v1 and world-event-handlers-v1");
-    if (features.contains("opening-authored-events-flow-v1") && !features.contains("opening-schedule-flow-v1"))
-        fail(context, "opening-authored-events-flow-v1 requires opening-schedule-flow-v1");
-    if (features.contains("opening-campaign-rule-v1") && !features.contains("opening-schedule-flow-v1"))
-        fail(context, "opening-campaign-rule-v1 requires opening-schedule-flow-v1");
-    if (features.contains("opening-mission-rules-v1") && !features.contains("opening-missions-v1"))
-        fail(context, "opening-mission-rules-v1 requires opening-missions-v1");
     requireGameplay({"hardware-delivery-v1", "hardware-delivery-selector-v1", "legacy-hardware-delivery-v1"});
-    if (features.contains("opening-delivery-v1") && !features.contains("session-initialize-v6"))
-        fail(context, "opening-delivery-v1 requires session-initialize-v6");
     if (features.contains("fine-expiry-flow-v1") &&
         (!features.contains("fine-expiry-v2") || !features.contains("fine-failure-v1")))
         fail(context, "fine-expiry-flow-v1 requires fine-expiry-v2 and fine-failure-v1");
@@ -881,11 +851,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     if (features.contains("bank-loan-interest-sender-v1") && !features.contains("bank-loan-interest-notice-v1"))
         fail(context, "bank-loan-interest-sender-v1 requires bank-loan-interest-notice-v1");
     requireGameplay({
-        "gateway-locations-v1",
-        "opening-localhost-v1",
-        "session-initialize-v6",
         "bank-loan-interest-v3",
-        "bank-loan-interest-opening-v1",
         "world-mail-v14",
         "remove-computer-mission-v1",
     });
@@ -952,28 +918,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "log-target-task-v1",
         "financial-world-v1",
         "financial-world-v2",
-        "financial-opening-v1",
-        "opening-company-name-pools-v1",
-        "record-opening-v1",
-        "fixed-world-opening-v1",
     });
-    if (features.contains("record-database-opening-v1") && !features.contains("record-opening-v1"))
-        fail(context, "record-database-opening-v1 requires record-opening-v1");
-    if (features.contains("opening-fixed-services-v1") &&
-        (!features.contains("fixed-world-opening-v1") || !features.contains("record-opening-v1")))
-        fail(context, "opening-fixed-services-v1 requires fixed-world-opening-v1 and record-opening-v1");
-    if (features.contains("opening-public-route-v1") && !features.contains("opening-fixed-services-v1"))
-        fail(context, "opening-public-route-v1 requires opening-fixed-services-v1");
-    if (features.contains("opening-gateway-phase-v1") && !features.contains("opening-fixed-services-v1"))
-        fail(context, "opening-gateway-phase-v1 requires opening-fixed-services-v1");
-    if (features.contains("ordered-fixed-locations-v1") &&
-        (!features.contains("fixed-site-opening-v1") || !features.contains("opening-registration-v1")))
-        fail(context, "ordered-fixed-locations-v1 requires fixed-site-opening-v1 and opening-registration-v1");
-    if (features.contains("fixed-site-opening-v1") && !features.contains("fixed-gateway-opening-v1"))
-        fail(context, "fixed-site-opening-v1 requires fixed-gateway-opening-v1");
-    if (features.contains("fixed-gateway-opening-v1") &&
-        (!features.contains("fixed-world-opening-v1") || !features.contains("initialized-computers-v3")))
-        fail(context, "fixed-gateway-opening-v1 requires fixed-world-opening-v1 and initialized-computers-v3");
     if (features.contains("company-factory-v1") && !features.contains("company-world-v1"))
         fail(context, "company-factory-v1 requires company-world-v1");
     requireGameplay({"financial-record-v1"});
@@ -1130,12 +1075,8 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "task-registry-policy-v1",
         "task-registry-policy-v2",
         "session-clock-v2",
-        "session-start-date-v1",
-        "session-opening-mode-v1",
     });
-    if (features.contains("session-world-warm-up-v1") && !features.contains("session-start-date-v1"))
-        fail(context, "session-world-warm-up-v1 requires session-start-date-v1");
-    requireGameplay({"starter-missions-v1", "offer-compatibility-rules-v1", "recent-hack-rule-selector-v1",
+    requireGameplay({"offer-compatibility-rules-v1", "recent-hack-rule-selector-v1",
                      "security-reset-rule-selector-v1", "npc-dispatch-rule-selector-v1", "fine-expiry-rule-selector-v1",
                      "loan-interest-rule-selector-v1", "fine-followup-rule-selector-v1", "npc-attempt-rule-selector-v1",
                      "gateway-delivery-selector-v1", "plot-scene-rule-selector-v1"});
