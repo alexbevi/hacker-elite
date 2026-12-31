@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move Voice Analyser file-target decisions into Lua.** Let the pack
-choose whether the current task requests loading or storage. Keep file
-identity, placement, checked bank publication and access native. Verify
-legacy version behavior and a replacement target policy.
+**Move Voice Analyser recording metadata into Lua.** Let the pack
+compose the recorded file title and attributes from the captured sample.
+Keep UTF-8 bounds, file validation, placement and publication native. Verify
+default storage and a replacement through save and restore.
 
 ## Desktop and core simulation priorities
 

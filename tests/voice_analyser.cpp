@@ -249,9 +249,9 @@ void observers(Fixture &f) {
     rejects([&]{f.step();}); require(!f.game.voiceAnalyser(h),"Stale preparation left a live observer");
     require(before!=afterCall,"Phone fixture did not exercise connection publication");
 }
-void files(Fixture &f, bool custom, bool persist) {
+void files(Fixture &f, bool custom, bool persist, float version = 2) {
     stage = custom ? "custom files" : "default files";
-    const auto slot=f.addSample(); const auto h=f.launch(); auto view=std::make_shared<View>();
+    const auto slot=f.addSample(); const auto h=f.launch(version); auto view=std::make_shared<View>();
     f.game.attachVoiceAnalyser(h,view); const auto before=f.record();
     auto pending=f.gatewayTarget(h,slot); require(pending.outcome()==FileTargetOutcome::VoiceAnalyser,"Wrong file-target dispatch");
     f.game.commitFileTarget(pending); rejects([&]{f.game.commitFileTarget(pending);});
@@ -1003,6 +1003,24 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     }
     {Fixture f(root,data,base,font,"persist");files(f,false,true);}
     {Fixture f(root,data,base,font,"custom",2,"custom");files(f,true,false);}
+    {
+        Fixture f(root,data,base,font,"selected-legacy-file-target",1,"voice-legacy-file-target");
+        files(f, false, false, 1);
+    }
+    {
+        Fixture f(root,data,base,font,"invalid-file-target",2,"voice-invalid-file-target");
+        const auto slot = f.addSample();
+        const auto task = f.launch();
+        auto view = std::make_shared<View>();
+        f.game.attachVoiceAnalyser(task, view);
+        const auto before = f.record();
+        bool prepared = false;
+        view->preflight = [&] { prepared = true; };
+        rejects([&] { f.gatewayTarget(task, slot); });
+        require(!prepared && f.game.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Awaiting &&
+                    f.game.tasks()->selected() == task && f.record() == before,
+                "Invalid Voice Analyser file-target action published a candidate");
+    }
     for (const std::string provider : {"voice-download-hold", "voice-invalid-download"}) {
         Fixture f(root, data, base, font, provider, 2, provider);
         downloadFlow(f, provider == "voice-invalid-download");
@@ -1033,7 +1051,9 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     {Fixture f(root,data,base,font,"ui");ui(f,*renderer,root,false);}
     {Fixture f(root,data,base,font,"text",2,"text");ui(f,*renderer,root,true);}
     {Fixture f(root,data,base,font,"v1",1);const auto slot=f.addSample();const auto h=f.launch(1);auto view=std::make_shared<View>();f.game.attachVoiceAnalyser(h,view);
-        auto target=f.gatewayTarget(h,slot);f.game.commitFileTarget(target);require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Awaiting,"Version 1 accepted file input");ready(f,h,view);}
+        auto target=f.gatewayTarget(h,slot);f.game.commitFileTarget(target);require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Awaiting,"Version 1 accepted file input");ready(f,h,view);
+        auto store=f.gatewayTarget(h,-1);require(!store.bankAfter(),"Version 1 proposed a recording write");f.game.commitFileTarget(store);
+        require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Ready,"Version 1 changed phase on a storage target");}
     {Fixture f(root,data,base,font,"bad-text",2,"bad-text");const auto h=f.launch();ButtonManager b;std::vector<SoundCommand>a;
         MessageBox m(f.shared->data,b,f.shared->assets->fonts,*f.shared->content,"en",1024,768);
         const auto before=f.record();rejects([&]{VoiceAnalyserWindow v(*renderer,*f.shared,b,m,f.game,h,a,0,{},{});});

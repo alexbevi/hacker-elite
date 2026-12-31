@@ -644,19 +644,30 @@ its own status and partial return through the optional current-child callback;
 Desktop wires that callback to the current bank child and publishes each return
 through the three-child administration flow.
 
-Version >=2 targets use the shared scoped gateway/remote file-target operation,
-including selected remote file permissions and bank/selection checks. Awaiting
-input accepts a present file whose first ASCII-whitespace-delimited title token
-resolves to a canonical type-32 computer. Data type, encryption, compression,
-version and title suffix do not supply sample identity or a work multiplier.
-The phone's current raw company field supplies the name. Download binding leaves
+Targets use the shared scoped gateway/remote file-target operation,
+including selected remote file permissions and bank/selection checks.
+The [target rule](../../packs/hacker-elite/src/game/software/voice_analyser_file_target.lua)
+`hacker-elite:voice.analyser-file-target` requires `voice-analyser-file-target-v1`
+and exports `choose(version: number, phase: string, loadable: boolean, storable: boolean) -> string`.
+It runs in a fresh VM without file or bank access. Returns are `ignore`, `load`,
+and `store`. The bundled rule loads from awaiting input and stores from ready
+when the installed version is at least 2. A replacement may enable either
+operation on an earlier installed version.
+
+The host exposes `loadable` in awaiting or ready for a present file whose
+first ASCII-whitespace-delimited title token resolves to a canonical type-32
+computer. `storable` requires a ready sample and free placement. The host rejects
+a request to load or store when the corresponding fact is false.
+Data type, encryption, compression, version and title suffix do not supply
+sample identity or a work multiplier. The phone's current raw company field
+supplies the name. Download binding leaves
 the caption unchanged until the next visible Tick, which enters downloading at
 zero without spending work. Subsequent positive CPU work uses the selected rule.
 A missing source slot or observed remote disconnect retires a downloading task;
 ready samples have no source dependency. Binding uses the physical slot, matching
 native source rereads, with complete-world guards for deferred targets.
 
-Ready targeting creates a new type-1, size-1, unencrypted/uncompressed, version-1
+A store request creates a new type-1, size-1, unencrypted/uncompressed, version-1
 file; it does not clone a source. The title is phone plus space plus raw name,
 limited to 63 bytes on a complete UTF-8 boundary. Slot -1 requests first placement;
 occupied/full destinations do not consume the sample. Bank and task phase publish

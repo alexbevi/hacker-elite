@@ -16,16 +16,17 @@ constexpr std::array phases{"awaiting", "recording", "analysing", "ready", "play
 void require(bool value, const char *message) {
     if (!value) throw std::runtime_error(message);
 }
-std::unique_ptr<BehaviorInstance> activateRecordingRule(const ContentSet &content, const ScriptCancellation &token) {
+std::unique_ptr<BehaviorInstance> activateAnalyserChoice(const ContentSet &content, const ScriptCancellation &token,
+                                                        std::string_view target, const std::string &feature,
+                                                        const std::vector<ScriptKind> &arguments) {
     using enum ScriptKind;
-    constexpr auto target = "hacker-elite:voice.analyser-recording";
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto choose = exports.find("choose");
-    require(selected.requirements.contains("voice-analyser-recording-v1") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains(feature) && !selected.declaration.stateSchema &&
                 exports.size() == 1 && choose != exports.end() &&
-                choose->second.arguments == std::vector{String, String} && choose->second.result == String,
-            "Invalid Voice Analyser recording contract");
+                choose->second.arguments == arguments && choose->second.result == String,
+            "Invalid Voice Analyser choice contract");
     return content.activate(target, {}, token);
 }
 
@@ -93,7 +94,10 @@ class GameSession::VoiceAnalyserTask final : public Task {
     FileTargetBinding fileTargetBinding() const noexcept override { return {FileTargetOutcome::VoiceAnalyser, &GameSession::prepareVoiceAnalyserTarget}; }
     VoiceAnalyserTask(GameSession &s, const ContentSet &c, float version, const GatewayDefinitions &g)
         : _session(s), _content(c), _gateways(g), _registry(s._tasks), _revision(s._revision), _version(version),
-          _token(std::make_shared<std::atomic_bool>(false)), _recording(activateRecordingRule(c, _token)), _waveform(c) {}
+          _token(std::make_shared<std::atomic_bool>(false)),
+          _recording(activateAnalyserChoice(c, _token, "hacker-elite:voice.analyser-recording",
+                                            "voice-analyser-recording-v1", {ScriptKind::String, ScriptKind::String})),
+          _waveform(c) {}
     void bind(TaskHandle h) noexcept { _handle = h; _random = SessionRandom(static_cast<std::uint32_t>(h.instance)); }
     void cancel() noexcept override { _token->store(true); }
     const VoiceAnalyserState &state() const { return _state; }
@@ -296,6 +300,19 @@ class GameSession::VoiceAnalyserTask final : public Task {
         publication->publish();
         committed(next.phase);
     }
+    std::string selectFileTarget(bool loadable, bool storable) const {
+        using enum ScriptKind;
+        auto rule = activateAnalyserChoice(_content, _token, "hacker-elite:voice.analyser-file-target",
+                                           "voice-analyser-file-target-v1", {Number, String, Boolean, Boolean});
+        const std::array<ScriptValue, 4> args{double(_version), std::string(voiceAnalyserPhaseName(_state.phase)),
+                                             loadable, storable};
+        try {
+            return std::get<std::string>(rule->invoke("choose", args, _token));
+        } catch (...) {
+            throw std::runtime_error("Voice Analyser file-target evaluation failed: " + rule->provider());
+        }
+    }
+
     std::unique_ptr<FileTaskTargetCommit> prepareTarget(std::shared_ptr<TaskRegistry::Entry> entry,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position) {
         require(current() && !_busy && _serial != UINT64_MAX, "Voice Analyser target is stale or reentered");
@@ -309,32 +326,33 @@ class GameSession::VoiceAnalyserTask final : public Task {
         auto nextSource = _source;
         auto transfer = std::make_shared<std::unique_ptr<VoiceTransferRule>>();
         std::shared_ptr<FileBank> after;
-        bool loading = false;
-        if (_version >= 2 && next.phase == VoiceAnalyserPhase::Awaiting) {
-            const auto *file = destination->atMemory(memory);
-            const auto loaded = file ? sample(before, firstToken(file->data.title)) : std::nullopt;
-            if (loaded) {
-                const auto *gateway = before.gateway.resolveDefinition(_gateways);
-                require(gateway && gateway->bandwidth > 0, "Voice Analyser gateway definition is unavailable");
-                *transfer = std::make_unique<VoiceTransferRule>(_content, _token);
-                next.required = (*transfer)->required(file->data.size, before.gateway.modem, gateway->bandwidth);
-                next.completed = 0;
-                next.sample = *loaded;
-                next.phase = VoiceAnalyserPhase::DownloadStart;
-                nextSource = Source{target, memory};
-                loading = true;
-            }
-        } else if (_version >= 2 && next.phase == VoiceAnalyserPhase::Ready) {
-            auto data = recording(next.sample);
-            const auto start = memory == -1 ? destination->findPlacement(data).value_or(-1) : memory;
-            if (destination->placement(data, start) == FileBank::Placement::Free) {
-                after = std::make_shared<FileBank>(*destination);
-                require(after->insert(std::move(data), start).has_value(), "Voice Analyser destination is full");
-                auto candidate = before;
-                *bank(candidate, target) = *after;
-                candidate.validate(_content);
-                next.phase = VoiceAnalyserPhase::Stored;
-            }
+        const bool ready = next.phase == VoiceAnalyserPhase::Ready;
+        const bool available = ready || next.phase == VoiceAnalyserPhase::Awaiting;
+        const auto *file = available ? destination->atMemory(memory) : nullptr;
+        const auto loaded = file ? sample(before, firstToken(file->data.title)) : std::nullopt;
+        auto stored = ready ? std::optional(recording(next.sample)) : std::nullopt;
+        const auto start = stored && memory == -1 ? destination->findPlacement(*stored).value_or(-1) : memory;
+        const auto storable = stored && destination->placement(*stored, start) == FileBank::Placement::Free;
+        const auto intent = selectFileTarget(loaded.has_value(), storable);
+        const bool loading = intent == "load";
+        if (loading && loaded) {
+            const auto *gateway = before.gateway.resolveDefinition(_gateways);
+            require(gateway && gateway->bandwidth > 0, "Voice Analyser gateway definition is unavailable");
+            *transfer = std::make_unique<VoiceTransferRule>(_content, _token);
+            next.required = (*transfer)->required(file->data.size, before.gateway.modem, gateway->bandwidth);
+            next.completed = 0;
+            next.sample = *loaded;
+            next.phase = VoiceAnalyserPhase::DownloadStart;
+            nextSource = Source{target, memory};
+        } else if (intent == "store" && storable) {
+            after = std::make_shared<FileBank>(*destination);
+            require(after->insert(std::move(*stored), start).has_value(), "Voice Analyser destination is full");
+            auto candidate = before;
+            *bank(candidate, target) = *after;
+            candidate.validate(_content);
+            next.phase = VoiceAnalyserPhase::Stored;
+        } else {
+            require(intent == "ignore", "Invalid Voice Analyser file-target action");
         }
         const auto serial = _serial;
         const auto view = _view.lock();
