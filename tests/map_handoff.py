@@ -209,6 +209,26 @@ return {select = function()
 end}
 """, encoding="utf-8")
         write_json(pack / "bad-order.json", bad_order)
+        outline_markers = copy.deepcopy(observe_order)
+        outline_script = order_script.with_name("outline_markers.lua")
+        outline_markers["views"]["expanded"]["script"] = outline_script.as_posix()
+        (pack / outline_script).write_text(
+            (pack / order_script).read_text(encoding="utf-8").replace(
+                '0xffffff, "", "", key', '0xffffff, host.localhost(i) and "" or "solid", "", key'),
+            encoding="utf-8")
+        write_json(pack / "outline-markers.json", outline_markers)
+        for name, body in (
+            ("move-outline", "host.point(0, h + 2) host.point(w - 1, h + 2) host.stroke(0xff00aa, false)"),
+            ("bad-outline", "host.point(500, 0)"),
+        ):
+            manifest = copy.deepcopy(outline_markers)
+            script = f"{name}.lua"
+            manifest["views"]["outline"] = {
+                "script": script, "replaces": "hacker-elite:expanded-map-outline",
+            }
+            (pack / script).write_text(
+                f'return {{compose = function(_, w, h) {body} return nil end}}\n', encoding="utf-8")
+            write_json(pack / f"{name}.json", manifest)
         compact = copy.deepcopy(original)
         compact["views"]["alternate-map"]["replaces"] = "hacker-elite:compact-map"
         bad_compact = copy.deepcopy(compact)

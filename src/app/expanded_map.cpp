@@ -202,7 +202,14 @@ struct HoverPanel {
     Rgb start, end, border, ink;
     int x, y;
 };
+constexpr int markerSize = 7;
 enum class Outline { None, Solid, Dashed };
+struct OutlinePath {
+    std::vector<SDL_Point> samples;
+    SDL_Rect bounds;
+    Rgb color;
+    bool animated;
+};
 struct HoverPlacement {
     SDL_Rect marker;
     SDL_Point origin;
@@ -316,6 +323,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     std::unique_ptr<WorldMapLayout> layout;
     int screenWidth = 0;
     HoverPanel hover{};
+    std::array<OutlinePath, 2> outlinePaths;
     std::unique_ptr<ScriptProgram> hoverPolicy;
     std::optional<SDL_Point> hoverOutput;
     std::uint32_t accessInterval = 0;
@@ -591,6 +599,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             hover.topKey.empty() || !accessInterval || stopped())
             throw std::runtime_error("Incomplete expanded map");
         selectDrawLayers();
+        selectOutlinePaths();
         hoverPolicy = form.content.activateView("hacker-elite:expanded-map-hover", {
             {"place", {Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
                 if (hoverOutput)
@@ -635,7 +644,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     }
     SDL_Rect markerBounds(WorldPoint location) const {
         const auto point = camera->project(location);
-        return {point.x - 3, point.y - 3, 7, 7};
+        return {point.x - markerSize / 2, point.y - markerSize / 2, markerSize, markerSize};
     }
     void position() {
         for (const auto &node : nodes)
@@ -1049,33 +1058,53 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             connection->tooltip = std::move(nextTip);
         }
     }
+    void selectOutlinePaths() {
+        using enum ScriptKind;
+        using namespace ViewArguments;
+        using Args = std::span<const ScriptValue>;
+        std::vector<SDL_Point> vertices;
+        std::optional<std::pair<Rgb, bool>> stroke;
+        auto view = form.content.activateView("hacker-elite:expanded-map-outline", {
+            {"point", {Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
+                if (vertices.size() == 16)
+                    throw std::runtime_error("Expanded map outline has too many points");
+                vertices.push_back({number(a[0], -32, markerSize + 32), number(a[1], -32, markerSize + 32)});
+                return {};
+            }},
+            {"stroke", {Integer, Boolean}, Nil, [&](Args a) -> ScriptValue {
+                if (stroke)
+                    throw std::runtime_error("Expanded map outline requires one stroke");
+                stroke.emplace(packedColor(a[0]), std::get<bool>(a[1]));
+                return {};
+            }},
+        });
+        constexpr std::array styles{"solid", "dashed"};
+        for (std::size_t i = 0; i < styles.size(); ++i) {
+            vertices.clear();
+            stroke.reset();
+            const std::array<ScriptValue, 3> facts{std::string(styles[i]), std::int64_t(markerSize),
+                                                   std::int64_t(markerSize)};
+            const auto result = view->invoke("compose", facts);
+            if (!std::holds_alternative<std::monostate>(result) || !stroke || vertices.size() < 2)
+                throw std::runtime_error("Incomplete expanded map outline path");
+            const auto [left, right] = std::ranges::minmax(vertices, {}, &SDL_Point::x);
+            const auto [top, bottom] = std::ranges::minmax(vertices, {}, &SDL_Point::y);
+            outlinePaths[i] = {rasterizePath(vertices), {left.x, top.y, right.x - left.x + 1, bottom.y - top.y + 1},
+                               stroke->first, stroke->second};
+        }
+    }
+
     void drawAccessOutline(const SDL_Rect &bounds, const SDL_Rect &marker, Outline style) {
-        const bool dashed = style == Outline::Dashed;
-        const int margin = dashed ? 3 : 2;
-        const int growth = dashed ? 5 : 3;
-        const SDL_Rect outline{marker.x - margin, marker.y - margin, marker.w + growth, marker.h + growth};
+        const auto &path = outlinePaths[style == Outline::Solid ? 0 : 1];
+        const SDL_Rect extent{marker.x + path.bounds.x, marker.y + path.bounds.y, path.bounds.w, path.bounds.h};
         SDL_Rect intersection;
-        if (!SDL_GetRectIntersection(&bounds, &outline, &intersection) || !SDL_RectsEqual(&outline, &intersection))
+        if (!SDL_GetRectIntersection(&bounds, &extent, &intersection) || !SDL_RectsEqual(&extent, &intersection))
             return;
 
-        const int left = outline.x, top = outline.y, right = left + outline.w - 1, bottom = top + outline.h - 1;
-        const auto pattern = dashed ? routeAnimation.pattern() : 0xffffU;
-        std::array<SDL_FPoint, 3 * 12> points;
-        int count = 0;
-        unsigned step = 0;
-        const auto point = [&](int x, int y) {
-            if (pattern & (1U << (step++ % 16)))
-                points[count++] = {float(x), float(y)};
-        };
-        for (int y = bottom; y > top; --y)
-            point(left, y);
-        for (int x = left; x < right; ++x)
-            point(x, top);
-        for (int y = top; y <= bottom; ++y)
-            point(right, y);
-        check(SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255));
-        check(SDL_RenderPoints(renderer, points.data(), count));
+        drawStippledPoints(*renderer, path.samples, {marker.x, marker.y},
+                           path.animated ? routeAnimation.pattern() : 0xffffU, path.color);
     }
+
     void drawText(const MapText &part, int x, int baseline, Rgb color) {
         if (part.text.empty())
             return;

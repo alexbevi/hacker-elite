@@ -67,9 +67,10 @@ value wins, ignoring missing or invalid values and the `-1` sentinel.
 `DrawLocation` (`0x08085390`) draws a thin white outline on the left,
 top and right for positive levels. Level 1 is solid. Higher levels draw
 an outline one pixel farther from the marker with factor 1 and the animated
-stipple table at `0x0819a140`. The expanded map draws the outline inside its existing
-viewport, before hover text. C++ reads the saved code and record data
-without changing either. Standalone LAN-node codes stay scoped to their
+stipple table at `0x0819a140`. The [outline view](../content/runtime.md#map-locations)
+defines the bundled path and animation choice. The renderer draws it before
+hover text when the path fits the viewport. C++ reads the saved code and
+record data without changing either. Standalone LAN-node codes stay scoped to their
 LAN node and do not supply host-level outlines.
 
 Remote-host Cancel behavior beyond the supported gateway model is not implemented.

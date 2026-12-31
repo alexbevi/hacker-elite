@@ -398,6 +398,7 @@
     "map-route-animation": { "script": "src/ui/widgets/map_route_animation.lua" },
     "compact-map": { "script": "src/ui/widgets/compact_map.lua", "imports": ["map_controls"], "desktop_form": true, "desktop_snapshot": "compact-map" },
     "expanded-map-layers": {"script": "src/ui/widgets/map_layers.lua"},
+    "expanded-map-outline": {"script": "src/ui/widgets/map_outline.lua"},
     "expanded-map-hover-paint": {"script": "src/ui/widgets/map_hover_panel.lua"},
     "expanded-map-hover": {"script": "src/ui/widgets/map_hover.lua"},
     "expanded-map-slider": {"script": "src/ui/widgets/map_slider.lua"},

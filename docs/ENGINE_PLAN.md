@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded-map account outline geometry into Lua.**
-Let the pack choose the outline edges and spacing around each marker.
-Reuse the clipped line and stipple primitives in C++. Preserve native
-account levels, pause behavior and outline clipping at the map edge.
+**Draw expanded-map location labels with shared text primitives.**
+Use the same measured text drawing path for map labels and hover rows.
+Keep the viewport transform and label solver available in C++. Preserve
+native label offsets under zoom and verify localized labels and clipping.
 
 ## Desktop and core simulation priorities
 

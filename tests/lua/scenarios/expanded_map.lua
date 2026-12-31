@@ -596,6 +596,42 @@ local function reload_hover()
   return nil
 end
 
+local function reload_outline()
+  click("worldmap_smallmap")
+  host.expect_cue("sounds/close.wav", 25)
+
+  local function reload_view(manifest)
+    host.select_manifest("map-reload", manifest)
+    host.key("F5", false)
+    local diagnostic = host.diagnostic()
+    assert(not host.modal() and diagnostic == "", diagnostic)
+  end
+
+  reload_view("outline-markers")
+  local edge, inside = "worldmaptempcon 0", "worldmaptempcon 1"
+  local function pixel_at(marker, dx, dy)
+    return host.rgb(host.bounds(marker, "x") + dx, host.bounds(marker, "y") + dy)
+  end
+  assert(host.bounds(edge, "x") == 101, "Fixture marker must sit against the map edge")
+  assert(pixel_at(inside, -2, -2) == 0xffffff, "Bundled outline is missing")
+  assert(pixel_at(edge, 7, 1) ~= 0xffffff, "Clipped outline left a visible edge")
+
+  reload_view("move-outline")
+  assert(pixel_at(inside, -2, -2) ~= 0xffffff)
+  assert(pixel_at(inside, 1, 9) == 0xff00aa and pixel_at(edge, 1, 9) == 0xff00aa,
+    "Replacement bottom edge did not draw inside its clip")
+  local retained = host.control(edge)
+
+  host.select_manifest("map-reload", "bad-outline")
+  host.key("F5", false)
+  local rejected = host.diagnostic()
+  assert(host.modal() and host.contains(rejected, "View value outside supported range"), rejected)
+  assert(host.control(edge) == retained)
+  host.dismiss()
+  assert(pixel_at(edge, 1, 9) == 0xff00aa, "Rejected outline changed the active drawing")
+  return nil
+end
+
 return {
   run = run,
   reload = reload,
@@ -608,6 +644,7 @@ return {
   reload_zoom = reload_zoom,
   reload_layers = reload_layers,
   reload_hover = reload_hover,
+  reload_outline = reload_outline,
   alternate = alternate,
   rollback = function() return rollback(nil, "Invalid map marker order") end,
   invalidStyle = function() return rollback("invalid", "outside supported range") end,

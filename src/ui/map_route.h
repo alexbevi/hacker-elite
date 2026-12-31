@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <vector>
 
 namespace HackerElite {
 struct MapAnimation {
@@ -18,6 +19,10 @@ struct MapRouteStyle {
     Rgb base, accent;
     unsigned factor;
 };
+// Include the final path endpoint, with one sample per shared vertex.
+std::vector<SDL_Point> rasterizePath(std::span<const SDL_Point> vertices);
+void drawStippledPoints(SDL_Renderer &renderer, std::span<const SDL_Point> samples, SDL_Point origin,
+                        unsigned pattern, Rgb color);
 void drawMapRoute(SDL_Renderer &renderer, std::span<const SDL_Point> points, std::uint32_t pattern,
                   MapRouteStyle style, std::optional<float> markerRadius = {});
 } // namespace HackerElite

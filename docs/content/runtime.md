@@ -961,6 +961,16 @@ in the selected order. Return `"form"` from each call.
   Use `""` for plain text, or `"address"`, `"name"` or `"owner"` for a
   string argument of that name.
 
+The [account outline view](../../packs/hacker-elite/src/ui/widgets/map_outline.lua)
+exports `compose(style, width, height)` during map preparation. The adapter
+calls it for `solid` and `dashed` using the logical marker size. Call
+`host.point(x, y)` for two to 16 path vertices in marker-relative coordinates
+and `host.stroke(rgb, animated)` once, then return `nil`. Points can extend
+32 pixels beyond the marker dimensions. The bundled path traces the left,
+top and right edges. The renderer draws one-pixel samples with a continuous
+stipple phase when animated. It draws the outline only if the path bounds
+fit inside the map viewport.
+
 The [hover placement view](../../packs/hacker-elite/src/ui/widgets/map_hover.lua)
 exports `place(x, y, w, h, panel_w, panel_h, map_x, map_y, map_w, map_h, dx, dy)`.
 The first rectangle describes the marker control. The remaining values give
