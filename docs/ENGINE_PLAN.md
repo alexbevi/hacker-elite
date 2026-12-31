@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy campaign site-visit state transitions into Lua.**
-Have the pack decide when to record a qualifying visit and when to skip a
-repeat. Preserve the candidate connection and save behavior for older
-visit providers.
+**Move legacy campaign visit fact interpretation into Lua.**
+Let older scene handlers read whether the player visited the site through
+the same Lua policy as current scenes. Preserve the existing visit marker
+and the corresponding scene branch across save and restore.
 
 ## Desktop and core simulation priorities
 

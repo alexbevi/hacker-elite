@@ -346,6 +346,7 @@
     "saved-agent-alias-v1",
     "plot-person-name-v1",
     "plot-site-visit-v2",
+    "legacy-plot-site-visit-v1",
     "campaign-state-v1",
     "campaign-state-text-v1",
     "campaign-winning-code-v1",
@@ -5385,9 +5386,16 @@
       "state_schema": null
     },
     "world.plot-site-visit": {
-      "script": "src/game/campaign/plot_scene.lua",
+      "script": "src/game/campaign/plot_site_visit.lua",
       "exports": {
         "visits": {"function": "visits", "arguments": ["string"], "result": "boolean"}
+      },
+      "state_schema": null
+    },
+    "world.legacy-plot-site-visit": {
+      "script": "src/game/campaign/plot_site_visit.lua",
+      "exports": {
+        "run": {"function": "legacy_visit", "arguments": [], "result": "nil"}
       },
       "state_schema": null
     },

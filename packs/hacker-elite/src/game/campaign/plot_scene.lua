@@ -819,10 +819,4 @@ local function run(date, act, scene)
     return nil
 end
 
-local function visits(company)
-    if company ~= "ARC" or host.campaign_state_get("site-visited", 0) ~= 0 then return false end
-    host.campaign_state_set("site-visited", 1)
-    return true
-end
-
-return {run=run, visits=visits}
+return {run=run}

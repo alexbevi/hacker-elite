@@ -1567,9 +1567,15 @@ The base rule records `site-visited = 1` once, when the raw company is `ARC`.
 Act 2 scene 1 reads that key when the Player lacks the manifest and the warning
 was uncancelled.
 
-Version 1 visit providers have no hosts. Their true result records the base pack's
-visit key for compatibility. Bodies 121 through 123 migrate a true
-`plot_site_visited` flag to that same key. An absent flag leaves the key absent.
+Version 1 visit providers have no hosts. The stateless
+[`hacker-elite:world.legacy-plot-site-visit`](../../packs/hacker-elite/src/game/campaign/plot_site_visit.lua)
+adapter requires `legacy-plot-site-visit-v1` and exports `run() -> nil`.
+It reads the base pack's saved marker with `host.visit_marker()`. The bundled
+adapter checks `host.legacy_company_matches()` only when the marker is zero
+and records a match with `host.set_visit_marker(1)`. The host stages writes
+with the connection and discards them on failure. Bodies 121 through 123
+migrate a true `plot_site_visited` flag to the same key. An absent flag leaves
+the key absent.
 [Native visit and branch](../evidence/ordinary-missions.md#act-2-inquiry-transition)
 
 ### Closing the inquiry home

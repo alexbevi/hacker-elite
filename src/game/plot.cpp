@@ -315,29 +315,48 @@ void recordPlotSiteVisit(const ContentSet &content, SessionState &candidate, std
     if (!computer) return;
     const auto selected = content.behavior(visitTarget);
     const bool ownsState = selected.requirements.contains("plot-site-visit-v2");
-    if (!ownsState && candidate.campaignState.get(baseCampaignOwner, campaignSiteVisitedKey).value_or(0)) return;
-    const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    require((ownsState ? selected.requirements.contains("campaign-state-v1") :
-                         selected.requirements.contains("plot-site-visit-v1")) && !selected.declaration.stateSchema &&
-                exports.size() == 1 && exports.contains("visits") &&
-                exports.at("visits").arguments == std::vector{String} && exports.at("visits").result == Boolean,
-            "Plot site visits require stateless visits(company) -> boolean");
+    const auto checkVisitRule = [&] {
+        const auto &exports = selected.declaration.exports;
+        require((ownsState ? selected.requirements.contains("campaign-state-v1") :
+                             selected.requirements.contains("plot-site-visit-v1")) && !selected.declaration.stateSchema &&
+                    exports.size() == 1 && exports.contains("visits") &&
+                    exports.at("visits").arguments == std::vector{String} && exports.at("visits").result == Boolean,
+                "Plot site visits require stateless visits(company) -> boolean");
+    };
     try {
         auto staged = candidate.campaignState;
+        const std::array<ScriptValue, 1> args{computer->company};
+        if (!ownsState) {
+            invokeCheckedPackEffect(content, "hacker-elite:world.legacy-plot-site-visit",
+                                    "legacy-plot-site-visit-v1", {
+                {"visit_marker", {}, Integer, [&](auto) -> ScriptValue {
+                    return staged.get(baseCampaignOwner, campaignSiteVisitedKey).value_or(0);
+                }},
+                {"legacy_company_matches", {}, Boolean, [&](auto) -> ScriptValue {
+                    checkVisitRule();
+                    auto rule = content.activate(visitTarget, {}, cancellation);
+                    return rule->invoke("visits", args, cancellation);
+                }},
+                {"set_visit_marker", {Integer}, Nil, [&](auto values) -> ScriptValue {
+                    staged.set(baseCampaignOwner, campaignSiteVisitedKey, std::get<std::int64_t>(values[0]));
+                    return {};
+                }},
+            }, cancellation);
+            candidate.campaignState = std::move(staged);
+            return;
+        }
+
+        checkVisitRule();
         bool invoking = false;
         std::vector<ScriptHostFunction> hosts;
-        if (ownsState)
-            appendCampaignStateHosts(hosts, staged, selected, [&] {
-                require(invoking, "Campaign state requires an active callback");
-            });
+        appendCampaignStateHosts(hosts, staged, selected, [&] {
+            require(invoking, "Campaign state requires an active callback");
+        });
         auto rule = content.activate(visitTarget, std::move(hosts), cancellation);
-        const std::array<ScriptValue, 1> args{computer->company};
         invoking = true;
-        if (std::get<bool>(rule->invoke("visits", args, cancellation))) {
-            if (!ownsState) staged.set(baseCampaignOwner, campaignSiteVisitedKey, 1);
+        if (std::get<bool>(rule->invoke("visits", args, cancellation)))
             candidate.campaignState = std::move(staged);
-        }
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Plot site visit failed: " + selected.provider);
     }
