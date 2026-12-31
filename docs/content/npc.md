@@ -796,23 +796,27 @@ saved attempt before exposing this effect. Opening converts legacy typed
 rows in place, preserving dates and insertion order.
 
 A handler declaring `pack-npc-attempt-effects-v1` and `npc-mission-attempt-v1`
-can call `host.select_npc_attempt(rule)` once. The rule follows the
-[event cadence namespace rules](sessions.md#recurring-cadence). The host runs
-it against the mission picked from the saved investigator's live queue and
-returns whether that mission should be consumed. The native binding holds the
-prepared attempt for this event. The handler passes that decision to
-`host.complete_npc_attempt(consume)` to settle it.
-The bundled handler selects `missions.npc-attempt`.
+can call `host.select_npc_attempt_rules(attempt, queue)` once. Both behavior IDs
+follow the [event cadence namespace rules](sessions.md#recurring-cadence).
+The host runs the selected queue rule on the saved investigator's current
+assignments. If it picks a mission, the host runs the selected attempt rule
+and returns whether that mission should be consumed. Pass the result to
+`host.complete_npc_attempt(consume)`. The bundled handler selects
+`missions.npc-attempt` and `missions.npc-attempt-queue`. Older handlers calling
+`host.select_npc_attempt(rule)` use the active provider of the bundled queue
+rule.
 
-For a nonempty queue, the
-[queue rule](../../packs/hacker-elite/src/game/missions/npc_attempt_queue.lua)
-`hacker-elite:missions.npc-attempt-queue` runs once before the attempt. It requires
-`npc-attempt-queue-selection-v1` and exports stateless
-`select(count: integer) -> integer`. Slots are one-based and follow saved
-queue order. The rule can read `host.mission_type(slot)` during selection.
-The bundled rule chooses slot one. An invalid slot rejects the candidate.
-Publication checks that the selected mission ID still belongs to the
-investigator before removal. An empty queue has no selection or mission effect.
+The [queue rule](../../packs/hacker-elite/src/game/missions/npc_attempt_queue.lua)
+exports stateless `select(count: integer) -> integer`. Slots are one-based
+in saved queue order. The rule can read `host.mission_type(slot)`
+during selection. With `npc-attempt-queue-selection-v2`, the selector receives
+empty queues too and may return zero to consume the scheduled event without
+attempting any assignment. The bundled rule returns zero for an empty queue
+and chooses slot one otherwise. Selectors with only
+`npc-attempt-queue-selection-v1` still run only for nonempty queues and must
+return a valid slot. An invalid selection rejects the candidate. Publication
+checks that a selected mission ID still belongs to the investigator before
+removal.
 
 Legacy handlers can use `host.prepare_npc_attempt(investigator)` with
 `npc-attempt-effects-v1`, or call `host.attempt_npc_mission(investigator)`
@@ -836,8 +840,9 @@ attempts. Reopening retains the saved queues and pending attempts for the
 next eligible world update. The [staggered attempt check](../../tests/npc_mission_attempt.cpp)
 reopens between two deadlines and checks that the later event still waits for
 its own due tick. The [Lua replay](../../tests/lua/scenarios/npc_attempt_dispatch.lua)
-checks that a replacement can select the second mission and that invalid
-selection and failed attempt handlers preserve the live world and checkpoint.
+checks that an event handler can choose its own selector, skip the attempt or
+select the second mission. Invalid selection and failed attempt handlers
+preserve the live world and checkpoint.
 Checked uptake supplies new named attempts.
 [Warm-up and first-save evidence](../evidence/session-start-date.md#comparing-npc-attempts-during-warm-up).
 ALL-file, bank-transfer and shutdown execution are described below.

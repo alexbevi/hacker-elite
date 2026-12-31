@@ -10,7 +10,11 @@
 
 namespace HackerElite {
 inline constexpr std::string_view npcMissionAttemptTarget="hacker-elite:missions.npc-attempt";
-enum class NpcAttemptOutcome { Empty, Exhausted, Skipped, Caught, Ignored, FilesStolen, FilesDeleted, Retained, FileConsequences, MoneyTransferred, TransferRefused, MoneyConsequences, ComputerStopped };
+struct NpcAttemptRules {
+    std::string_view attempt = npcMissionAttemptTarget;
+    std::string_view queue = "hacker-elite:missions.npc-attempt-queue";
+};
+enum class NpcAttemptOutcome { Empty, QueueDeclined, Exhausted, Skipped, Caught, Ignored, FilesStolen, FilesDeleted, Retained, FileConsequences, MoneyTransferred, TransferRefused, MoneyConsequences, ComputerStopped };
 struct NpcAttemptObservation {
     PersonId investigator;
     std::uint32_t mission = 0, scheduledDate = 0;
@@ -30,7 +34,7 @@ struct NpcAttemptObservation {
 NpcAttemptObservation stageNpcMissionAttempt(const ContentSet &content, SessionState &candidate,
     WorldSchedule &schedule, std::string_view investigator, const SecurityResetSource &source,
     const CaughtPlayerDisconnect &disconnectPlayer, ScriptCancellation cancellation,
-    const CompanyWorldSource &worldSource, std::string_view target = npcMissionAttemptTarget);
+    const CompanyWorldSource &worldSource, NpcAttemptRules rules = {});
 void completeNpcMissionAttempt(const ContentSet &content, SessionState &candidate, const WorldSchedule &schedule,
                             const NpcAttemptObservation &observation, const ScriptCancellation &cancellation);
 

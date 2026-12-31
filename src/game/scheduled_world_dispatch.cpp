@@ -1254,7 +1254,16 @@ public:
         if (_investigator.empty()) throw std::runtime_error("NPC attempt effect requires a saved investigator");
         if (handler.requirements.contains("pack-npc-attempt-effects-v1")) {
             actions.push_back(packRuleOperation("select_npc_attempt", Boolean, _event.pack->owner, handler,
-                "Unavailable NPC attempt provider", [this](std::string_view rule) { return stage(rule); }));
+                "Unavailable NPC attempt provider", [this](std::string_view rule) { return stage({.attempt = rule}); }));
+            actions.push_back({"select_npc_attempt_rules", {String, String}, Boolean,
+                [this, provider = handler.provider](auto args) -> ScriptValue {
+                    const auto &owner = _event.pack->owner;
+                    const auto attempt = requirePackBehavior(std::get<std::string>(args[0]), owner, provider,
+                                                             "Unavailable NPC attempt provider");
+                    const auto queue = requirePackBehavior(std::get<std::string>(args[1]), owner, provider,
+                                                           "Unavailable NPC attempt queue provider");
+                    return stage({.attempt = attempt, .queue = queue});
+                }});
         } else {
             actions.push_back({"attempt_npc_mission", {String}, Nil, [this](auto args) {
                 checkName(std::get<std::string>(args[0]));
@@ -1264,7 +1273,7 @@ public:
             if (!handler.requirements.contains("npc-attempt-effects-v1")) return;
             actions.push_back({"prepare_npc_attempt", {String}, Boolean, [this](auto args) {
                 checkName(std::get<std::string>(args[0]));
-                return stage(legacyRule());
+                return stage({.attempt = legacyRule()});
             }});
         }
         actions.push_back({"complete_npc_attempt", {Boolean}, Nil, [this](auto args) -> ScriptValue {
@@ -1292,20 +1301,20 @@ private:
                                "npc-attempt-rule-selector-v1", security._cancellation);
     }
 
-    NpcAttemptObservation prepare(std::string_view rule) {
+    NpcAttemptObservation prepare(NpcAttemptRules rules) {
         if (std::exchange(_started, true)) throw std::runtime_error("Duplicate pack event effect");
         const auto &security = _dispatch._security;
         return stageNpcMissionAttempt(*security._content, _dispatch._after, _dispatch._schedule, _investigator,
-            _dispatch._source.read, _dispatch._disconnectPlayer, security._cancellation, _dispatch._source, rule);
+            _dispatch._source.read, _dispatch._disconnectPlayer, security._cancellation, _dispatch._source, rules);
     }
 
-    ScriptValue stage(std::string_view rule) {
-        _prepared.emplace(prepare(rule));
+    ScriptValue stage(NpcAttemptRules rules) {
+        _prepared.emplace(prepare(rules));
         return _prepared->consumed;
     }
 
     ScriptValue applyLegacy() {
-        complete(prepare(legacyRule()));
+        complete(prepare({.attempt = legacyRule()}));
         return {};
     }
 

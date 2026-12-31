@@ -21,7 +21,7 @@ end
 
 local function complete_attempt(consume)
   local investigator = "Saved investigator é"
-  host.stub_flag("select_npc_attempt", "missions.npc-attempt", consume)
+  host.expect_strings_flag_result("select_npc_attempt_rules", "missions.npc-attempt", "missions.npc-attempt-queue", consume)
   host.expect_flag("complete_npc_attempt", consume)
   host.dispatch(investigator, 100, 110)
   return nil

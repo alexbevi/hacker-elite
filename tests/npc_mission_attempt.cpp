@@ -272,9 +272,14 @@ void replayNamedHandlers(const IcuData &data, const ContentSet &content, const f
                 return missions.size() == 1 ? std::int64_t(missions.front().id) : std::int64_t(0);
             };
             if (provider.empty()) return missionId(reference);
-            require(provider == "attempt-queue-second", "Unexpected queue provider");
+            require(provider == "attempt-queue-second" || provider == "attempt-authored-queue-second",
+                    "Unexpected queue provider");
             const auto selected = ContentSet::load({base, root / provider}, &data);
             return missionId(replay(selected));
+        }},
+        {"declined", {}, Boolean, [&](auto) {
+            const auto selected = ContentSet::load({base, root / "attempt-authored-queue-decline"}, &data);
+            return replay(selected).sameWorld(retained);
         }},
         {"prepare", {String, Boolean}, String, [&](auto args) -> ScriptValue {
             const auto &provider = std::get<std::string>(args[0]);

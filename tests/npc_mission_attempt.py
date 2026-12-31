@@ -38,6 +38,8 @@ if __name__=="__main__":
              'return {select = function(count) assert(count == 2 and host.mission_type(2) == 3); return 2 end}'),
             ('attempt-queue-invalid', 'missions.npc-attempt-queue', 'npc-attempt-queue-selection-v1',
              'return {select = function(count) return count + 1 end}'),
+            ('attempt-queue-legacy-zero', 'missions.npc-attempt-queue', 'npc-attempt-queue-selection-v1',
+             'return {select = function() return 0 end}'),
             ('trace-only', 'missions.npc-trace-consequences', None,
              'return {run=function() assert(host.caught_allowed()); return nil end}'),
             ('partial-caught', 'missions.npc-trace-consequences', None, """return {run=function()
@@ -61,7 +63,17 @@ if __name__=="__main__":
             (path/'scripts/flow.lua').write_text(source)
         selected_attempt = 'host.complete_npc_attempt(host.select_npc_attempt("org.example.flow:attempt.alternate"))'
         staged_attempt = 'host.complete_npc_attempt(host.prepare_npc_attempt(investigator))'
+        queue_handlers = {
+            'attempt-authored-queue-second': ('org.example.flow:queue', 2),
+            'attempt-authored-queue-decline': ('org.example.flow:queue', 0),
+            'attempt-authored-queue-foreign': ('unrelated:queue', 2),
+        }
         for name, body in {
+            **{
+                name: 'host.complete_npc_attempt(host.select_npc_attempt_rules("missions.npc-attempt", '
+                      f'{json.dumps(rule)}))'
+                for name, (rule, _) in queue_handlers.items()
+            },
             'attempt-selected-retain': selected_attempt,
             'attempt-selected-reject': selected_attempt + '; error("npc-attempt-private")',
             'attempt-handler-legacy': 'host.apply()',
@@ -101,6 +113,15 @@ if __name__=="__main__":
                 pack['replacements'][f'hacker-elite:{selector}'] = 'selector'
                 (path / 'scripts/select.lua').write_text(
                     f'return {{select=function() host.bind("{pack["id"]}:attempt.alternate"); return nil end}}')
+            if name in queue_handlers:
+                _, slot = queue_handlers[name]
+                pack['requires'].extend(['npc-mission-attempt-v1', 'pack-npc-attempt-effects-v1',
+                                         'npc-attempt-queue-selection-v1', 'npc-attempt-queue-selection-v2'])
+                pack['behaviors']['queue'] = dict(
+                    model['behaviors']['missions.npc-attempt-queue'], script='scripts/queue.lua')
+                (path / 'scripts/queue.lua').write_text(
+                    'return {select = function(count) assert(count == 2 and host.mission_type(2) == 3); '
+                    f'return {slot} end}}', encoding='utf-8')
             if named or compatibility:
                 alternate = dict(model['behaviors']['missions.npc-attempt'], script='scripts/alternate.lua')
                 pack['behaviors']['attempt.alternate'] = alternate

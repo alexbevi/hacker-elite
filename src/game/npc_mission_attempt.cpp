@@ -14,6 +14,7 @@ void require(bool value) { if (!value) throw std::runtime_error("Invalid NPC att
 std::string_view npcAttemptOutcomeName(NpcAttemptOutcome outcome) noexcept {
     switch (outcome) {
     case NpcAttemptOutcome::Empty: return "empty";
+    case NpcAttemptOutcome::QueueDeclined: return "queue-declined";
     case NpcAttemptOutcome::Exhausted: return "exhausted";
     case NpcAttemptOutcome::Skipped: return "admission-skipped";
     case NpcAttemptOutcome::Caught: return "caught";
@@ -32,7 +33,7 @@ std::string_view npcAttemptOutcomeName(NpcAttemptOutcome outcome) noexcept {
 NpcAttemptObservation stageNpcMissionAttempt(const ContentSet &content, SessionState &state,
         WorldSchedule &schedule, std::string_view investigator,
         const SecurityResetSource &source, const CaughtPlayerDisconnect &disconnectPlayer, ScriptCancellation cancellation,
-        const CompanyWorldSource &worldSource, std::string_view target) {
+        const CompanyWorldSource &worldSource, NpcAttemptRules rules) {
     const char *stage = "world-history";
     std::string provider;
     const auto stopped = [&] {
@@ -47,11 +48,15 @@ NpcAttemptObservation stageNpcMissionAttempt(const ContentSet &content, SessionS
         require(pending != state.npcWorld->people.end());
         NpcAttemptObservation observed{};
         observed.investigator = person->id;
-        if (pending->missions.empty()) { stopped(); return observed; }
         stage = "queue-selection";
-        constexpr auto queueTarget = "hacker-elite:missions.npc-attempt-queue";
-        const auto queueRule = content.behavior(queueTarget);
+        const auto queueRule = content.behavior(rules.queue);
         provider = queueRule.provider;
+        const auto &missions = pending->missions;
+        const bool mayDecline = queueRule.requirements.contains("npc-attempt-queue-selection-v2");
+        if (!mayDecline && missions.empty()) {
+            stopped();
+            return observed;
+        }
         const auto &queueExports = queueRule.declaration.exports;
         const auto select = queueExports.find("select");
         using enum ScriptKind;
@@ -59,24 +64,29 @@ NpcAttemptObservation stageNpcMissionAttempt(const ContentSet &content, SessionS
                 !queueRule.declaration.stateSchema && queueExports.size() == 1 &&
                 select != queueExports.end() && select->second.arguments == std::vector{Integer} &&
                 select->second.result == Integer);
-        const auto &missions = pending->missions;
         const auto indexOf = [&missions](std::int64_t slot) {
             require(slot > 0 && std::uint64_t(slot) <= missions.size());
             return std::size_t(slot - 1);
         };
         const std::array<ScriptValue, 1> queueFacts{std::int64_t(missions.size())};
-        const auto mission = [&] {
+        const auto slot = [&] {
             bool selecting = false;
-            auto rule = content.activate(queueTarget, {
+            auto rule = content.activate(rules.queue, {
                 {"mission_type", {Integer}, Integer, [&](auto args) -> ScriptValue {
                     require(selecting);
                     return std::int64_t(missions[indexOf(std::get<std::int64_t>(args[0]))].type);
                 }},
             }, cancellation);
             selecting = true;
-            const auto result = std::get<std::int64_t>(rule->invoke("select", queueFacts, cancellation));
-            return missions[indexOf(result)];
+            return std::get<std::int64_t>(rule->invoke("select", queueFacts, cancellation));
         }();
+        if (mayDecline && slot == 0) {
+            if (!missions.empty()) observed.outcome = NpcAttemptOutcome::QueueDeclined;
+            stopped();
+            return observed;
+        }
+        const auto mission = missions[indexOf(slot)];
+        const auto target = rules.attempt;
         const auto rank = person->ratings.uplink;
         observed.mission = mission.id;
         observed.outcome=NpcAttemptOutcome::Ignored;
@@ -256,7 +266,8 @@ void completeNpcMissionAttempt(const ContentSet &content, SessionState &state, c
             require(selected != missions.end());
             if (observation.consumed) missions.erase(selected);
         } else {
-            require(missions.empty());
+            require(!observation.consumed &&
+                    (missions.empty() || observation.outcome == NpcAttemptOutcome::QueueDeclined));
         }
         stage = "validation";
         state.validate(content);

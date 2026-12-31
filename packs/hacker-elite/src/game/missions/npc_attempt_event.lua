@@ -12,7 +12,7 @@ local function accepts(investigator)
 end
 
 local function dispatch()
-  local consume = host.select_npc_attempt("missions.npc-attempt")
+  local consume = host.select_npc_attempt_rules("missions.npc-attempt", "missions.npc-attempt-queue")
   host.complete_npc_attempt(consume)
   return nil
 end
