@@ -229,6 +229,20 @@ class GameplayPack(unittest.TestCase):
         reject_selection(f"{stateless_v2} requires {stateless_v1}")
         policy["feature_prerequisites"] = {stateless_v2: [dated, dated]}
         reject_selection(f"invalid or duplicate prerequisite '{dated}'")
+        policy["feature_prerequisites"] = {stateless_v2: [[facts, stateless_v1], dated]}
+        accepted = select()
+        self.assertEqual(accepted.returncode, 0, accepted.stderr)
+        digest = json.loads(accepted.stdout)["sha256"]
+        policy["feature_prerequisites"][stateless_v2] = [dated, [stateless_v1, facts]]
+        reordered = select()
+        self.assertEqual(reordered.returncode, 0, reordered.stderr)
+        self.assertEqual(json.loads(reordered.stdout)["sha256"], digest)
+        policy["feature_prerequisites"][stateless_v2] = [[stateless_v1, dated], [dated, stateless_v1]]
+        reject_selection("duplicate prerequisite alternatives")
+        policy["feature_prerequisites"][stateless_v2] = [[facts, facts]]
+        reject_selection(f"invalid or duplicate prerequisite '{facts}'")
+        policy["feature_prerequisites"][stateless_v2] = [[]]
+        reject_selection("empty prerequisite alternatives")
         self.manifest["feature_prerequisites"] = {}
         self.rejected("feature prerequisites require the configured gameplay policy owner")
 
@@ -279,6 +293,38 @@ class GameplayPack(unittest.TestCase):
         for field in ("dependencies", "script_api", "lua", "behaviors", "replacements"):
             del self.manifest[field]
         for feature in ("pack-event-cadence-v1", "pack-event-notice-v2", "world-queue-policy-v1"):
+            with self.subTest(feature=feature):
+                self.manifest["requires"] = ["catalogs-v1", feature]
+                self.rejected(f"{feature} requires behaviors-v1")
+
+    def test_hardware_and_gateway_feature_prerequisites(self):
+        baseline = self.manifest["requires"]
+        self.check_prerequisites((
+            ("hardware-delivery-effects-v1", ("hardware-warning-notice-v1", "hardware-install-notice-v1"), ()),
+            ("gateway-order-effects-v1", ("gateway-order-notice-v1",), ()),
+            ("gateway-ready-effects-v1", ("gateway-ready-notice-v1",), ()),
+        ))
+        market_v1 = "hardware-market-v1"
+        market_v2 = "hardware-market-v2"
+        hardware_delivery = "hardware-delivery-v1"
+        for feature, choices in (
+            ("hardware-order-effects-v1", (market_v1, market_v2)),
+            ("hardware-delivery-refund-v1", (market_v1, market_v2, hardware_delivery)),
+            ("hardware-delivery-driver-v1", (market_v2, hardware_delivery)),
+            ("gateway-install-effects-v1", ("gateway-exchange-v1", "gateway-exchange-v2")),
+        ):
+            with self.subTest(feature=feature):
+                self.manifest["requires"] = baseline + [feature]
+                self.rejected(f"{feature} requires one of " + ", ".join(sorted(choices)))
+                for choice in choices:
+                    self.manifest["requires"] = baseline + [feature, choice]
+                    self.selected()
+
+        self.manifest["requires"] = baseline + ["hardware-delivery-driver-v1", market_v1]
+        self.rejected("hardware-delivery-driver-v1 requires one of")
+        for field in ("dependencies", "script_api", "lua", "behaviors", "replacements"):
+            del self.manifest[field]
+        for feature in (market_v2, "gateway-exchange-v1", "gateway-delivery-selector-v1"):
             with self.subTest(feature=feature):
                 self.manifest["requires"] = ["catalogs-v1", feature]
                 self.rejected(f"{feature} requires behaviors-v1")

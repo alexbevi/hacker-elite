@@ -759,16 +759,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "debug-log-v1",
         "world-placement-mask-v1",
         "pack-session-actions-v1",
-        "hardware-warning-notice-v1",
-        "hardware-install-notice-v1",
     });
-    if (features.contains("hardware-delivery-effects-v1") &&
-        (!features.contains("hardware-warning-notice-v1") || !features.contains("hardware-install-notice-v1")))
-        fail(context, "hardware-delivery-effects-v1 requires both hardware notice features");
-    if (features.contains("pack-hardware-delivery-rule-v1") &&
-        (!features.contains("hardware-delivery-effects-v1") || !features.contains("world-event-handlers-v1")))
-        fail(context, "pack-hardware-delivery-rule-v1 requires hardware-delivery-effects-v1 and world-event-handlers-v1");
-    requireGameplay({"hardware-delivery-v1", "hardware-delivery-selector-v1", "legacy-hardware-delivery-v1"});
     if (features.contains("robbery-rating-effects-v1") && !features.contains("bank-robbery-outcome-v1"))
         fail(context, "robbery-rating-effects-v1 requires bank-robbery-outcome-v1");
     if (features.contains("pack-robbery-outcome-rule-v1") &&
@@ -914,33 +905,10 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         fail(context, "decypher-target-systems-v1 requires decypher-v1");
     if (features.contains("high-security-review-systems-v1") && !features.contains("high-security-v3"))
         fail(context, "high-security-review-systems-v1 requires high-security-v3");
-    if ((features.contains("hardware-market-v1") || features.contains("hardware-market-v2")) && !gameplay)
-        fail(context, "hardware-market-v1/v2 require behaviors-v1");
-    if (features.contains("hardware-order-effects-v1") && !features.contains("hardware-market-v1") &&
-        !features.contains("hardware-market-v2"))
-        fail(context, "hardware-order-effects-v1 requires a hardware market feature");
-    if (features.contains("hardware-delivery-refund-v1") && !features.contains("hardware-market-v1") &&
-        !features.contains("hardware-market-v2") && !features.contains("hardware-delivery-v1"))
-        fail(context, "hardware-delivery-refund-v1 requires a hardware market or delivery feature");
-    if (features.contains("hardware-delivery-driver-v1") && !features.contains("hardware-market-v2") &&
-        !features.contains("hardware-delivery-v1"))
-        fail(context, "hardware-delivery-driver-v1 requires hardware-market-v2 or hardware-delivery-v1");
-    requireGameplay({"hardware-default-driver-v1", "hardware-default-notice-v1", "security-bypass-v1",
+    requireGameplay({"security-bypass-v1",
                      "gateway-devices-v1", "gateway-replacement-select-v1"});
     if (features.contains("gateway-revelation-v1") && !features.contains("gateway-devices-v1"))
         fail(context, "gateway-revelation-v1 requires gateway-devices-v1");
-    if (features.contains("gateway-install-effects-v1") && !features.contains("gateway-exchange-v2") &&
-        !features.contains("gateway-exchange-v1"))
-        fail(context, "gateway-install-effects-v1 requires a Gateway exchange feature");
-    if (features.contains("gateway-install-notice-v1") && !features.contains("gateway-install-effects-v1"))
-        fail(context, "gateway-install-notice-v1 requires gateway-install-effects-v1");
-    if (features.contains("gateway-order-effects-v1") && !features.contains("gateway-order-notice-v1"))
-        fail(context, "gateway-order-effects-v1 requires gateway-order-notice-v1");
-    if (features.contains("gateway-ready-effects-v1") && !features.contains("gateway-ready-notice-v1"))
-        fail(context, "gateway-ready-effects-v1 requires gateway-ready-notice-v1");
-    if (features.contains("pack-gateway-delivery-rule-v1") &&
-        (!features.contains("gateway-ready-effects-v1") || !features.contains("world-event-handlers-v1")))
-        fail(context, "pack-gateway-delivery-rule-v1 requires gateway-ready-effects-v1 and world-event-handlers-v1");
     requireGameplay({
         "task-startup-v1",
         "revelation-launch-v1",
@@ -951,22 +919,6 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "campaign-task-routing-v2",
         "faith-local-v1",
         "faith-target-v1",
-        "gateway-exchange-v1",
-        "gateway-exchange-v2",
-        "gateway-install-effects-v1",
-        "gateway-install-legacy-v1",
-        "gateway-install-notice-v1",
-        "gateway-ready-notice-v1",
-        "gateway-delivery-v1",
-        "gateway-order-notice-v1",
-        "gateway-order-effects-v1",
-        "gateway-order-legacy-v1",
-        "gateway-removal-notice-v1",
-        "gateway-legacy-notice-v1",
-        "gateway-removal-admission-v1",
-        "legacy-gateway-ready-effects-v1",
-        "gateway-restore-v1",
-        "gateway-catalogue-v1",
         "file-deleter-v1",
         "file-deleter-pickup-v2",
         "voice-transfer-v1",
@@ -987,7 +939,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "task-registry-policy-v2",
         "session-clock-v2",
     });
-    requireGameplay({"gateway-delivery-selector-v1", "plot-scene-rule-selector-v1"});
+    requireGameplay({"plot-scene-rule-selector-v1"});
 }
 
 constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1308";

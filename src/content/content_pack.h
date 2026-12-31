@@ -34,7 +34,9 @@ struct PackLoadContract {
     };
     std::optional<Rename> rename;
     struct FeaturePrerequisites {
-        using Rules = std::map<std::string, std::set<std::string>, std::less<>>;
+        using Alternatives = std::set<std::string>;
+        using Clauses = std::set<Alternatives>;
+        using Rules = std::map<std::string, Clauses, std::less<>>;
         std::string_view owner, defaults;
     };
     std::optional<FeaturePrerequisites> prerequisitePolicy = std::nullopt;

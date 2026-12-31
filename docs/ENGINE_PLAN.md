@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move hardware delivery and gateway exchange prerequisites into pack data.**
-Use the manifest table for the delivery, order, installation, and notice
-contracts. Preserve legacy providers and validation of mixed feature sets.
+**Move company and financial world prerequisites into pack data.**
+Preserve the accepted company and financial world providers for site creation
+and validate the financial record and account prerequisite chains.
 
 ## Desktop and core simulation priorities
 

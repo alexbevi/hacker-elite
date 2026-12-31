@@ -332,7 +332,16 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
         {"scripts", std::move(scripts)}, {"replacements", replacements}};
     if (!usedModules.empty()) record["behavior_modules"] = std::move(usedModules);
     if (!result.missions.empty()) record["missions"] = result.missions;
-    if (prerequisites) record["feature_prerequisites"] = *prerequisites;
+    if (prerequisites) {
+        auto table = Json::object();
+        for (const auto &[feature, clauses] : *prerequisites) {
+            auto requirements = Json::array();
+            for (const auto &clause : clauses)
+                requirements.push_back(clause.size() == 1 ? Json(*clause.begin()) : Json(clause));
+            table[feature] = std::move(requirements);
+        }
+        record["feature_prerequisites"] = std::move(table);
+    }
     result.canonical = record.dump();
     result.sha256 = ContentDetail::sha256(result.canonical);
     return result;
@@ -364,11 +373,26 @@ auto readFeaturePrerequisites(const Json &declaration, const ManifestFeatureCont
     for (const auto &[feature, requirements] : declaration.items()) {
         if (!supportedFeature(feature, contract) || !requirements.is_array() || requirements.empty())
             fail(context, "invalid prerequisites for '" + feature + "'");
-        auto &required = rules[feature];
+        auto &clauses = rules[feature];
         for (const auto &value : requirements) {
-            const auto name = text(value, context + " prerequisite", 32);
-            if (name == feature || !supportedFeature(name, contract) || !required.insert(name).second)
-                fail(context, "invalid or duplicate prerequisite '" + name + "' for '" + feature + "'");
+            PackLoadContract::FeaturePrerequisites::Alternatives clause;
+            const auto add = [&](const Json &entry) {
+                const auto name = text(entry, context + " prerequisite", 32);
+                if (name == feature || !supportedFeature(name, contract) || !clause.insert(name).second)
+                    fail(context, "invalid or duplicate prerequisite '" + name + "' for '" + feature + "'");
+            };
+            if (value.is_array()) {
+                if (value.empty()) fail(context, "empty prerequisite alternatives for '" + feature + "'");
+                for (const auto &entry : value) add(entry);
+            } else {
+                add(value);
+            }
+            if (clauses.contains(clause)) {
+                if (clause.size() == 1)
+                    fail(context, "invalid or duplicate prerequisite '" + *clause.begin() + "' for '" + feature + "'");
+                fail(context, "duplicate prerequisite alternatives for '" + feature + "'");
+            }
+            clauses.insert(std::move(clause));
         }
     }
     return rules;
@@ -437,9 +461,17 @@ void ContentDetail::PackManifest::validatePrerequisites(const PackLoadContract::
     for (const auto &feature : features) {
         const auto rule = rules.find(feature);
         if (rule == rules.end()) continue;
-        for (const auto &name : rule->second) {
-            if (!features.contains(name))
-                fail(context, feature + " requires " + name);
+        for (const auto &clause : rule->second) {
+            if (std::ranges::any_of(clause, [&](const auto &name) { return features.contains(name); }))
+                continue;
+
+            std::string message = feature + " requires ";
+            if (clause.size() > 1) message += "one of ";
+            for (auto choice = clause.begin(); choice != clause.end(); ++choice) {
+                if (choice != clause.begin()) message += ", ";
+                message += *choice;
+            }
+            fail(context, message);
         }
     }
 }

@@ -80,12 +80,13 @@ gameplay fingerprints. [Save loading](sessions.md#saves-and-compatibility)
 owns the translation of saved references.
 
 The base gameplay manifest can declare `feature_prerequisites`, an object
-mapping supported feature IDs to nonempty lists of other supported feature
-IDs. The loader checks each pack's own `requires` against the selected
-table. A dependency's features do not satisfy another pack's prerequisites.
-The bundled table covers opening schedules, session startup,
-[campaign opening](sessions.md#opening-campaign-state) and
-[recurring world events](mission-scheduling.md#scheduled-world-events).
+mapping supported feature IDs to nonempty lists of prerequisites. Each entry
+is either a supported feature ID or a nonempty list of alternatives. Every
+entry must be satisfied by the pack's own `requires`. An alternatives list
+needs only one match. The bundled table covers opening schedules, session
+startup, [campaign opening](sessions.md#opening-campaign-state),
+[recurring world events](mission-scheduling.md#scheduled-world-events),
+hardware delivery and gateway exchange.
 Only the configured base pack can supply the table. The build reads the same
 data for single-pack probes and selections with an older or absent base
 manifest. The table is included in the base pack's gameplay fingerprint.
