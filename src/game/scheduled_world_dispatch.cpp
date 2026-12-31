@@ -65,19 +65,6 @@ std::string selectEventRule(const ContentSet &content, std::string_view selector
     return std::move(selection.front());
 }
 
-void runEventEffectFlow(const ContentSet &content, std::string_view target, std::string_view feature,
-                        std::vector<ScriptHostFunction> effects, const ScriptCancellation &cancellation,
-                        std::span<const ScriptValue> arguments = {}, std::string_view scriptError = {}) {
-    const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
-    const auto run = exports.find("run");
-    if (!selected.requirements.contains(std::string(feature)) || selected.declaration.stateSchema ||
-        exports.size() != 1 || run == exports.end() || run->second.arguments.size() != arguments.size() || run->second.result != ScriptKind::Nil)
-        throw std::runtime_error("Invalid event effect flow contract");
-
-    invokeCheckedPackFlow(content, target, "run", std::move(effects), cancellation, arguments, scriptError);
-}
-
 struct RecurringCompatibilityBinding {
     std::string_view name;
     std::function<void(std::optional<std::uint32_t>)> bind;
@@ -1044,7 +1031,7 @@ void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector
                 }});
             }
             const std::array<ScriptValue, 2> args{authoredWarning, authoredInstall};
-            runEventEffectFlow(*_security._content, "hacker-elite:hardware.delivery-legacy-effects",
+            invokeCheckedPackEffect(*_security._content, "hacker-elite:hardware.delivery-legacy-effects",
                                "legacy-hardware-delivery-v1", std::move(effects), _security._cancellation, args);
             if (authoredInstall && installStaged)
                 return preparedDelivery->outcome() == HardwareDeliveryOutcome::Refunded;
@@ -1138,7 +1125,7 @@ void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<
         if (applied) throw std::runtime_error("Duplicate pack event effect");
         const bool authored = !notice.empty();
         const std::array<ScriptValue, 1> args{authored};
-        runEventEffectFlow(*_security._content, "hacker-elite:gateway.delivery-legacy-effects",
+        invokeCheckedPackEffect(*_security._content, "hacker-elite:gateway.delivery-legacy-effects",
             "legacy-gateway-ready-effects-v1", {
                 {"stage_gateway_exchange", {}, Nil, [&](auto) { return stage(selectLegacyRule()); }},
                 {"send_gateway_ready_notice", {}, Nil, [&](auto) {
@@ -1249,7 +1236,7 @@ void SessionSecurity::ScheduledDispatch::addGatewaySeizureBindings(std::vector<S
     effects.push_back({"prepare_gateway_seizure", {}, String, prepare});
     const auto apply = [this, &applied, effects = std::move(effects)]() -> ScriptValue {
         if (applied) throw std::runtime_error("Duplicate pack event effect");
-        runEventEffectFlow(*_security._content, "hacker-elite:world.gateway-seizure-legacy-effects",
+        invokeCheckedPackEffect(*_security._content, "hacker-elite:world.gateway-seizure-legacy-effects",
                            "legacy-seizure-effects-v1", effects, _security._cancellation);
         if (!applied) throw std::runtime_error("Legacy Gateway seizure omitted its effect");
         return {};
@@ -1401,7 +1388,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 actions.push_back(approve);
                 actions.push_back({"apply", {}, Nil, [&content, cancellation, &expiryAllowed, approve, remove](auto) -> ScriptValue {
                     if (expiryAllowed) throw std::runtime_error("Duplicate assignment expiry evaluation");
-                    runEventEffectFlow(content, "hacker-elite:missions.deadline-legacy-effects", "legacy-assignment-expiry-v1",
+                    invokeCheckedPackEffect(content, "hacker-elite:missions.deadline-legacy-effects", "legacy-assignment-expiry-v1",
                                        {approve, remove}, cancellation);
                     if (!expiryAllowed || *expiryAllowed)
                         throw std::runtime_error("Incomplete legacy assignment expiry");
@@ -1453,7 +1440,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         const auto applyRecentHacks = [&content, cancellation, &pendingRecentCounters, &recentHacksApplied,
                                       prepareLegacyRecentHacks, applyRecentHackUpdate] {
             if (recentHacksApplied) throw std::runtime_error("Duplicate recent-hack update");
-            runEventEffectFlow(content, "hacker-elite:world.recent-hacks-legacy-flow", "legacy-recent-hack-flow-v1",
+            invokeCheckedPackEffect(content, "hacker-elite:world.recent-hacks-legacy-flow", "legacy-recent-hack-flow-v1",
                                {prepareLegacyRecentHacks, applyRecentHackUpdate}, cancellation);
             if (!pendingRecentCounters || !pendingRecentCounters->finished())
                 throw ScriptError(ScriptFailure::Runtime, "Incomplete legacy recent-hack update");
@@ -1621,7 +1608,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 {"security-reset", [&](auto date) {
                     bindLegacyRecurringEvent(actions, {"sweep_security", "security_reset_deadline",
                         [&content, cancellation, &resetStarted, &pendingReset, prepareLegacyReset, completeReset] {
-                            runEventEffectFlow(content, "hacker-elite:world.security-reset-legacy-flow",
+                            invokeCheckedPackEffect(content, "hacker-elite:world.security-reset-legacy-flow",
                                                "legacy-security-reset-flow-v1", {prepareLegacyReset, completeReset},
                                                cancellation);
                             if (!resetStarted || pendingReset)
@@ -1640,7 +1627,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                     bindLegacyRecurringEvent(actions, {"dispatch_npc_mission", "npc_dispatch_deadline",
                         [&content, cancellation, &npcDispatchStarted, &pendingNpcDispatch,
                          prepareLegacyNpcDispatch, queueNpcAttempt, completeNpcDispatch] {
-                            runEventEffectFlow(content, "hacker-elite:missions.npc-dispatch-legacy-flow",
+                            invokeCheckedPackEffect(content, "hacker-elite:missions.npc-dispatch-legacy-flow",
                                                "legacy-npc-dispatch-flow-v1",
                                                {prepareLegacyNpcDispatch, queueNpcAttempt, completeNpcDispatch},
                                                cancellation, {}, "NPC dispatch effects evaluation failed");

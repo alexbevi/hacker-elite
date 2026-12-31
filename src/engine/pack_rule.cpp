@@ -84,6 +84,19 @@ void invokeCheckedPackFlow(const ContentSet &content, std::string_view target, s
     if (failure) std::rethrow_exception(failure);
 }
 
+void invokeCheckedPackEffect(const ContentSet &content, std::string_view target, std::string_view feature,
+                             std::vector<ScriptHostFunction> effects, const ScriptCancellation &cancellation,
+                             std::span<const ScriptValue> arguments, std::string_view scriptError) {
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto run = exports.find("run");
+    if (!selected.requirements.contains(std::string(feature)) || selected.declaration.stateSchema ||
+        exports.size() != 1 || run == exports.end() || run->second.arguments.size() != arguments.size() || run->second.result != ScriptKind::Nil)
+        throw std::runtime_error("Invalid event effect flow contract");
+
+    invokeCheckedPackFlow(content, target, "run", std::move(effects), cancellation, arguments, scriptError);
+}
+
 ScriptHostFunction packRuleOperation(std::string name, ScriptKind result, std::string_view owner,
                                      const ResolvedBehavior &handler, const char *unavailable,
                                      std::function<ScriptValue(std::string_view)> apply) {

@@ -100,7 +100,9 @@ def handler_pack(root, model, event, body, *, requires=()):
     manifest = gameplay_pack(root)
     manifest["requires"].extend(requires)
     manifest["dependencies"] = {"hacker-elite": model["version"]}
-    manifest["behaviors"] = {"event": dict(model["behaviors"][event], script="scripts/flow.lua")}
+    declaration = dict(model["behaviors"][event], script="scripts/flow.lua")
+    declaration.pop("imports", None)
+    manifest["behaviors"] = {"event": declaration}
     manifest["replacements"] = {f"hacker-elite:{event}": "event"}
     write_json(root / "manifest.json", manifest)
     (root / "scripts/flow.lua").write_text(
@@ -132,6 +134,7 @@ advance = function(growth) host.grow_company(180); return growth + 5 end}""", le
                                                      script="scripts/stock.lua")
         custom_manifest["behaviors"]["event"] = dict(model["behaviors"]["events.company-growth"],
                                                      script="scripts/event.lua")
+        custom_manifest["behaviors"]["event"].pop("imports", None)
         custom_manifest["replacements"]["hacker-elite:events.company-growth"] = "event"
         write_json(custom / "manifest.json", custom_manifest)
         stock = (base / model["behaviors"]["world.company-stock"]["script"]).read_text(encoding="utf-8")
@@ -230,6 +233,26 @@ end}
         handler_pack(root / "growth-handler-no-rng", model, growth,
                      prepare + "for _ = 1, count do host.apply_company_stock_effect() end; " + recurrence,
                      requires=named_features)
+        for name, flow_body, handler, features in (
+            ("growth-flow-partial", "assert(host.prepare_company_growth() > 1); host.apply_company_stock_effect()",
+             legacy, ()),
+            ("growth-flow-failed", "for _ = 1, host.prepare_company_growth() do host.apply_company_stock_effect() end; "
+                                   "host.publish_company_growth_rng(); while true do end",
+             f"host.apply_company_stock_effects({rules}); " + recurrence, named_features),
+        ):
+            pack = root / name
+            handler_pack(pack, model, growth, handler,
+                         requires=(*features, "company-growth-v1", "legacy-company-growth-flow-v1"))
+            manifest_path = pack / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            target = "world.company-growth-legacy-flow"
+            declaration = dict(model["behaviors"][target], script="scripts/legacy-growth.lua")
+            declaration.pop("imports", None)
+            manifest["behaviors"]["legacy-growth"] = declaration
+            manifest["replacements"]["hacker-elite:" + target] = "legacy-growth"
+            (pack / declaration["script"]).write_text(
+                f"return {{run = function() {flow_body}; return nil end}}", encoding="utf-8")
+            write_json(manifest_path, manifest)
         scenario = Path(__file__).parent / "lua/scenarios/company_growth_settlement.lua"
         shutil.copyfile(scenario, root / scenario.name)
         handler_pack(root / "fee-handler-legacy", model, fee, legacy)

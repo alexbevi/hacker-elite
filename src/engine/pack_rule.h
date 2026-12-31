@@ -28,6 +28,9 @@ void selectPackPolicyTargets(const ContentSet &content, std::string_view selecto
 void invokeCheckedPackFlow(const ContentSet &content, std::string_view target, std::string_view entry,
                           std::vector<ScriptHostFunction> hosts, const ScriptCancellation &cancellation,
                           std::span<const ScriptValue> arguments = {}, std::string_view scriptError = {});
+void invokeCheckedPackEffect(const ContentSet &content, std::string_view target, std::string_view feature,
+                             std::vector<ScriptHostFunction> effects, const ScriptCancellation &cancellation,
+                             std::span<const ScriptValue> arguments = {}, std::string_view scriptError = {});
 ScriptHostFunction packRuleOperation(std::string name, ScriptKind result, std::string_view owner,
                                      const ResolvedBehavior &handler, const char *unavailable,
                                      std::function<ScriptValue(std::string_view)> apply);

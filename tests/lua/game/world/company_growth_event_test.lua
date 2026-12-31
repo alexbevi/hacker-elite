@@ -3,6 +3,8 @@
 local function cases()
   host.test("effects_before_successor", "hacker-elite:events.company-growth", "")
   host.test("empty_batch_publishes_rng", "hacker-elite:events.company-growth", "")
+  host.test("legacy_effects_before_rng", "hacker-elite:world.company-growth-legacy-flow", "")
+  host.test("legacy_empty_batch_publishes_rng", "hacker-elite:world.company-growth-legacy-flow", "")
   return nil
 end
 
@@ -29,8 +31,18 @@ local function empty_batch_publishes_rng()
   return expect_dispatch(0)
 end
 
+local function run_legacy(count)
+  host.expect_count("prepare_company_growth", count)
+  for _ = 1, count do host.expect_call("apply_company_stock_effect") end
+  host.expect_call("publish_company_growth_rng")
+  host.run()
+  return nil
+end
+
 return {
   cases = cases,
   effects_before_successor = effects_before_successor,
   empty_batch_publishes_rng = empty_batch_publishes_rng,
+  legacy_effects_before_rng = function() return run_legacy(3) end,
+  legacy_empty_batch_publishes_rng = function() return run_legacy(0) end,
 }

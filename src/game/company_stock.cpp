@@ -262,10 +262,16 @@ void bindCompanyStockEvent(std::vector<ScriptHostFunction> &actions, std::option
         plan->publishRandom(candidate);
         return {};
     };
-    const auto apply = [&plan, &candidate, prepare](std::string_view growth, std::string_view stock) -> ScriptValue {
-        prepare(growth, stock);
-        for (std::size_t i = 0; i < plan->size(); ++i) plan->applyNext(candidate);
-        plan->publishRandom(candidate);
+    const auto apply = [&content, cancellation, &plan, prepare, applyNext, publishRandom](
+                           std::string_view growth, std::string_view stock) -> ScriptValue {
+        require(!plan);
+        invokeCheckedPackEffect(content, "hacker-elite:world.company-growth-legacy-flow",
+                                "legacy-company-growth-flow-v1", {
+            {"prepare_company_growth", {}, Integer, [prepare, growth, stock](auto) { return prepare(growth, stock); }},
+            {"apply_company_stock_effect", {}, Nil, applyNext},
+            {"publish_company_growth_rng", {}, Nil, publishRandom},
+        }, cancellation);
+        require(plan && plan->finished());
         return {};
     };
     const auto bindSteps = [&](const char *applyName) {
@@ -304,9 +310,4 @@ void bindCompanyStockEvent(std::vector<ScriptHostFunction> &actions, std::option
     }
 }
 
-void applyMonthlyCompanyGrowth(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
-    CompanyGrowthPlan plan(content, candidate, companyGrowthTarget, stockTarget, cancellation);
-    for (std::size_t i = 0; i < plan.size(); ++i) plan.applyNext(candidate);
-    plan.publishRandom(candidate);
-}
 }

@@ -7,6 +7,8 @@ local function run()
     "growth-handler-partial-named",
     "growth-handler-premature-rng",
     "growth-handler-no-rng",
+    "growth-flow-partial",
+    "growth-flow-failed",
   }) do
     assert(not host.prepare(provider), provider .. " accepted invalid growth")
     assert(host.unchanged(), provider .. " changed companies, RNG, or the saved queue")

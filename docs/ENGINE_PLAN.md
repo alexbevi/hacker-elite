@@ -242,10 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy company growth sequencing into Lua.**
-Share the scheduled growth sequence for preparing changes, applying them
-in order and publishing final RNG. Verify provider selection, saved
-recurrence and rollback.
+**Move legacy membership collection sequencing into Lua.**
+Share recipient preparation and settlement with the bundled handler.
+Preserve account and receipt ordering, saved recurrence and rollback.
 
 ## Desktop and core simulation priorities
 

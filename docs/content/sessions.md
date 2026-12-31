@@ -2975,8 +2975,12 @@ rejects the candidate.
 
 Earlier handlers can still call `host.apply_company_stock_effects(growth, stock)`
 to prepare and apply the full batch, including RNG, in one checked call.
-The resulting company changes, RNG and any successor publish with the
-world update.
+Starting in runtime v1277, this callback and the earlier monthly-growth
+operations run the [legacy Lua flow](../../packs/hacker-elite/src/game/world/company_growth_legacy_flow.lua).
+It requires `legacy-company-growth-flow-v1` and exports stateless `run() -> nil`.
+The flow uses the bundled handler's effect sequence after the host binds the
+selected growth and stock rules. The completed company changes, RNG and
+successor publish with the world update.
 
 #### Event board housekeeping
 

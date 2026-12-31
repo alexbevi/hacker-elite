@@ -4,7 +4,6 @@
 #include "actor_world_fixture.h"
 #include "financial_world_fixture.h"
 #include "game/caught_response.h"
-#include "game/company_stock.h"
 #include "game/game_date.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -956,15 +955,36 @@ void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::pa
         std::ofstream(expectedRecord, std::ios::binary).write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
 
         if (name == "default") {
-            auto wide = state;
-            auto sample = wide.companyWorld->companies.front();
-            sample.size = 120;
-            sample.growth = 150;
-            wide.companyWorld->companies.assign(256, sample);
-            applyMonthlyCompanyGrowth(*fixture.content, wide);
-            require(std::ranges::all_of(wide.companyWorld->companies, [](const auto &company) {
+            Fixture wide(*shared, {base, root / "growth-handler-legacy"}, root / "growth-wide-profiles", true,
+                         [](SessionState &candidate) {
+                seedGrowthWorld(candidate);
+                auto &companies = candidate.companyWorld->companies;
+                const auto sample = companies.back();
+                while (companies.size() < 256) {
+                    auto company = sample;
+                    company.name = "Growth Fixture " + std::to_string(companies.size());
+                    companies.push_back(std::move(company));
+                }
+                for (auto &company : companies) {
+                    company.size = 120;
+                    company.growth = 150;
+                }
+            });
+            auto &world = *wide.session->state();
+            const auto due = scheduledEvent(world, isCompanyGrowth).date;
+            for (auto &event : world.worldSchedule->events)
+                if (!isCompanyGrowth(event)) event.date = due + 3 * period;
+            std::ranges::sort(world.worldSchedule->events, {}, [](const auto &event) {
+                return std::pair{event.date, event.sequence};
+            });
+            world.loanInterestNext = due + 3 * period;
+            world.date = due + 1;
+            world.worldNextUpdate = due;
+            auto wideUpdate = wide.session->prepareWorldUpdate();
+            wide.session->commitSecurity(wideUpdate);
+            require(std::ranges::all_of(world.companyWorld->companies, [](const auto &company) {
                         return company.size == 180;
-                    }), "Growth did not process the maximum company count within its script budget");
+                    }), "Legacy growth did not process the maximum company count within its script budget");
 
             Fixture tied(*shared, packs, root / "growth-tied-profiles", true,
                          [](SessionState &state) { seedGrowthWorld(state, true); });
