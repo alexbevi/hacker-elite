@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Share task-view media preparation for Voice Analyser.** Use the common
-view audio command staging path for its selected playback cue. Preserve
-queue limits and the atomic publication of the task, cue, and current child.
-Verify that rejected media preparation preserves all three.
+**Share live caption publication between task views.** Move Voice Analyser's
+catalog selection, grapheme reveal, and reload snapshot handling into a
+reusable task-view component. Preserve the current text and deadline across
+reload and verify it through a second task presenter.
 
 ## Desktop and core simulation priorities
 

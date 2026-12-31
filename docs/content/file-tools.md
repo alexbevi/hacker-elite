@@ -854,9 +854,10 @@ The selected [playback audio view](../../packs/hacker-elite/src/ui/tasks/voice_a
 runs when Play has a checked sample. It must call
 `host.play(wav, gain_percent)` once and return an empty string. The bundled
 view selects `analyser/verifyme<voice_index>.wav` at full gain. C++ validates
-the relative WAV path and integer gain, reserves queue capacity and publishes
-the cue with the analyser and any current Voice Analysis child. A rejected
-cue leaves the sample ready and the child unchanged.
+the relative WAV path and integer gain through the shared view audio bindings.
+It reserves queue capacity and checks it again before publishing the cue with
+the analyser and any current Voice Analysis child. A rejected cue leaves the
+sample ready, preserves queued audio, and keeps the child unchanged.
 
 Both `handle` functions can read the same candidate observation through
 `host.task_version()`, `host.previous_phase()`, `host.phase()`,

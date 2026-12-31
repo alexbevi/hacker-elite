@@ -141,6 +141,7 @@ return {open = empty, compose = empty, handle = handle}
             '  host.play("ringout.wav", 75)',
         )),
         ("voice-audio-rejected", audio.replace('return ""', 'host.sample_height(0)\n  return ""', 1)),
+        ("voice-audio-duplicate", audio.replace('return ""', 'host.play("ringout.wav", 75)\n  return ""', 1)),
     ):
         audio_pack = view_pack(root, model["version"], name, audio_target)
         (audio_pack / "layout.lua").write_text(script, encoding="utf-8")

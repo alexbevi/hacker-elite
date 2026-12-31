@@ -364,26 +364,27 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
             const auto sampling = chrome.sourceSampling.value_or(PanelMotion::Sampling::FloatRate);
             motion.emplace(chrome.controls(), chrome.offsets, SDL_Point{p.x, p.y}, now, chrome.timing->moveDuration, sampling);
         }
-        std::optional<PlaySound> sound;
+        std::shared_ptr<SoundCommandQueue> sounds;
         if (change.playVoice) {
-            if (audio.size() >= maxPendingSoundCommands) throw std::runtime_error("Voice Analyser sound queue is full");
+            sounds = std::make_shared<SoundCommandQueue>();
             const std::array<ScriptValue, 1> args{std::int64_t(*change.playVoice)};
             auto hosts = observation.bindings();
-            hosts.push_back(ViewAudio::cue("play", sound));
+            hosts.push_back(ViewAudio::play(*sounds));
             const auto result = content().invokeView("hacker-elite:voice-analyser-audio", "handle", args, std::move(hosts));
-            if (!result.empty() || !sound)
+            if (!result.empty() || sounds->stagedCount() != 1)
                 throw std::runtime_error("Voice Analyser audio must request one cue and return an empty string");
-            audio.reserve(audio.size() + 1);
+            sounds->preparePublication(audio);
         }
         std::shared_ptr<VoiceAnalyserCommit> child;
         if (playback && change.playback != VoicePlaybackAction::None)
             child = playback(change.playback, change.state.sample.name);
-        return std::make_unique<Commit>([this, expected = serial, child] {
-                return active() && serial == expected && (!child || child->current());
+        return std::make_unique<Commit>([this, expected = serial, child, sounds] {
+                return active() && serial == expected && (!child || child->current()) &&
+                       (!sounds || sounds->publicationReady(audio));
             },
             [this, next = std::move(next),
             animation = std::move(animation), selection = std::move(selection), motion,
-            recipe = std::move(recipe), facts, phase = change.state.phase, sound = std::move(sound), child]() mutable {
+            recipe = std::move(recipe), facts, phase = change.state.phase, sounds, child]() mutable {
                 chrome.showPhase(phase);
                 if (next) chrome.canvas->publishCaption(std::move(*next));
                 if (!recipe.empty()) {
@@ -393,7 +394,7 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
                 reveal = std::move(animation);
                 captionSelection = std::move(selection);
                 movement = motion;
-                if (sound) audio.push_back(std::move(*sound));
+                if (sounds) sounds->publish(audio);
                 if (child) child->publish();
                 ++serial;
             });

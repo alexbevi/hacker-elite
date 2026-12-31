@@ -886,8 +886,11 @@ void child(Fixture &f, SDL_Renderer &renderer, const fs::path &root, const fs::p
     now=75.5;page->update(1001);
     require(f.record()==worldBeforePage,"Voice construction or waveform changed gameplay state/RNG");
     const auto h=f.launch();std::vector<SoundCommand> audio;
+    bool fillAudioOnStart = false;
     VoiceAnalyserWindow window(renderer,shared,buttons,messages,f.game,h,audio,tick,{},[]{return std::optional<VoicePhoneObservation>{};},[&]{return now;},
         [&](VoicePlaybackAction action,std::string_view name)->std::unique_ptr<VoiceAnalyserCommit>{
+            if (fillAudioOnStart && action == VoicePlaybackAction::Start)
+                audio.resize(maxPendingSoundCommands, PlaySound{"retained.wav", 1});
             return page?page->preparePlayback(action,name):nullptr;
         });
     const auto slot=f.addSample();auto load=f.gatewayTarget(h,slot);f.game.commitFileTarget(load);f.step();
@@ -900,13 +903,27 @@ void child(Fixture &f, SDL_Renderer &renderer, const fs::path &root, const fs::p
             auto content = std::make_shared<const ContentSet>(ContentSet::load({base, root / pack}, &shared.data));
             window.reload(std::move(content), tick);
         };
-        reloadAudio("voice-audio-rejected");
         const auto readyState = *f.game.voiceAnalyser(h);
-        rejects([&] { f.game.playVoiceAnalyser(h); });
-        require(audio.empty() && f.record() == before && *f.game.voiceAnalyser(h) == readyState &&
-                    page->phase() == VoiceAnalysisPage::Phase::Awaiting && buttons.contains(access),
-                "Rejected cue selection changed playback, the live child or the world");
+        for (const auto *pack : {"voice-audio-rejected", "voice-audio-duplicate"}) {
+            reloadAudio(pack);
+            rejects([&] { f.game.playVoiceAnalyser(h); });
+            require(audio.empty() && f.record() == before && *f.game.voiceAnalyser(h) == readyState &&
+                        page->phase() == VoiceAnalysisPage::Phase::Awaiting && buttons.contains(access),
+                    "Rejected cue selection changed playback, the live child or the world");
+        }
         reloadAudio("voice-audio-custom");
+        fillAudioOnStart = true;
+        rejects([&] { f.game.playVoiceAnalyser(h); });
+        fillAudioOnStart = false;
+        require(audio.size() == maxPendingSoundCommands &&
+                    std::ranges::all_of(audio, [](const auto &command) {
+                        const auto *play = std::get_if<PlaySound>(&command);
+                        return play && play->resource == "retained.wav";
+                    }) &&
+                    f.record() == before && *f.game.voiceAnalyser(h) == readyState &&
+                    page->phase() == VoiceAnalysisPage::Phase::Awaiting,
+                "Cue publication changed the task or child after its queue filled during preparation");
+        audio.clear();
     }
     audio.resize(maxPendingSoundCommands,PlaySound{"retained.wav",1});
     rejects([&]{f.game.playVoiceAnalyser(h);});
