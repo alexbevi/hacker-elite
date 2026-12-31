@@ -229,6 +229,21 @@ end}
             (pack / script).write_text(
                 f'return {{compose = function(_, w, h) {body} return nil end}}\n', encoding="utf-8")
             write_json(pack / f"{name}.json", manifest)
+        for name, fill_width in (("wide-markers", 9), ("bad-marker-geometry", 0)):
+            manifest = copy.deepcopy(original)
+            script = f"{name}.lua"
+            manifest["views"]["marker-geometry"] = {
+                "script": script, "replaces": "hacker-elite:expanded-map-marker-geometry",
+            }
+            (pack / script).write_text(f"""
+return {{compose = function()
+  host.hit_bounds(-4, -3, 13, 9)
+  host.fill(2, 1, {fill_width}, 4)
+  host.hover_margin(0, 0)
+  return nil
+end}}
+""", encoding="utf-8")
+            write_json(pack / f"{name}.json", manifest)
         for name, blocked_y, height in (
             ("label-clearance-above", -32, 13),
             ("label-clearance-below", 28, 13),

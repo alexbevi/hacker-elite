@@ -35,7 +35,9 @@ listed in the [Uplink architecture](../../UPLINK-ARCHITECTURE.md). The localhost
 hover target stays fixed during zoom/pan, as in the native separate registration.
 Other controls follow the camera projection. Marker bases instead use
 trunc((base-origin-trunc(extent*scroll))*zoom+origin); label offsets stay unscaled.
-This deliberately preserves the distinct marker and control transforms.
+This preserves the distinct marker and control transforms. The [marker
+geometry view](../content/runtime.md#map-locations) supplies hit bounds,
+fill rectangles and the hover margin. The shared canvas draws the fills.
 
 Disassembly of ZoomButtonClick at 0x08082ec1..0x08082edf divides integer inputs,
 multiplies by three, adds one, then stores the float argument. There is no stored
@@ -138,8 +140,9 @@ The [Lua checks](../../tests/lua/ui/widgets/expanded_map_test.lua) cover
 layout, marker priorities, outlines and action policy. The [synthetic renderer](../../tests/expanded_map.cpp)
 checks backgrounds, markers, hover, clipping, cadence, pause, modal blocking,
 retirement and resource lifetime. [Desktop scenarios](../../tests/lua/scenarios/expanded_map.lua)
-exercise save, edit, reset, reload, replacement hover panels and rejection
-of duplicate markers. A full 256-link bank checks later composition batches.
+exercise save, edit, reset and reload, including replacement hover panels,
+marker paint and hit geometry at the viewport edge, and rollback. A full
+256-link bank checks later composition batches.
 
 C++ still computes remembered account levels. The [shared map view](map-handoff.md#map-show-trace)
 selects trace colors independently of location dots.

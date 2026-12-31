@@ -406,6 +406,7 @@
     "expanded-map-slider": {"script": "src/ui/widgets/map_slider.lua"},
     "expanded-map-zoom": {"script": "src/ui/widgets/map_zoom.lua"},
     "expanded-map-route-edit": {"script": "src/ui/widgets/map_route_edit.lua"},
+    "expanded-map-marker-geometry": {"script": "src/ui/widgets/map_marker_geometry.lua"},
     "expanded-map-marker-order": {"script": "src/ui/widgets/map_marker_order.lua"},
     "expanded-map-location-order": {"script": "src/ui/widgets/map_location_order.lua"},
     "expanded-map-motion": {"script": "src/ui/widgets/expanded_map_motion.lua"},

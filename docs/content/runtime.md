@@ -926,10 +926,10 @@ the sequence on open and reload. Each layer gets the caller's clip, then
 applies its own map or control clipping.
 
 With the expanded map active, **F5** stages the new Lua layout, motion,
-zoom policy, route style, markers, label placement and draw order. It preserves
-the route, zoom, pan, route animation phase and pending feedback. The highlighted location follows
-its address if the replacement draws it. Failed preparation leaves the
-previous controls active.
+zoom policy, route style, marker geometry, label placement and draw order. It
+preserves the route, zoom, pan, route animation phase and pending feedback.
+The highlighted location follows its address if the replacement draws it.
+Failed preparation leaves the previous controls active.
 
 #### Map locations
 
@@ -960,6 +960,19 @@ in the selected order. Return `"form"` from each call.
 - Each hover row and tooltip takes a qualified catalog key and a field.
   Use `""` for plain text, or `"address"`, `"name"` or `"owner"` for a
   string argument of that name.
+
+The [marker geometry view](../../packs/hacker-elite/src/ui/widgets/map_marker_geometry.lua)
+exports `compose()` during expanded-map preparation. Declare one
+`host.hit_bounds(dx, dy, width, height)` relative to the projected world
+point, and one `host.hover_margin(x, y)` in pixels from 0 to 32.
+The hover panel can open only when the hit rectangle grown by that margin
+fits inside the map. Declare up to eight `host.fill(dx, dy, width, height)`
+rectangles from the painted marker's top left, then return `nil`. Hit and
+fill offsets are within ±32 pixels. Hit dimensions are 1–32 pixels and fill
+dimensions are 1–64 pixels. The renderer uses the marker's selected color,
+keeps the caller's clip and paints in declaration order. The bundled policy
+uses a centered 7×7 hit and fill with a two-pixel hover margin.
+The camera preserves the separate control and marker projections at zoom.
 
 The [label candidate view](../../packs/hacker-elite/src/ui/widgets/map_label_candidates.lua)
 exports `candidates(x, y, w, h, label_w, label_h, map_x, map_y, map_w, map_h)`.

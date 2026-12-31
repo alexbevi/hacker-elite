@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded-map marker drawing and hit geometry into Lua.**
-Let the pack choose marker dimensions, fill geometry and hover inset.
-Use shared canvas drawing and checked hit bounds. Preserve the separate
-marker and control transforms at zoom and viewport edges.
+**Move expanded-map edge pan timing and response into Lua.**
+Let the pack choose the edge region, cadence and scroll delta from the
+logical pointer and elapsed time. Keep clamped viewport movement in C++.
+Check strict timing, pause, edge truncation and retained pan across reload.
 
 ## Desktop and core simulation priorities
 

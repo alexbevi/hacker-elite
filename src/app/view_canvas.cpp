@@ -712,10 +712,13 @@ void ViewCanvas::clear(SDL_Rect bounds) {
     fill(bounds, _shared.assets.theme.color("Background").rgb());
 }
 
-void ViewCanvas::fill(SDL_Rect bounds, Rgb color, bool resetClip) {
+void ViewCanvas::fill(SDL_Rect bounds, Rgb color) {
+    check(SDL_SetRenderClipRect(&_renderer, nullptr));
+    drawFill(bounds, color);
+}
+
+void ViewCanvas::drawFill(SDL_Rect bounds, Rgb color) {
     const SDL_FRect rect{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
-    if (resetClip)
-        check(SDL_SetRenderClipRect(&_renderer, nullptr));
     check(SDL_SetRenderDrawColor(&_renderer, color.r, color.g, color.b, 255));
     check(SDL_RenderFillRect(&_renderer, &rect));
 }
@@ -988,11 +991,11 @@ void ViewCanvas::drawClippedControl(const std::shared_ptr<Button> &control, SDL_
     const auto bounds = control->bounds;
     const auto state = _controls.buttons().state(control);
     if (item.fill)
-        fill(bounds, *item.fill, false);
+        drawFill(bounds, *item.fill);
     else if (item.images.front())
         drawImage(item, bounds, state);
     for (const auto &[rect, color] : decorations)
-        fill({bounds.x + rect.x, bounds.y + rect.y, rect.w, rect.h}, color, false);
+        drawFill({bounds.x + rect.x, bounds.y + rect.y, rect.w, rect.h}, color);
     if (item.button)
         _backgrounds.button(bounds, state);
     if (item.text)

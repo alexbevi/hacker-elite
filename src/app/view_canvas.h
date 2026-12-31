@@ -66,6 +66,7 @@ public:
     std::shared_ptr<const ImageTexture> panelBackground(SDL_Point size, Rgb first, Rgb last);
     void drawPanel(std::span<const PanelElement> elements, SDL_Point origin, const SDL_Rect &clip);
     void drawText(const RemoteText &text, SDL_Point origin, const SDL_Rect &clip);
+    void drawFill(SDL_Rect bounds, Rgb color);
     void drawClippedControl(const std::shared_ptr<Button> &control, SDL_Rect clip,
                             std::span<const Fill> decorations = {});
     void draw(bool complete = false, const std::function<void()> &overlay = {}, bool highlightIdle = false,
@@ -137,7 +138,7 @@ private:
     RemoteText preparePrefix(const Item &item) const;
     void showPrefix(Item &item);
     void clear(SDL_Rect bounds);
-    void fill(SDL_Rect bounds, Rgb color, bool resetClip = true);
+    void fill(SDL_Rect bounds, Rgb color);
     void border(SDL_Rect bounds, Rgb color, std::uint8_t opacity = 255);
     void gradient(SDL_Rect bounds, const std::array<Rgb, 3> &colors, const SamplePlot *plot, std::span<const int> samples);
     void plotSamples(SDL_Rect bounds, const SamplePlot &plot, std::span<const int> samples);

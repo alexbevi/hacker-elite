@@ -193,7 +193,11 @@ struct HoverPanel {
     Rgb start, end, border, ink;
     int x, y;
 };
-constexpr int markerSize = 7;
+struct MarkerGeometry {
+    SDL_Rect hit;
+    SDL_Point hoverMargin;
+    std::vector<SDL_Rect> fills;
+};
 enum class Outline { None, Solid, Dashed };
 struct OutlinePath {
     std::vector<SDL_Point> samples;
@@ -314,6 +318,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     std::unique_ptr<WorldMapLayout> layout;
     int screenWidth = 0;
     HoverPanel hover{};
+    MarkerGeometry markerGeometry{};
     std::array<OutlinePath, 2> outlinePaths;
     std::vector<SDL_Rect> labelClearance;
     std::unique_ptr<ScriptProgram> hoverPolicy;
@@ -421,6 +426,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         using namespace ViewArguments;
         using Args = std::span<const ScriptValue>;
         screenWidth = width;
+        markerGeometry = selectMarkerGeometry();
         std::size_t bytes = 0, images = 0;
         const auto catalogText = [&](const ScriptValue &key) {
             return form.content.viewText(form.target, locale, string(key));
@@ -615,9 +621,10 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         selected.message.text = caption;
         toolbar->publishCaption(toolbar->prepareCaption(statusIndex, selected, RemoteTextStyle::ClippedStatus));
     }
-    static SDL_Rect markerBounds(const WorldMapViewport &viewport, WorldPoint location) {
+    SDL_Rect markerBounds(const WorldMapViewport &viewport, WorldPoint location) const {
         const auto point = viewport.project(location);
-        return {point.x - markerSize / 2, point.y - markerSize / 2, markerSize, markerSize};
+        const auto hit = markerGeometry.hit;
+        return {point.x + hit.x, point.y + hit.y, hit.w, hit.h};
     }
     SDL_Rect markerBounds(WorldPoint location) const {
         return markerBounds(*camera, location);
@@ -927,6 +934,42 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         accessPoll.emplace(form.content, "hacker-elite:expanded-map-account-poll", facts);
     }
 
+    MarkerGeometry selectMarkerGeometry() const {
+        using enum ScriptKind;
+        using ViewArguments::number;
+        using Args = std::span<const ScriptValue>;
+        std::optional<SDL_Rect> hit;
+        std::optional<SDL_Point> margin;
+        std::vector<SDL_Rect> fills;
+        const auto rect = [](Args args, int maxSize) -> SDL_Rect {
+            return {number(args[0], -32, 32), number(args[1], -32, 32),
+                    number(args[2], 1, maxSize), number(args[3], 1, maxSize)};
+        };
+        auto view = form.content.activateView("hacker-elite:expanded-map-marker-geometry", {
+            {"hit_bounds", {Integer, Integer, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
+                if (hit)
+                    throw std::runtime_error("Expanded map marker requires one hit rectangle");
+                hit = rect(args, 32);
+                return {};
+            }},
+            {"fill", {Integer, Integer, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
+                if (fills.size() == 8)
+                    throw std::runtime_error("Expanded map marker has too many fills");
+                fills.push_back(rect(args, 64));
+                return {};
+            }},
+            {"hover_margin", {Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
+                if (margin)
+                    throw std::runtime_error("Expanded map marker requires one hover margin");
+                margin = SDL_Point{number(args[0], 0, 32), number(args[1], 0, 32)};
+                return {};
+            }},
+        });
+        if (!std::holds_alternative<std::monostate>(view->invoke("compose")) || !hit || !margin)
+            throw std::runtime_error("Incomplete expanded map marker geometry");
+        return {*hit, *margin, std::move(fills)};
+    }
+
     std::vector<SDL_Rect> selectLabelClearance() const {
         using enum ScriptKind;
         using ViewArguments::number;
@@ -941,7 +984,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                  return {};
              }},
         });
-        const std::array<ScriptValue, 2> size{std::int64_t(markerSize), std::int64_t(markerSize)};
+        const std::array<ScriptValue, 2> size{std::int64_t(markerGeometry.hit.w), std::int64_t(markerGeometry.hit.h)};
         if (!std::holds_alternative<std::monostate>(view->invoke("compose", size)))
             throw std::runtime_error("Expanded map label clearance must return nil");
         return clearance;
@@ -1085,7 +1128,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             {"point", {Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
                 if (vertices.size() == 16)
                     throw std::runtime_error("Expanded map outline has too many points");
-                vertices.push_back({number(a[0], -32, markerSize + 32), number(a[1], -32, markerSize + 32)});
+                vertices.push_back({number(a[0], -32, markerGeometry.hit.w + 32),
+                                    number(a[1], -32, markerGeometry.hit.h + 32)});
                 return {};
             }},
             {"stroke", {Integer, Boolean}, Nil, [&](Args a) -> ScriptValue {
@@ -1099,8 +1143,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         for (std::size_t i = 0; i < styles.size(); ++i) {
             vertices.clear();
             stroke.reset();
-            const std::array<ScriptValue, 3> facts{std::string(styles[i]), std::int64_t(markerSize),
-                                                   std::int64_t(markerSize)};
+            const std::array<ScriptValue, 3> facts{std::string(styles[i]), std::int64_t(markerGeometry.hit.w),
+                                                   std::int64_t(markerGeometry.hit.h)};
             const auto result = view->invoke("compose", facts);
             if (!std::holds_alternative<std::monostate>(result) || !stroke || vertices.size() < 2)
                 throw std::runtime_error("Incomplete expanded map outline path");
@@ -1196,9 +1240,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             if (p.x < 0 || p.y < 0)
                 continue;
             const auto color = layoutNode(location.address).color;
-            check(SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, 255));
-            const SDL_FRect rect{float(p.x), float(p.y), 7, 7};
-            check(SDL_RenderFillRect(renderer, &rect));
+            for (const auto &rect : markerGeometry.fills)
+                toolbar->drawFill({p.x + rect.x, p.y + rect.y, rect.w, rect.h}, color);
         }
     }
 
@@ -1215,7 +1258,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     bool canHover(const Node &node) const {
         const auto b = node.button->bounds;
         const auto bounds = camera->bounds();
-        const SDL_Rect extent{b.x - 2, b.y - 2, b.w + 4, b.h + 4};
+        const auto margin = markerGeometry.hoverMargin;
+        const SDL_Rect extent{b.x - margin.x, b.y - margin.y, b.w + 2 * margin.x, b.h + 2 * margin.y};
         SDL_Rect intersection;
         return SDL_GetRectIntersection(&bounds, &extent, &intersection) && SDL_RectsEqual(&extent, &intersection);
     }

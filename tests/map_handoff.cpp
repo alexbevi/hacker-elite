@@ -545,7 +545,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     }
     for (const std::string_view name : {"reload", "reload_compact", "reload_account_poll", "reload_motion",
                                         "reload_order", "reload_marker_order", "reload_route_edit", "reload_zoom",
-                                        "reload_layers", "reload_hover", "reload_outline", "reload_labels"}) {
+                                        "reload_layers", "reload_hover", "reload_outline", "reload_labels",
+                                        "reload_marker_geometry"}) {
         fs::copy_file(root / "map-reload/original.json", root / "map-reload/manifest.json",
                       fs::copy_options::overwrite_existing);
         auto shared = sharedData("reload");
@@ -562,7 +563,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             session.state()->hosts[2].location = session.state()->hosts[1].location;
         if (name == "reload_hover")
             session.state()->hosts[1].location = {579, 298};
-        if (name == "reload_outline")
+        if (name == "reload_outline" || name == "reload_marker_geometry")
             session.state()->hosts[1].location = {3, 180};
         const auto files = snapshot(root / "active");
         const auto rng = session.state()->randomSeed;

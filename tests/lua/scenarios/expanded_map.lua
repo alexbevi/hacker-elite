@@ -667,6 +667,44 @@ local function reload_labels()
   return nil
 end
 
+local function reload_marker_geometry()
+  click("worldmap_smallmap")
+  host.expect_cue("sounds/close.wav", 25)
+  local marker = "worldmap " .. host.hop(false, 1)
+  local left = host.bounds("worldmap_largemap", "x")
+  local x, y = host.bounds(marker, "x"), host.bounds(marker, "y")
+  assert(x == left + 1 and host.bounds(marker, "w") == 7 and host.bounds(marker, "h") == 7)
+  local color = host.rgb(x + 1, y + 2)
+  host.point_at(marker)
+  assert(host.selection() == marker and host.rgb(left + 5, y + 20) ~= 0x518ad7,
+    "Bundled hover panel must require clearance at the edge")
+
+  host.select_manifest("map-reload", "wide-markers")
+  host.key("F5", false)
+  local accepted = host.diagnostic()
+  assert(not host.modal() and accepted == "", accepted)
+  assert(host.bounds(marker, "x") == left and host.bounds(marker, "y") == y)
+  assert(host.bounds(marker, "w") == 13 and host.bounds(marker, "h") == 9)
+  assert(host.rgb(left + 10, y + 2) == color and host.rgb(left + 11, y + 2) ~= color,
+    "Replacement fill must use its own width inside the hit rectangle")
+
+  host.point(left + 11, y + 7, false)
+  assert(host.selection() == marker and host.rgb(left + 5, y + 20) == 0x518ad7,
+    "Replacement hit rectangle and hover margin did not apply at the edge")
+  host.point(left + 14, y + 7, false)
+  assert(host.selection() ~= marker)
+  local retained = host.control(marker)
+
+  host.select_manifest("map-reload", "bad-marker-geometry")
+  host.key("F5", false)
+  local rejected = host.diagnostic()
+  assert(host.modal() and host.contains(rejected, "View value outside supported range"), rejected)
+  assert(host.control(marker) == retained)
+  host.dismiss()
+  assert(host.rgb(left + 10, y + 2) == color and host.bounds(marker, "w") == 13)
+  return nil
+end
+
 return {
   run = run,
   reload = reload,
@@ -681,6 +719,7 @@ return {
   reload_hover = reload_hover,
   reload_outline = reload_outline,
   reload_labels = reload_labels,
+  reload_marker_geometry = reload_marker_geometry,
   alternate = alternate,
   rollback = function() return rollback(nil, "Invalid map marker order") end,
   invalidStyle = function() return rollback("invalid", "outside supported range") end,
