@@ -716,7 +716,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         shared->resources.reset();
         map->setEventTime(7000);
         buttons.pointer(PointerAction::Up, 202, 580);
-        WorldMapViewport camera({23, 50, 978, 519});
+        WorldMapViewport camera({23, 50, 978, 519}, {{594, 315}, 1.f, 4.f});
         camera.setZoom(2.92f);
         auto p = camera.project(session.state()->hosts[1].location);
         require(same(buttons.get("worldmap " + h1)->bounds, {p.x - 3, p.y - 3, 7, 7}) &&
@@ -816,7 +816,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             auto map = make(*shared, session, buttons, messages);
             map->start();
             const SDL_Rect bounds{23, 50, 978, 519};
-            WorldMapViewport camera(bounds);
+            WorldMapViewport camera(bounds, {{594, 315}, 1.f, 4.f});
             const auto unzoomed = camera.project(host.location);
             const SDL_Point base{unzoomed.x - 3, unzoomed.y - 3};
             const auto labelInk = [&](const Frame &image, SDL_Point marker) {

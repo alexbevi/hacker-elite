@@ -550,6 +550,49 @@ local function reload_zoom()
   return nil
 end
 
+local function reload_camera()
+  click("worldmap_smallmap")
+  host.expect_cue("sounds/close.wav", 25)
+  local slider, marker = "worldmap_zoom", "worldmap " .. host.hop(false, 1)
+  local left, top = host.bounds(slider, "x"), host.bounds(slider, "y")
+  local function x()
+    return host.bounds(marker, "x")
+  end
+  local function expected(zoom, world_width)
+    return 23 + math.floor(978 * (0.5 + zoom * (200 / world_width - 0.5))) - 3
+  end
+  host.point(left + 25, top + 1, true)
+  assert(x() == expected(2.5, 594))
+
+  host.select_manifest("map-reload", "limited-camera")
+  host.key("F5", false)
+  local accepted = host.diagnostic()
+  assert(not host.modal() and accepted == "", accepted)
+  assert(x() == expected(2.0, 640), "Reload did not apply the extent and zoom ceiling")
+  assert(host.rgb(left + 47, top) == 0x0000b2, "Slider did not use the replacement ceiling")
+  click("worldmap_zoomin")
+  assert(x() == expected(2.0, 640), "Zoom step exceeded the replacement ceiling")
+  host.point(left, top + 1, true)
+  assert(x() == expected(1.5, 640), "Slider did not apply the replacement floor")
+  assert(host.rgb(left + 1, top) == 0x0000b2)
+  host.point(left + 25, top + 1, true)
+  assert(x() == expected(1.75, 640) and host.rgb(left + 24, top) == 0x0000b2)
+  local retained = host.control(marker)
+
+  for _, invalid in ipairs({
+    {"camera-too-small", "outside virtual coordinates"},
+    {"camera-too-large", "Image dimensions require"},
+  }) do
+    host.select_manifest("map-reload", invalid[1])
+    host.key("F5", false)
+    local rejected = host.diagnostic()
+    assert(host.modal() and host.contains(rejected, invalid[2]), rejected)
+    assert(host.control(marker) == retained and x() == expected(1.75, 640))
+    host.dismiss()
+  end
+  return nil
+end
+
 local function reload_layers()
   click("worldmap_smallmap")
   host.expect_cue("sounds/close.wav", 25)
@@ -754,6 +797,7 @@ return {
   reload_marker_order = reload_marker_order,
   reload_route_edit = reload_route_edit,
   reload_zoom = reload_zoom,
+  reload_camera = reload_camera,
   reload_layers = reload_layers,
   reload_hover = reload_hover,
   reload_outline = reload_outline,

@@ -12,6 +12,8 @@
 
 using namespace HackerElite;
 namespace {
+constexpr WorldMapViewport::Settings bundledCamera{{594, 315}, 1.f, 4.f};
+
 void require(bool ok, const char *reason) {
     if (!ok)
         throw std::runtime_error(reason);
@@ -34,11 +36,11 @@ void scroll(const WorldMapViewport &camera, float x, float y) {
             "Unexpected camera scroll");
 }
 void geometry() {
-    WorldMapViewport camera({23, 50, 978, 519});
+    WorldMapViewport camera({23, 50, 978, 519}, bundledCamera);
     point(camera.project({0, 0}), 23, 50);
     point(camera.project({593, 314}), 999, 567);
     for (const int width : {-1, 0, 1, 32768, std::numeric_limits<int>::max()})
-        rejects([&] { WorldMapViewport invalid({23, 50, width, 519}); });
+        rejects([&] { WorldMapViewport invalid({23, 50, width, 519}, bundledCamera); });
     for (const auto location : {WorldPoint{-1, 0}, {594, 0}, {0, -1}, {0, 315}})
         rejects([&] { camera.project(location); });
 
@@ -72,6 +74,28 @@ void geometry() {
                 "Rejected camera mutation changed live state");
     }
 }
+void customCamera() {
+    constexpr SDL_Rect bounds{23, 50, 978, 519};
+    WorldMapViewport configured(bounds, {{800, 400}, 1.5f, 2.f});
+    require(configured.zoom() == 1.5f, "Camera did not start at its minimum zoom");
+    point(configured.projectUnzoomed({400, 200}), 512, 309);
+    rejects([&] { configured.project({800, 399}); });
+
+    WorldMapViewport previous(bounds, bundledCamera);
+    previous.setZoom(3.f);
+    previous.scrollBy(.05f, -.05f);
+    configured.restoreView(previous);
+    require(configured.zoom() == 2.f, "Restored zoom did not clamp to the replacement range");
+    scroll(configured, .30f, .20f);
+    point(configured.projectUnzoomed({400, 200}), 512, 309);
+    configured.setZoom(1.f);
+    require(configured.zoom() == 1.5f, "Zoom did not respect the configured minimum");
+
+    rejects([&] { WorldMapViewport invalid(bounds, {{0, 400}, 1.f, 2.f}); });
+    rejects([&] { WorldMapViewport invalid(bounds, {{800, 400}, 2.f, 1.f}); });
+    rejects([&] { WorldMapViewport invalid(bounds, {{800, 400}, 1.f, 10.f}); });
+}
+
 void edgePan(const std::filesystem::path &script) {
     const auto bytes = Detail::readFile(script, maxScriptSourceBytes);
     std::optional<SDL_FPoint> requested;
@@ -98,7 +122,7 @@ void edgePan(const std::filesystem::path &script) {
         const decltype(policy) &select;
         std::uint32_t last = 0;
 
-        PanReplay(SDL_Rect bounds, const decltype(policy) &rule) : camera(bounds), select(rule) {}
+        PanReplay(SDL_Rect bounds, const decltype(policy) &rule) : camera(bounds, bundledCamera), select(rule) {}
 
         bool pan(SDL_Point pointer, std::uint32_t now) {
             const auto delta = select(camera.bounds(), pointer, now - last);
@@ -156,7 +180,7 @@ void clear(SDL_Renderer &renderer) {
     check(SDL_RenderClear(&renderer));
 }
 void rendering(SDL_Renderer &renderer, const std::filesystem::path &root, bool defcon, bool reject) {
-    WorldMapViewport camera({23, 50, 978, 519});
+    WorldMapViewport camera({23, 50, 978, 519}, bundledCamera);
     std::unique_ptr<WorldMapViewportView> view;
     {
         Resources resources;
@@ -248,6 +272,7 @@ int main(int argc, char **argv) {
         if (argc != 5)
             throw std::runtime_error("Usage: world-map-viewport-contract ROOT ordinary|defcon draw|reject PAN_SCRIPT");
         geometry();
+        customCamera();
         const std::string_view script(argv[4]);
         edgePan(std::filesystem::path(std::u8string(script.begin(), script.end())));
         check(SDL_Init(SDL_INIT_VIDEO));

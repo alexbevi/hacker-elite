@@ -42,8 +42,9 @@ fill rectangles and the hover margin. The shared canvas draws the fills.
 Disassembly of ZoomButtonClick at 0x08082ec1..0x08082edf divides integer inputs,
 multiplies by three, adds one, then stores the float argument. There is no stored
 float ratio. Relative x=32 in width 50 produces 2.92f. Step buttons add a stored
-float delta with one final float store. The existing camera clamps 1..4 and
-prepares a replacement texture before publishing the change.
+float delta with one final float store. The [bundled camera](../content/runtime.md#expanded-map)
+uses the 594×315 world extent and 1–4 zoom range. The viewport prepares a
+replacement texture before publishing the change.
 
 Native hover width is max(IP width, owner width)+10, height 26, text baselines
 +10/+20. Position begins at max(0,button.x-15), max(0,button.y+20), clamped against

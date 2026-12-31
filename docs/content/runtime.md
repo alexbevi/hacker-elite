@@ -890,23 +890,36 @@ order, and resets to localhost. The session validates that proposals start
 at localhost and contain at most 256 unique, known hops. Route and control
 changes publish together.
 
+The [camera view](../../packs/hacker-elite/src/ui/widgets/map_camera.lua)
+exports `compose(width, height)` for the logical viewport size. Call
+`host.camera(world_width, world_height, min_zoom, max_zoom)` once, then
+return `nil`. The world extent uses positive integers and must contain the
+locations being projected. Use finite floating-point zoom factors with
+`1 <= min_zoom < max_zoom`. C++ checks the largest scaled texture against
+the image budget before loading resources. The bundled camera uses
+594×315 world units and a 1–4 zoom range. Labels keep their 1× layout
+coordinates even when the camera starts at a higher minimum.
+
 The [zoom view](../../packs/hacker-elite/src/ui/widgets/map_zoom.lua)
-exports `select(action, current, pointer_offset, width, step)` when the map
-has a slider. Offset is the logical distance from the slider's left edge,
-or `nil` without a pointer. The step is the configured increment expressed
-as a zoom factor. Return a finite number representable by the camera or
-`nil` to keep the current zoom. The camera clamps to 1–4 and prepares the
-scaled texture before publishing the new view. The bundled rule maps the
-slider across that range and adds or subtracts the configured step.
+exports `select(action, current, pointer_offset, width, step, min_zoom, max_zoom)`
+when the map has a slider. Offset is the logical distance from the slider's
+left edge, or `nil` without a pointer. Step is the configured zoom increment.
+Return a finite number representable by the camera or `nil` to keep the
+current zoom. The camera clamps the request to the configured range.
+The bundled rule maps the slider across that range and adds or subtracts
+the configured step.
 
 The [slider paint view](../../packs/hacker-elite/src/ui/widgets/map_slider.lua)
-exports `paint(x, width, height, zoom)`. The adapter calls it with the
-slider's logical left edge, size and the proposed camera's clamped zoom.
+exports `paint(x, width, height, zoom, min_zoom, max_zoom)`. The adapter calls
+it with the slider's logical left edge, size, clamped zoom and range.
 Emit up to 64 filled rectangles with
 `host.rect(left, top, width, height, rgb)` in slider-relative coordinates,
 then return `nil`. The rectangles must fit inside the slider. They draw
 in declaration order over its background. The camera and prepared slider
-drawing publish together, including when F5 retains the camera.
+drawing publish together. F5 restores the current camera into the new
+configuration. If its zoom falls outside the new range, the camera clamps
+it and keeps the view centered where possible. Earlier zoom and paint views
+can omit the trailing range arguments.
 
 The [expanded-map motion view](../../packs/hacker-elite/src/ui/widgets/expanded_map_motion.lua)
 exports `select(running, has_pointer)`. Return an integer mask with bit values

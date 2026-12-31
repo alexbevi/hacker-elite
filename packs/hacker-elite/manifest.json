@@ -409,6 +409,7 @@
     "expanded-map-marker-geometry": {"script": "src/ui/widgets/map_marker_geometry.lua"},
     "expanded-map-marker-order": {"script": "src/ui/widgets/map_marker_order.lua"},
     "expanded-map-location-order": {"script": "src/ui/widgets/map_location_order.lua"},
+    "expanded-map-camera": {"script": "src/ui/widgets/map_camera.lua"},
     "expanded-map-edge-pan": {"script": "src/ui/widgets/map_edge_pan.lua"},
     "expanded-map-motion": {"script": "src/ui/widgets/expanded_map_motion.lua"},
     "expanded-map-account-poll": {"script": "src/ui/widgets/map_account_poll.lua", "imports": ["view_poll"]},

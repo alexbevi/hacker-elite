@@ -471,7 +471,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             if (surface || box.w < 32 || box.h < 32 || locationAction.empty() || locationAction.size() > 128)
                 throw std::runtime_error("Invalid expanded map surface");
             interval = number(a[7], 0, 60000);
-            camera.emplace(box);
+            camera.emplace(box, selectCameraSettings(box));
             viewport.emplace(*renderer, loadViewImage(resources, string(a[1]), 100, images++, bytes), *camera);
             surface = add(string(a[0]), box);
             surface->on(PointerAction::Move, [weak = weak_from_this()](Button &) {
@@ -624,13 +624,12 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         selected.message.text = caption;
         toolbar->publishCaption(toolbar->prepareCaption(statusIndex, selected, RemoteTextStyle::ClippedStatus));
     }
-    SDL_Rect markerBounds(const WorldMapViewport &viewport, WorldPoint location) const {
-        const auto point = viewport.project(location);
+    SDL_Rect markerBounds(SDL_Point point) const {
         const auto hit = markerGeometry.hit;
         return {point.x + hit.x, point.y + hit.y, hit.w, hit.h};
     }
     SDL_Rect markerBounds(WorldPoint location) const {
-        return markerBounds(*camera, location);
+        return markerBounds(camera->project(location));
     }
     void position() {
         for (const auto &node : nodes)
@@ -682,7 +681,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         lastPan = now;
     }
 
-    std::vector<ViewCanvas::Fill> prepareSlider(float zoom) const {
+    std::vector<ViewCanvas::Fill> prepareSlider(const WorldMapViewport &candidate) const {
         using enum ScriptKind;
         using namespace ViewArguments;
         using Args = std::span<const ScriptValue>;
@@ -698,15 +697,17 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 return {};
             }},
         }, ScriptLimits{.hostCalls = 64});
-        const std::array<ScriptValue, 4> args{std::int64_t(bounds.x), std::int64_t(bounds.w),
-                                              std::int64_t(bounds.h), double(zoom)};
+        const auto &range = candidate.settings();
+        const std::array<ScriptValue, 6> args{std::int64_t(bounds.x), std::int64_t(bounds.w),
+                                              std::int64_t(bounds.h), double(candidate.zoom()),
+                                              double(range.minZoom), double(range.maxZoom)};
         if (!std::holds_alternative<std::monostate>(view->invoke("paint", args)))
             throw std::runtime_error("Expanded map slider paint must return nil");
         return drawing;
     }
 
     void prepareCamera(const WorldMapViewport &candidate) {
-        auto drawing = slider ? prepareSlider(candidate.zoom()) : std::vector<ViewCanvas::Fill>{};
+        auto drawing = slider ? prepareSlider(candidate) : std::vector<ViewCanvas::Fill>{};
         viewport->prepare(candidate);
         *camera = candidate;
         sliderDrawing = std::move(drawing);
@@ -717,8 +718,10 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         ScriptValue offset;
         if (const auto pointer = buttons->pointerPosition())
             offset = std::int64_t(pointer->x) - slider->bounds.x;
-        const std::array<ScriptValue, 5> args{
-            action, double(camera->zoom()), offset, std::int64_t(slider->bounds.w), double(zoomStep)};
+        const auto &range = camera->settings();
+        const std::array<ScriptValue, 7> args{
+            action, double(camera->zoom()), offset, std::int64_t(slider->bounds.w), double(zoomStep),
+            double(range.minZoom), double(range.maxZoom)};
         const auto result = zoomPolicy->invoke("select", args);
         if (std::holds_alternative<std::monostate>(result))
             return;
@@ -982,6 +985,32 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         accessPoll.emplace(form.content, "hacker-elite:expanded-map-account-poll", facts);
     }
 
+    WorldMapViewport::Settings selectCameraSettings(SDL_Rect bounds) const {
+        using enum ScriptKind;
+        using ViewArguments::number;
+        std::optional<WorldMapViewport::Settings> settings;
+        auto view = form.content.activateView("hacker-elite:expanded-map-camera", {
+            {"camera", {Integer, Integer, Number, Number}, Nil,
+             [&](std::span<const ScriptValue> args) -> ScriptValue {
+                 if (settings)
+                     throw std::runtime_error("Expanded map requires one camera configuration");
+                 const auto low = std::get<double>(args[2]);
+                 const auto high = std::get<double>(args[3]);
+                 if (!std::isfinite(low) || !std::isfinite(high) || low < 1.0 || high <= low ||
+                     high > std::numeric_limits<float>::max())
+                     throw std::runtime_error("Invalid expanded map zoom range");
+                 settings = WorldMapViewport::Settings{
+                     {number(args[0], 1, INT_MAX), number(args[1], 1, INT_MAX)},
+                     static_cast<float>(low), static_cast<float>(high)};
+                 return {};
+             }},
+        });
+        const std::array<ScriptValue, 2> facts{std::int64_t(bounds.w), std::int64_t(bounds.h)};
+        if (!std::holds_alternative<std::monostate>(view->invoke("compose", facts)) || !settings)
+            throw std::runtime_error("Incomplete expanded map camera configuration");
+        return *settings;
+    }
+
     MarkerGeometry selectMarkerGeometry() const {
         using enum ScriptKind;
         using ViewArguments::number;
@@ -1053,11 +1082,10 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             }},
         });
         const auto bounds = camera->bounds();
-        const WorldMapViewport unzoomed(bounds);
         for (const auto &node : next) {
             if (!full && !node.temporary)
                 continue;
-            const auto marker = markerBounds(unzoomed, node.input.point);
+            const auto marker = markerBounds(camera->projectUnzoomed(node.input.point));
             const SDL_Point base{marker.x, marker.y};
             const WorldMapLayout::LabelSize size{node.name.bounds.w, node.name.bounds.h};
             const std::array<ScriptValue, 10> facts{
@@ -1453,7 +1481,8 @@ void ExpandedMap::reload(const ContentSet &content, const Theme &theme, const Re
                                         old.cancellation, old.form.operation);
     next->now = now;
     next->compose(resources, theme, old.screenWidth, *model);
-    const auto camera = old.camera->withBounds(next->camera->bounds());
+    auto camera = *next->camera;
+    camera.restoreView(*old.camera);
     next->prepareCamera(camera);
     next->lastPan = old.lastPan;
     next->localhost->bounds = next->markerBounds(model->findHost("127.0.0.1")->location);

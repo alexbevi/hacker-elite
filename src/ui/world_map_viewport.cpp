@@ -28,22 +28,30 @@ float clampScroll(long double value, float zoom) {
     return stored;
 }
 } // namespace
-WorldMapViewport::WorldMapViewport(SDL_Rect bounds) : _bounds(bounds) {
+WorldMapViewport::WorldMapViewport(SDL_Rect bounds, Settings settings) : _bounds(bounds), _settings(settings) {
+    if (settings.worldExtent.x <= 0 || settings.worldExtent.y <= 0)
+        throw std::invalid_argument("Invalid expanded map world extent");
+    finite(settings.minZoom);
+    finite(settings.maxZoom);
+    if (settings.minZoom < 1.f || settings.maxZoom <= settings.minZoom)
+        throw std::invalid_argument("Invalid expanded map zoom range");
+
+    const double maxWidth = bounds.w * settings.maxZoom, maxHeight = bounds.h * settings.maxZoom;
     if (bounds.x < 0 || bounds.y < 0 || bounds.w < 2 || bounds.h < 2 ||
-        bounds.w > INT_MAX / 4 || bounds.h > INT_MAX / 4 ||
-        bounds.x > INT_MAX - bounds.w * 4 || bounds.y > INT_MAX - bounds.h * 4)
+        bounds.x + maxWidth > INT_MAX || bounds.y + maxHeight > INT_MAX)
         throw std::invalid_argument("Invalid expanded map bounds");
-    Detail::imageByteCount(bounds.w * 4, bounds.h * 4, "Expanded map at maximum zoom");
+    Detail::imageByteCount(static_cast<int>(maxWidth), static_cast<int>(maxHeight), "Expanded map at maximum zoom");
+    setZoom(settings.minZoom);
 }
-WorldMapViewport WorldMapViewport::withBounds(SDL_Rect bounds) const {
-    WorldMapViewport next(bounds);
-    next._zoom = _zoom;
-    next._scroll = _scroll;
-    return next;
+void WorldMapViewport::restoreView(const WorldMapViewport &previous) {
+    _zoom = previous._zoom;
+    _scroll = previous._scroll;
+    if (_zoom < _settings.minZoom || _zoom > _settings.maxZoom)
+        setZoom(_zoom);
 }
 void WorldMapViewport::setZoom(float value) {
     finite(value);
-    const auto next = std::clamp(value, 1.f, 4.f);
+    const auto next = std::clamp(value, _settings.minZoom, _settings.maxZoom);
     const auto shift = (1.0L / _zoom - 1.0L / next) * 0.5L;
     _scroll = {clampScroll(_scroll.x + shift, next), clampScroll(_scroll.y + shift, next)};
     _zoom = next;
@@ -57,15 +65,22 @@ bool WorldMapViewport::scrollBy(float x, float y) {
     return previous.x != _scroll.x || previous.y != _scroll.y;
 }
 SDL_Point WorldMapViewport::project(WorldPoint location) const {
-    if (location.x < 0 || location.x >= 594 || location.y < 0 || location.y >= 315)
+    return project(location, _zoom, _scroll);
+}
+SDL_Point WorldMapViewport::projectUnzoomed(WorldPoint location) const {
+    return project(location, 1.f, {});
+}
+SDL_Point WorldMapViewport::project(WorldPoint location, float zoom, SDL_FPoint scroll) const {
+    if (location.x < 0 || location.x >= _settings.worldExtent.x ||
+        location.y < 0 || location.y >= _settings.worldExtent.y)
         throw std::invalid_argument("Map location is outside virtual coordinates");
-    const auto coordinate = [&](int value, int virtualSize, int extent, float scroll) {
+    const auto coordinate = [&](int value, int virtualSize, int extent, float offset) {
         // GetScaledX/Y store this product as float before subtracting the wider scroll offset.
-        const float scaled = static_cast<long double>(value) / virtualSize * extent * _zoom;
-        return static_cast<int>(scaled - static_cast<long double>(extent) * scroll * _zoom);
+        const float scaled = static_cast<long double>(value) / virtualSize * extent * zoom;
+        return static_cast<int>(scaled - static_cast<long double>(extent) * offset * zoom);
     };
-    return {_bounds.x + coordinate(location.x, 594, _bounds.w, _scroll.x),
-            _bounds.y + coordinate(location.y, 315, _bounds.h, _scroll.y)};
+    return {_bounds.x + coordinate(location.x, _settings.worldExtent.x, _bounds.w, scroll.x),
+            _bounds.y + coordinate(location.y, _settings.worldExtent.y, _bounds.h, scroll.y)};
 }
 SDL_Point WorldMapViewport::scaledSize() const {
     return {static_cast<int>(_bounds.w * _zoom), static_cast<int>(_bounds.h * _zoom)};

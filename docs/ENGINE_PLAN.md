@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded-map camera settings into Lua.**
-Give the pack ownership of the logical world extent and zoom range used for
-map presentation. Keep projection arithmetic and bounded allocation in C++.
-Verify the bundled transforms and a replacement range across reload.
+**Draw the expanded-map surface through the shared canvas.**
+Let the map compose its image and camera clip through a reusable canvas
+operation. Keep texture preparation and scaling in C++. Verify surface
+precedence, zoom, clipping and resource lifetime with the map renderer.
 
 ## Desktop and core simulation priorities
 

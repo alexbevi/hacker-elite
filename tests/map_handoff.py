@@ -64,6 +64,20 @@ end}}
             (pack / script).write_text(
                 f"return {{select = function(running, has_pointer) return {result} end}}\n", encoding="utf-8")
             write_json(pack / f"{name}.json", manifest)
+        for name, world_width, zoom_min, zoom_max in (
+            ("limited-camera", 640, "1.5", "2.0"),
+            ("camera-too-small", 150, "1.5", "2.0"),
+            ("camera-too-large", 640, "1.5", "10.0"),
+        ):
+            manifest = copy.deepcopy(original)
+            script = f"{name}.lua"
+            manifest["views"]["camera"] = {
+                "script": script, "replaces": "hacker-elite:expanded-map-camera",
+            }
+            (pack / script).write_text(
+                f"return {{compose = function() host.camera({world_width}, 350, {zoom_min}, {zoom_max}) return nil end}}\n",
+                encoding="utf-8")
+            write_json(pack / f"{name}.json", manifest)
         for name, body in (
             ("reverse-pan", "if elapsed > 20 and x >= w - 1 then host.scroll(-0.01, 0.0) end"),
             ("bad-pan", "host.scroll(2.0, 0.0)"),
