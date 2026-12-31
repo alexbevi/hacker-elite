@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move a saved gameplay effect out of a native event adapter.** Choose an
-existing pack event with a checked save/restart path. Move the remaining
-gameplay decision into its handler and retain native storage and validation.
-Check default, replacement and failed settlement against the same queue.
+**Retire a native desktop view path.** Choose a view family that already
+has a pack route and can use a shared host for its current controls and
+lifecycle. Exercise the default layout, a replacement and clean retirement
+through the same Lua-driven scenario.
 
 ## Desktop and core simulation priorities
 

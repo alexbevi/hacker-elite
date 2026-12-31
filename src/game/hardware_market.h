@@ -28,6 +28,7 @@ public:
                              const Resources::Reader &resources, ScriptCancellation cancellation,
                              std::string_view target);
     HardwareDeliveryOutcome outcome() const { return _outcome; }
+    bool partialRefund() const { return _refund && _refund->amount < _order.price; }
     void apply(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) const;
 
 private:
@@ -41,12 +42,16 @@ private:
     std::size_t _securityCount;
     std::uint32_t _slot;
     std::int32_t _proximity;
-    std::optional<SessionText> _refund;
+    struct Refund {
+        std::int32_t amount;
+        SessionText description;
+    };
+    std::optional<Refund> _refund;
     std::optional<FileData> _driver;
 };
 
 void appendHardwareDeliveryNotice(SessionState &candidate, const HardwareOrder &order,
     std::string_view producer, const HardwareDeliveryText &text);
 HardwareDeliveryText defaultHardwareDeliveryNotice(const ContentSet &content, HardwareKind kind,
-    HardwareDeliveryOutcome outcome, const ScriptCancellation &cancellation);
+    HardwareDeliveryOutcome outcome, bool partialRefund, const ScriptCancellation &cancellation);
 } // namespace HackerElite

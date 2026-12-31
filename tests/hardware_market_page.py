@@ -381,7 +381,8 @@ end}}
         else:
             manifest = gameplay_pack(pack)
             manifest["dependencies"] = {"hacker-elite": base_manifest["version"]}
-        manifest["requires"].append("hardware-default-notice-v1")
+        manifest["requires"].extend(["hardware-default-notice-v1", "hardware-delivery-v1",
+                                     "hardware-delivery-refund-v1", "hardware-delivery-refund-v2"])
         target = "hardware.delivery-notice"
         manifest["behaviors"]["notice"] = dict(base_manifest["behaviors"][target], script="scripts/notice.lua")
         manifest["replacements"][f"hacker-elite:{target}"] = "notice"
@@ -417,6 +418,9 @@ end}}
     for name, fault, refund in (
         ("hardware-selected-delivery", "", f"host.refund_hardware_order(host.order_price(), {refund_key})"),
         ("hardware-legacy-refund", "", ""),
+        ("hardware-partial-refund", "", f"host.refund_hardware_order(host.order_price() - 1, {refund_key})"),
+        ("hardware-partial-overcharge", "",
+         f'host.refund_hardware_order(host.order_price() + (kind == "security" and 1 or -1), {refund_key})'),
         ("hardware-compat-apply", "", ""),
         ("hardware-compat-immediate", "", ""),
         ("hardware-compat-staged", "", f"host.refund_hardware_order(host.order_price(), {refund_key})"),
@@ -443,6 +447,8 @@ end}}
         manifest["requires"].append("hardware-delivery-selector-v1" if compatibility else "pack-hardware-delivery-rule-v1")
         if refund:
             manifest["requires"].append("hardware-delivery-refund-v1")
+        if name.startswith("hardware-partial-"):
+            manifest["requires"].append("hardware-delivery-refund-v2")
         custom_devices = name == "hardware-driver-delivery"
         driver_command = {
             "hardware-driver-delivery":

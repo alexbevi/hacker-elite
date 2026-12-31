@@ -154,7 +154,7 @@ local function run()
     assert(host.messages() == messages + orders * 2 and host.saved() == saved)
     local balance = host.balance()
     if not full then
-      host.reopen_installed_hardware()
+      host.reopen_delivery()
       assert(host.has_device("Pack Explosives") and host.has_device("Pack Sensor"))
       assert(host.release_gateway("Pack_Release_Driver", 1.5) == "replaced")
     end
@@ -172,6 +172,31 @@ local function run()
   local hardware = host.hardware()
   assert(host.release_gateway("Gateway_Nuke", 1.0) == "rejected")
   assert(host.hardware() == hardware and host.saved() == saved)
+  return nil
+end
+
+local function partial_refunds()
+  host.restore("hardware-partial-overcharge")
+  local saved, hardware = host.saved(), host.hardware()
+  local install, orders, messages = host.deadline(false), host.pending() // 2, host.messages()
+  local balance, paid = host.balance(), host.paid()
+  host.at(install + 1)
+  local before = host.record()
+  assert(not host.dispatch() and host.record() == before and host.saved() == saved)
+
+  host.restore("hardware-partial-refund")
+  host.at(install + 1)
+  assert(host.dispatch() and host.pending() == 0 and host.proximity() == 0)
+  assert(host.hardware() == hardware and host.balance() == balance + paid - orders)
+  assert(host.messages() == messages + orders * 2 and host.saved() == saved)
+  assert(host.subject() == "hacker-elite:hardware.market.partially-refunded.subject")
+  local notice = host.body()
+  local refund_text = "Part of your payment has been credited back to your account."
+  assert(notice:sub(-#refund_text) == refund_text)
+  host.reopen_delivery()
+  assert(host.pending() == 0 and host.balance() == balance + paid - orders and host.body() == notice)
+  host.at(install + 2)
+  assert(host.dispatch() and host.balance() == balance + paid - orders and host.messages() == messages + orders * 2)
   return nil
 end
 
@@ -193,4 +218,8 @@ local function reject_renamed_orders()
   return nil
 end
 
-return {run = run, reject_renamed_orders = reject_renamed_orders}
+return {
+  run = run,
+  partial_refunds = partial_refunds,
+  reject_renamed_orders = reject_renamed_orders,
+}

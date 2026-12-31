@@ -11,6 +11,7 @@ local function cases()
   host.test("installed_notice", notice, "")
   host.test("memory_refund_notice", notice, "")
   host.test("security_refund_notice", notice, "")
+  host.test("partial_refund_notice", notice, "")
   host.test("warning_wraps_proximity", market, "")
   host.test("cpu_replaces_first_slowest", market, "")
   host.test("memory_refund_after_capacity_change", market, "")
@@ -34,7 +35,8 @@ local function install_event()
   return check_event(true, '{"amount":2,"category":"security","price":10000}')
 end
 
-local function check_notice(kind, warning, refunded, outcome)
+local function check_notice(kind, warning, refunded, outcome, partial)
+  if refunded then host.stub_boolean("partial_refund", partial == true) end
   host.expect_four_strings("notice", market .. ".sender", market .. "." .. outcome .. ".subject",
     market .. "." .. outcome .. ".body", market .. "." .. kind)
   host.describe(kind, warning, refunded)
@@ -55,6 +57,10 @@ end
 
 local function security_refund_notice()
   return check_notice("security", false, true, "security-refunded")
+end
+
+local function partial_refund_notice()
+  return check_notice("security", false, true, "partially-refunded", true)
 end
 
 local function warning_wraps_proximity()
@@ -98,6 +104,7 @@ return {
   installed_notice = installed_notice,
   memory_refund_notice = memory_refund_notice,
   security_refund_notice = security_refund_notice,
+  partial_refund_notice = partial_refund_notice,
   warning_wraps_proximity = warning_wraps_proximity,
   cpu_replaces_first_slowest = cpu_replaces_first_slowest,
   memory_refund_after_capacity_change = memory_refund_after_capacity_change,

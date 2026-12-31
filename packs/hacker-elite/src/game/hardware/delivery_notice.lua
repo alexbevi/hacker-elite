@@ -7,7 +7,11 @@ local function describe(kind, warning, refunded)
   if warning then
     outcome = "warning"
   elseif refunded then
-    outcome = kind == "security" and "security-refunded" or "refunded"
+    if host.partial_refund() then
+      outcome = "partially-refunded"
+    else
+      outcome = kind == "security" and "security-refunded" or "refunded"
+    end
   end
   host.notice(market .. "sender", market .. outcome .. ".subject",
     market .. outcome .. ".body", market .. kind)

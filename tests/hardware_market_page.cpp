@@ -53,6 +53,7 @@ void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::f
     Snapshots<FileBank> fileBanks;
     Snapshots<std::vector<WorldEvent>> queues;
     Snapshots<std::vector<std::string>> notices;
+    unsigned reopenCount = 0;
     const auto world = [&]() -> SessionState & { return *session->state(); };
     const auto bytes = Detail::readFile(root / "hardware_delivery.lua", maxScriptSourceBytes);
     ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "hardware_delivery.lua", {
@@ -127,8 +128,8 @@ void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::f
             const auto &name = std::get<std::string>(args[0]);
             return std::ranges::find(world().gateway.security, name) != world().gateway.security.end();
         }},
-        {"reopen_installed_hardware", {}, Nil, [&](Args) -> ScriptValue {
-            const auto directory = root / "installed-hardware-save";
+        {"reopen_delivery", {}, Nil, [&](Args) -> ScriptValue {
+            const auto directory = root / ("hardware-delivery-save-" + std::to_string(++reopenCount));
             require(std::filesystem::create_directory(directory), "Cannot create isolated hardware session storage");
             const OnboardingProfiles onboarding(directory);
             auto checkpoint = profile;
@@ -209,8 +210,10 @@ void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::f
             return {};
         }},
         {"subject", {}, String, [&](Args) { return world().messages.back().subject.key; }},
+        {"body", {}, String, [&](Args) { return formatSessionText(*content, "en", world().messages.back().body); }},
     }, {.hostCalls = 640});
     suite.invoke("run");
+    suite.invoke("partial_refunds");
     suite.invoke("reject_renamed_orders");
 }
 

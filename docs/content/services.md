@@ -365,15 +365,20 @@ from the saved order and reports whether it is a refund.
 With `hardware-delivery-refund-v1`, an installation rule reads the captured
 paid price from `host.order_price()`. After completing with `refund`, it
 calls `host.refund_hardware_order(amount, description_key)` once. The
-amount must equal the paid price. The description is a qualified catalog
-key readable by the delivery rule. The host stages the credit with the
-notice and queue consumption. Older providers get the captured refund and
-standard description when they complete with `refund`.
+amount must equal the paid price. With `hardware-delivery-refund-v2`, the
+rule may also credit a positive amount below the paid price. The bundled rule
+still requests the full price. The description is a qualified catalog key
+readable by the delivery rule. The host stages the selected credit with the
+notice and queue consumption. Providers without a refund operation get the
+captured price and standard description when they complete with `refund`.
 
 After preparation, the bundled handler calls `host.default_hardware_notice()`.
 The host invokes the selected [notice rule](../../packs/hacker-elite/src/game/hardware/delivery_notice.lua),
-then the handler calls `host.complete_hardware_delivery()` to apply the outcome and deliver
-the notice together. A custom handler can instead call
+then the handler calls `host.complete_hardware_delivery()` to apply the
+outcome and deliver the notice together. A default notice rule declaring
+`hardware-delivery-refund-v2` can query `host.partial_refund()` and is required
+for a partial refund to use this notice route. The bundled notice uses a
+separate recipe for a partial refund. A custom handler can instead call
 `host.warning_notice(from_key, subject_key, body_key, item_key)` or
 `host.installation_notice(from_key, subject_key, body_key, item_key)` for
 the current stage.

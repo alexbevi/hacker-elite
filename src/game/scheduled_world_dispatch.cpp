@@ -1462,7 +1462,7 @@ private:
             throw std::runtime_error("Default hardware notice requires a prepared delivery");
         const auto &security = _dispatch._security;
         _text = defaultHardwareDeliveryNotice(*security._content, _order.kind, _prepared->outcome(),
-                                              security._cancellation);
+                                              _prepared->partialRefund(), security._cancellation);
         return {};
     }
 

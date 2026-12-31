@@ -239,6 +239,7 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
     const auto selected = content.behavior(target);
     const bool scriptedRefund = selected.requirements.contains("hardware-delivery-refund-v1");
     const bool scriptedDriver = selected.requirements.contains("hardware-delivery-driver-v1");
+    const bool partialRefunds = selected.requirements.contains("hardware-delivery-refund-v2");
     const auto &order = _order;
     bool running = false;
     struct Delivery {
@@ -268,9 +269,11 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
             return std::int64_t(order.price);
         }});
         hosts.push_back({"refund_hardware_order", {Kind::Integer, Kind::String}, Kind::Nil, [&](auto args) -> ScriptValue {
-            require(running && delivery && delivery->action == "refund" && !_refund &&
-                    std::get<std::int64_t>(args[0]) == order.price);
-            _refund.emplace(SessionText{std::string(target), std::get<std::string>(args[1]), {}});
+            const auto amount = std::get<std::int64_t>(args[0]);
+            require(running && delivery && delivery->action == "refund" && !_refund);
+            require(amount == order.price || (partialRefunds && amount > 0 && amount < order.price));
+            _refund = Refund{static_cast<std::int32_t>(amount),
+                             {std::string(target), std::get<std::string>(args[1]), {}}};
             return {};
         }});
     }
@@ -322,7 +325,8 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
     _proximity = proximity;
     _outcome = action == "refund" ? HardwareDeliveryOutcome::Refunded
         : warning ? HardwareDeliveryOutcome::Warning : HardwareDeliveryOutcome::Installed;
-    if (_outcome == HardwareDeliveryOutcome::Refunded && !scriptedRefund) _refund = marketText("refund");
+    if (_outcome == HardwareDeliveryOutcome::Refunded && !scriptedRefund)
+        _refund = Refund{order.price, marketText("refund")};
     require(_refund.has_value() == (_outcome == HardwareDeliveryOutcome::Refunded));
 }
 
@@ -356,7 +360,7 @@ void PreparedHardwareDelivery::apply(const ContentSet &content, SessionState &ca
     }
     if (gateway.proximity) gateway.proximity = _proximity;
     if (_refund)
-        candidate = preparePlayerBalanceChange(content, candidate, _order.price, *_refund, cancellation);
+        candidate = preparePlayerBalanceChange(content, candidate, _refund->amount, _refund->description, cancellation);
 }
 
 void appendHardwareDeliveryNotice(SessionState &candidate, const HardwareOrder &order,
@@ -377,7 +381,7 @@ HardwareDeliveryText HardwareDeliveryText::fromScript(std::span<const ScriptValu
 }
 
 HardwareDeliveryText defaultHardwareDeliveryNotice(const ContentSet &content, HardwareKind kind,
-    HardwareDeliveryOutcome outcome, const ScriptCancellation &cancellation) {
+    HardwareDeliveryOutcome outcome, bool partialRefund, const ScriptCancellation &cancellation) {
     constexpr std::string_view target = "hacker-elite:hardware.delivery-notice";
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
@@ -387,15 +391,24 @@ HardwareDeliveryText defaultHardwareDeliveryNotice(const ContentSet &content, Ha
             describe->second.arguments == std::vector{Kind::String, Kind::Boolean, Kind::Boolean} &&
             describe->second.result == Kind::Nil);
 
+    const bool supportsPartial = selected.requirements.contains("hardware-delivery-refund-v2");
+    require(!partialRefund || supportsPartial);
     std::optional<HardwareDeliveryText> notice;
     bool running = false;
-    auto rule = content.activate(target, {
+    std::vector<ScriptHostFunction> hosts{
         {"notice", {Kind::String, Kind::String, Kind::String, Kind::String}, Kind::Nil, [&](auto args) -> ScriptValue {
             require(running && !notice);
             notice = HardwareDeliveryText::fromScript(args);
             return {};
         }},
-    });
+    };
+    if (supportsPartial) {
+        hosts.push_back({"partial_refund", {}, Kind::Boolean, [&](auto) {
+            require(running);
+            return partialRefund;
+        }});
+    }
+    auto rule = content.activate(target, std::move(hosts));
     const std::array<ScriptValue, 3> args{std::string(hardwareKindName(kind)),
         outcome == HardwareDeliveryOutcome::Warning, outcome == HardwareDeliveryOutcome::Refunded};
     running = true;
