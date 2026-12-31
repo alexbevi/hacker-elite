@@ -242,28 +242,46 @@ class GameplayPack(unittest.TestCase):
         self.manifest["requires"] += ["plot-scene-v42", "plot-scene-v41"]
         self.rejected("unsupported or duplicate required feature 'plot-scene-v42'")
 
-    def test_opening_flow_feature_prerequisites(self):
+    def check_prerequisites(self, cases):
         baseline = self.manifest["requires"]
-        for feature, prerequisites in (
-            ("opening-authored-events-flow-v1", ("opening-schedule-flow-v1",)),
-            ("opening-campaign-rule-v1", ("opening-schedule-flow-v1",)),
-            ("opening-mission-rules-v1", ("opening-missions-v1",)),
-            ("opening-delivery-v1", ("session-initialize-v6",)),
-            ("opening-fixed-services-v1", ("fixed-world-opening-v1", "record-opening-v1")),
-            ("plot-opening-v4", ("campaign-program-versions-v1", "campaign-state-v1")),
-        ):
+        for feature, prerequisites, indirect in cases:
             with self.subTest(feature=feature):
-                self.manifest["requires"] = baseline + [feature, *prerequisites]
+                self.manifest["requires"] = baseline + [feature, *prerequisites, *indirect]
                 self.selected()
                 for missing in prerequisites:
                     self.manifest["requires"].remove(missing)
                     self.rejected(f"{feature} requires {missing}")
                     self.manifest["requires"].append(missing)
 
+    def test_opening_flow_feature_prerequisites(self):
+        self.check_prerequisites((
+            ("opening-authored-events-flow-v1", ("opening-schedule-flow-v1",), ()),
+            ("opening-campaign-rule-v1", ("opening-schedule-flow-v1",), ()),
+            ("opening-mission-rules-v1", ("opening-missions-v1",), ()),
+            ("opening-delivery-v1", ("session-initialize-v6",), ()),
+            ("opening-fixed-services-v1", ("fixed-world-opening-v1", "record-opening-v1"), ()),
+            ("plot-opening-v4", ("campaign-program-versions-v1", "campaign-state-v1"), ()),
+        ))
         for field in ("dependencies", "script_api", "lua", "behaviors", "replacements"):
             del self.manifest[field]
         self.manifest["requires"] = ["catalogs-v1", "opening-actors-v1"]
         self.rejected("opening-actors-v1 requires behaviors-v1")
+
+    def test_recurring_event_feature_prerequisites(self):
+        self.check_prerequisites((
+            ("pack-npc-dispatch-effects-v1", ("npc-mission-dispatch-v3", "pack-event-cadence-v1"), ()),
+            ("pack-board-housekeeping-v2", ("mission-expiry-v1", "world-event-handlers-v1"), ()),
+            ("pack-fine-followup-rule-v1", ("pack-fine-expiry-effects-v1", "fine-failure-v1"),
+             ("fine-expiry-v2", "pack-event-cadence-v1")),
+            ("bank-loan-interest-sender-v1", ("bank-loan-interest-notice-v1",), ("bank-loan-interest-v3",)),
+            ("membership-fee-notice-v1", ("membership-fee-v1",), ()),
+        ))
+        for field in ("dependencies", "script_api", "lua", "behaviors", "replacements"):
+            del self.manifest[field]
+        for feature in ("pack-event-cadence-v1", "pack-event-notice-v2", "world-queue-policy-v1"):
+            with self.subTest(feature=feature):
+                self.manifest["requires"] = ["catalogs-v1", feature]
+                self.rejected(f"{feature} requires behaviors-v1")
 
     def test_plot_scene_gameplay_diagnostic_order(self):
         for field in ("dependencies", "script_api", "lua", "behaviors", "replacements"):

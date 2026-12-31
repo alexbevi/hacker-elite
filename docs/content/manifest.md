@@ -83,8 +83,9 @@ The base gameplay manifest can declare `feature_prerequisites`, an object
 mapping supported feature IDs to nonempty lists of other supported feature
 IDs. The loader checks each pack's own `requires` against the selected
 table. A dependency's features do not satisfy another pack's prerequisites.
-The bundled table covers opening schedules, session startup, and
-[campaign opening](sessions.md#opening-campaign-state).
+The bundled table covers opening schedules, session startup,
+[campaign opening](sessions.md#opening-campaign-state) and
+[recurring world events](mission-scheduling.md#scheduled-world-events).
 Only the configured base pack can supply the table. The build reads the same
 data for single-pack probes and selections with an older or absent base
 manifest. The table is included in the base pack's gameplay fingerprint.

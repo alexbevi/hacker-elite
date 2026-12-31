@@ -582,50 +582,11 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "mission-contact-v2",
         "mission-contact-facts-v1",
         "mission-contact-facts-v2",
-        "mission-deadline-v1",
-        "deadline-compatibility-v1",
-        "legacy-assignment-expiry-v1",
-        "legacy-mission-offer-flow-v1",
-        "mission-expiry-v1",
-        "offer-expiry-rule-selector-v1",
     });
-    if (features.contains("pack-mission-deadline-rule-v1") &&
-        (!features.contains("mission-deadline-v1") || !features.contains("world-event-handlers-v1")))
-        fail(context, "pack-mission-deadline-rule-v1 requires mission-deadline-v1 and world-event-handlers-v1");
     if (features.contains("campaign-state-text-v1") && !(gameplay && features.contains("campaign-state-v1")))
         fail(context, "campaign-state-text-v1 requires behaviors-v1 and campaign-state-v1");
     if (features.contains("mission-generation-effects-v1") && (!gameplay || !missionGenerationVersion(features)))
         fail(context, "mission-generation-effects-v1 requires behaviors-v1 and a mission-generation feature");
-    if (features.contains("pack-mission-offer-effects-v2") &&
-        (!gameplay || !features.contains("world-event-handlers-v1")))
-        fail(context, "pack-mission-offer-effects-v2 requires behaviors-v1 and world-event-handlers-v1");
-    if (features.contains("npc-attempt-effects-v1") && !features.contains("npc-mission-attempt-v1"))
-        fail(context, "npc-attempt-effects-v1 requires npc-mission-attempt-v1");
-    if (features.contains("pack-npc-attempt-effects-v1") && !features.contains("npc-mission-attempt-v1"))
-        fail(context, "pack-npc-attempt-effects-v1 requires npc-mission-attempt-v1");
-    if (features.contains("npc-dispatch-effects-v1") && !features.contains("npc-mission-dispatch-v3"))
-        fail(context, "npc-dispatch-effects-v1 requires npc-mission-dispatch-v3");
-    if (features.contains("legacy-npc-dispatch-flow-v1") && !features.contains("npc-mission-dispatch-v3"))
-        fail(context, "legacy-npc-dispatch-flow-v1 requires npc-mission-dispatch-v3");
-    if (features.contains("pack-npc-dispatch-effects-v1") &&
-        (!features.contains("npc-mission-dispatch-v3") || !features.contains("pack-event-cadence-v1")))
-        fail(context, "pack-npc-dispatch-effects-v1 requires npc-mission-dispatch-v3 and pack-event-cadence-v1");
-    if (features.contains("security-reset-effects-v1") && !features.contains("security-reset-v3"))
-        fail(context, "security-reset-effects-v1 requires security-reset-v3");
-    if (features.contains("legacy-security-reset-flow-v1") && !features.contains("security-reset-v3"))
-        fail(context, "legacy-security-reset-flow-v1 requires security-reset-v3");
-    if (features.contains("pack-security-reset-effects-v1") &&
-        (!features.contains("security-reset-v3") || !features.contains("pack-event-cadence-v1")))
-        fail(context, "pack-security-reset-effects-v1 requires security-reset-v3 and pack-event-cadence-v1");
-    if (features.contains("offer-expiry-effects-v1") && !features.contains("mission-expiry-v1"))
-        fail(context, "offer-expiry-effects-v1 requires mission-expiry-v1");
-    if (features.contains("legacy-board-housekeeping-v1") && !features.contains("mission-expiry-v1"))
-        fail(context, "legacy-board-housekeeping-v1 requires mission-expiry-v1");
-    if (features.contains("pack-board-housekeeping-v2") &&
-        (!features.contains("mission-expiry-v1") || !features.contains("world-event-handlers-v1")))
-        fail(context, "pack-board-housekeeping-v2 requires mission-expiry-v1 and world-event-handlers-v1");
-    if (features.contains("world-housekeeping-v1") && !features.contains("mission-expiry-v1"))
-        fail(context, "world-housekeeping-v1 requires mission-expiry-v1");
     requireGameplay({
         "rating-change-v1",
         "caught-immediate-v2",
@@ -646,8 +607,6 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "bank-robbery-admission-v1",
         "bank-robbery-outcome-v1",
         "robbery-outcome-selector-v1",
-        "fine-expiry-v2",
-        "fine-failure-v1",
         "fine-payment-v1",
         "player-balance-change-v1",
         "fine-assignment-v1",
@@ -796,13 +755,13 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         if (features.contains(feature) && !features.contains("company-world-v1") &&
             !features.contains("financial-world-v1") && !features.contains("financial-world-v2"))
             fail(context, std::string(feature) + " requires company-world-v1 or a financial-world feature");
-    requireGameplay({"debug-log-v1", "world-placement-mask-v1",
-                     "world-scheduler-dispatch-v1", "world-scheduler-flow-rules-v1",
-                     "connected-sweep-selection-v1", "disconnected-sweep-selection-v1",
-                     "world-dispatch-update-v1", "dispatch-update-selection-v1",
-                     "world-dispatch-policy-v1", "world-queue-policy-v1", "queue-policy-selection-v1",
-                     "pack-event-notice-v1", "pack-event-notice-v2", "pack-event-cadence-v1",
-                     "pack-session-actions-v1", "hardware-warning-notice-v1", "hardware-install-notice-v1"});
+    requireGameplay({
+        "debug-log-v1",
+        "world-placement-mask-v1",
+        "pack-session-actions-v1",
+        "hardware-warning-notice-v1",
+        "hardware-install-notice-v1",
+    });
     if (features.contains("hardware-delivery-effects-v1") &&
         (!features.contains("hardware-warning-notice-v1") || !features.contains("hardware-install-notice-v1")))
         fail(context, "hardware-delivery-effects-v1 requires both hardware notice features");
@@ -810,20 +769,6 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         (!features.contains("hardware-delivery-effects-v1") || !features.contains("world-event-handlers-v1")))
         fail(context, "pack-hardware-delivery-rule-v1 requires hardware-delivery-effects-v1 and world-event-handlers-v1");
     requireGameplay({"hardware-delivery-v1", "hardware-delivery-selector-v1", "legacy-hardware-delivery-v1"});
-    if (features.contains("fine-expiry-flow-v1") &&
-        (!features.contains("fine-expiry-v2") || !features.contains("fine-failure-v1")))
-        fail(context, "fine-expiry-flow-v1 requires fine-expiry-v2 and fine-failure-v1");
-    if (features.contains("legacy-fine-expiry-flow-v1") &&
-        (!features.contains("fine-expiry-v2") || !features.contains("fine-failure-v1")))
-        fail(context, "legacy-fine-expiry-flow-v1 requires fine-expiry-v2 and fine-failure-v1");
-    if (features.contains("fine-expiry-effects-v1") && !features.contains("fine-expiry-v2"))
-        fail(context, "fine-expiry-effects-v1 requires fine-expiry-v2");
-    if (features.contains("pack-fine-expiry-effects-v1") &&
-        (!features.contains("fine-expiry-v2") || !features.contains("pack-event-cadence-v1")))
-        fail(context, "pack-fine-expiry-effects-v1 requires fine-expiry-v2 and pack-event-cadence-v1");
-    if (features.contains("pack-fine-followup-rule-v1") &&
-        (!features.contains("pack-fine-expiry-effects-v1") || !features.contains("fine-failure-v1")))
-        fail(context, "pack-fine-followup-rule-v1 requires pack-fine-expiry-effects-v1 and fine-failure-v1");
     if (features.contains("robbery-rating-effects-v1") && !features.contains("bank-robbery-outcome-v1"))
         fail(context, "robbery-rating-effects-v1 requires bank-robbery-outcome-v1");
     if (features.contains("pack-robbery-outcome-rule-v1") &&
@@ -833,25 +778,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         fail(context, "pack-person-legal-rule-v1 requires person-legal-v1");
     if (features.contains("pack-caught-legal-rule-v1") && !features.contains("caught-legal-v1"))
         fail(context, "pack-caught-legal-rule-v1 requires caught-legal-v1");
-    if (features.contains("recent-hack-effects-v1") && !features.contains("recent-hacks-v1"))
-        fail(context, "recent-hack-effects-v1 requires recent-hacks-v1");
-    if (features.contains("legacy-recent-hack-flow-v1") && !features.contains("recent-hacks-v1"))
-        fail(context, "legacy-recent-hack-flow-v1 requires recent-hacks-v1");
-    if (features.contains("pack-recent-hack-effects-v1") &&
-        (!features.contains("recent-hacks-v1") || !features.contains("pack-event-cadence-v1")))
-        fail(context, "pack-recent-hack-effects-v1 requires recent-hacks-v1 and pack-event-cadence-v1");
-    if (features.contains("recent-hack-event-counters-v1") && !features.contains("recent-hacks-v1"))
-        fail(context, "recent-hack-event-counters-v1 requires recent-hacks-v1");
-    if (features.contains("pack-loan-interest-rule-v1") && !features.contains("bank-loan-interest-staged-v1"))
-        fail(context, "pack-loan-interest-rule-v1 requires bank-loan-interest-staged-v1");
-    if (features.contains("bank-loan-interest-staged-v1") && !features.contains("bank-loan-interest-v3"))
-        fail(context, "bank-loan-interest-staged-v1 requires bank-loan-interest-v3");
-    if (features.contains("bank-loan-interest-notice-v1") && !features.contains("bank-loan-interest-v3"))
-        fail(context, "bank-loan-interest-notice-v1 requires bank-loan-interest-v3");
-    if (features.contains("bank-loan-interest-sender-v1") && !features.contains("bank-loan-interest-notice-v1"))
-        fail(context, "bank-loan-interest-sender-v1 requires bank-loan-interest-notice-v1");
     requireGameplay({
-        "bank-loan-interest-v3",
         "world-mail-v14",
         "remove-computer-mission-v1",
     });
@@ -864,9 +791,6 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "account-change-mission-v1",
         "npc-connection-v1",
         "npc-connection-v2",
-        "npc-mission-attempt-v1",
-        "npc-mission-assignment-v1",
-        "npc-mission-dispatch-v3",
         "log-trace-v2",
         "bank-transfer-v1",
         "bank-transfer-access-v1",
@@ -926,15 +850,6 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         fail(context, "financial-record-bank-index-v1 requires financial-record-v1");
     if (features.contains("financial-record-bank-birth-v1") && !features.contains("financial-record-bank-index-v1"))
         fail(context, "financial-record-bank-birth-v1 requires financial-record-bank-index-v1");
-    if (features.contains("legacy-company-growth-flow-v1") && !features.contains("company-growth-v1"))
-        fail(context, "legacy-company-growth-flow-v1 requires company-growth-v1");
-    if (features.contains("company-growth-effects-v1") && !features.contains("company-growth-v1"))
-        fail(context, "company-growth-effects-v1 requires company-growth-v1");
-    if (features.contains("membership-fee-effects-v1") && !features.contains("membership-fee-v1"))
-        fail(context, "membership-fee-effects-v1 requires membership-fee-v1");
-    requireGameplay({"legacy-actor-account-flow-v1"});
-    if (features.contains("membership-fee-notice-v1") && !features.contains("membership-fee-v1"))
-        fail(context, "membership-fee-notice-v1 requires membership-fee-v1");
     if (features.contains("financial-record-agent-code-v1") && !features.contains("financial-record-v1"))
         fail(context, "financial-record-agent-code-v1 requires financial-record-v1");
     requireGameplay({
@@ -944,8 +859,6 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "voice-phone-v1",
         "voice-identification-v1",
         "initialized-computers-v3",
-        "security-reset-v3",
-        "recent-hacks-v1",
         "computer-activity-v1",
         "computer-activity-v2",
         "computer-activity-v3",
@@ -956,9 +869,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "computer-activity-log-fields-v1",
         "computer-activity-log-order-v1",
         "computer-activity-file-fields-v1",
-        "membership-fee-v1",
         "company-stock-v1",
-        "company-growth-v1",
         "proxy-disable-v1",
         "lan-locks-v1",
         "lan-arrival-v1",
@@ -1076,10 +987,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "task-registry-policy-v2",
         "session-clock-v2",
     });
-    requireGameplay({"offer-compatibility-rules-v1", "recent-hack-rule-selector-v1",
-                     "security-reset-rule-selector-v1", "npc-dispatch-rule-selector-v1", "fine-expiry-rule-selector-v1",
-                     "loan-interest-rule-selector-v1", "fine-followup-rule-selector-v1", "npc-attempt-rule-selector-v1",
-                     "gateway-delivery-selector-v1", "plot-scene-rule-selector-v1"});
+    requireGameplay({"gateway-delivery-selector-v1", "plot-scene-rule-selector-v1"});
 }
 
 constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1308";

@@ -242,10 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move recurring world event prerequisites into pack data.**
-Use the same manifest checks for cadence, event notices, and queue policies.
-Preserve the feature combinations accepted by standalone tools and selected
-packs.
+**Move hardware delivery and gateway exchange prerequisites into pack data.**
+Use the manifest table for the delivery, order, installation, and notice
+contracts. Preserve legacy providers and validation of mixed feature sets.
 
 ## Desktop and core simulation priorities
 
