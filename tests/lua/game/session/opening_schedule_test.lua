@@ -9,10 +9,12 @@ local function campaign_follows_notifications()
   host.expect_call("prepare_interest_deadline")
   host.expect_call("prepare_notifications")
   host.expect_string("prepare_campaign", "hacker-elite:world.plot-opening")
+  host.expect_call("seed_authored_opening_events")
   host.prepare(true)
 
   host.expect_call("prepare_interest_deadline")
   host.expect_call("prepare_notifications")
+  host.expect_call("seed_authored_opening_events")
   host.prepare(false)
   return nil
 end

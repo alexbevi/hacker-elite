@@ -622,11 +622,13 @@ def opening_events(root):
         ("missing-handler", 'host.schedule("missing", "once", now)'),
         ("past-deadline", 'host.schedule("pulse", "once", now - 1)'),
         ("foreign-event", 'host.schedule("open-first:pulse", "once", now)'),
+        ("failed-seeder", 'error("discard authored opening")'),
     ):
         broken_home = root / f"{name}-home"
         broken_home.mkdir()
         broken = opening_pack(root / name, name, 'host.schedule("pulse", "once", now + 60); ' + statement)
-        run(broken_home, "new", broken, reject=True)
+        message = "discard authored opening" if name == "failed-seeder" else None
+        run(broken_home, "new", broken, reject=True, error_contains=message)
 
     eager = opening_pack(root / "eager-seeder", "eager-seeder", "")
     script = eager / "seed.lua"
@@ -634,6 +636,42 @@ def opening_events(root):
     eager_home = root / "eager-seeder-profile"
     eager_home.mkdir()
     run(eager_home, "new", eager, reject=True)
+
+    model = json.loads((base / "manifest.json").read_text())
+    flow_pack = root / "authored-opening-flow"
+    flow_pack.mkdir()
+    manifest = json.loads((delivery / "manifest.json").read_text())
+    manifest["id"] = "authored-opening-flow"
+    manifest["requires"].append("opening-schedule-flow-v1")
+    target = "session.opening-schedule"
+    declaration = model["behaviors"][target]
+    declaration["script"] = "flow.lua"
+    manifest["behaviors"] = {"flow": declaration}
+    manifest["replacements"] = {f"hacker-elite:{target}": "flow"}
+
+    source = flow_pack / "flow.lua"
+    flow_path = flow_pack / "manifest.json"
+    flow_path.write_text(json.dumps(manifest))
+    prepare = "host.prepare_interest_deadline(); host.prepare_notifications()"
+    source.write_text("return {prepare=function() " + prepare + "; return nil end}")
+    (first / "seed.lua").write_text('return {seed=function(now) host.schedule("pulse", "once", now + 60); return nil end}')
+    legacy_home = root / "legacy-authored-opening"
+    legacy_home.mkdir()
+    run(legacy_home, "new", flow_pack, first)
+    assert one in latest(legacy_home)["state"]["world_schedule"]["events"]
+
+    manifest["requires"].append("opening-authored-events-flow-v1")
+    flow_path.write_text(json.dumps(manifest))
+    seed = "host.seed_authored_opening_events()"
+    for name, steps, error in (
+        ("missing", prepare, "flow omitted required steps"),
+        ("early", f"{seed}; {prepare}", "step is unavailable"),
+        ("repeated", f"{prepare}; {seed}; {seed}", "step is unavailable"),
+    ):
+        source.write_text("return {prepare=function() " + steps + "; return nil end}")
+        home = root / f"{name}-authored-seeding-step"
+        home.mkdir()
+        run(home, "new", flow_pack, first, reject=True, error_contains=error)
 
 
 def qualified_schedule_events(root):

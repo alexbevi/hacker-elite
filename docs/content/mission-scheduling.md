@@ -98,6 +98,10 @@ with `opening-schedule-flow-v1`. The bundled flow calls
 resources support a fresh campaign, it then calls
 `prepare_campaign(initializer)` to seed and admit the
 [opening scenes](sessions.md#opening-campaign-state).
+Flows declaring `opening-authored-events-flow-v1` then call
+`seed_authored_opening_events()` to run the
+[selected pack seeders](sessions.md#opening-stateless-events).
+Older flows receive the same seeding step after `prepare` returns.
 Each available step runs once on the private candidate. A missing, repeated
 or out-of-order step rejects the opening. Restoring a save bypasses this flow
 and applies the existing queue upgrade rules.

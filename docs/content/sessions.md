@@ -3034,7 +3034,8 @@ opens a pack notice from the ordinary inbox after dispatch and restore.
 
 A pack declaring `pack-opening-events-v1` may export `seed(now) -> nil`
 from its stateless `opening-events` behavior. New worlds invoke these
-behaviors in qualified ID order after the built-in opening schedules.
+behaviors in qualified ID order through the
+[new-session scheduling flow](mission-scheduling.md#opening-registration).
 Use `host.schedule(name, payload, date)` to queue the pack's own
 `events.<name>` handler at or after `now`. The
 [engine](../../src/engine/event_scheduling.cpp) offers scheduling only during

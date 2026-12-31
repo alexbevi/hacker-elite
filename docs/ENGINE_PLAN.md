@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let the new-session Lua flow sequence authored opening event seeding.**
-Keep seed providers after recurring and campaign preparation in the bundled
-flow. Verify that an authored pack can enqueue an opening event, that reopening
-does not enqueue it again, and that a failing provider discards first-save state.
+**Measure the remaining native task and desktop controllers.**
+Separate platform primitives from game policy and transitional adapters in
+those controllers. Count production C++ by responsibility, identify the
+largest removable owners, and choose the next vertical slice with an existing
+playable or save-backed check.
 
 ## Desktop and core simulation priorities
 

@@ -79,6 +79,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "opening-registration-flow-v1",
     "late-world-opening-v1",
     "opening-schedule-flow-v1",
+    "opening-authored-events-flow-v1",
     "opening-schedule-selection-v1",
     "opening-campaign-rule-v1",
     "world-schedule-facts-v1",
@@ -737,7 +738,8 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
             fail(context, std::string(feature) + " requires company-world-v1 or a financial-world feature");
     requireGameplay({"debug-log-v1", "opening-registration-v1", "opening-registration-flow-v1",
                      "opening-route-handoff-v1", "opening-menu-update-v1", "opening-public-connection-v1",
-                     "late-world-opening-v1", "opening-schedule-flow-v1", "opening-schedule-selection-v1",
+                     "late-world-opening-v1", "opening-schedule-flow-v1", "opening-authored-events-flow-v1",
+                     "opening-schedule-selection-v1",
                      "world-schedule-facts-v1",
                      "session-finalization-v1", "world-placement-mask-v1",
                      "world-schedule-stateless-v9", "world-schedule-stateless-v10", "world-schedule-stateless-v11",
@@ -759,6 +761,8 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     if (features.contains("pack-hardware-delivery-rule-v1") &&
         (!features.contains("hardware-delivery-effects-v1") || !features.contains("world-event-handlers-v1")))
         fail(context, "pack-hardware-delivery-rule-v1 requires hardware-delivery-effects-v1 and world-event-handlers-v1");
+    if (features.contains("opening-authored-events-flow-v1") && !features.contains("opening-schedule-flow-v1"))
+        fail(context, "opening-authored-events-flow-v1 requires opening-schedule-flow-v1");
     if (features.contains("opening-campaign-rule-v1") && !features.contains("opening-schedule-flow-v1"))
         fail(context, "opening-campaign-rule-v1 requires opening-schedule-flow-v1");
     if (features.contains("opening-mission-rules-v1") && !features.contains("opening-missions-v1"))
@@ -1070,7 +1074,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"starter-missions-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1237";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1238";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

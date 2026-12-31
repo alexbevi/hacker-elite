@@ -6,6 +6,7 @@ local function prepare(campaign_available)
   if campaign_available then
     host.prepare_campaign("hacker-elite:world.plot-opening")
   end
+  host.seed_authored_opening_events()
   return nil
 end
 
