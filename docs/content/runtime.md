@@ -926,8 +926,8 @@ the sequence on open and reload. Each layer gets the caller's clip, then
 applies its own map or control clipping.
 
 With the expanded map active, **F5** stages the new Lua layout, motion,
-zoom policy, route style, markers, label candidates and draw order. It preserves the route, zoom, pan,
-route animation phase and pending feedback. The highlighted location follows
+zoom policy, route style, markers, label placement and draw order. It preserves
+the route, zoom, pan, route animation phase and pending feedback. The highlighted location follows
 its address if the replacement draws it. Failed preparation leaves the
 previous controls active.
 
@@ -970,6 +970,16 @@ unzoomed viewport in logical pixels. Call `host.candidate(dx, dy)` up to
 the label. C++ discards rectangles outside the viewport and uses occupancy
 to choose among those that fit. Temporary-only refreshes keep permanent
 placements. Invalid output during preparation leaves the active map in place.
+
+The [label clearance view](../../packs/hacker-elite/src/ui/widgets/map_label_clearance.lua)
+exports `compose(width, height)` with the logical marker size. Call
+`host.reserve(dx, dy, width, height)` up to eight times, then return `nil`.
+Offsets from the marker's top left are between −1024 and 1024 pixels.
+Dimensions are between 1 and 128 pixels. The adapter prepares one set of
+rectangles for all markers in the map. C++ clips each reservation to the
+viewport and counts overlapping reservations separately. The bundled view
+reserves the marker and a halo extending by one marker size on each side.
+Omit all reservations to score only label overlaps.
 
 The [account outline view](../../packs/hacker-elite/src/ui/widgets/map_outline.lua)
 exports `compose(style, width, height)` during map preparation. The adapter

@@ -229,18 +229,34 @@ end}
             (pack / script).write_text(
                 f'return {{compose = function(_, w, h) {body} return nil end}}\n', encoding="utf-8")
             write_json(pack / f"{name}.json", manifest)
-        for name, body in (
-            ("move-label", "host.candidate(35, 28)"),
-            ("bad-label-candidates", "host.candidate(2147483648, 0)"),
+        for name, blocked_y, height in (
+            ("label-clearance-above", -32, 13),
+            ("label-clearance-below", 28, 13),
+            ("bad-label-clearance", 28, 0),
         ):
             manifest = copy.deepcopy(original)
-            script = f"{name}.lua"
             manifest["views"]["label-candidates"] = {
-                "script": script, "replaces": "hacker-elite:expanded-map-label-candidates",
+                "script": "two_label_candidates.lua", "replaces": "hacker-elite:expanded-map-label-candidates",
+            }
+            script = f"{name}.lua"
+            manifest["views"]["label-clearance"] = {
+                "script": script, "replaces": "hacker-elite:expanded-map-label-clearance",
             }
             (pack / script).write_text(
-                f"return {{candidates = function() {body} return nil end}}\n", encoding="utf-8")
+                f"return {{compose = function() host.reserve(35, {blocked_y}, 70, {height}) return nil end}}\n",
+                encoding="utf-8")
             write_json(pack / f"{name}.json", manifest)
+        (pack / "two_label_candidates.lua").write_text(
+            "return {candidates = function() host.candidate(35, 28) host.candidate(35, -32) return nil end}\n",
+            encoding="utf-8")
+        bad_labels = copy.deepcopy(original)
+        bad_labels["views"]["label-candidates"] = {
+            "script": "bad_label_candidates.lua", "replaces": "hacker-elite:expanded-map-label-candidates",
+        }
+        (pack / "bad_label_candidates.lua").write_text(
+            "return {candidates = function() host.candidate(2147483648, 0) return nil end}\n",
+            encoding="utf-8")
+        write_json(pack / "bad-label-candidates.json", bad_labels)
         compact = copy.deepcopy(original)
         compact["views"]["alternate-map"]["replaces"] = "hacker-elite:compact-map"
         bad_compact = copy.deepcopy(compact)

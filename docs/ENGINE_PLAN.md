@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded-map label occupancy geometry into Lua.**
-Let the pack declare which marker and clearance rectangles contribute to
-label collisions. Keep the occupancy grid and seeded search in C++.
-Verify bundled collision costs and temporary removal against the solver fixture.
+**Move expanded-map marker drawing and hit geometry into Lua.**
+Let the pack choose marker dimensions, fill geometry and hover inset.
+Use shared canvas drawing and checked hit bounds. Preserve the separate
+marker and control transforms at zoom and viewport edges.
 
 ## Desktop and core simulation priorities
 

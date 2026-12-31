@@ -2327,7 +2327,8 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:world-map-viewport-contract>")
     set_tests_properties(world-map-viewport-contract PROPERTIES TIMEOUT 150 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME world-map-layout-contract COMMAND world-map-layout-contract
-        "${CMAKE_CURRENT_SOURCE_DIR}/packs/hacker-elite/src/ui/widgets/map_label_candidates.lua")
+        "${base_pack_source}/src/ui/widgets/map_label_candidates.lua"
+        "${base_pack_source}/src/ui/widgets/map_label_clearance.lua")
     set_tests_properties(world-map-layout-contract PROPERTIES TIMEOUT 30)
     add_test(NAME cypher-grid-contract COMMAND cypher-grid-contract)
     set_tests_properties(cypher-grid-contract PROPERTIES TIMEOUT 10)

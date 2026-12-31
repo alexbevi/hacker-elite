@@ -22,6 +22,7 @@ public:
         SDL_Point base;
         std::vector<SDL_Rect> positions;
         std::optional<SDL_Rect> label;
+        std::vector<SDL_Rect> clearance;
         bool temporary;
     };
 
@@ -29,7 +30,8 @@ public:
     // coordinates belong to the unzoomed map. This owner stores no text or model pointers.
     WorldMapLayout(SDL_Rect bounds, std::uint32_t uiSeed);
     void addLocation(std::string address, SDL_Point base, LabelSize size,
-                     std::span<const SDL_Point> offsets, bool temporary = false);
+                     std::span<const SDL_Point> offsets, std::span<const SDL_Rect> clearance,
+                     bool temporary = false);
     void removeTemporary();
     // At most 20 proposals. No allocation or clock reads; the owner gates paused/hidden updates.
     void update();
@@ -45,7 +47,7 @@ public:
 private:
     void randomizePosition(Location &location);
     void changeOccupancy(std::int64_t x, std::int64_t y, int width, int height, bool add);
-    void changeMarker(SDL_Point base, bool add);
+    void changeClearance(const Location &location, bool add);
     void changeLabel(const Location &location, bool add);
     void start();
     SDL_Rect _bounds;

@@ -77,7 +77,7 @@ void verify(const WorldMapLayout &layout, SDL_Rect bounds) {
 }
 class LabelFixture {
 public:
-    explicit LabelFixture(const std::string &source)
+    LabelFixture(const std::string &source, const std::string &clearanceSource)
         : policy(source, "map_label_candidates.lua", {
             {"candidate", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
              [this](std::span<const ScriptValue> args) -> ScriptValue {
@@ -85,7 +85,21 @@ public:
                                     static_cast<int>(std::get<std::int64_t>(args[1]))});
                  return {};
              }},
-        }) {}
+        }) {
+        ScriptProgram reservation(clearanceSource, "map_label_clearance.lua", {
+            {"reserve", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer},
+             ScriptKind::Nil, [this](std::span<const ScriptValue> args) -> ScriptValue {
+                 clearance.push_back({static_cast<int>(std::get<std::int64_t>(args[0])),
+                                      static_cast<int>(std::get<std::int64_t>(args[1])),
+                                      static_cast<int>(std::get<std::int64_t>(args[2])),
+                                      static_cast<int>(std::get<std::int64_t>(args[3]))});
+                 return {};
+             }},
+        });
+        const std::array<ScriptValue, 2> size{std::int64_t(7), std::int64_t(7)};
+        require(std::holds_alternative<std::monostate>(reservation.invoke("compose", size)),
+                "Bundled clearance policy did not return nil");
+    }
 
     void add(WorldMapLayout &layout, SDL_Rect bounds, std::string address, SDL_Point base,
              WorldMapLayout::LabelSize size, bool temporary = false) {
@@ -96,11 +110,12 @@ public:
             std::int64_t(bounds.w), std::int64_t(bounds.h)};
         require(std::holds_alternative<std::monostate>(policy.invoke("candidates", facts)),
                 "Bundled candidate policy did not return nil");
-        layout.addLocation(std::move(address), base, size, offsets, temporary);
+        layout.addLocation(std::move(address), base, size, offsets, clearance, temporary);
     }
 
 private:
     std::vector<SDL_Point> offsets;
+    std::vector<SDL_Rect> clearance;
     ScriptProgram policy;
 };
 
@@ -128,14 +143,18 @@ void candidates(LabelFixture &fixture) {
     require(positions.size() == expected.size(), "Native candidate count changed");
     for (std::size_t i = 0; i < expected.size(); ++i)
         require(equal(positions[i], expected[i]), "Native candidate geometry/order changed");
-    constexpr std::array<SDL_Point, 1> direct{{{0, 0}}};
-    layout.addLocation("too-wide", {50, 50}, {std::numeric_limits<int>::max(), 13}, direct);
-    layout.addLocation("blank", {50, 50}, {0, 13}, direct);
-    layout.addLocation("outside", {std::numeric_limits<int>::min(), std::numeric_limits<int>::max()}, {10, 13}, direct);
     layout.finish([] { return 0; });
     verify(layout, bounds);
-    for (std::size_t i = 1; i < layout.locations().size(); ++i)
-        require(!layout.locations()[i].label, "An unfitting label was retained");
+
+    WorldMapLayout unfitting(bounds, 7);
+    constexpr std::array<SDL_Point, 1> direct{{{0, 0}}};
+    unfitting.addLocation("too-wide", {50, 50}, {std::numeric_limits<int>::max(), 13}, direct, {});
+    unfitting.addLocation("blank", {50, 50}, {0, 13}, direct, {});
+    unfitting.addLocation("outside", {std::numeric_limits<int>::min(), std::numeric_limits<int>::max()},
+                          {10, 13}, direct, {});
+    unfitting.finish([] { return 0; });
+    for (const auto &location : unfitting.locations())
+        require(!location.label, "An unfitting label was retained");
     const SDL_Rect exactBounds{0, 0, 20, 13};
     WorldMapLayout exact(exactBounds, 1);
     fixture.add(exact, exactBounds, "edge", {-7, -7}, {20, 13});
@@ -144,10 +163,10 @@ void candidates(LabelFixture &fixture) {
     exact.finish([] { return 0; });
     verify(exact, exactBounds);
     WorldMapLayout noLabels(bounds, 1);
-    noLabels.addLocation("point", {40, 40}, {0, 13}, {});
+    fixture.add(noLabels, bounds, "point", {40, 40}, {0, 13});
     noLabels.finish([] { return 0; });
     require(noLabels.complete() && noLabels.cost() == 98, "Marker/halo overlap weight changed");
-    noLabels.addLocation("same-point", {40, 40}, {0, 13}, {}, true);
+    fixture.add(noLabels, bounds, "same-point", {40, 40}, {0, 13}, true);
     require(noLabels.cost() == 1225, "Multiple occupancy weight changed");
     noLabels.removeTemporary();
     require(noLabels.cost() == 98, "Temporary subtraction changed overlap weight");
@@ -157,8 +176,26 @@ void candidates(LabelFixture &fixture) {
             "Measured label height was replaced by the native height");
     localized.finish([] { return 0; });
     verify(localized, bounds);
-    rejects([&] { localized.addLocation("invalid-height", {50, 50}, {10, 0}, direct); });
+    rejects([&] { localized.addLocation("invalid-height", {50, 50}, {10, 0}, direct, {}); });
 }
+void customClearance() {
+    WorldMapLayout layout({0, 0, 10, 10}, 7);
+    constexpr std::array<SDL_Rect, 2> clipped{{{-2, -2, 4, 4}, {0, 0, 4, 4}}};
+    layout.addLocation("marker", {0, 0}, {0, 13}, {}, clipped);
+    layout.finish([] { return 0; });
+    require(layout.cost() == 8, "Marker-relative reservations did not clip to the viewport");
+
+    constexpr std::array<SDL_Rect, 1> temporary{{{1, 1, 2, 2}}};
+    layout.addLocation("temporary", {0, 0}, {0, 13}, {}, temporary, true);
+    require(layout.cost() == 17, "New temporary reservation did not add occupancy");
+    layout.removeTemporary();
+    require(layout.cost() == 8, "Temporary reservation changed permanent occupancy");
+
+    constexpr std::array<SDL_Rect, 1> invalid{{{0, 0, -1, 1}}};
+    rejects([&] { layout.addLocation("invalid", {0, 0}, {0, 13}, {}, invalid, true); });
+    require(layout.locations().size() == 1 && layout.cost() == 8, "Invalid reservation changed occupancy");
+}
+
 void annealing(LabelFixture &fixture) {
     const SDL_Rect bounds{23, 50, 100, 100};
     auto layout = crowded(fixture, bounds);
@@ -217,10 +254,10 @@ void clockAndValidation(LabelFixture &fixture) {
     timed.finish([&] { return call++ ? 1484U : 0xfffffff0U; });
     require(call == 2 && same(timed, previous), "Wrapping clock admitted an update at exactly 1500ms");
     rejects([&] { timed.finish({}); });
-    rejects([&] { timed.addLocation("", {0, 0}, {1, 13}, {}); });
-    rejects([&] { timed.addLocation(std::string("bad\0id", 6), {0, 0}, {1, 13}, {}); });
-    rejects([&] { timed.addLocation("host-0", {0, 0}, {1, 13}, {}); });
-    rejects([&] { timed.addLocation("bad-width", {0, 0}, {-1, 13}, {}); });
+    rejects([&] { timed.addLocation("", {0, 0}, {1, 13}, {}, {}); });
+    rejects([&] { timed.addLocation(std::string("bad\0id", 6), {0, 0}, {1, 13}, {}, {}); });
+    rejects([&] { timed.addLocation("host-0", {0, 0}, {1, 13}, {}, {}); });
+    rejects([&] { timed.addLocation("bad-width", {0, 0}, {-1, 13}, {}, {}); });
     require(same(timed, previous), "Rejected input changed prepared layout");
     auto replay = previous;
     timed.update();
@@ -241,10 +278,15 @@ void clockAndValidation(LabelFixture &fixture) {
 } // namespace
 int main(int argc, char **argv) {
     try {
-        require(argc == 2, "Expected path to bundled label candidate policy");
-        const auto bytes = Detail::readFile(argv[1], 64 * 1024);
-        LabelFixture fixture(std::string(bytes.begin(), bytes.end()));
+        require(argc == 3, "Expected paths to bundled label candidate and clearance policies");
+        const auto readScript = [](std::string_view path) {
+            const auto bytes = Detail::readFile(std::filesystem::path(std::u8string(path.begin(), path.end())),
+                                                64 * 1024);
+            return std::string(bytes.begin(), bytes.end());
+        };
+        LabelFixture fixture(readScript(argv[1]), readScript(argv[2]));
         candidates(fixture);
+        customClearance();
         annealing(fixture);
         clockAndValidation(fixture);
         std::cout << "World map label layout checks passed\n";

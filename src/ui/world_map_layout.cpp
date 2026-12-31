@@ -22,11 +22,14 @@ void WorldMapLayout::randomizePosition(Location &location) {
         location.label = location.positions[_random() % location.positions.size()];
 }
 void WorldMapLayout::addLocation(std::string address, SDL_Point base, LabelSize size,
-                                 std::span<const SDL_Point> offsets, bool temporary) {
+                                 std::span<const SDL_Point> offsets, std::span<const SDL_Rect> clearance,
+                                 bool temporary) {
     if (address.empty() || address.find('\0') != std::string::npos || size.width < 0 || size.height <= 0 ||
         std::ranges::any_of(_locations, [&](const auto &location) { return location.address == address; }))
         throw std::invalid_argument("Map label identity or dimensions are invalid");
-    Location location{std::move(address), base, {}, {}, temporary};
+    if (std::ranges::any_of(clearance, [](const auto &rect) { return rect.w <= 0 || rect.h <= 0; }))
+        throw std::invalid_argument("Map label clearance dimensions are invalid");
+    Location location{std::move(address), base, {}, {}, {clearance.begin(), clearance.end()}, temporary};
     const std::int64_t x = base.x, y = base.y, width = size.width, height = size.height;
     for (const auto [dx, dy] : offsets) {
         const auto left = x + dx, top = y + dy;
@@ -38,7 +41,7 @@ void WorldMapLayout::addLocation(std::string address, SDL_Point base, LabelSize 
     _locations.push_back(std::move(location));
     if (temporary && _started) {
         changeLabel(_locations.back(), true);
-        changeMarker(base, true);
+        changeClearance(_locations.back(), true);
         _energy = static_cast<float>(_cost);
     }
     if (!temporary) {
@@ -66,9 +69,10 @@ void WorldMapLayout::changeOccupancy(std::int64_t x, std::int64_t y, int width, 
         _cost += add ? overlap : -overlap;
     }
 }
-void WorldMapLayout::changeMarker(SDL_Point base, bool add) {
-    changeOccupancy(base.x, base.y, 7, 7, add);
-    changeOccupancy(std::int64_t(base.x) - 7, std::int64_t(base.y) - 7, 21, 21, add);
+void WorldMapLayout::changeClearance(const Location &location, bool add) {
+    for (const auto &rect : location.clearance)
+        changeOccupancy(std::int64_t(location.base.x) + rect.x, std::int64_t(location.base.y) + rect.y,
+                        rect.w, rect.h, add);
 }
 void WorldMapLayout::changeLabel(const Location &location, bool add) {
     if (location.label) {
@@ -80,7 +84,7 @@ void WorldMapLayout::removeTemporary() {
     for (const auto &location : _locations) {
         if (location.temporary && _started) {
             changeLabel(location, false);
-            changeMarker(location.base, false);
+            changeClearance(location, false);
         }
     }
     std::erase_if(_locations, [](const auto &location) { return location.temporary; });
@@ -96,7 +100,7 @@ void WorldMapLayout::start() {
         changeLabel(location, true);
     }
     for (const auto &location : _locations)
-        changeMarker(location.base, true);
+        changeClearance(location, true);
     _energy = static_cast<float>(_cost);
     _started = true;
 }

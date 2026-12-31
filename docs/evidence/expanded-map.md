@@ -104,7 +104,8 @@ English base ASCII names/owners retain the source's 63-byte payload limit. Other
 text stays UTF-8, uses measured shaping/fallback and never truncates bytes.
 The [label candidate view](../content/runtime.md#map-locations) uses measured
 height. Its upper candidates use `-height-1` and `1-height`, preserving native
-geometry at 13px.
+geometry at 13px. The [clearance view](../content/runtime.md#map-locations)
+preserves the 7×7 marker and 21×21 halo used by the standalone solver.
 A label that cannot fit is omitted; its marker remains. Labels and hover rows
 use the same single-line measurement and canvas text drawing. The camera
 scales each label's marker base and preserves its logical offset and glyph

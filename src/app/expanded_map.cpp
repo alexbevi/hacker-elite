@@ -315,6 +315,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     int screenWidth = 0;
     HoverPanel hover{};
     std::array<OutlinePath, 2> outlinePaths;
+    std::vector<SDL_Rect> labelClearance;
     std::unique_ptr<ScriptProgram> hoverPolicy;
     std::optional<SDL_Point> hoverOutput;
     std::uint32_t accessInterval = 0;
@@ -571,6 +572,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             throw std::runtime_error("Incomplete expanded map");
         selectDrawLayers();
         selectOutlinePaths();
+        labelClearance = selectLabelClearance();
         hoverPolicy = form.content.activateView("hacker-elite:expanded-map-hover", {
             {"place", {Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
                 if (hoverOutput)
@@ -925,6 +927,26 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         accessPoll.emplace(form.content, "hacker-elite:expanded-map-account-poll", facts);
     }
 
+    std::vector<SDL_Rect> selectLabelClearance() const {
+        using enum ScriptKind;
+        using ViewArguments::number;
+        std::vector<SDL_Rect> clearance;
+        auto view = form.content.activateView("hacker-elite:expanded-map-label-clearance", {
+            {"reserve", {Integer, Integer, Integer, Integer}, Nil,
+             [&](std::span<const ScriptValue> args) -> ScriptValue {
+                 if (clearance.size() == 8)
+                     throw std::runtime_error("Expanded map has too many label clearance rectangles");
+                 clearance.push_back({number(args[0], -1024, 1024), number(args[1], -1024, 1024),
+                                      number(args[2], 1, 128), number(args[3], 1, 128)});
+                 return {};
+             }},
+        });
+        const std::array<ScriptValue, 2> size{std::int64_t(markerSize), std::int64_t(markerSize)};
+        if (!std::holds_alternative<std::monostate>(view->invoke("compose", size)))
+            throw std::runtime_error("Expanded map label clearance must return nil");
+        return clearance;
+    }
+
     void placeLabels(WorldMapLayout &layout, const std::vector<Node> &next, bool full) {
         using enum ScriptKind;
         using ViewArguments::number;
@@ -954,7 +976,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             offsets.clear();
             if (!std::holds_alternative<std::monostate>(view->invoke("candidates", facts)))
                 throw std::runtime_error("Expanded map label candidates must return nil");
-            layout.addLocation(node.input.address, base, size, offsets, node.temporary);
+            layout.addLocation(node.input.address, base, size, offsets, labelClearance, node.temporary);
         }
     }
 
