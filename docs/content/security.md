@@ -1438,7 +1438,8 @@ alone retain feature-based access. Both versions use `security-reset-v3`
 and `pack-event-cadence-v1`. The rule name follows the
 [event cadence namespace rules](sessions.md#recurring-cadence). Intermediate
 changes stay in the private candidate so later checks in the sweep can see
-them. The handler calls `host.complete_security_reset()` to stage the final
+them. The native reset binding owns the prepared sweep for one event.
+The handler calls `host.complete_security_reset()` to stage the final
 log banks, observations and RNG. The bundled [reset policy](../../packs/hacker-elite/src/game/world/security_reset_policy.lua)
 supplies the same rule to opening registration and dispatch. By default
 `world.security-reset` owns the sweep and deadline, and packs can replace that
@@ -2004,9 +2005,10 @@ previous and clears current on day 1. On other days it subtracts previous
 divided by four, rounded toward zero, from recent with 32-bit wrapping. It
 then clamps recent and previous to zero if negative. The rule uses no RNG.
 
-The event publishes the computer counters and successor together through the
-checked world update. Opening converts legacy body-81 event rows in place,
-retaining each queued deadline and sequence. When several checks
+The native recent-hack binding owns the staged counter batch for one event.
+The checked world update publishes the counters and successor together.
+Opening converts legacy body-81 event rows in place, retaining each queued
+deadline and sequence. When several checks
 are due, each consumes the counters left by its predecessor and schedules its
 own successor from its stored deadline. The first pending check uses the
 recurring-event reservation. Additional checks use ordinary queue capacity.

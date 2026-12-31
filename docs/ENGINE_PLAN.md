@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Separate scheduled transaction state from effect bindings.**
-Give the native scheduler a narrow interface for preparing a due batch,
-requesting checked effects, and committing the candidate. Move the game-specific
-state used to stage recurring effects closer to its owning operation.
+**Give NPC uptake and attempt bindings ownership of their event state.**
+Move preparation and completion checks next to the checked NPC operations.
+Preserve the ordered dispatch observations, legacy callbacks, and saved
+assignment and attempt handoff.
 
 ## Desktop and core simulation priorities
 

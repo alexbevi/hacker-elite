@@ -303,6 +303,107 @@ void selectRecentHackCounters(const ContentSet &content, RecentHackCounters &com
     }
 }
 
+class RecentHackEvent {
+public:
+    RecentHackEvent(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation)
+        : _content(content), _candidate(candidate), _cancellation(std::move(cancellation)) {}
+
+    void bind(std::vector<ScriptHostFunction> &actions, std::string_view owner,
+              const ResolvedBehavior &handler, bool effectRegistered) {
+        using enum ScriptKind;
+        if (handler.requirements.contains("recent-hack-event-counters-v1")) {
+            addRecentHackCounterBindings(actions, [this](bool write) -> RecentHackCounters & {
+                if (write && _started)
+                    throw std::runtime_error("Direct recent-hack writes cannot follow the selected rule");
+                if (!_direct) _direct.emplace(_candidate);
+                return *_direct;
+            });
+            actions.push_back({"recent_hack_day", {}, Integer, [this](auto) { return day(); }});
+            actions.push_back({"recent_hack_count", {}, Integer, [this](auto) { return computerCount(); }});
+            actions.push_back({"apply_recent_hack_rule", {Integer, Integer}, Nil, [this](auto args) -> ScriptValue {
+                if (std::get<std::int64_t>(args[0]) != day() || std::get<std::int64_t>(args[1]) != computerCount())
+                    throw std::runtime_error("Recent-hack update facts changed");
+                applyLegacy();
+                return {};
+            }});
+        }
+        if (effectRegistered && handler.requirements.contains("pack-recent-hack-effects-v1")) {
+            actions.push_back(packRuleOperation("select_recent_hack_updates", Integer, owner, handler,
+                "Unavailable recent-hack provider", [this](std::string_view rule) { return prepare(rule); }));
+        } else if (handler.requirements.contains("recent-hack-effects-v1")) {
+            actions.push_back(prepareLegacyBinding());
+        } else {
+            return;
+        }
+        actions.push_back(applyBinding());
+    }
+
+    void bindLegacy(std::vector<ScriptHostFunction> &actions, std::optional<std::uint32_t> originalDate) {
+        bindLegacyRecurringEvent(actions, {"update_recent_hacks", "recent_hack_deadline",
+            [this] { applyLegacy(); }, [this] { return _started; },
+            [this](auto previous) {
+                return recentHackDeadline(_content, legacyRule(), previous, _cancellation);
+            }}, originalDate);
+    }
+
+    void finish() const {
+        if (_prepared && !_prepared->finished())
+            throw ScriptError(ScriptFailure::Runtime, "Prepared recent-hack update was not completed");
+    }
+
+private:
+    std::int64_t day() const { return GameDate(_candidate.date).fields().day; }
+
+    std::int64_t computerCount() const {
+        if (!_candidate.companyWorld) throw std::runtime_error("Recent-hack update requires canonical computers");
+        return std::int64_t(_candidate.companyWorld->computers.size());
+    }
+
+    std::string_view legacyRule() {
+        if (!_legacyRule)
+            _legacyRule = selectEventRule(_content, "hacker-elite:world.recent-hacks-compatibility",
+                                          "recent-hack-rule-selector-v1", _cancellation);
+        return *_legacyRule;
+    }
+
+    ScriptValue prepare(std::string_view rule) {
+        if ((_direct && _direct->changed()) || std::exchange(_started, true))
+            throw std::runtime_error("Invalid or duplicate recent-hack update");
+        _prepared.emplace(_candidate, RecentHackCounters::Publication::Staged);
+        selectRecentHackCounters(_content, *_prepared, _candidate.date, rule, _cancellation);
+        return std::int64_t(_prepared->pendingCount());
+    }
+
+    ScriptHostFunction prepareLegacyBinding() {
+        return {"prepare_recent_hack_updates", {}, ScriptKind::Integer,
+            [this](auto) { return prepare(legacyRule()); }};
+    }
+
+    ScriptHostFunction applyBinding() {
+        return {"apply_recent_hack_update", {}, ScriptKind::Nil, [this](auto) -> ScriptValue {
+            if (!_prepared) throw std::runtime_error("Recent-hack effects require preparation");
+            _prepared->applyNext();
+            return {};
+        }};
+    }
+
+    void applyLegacy() {
+        if (_started) throw std::runtime_error("Duplicate recent-hack update");
+        invokeCheckedPackEffect(_content, "hacker-elite:world.recent-hacks-legacy-flow", "legacy-recent-hack-flow-v1",
+                                {prepareLegacyBinding(), applyBinding()}, _cancellation);
+        if (!_prepared || !_prepared->finished())
+            throw ScriptError(ScriptFailure::Runtime, "Incomplete legacy recent-hack update");
+    }
+
+    const ContentSet &_content;
+    SessionState &_candidate;
+    ScriptCancellation _cancellation;
+    std::optional<RecentHackCounters> _direct;
+    std::optional<RecentHackCounters> _prepared;
+    std::optional<std::string> _legacyRule;
+    bool _started = false;
+};
+
 constexpr std::string_view openingScheduleOwner = "hacker-elite";
 constexpr std::string_view fineDueEvent = "mission-due-check";
 
@@ -911,6 +1012,7 @@ public:
 
 private:
     friend class SessionSecurity;
+    class ResetEvent;
     static WorldSchedule detachSchedule(SessionState &candidate);
     void dispatchEvent(const WorldEvent &event);
     void evaluate(const WorldEvent &event);
@@ -954,6 +1056,85 @@ private:
     WorldSchedule _schedule;
     EventEffects _effects;
     const CompanyWorldSource &_source;
+};
+
+class SessionSecurity::ScheduledDispatch::ResetEvent {
+public:
+    explicit ResetEvent(ScheduledDispatch &dispatch) : _dispatch(dispatch) {}
+
+    void bind(std::vector<ScriptHostFunction> &actions, std::string_view owner, const ResolvedBehavior &handler,
+              bool effectRegistered) {
+        const bool selectsSweep = handler.requirements.contains("pack-security-reset-effects-v2")
+            ? effectRegistered : handler.requirements.contains("pack-security-reset-effects-v1");
+        if (selectsSweep) {
+            actions.push_back(packRuleOperation("select_security_reset", ScriptKind::Nil, owner, handler,
+                "Unavailable security reset provider", [this](std::string_view rule) { return prepare(rule); }));
+        } else if (handler.requirements.contains("security-reset-effects-v1")) {
+            actions.push_back(prepareLegacyBinding());
+        } else {
+            return;
+        }
+        actions.push_back(completeBinding());
+    }
+
+    void bindLegacy(std::vector<ScriptHostFunction> &actions, std::optional<std::uint32_t> originalDate) {
+        bindLegacyRecurringEvent(actions, {"sweep_security", "security_reset_deadline",
+            [this] {
+                invokeCheckedPackEffect(*_dispatch._security._content, "hacker-elite:world.security-reset-legacy-flow",
+                    "legacy-security-reset-flow-v1", {prepareLegacyBinding(), completeBinding()},
+                    _dispatch._security._cancellation);
+                if (!_started || _prepared)
+                    throw std::runtime_error("Incomplete legacy security reset");
+            },
+            [this] { return _started; },
+            [this](auto previous) {
+                const auto target = legacyRule();
+                auto &security = _dispatch._security;
+                if (target == securityResetTarget) return security._reset.nextDeadline(previous);
+                if (!security._reset.checkActive())
+                    throw std::runtime_error("Selected reset cadence is unavailable");
+                return SecurityResetRule(*security._content, security._cancellation, target).nextDeadline(previous);
+            }}, originalDate);
+    }
+
+    void finish() const {
+        if (_prepared) throw std::runtime_error("Prepared security reset was not completed");
+    }
+
+private:
+    std::string_view legacyRule() {
+        const auto &security = _dispatch._security;
+        if (!_legacyRule)
+            _legacyRule = selectEventRule(*security._content, "hacker-elite:world.security-reset-compatibility",
+                                          "security-reset-rule-selector-v1", security._cancellation);
+        return *_legacyRule;
+    }
+
+    ScriptValue prepare(std::string_view rule) {
+        if (std::exchange(_started, true)) throw std::runtime_error("Duplicate security reset preparation");
+        _prepared.emplace(_dispatch._security.prepareResetEffects(_dispatch._after, std::nullopt, {},
+            &_dispatch._schedule, &_dispatch._source.read, rule));
+        return {};
+    }
+
+    ScriptHostFunction prepareLegacyBinding() {
+        return {"prepare_security_reset", {}, ScriptKind::Nil, [this](auto) { return prepare(legacyRule()); }};
+    }
+
+    ScriptHostFunction completeBinding() {
+        return {"complete_security_reset", {}, ScriptKind::Nil, [this](auto) -> ScriptValue {
+            if (!_prepared) throw std::runtime_error("Security reset requires a prepared sweep");
+            _dispatch._security.completeReset(_dispatch._after, *_prepared, &_dispatch._breaches);
+            _prepared.reset();
+            _dispatch._effects.reset = true;
+            return {};
+        }};
+    }
+
+    ScheduledDispatch &_dispatch;
+    std::optional<PreparedReset> _prepared;
+    std::optional<std::string> _legacyRule;
+    bool _started = false;
 };
 
 WorldSchedule SessionSecurity::ScheduledDispatch::detachSchedule(SessionState &candidate) {
@@ -1432,11 +1613,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     std::vector<ScriptHostFunction> actions;
     std::optional<CompanyGrowthPlan> companyGrowth;
     std::optional<ActorAccountEffects> actorAccounts;
-    bool recentHacksApplied = false;
-    std::optional<RecentHackCounters> recentCounters;
-    std::optional<RecentHackCounters> pendingRecentCounters;
-    std::optional<std::string> recentHackProvider;
-    std::optional<std::string> legacyResetProvider;
+    RecentHackEvent recentHacks(*_security._content, _after, _security._cancellation);
+    ResetEvent reset(*this);
     LoanInterestEvent interest(_security._interest, _after, event, _interestAccounts);
     std::optional<MissionExpiryPlan> offerExpiry;
     std::optional<std::string> legacyExpiryProvider;
@@ -1446,8 +1624,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     FineExpiryEffects fineExpiry(*_security._content, _after, _schedule, _security._cancellation);
     std::optional<std::string> legacyFineExpiryProvider;
     std::optional<std::string> legacyFineFollowupProvider;
-    bool resetStarted = false;
-    std::optional<PreparedReset> pendingReset;
     bool npcDispatchStarted = false;
     std::optional<std::string> legacyNpcDispatchProvider;
     bool npcAttemptQueued = false;
@@ -1520,71 +1696,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 return *provider;
             };
         };
-        const auto legacyRecentHackRule = legacyRule(recentHackProvider, "hacker-elite:world.recent-hacks-compatibility",
-                                                     "recent-hack-rule-selector-v1");
-        const auto prepareRecentHacks = [this, &recentCounters, &pendingRecentCounters, &recentHacksApplied,
-                                         &content, cancellation](std::string_view rule) -> ScriptValue {
-            if ((recentCounters && recentCounters->changed()) || std::exchange(recentHacksApplied, true))
-                throw std::runtime_error("Invalid or duplicate recent-hack update");
-            pendingRecentCounters.emplace(_after, RecentHackCounters::Publication::Staged);
-            selectRecentHackCounters(content, *pendingRecentCounters, _after.date, rule, cancellation);
-            return std::int64_t(pendingRecentCounters->pendingCount());
-        };
-        const ScriptHostFunction prepareLegacyRecentHacks{"prepare_recent_hack_updates", {}, ScriptKind::Integer,
-            [prepareRecentHacks, legacyRecentHackRule](auto) { return prepareRecentHacks(legacyRecentHackRule()); }};
-        const ScriptHostFunction applyRecentHackUpdate{"apply_recent_hack_update", {}, ScriptKind::Nil,
-            [&pendingRecentCounters](auto) -> ScriptValue {
-                if (!pendingRecentCounters) throw std::runtime_error("Recent-hack effects require preparation");
-                pendingRecentCounters->applyNext();
-                return {};
-            }};
-        const auto applyRecentHacks = [&content, cancellation, &pendingRecentCounters, &recentHacksApplied,
-                                      prepareLegacyRecentHacks, applyRecentHackUpdate] {
-            if (recentHacksApplied) throw std::runtime_error("Duplicate recent-hack update");
-            invokeCheckedPackEffect(content, "hacker-elite:world.recent-hacks-legacy-flow", "legacy-recent-hack-flow-v1",
-                               {prepareLegacyRecentHacks, applyRecentHackUpdate}, cancellation);
-            if (!pendingRecentCounters || !pendingRecentCounters->finished())
-                throw ScriptError(ScriptFailure::Runtime, "Incomplete legacy recent-hack update");
-        };
-        if (handler.requirements.contains("recent-hack-event-counters-v1")) {
-            using enum ScriptKind;
-            const auto counters = [this, &recentCounters, &recentHacksApplied](bool write) -> RecentHackCounters & {
-                if (write && recentHacksApplied)
-                    throw std::runtime_error("Direct recent-hack writes cannot follow the selected rule");
-                if (!recentCounters) recentCounters.emplace(_after);
-                return *recentCounters;
-            };
-            addRecentHackCounterBindings(actions, counters);
-            const auto observedDay = [this] { return GameDate(_after.date).fields().day; };
-            actions.push_back({"recent_hack_day", {}, Integer, [observedDay](auto) -> ScriptValue {
-                return std::int64_t(observedDay());
-            }});
-            const auto computerCount = [this] {
-                if (!_after.companyWorld) throw std::runtime_error("Recent-hack update requires canonical computers");
-                return std::int64_t(_after.companyWorld->computers.size());
-            };
-            actions.push_back({"recent_hack_count", {}, Integer, [computerCount](auto) -> ScriptValue {
-                return computerCount();
-            }});
-            actions.push_back({"apply_recent_hack_rule", {Integer, Integer}, Nil,
-                [observedDay, computerCount, applyRecentHacks](auto args) -> ScriptValue {
-                    if (std::get<std::int64_t>(args[0]) != observedDay() ||
-                        std::get<std::int64_t>(args[1]) != computerCount())
-                        throw std::runtime_error("Recent-hack update facts changed");
-                    applyRecentHacks();
-                    return {};
-                }});
-        }
-        const bool selectsRecentHackRule = matchesEffect("recent-hack-update") &&
-            handler.requirements.contains("pack-recent-hack-effects-v1");
-        if (selectsRecentHackRule || handler.requirements.contains("recent-hack-effects-v1")) {
-            if (selectsRecentHackRule)
-                actions.push_back(packRuleOperation("select_recent_hack_updates", ScriptKind::Integer, event.pack->owner,
-                                                   handler, "Unavailable recent-hack provider", prepareRecentHacks));
-            else
-                actions.push_back(prepareLegacyRecentHacks);
-            actions.push_back(applyRecentHackUpdate);
-        }
+        recentHacks.bind(actions, event.pack->owner, handler, matchesEffect("recent-hack-update"));
         const bool bindsExpiry = _security._expiry.bindEvent(actions, offerExpiry, _after, event, handler,
             matchesEffect("board-housekeeping"), _effects.agedComputerLogs);
         const MissionOfferEvent offers{_after, _source, _security.connectedEventSystems(_after),
@@ -1609,35 +1721,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                             selectsFineRule ? RuleSelector{} : legacyFineExpiryRule,
                             selectsFollowup ? RuleSelector{} : legacyFineFollowupRule);
         }
-        const auto legacyResetRule = legacyRule(legacyResetProvider, "hacker-elite:world.security-reset-compatibility",
-                                                "security-reset-rule-selector-v1");
-        const auto prepareReset = [this, &resetStarted, &pendingReset](std::string_view rule) -> ScriptValue {
-            if (std::exchange(resetStarted, true)) throw std::runtime_error("Duplicate security reset preparation");
-            pendingReset.emplace(_security.prepareResetEffects(_after, std::nullopt, {}, &_schedule, &_source.read, rule));
-            return {};
-        };
-        const ScriptHostFunction prepareLegacyReset{"prepare_security_reset", {}, ScriptKind::Nil,
-            [prepareReset, legacyResetRule](auto) { return prepareReset(legacyResetRule()); }};
-        const ScriptHostFunction completeReset{"complete_security_reset", {}, ScriptKind::Nil,
-            [this, &pendingReset](auto) -> ScriptValue {
-                if (!pendingReset) throw std::runtime_error("Security reset requires a prepared sweep");
-                _security.completeReset(_after, *pendingReset, &_breaches);
-                pendingReset.reset();
-                _effects.reset = true;
-                return {};
-            }};
-        const bool securityResetEffect = matchesEffect("security-reset");
-        const bool namedSweep = handler.requirements.contains("pack-security-reset-effects-v1");
-        const bool selectsSweep = handler.requirements.contains("pack-security-reset-effects-v2")
-            ? securityResetEffect : namedSweep;
-        if (selectsSweep || handler.requirements.contains("security-reset-effects-v1")) {
-            if (selectsSweep)
-                actions.push_back(packRuleOperation("select_security_reset", ScriptKind::Nil, event.pack->owner, handler,
-                                                   "Unavailable security reset provider", prepareReset));
-            else
-                actions.push_back(prepareLegacyReset);
-            actions.push_back(completeReset);
-        }
+        reset.bind(actions, event.pack->owner, handler, matchesEffect("security-reset"));
         const auto legacyNpcDispatchRule = legacyRule(legacyNpcDispatchProvider, "hacker-elite:missions.npc-dispatch-compatibility",
                                                        "npc-dispatch-rule-selector-v1");
         const auto prepareNpcDispatch = [this, &event, &npcDispatchStarted, &pendingNpcDispatch](
@@ -1695,7 +1779,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                                        "hacker-elite:world.offer-generation-compatibility",
                                        missionGenerationVersion(handler.requirements) != 0);
         }
-        if (!sharedCadence || !namedFineExpiry || !namedSweep || !selectsDispatchRule ||
+        if (!sharedCadence || !namedFineExpiry || !handler.requirements.contains("pack-security-reset-effects-v1") ||
+            !selectsDispatchRule ||
             !handler.requirements.contains("pack-loan-interest-rule-v1")) {
             using InterestMode = LoanInterestEvent::LegacyMode;
             const auto selectLegacyInterest = [&content, cancellation] {
@@ -1703,13 +1788,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                                        "loan-interest-rule-selector-v1", cancellation);
             };
             std::array<RecurringCompatibilityBinding, 6> legacy{{
-                {"recent-hack-check", [&](auto date) {
-                    bindLegacyRecurringEvent(actions, {"update_recent_hacks", "recent_hack_deadline",
-                        applyRecentHacks, [&recentHacksApplied] { return recentHacksApplied; },
-                        [&content, cancellation, legacyRecentHackRule](auto previous) {
-                            return recentHackDeadline(content, legacyRecentHackRule(), previous, cancellation);
-                        }}, date);
-                }},
+                {"recent-hack-check", [&](auto date) { recentHacks.bindLegacy(actions, date); }},
                 {"mission-due-check", [&](auto date) {
                     bindLegacyRecurringEvent(actions, {"expire_due_fines", "fine_expiry_deadline",
                         [&fineExpiry, legacyFineExpiryRule, legacyFineFollowupRule] {
@@ -1721,24 +1800,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                             return fineExpiryDeadline(content, legacyFineExpiryRule(), previous, false, cancellation);
                         }}, date);
                 }},
-                {"security-reset", [&](auto date) {
-                    bindLegacyRecurringEvent(actions, {"sweep_security", "security_reset_deadline",
-                        [&content, cancellation, &resetStarted, &pendingReset, prepareLegacyReset, completeReset] {
-                            invokeCheckedPackEffect(content, "hacker-elite:world.security-reset-legacy-flow",
-                                               "legacy-security-reset-flow-v1", {prepareLegacyReset, completeReset},
-                                               cancellation);
-                            if (!resetStarted || pendingReset)
-                                throw std::runtime_error("Incomplete legacy security reset");
-                        },
-                        [&resetStarted] { return resetStarted; },
-                        [this, &content, cancellation, legacyResetRule](auto previous) {
-                            const auto target = legacyResetRule();
-                            if (target == securityResetTarget) return _security._reset.nextDeadline(previous);
-                            if (!_security._reset.checkActive())
-                                throw std::runtime_error("Selected reset cadence is unavailable");
-                            return SecurityResetRule(content, cancellation, target).nextDeadline(previous);
-                        }}, date);
-                }},
+                {"security-reset", [&](auto date) { reset.bindLegacy(actions, date); }},
                 {"npc-dispatch", [&](auto date) {
                     bindLegacyRecurringEvent(actions, {"dispatch_npc_mission", "npc_dispatch_deadline",
                         [&content, cancellation, &npcDispatchStarted, &pendingNpcDispatch,
@@ -1779,13 +1841,12 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
     if (pendingPlotScene) throw ScriptError(ScriptFailure::Runtime, "Prepared plot scene was not completed");
-    if (pendingRecentCounters && !pendingRecentCounters->finished())
-        throw ScriptError(ScriptFailure::Runtime, "Prepared recent-hack update was not completed");
+    recentHacks.finish();
     if (pendingNpcAttempt)
         throw ScriptError(ScriptFailure::Runtime, "Prepared NPC attempt was not completed");
     if (pendingNpcDispatch)
         throw ScriptError(ScriptFailure::Runtime, "Prepared NPC dispatch was not completed");
-    if (pendingReset) throw std::runtime_error("Prepared security reset was not completed");
+    reset.finish();
     if (generationPeopleBefore) throw std::runtime_error("Prepared mission generation was not completed");
     if (companyGrowth && !companyGrowth->finished()) throw std::runtime_error("Prepared company growth was not completed");
     if (offerExpiry && !offerExpiry->finished()) throw std::runtime_error("Prepared offer expiry was not completed");
