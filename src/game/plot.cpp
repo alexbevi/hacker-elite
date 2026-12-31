@@ -34,6 +34,7 @@
 
 namespace HackerElite {
 namespace {
+constexpr std::string_view plotSceneEventTarget = "hacker-elite:events.plot-scene";
 constexpr std::string_view legacyAdmissionTarget = "hacker-elite:world.plot-scene-admission";
 constexpr std::string_view admissionSelector = "hacker-elite:world.plot-admission-policy";
 constexpr std::string_view visitTarget = "hacker-elite:world.plot-site-visit";
@@ -498,7 +499,8 @@ std::string selectAdmissionRule(const ContentSet &content, bool requestsFilter, 
 }
 void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule, const ScriptCancellation &cancellation) {
     if (schedule.pendingPlots.empty() && std::ranges::none_of(schedule.events, isPlotSceneEvent)) return;
-    if (!content.providers().contains(plotSceneTarget)) {
+    const auto &providers = content.providers();
+    if (!providers.contains(plotSceneTarget) || !providers.contains(plotSceneEventTarget)) {
         schedule.selectPlotScenes([](PlotScene) { return false; });
         return;
     }

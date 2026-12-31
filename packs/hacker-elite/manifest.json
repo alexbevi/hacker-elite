@@ -3827,6 +3827,7 @@
       "state_schema": null
     },
     "events.plot-scene": {
+      "event_effect": "plot-scene",
       "script": "src/game/campaign/plot_scene_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},

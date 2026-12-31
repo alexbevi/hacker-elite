@@ -13,13 +13,17 @@ from gameplay_pack_fixture import gameplay_pack
 
 
 def fixtures(root, base):
-    without_scenes = root / "without-scenes"
-    shutil.copytree(base, without_scenes)
-    manifest_path = without_scenes / "manifest.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    del manifest["behaviors"]["world.plot-scene"]
-    del manifest["behaviors"]["events.plot-scene"]
-    write_json(manifest_path, manifest)
+    for folder, remove in (
+        ("without-scenes", ("world.plot-scene", "events.plot-scene")),
+        ("without-scene-event", ("events.plot-scene",)),
+    ):
+        selected = root / folder
+        shutil.copytree(base, selected)
+        manifest_path = selected / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        for target in remove:
+            del manifest["behaviors"][target]
+        write_json(manifest_path, manifest)
 
     admission = Path(__file__).with_name("fixtures") / "campaign-scene-admission.txt"
     (root / admission.name).write_bytes(admission.read_bytes())
@@ -221,6 +225,7 @@ end}
         event = 'events.plot-scene'
         declaration = dict(model['behaviors'][event], script='scripts/flow.lua')
         declaration.pop('one_shot', None)
+        declaration.pop('event_effect', None)
         manifest['behaviors'] = {'event': declaration}
         manifest['replacements'] = {f'hacker-elite:{event}': 'event'}
         write_json(pack / 'manifest.json', manifest)
@@ -260,6 +265,10 @@ end}
                 "exports": {"run": {"function": "run", "arguments": ["integer"] * 3, "result": "nil"}},
             },
         }
+        manifest["behaviors"]["event"].pop("event_effect", None)
+        if name == "selected-scene":
+            manifest["behaviors"]["events.copied-scene"] = dict(
+                manifest["behaviors"]["event"], event_effect="plot-scene")
         manifest["replacements"] = {f"hacker-elite:{event}": "event"}
         if compatibility:
             selector = "world.plot-scene-compatibility"

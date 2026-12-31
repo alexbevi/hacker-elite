@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Register the plot scene effect on its pack event.**
-Preserve saved scene identity, callback outcomes and retained scenes
-without an active handler. Move effect selection out of the event-name branch.
+**Register scheduled person legal effects on their pack events.**
+Preserve typed captures and the checked outcome transaction. Move effect
+selection out of the event-name branch.
 
 ## Desktop and core simulation priorities
 

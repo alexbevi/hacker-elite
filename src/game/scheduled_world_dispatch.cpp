@@ -926,7 +926,7 @@ private:
     void addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
                                    const ResolvedBehavior &handler, const std::string &target,
                                    std::optional<bool> &requiredEffect, std::optional<GatewaySeizureOutcome> &prepared);
-    void addPlotSceneBindings(std::vector<ScriptHostFunction> &actions, PlotScene scene, const WorldEvent &event,
+    void addPlotSceneBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
                               const ResolvedBehavior &handler,
                               std::optional<bool> &requiredEffect, std::optional<PreparedPlotScene> &pendingPlotScene);
     void publishPlotScene(PreparedPlotScene prepared);
@@ -1490,10 +1490,10 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                                         installStaged, preparedDelivery);
         else if (effect == "bank-robbery")
             addBankRobberyBindings(actions, event, handler, requiredEffect);
+        else if (effect == "plot-scene")
+            addPlotSceneBindings(actions, event, handler, requiredEffect, pendingPlotScene);
         else if (!effect.empty())
             throw std::runtime_error("Unavailable pack event effect: " + std::string(effect));
-        if (const auto scene = event.plotScene())
-            addPlotSceneBindings(actions, *scene, event, handler, requiredEffect, pendingPlotScene);
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
         if (namedNotice || handler.requirements.contains("pack-event-notice-v1"))
             notice.bind(actions, _after, target, namedNotice);
@@ -1859,8 +1859,12 @@ bool SessionSecurity::ScheduledDispatch::missionExpiryAllowed(std::string_view t
 }
 
 void SessionSecurity::ScheduledDispatch::addPlotSceneBindings(
-    std::vector<ScriptHostFunction> &actions, PlotScene scene, const WorldEvent &event, const ResolvedBehavior &handler,
+    std::vector<ScriptHostFunction> &actions, const WorldEvent &event, const ResolvedBehavior &handler,
     std::optional<bool> &requiredEffect, std::optional<PreparedPlotScene> &pendingPlotScene) {
+    const auto captured = event.plotScene();
+    if (!captured) throw std::runtime_error("Plot dispatch requires a saved scene");
+    const auto scene = *captured;
+
     using enum ScriptKind;
     auto &applied = requiredEffect.emplace(false);
     const auto prepare = [this, &applied, &pendingPlotScene, scene](std::string_view rule) -> ScriptValue {

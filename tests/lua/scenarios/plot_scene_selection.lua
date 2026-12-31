@@ -9,6 +9,12 @@ local function execution()
   end
 
   host.restore("selected-scene", "")
+  host.rename_opening_scene()
+  host.remember()
+  assert(not host.dispatch() and host.unchanged() and host.storage_unchanged(),
+         "An event alias published the saved scene")
+
+  host.restore("selected-scene", "")
   local successor = host.date() + 45
   local retained = host.deadline(9, 1, true)
   assert(retained > 0 and host.dispatch())

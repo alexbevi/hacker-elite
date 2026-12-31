@@ -339,8 +339,10 @@ features still require their own declarations.
 
 The shared queue dispatches runnable scenes by pack and event name. The
 [Lua handler](../../packs/hacker-elite/src/game/campaign/plot_scene_event.lua)
-for `hacker-elite:events.plot-scene` can read the captured IDs through
-`host.plot_act()` and `host.plot_scene()`. With `pack-plot-scene-rule-v1`,
+for `hacker-elite:events.plot-scene` reads the captured IDs through
+`host.plot_act()` and `host.plot_scene()`. Its declaration registers
+`"event_effect": "plot-scene"`, which replacements inherit. The host
+requires the saved scene's canonical event identity. With `pack-plot-scene-rule-v1`,
 the handler calls `host.select_plot_scene(rule)` with a qualified behavior ID
 from the event owner or the selected handler provider. The host validates the
 selected behavior's scene version and its stateless `run(date, act, scene) -> nil`
@@ -358,8 +360,9 @@ It requires `plot-scene-rule-selector-v1` and exports
 with a bare name in Hacker Elite or a qualified name in Hacker Elite or the
 selector provider's pack. The bundled selector binds `world.plot-scene`.
 Only admitted scenes enter the strictly due prefix. Opening
-selects runnable scenes before validating their event handlers. With no versioned
-scene runner, all scenes keep their date and sequence outside the runnable queue.
+selects runnable scenes before validating their payloads. If either the scene
+event handler or the versioned scene runner is unavailable, all scenes keep
+their date and sequence outside the runnable queue.
 New deadlines go before the first queued event with a later date. The fast clock
 can move an existing deadline forward without moving its row. A later insertion keeps that row ahead of
 the events it was already blocking, even if the new event becomes the head.
