@@ -104,8 +104,11 @@ English base ASCII names/owners retain the source's 63-byte payload limit. Other
 text stays UTF-8, uses measured shaping/fallback and never truncates bytes.
 WorldMapLayout now accepts measured height; the width-only API still means 13px.
 Upper candidates use -height-1 and 1-height, preserving native geometry at 13px.
-A label that cannot fit is omitted; its marker remains. Localized hover panels
-measure both rows, clamp width to the map and clip long content. The [hover placement](../content/runtime.md#map-locations) places the panel using the measured
+A label that cannot fit is omitted; its marker remains. Labels and hover rows
+use the same single-line measurement and canvas text drawing. The camera
+scales each label's marker base and preserves its logical offset and glyph
+size. Localized hover panels measure both rows, clamp width to the map and
+clip long content. The [hover placement](../content/runtime.md#map-locations) places the panel using the measured
 size and the marker's logical bounds. The [hover paint view](../content/runtime.md#map-locations)
 composes the gradient, border and measured rows. The shared canvas draws them
 at the selected origin inside the viewport clip.

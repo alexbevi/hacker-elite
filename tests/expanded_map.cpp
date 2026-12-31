@@ -793,6 +793,69 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         });
         require(buttons.drawing().size() == 1 && buttons.contains(sibling), "Bad map text leaked controls");
     }
+    {
+        using Ink = std::vector<std::pair<int, int>>;
+        Ink english;
+        for (const auto locale : {"en", "fr"}) {
+            const bool french = std::string_view(locale) == "fr";
+            auto shared = sharedData(french ? "french" : "", locale);
+            GameSession session;
+            prepare(*shared, session);
+            auto &model = *session.state();
+            model.speed = 0;
+            model.route.resize(1);
+            auto &host = model.hosts[1];
+            model.links = {host.address};
+            host.location = {310, 180};
+            host.name.key = "hacker-elite:session.host.internal";
+            host.name.arguments.clear();
+            host.name.references.clear();
+
+            ButtonManager buttons;
+            MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, locale, 1024, 768);
+            auto map = make(*shared, session, buttons, messages);
+            map->start();
+            const SDL_Rect bounds{23, 50, 978, 519};
+            WorldMapViewport camera(bounds);
+            const auto unzoomed = camera.project(host.location);
+            const SDL_Point base{unzoomed.x - 3, unzoomed.y - 3};
+            const auto labelInk = [&](const Frame &image, SDL_Point marker) {
+                Ink ink;
+                for (int y = -20; y < 28; ++y)
+                    for (int x = -165; x < 165; ++x) {
+                        const auto pixelColor = pixel(image, marker.x + x, marker.y + y);
+                        if (pixelColor.r > 190 && pixelColor.g > 190 && pixelColor.b > 190)
+                            ink.emplace_back(x, y);
+                    }
+                return ink;
+            };
+
+            const auto initial = labelInk(frame(*map), base);
+            require(initial.size() > 1, "Map location label did not draw");
+            if (french)
+                require(initial != english, "Localized map label matched the English label");
+            else
+                english = initial;
+
+            buttons.activate("worldmap_zoomin");
+            camera.setZoom(1.1f);
+            const auto scroll = camera.scroll();
+            const int dx = int(static_cast<long double>(bounds.w) * scroll.x);
+            const int dy = int(static_cast<long double>(bounds.h) * scroll.y);
+            const SDL_Point zoomed{
+                int(static_cast<long double>(base.x - bounds.x - dx) * camera.zoom() + bounds.x),
+                int(static_cast<long double>(base.y - bounds.y - dy) * camera.zoom() + bounds.y)};
+            require(labelInk(frame(*map), zoomed) == initial, "Zoom scaled the label or changed its marker offset");
+
+            const auto [firstX, firstY] = initial.front();
+            const auto [lastX, lastY] = initial.back();
+            const SDL_Rect clip{zoomed.x + firstX, zoomed.y + firstY, 1, 1};
+            const auto clipped = frame(*map, clip);
+            require(labelInk(clipped, zoomed) == Ink{initial.front()} &&
+                        same(pixel(clipped, zoomed.x + lastX, zoomed.y + lastY), {3, 5, 7}),
+                    "Zoomed label ignored the caller clip");
+        }
+    }
     for (const auto locale : {"fr", "de"}) {
         const bool french = std::string_view(locale) == "fr";
         auto shared = sharedData(french ? "french" : "", locale);

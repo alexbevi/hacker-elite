@@ -94,6 +94,44 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
     }
     return value;
 }
+void positionMeasuredLine(RemoteText &line, SDL_Rect bounds, int baseline, Rgb ink) {
+    line.bounds = bounds;
+    line.baseline = baseline;
+    line.ink = ink;
+    if (line.shaped) {
+        line.shaped->bounds = bounds;
+        line.shaped->baseline = baseline;
+    }
+}
+
+RemoteText prepareMeasuredLine(const IcuData &data, const FontSet &fonts, const CatalogSelection &selected,
+                               FontRole role, int minimumHeight, int legacyBaseline, bool referenceEnglish) {
+    const auto &text = selected.message.text;
+    if (text.size() > 65536)
+        throw std::runtime_error("Measured text exceeds 65536 bytes");
+    const bool legacy = referenceEnglish && referenceText(selected);
+    RemoteText line{text, RemoteTextStyle::Text, role, {0, 0, 0, minimumHeight}, legacy, {}, {}};
+    int baseline = legacyBaseline;
+    if (legacy) {
+        if (splitTextLines(text).size() != 1)
+            throw std::runtime_error("Measured text requires one line");
+        const auto &font = fonts.get(role);
+        font.shapeRun(text, {TextDirection::LeftToRight, "Latn", "en"});
+        line.bounds.w = font.layoutLegacy(text).width;
+        if (!text.empty())
+            line.lines.push_back(text);
+    } else {
+        line.shaped = prepareTextLine(data, text, selected.message.locale, "measured.line", fonts, line.bounds, role);
+        const auto &measured = line.shaped->lines.front();
+        line.bounds.w = measured.right - measured.left;
+        const int inkHeight = line.shaped->above + line.shaped->below;
+        line.bounds.h = std::max(minimumHeight, inkHeight);
+        baseline = (line.bounds.h - inkHeight) / 2 + line.shaped->above;
+    }
+    positionMeasuredLine(line, line.bounds, baseline, {255, 255, 255});
+    return line;
+}
+
 RemoteTextPainter::RemoteTextPainter(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme)
     : _renderer(&renderer), _fonts(&fonts), _foreground(theme.color("DefaultText").rgb()),
       _menuText(theme.color("MenuText").rgb()), _titleText(theme.color("TitleText").rgb()), _dimmedText(theme.color("DimmedText").rgb()),

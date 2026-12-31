@@ -10,13 +10,10 @@
 #include "ui/view_image.h"
 #include "ui/render_state.h"
 #include "ui/caption_reveal.h"
-#include "ui/legacy_text.h"
 #include "game/access_codes.h"
 #include "game/session_command.h"
 #include "ui/map_route.h"
 #include "app/map_route_view.h"
-#include "ui/text_box.h"
-#include "ui/text_renderer.h"
 #include "ui/world_map_layout.h"
 #include "ui/world_map_viewport.h"
 #include <algorithm>
@@ -191,12 +188,6 @@ int accountSecurity(const SessionState &model, std::string_view address) {
     }
     return best;
 }
-struct MapText {
-    std::string text;
-    bool legacy = false;
-    int width = 0, height = 13, baseline = 7;
-    std::optional<TextBox> shaped;
-};
 struct HoverPanel {
     std::string topKey, topField, bottomKey, bottomField;
     Rgb start, end, border, ink;
@@ -216,7 +207,7 @@ struct HoverPlacement {
 };
 struct Node {
     Input input;
-    MapText name;
+    RemoteText name;
     Rgb color;
     bool temporary;
     std::string caption, tooltip, controlId;
@@ -353,7 +344,6 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     std::shared_ptr<Button> localhost;
     std::vector<std::shared_ptr<Button>> registrationOrder;
     std::size_t statusIndex = 0;
-    TextRenderer legacy, shaped;
     CaptionReveal reveal;
     std::optional<CatalogSelection> statusSelection;
     std::weak_ptr<Button> ownedDialog;
@@ -369,9 +359,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
           fonts(&faces), buttons(&manager), messages(&dialogs),
           session(&owner), locale(std::move(language)), agent(initial.profile.registration.name),
           gateway(initial.profile.gateway), seed(uiSeed), force(localized), cancellation(std::move(token)),
-          motion(selectMotion(packs)), routeAnimation(packs),
-          legacy(output, faces.get(FontRole::Small)), shaped(output, faces.cascade(FontRole::Small)),
-          reveal(runtime) {}
+          motion(selectMotion(packs)), routeAnimation(packs), reveal(runtime) {}
     ~State() { retire(); }
     int activeMotion(const SessionState &model, bool hasPointer) const {
         return motion[model.speed != 0][hasPointer];
@@ -415,33 +403,16 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                                 form.content.catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
             ownedDialog = buttons->get("msgbox_title");
     }
-    MapText text(CatalogSelection value, bool payload = false) const {
-        MapText result;
+    RemoteText text(CatalogSelection value, bool payload = false) const {
         if (value.message.text.size() > 65536)
             throw std::runtime_error("Map text exceeds 65536 bytes");
-        result.legacy = !force && locale == "en" && value.provider == "hacker-elite" &&
-                        value.message.locale == "en" &&
-                        std::ranges::all_of(value.message.text, [](unsigned char c) { return c < 128; });
-        if (result.legacy && payload)
+        const bool referenceEnglish = !force && locale == "en";
+        if (referenceEnglish && payload && referenceText(value))
             value.message.text.resize(std::min<std::size_t>(63, value.message.text.size()));
-        result.text = value.message.text;
-        if (result.legacy) {
-            if (splitTextLines(result.text).size() != 1)
-                throw std::runtime_error("Map text requires one line");
-            const auto &font = fonts->get(FontRole::Small);
-            font.shapeRun(result.text, {TextDirection::LeftToRight, "Latn", "en"});
-            result.width = font.layoutLegacy(result.text).width;
-        } else {
-            result.shaped = prepareTextLine(data, result.text, value.message.locale, "worldmap.text", *fonts,
-                                            {0, 0, camera->bounds().w, 13}, FontRole::Small);
-            const auto &line = result.shaped->lines.front();
-            result.width = line.right - line.left;
-            result.height = std::max(13, result.shaped->above + result.shaped->below);
-            result.baseline = (result.height - result.shaped->above - result.shaped->below) / 2 + result.shaped->above;
-        }
-        return result;
+        return prepareMeasuredLine(data, *fonts, value, FontRole::Small, 13, 7, referenceEnglish);
     }
-    MapText sessionText(const SessionText &value) const {
+
+    RemoteText sessionText(const SessionText &value) const {
         return text(form.content.format(value.behavior, locale, value.key, value.arguments), true);
     }
     void compose(const Resources &resources, const Theme &theme, int width, const SessionState &initial) {
@@ -825,7 +796,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             throw std::runtime_error("Unknown map text field");
         return form.content.viewText(form.target, locale, key, args);
     }
-    void prepareHoverPanels(std::vector<Node> &locations, const std::vector<std::array<MapText, 2>> &rows) const {
+    void prepareHoverPanels(std::vector<Node> &locations, const std::vector<std::array<RemoteText, 2>> &rows) const {
         using enum ScriptKind;
         using namespace ViewArguments;
         using Args = std::span<const ScriptValue>;
@@ -835,7 +806,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         for (int first = 1; first <= count; first += batch) {
             const int last = std::min(first + batch - 1, count);
             const auto index = [&](Args a) { return number(a[0], first, last) - 1; };
-            const auto row = [&](Args a) -> const MapText & { return rows[index(a)][number(a[1], 1, 2) - 1]; };
+            const auto row = [&](Args a) -> const RemoteText & { return rows[index(a)][number(a[1], 1, 2) - 1]; };
             const auto add = [](Node &node, ViewCanvas::PanelElement element) -> ScriptValue {
                 if (node.panel.size() == 16)
                     throw std::runtime_error("Expanded map hover panel has too many elements");
@@ -845,8 +816,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             auto view = form.content.activateView("hacker-elite:expanded-map-hover-paint", {
                 {"width", {Integer}, Integer, [&](Args a) { return std::int64_t(locations[index(a)].popupWidth); }},
                 {"height", {Integer}, Integer, [&](Args a) { return std::int64_t(locations[index(a)].popupHeight); }},
-                {"row_height", {Integer, Integer}, Integer, [&](Args a) { return std::int64_t(row(a).height); }},
-                {"baseline", {Integer, Integer}, Integer, [&](Args a) { return std::int64_t(row(a).baseline); }},
+                {"row_height", {Integer, Integer}, Integer, [&](Args a) { return std::int64_t(row(a).bounds.h); }},
+                {"baseline", {Integer, Integer}, Integer, [&](Args a) { return std::int64_t(*row(a).baseline); }},
                 {"legacy", {Integer, Integer}, Boolean, [&](Args a) { return row(a).legacy; }},
                 {"gradient", {Integer, Integer, Integer}, Nil, [&](Args a) {
                     auto &node = locations[index(a)];
@@ -873,14 +844,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                     const int w = number(a[4], 1, node.popupWidth - x);
                     const int h = number(a[5], 1, node.popupHeight - y);
                     const int baseline = number(a[6], 0, node.popupHeight);
-                    RemoteText line{part.text, RemoteTextStyle::Text, FontRole::Small, {x, y, w, h},
-                                    part.legacy, {}, part.shaped, packedColor(a[7]), false, baseline};
-                    if (line.legacy) {
-                        line.lines.push_back(part.text);
-                    } else {
-                        line.shaped->bounds = line.bounds;
-                        line.shaped->baseline = baseline;
-                    }
+                    auto line = part;
+                    positionMeasuredLine(line, {x, y, w, h}, baseline, packedColor(a[7]));
                     return add(node, std::move(line));
                 }},
             }, ScriptLimits{.hostCalls = 1536});
@@ -897,7 +862,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         using namespace ViewArguments;
         using Args = std::span<const ScriptValue>;
         std::vector<Node> next;
-        std::vector<std::array<MapText, 2>> hoverRows;
+        std::vector<std::array<RemoteText, 2>> hoverRows;
         unsigned temporary = 0;
         int previous = 0;
         const int count = static_cast<int>(order.size());
@@ -929,8 +894,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 buttons->validateTooltip(tip);
                 auto top = text(detail(input, hover.topKey, hover.topField));
                 auto bottom = text(detail(input, hover.bottomKey, hover.bottomField));
-                const int width = std::min(camera->bounds().w - 2, std::max(top.width, bottom.width) + 10);
-                const int height = top.legacy && bottom.legacy ? 26 : top.height + bottom.height + 6;
+                const int width = std::min(camera->bounds().w - 2, std::max(top.bounds.w, bottom.bounds.w) + 10);
+                const int height = top.legacy && bottom.legacy ? 26 : top.bounds.h + bottom.bounds.h + 6;
                 hoverRows.push_back({std::move(top), std::move(bottom)});
                 const auto id = temp ? "worldmaptempcon " + std::to_string(temporary++) : "worldmap " + input.address;
                 next.push_back({input, sessionText(input.name), color, temp, std::move(caption),
@@ -983,7 +948,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             auto next = prepareLocations(values, levels, order);
             const auto matching = [](const Node &a, const Node &b) {
                 return a.input.address == b.input.address && a.input.point == b.input.point &&
-                       a.name.width == b.name.width && a.name.height == b.name.height;
+                       a.name.bounds.w == b.name.bounds.w && a.name.bounds.h == b.name.bounds.h;
             };
             const auto sameGroup = [&](bool temp) {
                 const auto count = [&](const auto &list) {
@@ -1008,7 +973,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 if (full || (!sameTemporary && node.temporary)) {
                     const auto p = unzoomed.project(node.input.point);
                     candidate->addLocation(node.input.address, {p.x - 3, p.y - 3},
-                                           WorldMapLayout::LabelSize{node.name.width, node.name.height},
+                                           WorldMapLayout::LabelSize{node.name.bounds.w, node.name.bounds.h},
                                            node.temporary);
                 }
             if (full)
@@ -1105,20 +1070,6 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                            path.animated ? routeAnimation.pattern() : 0xffffU, path.color);
     }
 
-    void drawText(const MapText &part, int x, int baseline, Rgb color) {
-        if (part.text.empty())
-            return;
-        if (part.legacy)
-            legacy.drawLegacy(part.text, x, baseline, color);
-        else {
-            const auto &line = part.shaped->lines.front();
-            shaped.drawShaped(line.shaped.runs, x - line.left, baseline, color);
-        }
-    }
-    void drawText(const MapText &part, SDL_Rect bounds, int baseline, Rgb color, RenderState &outer) {
-        if (outer.within(bounds))
-            drawText(part, bounds.x, baseline, color);
-    }
     void selectDrawLayers() {
         using enum ScriptKind;
         using Args = std::span<const ScriptValue>;
@@ -1169,7 +1120,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     void drawLabels(RenderState &restore) {
         if (!restore.within(camera->bounds()))
             return;
-        RenderState mapClip(*renderer);
+        SDL_Rect clip{};
+        check(SDL_GetRenderClipRect(renderer, &clip));
         const auto project = layoutProjection();
         for (const auto &location : layout->locations()) {
             if (!location.label)
@@ -1177,9 +1129,9 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             const auto &name = layoutNode(location.address).name;
             const auto p = project(location.base);
             const auto r = *location.label;
-            const SDL_Rect textBounds{p.x + r.x - location.base.x, p.y + r.y - location.base.y, r.w, r.h};
-            if (textBounds.x >= 0 && textBounds.y >= 0)
-                drawText(name, textBounds, textBounds.y + name.baseline, {255, 255, 255}, mapClip);
+            const SDL_Point origin{p.x + r.x - location.base.x, p.y + r.y - location.base.y};
+            if (origin.x >= 0 && origin.y >= 0)
+                toolbar->drawText(name, origin, clip);
         }
     }
 

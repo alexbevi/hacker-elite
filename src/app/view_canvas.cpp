@@ -973,9 +973,13 @@ void ViewCanvas::drawPanel(std::span<const PanelElement> elements, SDL_Point ori
             const auto b = stroke->bounds;
             border({b.x + origin.x, b.y + origin.y, b.w, b.h}, stroke->color);
         } else {
-            _painter.draw(std::get<RemoteText>(element), 255, &clip, origin);
+            drawText(std::get<RemoteText>(element), origin, clip);
         }
     }
+}
+
+void ViewCanvas::drawText(const RemoteText &text, SDL_Point origin, const SDL_Rect &clip) {
+    _painter.draw(text, 255, &clip, origin);
 }
 
 void ViewCanvas::drawClippedControl(const std::shared_ptr<Button> &control, SDL_Rect clip,

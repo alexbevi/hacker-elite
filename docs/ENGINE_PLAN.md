@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Draw expanded-map location labels with shared text primitives.**
-Use the same measured text drawing path for map labels and hover rows.
-Keep the viewport transform and label solver available in C++. Preserve
-native label offsets under zoom and verify localized labels and clipping.
+**Move expanded-map label candidate placement into Lua.**
+Give the pack the marker bounds, measured label size and viewport. Let it
+choose candidate offsets and their order. Keep collision scoring, seeded
+search and clipping in C++. Verify the bundled placements against the
+solver fixture and replay a replacement placement rule.
 
 ## Desktop and core simulation priorities
 

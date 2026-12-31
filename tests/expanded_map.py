@@ -25,6 +25,7 @@ def fixtures(root, base):
     for name, locale, entries in [
         ("french", "fr", {"map.expanded.connection-saved": "Café", "map.expanded.save.label": "Garder",
                            "map.expanded.save.tooltip": "Garder le trajet",
+                           "session.host.internal": "Café interne",
                            "map.location.owner": {"format": "icu-mf1", "text": "Propriétaire : {owner}",
                                                   "arguments": {"owner": "string"}}}),
         ("bad-label", "en", {"map.expanded.save.label": "\U0010ffff"}),

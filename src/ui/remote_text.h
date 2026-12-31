@@ -52,6 +52,10 @@ bool referenceText(const CatalogSelection &message);
 RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const CatalogSelection &selected,
                              RemoteTextStyle style, SDL_Rect bounds, bool referenceEnglish);
 
+RemoteText prepareMeasuredLine(const IcuData &data, const FontSet &fonts, const CatalogSelection &selected,
+                               FontRole role, int minimumHeight, int legacyBaseline, bool referenceEnglish);
+void positionMeasuredLine(RemoteText &line, SDL_Rect bounds, int baseline, Rgb ink);
+
 class RemoteTextPainter {
 public:
     // Renderer and fonts outlive these glyph caches.
