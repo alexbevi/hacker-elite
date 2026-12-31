@@ -349,9 +349,9 @@ selected behavior's scene version and its stateless `run(date, act, scene) -> ni
 export, then runs it with the current world date and the captured IDs. The
 scene rule uses its provider's private campaign state.
 `host.complete_plot_scene()` collects the effects and applies the selected
-scene admission policy to new deadlines. A handler must complete the saved
-scene once and consume its entry. Earlier handlers can use
-`host.prepare_plot_scene(act, scene)` with `host.complete_plot_scene()` when
+scene admission policy to new deadlines. The native binding owns the prepared
+scene until the handler completes it and consumes the entry. Earlier handlers
+can use `host.prepare_plot_scene(act, scene)` with `host.complete_plot_scene()` when
 they declare `plot-scene-effects-v1`, or call `host.run_plot_scene(act, scene)`
 or `host.apply()`. Starting in runtime v1261, these callbacks use the
 stateless [legacy scene selector](../../packs/hacker-elite/src/game/campaign/plot_scene_compatibility.lua).

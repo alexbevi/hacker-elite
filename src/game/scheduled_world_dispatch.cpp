@@ -40,7 +40,9 @@
 #include <map>
 #include <span>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
+#include <variant>
 
 namespace HackerElite {
 namespace {
@@ -1019,15 +1021,12 @@ private:
     class GatewayExchangeEvent;
     class GatewaySeizureEvent;
     class PersonLegalEvent;
+    class PlotSceneEvent;
+    class BankRobberyEvent;
+    class OneShotEvent;
     static WorldSchedule detachSchedule(SessionState &candidate);
     void dispatchEvent(const WorldEvent &event);
     void evaluate(const WorldEvent &event);
-    void addPlotSceneBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
-                              const ResolvedBehavior &handler,
-                              std::optional<bool> &requiredEffect, std::optional<PreparedPlotScene> &pendingPlotScene);
-    void publishPlotScene(PreparedPlotScene prepared);
-    void addBankRobberyBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
-                                const ResolvedBehavior &handler, std::optional<bool> &requiredEffect);
     void bindAssignmentDeadline(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
                                 const ResolvedBehavior &handler, std::optional<bool> &expiryAllowed);
     bool missionExpiryAllowed(std::string_view target, const SessionMission &mission, std::uint32_t deadline) const;
@@ -1859,6 +1858,177 @@ private:
     bool _applied = false;
 };
 
+class SessionSecurity::ScheduledDispatch::PlotSceneEvent {
+public:
+    PlotSceneEvent(ScheduledDispatch &dispatch, const WorldEvent &event)
+        : _dispatch(dispatch), _scene(savedScene(event)), _owner(event.pack->owner) {}
+
+    void bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler) {
+        using enum ScriptKind;
+        actions.push_back({"plot_act", {}, Integer, [this](auto) { return std::int64_t(_scene.act); }});
+        actions.push_back({"plot_scene", {}, Integer, [this](auto) { return std::int64_t(_scene.scene); }});
+        const ScriptHostFunction completion{"complete_plot_scene", {}, Nil, [this](auto) { return complete(); }};
+        if (handler.requirements.contains("pack-plot-scene-rule-v1")) {
+            actions.push_back(packRuleOperation("select_plot_scene", Nil, _owner, handler,
+                "Unavailable plot scene rule", [this](std::string_view rule) { return prepare(rule); }));
+            actions.push_back(completion);
+            return;
+        }
+
+        actions.push_back({"run_plot_scene", {Integer, Integer}, Nil, [this](auto args) {
+            checkIdentity(args);
+            return playLegacy();
+        }});
+        actions.push_back({"apply", {}, Nil, [this](auto) { return playLegacy(); }});
+        if (handler.requirements.contains("plot-scene-effects-v1")) {
+            actions.push_back({"prepare_plot_scene", {Integer, Integer}, Nil, [this](auto args) {
+                checkIdentity(args);
+                return prepare(legacyRule());
+            }});
+            actions.push_back(completion);
+        }
+    }
+
+    void checkPrepared() const {
+        if (_prepared) throw ScriptError(ScriptFailure::Runtime, "Prepared plot scene was not completed");
+    }
+
+    void finish(std::optional<std::uint32_t> successor) const { requireConsumedEffect(_applied, successor); }
+
+private:
+    static PlotScene savedScene(const WorldEvent &event) {
+        const auto captured = event.plotScene();
+        if (!captured) throw std::runtime_error("Plot dispatch requires a saved scene");
+        return *captured;
+    }
+
+    void checkIdentity(std::span<const ScriptValue> args) const {
+        if (std::get<std::int64_t>(args[0]) != _scene.act || std::get<std::int64_t>(args[1]) != _scene.scene)
+            throw std::runtime_error("Plot dispatch requires the saved act and scene");
+    }
+
+    std::string legacyRule() const {
+        const auto &security = _dispatch._security;
+        const std::array<ScriptValue, 2> args{std::int64_t(_scene.act), std::int64_t(_scene.scene)};
+        return selectEventRule(*security._content, "hacker-elite:world.plot-scene-compatibility",
+                               "plot-scene-rule-selector-v1", security._cancellation, args);
+    }
+
+    ScriptValue prepare(std::string_view rule) {
+        if (_applied || _prepared) throw std::runtime_error("Duplicate pack event effect");
+        const auto &security = _dispatch._security;
+        _prepared.emplace(preparePlotScene(*security._content, _dispatch._after, _dispatch._schedule, _scene,
+                                           _dispatch._source, security._cancellation, rule));
+        return {};
+    }
+
+    ScriptValue complete() {
+        if (!_prepared) throw std::runtime_error("Plot scene completion requires a prepared scene");
+        const auto &security = _dispatch._security;
+        const bool hostsAdded = _prepared->hostsAdded;
+        _dispatch._effects.plot.merge(completePlotScene(*security._content, _dispatch._schedule,
+                                                        std::move(*_prepared), security._cancellation));
+        _dispatch._effects.generated |= hostsAdded;
+        _prepared.reset();
+        _applied = true;
+        return {};
+    }
+
+    ScriptValue playLegacy() {
+        prepare(legacyRule());
+        return complete();
+    }
+
+    ScheduledDispatch &_dispatch;
+    const PlotScene _scene;
+    const std::string &_owner;
+    std::optional<PreparedPlotScene> _prepared;
+    bool _applied = false;
+};
+
+class SessionSecurity::ScheduledDispatch::BankRobberyEvent {
+public:
+    BankRobberyEvent(ScheduledDispatch &dispatch, const WorldEvent &event) : _dispatch(dispatch), _event(event) {}
+
+    void bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler) {
+        using enum ScriptKind;
+        if (handler.requirements.contains("pack-robbery-outcome-rule-v1"))
+            actions.push_back(packRuleOperation("select_robbery_outcome", Nil, _event.pack->owner, handler,
+                "Unavailable bank robbery outcome rule", [this](std::string_view rule) { return resolve(rule); }));
+        actions.push_back({"resolve_bank_robbery", {String}, Nil, [this](auto args) {
+            if (std::get<std::string>(args[0]) != _event.pack->payload)
+                throw std::runtime_error("Bank robbery requires the saved payload");
+            return resolveLegacy();
+        }});
+        actions.push_back({"apply", {}, Nil, [this](auto) { return resolveLegacy(); }});
+    }
+
+    void finish(std::optional<std::uint32_t> successor) const { requireConsumedEffect(_applied, successor); }
+
+private:
+    ScriptValue resolve(std::string_view rule) {
+        if (_applied) throw std::runtime_error("Duplicate pack event effect");
+        const auto captured = bankRobberyEventData(_event);
+        if (!captured) throw std::runtime_error("Bank robbery requires a saved attempt");
+        const auto &security = _dispatch._security;
+        auto result = prepareBankRobberyOutcome(*security._content, _dispatch._after, *captured, rule,
+                                                security._cancellation);
+        if (result.outcome == BankRobberyOutcome::Unsupported)
+            throw std::runtime_error("Bank robbery outcome is unavailable");
+        _dispatch._after = std::move(result.state);
+        _applied = true;
+        return {};
+    }
+
+    ScriptValue resolveLegacy() {
+        if (_applied) throw std::runtime_error("Duplicate pack event effect");
+        const auto &security = _dispatch._security;
+        return resolve(selectEventRule(*security._content, "hacker-elite:bank.robbery-outcome-compatibility",
+                                       "robbery-outcome-selector-v1", security._cancellation));
+    }
+
+    ScheduledDispatch &_dispatch;
+    const WorldEvent &_event;
+    bool _applied = false;
+};
+
+class SessionSecurity::ScheduledDispatch::OneShotEvent {
+public:
+    bool bind(std::string_view effect, ScheduledDispatch &dispatch, const WorldEvent &event,
+              std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler, std::string_view target) {
+        if (effect == "gateway-exchange")
+            _binding.emplace<GatewayExchangeEvent>(dispatch, event, target).bind(actions, handler);
+        else if (effect == "hardware-delivery")
+            _binding.emplace<HardwareDeliveryEvent>(dispatch, event, target).bind(actions, handler);
+        else if (effect == "bank-robbery")
+            _binding.emplace<BankRobberyEvent>(dispatch, event).bind(actions, handler);
+        else if (effect == "plot-scene")
+            _binding.emplace<PlotSceneEvent>(dispatch, event).bind(actions, handler);
+        else if (effect == "person-legal")
+            _binding.emplace<PersonLegalEvent>(dispatch, event).bind(actions, handler);
+        else if (effect == "gateway-seizure")
+            _binding.emplace<GatewaySeizureEvent>(dispatch, event).bind(actions, handler, target);
+        else
+            return false;
+        return true;
+    }
+
+    void checkPrepared() const {
+        if (const auto *plot = std::get_if<PlotSceneEvent>(&_binding)) plot->checkPrepared();
+    }
+
+    void finish(std::optional<std::uint32_t> successor) const {
+        std::visit([successor](const auto &effect) {
+            using Effect = std::decay_t<decltype(effect)>;
+            if constexpr (!std::is_same_v<Effect, std::monostate>) effect.finish(successor);
+        }, _binding);
+    }
+
+private:
+    std::variant<std::monostate, GatewayExchangeEvent, HardwareDeliveryEvent, BankRobberyEvent,
+                 PlotSceneEvent, PersonLegalEvent, GatewaySeizureEvent> _binding;
+};
+
 namespace {
 class EventNotice {
 public:
@@ -1925,12 +2095,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     NpcAttemptEvent npcAttempt(*this, event);
     std::optional<bool> expiryAllowed;
     EventNotice notice;
-    std::optional<HardwareDeliveryEvent> hardware;
-    std::optional<GatewayExchangeEvent> gatewayExchange;
-    std::optional<bool> requiredEffect;
-    std::optional<PreparedPlotScene> pendingPlotScene;
-    std::optional<GatewaySeizureEvent> seizure;
-    std::optional<PersonLegalEvent> personLegal;
+    OneShotEvent oneShot;
     if (event.pack->stateless) {
         const auto &content = *_security._content;
         const auto cancellation = _security._cancellation;
@@ -1958,20 +2123,10 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         interest.bindSelected(actions, handler, matchesEffect("loan-interest"));
         if (matchesEffect("assignment-expiry"))
             bindAssignmentDeadline(actions, event, handler, expiryAllowed);
-        else if (matchesEffect("gateway-exchange"))
-            gatewayExchange.emplace(*this, event, target).bind(actions, handler);
-        else if (matchesEffect("hardware-delivery"))
-            hardware.emplace(*this, event, target).bind(actions, handler);
-        else if (matchesEffect("bank-robbery"))
-            addBankRobberyBindings(actions, event, handler, requiredEffect);
-        else if (matchesEffect("plot-scene"))
-            addPlotSceneBindings(actions, event, handler, requiredEffect, pendingPlotScene);
-        else if (matchesEffect("person-legal"))
-            personLegal.emplace(*this, event).bind(actions, handler);
-        else if (matchesEffect("gateway-seizure"))
-            seizure.emplace(*this, event).bind(actions, handler, target);
         else if (matchesEffect("npc-attempt"))
             npcAttempt.bind(actions, handler);
+        else if (oneShot.bind(effect, *this, event, actions, handler, target))
+            matchedEffect = true;
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
         if (namedNotice || handler.requirements.contains("pack-event-notice-v1"))
             notice.bind(actions, _after, target, namedNotice);
@@ -2084,7 +2239,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     }
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
-    if (pendingPlotScene) throw ScriptError(ScriptFailure::Runtime, "Prepared plot scene was not completed");
+    oneShot.checkPrepared();
     recentHacks.finish();
     npcAttempt.finish();
     npcUptake.finish();
@@ -2104,11 +2259,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     }
     notice.finish();
     _effects.companyGrowth |= companyGrowth.has_value();
-    if (requiredEffect) requireConsumedEffect(*requiredEffect, successor);
-    if (hardware) hardware->finish(successor);
-    if (gatewayExchange) gatewayExchange->finish(successor);
-    if (seizure) seizure->finish(successor);
-    if (personLegal) personLegal->finish(successor);
+    oneShot.finish(successor);
     npcUptake.recordSuccessor(successor);
 }
 
@@ -2184,102 +2335,6 @@ bool SessionSecurity::ScheduledDispatch::missionExpiryAllowed(std::string_view t
                                           std::int64_t(_after.date), std::int64_t(deadline)};
     auto rule = content.activate(target, {}, _security._cancellation);
     return std::get<bool>(rule->invoke("expire", args, _security._cancellation));
-}
-
-void SessionSecurity::ScheduledDispatch::addPlotSceneBindings(
-    std::vector<ScriptHostFunction> &actions, const WorldEvent &event, const ResolvedBehavior &handler,
-    std::optional<bool> &requiredEffect, std::optional<PreparedPlotScene> &pendingPlotScene) {
-    const auto captured = event.plotScene();
-    if (!captured) throw std::runtime_error("Plot dispatch requires a saved scene");
-    const auto scene = *captured;
-
-    using enum ScriptKind;
-    auto &applied = requiredEffect.emplace(false);
-    const auto prepare = [this, &applied, &pendingPlotScene, scene](std::string_view rule) -> ScriptValue {
-        if (applied || pendingPlotScene) throw std::runtime_error("Duplicate pack event effect");
-        pendingPlotScene.emplace(preparePlotScene(*_security._content, _after, _schedule, scene, _source,
-                                                   _security._cancellation, rule));
-        return {};
-    };
-    const auto complete = [this, &applied, &pendingPlotScene]() -> ScriptValue {
-        if (!pendingPlotScene) throw std::runtime_error("Plot scene completion requires a prepared scene");
-        publishPlotScene(std::move(*pendingPlotScene));
-        pendingPlotScene.reset();
-        applied = true;
-        return {};
-    };
-    const auto checkIdentity = [scene](auto args) {
-        if (std::get<std::int64_t>(args[0]) != scene.act || std::get<std::int64_t>(args[1]) != scene.scene)
-            throw std::runtime_error("Plot dispatch requires the saved act and scene");
-    };
-    actions.push_back({"plot_act", {}, Integer, [scene](auto) -> ScriptValue { return std::int64_t(scene.act); }});
-    actions.push_back({"plot_scene", {}, Integer, [scene](auto) -> ScriptValue { return std::int64_t(scene.scene); }});
-    if (handler.requirements.contains("pack-plot-scene-rule-v1")) {
-        actions.push_back(packRuleOperation("select_plot_scene", Nil, event.pack->owner, handler,
-                                           "Unavailable plot scene rule", prepare));
-        actions.push_back({"complete_plot_scene", {}, Nil, [complete](auto) { return complete(); }});
-        return;
-    }
-
-    const auto selectLegacyRule = [this, scene] {
-        const std::array<ScriptValue, 2> args{std::int64_t(scene.act), std::int64_t(scene.scene)};
-        return selectEventRule(*_security._content, "hacker-elite:world.plot-scene-compatibility",
-                               "plot-scene-rule-selector-v1", _security._cancellation, args);
-    };
-    const auto play = [prepare, complete, selectLegacyRule]() -> ScriptValue {
-        prepare(selectLegacyRule());
-        return complete();
-    };
-    actions.push_back({"run_plot_scene", {Integer, Integer}, Nil, [play, checkIdentity](auto args) {
-        checkIdentity(args);
-        return play();
-    }});
-    actions.push_back({"apply", {}, Nil, [play](auto) { return play(); }});
-    if (handler.requirements.contains("plot-scene-effects-v1")) {
-        actions.push_back({"prepare_plot_scene", {Integer, Integer}, Nil, [prepare, checkIdentity, selectLegacyRule](auto args) {
-            checkIdentity(args);
-            return prepare(selectLegacyRule());
-        }});
-        actions.push_back({"complete_plot_scene", {}, Nil, [complete](auto) { return complete(); }});
-    }
-}
-
-void SessionSecurity::ScheduledDispatch::publishPlotScene(PreparedPlotScene prepared) {
-    const bool hostsAdded = prepared.hostsAdded;
-    _effects.plot.merge(completePlotScene(*_security._content, _schedule, std::move(prepared), _security._cancellation));
-    _effects.generated |= hostsAdded;
-}
-
-void SessionSecurity::ScheduledDispatch::addBankRobberyBindings(std::vector<ScriptHostFunction> &actions,
-                                                                const WorldEvent &event, const ResolvedBehavior &handler,
-                                                                std::optional<bool> &requiredEffect) {
-    auto &applied = requiredEffect.emplace(false);
-    using enum ScriptKind;
-    const auto resolve = [this, &event, &applied](std::string_view target) -> ScriptValue {
-        if (applied) throw std::runtime_error("Duplicate pack event effect");
-        const auto captured = bankRobberyEventData(event);
-        if (!captured) throw std::runtime_error("Bank robbery requires a saved attempt");
-        auto resolved = prepareBankRobberyOutcome(*_security._content, _after, *captured, target, _security._cancellation);
-        if (resolved.outcome == BankRobberyOutcome::Unsupported)
-            throw std::runtime_error("Bank robbery outcome is unavailable");
-        _after = std::move(resolved.state);
-        applied = true;
-        return {};
-    };
-    if (handler.requirements.contains("pack-robbery-outcome-rule-v1"))
-        actions.push_back(packRuleOperation("select_robbery_outcome", Nil, event.pack->owner, handler,
-                                           "Unavailable bank robbery outcome rule", resolve));
-    const auto resolveLegacy = [this, &applied, resolve]() {
-        if (applied) throw std::runtime_error("Duplicate pack event effect");
-        return resolve(selectEventRule(*_security._content, "hacker-elite:bank.robbery-outcome-compatibility",
-                                       "robbery-outcome-selector-v1", _security._cancellation));
-    };
-    actions.push_back({"resolve_bank_robbery", {String}, Nil, [resolveLegacy, &event](auto args) {
-        if (std::get<std::string>(args[0]) != event.pack->payload)
-            throw std::runtime_error("Bank robbery requires the saved payload");
-        return resolveLegacy();
-    }});
-    actions.push_back({"apply", {}, Nil, [resolveLegacy](auto) { return resolveLegacy(); }});
 }
 
 std::span<const SecuritySystemState> SessionSecurity::connectedEventSystems(const SessionState &candidate) const {

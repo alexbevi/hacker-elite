@@ -242,9 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move plot-scene and bank-robbery completion into their bindings.**
-Keep each effect’s checked publication and one-shot completion with its
-binding and remove the remaining shared completion state.
+**Move progress-tool action selection into Lua.** Let the pack choose
+which action a progress control requests for LAN tools and security
+disablers. Keep task authority and publication native. Verify the
+default actions, live reload and a replacement action mapping.
 
 ## Desktop and core simulation priorities
 

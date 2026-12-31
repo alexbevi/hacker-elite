@@ -974,8 +974,8 @@ v1263, both callbacks choose the rule through the stateless
 It requires `robbery-outcome-selector-v1` and exports `select() -> nil`.
 Call `host.bind(rule)` once with a bare name in Hacker Elite or a qualified
 name in Hacker Elite or the selector provider's pack. The bundled selector
-binds `bank.robbery-outcome`. The handler must consume its entry in one
-application.
+binds `bank.robbery-outcome`. The native binding checks that the handler
+applies the outcome once and consumes its entry.
 The existing scheduler detaches the due prefix, preserves equal-date insertion
 order and runs at most two passes. Exact-date and future entries stay pending.
 
