@@ -244,12 +244,16 @@ Trace Tracker uses the same canvas task host for live captions, signal drawing,
 and control lifetime. Its reload scenario exercises the default layout, a
 replacement, and window retirement through Lua.
 
+The queued board housekeeping rule selects news and offer removals in Lua.
+The [saved event check](content/mission-scheduling.md#type-8-housekeeping)
+compares default and replacement selection across restore.
+
 ## Next checkpoint
 
-**Move a queued world outcome into a pack handler.** Choose an event whose
-native adapter still decides an effect. Keep the checked publication and
-scheduling primitives in C++. Verify the default effect, a replacement and
-its ordered consequences after restoring a saved pending event.
+**Move a desktop service decision into Lua.** Find a native controller that
+still chooses a game-specific action or presentation outcome. Expose the
+observed facts and checked operations to its pack rule. Drive the normal input
+path, replacement and rollback through the Lua scenario.
 
 ## Desktop and core simulation priorities
 

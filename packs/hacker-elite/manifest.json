@@ -491,6 +491,7 @@
     "world-dispatch-policy-v1": ["behaviors-v1"],
     "world-dispatch-update-v1": ["behaviors-v1"],
     "world-housekeeping-v1": ["mission-expiry-v1"],
+    "world-news-selection-v1": ["world-housekeeping-v1"],
     "world-link-policy-v1": ["behaviors-v1"],
     "world-mail-v10": ["behaviors-v1"],
     "world-mail-v11": ["behaviors-v1"],
@@ -689,6 +690,7 @@
     "legacy-assignment-expiry-v1",
     "pack-mission-deadline-rule-v1",
     "world-housekeeping-v1",
+    "world-news-selection-v1",
     "pack-board-housekeeping-v2",
     "pack-board-housekeeping-v3",
     "legacy-board-housekeeping-v1",
@@ -3388,7 +3390,7 @@
       "limits": {
         "heap_bytes": 1048576,
         "instructions": 100000,
-        "host_calls": 4096
+        "host_calls": 16384
       }
     },
     "missions.contact-facts": {

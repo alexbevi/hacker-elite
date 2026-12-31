@@ -11,8 +11,8 @@ void require(bool value, const char *reason) {
     if (!value) throw std::runtime_error(reason);
 }
 
-bool housekeepingEnabled(const ContentSet &content, std::string_view target) {
-    const auto selected = content.behavior(target);
+ResolvedBehavior expiryProvider(const ContentSet &content, std::string_view target) {
+    auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto matches = [&](const char *key, std::vector<ScriptKind> args, ScriptKind result) {
         const auto found = exports.find(key);
@@ -22,13 +22,14 @@ bool housekeepingEnabled(const ContentSet &content, std::string_view target) {
                 matches("expire", {ScriptKind::Integer}, ScriptKind::Nil) &&
                 matches("next_deadline", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Integer),
             "Invalid mission-expiry-v1 provider");
-    return selected.requirements.contains("world-housekeeping-v1");
+    return selected;
 }
 }
 
 MissionExpiry::MissionExpiry(const ContentSet &content, ScriptCancellation cancellation)
-    : _content(&content), _cancellation(std::move(cancellation)),
-      _housekeeping(housekeepingEnabled(content, missionExpiryTarget)) {}
+    : _content(&content), _cancellation(std::move(cancellation)) {
+    (void)expiryProvider(content, missionExpiryTarget);
+}
 bool MissionExpiry::checkActive() {
     if (_cancellation && _cancellation->load()) cancel();
     return !_failed;
@@ -36,7 +37,7 @@ bool MissionExpiry::checkActive() {
 std::uint32_t MissionExpiry::nextDeadline(std::uint32_t date, bool initial, std::string_view target) {
     require(checkActive(), "Mission expiry is inactive");
     try {
-        if (target != missionExpiryTarget) (void)housekeepingEnabled(*_content, target);
+        if (target != missionExpiryTarget) (void)expiryProvider(*_content, target);
         auto instance = _content->activate(target, {}, _cancellation);
         const std::array<ScriptValue, 2> args{std::int64_t(date), initial};
         const auto next = std::get<std::int64_t>(instance->invoke("next_deadline", args, _cancellation));
@@ -52,6 +53,8 @@ MissionExpiryPlan MissionExpiry::prepare(const SessionState &state, std::string_
         require(state.missionBoard.has_value(), "Mission expiry requires a prepared board");
         const auto &offers = state.missionBoard->offers;
         MissionExpiryPlan plan;
+        plan._newsCount = state.news ? state.news->size() : 0;
+        bool legacyNewsRequested = false;
         bool invoking = false;
         const auto active = [&] {
             require(checkActive() && invoking, "Mission expiry hosts require an active command");
@@ -80,20 +83,47 @@ MissionExpiryPlan MissionExpiry::prepare(const SessionState &state, std::string_
                 return {};
             }}
         };
-        const bool housekeeping = target == missionExpiryTarget ? _housekeeping : housekeepingEnabled(*_content, target);
-        if (housekeeping) {
+        const auto provider = expiryProvider(*_content, target);
+        if (provider.requirements.contains("world-housekeeping-v1")) {
             hosts.push_back({"expire_logs", {ScriptKind::Integer}, ScriptKind::Nil,
-                [&](std::span<const ScriptValue> args) -> ScriptValue {
+                [&](auto args) -> ScriptValue {
                     active();
                     require(!plan._logCutoff, "Duplicate log housekeeping request");
                     plan._logCutoff = std::get<std::int64_t>(args[0]);
                     return {};
                 }});
             hosts.push_back({"expire_news", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Nil,
-                [&](std::span<const ScriptValue> args) -> ScriptValue {
+                [&](auto args) -> ScriptValue {
                     active();
-                    require(!plan._newsRetention, "Duplicate news housekeeping request");
-                    plan._newsRetention = MissionExpiryPlan::NewsRetention{std::get<std::int64_t>(args[0]), std::get<bool>(args[1])};
+                    require(!legacyNewsRequested && plan._newsRemovals.empty(), "Conflicting news housekeeping request");
+                    legacyNewsRequested = true;
+                    const auto cutoff = std::get<std::int64_t>(args[0]);
+                    const std::size_t first = std::get<bool>(args[1]) ? 1 : 0;
+                    for (std::size_t slot = first; slot < plan._newsCount; ++slot)
+                        if ((*state.news)[slot].date < cutoff) plan._newsRemovals.insert(slot);
+                    return {};
+                }});
+        }
+        if (provider.requirements.contains("world-news-selection-v1")) {
+            const auto newsSlot = [&plan](const ScriptValue &value) {
+                const auto ordinal = std::get<std::int64_t>(value);
+                require(ordinal > 0 && std::uint64_t(ordinal) <= plan._newsCount, "Invalid captured news index");
+                return static_cast<std::size_t>(ordinal - 1);
+            };
+            hosts.push_back({"news_count", {}, ScriptKind::Integer, [&](auto) -> ScriptValue {
+                active();
+                return std::int64_t(plan._newsCount);
+            }});
+            hosts.push_back({"news_date", {ScriptKind::Integer}, ScriptKind::Integer,
+                [&, newsSlot](auto args) -> ScriptValue {
+                    active();
+                    return std::int64_t((*state.news)[newsSlot(args[0])].date);
+                }});
+            hosts.push_back({"remove_news", {ScriptKind::Integer}, ScriptKind::Nil,
+                [&, newsSlot](auto args) -> ScriptValue {
+                    active();
+                    require(!legacyNewsRequested && plan._newsRemovals.insert(newsSlot(args[0])).second,
+                            "Conflicting or duplicate news removal");
                     return {};
                 }});
         }
@@ -120,12 +150,16 @@ bool MissionExpiryPlan::pruneLogs(SessionState &state) {
 
 void MissionExpiryPlan::pruneNews(SessionState &state) {
     require(!_newsPruned, "Duplicate news pruning");
-    if (_newsRetention && state.news && !state.news->empty()) {
+    if (!_newsRemovals.empty()) {
+        require(state.news && state.news->size() == _newsCount, "Prepared news removal no longer matches its archive");
         auto &news = *state.news;
-        const auto first = news.begin() + _newsRetention->keepFirst;
-        news.erase(std::remove_if(first, news.end(), [&](const SessionNews &story) {
-            return story.date < _newsRetention->cutoff;
-        }), news.end());
+        std::size_t kept = 0;
+        for (std::size_t slot = 0; slot < news.size(); ++slot) {
+            if (_newsRemovals.contains(slot)) continue;
+            if (kept != slot) news[kept] = std::move(news[slot]);
+            ++kept;
+        }
+        news.resize(kept);
     }
     _newsPruned = true;
 }

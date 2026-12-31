@@ -303,12 +303,19 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
     require(agedResult.logsChanged && agedResult.state.randomSeed == aged.randomSeed &&
                 !agedResult.state.findComputer(Test::companyPublic)->logs &&
                 encodeSessionRecord(aged, content) == agedBefore, "Housekeeping inferred a bank or changed live facts");
+    auto fullArchive = aged;
+    fullArchive.news->resize(4096, aged.news->at(1));
+    const auto fullResult = rule.expire(fullArchive);
+    require(fullResult.state.news && fullResult.state.news->size() == agedResult.state.news->size(),
+            "Full archive did not fit the expiry rule's execution limits");
     const auto legacy = ContentSet::load({base, root / "silent"}, &data);
     require(MissionExpiry(legacy).expire(aged).state.sameWorld(aged), "A legacy expiry provider enabled housekeeping");
     for (const auto name : {"late-error", "duplicate", "assigned", "bad-index", "module-host", "budget", "wrong",
-                            "duplicate-logs", "duplicate-news"}) {
+                            "duplicate-logs", "duplicate-news", "duplicate-news-index", "invalid-news-index",
+                            "mixed-news-selection"}) {
         const auto selected = ContentSet::load({base, root / name}, &data);
         auto input = world(selected, profile); input.generation = 1;
+        input.news = aged.news;
         const auto original = encodeSessionRecord(input, selected);
         MissionExpiry invalid(selected);
         rejects([&] { (void)invalid.expire(input); });

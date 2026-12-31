@@ -22,14 +22,10 @@ private:
     friend class MissionExpiry;
     MissionExpiryPlan() = default;
 
-    struct NewsRetention {
-        std::int64_t cutoff;
-        bool keepFirst;
-    };
-
     std::set<std::uint32_t> _removals;
     std::optional<std::int64_t> _logCutoff;
-    std::optional<NewsRetention> _newsRetention;
+    std::size_t _newsCount = 0;
+    std::set<std::size_t> _newsRemovals;
     bool _logsPruned = false;
     bool _newsPruned = false;
     bool _offersRemoved = false;
@@ -65,7 +61,6 @@ class MissionExpiry {
                      SessionState &candidate, bool &logsChanged, bool scriptedOrder);
     const ContentSet *_content;
     ScriptCancellation _cancellation;
-    bool _housekeeping = false;
     bool _failed = false;
 };
 } // namespace HackerElite

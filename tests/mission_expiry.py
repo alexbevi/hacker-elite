@@ -278,7 +278,9 @@ host.expire_news(now - 30 * 86400, true)
     native = upkeep + remove_old_offers(30 * 86400)
     custom = """
 host.expire_logs(now - 86400)
-host.expire_news(now - 2 * 86400, false)
+for index = host.news_count(), 1, -1 do
+    if host.news_date(index) < now - 2 * 86400 then host.remove_news(index) end
+end
 """ + remove_old_offers(5, first=1)
     live = '''return {
 file_completed=function()return "declined" end,money_transferred=function() return "declined" end,computer_hacked=function()return "declined" end,
@@ -353,10 +355,13 @@ return {
         'joint-incomplete': default_expiry,
         'joint-contact-error': default_expiry,
         'joint-generation-error': default_expiry,
-        'joint-error': expiry_script(native + 'error("late expiry failure")'),
+        'joint-error': expiry_script('host.remove_news(2); error("late expiry failure")'),
         'joint-cadence-error': expiry_script(native + 'return nil', 'date'),
         'duplicate-logs': expiry_script(upkeep + 'host.expire_logs(now); return nil'),
         'duplicate-news': expiry_script(upkeep + 'host.expire_news(now, false); return nil'),
+        'duplicate-news-index': expiry_script('host.remove_news(1); host.remove_news(1); return nil'),
+        'invalid-news-index': expiry_script('host.remove_news(host.news_count() + 1); return nil'),
+        'mixed-news-selection': expiry_script('host.expire_news(now, false); host.remove_news(1); return nil'),
     }
     for name, source in variants.items():
         folder = root / name
@@ -367,8 +372,12 @@ return {
         behaviors = {'expiry': declaration}
         replacements = {'hacker-elite:missions.expire': 'expiry'}
         requires = ['catalogs-v1', 'messageformat-v1', 'behaviors-v1', 'mission-expiry-v1']
-        if name == 'custom' or name.startswith(('joint', 'duplicate-')):
+        selects_news = name in {'custom', 'joint-error', 'duplicate-news-index', 'invalid-news-index',
+                                'mixed-news-selection'}
+        if selects_news or name.startswith(('joint', 'duplicate-')):
             requires.append('world-housekeeping-v1')
+        if selects_news:
+            requires.append('world-news-selection-v1')
         if name == 'custom':
             event = 'events.offer-expiry'
             requires.extend(['world-event-handlers-v1', 'pack-board-housekeeping-v2', 'pack-event-cadence-v1'])

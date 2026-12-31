@@ -771,21 +771,29 @@ code.
 The owning `offer-expiry` event registers the
 [board-housekeeping effect](sessions.md#event-board-housekeeping).
 
-Runtime v317 exposes two additional hosts to expiry providers that declare
-`world-housekeeping-v1` alongside `mission-expiry-v1`:
+Providers declaring `world-housekeeping-v1` can request
+`expire_logs(cutoff: integer) -> nil` once during `expire`. The host compacts
+known computer log banks in place, removing visible and original pairs whose
+visible date is strictly below the signed cutoff.
+
+Providers also declaring `world-news-selection-v1` can inspect and select
+entries from the captured archive during `expire`:
 
 ```text
-expire_logs(cutoff: integer) -> nil
-expire_news(cutoff: integer, keep_first: boolean) -> nil
+news_count() -> integer
+news_date(index: integer) -> integer
+remove_news(index: integer) -> nil
 ```
 
-Call each at most once during `expire`. Signed cutoffs use the session clock
-and remove entries with dates strictly below them. Log maintenance visits
-known computer banks, uses the visible date and compacts surviving pairs.
-News retention can preserve index zero regardless of its date. Unknown news
-and log banks remain unknown. Older expiry providers retain their offer API.
-The default requests 40 days for computer logs and 30 days for news, with
-its first entry protected. It then performs its existing offer pass.
+Indices are one-based and remain stable until the selections are applied.
+The host rejects duplicate and out-of-range selections and preserves survivor
+order. An unknown archive has count zero and stays unknown.
+Legacy providers can call `expire_news(cutoff: integer, keep_first: boolean)`
+once instead of selecting individual entries. The cutoff removes older
+entries and can protect the first entry regardless of its date.
+
+The default Lua rule uses 40 days for logs, then scans news and offers
+backward with a strict 30-day boundary and skips the first entry in each list.
 
 These effects share the same private world update as earlier due work. A save
 can retain multiple pending housekeeping events within ordinary queue capacity.
