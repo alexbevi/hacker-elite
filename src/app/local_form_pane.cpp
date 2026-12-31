@@ -6,6 +6,7 @@
 #include "game/player_financial.h"
 #include "app/view_audio.h"
 #include "app/view_form.h"
+#include "app/view_poll_policy.h"
 #include <algorithm>
 #include <utility>
 
@@ -74,20 +75,11 @@ struct LocalFormPane::AccountTable {
     explicit AccountTable(const GameSession &session) : session(session) {}
 
     void selectPollPolicy(const ContentSet &content) {
-        constexpr auto target = "hacker-elite:finance-poll";
-        const std::array<std::string, 1> exports{"ready"};
-        auto policy = content.activateView(target);
-        policy->requireExports(exports);
-        if (delay) {
-            // Probe the staged timer before the pane owns the policy.
-            ready(*policy, start);
-            policy = content.activateView(target);
-        }
-        pollPolicy = std::move(policy);
+        pollPolicy.emplace(content, "hacker-elite:finance-poll", session.state()->speed, delay);
     }
 
-    bool pollDue(std::uint32_t now) const {
-        return delay && ready(*pollPolicy, now);
+    bool pollDue(std::uint32_t now) {
+        return delay && pollPolicy->ready(session.state()->speed, now - start, *delay);
     }
 
     int selectedRow(const SessionState &state) const {
@@ -165,20 +157,9 @@ struct LocalFormPane::AccountTable {
     std::vector<std::int32_t> balances;
 
 private:
-    bool ready(ScriptProgram &policy, std::uint32_t now) const {
-        const std::uint32_t elapsed = now - start;
-        const std::array<ScriptValue, 3> facts{std::int64_t(session.state()->speed), std::int64_t(elapsed),
-                                              std::int64_t(delay.value())};
-        const auto result = policy.invoke("ready", facts);
-        const auto *admitted = std::get_if<bool>(&result);
-        if (!admitted) throw std::runtime_error("Finance poll policy must return a boolean");
-        return *admitted;
-    }
-
-    std::unique_ptr<ScriptProgram> pollPolicy;
+    std::optional<ViewPollPolicy> pollPolicy;
     std::optional<std::uint32_t> delay;
     std::uint32_t start = 0;
-
 };
 
 struct LocalFormPane::FileTable {

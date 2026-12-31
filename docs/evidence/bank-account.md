@@ -30,7 +30,7 @@ The source uses an explicit first-poll flag to make creation immediate even at
 small UI uptime, then unsigned whole-second differences with strict >5 timing.
 Standalone preserves that source adaptation using UI milliseconds, including its
 wrap behavior. It does not claim to reproduce native signed epoch overflow or
-clock adjustments. Desktop gates later polls on positive session speed.
+clock adjustments. The bundled Lua poll policy requires positive session speed.
 
 ## Standalone and pack mapping
 

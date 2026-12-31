@@ -3876,10 +3876,18 @@ independently. The first column supplies the row's control caption.
 
 A [periodic snapshot form](../../src/app/snapshot_form.cpp) calls
 `host.refresh_after(seconds)` once per composition with an integer from
-1 through 86400. The host reads a fresh snapshot at the due update and
-publishes it only after composition succeeds. Reload recomposes the last
-accepted snapshot and keeps the pending deadline. The next successful poll
-adopts the requested interval.
+1 through 86400. The selected
+[account poll policy](../../packs/hacker-elite/src/ui/screens/bank_account_poll.lua)
+receives `ready(speed, elapsed_seconds, interval_seconds)` and returns a
+boolean. The host samples whole UI seconds and subtracts the last accepted
+poll time with unsigned wrap. The bundled policy admits a poll at positive
+speed once the interval elapses. Account animations pause at zero speed.
+
+After an accepted poll request, the host checks the live account grant and
+publishes the fresh snapshot only after composition succeeds. Reload
+recomposes the last accepted snapshot, checks the candidate poll policy,
+and keeps the pending deadline. The next successful poll adopts the
+requested interval.
 
 - `host.paginate()` marks the preceding `clipped-body` as the view's one
   paged label. It returns true when the measured lines exceed the available

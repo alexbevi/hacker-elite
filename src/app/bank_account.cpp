@@ -62,7 +62,8 @@ public:
     }
 
     std::string_view address() const { return _account.bank; }
-    std::vector<ScriptValue> input() const { return {_session.state()->speed > 0, _repay, _borrow}; }
+    int speed() const { return _session.state()->speed; }
+    std::vector<ScriptValue> input() const { return {speed() > 0, _repay, _borrow}; }
     void validate(const ViewCommand &command) const {
         if (command.name == "menu" && (command.argument.empty() || command.argument == "bank.customer-menu"))
             return;
@@ -102,6 +103,8 @@ std::unique_ptr<SnapshotForm> prepareBankOverview(SDL_Renderer &renderer, ViewSo
         [account] { return account->capture(); },
         [account] { return account->input(); },
         [account](const ViewCommand &command) { account->validate(command); },
+        [account] { return account->speed(); },
+        "hacker-elite:bank-account-poll",
     };
     return std::make_unique<SnapshotForm>(renderer, std::move(source), buttons, messages, std::move(model),
                                           std::move(snapshots), views);

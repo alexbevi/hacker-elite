@@ -201,7 +201,7 @@ local function reload()
 
   reload_manifest("invalid-poll")
   local rejected = host.diagnostic()
-  assert(host.modal() and host.contains(rejected, "Finance poll policy must return a boolean"), rejected)
+  assert(host.modal() and host.contains(rejected, "View poll policy must return a boolean"), rejected)
   assert(host.control("my_account") == polling_row and host.caption("my_account") == "4200c")
   host.dismiss()
   host.set_balance(4100)

@@ -261,9 +261,11 @@ The [account source](../../src/app/bank_account.cpp) reads immediately on
 entry and supplies the checked values to the
 [shared form scheduler](runtime.md#sheets-and-forms). The view requests six
 whole UI seconds with `host.refresh_after`, preserving the native
-strictly-greater-than-five check. While running, the first due update takes
-one fresh balance and loan snapshot, evaluates the selected APR and starts
-the next interval from that poll. The account identity stays fixed.
+strictly-greater-than-five check. The
+[Lua poll policy](runtime.md#sheets-and-forms) decides whether an update
+requests a fresh balance and loan snapshot. The host checks the account
+identity, evaluates the selected APR and starts the next interval when
+publication succeeds.
 
 F5 resolves the entry again and preserves the account, the offered loan
 actions and the last accepted amounts without querying terms. A failed

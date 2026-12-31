@@ -2,6 +2,7 @@
 #include "app/view_tooltip.h"
 #include "financial_scenario.h"
 #include "game/session_creation.h"
+#include "loan_interest_fixture.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
@@ -215,6 +216,36 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         } else
             require(!buttons.get("accountscreen_close") && !messages.visible(), "Failed preparation published controls/dialog");
         require(snapshot(root / "active") == files, "Read-only account page changed storage");
+    }
+    {
+        auto shared = sharedData("poll-policy");
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        model.account.loan = 3000;
+        const auto files = snapshot(root / "active");
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        std::uint32_t now = 0;
+        using enum ScriptKind;
+        using Test::Scenario::Args;
+        using Test::Scenario::number;
+        Test::Scenario::FinancialScenario(*renderer, desktop, now, session, *shared, root)
+            .run("replacement_poll", {}, {
+                {"interest_due", {}, Nil, [&](Args) -> ScriptValue {
+                    model.date = model.worldNextUpdate + 1;
+                    Test::setInterestDeadline(model, model.date - 1);
+                    return {};
+                }},
+                {"player_loan", {}, Integer, [&](Args) {
+                    return std::int64_t(model.account.loan);
+                }},
+                {"set_balance", {Integer}, Nil, [&](Args args) -> ScriptValue {
+                    model.account.balance = number(args[0]);
+                    return {};
+                }},
+            });
+        require(snapshot(root / "active") == files, "Replacement account polling wrote session/profile files");
     }
     // Failed account preparation preserves the accepted menu and its grant.
     for (const auto variant :

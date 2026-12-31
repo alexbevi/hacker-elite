@@ -29,7 +29,7 @@ end
 
 local function inspection()
   return check("inspection", {
-    "hud", "launcher", "update_local_form", "gateway_layout", "public_form", "lan", "remote"
+    "hud", "launcher", "update_local_form", "gateway_layout", "public_form", "lan", "remote", "bank_account"
   }, false, false, true, false)
 end
 
@@ -42,11 +42,11 @@ end
 
 local function paused_game_forms()
   check("finance", {
-    "hud", "expanded_map", "launcher", "update_local_form", "gateway_layout", "public_form", "lan", "remote"
+    "hud", "expanded_map", "launcher", "update_local_form", "gateway_layout", "public_form", "lan", "remote", "bank_account"
   }, false, true, false, false)
   for _, form in ipairs({ "", "memory" }) do
     check(form, {
-      "hud", "expanded_map", "launcher", "gateway_layout", "public_form", "lan", "remote"
+      "hud", "expanded_map", "launcher", "gateway_layout", "public_form", "lan", "remote", "bank_account"
     }, false, true, false, false)
   end
   return nil
@@ -56,7 +56,7 @@ local function paused_readers_and_composer()
   for _, form in ipairs({ "connection-analysis", "notification", "composer" }) do
     check(form, {
       "hud", "expanded_map", "launcher", "gateway_layout", "update_local_form",
-      "public_form", "lan", "remote"
+      "public_form", "lan", "remote", "bank_account"
     }, false, true, false, false)
   end
   return nil
@@ -69,7 +69,7 @@ local function registered_form()
   }, true, false, false, true)
   return check("registered", {
     "hud", "expanded_map", "launcher", "gateway_layout", "public_form",
-    "lan", "remote", "update_local_form"
+    "lan", "remote", "bank_account", "update_local_form"
   }, false, true, false, false)
 end
 

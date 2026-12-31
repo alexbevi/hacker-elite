@@ -13,6 +13,7 @@ SnapshotForm::SnapshotForm(SDL_Renderer &renderer, ViewSource view, ButtonManage
     _form = std::make_unique<ViewForm>(renderer, _view, content, buttons, messages, std::move(model),
         [this](const ViewForm::Event &event) { activate(event); }, std::vector<ScriptHostFunction>{},
         compose(_snapshot, content, _interval));
+    _poll.emplace(content, _source.pollTarget, _source.speed(), _interval);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 
@@ -37,16 +38,19 @@ bool SnapshotForm::registered() const {
 void SnapshotForm::reload(const ContentSet &content, std::uint32_t now) {
     if (!_source.current() || _failed || !registered() || _messages.visible() || _request)
         throw std::logic_error("Snapshot form is unavailable");
+    ViewPollPolicy poll(content, _source.pollTarget, _source.speed(), _interval);
     std::uint32_t interval = 0;
     _form->reload(content, now, compose(_snapshot, content, interval));
+    _poll = std::move(poll);
 }
 void SnapshotForm::advance(std::uint32_t now) {
     if (_failed || !_source.current()) return;
     try {
         if (!registered()) throw std::runtime_error("Snapshot form registrations changed");
-        _form->update(now);
+        const auto speed = _source.speed();
+        if (speed != 0) _form->update(now);
         const auto seconds = now / 1000;
-        if (seconds - _lastPoll < _interval) return;
+        if (!_poll->ready(speed, seconds - _lastPoll, _interval)) return;
 
         auto snapshot = _source.capture();
         std::uint32_t interval = 0;

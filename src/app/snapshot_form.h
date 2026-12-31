@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "app/view_form.h"
+#include "app/view_poll_policy.h"
 #include "ui/pane_presentation.h"
 
 namespace HackerElite {
@@ -12,6 +13,8 @@ public:
         std::function<Snapshot()> capture;
         std::function<std::vector<ScriptValue>()> input;
         std::function<void(const ViewCommand &)> validate;
+        std::function<int()> speed;
+        std::string_view pollTarget;
     };
     SnapshotForm(SDL_Renderer &renderer, ViewSource view, ButtonManager &buttons, MessageBox &messages,
                  ViewForm::Model model, Source source, const ContentSet *views = nullptr);
@@ -40,6 +43,7 @@ private:
     Source _source;
     Snapshot _snapshot;
     std::unique_ptr<ViewForm> _form;
+    std::optional<ViewPollPolicy> _poll;
     std::uint32_t _lastPoll, _interval = 0;
     bool _failed = false;
     std::optional<ViewCommand> _request;

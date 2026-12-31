@@ -33,9 +33,7 @@ local function update(running, expanded, layout, remote_first)
   if not remote_first then
     host.remote()
   end
-  if running then
-    host.bank_account()
-  end
+  host.bank_account()
   if form == "registered" then
     host.update_local_form()
   end

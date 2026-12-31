@@ -15,10 +15,20 @@ from bank import fixtures as bank_fixtures
 from catalog_fixture import replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from gameplay_pack_fixture import behavior_script, gameplay_pack
+from view_fixture import view_pack
 
 
 def fixtures(root, base):
     bank_fixtures(root, base)
+    poll = view_pack(root, "0.1.0", "account-poll-policy", "bank-account-poll")
+    (poll / "layout.lua").write_text("""
+return {ready = function(speed, elapsed, delay)
+  assert(delay == 6)
+  if speed ~= 0 then return elapsed >= delay end
+  if elapsed >= 4 then return "invalid" end
+  return elapsed >= 2
+end}
+""", encoding="utf-8")
     declaration = json.loads((base / "manifest.json").read_text())["behaviors"]["bank.loan-terms"]
     source = behavior_script(base, "bank.loan-terms").read_text()
     variants = {

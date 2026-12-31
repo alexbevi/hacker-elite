@@ -40,7 +40,7 @@ local function deadline(seconds)
     return (host.time() // 1000 + seconds) * 1000
 end
 
-local function rejected_overview(conflict)
+local function open_current_menu()
     click("okbutton 0 0 127.0.0.1")
     tick(1000)
     click("hud_finance")
@@ -50,6 +50,11 @@ local function rejected_overview(conflict)
         tick(110)
     end
     tick(1000)
+    assert(host.exists(title) and host.connected())
+end
+
+local function rejected_overview(conflict)
+    open_current_menu()
     local menu = host.control(title)
     local subtitle = "accountscreen_subtitle"
     if conflict then host.reserve(subtitle) end
@@ -58,6 +63,35 @@ local function rejected_overview(conflict)
     assert(host.control(title) == menu and host.connected() and not host.exists(close))
     assert(host.modal() and host.diagnostic() ~= "")
     if conflict then assert(host.control(subtitle) == foreign) end
+    return nil
+end
+
+local function replacement_poll()
+    open_current_menu()
+    click(account)
+    local control, original, grant = host.control(balance), host.caption(balance), host.principal()
+    local previous_loan = host.player_loan()
+    host.interest_due()
+    tick(1)
+    local charged_loan = host.player_loan()
+    assert(charged_loan > previous_loan and host.caption(loan) == tostring(previous_loan))
+    host.pause(true)
+    host.set_balance(777)
+    local record, due = host.record(), deadline(2)
+    tick(due - host.time() - 1)
+    assert(host.caption(balance) == original)
+    tick(1)
+    assert(host.caption(balance) == "777" and host.control(balance) == control)
+    assert(host.caption(loan) == tostring(charged_loan))
+    assert(host.principal() == grant and host.record() == record)
+
+    host.set_balance(888)
+    record = host.record()
+    host.tick(4000)
+    local diagnostic = host.diagnostic()
+    assert(host.modal() and host.contains(diagnostic, "View poll policy must return a boolean"), diagnostic)
+    assert(host.caption(balance) == "777" and host.control(balance) == control)
+    assert(host.principal() == grant and host.record() == record)
     return nil
 end
 
@@ -679,5 +713,6 @@ end
 
 return {
     legacy = legacy, rejected_overview = rejected_overview, navigation_notice = navigation_notice,
+    replacement_poll = replacement_poll,
     customer = customer, replacement_navigation = replacement_navigation,
 }
