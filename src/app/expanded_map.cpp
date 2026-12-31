@@ -205,6 +205,10 @@ struct MarkerGeometry {
     std::vector<SDL_Rect> fills;
 };
 enum class Outline { None, Solid, Dashed };
+enum class MapFailure { Action, Hover, RouteDrawing, Update, Request, Count };
+constexpr std::array<std::string_view, static_cast<std::size_t>(MapFailure::Count)> mapFailureNames{
+    "action", "hover", "route-drawing", "update", "request",
+};
 struct OutlinePath {
     std::vector<SDL_Point> samples;
     SDL_Rect bounds;
@@ -363,7 +367,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     std::size_t statusIndex = 0;
     CaptionReveal reveal;
     std::optional<CatalogSelection> statusSelection;
-    std::weak_ptr<Button> ownedDialog;
+    std::array<std::pair<CatalogSelection, CatalogSelection>, mapFailureNames.size()> failureFeedback;
     std::optional<std::string> error;
     std::optional<Request> pending;
     SoundCommandQueue sounds;
@@ -389,20 +393,14 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                    ? model
                    : nullptr;
     }
-    void closeOwned() {
-        if (auto title = ownedDialog.lock(); title && buttons->contains(title))
-            messages->close();
-        ownedDialog.reset();
-    }
     void retire() {
         cancelled = true;
         sounds.clear();
         pending.reset();
-        closeOwned();
         if (toolbar)
             toolbar->cancelControls();
     }
-    void fail(const std::exception &why) {
+    void fail(MapFailure phase, const std::exception &why) {
         if (failed)
             return;
         sounds.clear();
@@ -411,10 +409,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             return;
         failed = true;
         error = why.what();
-        closeOwned();
-        if (messages->showError(form.content.catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
-                                form.content.catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
-            ownedDialog = buttons->get("msgbox_title");
+        const auto &[title, body] = failureFeedback[static_cast<std::size_t>(phase)];
+        toolbar->showError(title, body, now);
     }
     RemoteText text(CatalogSelection value, bool payload = false) const {
         if (value.message.text.size() > 65536)
@@ -427,6 +423,30 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
 
     RemoteText sessionText(const SessionText &value) const {
         return text(form.content.format(value.behavior, locale, value.key, value.arguments), true);
+    }
+    void prepareFailureFeedback() {
+        using enum ScriptKind;
+        using Args = std::span<const ScriptValue>;
+        constexpr std::string_view target = "hacker-elite:expanded-map-failure";
+        std::array<bool, mapFailureNames.size()> declared{};
+        const auto view = form.content.activateView(target, {
+            {"feedback", {String, String, String}, Nil, [&](Args args) -> ScriptValue {
+                using ViewArguments::string;
+                const auto phase = std::ranges::find(mapFailureNames, string(args[0]));
+                if (phase == mapFailureNames.end())
+                    throw std::runtime_error("Unknown expanded map failure phase");
+                const auto index = std::size_t(phase - mapFailureNames.begin());
+                if (declared[index])
+                    throw std::runtime_error("Repeated expanded map failure feedback");
+                failureFeedback[index] = {form.content.viewText(target, locale, string(args[1])),
+                                          form.content.viewText(target, locale, string(args[2]))};
+                declared[index] = true;
+                return {};
+            }},
+        });
+        if (!std::holds_alternative<std::monostate>(view->invoke("compose")) ||
+            !std::ranges::all_of(declared, std::identity{}))
+            throw std::runtime_error("Incomplete expanded map failure feedback");
     }
     void compose(const Resources &resources, const Theme &theme, int width, const SessionState &initial) {
         using enum ScriptKind;
@@ -588,6 +608,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         if (result != "form" || !surface || !statusField || !connection ||
             hover.topKey.empty() || !accessInterval || stopped())
             throw std::runtime_error("Incomplete expanded map");
+        prepareFailureFeedback();
         preparePanPolicy();
         selectDrawLayers();
         selectOutlinePaths();
@@ -820,7 +841,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 changeRoute(command, clicked, *model);
             }
         } catch (const std::exception &why) {
-            fail(why);
+            fail(MapFailure::Action, why);
         }
     }
     void fixedPointer(const std::string &action, PointerAction event, const std::shared_ptr<Button> &control) {
@@ -1478,7 +1499,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             try {
                 origin = hoverOrigin(node);
             } catch (const std::exception &why) {
-                fail(why);
+                fail(MapFailure::Hover, why);
                 continue;
             }
             if (!restore.within(bounds))
@@ -1510,7 +1531,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             try {
                 routeView.prepare(form, model->gateway.upgrades, connected, route.size(), cursor.value_or(-1));
             } catch (const std::exception &why) {
-                fail(why);
+                fail(MapFailure::RouteDrawing, why);
             }
         }
         for (const auto layer : drawLayers) {
@@ -1656,7 +1677,7 @@ void ExpandedMap::update(std::uint32_t now) {
         if (!s.stopped())
             s.routeAnimation.update(now, s.interval, (motion & Route) != 0);
     } catch (const std::exception &why) {
-        s.fail(why);
+        s.fail(MapFailure::Update, why);
     }
 }
 void ExpandedMap::draw() { _state->draw(); }
@@ -1670,7 +1691,7 @@ std::optional<ExpandedMapAction> ExpandedMap::takeRequest() {
     try {
         return request && _state->current(*request) ? std::optional(request->action) : std::nullopt;
     } catch (const std::exception &why) {
-        _state->fail(why);
+        _state->fail(MapFailure::Request, why);
         return {};
     }
 }

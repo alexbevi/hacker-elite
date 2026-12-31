@@ -88,7 +88,10 @@ public:
         return _controls.showErrorWith(lookup(title), lookup(body), now, publish);
     }
     void showError(const std::string &title, const std::string &body, std::uint32_t now) {
-        _controls.showError(lookup(title), lookup(body), now);
+        showError(lookup(title), lookup(body), now);
+    }
+    void showError(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now) {
+        _controls.showError(title, body, now);
     }
 
 private:

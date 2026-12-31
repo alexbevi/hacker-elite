@@ -51,8 +51,10 @@ interaction without changing the manager or its press-feedback binding.
 ExpandedMap captures its registration order from the shared control owner
 before suspension and restores it on reentry. Offscreen controls remain in
 that order. Dynamic marker replacements stage the ownership list alongside
-the manager transaction. Shared services outlive both maps, which retire
-before the manager and dialogs.
+the manager transaction. The same owner tracks the map's error dialog by
+registration identity. Map retirement closes that dialog if it is still
+open and preserves a later dialog opened by another view. Shared services
+outlive both maps.
 
 On successful expansion the [base desktop route](../content/runtime.md#desktop-pane-routing)
 retires the local pane and clears toolbar and notification selection. The remote page stays registered beneath the

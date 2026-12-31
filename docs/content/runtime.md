@@ -922,6 +922,16 @@ current zoom. The camera clamps the request to the configured range.
 The bundled rule maps the slider across that range and adds or subtracts
 the configured step.
 
+The [expanded-map failure view](../../packs/hacker-elite/src/ui/widgets/map_failure.lua)
+exports `compose()` when preparing a map. Call
+`host.feedback(phase, titleKey, bodyKey)` once for each of `"action"`,
+`"hover"`, `"route-drawing"`, `"update"` and `"request"`, then return
+`nil`. Use qualified keys for plain catalog text. The engine resolves
+all keys before publishing the map. A rejected reload keeps the active map
+and uses Desktop's reload feedback. For a live map failure, the shared
+canvas opens the selected error dialog and retires it with the map.
+Technical diagnostics stay in the host.
+
 The [slider paint view](../../packs/hacker-elite/src/ui/widgets/map_slider.lua)
 exports `paint(x, width, height, zoom, min_zoom, max_zoom)`. The adapter calls
 it with the slider's logical left edge, size, clamped zoom and range.

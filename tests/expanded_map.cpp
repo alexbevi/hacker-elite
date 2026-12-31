@@ -444,7 +444,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             std::get<std::monostate>(scenario.invoke(name));
         }
     }
-    {
+    for (const bool replaceDialog : {false, true}) {
         auto shared = sharedData();
         GameSession session;
         prepare(*shared, session);
@@ -467,10 +467,21 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     messages.visible() && model.route == route && !buttons.get("worldmaptempcon 0") &&
                     map->takeSoundCommands().empty(),
                 "Late marker collision published a route, control or cue");
-        messages.close();
-        require(std::ranges::equal(before, buttons.registrations()), "Failed marker registration changed control order");
-
+        std::shared_ptr<Button> foreignDialog;
+        if (replaceDialog) {
+            messages.close();
+            require(std::ranges::equal(before, buttons.registrations()),
+                    "Failed marker registration changed control order");
+            const auto &catalogs = shared->content->catalogs();
+            require(messages.show(catalogs.lookup("en", "hacker-elite:ui.action.failed.title"),
+                                  catalogs.lookup("en", "hacker-elite:ui.action.failed.body"), 0),
+                    "Could not open the unrelated dialog");
+            foreignDialog = buttons.get("msgbox_title");
+        }
         map->cancel();
+        require(messages.visible() == replaceDialog && (!foreignDialog || buttons.contains(foreignDialog)),
+                "Expanded map teardown did not retire only its own dialog");
+        messages.close();
         require(buttons.registrations().size() == 1 && buttons.contains(unrelated),
                 "Expanded map teardown removed a control owned by another view");
     }

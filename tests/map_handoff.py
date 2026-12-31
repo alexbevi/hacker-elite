@@ -191,6 +191,22 @@ end}}
             }
             (pack / script).write_text(source + "\n", encoding="utf-8")
             write_json(pack / f"{name}.json", manifest)
+        failure = (widgets / "map_failure.lua").read_text(encoding="utf-8")
+        title = 'phase == "action" and "alternate-map:test.map-action" or "hacker-elite:ui.action.failed.title"'
+        custom_failure = failure.replace('"hacker-elite:ui.action.failed.title"', title)
+        write_json(pack / "failure-en.json", {
+            "format_version": 1, "locale": "en", "messages": {"test.map-action": message("Map action rejected")},
+        })
+        for name, source in (
+            ("custom-failure", custom_failure),
+            ("incomplete-failure", custom_failure.replace(', "request"', "")),
+        ):
+            manifest = json.loads((pack / "bad-zoom.json").read_text())
+            manifest.update({"default_locale": "en", "catalogs": {"en": "failure-en.json"}})
+            script = f"{name}.lua"
+            manifest["views"]["failure"] = {"script": script, "replaces": "hacker-elite:expanded-map-failure"}
+            (pack / script).write_text(source, encoding="utf-8")
+            write_json(pack / f"{name}.json", manifest)
         for name, layers in (("surface-over-markers", "labels markers surface route details controls"),
                              ("duplicate-layer", "surface labels markers route details controls surface")):
             manifest = copy.deepcopy(original)

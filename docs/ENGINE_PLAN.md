@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded-map failure dialogs into the shared view owner.**
-Use the common dialog lifecycle and let the pack select contextual feedback
-for checked map failures. Verify that rollback leaves the map and adjacent
-views usable, and that retiring a map closes only its own dialog.
+**Move expanded-map status reveals into the shared canvas.**
+Use the common caption lifecycle for map status text. Preserve the partial
+caption and reveal timing across reload, clear it on reentry, and check
+that route edits publish the caption and cues only after validation.
 
 ## Desktop and core simulation priorities
 
