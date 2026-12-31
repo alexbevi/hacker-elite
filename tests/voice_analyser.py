@@ -212,6 +212,25 @@ end}"""),
         write_json(folder / "manifest.json", manifest)
         (folder / rule["script"]).write_text(source, encoding="utf-8")
 
+    source_target = "voice.analyser-download-source"
+    folder = root / "voice-download-hold-disconnected"
+    manifest = gameplay_pack(folder)
+    manifest["id"] = folder.name
+    manifest["requires"].append("voice-download-source-v1")
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
+    rule = copy.deepcopy(model["behaviors"][source_target])
+    rule["script"] = "scripts/source.lua"
+    manifest["behaviors"] = {"source": rule}
+    manifest["replacements"] = {f"hacker-elite:{source_target}": "source"}
+    write_json(folder / "manifest.json", manifest)
+    (folder / rule["script"]).write_text("""return {choose = function(phase, source, connected, present)
+  assert(source == "remote")
+  if phase == "download-start" then return "begin" end
+  if not connected then return "hold" end
+  return present and "transfer" or "retire"
+end}
+""", encoding="utf-8")
+
     recording_target = "voice.analyser-recording"
     for name, source in (
         ("voice-recording-flow", """return {choose = function(phase, observation)

@@ -566,6 +566,22 @@ retire the selected instance without fallback. Diagnostics name the provider and
 omit private script error text. Candidate queries expose no source identity,
 file title, bank, UI phase, visibility, timing, RNG or publication authority.
 
+The [download source rule](../../packs/hacker-elite/src/game/software/voice_analyser_download_source.lua)
+`hacker-elite:voice.analyser-download-source` requires
+`voice-download-source-v1`. It has no domain hosts or saved state.
+Each task invokes `choose(phase, source, connected, present)` on visible
+`download-start` and `downloading` observations. Source is `unbound`,
+`gateway` or `remote`. `present` reports the live slot lookup during
+`downloading` and is always false during `download-start`.
+
+`hold` keeps the current phase and counters. `begin` enters downloading
+with zero displayed progress from a pending, bound source and spends no work.
+`transfer` advances work only with a present source and a live connection
+for a remote source. `retire` closes an active download with an unavailable
+source. The bundled rule begins from a bound source and retires on disconnect
+or source loss before considering work. Only the checked host resolves file
+slots and publishes the task state.
+
 The [download progress rule](../../packs/hacker-elite/src/game/software/voice_analyser_download.lua)
 `hacker-elite:voice.analyser-download` requires `voice-analyser-download-v1`.
 It exports `update(required, completed, units: integer) -> boolean` and has

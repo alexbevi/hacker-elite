@@ -96,9 +96,9 @@ or a missing source-slot file removes the task before checking units. Each posit
 unit increments completed work, registers its percentage caption, then tests
 completed >= required. Completion enters phase 4, clears the deadline and shows
 Downloading complete / Playback ready. No source check occurs in ready phase 4.
-Work arithmetic and caption selection have separate pack contracts.
-The native task retains phase transitions, visibility, retirement and
-selection checks.
+Source transitions, work arithmetic and caption selection have separate pack
+contracts. The host checks visibility and source identity, then applies the
+selected phase transition or retirement.
 
 The required-work instruction sequence is:
 

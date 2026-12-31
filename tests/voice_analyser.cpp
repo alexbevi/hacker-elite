@@ -618,7 +618,7 @@ void timing(Fixture &f, SDL_Renderer &renderer, const fs::path &base, const fs::
     tick(downloadStart + 21);
     require(status->caption == "Re", "Replacement view did not retain its active caption reveal");
 }
-void remote(Fixture &f) {
+void remote(Fixture &f, bool holdsOnDisconnect = false) {
     stage="remote file bank";
     f.connect(Test::companyInternal);
     auto auth=f.game.prepareAuthentication("admin","ordinary-private-key");require(bool(auth),"Remote authentication failed");
@@ -630,7 +630,21 @@ void remote(Fixture &f) {
     f.game.commitFileTarget(target);f.step();require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Downloading,"Remote source did not bind");
     view->visible=false;f.connect("");f.step();
     require(f.game.voiceAnalyser(h),"Hidden remote download observed disconnect");
-    view->visible=true;f.step();require(!f.game.voiceAnalyser(h),"Disconnected remote download survived");
+    view->visible = true;
+    const auto completed = f.game.voiceAnalyser(h)->completed;
+    f.step();
+    if (!holdsOnDisconnect) {
+        require(!f.game.voiceAnalyser(h), "Disconnected remote download survived");
+        return;
+    }
+
+    const auto *held = f.game.voiceAnalyser(h);
+    require(held && held->phase == VoiceAnalyserPhase::Downloading && held->completed == completed,
+            "Replacement failed to suspend a disconnected download without spending work");
+    f.connect(Test::companyInternal);
+    f.step();
+    const auto *resumed = f.game.voiceAnalyser(h);
+    require(resumed && resumed->completed > completed, "Suspended download did not resume after reconnect");
 }
 void storage(Fixture &f) {
     stage="recording storage";
@@ -1173,6 +1187,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     }
     {Fixture f(root,data,base,font,"guards");failures(f);}
     {Fixture f(root,data,base,font,"remote");remote(f);}
+    {
+        Fixture f(root, data, base, font, "remote-paused", 2, "voice-download-hold-disconnected");
+        remote(f, true);
+    }
     {Fixture f(root,data,base,font,"storage");storage(f);}
     {Fixture f(root,data,base,font,"logging");logging(f);}
     {Fixture f(root,data,base,font,"desktop");desktop(f,*renderer);}

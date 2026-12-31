@@ -473,6 +473,7 @@
     "trace-user-mission-v1": ["behaviors-v1"],
     "tutorial-progression-v6": ["behaviors-v1"],
     "voice-analyser-completion-v1": ["behaviors-v1"],
+    "voice-download-source-v1": ["behaviors-v1"],
     "voice-analyser-download-v1": ["behaviors-v1"],
     "voice-analyser-file-target-v1": ["behaviors-v1"],
     "voice-analyser-file-v1": ["behaviors-v1"],
@@ -809,6 +810,7 @@
     "rating-change-v1",
     "caught-immediate-v2",
     "voice-analyser-completion-v1",
+    "voice-download-source-v1",
     "voice-analyser-download-v1",
     "voice-analyser-file-target-v1",
     "voice-analyser-file-v1",
@@ -5052,6 +5054,13 @@
           "arguments": ["string", "number", "number", "integer"],
           "result": "boolean"
         }
+      },
+      "state_schema": null
+    },
+    "voice.analyser-download-source": {
+      "script": "src/game/software/voice_analyser_download_source.lua",
+      "exports": {
+        "choose": {"function": "choose", "arguments": ["string", "string", "boolean", "boolean"], "result": "string"}
       },
       "state_schema": null
     },

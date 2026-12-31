@@ -242,10 +242,11 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move Voice Analyser download-source transitions into Lua.** Let a task rule
-choose when a checked source is ready to transfer and when losing it retires
-the task. Keep file lookup, connection checks and publication native. Verify
-the bundled local and remote paths, including disconnect and hidden windows.
+**Move Voice Analyser tick dispatch into Lua.** Let the pack select which
+observation services run for each task phase and when a stored recording
+returns to ready. Reuse the existing recording, completion and download
+rules. Verify that idle ticks and stored recordings preserve their native
+waveform and phase order.
 
 ## Desktop and core simulation priorities
 
