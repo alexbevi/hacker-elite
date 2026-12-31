@@ -838,24 +838,6 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     if (features.contains("opening-mission-rules-v1") && !features.contains("opening-missions-v1"))
         fail(context, "opening-mission-rules-v1 requires opening-missions-v1");
     requireGameplay({"hardware-delivery-v1", "hardware-delivery-selector-v1", "legacy-hardware-delivery-v1"});
-    if (features.contains("world-schedule-deadlines-v1") && !features.contains("world-schedule-facts-v1"))
-        fail(context, "world-schedule-deadlines-v1 requires world-schedule-facts-v1");
-    if (features.contains("world-schedule-stateless-v1") && !features.contains("world-schedule-deadlines-v1"))
-        fail(context, "world-schedule-stateless-v1 requires world-schedule-deadlines-v1");
-    if (features.contains("world-schedule-stateless-v2") && !features.contains("world-schedule-stateless-v1"))
-        fail(context, "world-schedule-stateless-v2 requires world-schedule-stateless-v1");
-    if (features.contains("world-schedule-stateless-v3") && !features.contains("world-schedule-stateless-v2"))
-        fail(context, "world-schedule-stateless-v3 requires world-schedule-stateless-v2");
-    if (features.contains("world-schedule-stateless-v4") && !features.contains("world-schedule-stateless-v3"))
-        fail(context, "world-schedule-stateless-v4 requires world-schedule-stateless-v3");
-    if (features.contains("world-schedule-stateless-v5") && !features.contains("world-schedule-stateless-v4"))
-        fail(context, "world-schedule-stateless-v5 requires world-schedule-stateless-v4");
-    if (features.contains("world-schedule-stateless-v6") && !features.contains("world-schedule-stateless-v5"))
-        fail(context, "world-schedule-stateless-v6 requires world-schedule-stateless-v5");
-    if (features.contains("world-schedule-stateless-v7") && !features.contains("world-schedule-stateless-v6"))
-        fail(context, "world-schedule-stateless-v7 requires world-schedule-stateless-v6");
-    if (features.contains("world-schedule-stateless-v8") && !features.contains("world-schedule-stateless-v7"))
-        fail(context, "world-schedule-stateless-v8 requires world-schedule-stateless-v7");
     if (features.contains("opening-delivery-v1") && !features.contains("session-initialize-v6"))
         fail(context, "opening-delivery-v1 requires session-initialize-v6");
     if (features.contains("fine-expiry-flow-v1") &&
@@ -1159,13 +1141,15 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
                      "gateway-delivery-selector-v1", "plot-scene-rule-selector-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1307";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1308";
+#include "pack_feature_prerequisites.inc"
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,
     "hacker-elite.pack-gameplay.v1",
     "hacker-elite.gameplay-selection.v1",
     PackLoadContract::Rename{legacyBasePackId, basePackId},
+    PackLoadContract::FeaturePrerequisites{basePackId, defaultFeaturePrerequisites},
 };
 
 } // namespace

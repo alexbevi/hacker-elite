@@ -201,6 +201,7 @@ ScriptModules readPrivateModules(const Json &declarations, const std::string &co
 GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &root, const PackIdentity &identity,
                           const std::map<std::string, std::string, std::less<>> &dependencies,
                           const std::set<std::string> &features, const PackLoadContract &contract,
+                          const std::optional<PackLoadContract::FeaturePrerequisites::Rules> &prerequisites,
                           std::set<std::string> &paths, std::size_t &total) {
     const auto context = "Pack '" + identity.id + "' gameplay";
     const auto &behaviors = manifest.at("behaviors");
@@ -331,6 +332,7 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
         {"scripts", std::move(scripts)}, {"replacements", replacements}};
     if (!usedModules.empty()) record["behavior_modules"] = std::move(usedModules);
     if (!result.missions.empty()) record["missions"] = result.missions;
+    if (prerequisites) record["feature_prerequisites"] = *prerequisites;
     result.canonical = record.dump();
     result.sha256 = ContentDetail::sha256(result.canonical);
     return result;
@@ -347,21 +349,40 @@ bool validMissionDefinitionId(std::string_view id) {
 }
 
 namespace {
-std::set<std::string> readManifestFeatures(const Json &manifest, const ManifestFeatureContract &contract,
-                                           const std::string &context) {
+bool supportedFeature(std::string_view feature, const ManifestFeatureContract &contract) {
     constexpr auto formatFeatures = std::to_array<std::string_view>({
         "behaviors-v1", "catalogs-v1", "messageformat-v1", "mission-contributions-v1",
         "optional-exports-v1", "translations-v1", "views-v1", "desktop-forms-v1",
     });
+    return std::ranges::find(formatFeatures, feature) != formatFeatures.end() || contract.supports(feature);
+}
+
+auto readFeaturePrerequisites(const Json &declaration, const ManifestFeatureContract &contract,
+                              const std::string &context) {
+    if (!declaration.is_object()) fail(context, "expected an object of feature prerequisites");
+    PackLoadContract::FeaturePrerequisites::Rules rules;
+    for (const auto &[feature, requirements] : declaration.items()) {
+        if (!supportedFeature(feature, contract) || !requirements.is_array() || requirements.empty())
+            fail(context, "invalid prerequisites for '" + feature + "'");
+        auto &required = rules[feature];
+        for (const auto &value : requirements) {
+            const auto name = text(value, context + " prerequisite", 32);
+            if (name == feature || !supportedFeature(name, contract) || !required.insert(name).second)
+                fail(context, "invalid or duplicate prerequisite '" + name + "' for '" + feature + "'");
+        }
+    }
+    return rules;
+}
+
+std::set<std::string> readManifestFeatures(const Json &manifest, const ManifestFeatureContract &contract,
+                                           const std::string &context) {
     const auto &requirements = manifest.at("requires");
     if (!requirements.is_array() || requirements.empty())
         fail(context, "requires must declare supported pack features");
     std::set<std::string> features;
     for (const auto &value : requirements) {
         const auto feature = text(value, context + " required feature", 32);
-        const bool supported = std::ranges::find(formatFeatures, feature) != formatFeatures.end() ||
-                               contract.supports(feature);
-        if (!supported || !features.insert(feature).second)
+        if (!supportedFeature(feature, contract) || !features.insert(feature).second)
             fail(context, "unsupported or duplicate required feature '" + feature + "'");
     }
     if (!features.contains("catalogs-v1"))
@@ -401,23 +422,68 @@ std::set<std::string> readManifestFeatures(const Json &manifest, const ManifestF
 
 ContentPack ContentPack::load(const std::filesystem::path &directory, const PackLoadContract &contract,
                               const IcuData *icuData) {
-    const auto root = std::filesystem::canonical(directory);
-    std::size_t total = 0;
-    const auto manifest = readJson(root, "manifest.json", maxManifestBytes, total);
-    const auto context = Detail::pathString(root) + "/manifest.json";
-    fields(manifest, {"format_version", "requires", "id", "version", "title", "default_locale", "catalogs", "provenance"}, context, {"dependencies", "translations", "script_api", "lua", "behaviors", "replacements", "missions", "views", "view_modules", "behavior_modules", "entry"});
+    const auto manifest = readManifest(directory, contract);
+    manifest.validatePrerequisites(manifest.prerequisites ? *manifest.prerequisites : defaultPrerequisites(contract));
+    return loadCandidate(manifest, contract, icuData);
+}
+
+ContentPack::Prerequisites ContentPack::defaultPrerequisites(const PackLoadContract &contract) {
+    if (!contract.prerequisitePolicy || contract.prerequisitePolicy->defaults.empty()) return {};
+    return readFeaturePrerequisites(Json::parse(contract.prerequisitePolicy->defaults), contract.features,
+                                    "Built-in feature prerequisites");
+}
+
+void ContentDetail::PackManifest::validatePrerequisites(const PackLoadContract::FeaturePrerequisites::Rules &rules) const {
+    for (const auto &feature : features) {
+        const auto rule = rules.find(feature);
+        if (rule == rules.end()) continue;
+        for (const auto &name : rule->second) {
+            if (!features.contains(name))
+                fail(context, feature + " requires " + name);
+        }
+    }
+}
+
+ContentDetail::PackManifest ContentPack::readManifest(const std::filesystem::path &directory,
+                                                       const PackLoadContract &contract) {
+    ContentDetail::PackManifest candidate;
+    candidate.root = std::filesystem::canonical(directory);
+    candidate.source = readJson(candidate.root, "manifest.json", maxManifestBytes, candidate.bytes);
+    candidate.context = Detail::pathString(candidate.root) + "/manifest.json";
+    const auto &manifest = candidate.source;
+    const auto &context = candidate.context;
+    fields(manifest, {"format_version", "requires", "id", "version", "title", "default_locale", "catalogs", "provenance"}, context,
+           {"dependencies", "translations", "script_api", "lua", "behaviors", "replacements", "missions", "views",
+            "view_modules", "behavior_modules", "entry", "feature_prerequisites"});
     version(manifest.at("format_version"), context);
-    const auto features = readManifestFeatures(manifest, contract.features, context);
+    candidate.features = readManifestFeatures(manifest, contract.features, context);
+    candidate.id = text(manifest.at("id"), context + " id", 128);
+    if (contract.rename && candidate.id == contract.rename->retired)
+        fail(context, "reserved pack id '" + candidate.id + "' was renamed to '" + std::string(contract.rename->current) + "'");
+    if (!validContentPackId(candidate.id))
+        fail(context, "invalid pack id '" + candidate.id + "'");
+    if (manifest.contains("feature_prerequisites")) {
+        if (!candidate.features.contains("behaviors-v1") || !contract.prerequisitePolicy ||
+            candidate.id != contract.prerequisitePolicy->owner)
+            fail(context, "feature prerequisites require the configured gameplay policy owner");
+        candidate.prerequisites = readFeaturePrerequisites(manifest.at("feature_prerequisites"), contract.features, context);
+    }
+    return candidate;
+}
+
+ContentPack ContentPack::loadCandidate(const ContentDetail::PackManifest &candidate, const PackLoadContract &contract,
+                                       const IcuData *icuData) {
+    const auto &root = candidate.root;
+    const auto &context = candidate.context;
+    const auto &manifest = candidate.source;
+    const auto &features = candidate.features;
+    std::size_t total = candidate.bytes;
     const bool translations = features.contains("translations-v1");
     const bool gameplay = features.contains("behaviors-v1");
     const bool views = features.contains("views-v1");
     ContentPack pack;
     auto &identity = pack._identity;
-    identity.id = text(manifest.at("id"), context + " id", 128);
-    if (contract.rename && identity.id == contract.rename->retired)
-        fail(context, "reserved pack id '" + identity.id + "' was renamed to '" + std::string(contract.rename->current) + "'");
-    if (!validContentPackId(identity.id))
-        fail(context, "invalid pack id '" + identity.id + "'");
+    identity.id = candidate.id;
     identity.version = text(manifest.at("version"), context + " version", 32);
     if (!releaseVersion(identity.version))
         fail(context, "expected three decimal release version components");
@@ -513,7 +579,9 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const Pack
             pack._translations.push_back(std::move(contribution));
         }
     }
-    if (gameplay) pack._gameplay = readGameplay(manifest, root, identity, pack._dependencies, features, contract, paths, total);
+    if (gameplay)
+        pack._gameplay = readGameplay(manifest, root, identity, pack._dependencies, features, contract,
+                                      candidate.prerequisites, paths, total);
     if (views) {
         if (manifest.contains("view_modules"))
             pack._viewModules = readPrivateModules(manifest.at("view_modules"), context, "view", root, paths, total);

@@ -72,12 +72,20 @@ The catalog probe reads one directory and validates every declared catalog
 before publishing a text snapshot. It neither scans for packs nor runs Lua.
 Unknown fields, unsupported format versions and unknown required features fail.
 The [manifest reader](../../src/content/content_pack.cpp) validates the format
-and delegates game feature IDs and prerequisites to the
-[Hacker Elite registry](../../src/game/pack_features.cpp). Both checks run
-before catalog files and Lua sources are loaded. The game adapter also
+and checks supported game feature IDs against the
+[Hacker Elite registry](../../src/game/pack_features.cpp). It checks feature
+prerequisites before reading catalog files and Lua sources. The game adapter also
 supplies the former pack ID reservation and the format labels used for
 gameplay fingerprints. [Save loading](sessions.md#saves-and-compatibility)
 owns the translation of saved references.
+
+The base gameplay manifest can declare `feature_prerequisites`, an object
+mapping supported feature IDs to nonempty lists of other supported feature
+IDs. The loader checks each pack's own `requires` against the selected
+table. A dependency's features do not satisfy another pack's prerequisites.
+Only the configured base pack can supply the table. The build reads the same
+data for single-pack probes and selections with an older or absent base
+manifest. The table is included in the base pack's gameplay fingerprint.
 
 An original example manifest, containing no recovered game content:
 

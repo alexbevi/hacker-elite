@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "content/catalog_set.h"
+#include "content/manifest_detail.h"
 #include "debug/log.h"
 
 #include <set>
@@ -23,8 +24,18 @@ CatalogSet CatalogSet::load(const std::vector<std::filesystem::path> &directorie
     CatalogSet result;
     std::size_t inputBytes = 0;
     constexpr std::size_t maxSelectionBytes = 256 * 1024 * 1024;
-    for (const auto &directory : directories) {
-        auto pack = ContentPack::load(directory, contract, data);
+    std::vector<ContentDetail::PackManifest> manifests;
+    manifests.reserve(directories.size());
+    for (const auto &directory : directories)
+        manifests.push_back(ContentPack::readManifest(directory, contract));
+    ContentPack::Prerequisites rules;
+    if (contract.prerequisitePolicy) {
+        const auto owner = std::ranges::find(manifests, contract.prerequisitePolicy->owner, &ContentDetail::PackManifest::id);
+        rules = owner != manifests.end() && owner->prerequisites ? *owner->prerequisites : ContentPack::defaultPrerequisites(contract);
+    }
+    for (const auto &manifest : manifests) manifest.validatePrerequisites(rules);
+    for (const auto &manifest : manifests) {
+        auto pack = ContentPack::loadCandidate(manifest, contract, data);
         const auto id = pack.identity().id;
         if (pack._inputBytes > maxSelectionBytes - inputBytes)
             fail("pack '" + id + "' exceeds the 256 MiB total input budget");

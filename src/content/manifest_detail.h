@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "content/catalog.h"
+#include "content/content_pack.h"
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -14,6 +14,17 @@
 
 namespace HackerElite::ContentDetail {
 using Json = nlohmann::json;
+
+struct PackManifest {
+    std::filesystem::path root;
+    std::string context, id;
+    Json source;
+    std::set<std::string> features;
+    std::optional<PackLoadContract::FeaturePrerequisites::Rules> prerequisites;
+    std::size_t bytes = 0;
+
+    void validatePrerequisites(const PackLoadContract::FeaturePrerequisites::Rules &rules) const;
+};
 
 [[noreturn]] inline void fail(const std::string &context, const std::string &message) {
     throw std::runtime_error(context + ": " + message);

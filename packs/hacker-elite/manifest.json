@@ -1,5 +1,16 @@
 {
   "format_version": 1,
+  "feature_prerequisites": {
+    "world-schedule-deadlines-v1": ["world-schedule-facts-v1"],
+    "world-schedule-stateless-v1": ["world-schedule-deadlines-v1"],
+    "world-schedule-stateless-v2": ["world-schedule-stateless-v1"],
+    "world-schedule-stateless-v3": ["world-schedule-stateless-v2"],
+    "world-schedule-stateless-v4": ["world-schedule-stateless-v3"],
+    "world-schedule-stateless-v5": ["world-schedule-stateless-v4"],
+    "world-schedule-stateless-v6": ["world-schedule-stateless-v5"],
+    "world-schedule-stateless-v7": ["world-schedule-stateless-v6"],
+    "world-schedule-stateless-v8": ["world-schedule-stateless-v7"]
+  },
   "requires": [
     "catalogs-v1",
     "messageformat-v1",

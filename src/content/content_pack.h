@@ -15,6 +15,8 @@
 
 namespace HackerElite {
 
+namespace ContentDetail { struct PackManifest; }
+
 bool validContentPackId(std::string_view id);
 bool validCatalogLocale(std::string_view locale);
 bool validMissionDefinitionId(std::string_view id);
@@ -31,6 +33,11 @@ struct PackLoadContract {
         std::string_view retired, current;
     };
     std::optional<Rename> rename;
+    struct FeaturePrerequisites {
+        using Rules = std::map<std::string, std::set<std::string>, std::less<>>;
+        std::string_view owner, defaults;
+    };
+    std::optional<FeaturePrerequisites> prerequisitePolicy = std::nullopt;
 };
 
 struct PackIdentity {
@@ -63,6 +70,12 @@ private:
     friend class CatalogSet;
     friend class ContentSet;
     ContentPack() = default;
+    using Prerequisites = PackLoadContract::FeaturePrerequisites::Rules;
+    static ContentDetail::PackManifest readManifest(const std::filesystem::path &directory,
+                                                    const PackLoadContract &contract);
+    static ContentPack loadCandidate(const ContentDetail::PackManifest &manifest, const PackLoadContract &contract,
+                                     const IcuData *data);
+    static Prerequisites defaultPrerequisites(const PackLoadContract &contract);
     struct View {
         ScriptModuleSource file;
         std::string replaces, desktopSnapshot;

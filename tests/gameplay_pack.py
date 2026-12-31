@@ -184,6 +184,54 @@ class GameplayPack(unittest.TestCase):
         )
         self.selected()
 
+    def test_opening_schedule_feature_prerequisites(self):
+        facts = "world-schedule-facts-v1"
+        dated = "world-schedule-deadlines-v1"
+        stateless_v1 = "world-schedule-stateless-v1"
+        stateless_v2 = "world-schedule-stateless-v2"
+        self.manifest["requires"].extend([facts, dated, stateless_v2])
+        (self.root / "scripts/flow.lua").unlink()
+        self.rejected(f"{stateless_v2} requires {stateless_v1}")
+        (self.root / "scripts/flow.lua").write_text(SOURCE, encoding="utf-8")
+
+        owner = self.root / "base"
+        policy = gameplay_pack(owner)
+        policy["id"] = "hacker-elite"
+        self.manifest["dependencies"] = {"hacker-elite": policy["version"]}
+        write_json(self.root / "manifest.json", self.manifest)
+
+        def select():
+            write_json(owner / "manifest.json", policy)
+            return subprocess.run([PROBE, "--selection", str(self.root), str(owner)],
+                                  capture_output=True, encoding="utf-8", timeout=60)
+
+        def reject_selection(message):
+            result = select()
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertIn(message, result.stderr)
+
+        policy["feature_prerequisites"] = {stateless_v2: [facts, dated]}
+        accepted = select()
+        self.assertEqual(accepted.returncode, 0, accepted.stderr)
+        digest = json.loads(accepted.stdout)["sha256"]
+        policy["feature_prerequisites"][stateless_v2].reverse()
+        reordered = select()
+        self.assertEqual(reordered.returncode, 0, reordered.stderr)
+        self.assertEqual(json.loads(reordered.stdout)["sha256"], digest)
+        policy["feature_prerequisites"][stateless_v2] = [dated]
+        changed = select()
+        self.assertEqual(changed.returncode, 0, changed.stderr)
+        self.assertNotEqual(json.loads(changed.stdout)["sha256"], digest)
+
+        policy["feature_prerequisites"][stateless_v2] = [stateless_v1]
+        reject_selection(f"{stateless_v2} requires {stateless_v1}")
+        del policy["feature_prerequisites"]
+        reject_selection(f"{stateless_v2} requires {stateless_v1}")
+        policy["feature_prerequisites"] = {stateless_v2: [dated, dated]}
+        reject_selection(f"invalid or duplicate prerequisite '{dated}'")
+        self.manifest["feature_prerequisites"] = {}
+        self.rejected("feature prerequisites require the configured gameplay policy owner")
+
     def test_plot_scene_feature_prerequisites(self):
         self.manifest["requires"] += ["plot-scene-v35", "plot-scene-v1", "repeatable-program-delivery-v1"]
         self.selected()

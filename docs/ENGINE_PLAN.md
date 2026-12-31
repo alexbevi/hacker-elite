@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move opening schedule feature prerequisites into pack data.**
-Let the pack declare which schedule feature versions require earlier
-versions. Keep validation during pack loading, and preserve the accepted
-combinations for old and current providers.
+**Move remaining opening flow prerequisites into pack data.**
+Use the manifest prerequisite table for the authored events, campaign,
+mission and delivery contracts. Preserve the feature combinations accepted
+by standalone tools and selected packs.
 
 ## Desktop and core simulation priorities
 
