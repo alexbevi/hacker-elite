@@ -334,12 +334,12 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     std::uint32_t interval = 0, revealRate = 0;
     std::unique_ptr<ScriptProgram> zoomPolicy;
     float zoomStep = 0;
+    std::vector<ViewCanvas::Fill> sliderDrawing;
     std::optional<PlaySound> transition, editSound;
     std::shared_ptr<Button> localhost;
     std::vector<std::shared_ptr<Button>> registrationOrder;
     std::size_t statusIndex = 0;
     TextRenderer legacy, shaped;
-    Rgb background;
     CaptionReveal reveal;
     std::optional<CatalogSelection> statusSelection;
     std::weak_ptr<Button> ownedDialog;
@@ -348,7 +348,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     SoundCommandQueue sounds;
 
     State(SDL_Renderer &output, const IcuData &runtime, const ContentSet &packs, std::string language,
-          const FontSet &faces, const Theme &theme, ButtonManager &manager, MessageBox &dialogs, GameSession &owner,
+          const FontSet &faces, ButtonManager &manager, MessageBox &dialogs, GameSession &owner,
           const SessionState &initial, std::uint32_t uiSeed, bool localized,
           ScriptCancellation token, std::string_view route)
         : renderer(&output), data(runtime), form(packs, route, GameEntry::Form::Direct::Desktop, snapshot),
@@ -357,7 +357,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
           gateway(initial.profile.gateway), seed(uiSeed), force(localized), cancellation(std::move(token)),
           motion(selectMotion(packs)), routeAnimation(packs),
           legacy(output, faces.get(FontRole::Small)), shaped(output, faces.cascade(FontRole::Small)),
-          background(theme.color("Background").rgb()), reveal(runtime) {}
+          reveal(runtime) {}
     ~State() { retire(); }
     int activeMotion(const SessionState &model, bool hasPointer) const {
         return motion[model.speed != 0][hasPointer];
@@ -489,10 +489,6 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             addLocation(localhost, "worldmap 127.0.0.1", "127.0.0.1", initial.findHost("127.0.0.1")->location);
             return {};
         };
-        const auto nativeControl = [&](Args a) {
-            if (!surface || controls.size() >= 32) throw std::runtime_error("Unexpected expanded map control");
-            return controls.emplace_back(add(string(a[0]), region(a.subspan(1))));
-        };
         const auto statusFieldBinding = [&](Args a) -> ScriptValue {
             const auto box = region(a.subspan(2));
             const auto &id = string(a[0]);
@@ -525,17 +521,15 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             return label(textArgs);
         };
         const auto addSlider = [&](Args a) -> ScriptValue {
-            const auto control = nativeControl(a);
-            if (slider || control->bounds.w < 5 || string(a[5]).empty() || string(a[5]).size() > 128)
+            checkControl(a, 1, 5);
+            if (slider || number(a[3], 1, 1024) < 5 || string(a[7]).empty())
                 throw std::runtime_error("Invalid map zoom slider");
-            slider = control;
-            control->caption = text(catalogText(a[6])).text;
-            control->tooltip = tip(a[7]);
+            const std::array<ScriptValue, 8> fillArgs{a[0], std::string("Background"), a[1], a[2], a[3], a[4], a[5], a[7]};
+            invoke("fill", fillArgs);
+            slider = toolbar->registrations().back();
+            controls.push_back(slider);
+            slider->caption = text(catalogText(a[6])).text;
             zoomStep = number(a[8], 1, 300) / 100.f;
-            for (auto event : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
-                control->on(event, [weak = weak_from_this(), event, action = string(a[5])](Button &) {
-                    if (auto owner = weak.lock()) owner->fixedPointer(action, event, owner->slider);
-                });
             return {};
         };
         const auto alternate = [&](Args a) -> ScriptValue {
@@ -633,6 +627,36 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             if (!node.input.local && buttons->contains(node.button))
                 node.button->bounds = markerBounds(node.input.point);
     }
+    std::vector<ViewCanvas::Fill> prepareSlider(float zoom) const {
+        using enum ScriptKind;
+        using namespace ViewArguments;
+        using Args = std::span<const ScriptValue>;
+        const auto bounds = slider->bounds;
+        std::vector<ViewCanvas::Fill> drawing;
+        const auto view = form.content.activateView("hacker-elite:expanded-map-slider", {
+            {"rect", {Integer, Integer, Integer, Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
+                const int x = number(a[0], 0, bounds.w - 1);
+                const int y = number(a[1], 0, bounds.h - 1);
+                const int w = number(a[2], 1, bounds.w - x);
+                const int h = number(a[3], 1, bounds.h - y);
+                drawing.emplace_back(SDL_Rect{x, y, w, h}, packedColor(a[4]));
+                return {};
+            }},
+        }, ScriptLimits{.hostCalls = 64});
+        const std::array<ScriptValue, 4> args{std::int64_t(bounds.x), std::int64_t(bounds.w),
+                                              std::int64_t(bounds.h), double(zoom)};
+        if (!std::holds_alternative<std::monostate>(view->invoke("paint", args)))
+            throw std::runtime_error("Expanded map slider paint must return nil");
+        return drawing;
+    }
+
+    void prepareCamera(const WorldMapViewport &candidate) {
+        auto drawing = slider ? prepareSlider(candidate.zoom()) : std::vector<ViewCanvas::Fill>{};
+        viewport->prepare(candidate);
+        *camera = candidate;
+        sliderDrawing = std::move(drawing);
+    }
+
     void zoom(const std::string &action) {
         if (!slider) throw std::runtime_error("Zoom requires a slider");
         ScriptValue offset;
@@ -655,8 +679,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
 
         auto candidate = *camera;
         candidate.setZoom(static_cast<float>(target));
-        viewport->prepare(candidate);
-        *camera = candidate;
+        prepareCamera(candidate);
         position();
     }
     void changeRoute(const ViewCommand &command, const Request &clicked, const SessionState &model) {
@@ -1114,26 +1137,11 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         for (const auto &control : controls) {
             if (!buttons->contains(control) || !restore.within(control->bounds))
                 continue;
-            const auto b = control->bounds;
-            if (control == slider) {
-                check(SDL_SetRenderDrawColor(renderer, background.r, background.g, background.b, 255));
-                const SDL_FRect clear{float(b.x), float(b.y), float(b.w), float(b.h)};
-                check(SDL_RenderFillRect(renderer, &clear));
-                check(SDL_SetRenderDrawColor(renderer, 81, 138, 215, 255));
-                for (int x = 0; x < b.w; ++x) {
-                    const SDL_FRect column{float(b.x + x), float(b.y + 5), 1, float(x * 5 / b.w + 1)};
-                    check(SDL_RenderFillRect(renderer, &column));
-                }
-                const float offset =
-                    static_cast<float>(static_cast<long double>(camera->zoom() - 1) * (b.w - 4) / 3 + 2);
-                const SDL_FRect marker{float(std::floor(b.x + offset - 1 + .5f)), float(b.y), 2, float(b.h)};
-                check(SDL_SetRenderDrawColor(renderer, 0, 0, 178, 255));
-                check(SDL_RenderFillRect(renderer, &marker));
-            } else {
-                SDL_Rect clip{};
-                check(SDL_GetRenderClipRect(renderer, &clip));
-                toolbar->drawClippedControl(control, clip);
-            }
+            SDL_Rect clip{};
+            check(SDL_GetRenderClipRect(renderer, &clip));
+            const auto decorations = control == slider ? std::span<const ViewCanvas::Fill>(sliderDrawing)
+                                                       : std::span<const ViewCanvas::Fill>{};
+            toolbar->drawClippedControl(control, clip, decorations);
         }
     }
 
@@ -1162,9 +1170,10 @@ ExpandedMap::ExpandedMap(SDL_Renderer &renderer, const IcuData &data, const Cont
                          GameSession &session, const SessionState &initial, const Resources &resources, int width,
                          std::uint32_t seed, std::string_view route, bool force, ScriptCancellation cancellation) {
     initial.validate(content);
-    _state = std::make_shared<State>(renderer, data, content, std::move(locale), fonts, theme, buttons, messages,
+    _state = std::make_shared<State>(renderer, data, content, std::move(locale), fonts, buttons, messages,
                                      session, initial, seed, force, std::move(cancellation), route);
     _state->compose(resources, theme, width, initial);
+    _state->prepareCamera(*_state->camera);
     _state->selectAccessPoll(initial);
     _state->routeView.prepare(_state->form, initial.gateway.upgrades, initial.connected, initial.route.size());
     _state->refresh(initial);
@@ -1211,14 +1220,13 @@ void ExpandedMap::reload(const ContentSet &content, const Theme &theme, const Re
     using Replacement = ButtonManager::Replacement;
     Replacement replacement(*old.buttons, registrations());
 
-    auto next = std::make_shared<State>(*old.renderer, old.data, content, old.locale, *old.fonts, theme,
+    auto next = std::make_shared<State>(*old.renderer, old.data, content, old.locale, *old.fonts,
                                         *old.buttons, *old.messages, *old.session, *model, old.seed, old.force,
                                         old.cancellation, old.form.operation);
     next->now = now;
     next->compose(resources, theme, old.screenWidth, *model);
     const auto camera = old.camera->withBounds(next->camera->bounds());
-    next->viewport->prepare(camera);
-    *next->camera = camera;
+    next->prepareCamera(camera);
     next->localhost->bounds = next->markerBounds(model->findHost("127.0.0.1")->location);
     next->routeView.prepare(next->form, model->gateway.upgrades, model->connected, model->route.size(),
                             old.session->displayedTraceCursor().value_or(-1));

@@ -951,7 +951,8 @@ void ViewCanvas::drawImage(const Item &item, SDL_Rect bounds, ButtonState state)
     else texture->draw(bounds.x, bounds.y, item.imageMode, {255, 255, 255}, item.imageOpacity);
 }
 
-void ViewCanvas::drawClippedControl(const std::shared_ptr<Button> &control, SDL_Rect clip) {
+void ViewCanvas::drawClippedControl(const std::shared_ptr<Button> &control, SDL_Rect clip,
+                                    std::span<const Fill> decorations) {
     const auto &item = _items[controlIndex(control)];
     const auto bounds = control->bounds;
     const auto state = _controls.buttons().state(control);
@@ -959,6 +960,8 @@ void ViewCanvas::drawClippedControl(const std::shared_ptr<Button> &control, SDL_
         fill(bounds, *item.fill, false);
     else if (item.images.front())
         drawImage(item, bounds, state);
+    for (const auto &[rect, color] : decorations)
+        fill({bounds.x + rect.x, bounds.y + rect.y, rect.w, rect.h}, color, false);
     if (item.button)
         _backgrounds.button(bounds, state);
     if (item.text)

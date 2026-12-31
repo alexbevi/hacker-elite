@@ -441,6 +441,13 @@ local function reload_zoom()
   host.expect_cue("sounds/close.wav", 25)
   local marker = "worldmap " .. host.hop(false, 1)
   local slider, surface = "worldmap_zoom", "worldmap_largemap"
+  local left, top = host.bounds(slider, "x"), host.bounds(slider, "y")
+  local function slider_pixel(dx, dy)
+    return host.rgb(left + dx, top + dy)
+  end
+  assert(slider_pixel(1, 0) == 0x0000b2 and slider_pixel(2, 0) == 0x0000b2)
+  assert(slider_pixel(0, 5) == 0x518ad7 and slider_pixel(0, 6) ~= 0x518ad7)
+  assert(slider_pixel(49, 9) == 0x518ad7 and slider_pixel(49, 10) ~= 0x518ad7)
   local function x()
     return host.bounds(marker, "x")
   end
@@ -455,6 +462,24 @@ local function reload_zoom()
   local zoomed = x()
   local expected = 23 + math.floor(978 * (0.5 + 2.5 * (200 / 594 - 0.5))) - 3
   assert(zoomed == expected, "Slider midpoint did not select 2.5x zoom")
+  assert(slider_pixel(24, 0) == 0x0000b2 and slider_pixel(25, 0) == 0x0000b2)
+  assert(slider_pixel(23, 0) ~= 0x0000b2 and slider_pixel(26, 0) ~= 0x0000b2)
+
+  host.select_manifest("map-reload", "custom-slider")
+  host.key("F5", false)
+  local paint_error = host.diagnostic()
+  assert(not host.modal() and paint_error == "", paint_error)
+  assert(x() == zoomed and slider_pixel(0, 0) == 0xff00aa, "Reload lost the camera or ignored the new slider")
+
+  host.select_manifest("map-reload", "bad-slider")
+  host.key("F5", false)
+  paint_error = host.diagnostic()
+  assert(not host.modal() and paint_error == "", paint_error)
+  click("worldmap_zoomin")
+  paint_error = host.diagnostic()
+  assert(host.modal() and host.contains(paint_error, "View value outside supported range"), paint_error)
+  host.dismiss()
+  assert(x() == zoomed and slider_pixel(0, 0) == 0xff00aa, "Rejected slider paint changed the camera or drawing")
 
   host.select_manifest("map-reload", "missing-zoom")
   local original = host.control(surface)

@@ -57,7 +57,9 @@ public:
     void select(int value) noexcept { _selected = value; }
     void signals(float level, bool enabled) noexcept { _level = level; _enabled = enabled; }
     void drawFrame();
-    void drawClippedControl(const std::shared_ptr<Button> &control, SDL_Rect clip);
+    using Fill = std::pair<SDL_Rect, Rgb>;
+    void drawClippedControl(const std::shared_ptr<Button> &control, SDL_Rect clip,
+                            std::span<const Fill> decorations = {});
     void draw(bool complete = false, const std::function<void()> &overlay = {}, bool highlightIdle = false,
               std::span<const int> samples = {});
     void update(std::uint32_t now, bool animateButtons = true);

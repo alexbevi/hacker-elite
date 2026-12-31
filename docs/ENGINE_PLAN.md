@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded-map slider drawing to shared view primitives.**
-Let the pack compose the ramp and position indicator from the zoom value.
-Keep pointer routing and the viewport transform in C++. Check the ramp,
-indicator alignment, hit region and camera retention on F5.
+**Move expanded-map hover panel placement into Lua.**
+Give the pack the hovered marker bounds, measured panel size and viewport.
+Preserve the bundled panel's edge behavior. Keep hit testing, text measurement
+and clipped drawing in C++. Replay hover near a map edge and a replacement
+that changes placement.
 
 ## Desktop and core simulation priorities
 

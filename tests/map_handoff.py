@@ -110,6 +110,18 @@ end}}
                 f'return {{order = function() for _, layer in ipairs({{{names}}}) do host.layer(layer) end '
                 'return nil end}\n', encoding="utf-8")
             write_json(pack / f"{name}.json", manifest)
+        for name, paint in (
+            ("custom-slider", 'assert(zoom == 2.5) host.rect(0, 0, width, 1, 0xff00aa)'),
+            ("bad-slider", 'host.rect(zoom == 2.5 and 0 or -1, 0, width, 1, 0xff00aa)'),
+        ):
+            manifest = copy.deepcopy(original)
+            script = f"{name}.lua"
+            manifest["views"]["slider"] = {
+                "script": script, "replaces": "hacker-elite:expanded-map-slider",
+            }
+            (pack / script).write_text(
+                f'return {{paint = function(_, width, _, zoom) {paint} return nil end}}\n', encoding="utf-8")
+            write_json(pack / f"{name}.json", manifest)
         invalid = copy.deepcopy(replacement)
         script = Path(invalid["views"]["expanded"]["script"])
         invalid["views"]["expanded"]["script"] = script.with_name("rejected.lua").as_posix()

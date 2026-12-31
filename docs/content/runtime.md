@@ -899,6 +899,15 @@ as a zoom factor. Return a finite number representable by the camera or
 scaled texture before publishing the new view. The bundled rule maps the
 slider across that range and adds or subtracts the configured step.
 
+The [slider paint view](../../packs/hacker-elite/src/ui/widgets/map_slider.lua)
+exports `paint(x, width, height, zoom)`. The adapter calls it with the
+slider's logical left edge, size and the proposed camera's clamped zoom.
+Emit up to 64 filled rectangles with
+`host.rect(left, top, width, height, rgb)` in slider-relative coordinates,
+then return `nil`. The rectangles must fit inside the slider. They draw
+in declaration order over its background. The camera and prepared slider
+drawing publish together, including when F5 retains the camera.
+
 The [expanded-map motion view](../../packs/hacker-elite/src/ui/widgets/expanded_map_motion.lua)
 exports `select(running, has_pointer)`. Return an integer mask with bit values
 `1` for label layout, `2` for edge panning, and `4` to pass `running = true`
