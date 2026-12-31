@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Register the expanded-map surface and markers through the shared view layer.**
-Reuse the common control owner for the Lua-declared map regions and marker
-IDs. Keep camera projection and transaction checks in C++. Verify hover,
-pointer release and retained controls through route edits and mode changes.
+**Move expanded-map failure dialogs into the shared view owner.**
+Use the common dialog lifecycle and let the pack select contextual feedback
+for checked map failures. Verify that rollback leaves the map and adjacent
+views usable, and that retiring a map closes only its own dialog.
 
 ## Desktop and core simulation priorities
 

@@ -449,6 +449,36 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
+        model.savedRoute = {"127.0.0.1", model.hosts[2].address, model.hosts[3].address};
+        model.route.resize(2);
+
+        ButtonManager buttons;
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
+        auto map = make(*shared, session, buttons, messages);
+        map->start();
+        const auto unrelated = buttons.add("worldmaptempcon 1", {1, 1, 1, 1});
+        const auto registrations = buttons.registrations();
+        const std::vector<std::shared_ptr<Button>> before(registrations.begin(), registrations.end());
+        const auto route = model.route;
+
+        buttons.activate("worldmap_loadconnection");
+        const auto failure = map->takeError();
+        require(failure && failure->find("Invalid or duplicate view control") != std::string::npos &&
+                    messages.visible() && model.route == route && !buttons.get("worldmaptempcon 0") &&
+                    map->takeSoundCommands().empty(),
+                "Late marker collision published a route, control or cue");
+        messages.close();
+        require(std::ranges::equal(before, buttons.registrations()), "Failed marker registration changed control order");
+
+        map->cancel();
+        require(buttons.registrations().size() == 1 && buttons.contains(unrelated),
+                "Expanded map teardown removed a control owned by another view");
+    }
+    {
+        auto shared = sharedData();
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
         auto &savedHost = model.hosts[1], &temporaryHost = model.hosts[2];
         const auto saved = savedHost.address, temporary = temporaryHost.address;
         savedHost.targetable = true;

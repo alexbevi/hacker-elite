@@ -399,12 +399,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         sounds.clear();
         pending.reset();
         closeOwned();
-        buttons->remove(surface);
-        for (const auto &control : controls)
-            buttons->remove(control);
-        buttons->remove(localhost);
-        for (const auto &node : nodes)
-            if (!node.input.local) buttons->remove(node.button);
+        if (toolbar)
+            toolbar->cancelControls();
     }
     void fail(const std::exception &why) {
         if (failed)
@@ -447,12 +443,6 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             buttons->validateTooltip(value);
             return value;
         };
-        const auto add = [&](const std::string &id, SDL_Rect box) {
-            if (!validControlId(id) || id.starts_with("worldmap ") ||
-                id.starts_with("worldmaptempcon ") || buttons->get(id) || box.x + box.w > width)
-                throw std::runtime_error("Invalid or duplicate expanded map control");
-            return buttons->add(id, box);
-        };
         const ViewSource source(data, form.content, {*fonts, theme}, resources, locale, force);
         toolbar = std::make_unique<ViewCanvas>(*renderer, source, *buttons, *messages, form.target, now,
             [weak = weak_from_this()](const auto &control, std::string action) {
@@ -477,22 +467,26 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         const auto addSurface = [&](Args a, std::string_view localId) -> ScriptValue {
             const auto box = region(a.subspan(2));
             defaultLocationAction = string(a[6]);
-            if (surface || box.w < 32 || box.h < 32 || defaultLocationAction.empty() ||
-                defaultLocationAction.size() > 128 || !validControlId(localId))
+            const auto &id = string(a[0]);
+            if (surface || box.w < 32 || box.h < 32 || box.x + box.w > width ||
+                id.starts_with("worldmap ") || id.starts_with("worldmaptempcon ") ||
+                defaultLocationAction.empty() || defaultLocationAction.size() > 128 || !validControlId(localId))
                 throw std::runtime_error("Invalid expanded map surface");
             interval = number(a[7], 0, 60000);
             camera.emplace(box, selectCameraSettings(box));
             surfaceDrawing = selectSurfaceDrawing(box);
             surfaceImage.emplace(*renderer, loadViewImage(resources, string(a[1]), 100, images++, bytes),
                                  camera->scaledSize());
-            surface = add(string(a[0]), box);
+            surface = toolbar->registerControl(id, box);
             surface->on(PointerAction::Move, [weak = weak_from_this()](Button &) {
                 if (auto owner = weak.lock())
                     owner->fixedPointer({}, PointerAction::Move, owner->surface);
             });
             surface->on(PointerAction::Down, {});
             surface->on(PointerAction::Up, {});
-            addLocation(localhost, std::string(localId), "127.0.0.1", initial.findHost("127.0.0.1")->location);
+            localhost = toolbar->registerControl(std::string(localId),
+                                                   markerBounds(initial.findHost("127.0.0.1")->location));
+            bindLocation(localhost, "127.0.0.1");
             return {};
         };
         const auto statusFieldBinding = [&](Args a) -> ScriptValue {
@@ -835,10 +829,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         else if (event == PointerAction::Down) buttons->press(control);
         else activate(action);
     }
-    void addLocation(std::shared_ptr<Button> &control, const std::string &id,
-                     const std::string &address, WorldPoint point) {
-        if (buttons->get(id)) throw std::runtime_error("Map location control is already owned");
-        control = buttons->add(id, markerBounds(point));
+    void bindLocation(const std::shared_ptr<Button> &control, const std::string &address) {
         const std::weak_ptr<Button> button = control;
         for (const auto event : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
             control->on(event, [weak = weak_from_this(), button, address, event](Button &) {
@@ -1268,9 +1259,11 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 }
             }
             const auto registration = orderNewMarkers(form.content, next, model.links);
-            ButtonManager::Replacement replacement(*buttons, removed);
-            for (auto *node : registration)
-                addLocation(node->button, node->controlId, node->input.address, node->input.point);
+            auto replacement = toolbar->replaceControls(removed);
+            for (auto *node : registration) {
+                node->button = replacement.add(node->controlId, markerBounds(node->input.point));
+                bindLocation(node->button, node->input.address);
+            }
             if (stopped())
                 throw std::runtime_error("Map preparation cancelled");
             if (publish) publish();
@@ -1278,7 +1271,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 node.button->caption = std::move(node.caption);
                 node.button->tooltip = std::move(node.tooltip);
             }
-            replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+            replacement.commit();
             layout = std::move(candidate);
             nodes = std::move(next);
             position();
@@ -1545,14 +1538,10 @@ std::string_view ExpandedMap::routeName() const { return _state->form.operation;
 std::vector<std::shared_ptr<Button>> ExpandedMap::registrations() const {
     if (_state->buttons->contains(_state->surface)) {
         std::vector<std::shared_ptr<Button>> result;
-        for (const auto &control : _state->buttons->registrations()) {
-            const bool fixed = control == _state->surface ||
-                               std::ranges::find(_state->controls, control) != _state->controls.end();
-            const bool location =
-                std::ranges::find(_state->nodes, control, &Node::button) != _state->nodes.end();
-            if (fixed || location)
+        const auto &owned = _state->toolbar->registrations();
+        for (const auto &control : _state->buttons->registrations())
+            if (std::ranges::find(owned, control) != owned.end())
                 result.push_back(control);
-        }
         _state->registrationOrder = std::move(result);
     }
     return _state->registrationOrder;

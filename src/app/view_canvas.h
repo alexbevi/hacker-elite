@@ -22,6 +22,13 @@ public:
                std::string target, std::uint32_t now, Bind bind);
     std::vector<ScriptHostFunction> bindings(std::function<CatalogSelection(const ScriptValue &)> resolve = {});
     const auto &registrations() const { return _controls.registrations(); }
+    std::shared_ptr<Button> registerControl(std::string id, SDL_Rect bounds) {
+        return _controls.addNew(std::move(id), bounds);
+    }
+    PublicServerControls::Replacement replaceControls(std::span<const std::shared_ptr<Button>> removed) {
+        return PublicServerControls::Replacement(_controls, removed);
+    }
+    void cancelControls() { _controls.cancel(); }
     std::size_t imageBytes() const { return _images.bytes + _generatedBytes; }
     bool inputRegion(std::string_view id) const;
     struct InputLayout {

@@ -3,6 +3,9 @@
 #include "ui/message_box.h"
 #include <algorithm>
 #include <memory>
+#include <span>
+#include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace HackerElite {
@@ -40,10 +43,40 @@ public:
             old->bounds = bounds;
             return old;
         }
-        auto button = _buttons.add(std::move(id), bounds);
-        _controls.push_back(button);
-        return button;
+        return track(_controls, std::move(id), bounds);
     }
+    std::shared_ptr<Button> addNew(std::string id, SDL_Rect bounds) {
+        return registerNew(_controls, std::move(id), bounds);
+    }
+
+    class Replacement {
+    public:
+        Replacement(PublicServerControls &owner, std::span<const std::shared_ptr<Button>> removed)
+            : _owner(&owner), _next(owner._controls), _replacement(owner._buttons, removed) {
+            for (const auto &control : removed)
+                if (!std::erase(_next, control))
+                    throw std::runtime_error("View replacement requires owned controls");
+        }
+
+        std::shared_ptr<Button> add(std::string id, SDL_Rect bounds) {
+            if (!_owner)
+                throw std::logic_error("View control replacement has already committed");
+            return _owner->registerNew(_next, std::move(id), bounds);
+        }
+
+        void commit() noexcept {
+            if (auto *owner = std::exchange(_owner, nullptr)) {
+                _replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+                owner->_controls.swap(_next);
+            }
+        }
+
+    private:
+        PublicServerControls *_owner;
+        std::vector<std::shared_ptr<Button>> _next;
+        ButtonManager::Replacement _replacement;
+    };
+
     void remove(const std::shared_ptr<Button> &button) {
         if (std::erase(_controls, button)) _buttons.remove(button);
     }
@@ -70,6 +103,24 @@ public:
     const std::vector<std::shared_ptr<Button>> &registrations() const { return _controls; }
 
 private:
+    std::shared_ptr<Button> registerNew(std::vector<std::shared_ptr<Button>> &controls, std::string id,
+                                        SDL_Rect bounds) {
+        if (id.empty() || id.size() > 256 || id.find('\0') != id.npos || _buttons.get(id))
+            throw std::runtime_error("Invalid or duplicate view control '" + id + "'");
+        return track(controls, std::move(id), bounds);
+    }
+
+    std::shared_ptr<Button> track(std::vector<std::shared_ptr<Button>> &controls, std::string id, SDL_Rect bounds) {
+        auto button = _buttons.add(std::move(id), bounds);
+        try {
+            controls.push_back(button);
+        } catch (...) {
+            _buttons.remove(button);
+            throw;
+        }
+        return button;
+    }
+
     std::unique_ptr<ButtonManager> _ownedButtons;
     std::unique_ptr<MessageBox> _ownedMessages;
     ButtonManager &_buttons;

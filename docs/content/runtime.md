@@ -1114,10 +1114,11 @@ Elapsed time uses unsigned UI milliseconds. Reload validates the candidate
 policy and retains the last sample time for the recurring timer.
 
 The adapter recomposes only when location inputs or account levels change.
-A route edit retains controls whose address and ID still match. Reload
-restores focus by address even if the marker ID changes. The adapter stages
-all batches before publishing controls or a route edit. Invalid output
-leaves the previous route and controls intact. See the [replacement view](../../tests/fixtures/view-packs/alternate-map/src/ui/widgets/expanded_map.lua).
+The shared view owner tracks the surface, toolbar and markers. A route edit
+stages control registration and ownership together, retaining controls whose
+address and ID still match. Closing the map detaches its controls for reuse
+on reopen. Reload restores focus by address even if the marker ID changes.
+Invalid output leaves the previous route and controls intact. See the [replacement view](../../tests/fixtures/view-packs/alternate-map/src/ui/widgets/expanded_map.lua).
 
 ### Desktop pane routing
 

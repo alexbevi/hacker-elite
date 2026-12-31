@@ -917,10 +917,18 @@ local function reload_marker_ids()
   route(false, a, c, b)
   assert(host.control(saved) == saved_control and host.control(temporary) == temporary_control)
 
+  click("worldmap_close")
+  host.expect_cue("sounds/close.wav", 25)
+  assert(not host.exists(saved) and not host.exists(temporary) and host.exists("worldmap_smallmap"))
+  click("worldmap_smallmap")
+  host.expect_cue("sounds/close.wav", 25)
+  assert(host.control(saved) == saved_control and host.control(temporary) == temporary_control)
+  route(false, a, c, b)
+
   host.point_at(saved)
   for _, invalid in ipairs({
     {"duplicate-marker-id", "Invalid or duplicate expanded map marker ID"},
-    {"occupied-marker-id", "Map location control is already owned"},
+    {"occupied-marker-id", "Invalid or duplicate view control"},
   }) do
     host.select_manifest("map-reload", invalid[1])
     host.key("F5", false)

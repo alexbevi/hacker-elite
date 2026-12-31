@@ -183,11 +183,14 @@ bool ViewCanvas::localize(const CatalogSelection &value) {
 }
 
 ViewCanvas::Item &ViewCanvas::control(const std::string &id, SDL_Rect bounds, bool interactive) {
-    if (id.empty() || id.size() > 256 || id.find('\0') != id.npos || _controls.buttons().get(id))
-        throw std::runtime_error("Invalid or duplicate view control '" + id + "'");
     auto &item = _items.emplace_back();
     item.destination = bounds;
-    item.control = _controls.add(id, bounds);
+    try {
+        item.control = registerControl(id, bounds);
+    } catch (...) {
+        _items.pop_back();
+        throw;
+    }
     if (!interactive) {
         item.control->on(PointerAction::Move, {});
         item.control->on(PointerAction::Down, {});
