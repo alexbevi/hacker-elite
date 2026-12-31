@@ -31,7 +31,7 @@ def fixtures(root, base):
     def wrap(body):
         return 'local m=(function() ' + dispatch + ' end)();' + body + ';return m'
 
-    for name, replacements in {
+    replacements_by_pack = {
         'custom': {
             'alternate.npc-dispatch': ('npc-mission-dispatch-v3', wrap('''m.choose_agent=function()return 1 end;
 m.choose_mission=function(now,notified)host.assign(0);host.attempt(notified+17);return nil end;
@@ -87,17 +87,32 @@ end}'''),
         'delay-error': {'missions.npc-dispatch': ('npc-mission-dispatch-v3', wrap('m.choose_mission=function()host.assign(0);host.attempt(0);return nil end'))},
         'cadence-error': {'missions.npc-dispatch': ('npc-mission-dispatch-v3', wrap('m.next_deadline=function()error("npc-uptake-private")end'))},
         'factory-error': {'world.person-factory': ('person-factory-v1', 'error("npc-uptake-private")')},
-    }.items():
+    }
+    staged = replacements_by_pack['incomplete-event']['events.npc-dispatch'][1].replace(
+        'host.reschedule', 'host.complete_npc_dispatch(); host.reschedule')
+    alternate = dispatch.replace('host.attempt(notified + (', 'host.attempt(notified + 17 + (')
+    for name, handler, next_date in (
+        ('compat-immediate', replacements_by_pack['handler-legacy']['events.npc-dispatch'], 'date + 480 * 60 + 13'),
+        ('compat-staged', ('npc-dispatch-effects-v1', staged), 'date + 480 * 60 + 13'),
+        ('compat-bad-cadence', ('npc-dispatch-effects-v1', staged), 'date'),
+    ):
+        replacements_by_pack[name] = {
+            'events.npc-dispatch': handler,
+            'alternate.npc-dispatch': ('npc-mission-dispatch-v3', alternate.replace('date + 480 * 60', next_date)),
+            'missions.npc-dispatch-compatibility': ('npc-dispatch-rule-selector-v1',
+                f'return {{select=function() host.bind("org.example.uptake-{name}:alternate.npc-dispatch"); return nil end}}'),
+        }
+    for name, replacements in replacements_by_pack.items():
         folder = root / name
         pack = gameplay_pack(folder)
         pack['id'] = 'org.example.uptake-' + name
         pack['dependencies'] = {'hacker-elite': model['version']}
         pack['behaviors'], pack['replacements'] = {}, {}
         for index, (target, (feature, code)) in enumerate(replacements.items()):
-            if feature:
+            if feature and feature not in pack['requires']:
                 pack['requires'].append(feature)
-                if feature == 'npc-dispatch-effects-v1':
-                    pack['requires'].append('npc-mission-dispatch-v3')
+            if feature == 'npc-dispatch-effects-v1' and 'npc-mission-dispatch-v3' not in pack['requires']:
+                pack['requires'].append('npc-mission-dispatch-v3')
             if feature == 'pack-npc-dispatch-effects-v1':
                 pack['requires'].append('pack-event-cadence-v1')
             alternate = target == 'alternate.npc-dispatch'

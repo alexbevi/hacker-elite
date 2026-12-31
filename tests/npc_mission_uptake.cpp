@@ -325,12 +325,16 @@ void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path
                 require(replayed.state().sameWorld(change.state()),
                         "NPC dispatch changed the selected actors, follow-up events or RNG after reopening");
 
-                for (const std::string_view provider : {"handler-legacy", "handler-cadence", "incomplete-event"}) {
+                const auto checkpoint = storage.load(f.profile, content);
+                require(checkpoint.has_value(), "Paired NPC dispatch checkpoint is missing");
+                for (const std::string_view provider : {"handler-legacy", "handler-cadence", "incomplete-event",
+                                                         "compat-immediate", "compat-staged", "compat-bad-cadence"}) {
                     const auto selected = ContentSet::load({base, root.parent_path() / provider}, &data);
                     auto restored = prepareSession(storage, selected, f.profile, {}, {}, nullptr, reader);
                     GameSession replacement;
                     replacement.publish(restored, selected);
-                    if (provider == "incomplete-event") {
+                    const bool badCadence = provider == "compat-bad-cadence";
+                    if (provider == "incomplete-event" || badCadence) {
                         const auto before = hash(*replacement.state(), selected);
                         std::string failure;
                         try {
@@ -338,17 +342,24 @@ void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path
                         } catch (const ScriptError &error) {
                             if (error.reason == ScriptFailure::Runtime) failure = error.what();
                         }
-                        if (failure != "Prepared NPC dispatch was not completed")
-                            throw std::runtime_error("Unexpected incomplete NPC dispatch outcome: " + failure);
+                        const auto expectedFailure = badCadence
+                            ? "NPC dispatch deadline failed: org.example.uptake-compat-bad-cadence:alternate.npc-dispatch"
+                            : "Prepared NPC dispatch was not completed";
+                        if (failure != expectedFailure)
+                            throw std::runtime_error("Unexpected rejected NPC dispatch outcome: " + failure);
                         require(hash(*replacement.state(), selected) == before,
-                                "Incomplete NPC dispatch published an assignment, attempt, successor or RNG draw");
+                                "Rejected NPC dispatch published an assignment, attempt, successor or RNG draw");
                         continue;
                     }
                     auto expected = change.state();
-                    if (provider == "handler-cadence") {
+                    const bool compatibility = provider.starts_with("compat-");
+                    if (provider == "handler-cadence" || compatibility) {
                         auto &events = expected.worldSchedule->events;
-                        for (auto &event : events)
-                            if (Test::matchesScheduledEvent(kind)(event)) event.date += 45;
+                        for (auto &event : events) {
+                            if (Test::matchesScheduledEvent(kind)(event)) event.date += compatibility ? 13 : 45;
+                            if (compatibility && isNpcAttemptEvent(event))
+                                event.date += 17;
+                        }
                         std::ranges::sort(events, {}, [](const auto &event) {
                             return std::pair{event.date, event.sequence};
                         });
@@ -358,6 +369,8 @@ void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path
                     require(replacement.state()->sameWorld(expected),
                             "Replacing the uptake handler changed transfers, attempts, RNG or successor order");
                 }
+                const auto saved = storage.load(f.profile, content);
+                require(saved && saved->record == checkpoint->record, "Replacement NPC dispatch wrote the checkpoint");
             }
             f.game.commitSecurity(change);
             return *f.game.state();

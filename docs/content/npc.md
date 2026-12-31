@@ -1224,11 +1224,17 @@ The bundled handler uses `missions.npc-dispatch` for selection and
 `host.event_deadline(rule)` to requeue from the prior notification date.
 The live scheduler identifies uptake by pack and event name. The dispatch
 observation records the consumed event sequence and the deadline actually queued.
-Legacy handlers keep the fixed `missions.npc-dispatch` target. They can use
-`host.prepare_npc_dispatch()` with `npc-dispatch-effects-v1`, the combined
-`host.dispatch_npc_mission()` with `host.npc_dispatch_deadline(date)`, or the
-original event's `host.apply()` and `host.next_deadline()`. Each callback in a
-batch sees the board, assignments and payments left by earlier callbacks.
+Legacy handlers can use `host.prepare_npc_dispatch()` with
+`npc-dispatch-effects-v1`, the combined `host.dispatch_npc_mission()` with
+`host.npc_dispatch_deadline(date)`, or the original event's `host.apply()`
+and `host.next_deadline()`. Starting in runtime v1253, these callbacks share
+one lazy rule selection per dispatch from the stateless
+[compatibility policy](../../packs/hacker-elite/src/game/missions/npc_dispatch_compatibility.lua).
+It requires `npc-dispatch-rule-selector-v1` and exports `select() -> nil`.
+Call `host.bind(rule)` once with a bare name in Hacker Elite or a qualified
+name in Hacker Elite or the selector provider's pack. The bundled selector
+binds `missions.npc-dispatch`. Each callback in a batch sees the board,
+assignments and payments left by earlier callbacks.
 The [windowed opening replay](../evidence/session-start-date.md#npc-handoffs-around-registration)
 checks nine live selections and deadlines before and after registration.
 The shared dispatcher retains strict due boundaries and its bounded two passes.

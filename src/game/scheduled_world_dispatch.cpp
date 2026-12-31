@@ -812,7 +812,7 @@ private:
     void addPersonLegalBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
                                 const ResolvedBehavior &handler, std::optional<bool> &requiredEffect);
     bool missionExpiryAllowed(std::string_view target, const SessionMission &mission, std::uint32_t deadline) const;
-    NpcDispatchObservation stageNpcMission(const WorldEvent &event, std::string_view rule = npcMissionDispatchTarget);
+    NpcDispatchObservation stageNpcMission(const WorldEvent &event, std::string_view rule);
     void completeNpcMission(const WorldEvent &event, NpcDispatchObservation observation);
     NpcAttemptObservation stageNpcAttempt(std::string_view investigator, std::string_view rule);
     void completeNpcAttempt(const WorldEvent &event, NpcAttemptObservation observation);
@@ -1282,6 +1282,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     bool resetApplied = false;
     std::optional<PreparedReset> pendingReset;
     bool npcDispatchApplied = false;
+    std::optional<std::string> legacyNpcDispatchProvider;
     bool npcAttemptQueued = false;
     bool npcAttempted = false;
     std::optional<bool> expiryAllowed;
@@ -1504,6 +1505,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 return {};
             }});
         }
+        const auto legacyNpcDispatchRule = legacyRule(legacyNpcDispatchProvider, "hacker-elite:missions.npc-dispatch-compatibility",
+                                                       "npc-dispatch-rule-selector-v1");
         const bool selectsDispatchRule = handler.requirements.contains("pack-npc-dispatch-effects-v1");
         if (!sharedCadence || !selectsFineRule || !selectsSweep || !selectsDispatchRule || !selectsInterest) {
             using InterestMode = LoanInterestEvent::LegacyMode;
@@ -1529,13 +1532,13 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                         return SecurityResetRule(content, cancellation, target).nextDeadline(date);
                     }),
                 recurringEffect("npc-dispatch", actions, "dispatch_npc_mission", "npc_dispatch_deadline", npcDispatchApplied,
-                    [this, &event, &content, cancellation] {
-                        auto observed = stageNpcMission(event);
+                    [this, &event, &content, cancellation, legacyNpcDispatchRule] {
+                        auto observed = stageNpcMission(event, legacyNpcDispatchRule());
                         if (observed.mission) queueNpcDispatchAttempt(content, _after, _schedule, observed, cancellation);
                         completeNpcMission(event, std::move(observed));
                     },
-                    [&content, cancellation](auto date) {
-                        return NpcMissionDispatchRule(content, cancellation).nextDeadline(date);
+                    [&content, cancellation, legacyNpcDispatchRule](auto date) {
+                        return NpcMissionDispatchRule(content, cancellation, legacyNpcDispatchRule()).nextDeadline(date);
                     }),
                 {loanInterestEventName, [&actions, &interest](auto date) {
                     interest.bindLegacy(actions, date ? InterestMode::Original : InterestMode::Immediate);
@@ -1561,8 +1564,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 actions.push_back(packRuleOperation("select_npc_dispatch", Boolean, event.pack->owner, handler,
                                                    "Unavailable NPC dispatch provider", prepare));
             } else {
-                actions.push_back({"prepare_npc_dispatch", {}, Boolean, [prepare](auto) {
-                    return prepare(npcMissionDispatchTarget);
+                actions.push_back({"prepare_npc_dispatch", {}, Boolean, [prepare, legacyNpcDispatchRule](auto) {
+                    return prepare(legacyNpcDispatchRule());
                 }});
             }
             actions.push_back({"queue_npc_dispatch_attempt", {}, Nil, [this, &content, &npcAttemptQueued, &pendingNpcDispatch, cancellation](auto) -> ScriptValue {

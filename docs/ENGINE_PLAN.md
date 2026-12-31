@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy NPC dispatch provider selection into Lua.**
-Let pack policy select the rule used by older assignment effects and cadence
-callbacks. Preserve attempt scheduling, candidate rollback and the saved
-event date.
+**Move legacy fine expiry provider selection into Lua.**
+Let pack policy select the rule used by older fine expiry effects and cadence
+callbacks. Preserve fine removal and follow-up scheduling in the same checked
+world candidate.
 
 ## Desktop and core simulation priorities
 
