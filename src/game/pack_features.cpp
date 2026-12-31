@@ -598,7 +598,6 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "person-legal-rule-selector-v1",
         "actor-ratings-v1",
         "actor-world-v1",
-        "player-financial-v1",
         "player-runtime-v1",
         "obituary-v1",
         "world-mail-v12",
@@ -747,14 +746,8 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "plot-transmission-v4",
         "central-mainframe-v1",
         "internal-services-v1",
-        "public-bank-v1",
         "computer-revelation-v1",
-        "company-world-v1",
     });
-    for (const auto feature : {"company-mainframe-creation-v1", "company-lan-creation-v1", "company-access-terminal-v1"})
-        if (features.contains(feature) && !features.contains("company-world-v1") &&
-            !features.contains("financial-world-v1") && !features.contains("financial-world-v2"))
-            fail(context, std::string(feature) + " requires company-world-v1 or a financial-world feature");
     requireGameplay({
         "debug-log-v1",
         "world-placement-mask-v1",
@@ -783,8 +776,6 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "npc-connection-v1",
         "npc-connection-v2",
         "log-trace-v2",
-        "bank-transfer-v1",
-        "bank-transfer-access-v1",
         "software-launch-v1",
         "software-lan-launch-v1",
         "trace-tracker-v1",
@@ -796,18 +787,12 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     });
     if (features.contains("software-lan-launch-v1") && !features.contains("software-launch-v1"))
         fail(context, "software-lan-launch-v1 requires software-launch-v1");
-    if ((features.contains("bank-loan-borrowing-v1") || features.contains("bank-loan-borrowing-v2")) && !gameplay)
-        fail(context, "bank loan borrowing requires behaviors-v1");
-    if ((features.contains("bank-loan-repayment-v1") || features.contains("bank-loan-repayment-v2")) && !gameplay)
-        fail(context, "bank loan repayment requires behaviors-v1");
     requireGameplay({
-        "bank-loan-terms-v1",
         "world-authentication-v10",
         "world-security-v10",
         "world-security-v11",
         "record-change-mission-v1",
         "academic-access-v1",
-        "bank-record-access-v1",
         "social-security-access-v1",
         "world-population-v2",
         "world-population-v3",
@@ -831,18 +816,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "log-tool-reselect-v1",
         "log-tool-reselect-v2",
         "log-target-task-v1",
-        "financial-world-v1",
-        "financial-world-v2",
     });
-    if (features.contains("company-factory-v1") && !features.contains("company-world-v1"))
-        fail(context, "company-factory-v1 requires company-world-v1");
-    requireGameplay({"financial-record-v1"});
-    if (features.contains("financial-record-bank-index-v1") && !features.contains("financial-record-v1"))
-        fail(context, "financial-record-bank-index-v1 requires financial-record-v1");
-    if (features.contains("financial-record-bank-birth-v1") && !features.contains("financial-record-bank-index-v1"))
-        fail(context, "financial-record-bank-birth-v1 requires financial-record-bank-index-v1");
-    if (features.contains("financial-record-agent-code-v1") && !features.contains("financial-record-v1"))
-        fail(context, "financial-record-agent-code-v1 requires financial-record-v1");
     requireGameplay({
         "person-factory-v1",
         "company-administrators-v2",

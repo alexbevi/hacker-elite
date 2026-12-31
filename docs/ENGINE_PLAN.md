@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move company and financial world prerequisites into pack data.**
-Preserve the accepted company and financial world providers for site creation
-and validate the financial record and account prerequisite chains.
+**Move actor lifecycle and legal rule prerequisites into pack data.**
+Validate actor history and rating features, legal providers and their
+selectors against the same manifest table.
 
 ## Desktop and core simulation priorities
 

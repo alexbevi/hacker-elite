@@ -266,6 +266,18 @@ class GameplayPack(unittest.TestCase):
                     self.manifest["requires"].remove(missing)
                     self.rejected(f"{feature} requires {missing}")
                     self.manifest["requires"].append(missing)
+        self.manifest["requires"] = baseline
+
+    def check_alternatives(self, cases):
+        baseline = self.manifest["requires"]
+        for feature, choices in cases:
+            with self.subTest(feature=feature):
+                self.manifest["requires"] = baseline + [feature]
+                self.rejected(f"{feature} requires one of " + ", ".join(sorted(choices)))
+                for choice in choices:
+                    self.manifest["requires"] = baseline + [feature, choice]
+                    self.selected()
+        self.manifest["requires"] = baseline
 
     def test_opening_flow_feature_prerequisites(self):
         self.check_prerequisites((
@@ -307,24 +319,42 @@ class GameplayPack(unittest.TestCase):
         market_v1 = "hardware-market-v1"
         market_v2 = "hardware-market-v2"
         hardware_delivery = "hardware-delivery-v1"
-        for feature, choices in (
+        self.check_alternatives((
             ("hardware-order-effects-v1", (market_v1, market_v2)),
             ("hardware-delivery-refund-v1", (market_v1, market_v2, hardware_delivery)),
             ("hardware-delivery-driver-v1", (market_v2, hardware_delivery)),
             ("gateway-install-effects-v1", ("gateway-exchange-v1", "gateway-exchange-v2")),
-        ):
-            with self.subTest(feature=feature):
-                self.manifest["requires"] = baseline + [feature]
-                self.rejected(f"{feature} requires one of " + ", ".join(sorted(choices)))
-                for choice in choices:
-                    self.manifest["requires"] = baseline + [feature, choice]
-                    self.selected()
+        ))
 
         self.manifest["requires"] = baseline + ["hardware-delivery-driver-v1", market_v1]
         self.rejected("hardware-delivery-driver-v1 requires one of")
         for field in ("dependencies", "script_api", "lua", "behaviors", "replacements"):
             del self.manifest[field]
         for feature in (market_v2, "gateway-exchange-v1", "gateway-delivery-selector-v1"):
+            with self.subTest(feature=feature):
+                self.manifest["requires"] = ["catalogs-v1", feature]
+                self.rejected(f"{feature} requires behaviors-v1")
+
+    def test_company_and_financial_world_prerequisites(self):
+        worlds = ("company-world-v1", "financial-world-v1", "financial-world-v2")
+        self.check_alternatives((
+            ("company-mainframe-creation-v1", worlds),
+            ("company-lan-creation-v1", worlds),
+            ("company-access-terminal-v1", worlds),
+        ))
+        self.check_prerequisites((
+            ("company-factory-v1", ("company-world-v1",), ("financial-world-v2",)),
+            ("financial-record-bank-index-v1", ("financial-record-v1",), ()),
+            ("financial-record-bank-birth-v1", ("financial-record-bank-index-v1",), ("financial-record-v1",)),
+            ("financial-record-agent-code-v1", ("financial-record-v1",), ()),
+        ))
+        for field in ("dependencies", "script_api", "lua", "behaviors", "replacements"):
+            del self.manifest[field]
+        for feature in (
+            "bank-loan-borrowing-v1", "bank-loan-borrowing-v2",
+            "bank-loan-repayment-v1", "bank-loan-repayment-v2", "bank-loan-terms-v1",
+            "financial-world-v1", "financial-world-v2", "financial-record-v1", "bank-transfer-access-v1",
+        ):
             with self.subTest(feature=feature):
                 self.manifest["requires"] = ["catalogs-v1", feature]
                 self.rejected(f"{feature} requires behaviors-v1")
@@ -372,18 +402,10 @@ class GameplayPack(unittest.TestCase):
              "world-population-v3 requires behaviors-v1"),
             (lambda m: (m["requires"].append("criminal-world-v1"), m["requires"].remove("behaviors-v1")),
              "criminal-world-v1 requires behaviors-v1"),
-            (lambda m: (m["requires"].append("financial-world-v1"), m["requires"].remove("behaviors-v1")),
-             "financial-world-v1 requires behaviors-v1"),
-            (lambda m: (m["requires"].append("financial-world-v2"), m["requires"].remove("behaviors-v1")),
-             "financial-world-v2 requires behaviors-v1"),
             (lambda m: (m["requires"].append("player-runtime-v1"), m["requires"].remove("behaviors-v1")),
              "player-runtime-v1 requires behaviors-v1"),
             (lambda m: (m["requires"].append("obituary-v1"), m["requires"].remove("behaviors-v1")),
              "obituary-v1 requires behaviors-v1"),
-            (lambda m: (m["requires"].append("financial-record-v1"), m["requires"].remove("behaviors-v1")),
-             "financial-record-v1 requires behaviors-v1"),
-            (lambda m: (m["requires"].append("bank-transfer-access-v1"), m["requires"].remove("behaviors-v1")),
-             "bank-transfer-access-v1 requires behaviors-v1"),
             (lambda m: m.update(behaviors={}), "1..512"),
             (lambda m: m.update(behaviors={
                 f"sample.rule{index}": m["behaviors"]["sample.flow"] for index in range(513)
