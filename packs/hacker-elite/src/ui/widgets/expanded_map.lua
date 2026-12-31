@@ -26,7 +26,7 @@ local function compose(state, width, defcon, first, last)
   local w = width - 46
   local h = w * 316 // 595
   local image = defcon and "worldmaplarge_defcon.tif" or "worldmaplarge.tif"
-  host.surface("worldmap_largemap", image, 23, 50, w, h, "location", 200)
+  host.surface("worldmap_largemap", image, 23, 50, w, h, locations.action, 200)
   toolbar(50 + h + 5)
   locations.configure()
   map.transition()
@@ -37,7 +37,7 @@ end
 local function handle(state, action, connected, planned, saved, routed)
   if action == "save" then
     host.command("save", key .. "connection-saved")
-  elseif action == "load" or action == "location" then
+  elseif action == "load" or action == locations.action then
     if connected then
       host.command("status", key .. "cannot-modify")
     elseif action == "load" then

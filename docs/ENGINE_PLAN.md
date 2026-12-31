@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded-map marker activation routing into Lua.**
-Let the pack choose the action bound to each marker, including hover-only
-markers. Keep pointer capture, viewport bounds and checked command dispatch
-in C++. Verify per-marker actions, focus retention and rollback on reload.
+**Move expanded-map marker control identities into Lua.**
+Let the pack supply stable control IDs for saved and temporary markers.
+Keep address ownership and duplicate checks in C++. Verify that route edits
+retain matching controls and that reload restores focus by location.
 
 ## Desktop and core simulation priorities
 

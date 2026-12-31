@@ -44,22 +44,30 @@ if __name__ == "__main__":
         widgets = Path(base) / "src/ui/widgets"
         locations = (widgets / "map_locations.lua").read_text(encoding="utf-8")
         combined = "host.mail_link(index) or host.mission_link(index)"
-        assert locations.count(combined) == 1
-        shutil.copyfile(widgets / "map_controls.lua", pack / "reference_controls.lua")
-        shutil.copyfile(widgets / "expanded_map.lua", pack / "reference_expanded.lua")
-        for name, predicate in (("mission-emphasis", "host.mission_link(index)"),
-                                ("legacy-emphasis", "host.referenced(index)")):
+        remote_action = '"address", action)'
+        local_action = 'key .. "localhost-tooltip", "", "")'
+        for target in (combined, remote_action, local_action):
+            assert locations.count(target) == 1
+        shutil.copyfile(widgets / "map_controls.lua", pack / "bundled_map_controls.lua")
+        shutil.copyfile(widgets / "expanded_map.lua", pack / "bundled_expanded_map.lua")
+        for name, source in (
+            ("mission-emphasis", locations.replace(combined, "host.mission_link(index)")),
+            ("legacy-emphasis", locations.replace(combined, "host.referenced(index)")),
+            ("marker-actions", locations.replace(remote_action, '"address", visible and "save" or "")')
+             .replace(local_action, 'key .. "localhost-tooltip", "", "zoom-in")')),
+            ("bad-marker-action", locations.replace(remote_action, '"address", string.rep("x", 129))')),
+        ):
             manifest = copy.deepcopy(original)
             module = f"{name}.lua"
             manifest["view_modules"].update({
-                "map_controls": {"script": "reference_controls.lua"},
+                "map_controls": {"script": "bundled_map_controls.lua"},
                 "map_locations": {"script": module},
             })
             manifest["views"]["expanded"] = {
-                "script": "reference_expanded.lua", "imports": ["map_controls", "map_locations"],
+                "script": "bundled_expanded_map.lua", "imports": ["map_controls", "map_locations"],
                 "replaces": "hacker-elite:expanded-map",
             }
-            (pack / module).write_text(locations.replace(combined, predicate), encoding="utf-8")
+            (pack / module).write_text(source, encoding="utf-8")
             write_json(pack / f"{name}.json", manifest)
         for name, result in (("poll-paused", 'elapsed >= interval and "due" or false'),
                              ("poll-invalid", '"invalid"')):

@@ -359,7 +359,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"connection_failure", {Boolean, Boolean}, String, [&](Args args) { return callRetainedView("failure", args); }},
         {"step_route", {String, String, String, Boolean, Integer, Integer}, String, callView},
         {"expect_hover", {String, String, String, String, String, Integer, Integer, Integer, Integer, Integer, Integer}, Nil, cues.expect()},
-        {"expect_marker", {String, Integer, Boolean, Integer, String, String, String, String}, Nil, cues.expect()},
+        {"expect_marker", {String, Integer, Boolean, Integer, String, String, String, String, String}, Nil, cues.expect()},
         {"stub_index_integer", {String, Integer, Integer}, Nil, cues.stub()},
         {"stub_index_field_integer", {String, Integer, String, Integer}, Nil, cues.stub()},
         {"stub_index_flag", {String, Integer, Boolean}, Nil, cues.stub()},

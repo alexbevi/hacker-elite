@@ -55,7 +55,7 @@ local function markers()
     host.stub_index_flag("mission_link", i, mission)
   end
   local function marker(i, temporary, rgb, outline)
-    host.expect_marker("marker", i, temporary, rgb, outline, "", location .. "tooltip", "address")
+    host.expect_marker("marker_with_action", i, temporary, rgb, outline, "", location .. "tooltip", "address", "location")
   end
 
   link(1, 0, false, true, false, false, -1)
@@ -64,7 +64,7 @@ local function markers()
   link(4, 1, false, true, false, false, 0)
   link(5, 0, true, false, true, true, 1)
   link(6, 2, true, false, false, false, -1)
-  host.expect_marker("marker", 1, false, 0xffffff, "", location .. "localhost", location .. "localhost-tooltip", "")
+  host.expect_marker("marker_with_action", 1, false, 0xffffff, "", location .. "localhost", location .. "localhost-tooltip", "", "")
   marker(2, false, 0x00ff00, "solid")
   marker(3, true, 0x00ff00, "dashed")
   marker(4, true, 0xffffff, "")

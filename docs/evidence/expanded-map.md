@@ -96,7 +96,9 @@ before publication. Invalid commands retain the prepared presentation,
 clear pending effects and report an error without a default fallback.
 
 The [location module](../content/runtime.md#map-locations) selects markers,
-colors, account outlines, hover fields and polling cadence. It combines
+actions, colors, account outlines, hover fields and polling cadence.
+The bundled localhost marker handles hover. Remote markers submit the
+location action through the checked form command path. It combines
 separate mail and mission references for the native green priority. The
 adapter tracks each source and reuses its presentation until location
 inputs or remembered levels change.

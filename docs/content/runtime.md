@@ -853,7 +853,7 @@ controls. Use qualified catalog keys for text.
 
 | Operation | Contract |
 | --- | --- |
-| `host.surface(id, image, x, y, w, h, action, intervalMs)` | Opaque TIFF under `graphics/`, at least 32×32 logical pixels. The action applies to remote location clicks. The route animation advances when elapsed time exceeds the threshold (0–60000 ms). |
+| `host.surface(id, image, x, y, w, h, action, intervalMs)` | Opaque TIFF under `graphics/`, at least 32×32 logical pixels. The action supplies the default for legacy remote markers. The route animation advances when elapsed time exceeds the threshold (0–60000 ms). |
 | `host.status_field(id, themeColor, x, y, w, h, rate)` | Fill the field with the named theme color and wrap and clip its caption in the shared canvas. Reveal feedback at 1–60000 ms per grapheme, including while paused. The older `host.status(id, x, y, w, h, rate)` uses the `Background` theme color. |
 | `host.text(id, labelKey, "centered-clipped-button", x, y, w, h, action, tipKey)` | Register a centered toolbar caption and button through the shared canvas. The older `host.button(id, x, y, w, h, action, labelKey, tipKey)` uses the same drawing path. |
 | `host.connected(labelKey, tipKey)` | Replace the preceding button's label and tooltip while connected. |
@@ -991,11 +991,17 @@ in the selected order. Return `"form"` from each call.
   message or mission links to the location, respectively. The bundled view
   uses either source to give the marker green priority. Existing views can
   still use `host.referenced(i)` for the combined fact.
-- Emit `host.marker(i, temporary, rgb, outline, captionKey, tipKey, tipField)`
+- Emit `host.marker_with_action(i, temporary, rgb, outline, captionKey, tipKey, tipField, action)`
   in ascending index order. Include localhost as a permanent marker. Skip
   other indices to hide them. Temporary controls follow the selected order
   and can be relaid without moving permanent labels. Outline is `""`, `"solid"` or
   `"dashed"`. An empty caption key uses the address.
+- The marker's action goes to the form's release handler. Use a string of at
+  most 128 bytes without NUL, or `""` for hover only. The bundled view assigns
+  `"location"` to remote markers and leaves localhost hover-only. Existing
+  views can call `host.marker(i, temporary, rgb, outline, captionKey, tipKey, tipField)`
+  to use the surface's default action for remote markers. Localhost can
+  invoke form actions but cannot be the target of a route append or remove.
 - Each hover row and tooltip takes a qualified catalog key and a field.
   Use `""` for plain text, or `"address"`, `"name"` or `"owner"` for a
   string argument of that name.

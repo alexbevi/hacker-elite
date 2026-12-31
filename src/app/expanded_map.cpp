@@ -217,7 +217,7 @@ struct Node {
     RemoteText name;
     Rgb color;
     bool temporary;
-    std::string caption, tooltip, controlId;
+    std::string caption, tooltip, controlId, action;
     int popupWidth, popupHeight;
     std::vector<ViewCanvas::PanelElement> panel;
     Outline outline;
@@ -349,7 +349,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     std::vector<std::shared_ptr<Button>> controls;
     std::unique_ptr<ViewCanvas> toolbar;
     std::optional<std::array<ViewCanvas::Caption, 2>> connectionCaptions;
-    std::string locationAction, connectTip, disconnectTip;
+    std::string defaultLocationAction, connectTip, disconnectTip;
     std::uint32_t interval = 0, revealRate = 0;
     std::unique_ptr<ScriptProgram> zoomPolicy;
     float zoomStep = 0;
@@ -473,8 +473,9 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         };
         const auto addSurface = [&](Args a) -> ScriptValue {
             const auto box = region(a.subspan(2));
-            locationAction = string(a[6]);
-            if (surface || box.w < 32 || box.h < 32 || locationAction.empty() || locationAction.size() > 128)
+            defaultLocationAction = string(a[6]);
+            if (surface || box.w < 32 || box.h < 32 || defaultLocationAction.empty() ||
+                defaultLocationAction.size() > 128)
                 throw std::runtime_error("Invalid expanded map surface");
             interval = number(a[7], 0, 60000);
             camera.emplace(box, selectCameraSettings(box));
@@ -764,7 +765,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             return;
         }
         const bool locationEdit = name == "append" || name == "remove";
-        if (locationEdit ? !clicked.location : (name != "load" && name != "reset"))
+        if (locationEdit ? (!clicked.location || clicked.location->local) : (name != "load" && name != "reset"))
             throw std::runtime_error("Invalid expanded map command");
         if (model.connected)
             throw std::logic_error("Route edit requires an active session and a writable route");
@@ -790,7 +791,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             if (!address.empty()) {
                 const auto values = inputs(*model);
                 const auto found = std::ranges::find(values, address, &Input::address);
-                if (found == values.end() || found->local) return;
+                if (found == values.end()) return;
                 clicked.location = *found;
             }
             const std::array<ScriptValue, 6> args{form.page, action, clicked.connected, clicked.route.size() > 1,
@@ -849,11 +850,11 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             return;
         if (action == PointerAction::Move) {
             buttons->hover(control, now);
-        } else if (address != "127.0.0.1") {
+        } else if (!found->action.empty()) {
             if (action == PointerAction::Down)
                 buttons->press(control);
             else
-                activate(locationAction, address);
+                activate(found->action, address);
         }
     }
     CatalogSelection detail(const Input &input, const std::string &key, const std::string &field) const {
@@ -947,13 +948,17 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                     return values[index(a)].*field;
                 }};
             };
-            const auto marker = [&](Args a) -> ScriptValue {
+            const auto marker = [&](Args a, std::optional<std::string_view> action) -> ScriptValue {
                 const int row = number(a[0], first, last);
                 const auto &input = values[order[row - 1]];
                 const bool temp = std::get<bool>(a[1]);
                 if (row <= previous || (input.local && temp))
                     throw std::runtime_error("Invalid map marker order or lifetime");
                 previous = row;
+                if (action && (action->size() > 128 || action->find('\0') != std::string_view::npos))
+                    throw std::runtime_error("Invalid expanded map marker action");
+                std::string selectedAction(
+                    action.value_or(input.local ? std::string_view{} : std::string_view(defaultLocationAction)));
                 const auto color = packedColor(a[2]);
                 const auto &style = string(a[3]);
                 Outline outline = Outline::None;
@@ -971,7 +976,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 hoverRows.push_back({std::move(top), std::move(bottom)});
                 const auto id = temp ? "worldmaptempcon " + std::to_string(temporary++) : "worldmap " + input.address;
                 next.push_back({input, sessionText(input.name), color, temp, std::move(caption),
-                                std::move(tip), id, width, height, {}, outline, {}, {}});
+                                std::move(tip), id, std::move(selectedAction), width, height, {}, outline, {}, {}});
                 return {};
             };
             const std::array<ScriptValue, 5> args{form.page, std::int64_t(screenWidth), gateway.defcon,
@@ -986,7 +991,11 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 }},
                 {"display", {Integer}, Integer, [&](Args a) { return std::int64_t(values[index(a)].display); }},
                 {"access", {Integer}, Integer, [&](Args a) { return std::int64_t(levels[index(a)]); }},
-                {"marker", {Integer, Boolean, Integer, String, String, String, String}, Nil, marker}});
+                {"marker", {Integer, Boolean, Integer, String, String, String, String}, Nil, [&](Args a) {
+                    return marker(a, std::nullopt);
+                }},
+                {"marker_with_action", {Integer, Boolean, Integer, String, String, String, String, String}, Nil,
+                 [&](Args a) { return marker(a, std::string_view(string(a[7]))); }}});
             if (result != "form" || next.empty() || !next.front().input.local || stopped())
                 throw std::runtime_error("Incomplete map markers");
         }
