@@ -1294,46 +1294,78 @@ void checkPairedResets(const IcuData &data, const ContentSet &content, const fs:
             require(checkpoint.has_value(), "Tied reset checkpoint is missing");
             auto deferredQueue = queue;
             for (auto &event : std::span(deferredQueue.events).first(2)) event.date += 45;
-            for (const std::string_view provider : {"reset-handler-legacy", "reset-handler-defer", "reset-handler-error",
-                                                    "reset-handler-incomplete", "reset-handler-selected",
-                                                    "reset-handler-selected-failure", "reset-compat-immediate",
-                                                    "reset-compat-staged", "reset-compat-bad-cadence",
-                                                    "reset-compat-flow-incomplete", "reset-compat-flow-failed"}) {
-                const auto selected = ContentSet::load({base, root / provider}, &data);
+            const auto publishReplay = [&](GameSession &replay, const ContentSet &selected) {
                 auto opened = prepareSession(storage, selected, fixture.profile, {}, {}, nullptr, reader(root));
-                GameSession replay;
                 replay.publish(opened, selected);
-                auto &state = *replay.state();
-                state.date = due + 1;
-                state.worldNextUpdate = due;
-                if (provider == "reset-handler-error" || provider == "reset-handler-incomplete" ||
-                    provider == "reset-handler-selected-failure" || provider == "reset-compat-bad-cadence" ||
-                    provider.starts_with("reset-compat-flow-")) {
-                    const auto snapshot = encodeSessionRecord(state, selected);
-                    rejects([&] { (void)replay.prepareWorldUpdate(); });
-                    require(encodeSessionRecord(state, selected) == snapshot, "Rejected reset handler published the sweep");
-                } else {
-                    auto change = replay.prepareWorldUpdate();
-                    replay.commitSecurity(change);
-                    if (provider == "reset-handler-legacy") {
-                        require(state.sameWorld(reference), "Legacy handler diverged on the saved reset tie");
-                    } else if (provider == "reset-handler-selected" || provider == "reset-compat-immediate" ||
-                               provider == "reset-compat-staged") {
-                        auto selectedQueue = queue;
-                        for (auto &event : std::span(selectedQueue.events).first(2)) event.date = due + 9;
-                        const auto &custom = expected.at("recurring")[1];
-                        require(state.worldSchedule == selectedQueue &&
-                                    state.randomSeed == custom.at("seed").get<std::uint32_t>() &&
-                                    computer(state).records.find(1)->fields.at("Password") == custom.at("password").get<std::string>(),
-                                "Handler-selected sweep or cadence diverged on the saved reset tie");
-                    } else {
-                        require(state.worldSchedule == deferredQueue && computer(state) == before && state.randomSeed == seed,
-                                "Deferring both resets changed the computer, RNG or queue order");
-                    }
-                }
+                replay.state()->date = due + 1;
+                replay.state()->worldNextUpdate = due;
+            };
+            const auto saveUnchanged = [&] {
                 const auto saved = storage.load(fixture.profile, content);
-                require(saved && saved->record == checkpoint->record, "Replacement reset handler wrote the checkpoint");
+                return saved && saved->record == checkpoint->record;
+            };
+            auto selectedQueue = queue;
+            for (auto &event : std::span(selectedQueue.events).first(2)) event.date = due + 9;
+            const auto &custom = expected.at("recurring")[1];
+            const auto matchesSweep = [&](const SessionState &state) {
+                return state.randomSeed == custom.at("seed").get<std::uint32_t>() &&
+                    computer(state).records.find(1)->fields.at("Password") == custom.at("password").get<std::string>();
+            };
+            for (const std::string_view provider : {"reset-handler-legacy", "reset-handler-defer",
+                                                    "reset-handler-selected", "reset-compat-immediate",
+                                                    "reset-compat-staged"}) {
+                const auto selected = ContentSet::load({base, root / provider}, &data);
+                GameSession replay;
+                publishReplay(replay, selected);
+                auto change = replay.prepareWorldUpdate();
+                replay.commitSecurity(change);
+                const auto &state = *replay.state();
+                if (provider == "reset-handler-legacy") {
+                    require(state.sameWorld(reference), "Legacy handler diverged on the saved reset tie");
+                } else if (provider == "reset-handler-defer") {
+                    require(state.worldSchedule == deferredQueue && computer(state) == before && state.randomSeed == seed,
+                            "Deferring both resets changed the computer, RNG or queue order");
+                } else {
+                    require(state.worldSchedule == selectedQueue && matchesSweep(state),
+                            "Handler-selected sweep or cadence diverged on the saved reset tie");
+                }
+                require(saveUnchanged(), "Replacement reset handler wrote the checkpoint");
             }
+
+            const auto rename = [](WorldEvent &event, std::string_view name) {
+                event.pack->owner = "org.example.flow";
+                event.pack->name = name;
+            };
+            const auto registered = ContentSet::load({base, root / "reset-handler-registered"}, &data);
+            GameSession replay;
+            publishReplay(replay, registered);
+            rename(replay.state()->worldSchedule->events[1], "alternate-sweep");
+            auto change = replay.prepareWorldUpdate();
+            replay.commitSecurity(change);
+            rename(selectedQueue.events[1], "alternate-sweep");
+            const auto &after = *replay.state();
+            const auto restored = decodeSessionRecord(encodeSessionRecord(after, registered), fixture.profile, registered);
+            const auto script = Detail::readFile(root / "security_reset_dispatch.lua", maxScriptSourceBytes);
+            using enum ScriptKind;
+            ScriptProgram scenario(std::string(script.begin(), script.end()), "security_reset_dispatch.lua", {
+                {"sweep_matches", {}, Boolean, [&](auto) { return matchesSweep(after); }},
+                {"queue_matches", {}, Boolean, [&](auto) { return after.worldSchedule == selectedQueue; }},
+                {"save_round_trip", {}, Boolean, [&](auto) { return restored.sameWorld(after); }},
+                {"reject_without_publication", {String}, Boolean, [&](auto args) {
+                    const auto &provider = std::get<std::string>(args[0]);
+                    const bool unregistered = provider == "reset-handler-registered";
+                    const auto selected = unregistered ? registered : ContentSet::load({base, root / provider}, &data);
+                    GameSession failed;
+                    publishReplay(failed, selected);
+                    auto &state = *failed.state();
+                    if (unregistered) rename(state.worldSchedule->events[1], "unregistered-sweep");
+                    const auto snapshot = encodeSessionRecord(state, selected);
+                    rejects([&] { (void)failed.prepareWorldUpdate(); });
+                    return encodeSessionRecord(state, selected) == snapshot && saveUnchanged();
+                }},
+                {"checkpoint_unchanged", {}, Boolean, [&](auto) { return saveUnchanged(); }},
+            });
+            scenario.invoke("run");
         }
         reopen();
     }

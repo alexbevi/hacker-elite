@@ -305,6 +305,7 @@
     "pack-recent-hack-effects-v1": ["pack-event-cadence-v1", "recent-hacks-v1"],
     "pack-robbery-outcome-rule-v1": ["bank-robbery-outcome-v1", "world-event-handlers-v1"],
     "pack-security-reset-effects-v1": ["pack-event-cadence-v1", "security-reset-v3"],
+    "pack-security-reset-effects-v2": ["pack-security-reset-effects-v1"],
     "pack-session-actions-v1": ["behaviors-v1"],
     "password-breaker-v2": ["behaviors-v1"],
     "person-factory-v1": ["behaviors-v1"],
@@ -706,6 +707,7 @@
     "lan-radio-v1",
     "security-reset-v3",
     "pack-security-reset-effects-v1",
+    "pack-security-reset-effects-v2",
     "recent-hacks-v1",
     "recent-hack-rule-selector-v1",
     "security-reset-rule-selector-v1",
@@ -3773,6 +3775,7 @@
       "state_schema": null
     },
     "events.security-reset": {
+      "event_effect": "security-reset",
       "script": "src/game/world/security_reset_event.lua",
       "imports": ["security_reset_effects", "security_reset_policy"],
       "exports": {

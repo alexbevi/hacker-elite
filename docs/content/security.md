@@ -1426,10 +1426,16 @@ ones, survive provider changes. Opening preserves existing sequences, banks and
 RNG. A missing phase is eligible for preparation on restore.
 
 The [Lua event handler](../../packs/hacker-elite/src/game/world/security_reset_event.lua)
-runs as `hacker-elite:events.security-reset`. Handlers declaring
-`pack-security-reset-effects-v1`, `security-reset-v3` and `pack-event-cadence-v1`
-can call `host.select_security_reset(rule)` once to prepare a sweep with a
-stateless reset provider. The rule name follows the
+runs as `hacker-elite:events.security-reset`. Its declaration registers
+`"event_effect": "security-reset"`, which replacement handlers inherit. Packs
+can register the effect on their own stateless events. Recurrence retains the
+queued event owner and name.
+
+The bundled handler uses `pack-security-reset-effects-v2`. This feature
+requires registration to call `host.select_security_reset(rule)` once with a
+stateless reset provider. Handlers using `pack-security-reset-effects-v1`
+alone retain feature-based access. Both versions use `security-reset-v3`
+and `pack-event-cadence-v1`. The rule name follows the
 [event cadence namespace rules](sessions.md#recurring-cadence). Intermediate
 changes stay in the private candidate so later checks in the sweep can see
 them. The handler calls `host.complete_security_reset()` to stage the final

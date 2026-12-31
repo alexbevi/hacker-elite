@@ -17,8 +17,9 @@ from security_reset import computer, reference, WORDS
 def fixtures(root, base):
     dataset = root / 'dataset'
     dataset.mkdir()
-    scenario = Path(__file__).parent / "lua/scenarios/recent_hack_dispatch.lua"
-    shutil.copyfile(scenario, root / scenario.name)
+    scenarios = Path(__file__).parent / "lua/scenarios"
+    for name in ("recent_hack_dispatch.lua", "security_reset_dispatch.lua"):
+        shutil.copyfile(scenarios / name, root / name)
     gateway = (b'Columns\nnumgateways 1\nGateway ALPHA       \n0 4 4 0 2 7 200 200 Test\n'
                b'cpu 1 2 3 4 5 6 7 8\nmem 1 2 3 4 5 6 7 8\nsec 1 2 3 4\nmodem 1 2\npower 3 4\n')
     for name in ['data', 'graphics', 'loading', 'sounds', 'music', 'fonts']:
@@ -106,7 +107,7 @@ return {
   end
 }
 """
-    for name in ('reset-handler-selected', 'reset-handler-selected-failure'):
+    for name in ('reset-handler-selected', 'reset-handler-selected-failure', 'reset-handler-registered'):
         scripts[name] = ('events.security-reset', 'pack-security-reset-effects-v1', selected_reset)
     recent_hacks = '''return {next_deadline=function(d,y,m,n,i)return d+(i and 7 or 17)end,
 update=function(day,recent,current,previous)
@@ -226,14 +227,17 @@ end}''')
         declaration = copy.deepcopy(model['behaviors'][target])
         declaration['script'] = 'scripts/flow.lua'
         declaration.pop('imports', None)
-        if target == 'events.recent-hack-check':
-            declaration.pop('event_effect', None)
+        declaration.pop('event_effect', None)
         if target == 'world.recent-hacks':
             legacy = name in {'recent-hacks-legacy', 'recent-hacks-deadline-error'}
             exports = declaration['exports']
             exports.pop('update_hosts' if legacy else 'update')
             exports['update' if legacy else 'update_hosts'].pop('optional')
         manifest['behaviors'] = {'rule': declaration}
+        if name == 'reset-handler-registered':
+            manifest['requires'].append('pack-security-reset-effects-v2')
+            manifest['behaviors']['events.alternate-sweep'] = dict(declaration, event_effect='security-reset')
+            manifest['behaviors']['events.unregistered-sweep'] = dict(declaration)
         if name == 'recent-hacks-selected':
             manifest['behaviors']['events.alternate-counters'] = dict(
                 declaration, event_effect='recent-hack-update')

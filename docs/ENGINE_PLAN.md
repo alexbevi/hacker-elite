@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Register the security-reset effect on its pack event.**
-Preserve the checked sweep and recovery, cadence, and existing handlers that
-use the original operations.
+**Register the loan-interest effect on its pack event.**
+Preserve checked settlement, the outstanding-loan wakeup, and compatibility
+with immediate and staged handlers.
 
 ## Desktop and core simulation priorities
 

@@ -1485,6 +1485,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         const bool npcDispatchEffect = effect == "npc-dispatch";
         const bool recentHackEffect = effect == "recent-hack-update";
         const bool fineExpiryEffect = effect == "fine-expiry";
+        const bool securityResetEffect = effect == "security-reset";
         if (effect == "assignment-expiry")
             bindAssignmentDeadline(actions, event, handler, expiryAllowed);
         else if (effect == "gateway-exchange")
@@ -1502,7 +1503,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             addGatewaySeizureBindings(actions, event, handler, target, requiredEffect, seizureOutcome);
         else if (effect == "npc-attempt")
             addNpcAttemptBindings(actions, event, handler, npcAttempted, pendingNpcAttempt);
-        else if (!effect.empty() && !npcDispatchEffect && !recentHackEffect && !fineExpiryEffect)
+        else if (!effect.empty() && !npcDispatchEffect && !recentHackEffect && !fineExpiryEffect && !securityResetEffect)
             throw std::runtime_error("Unavailable pack event effect: " + std::string(effect));
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
         if (namedNotice || handler.requirements.contains("pack-event-notice-v1"))
@@ -1644,7 +1645,9 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 _effects.reset = true;
                 return {};
             }};
-        const bool selectsSweep = handler.requirements.contains("pack-security-reset-effects-v1");
+        const bool registeredReset = handler.requirements.contains("pack-security-reset-effects-v2");
+        const bool selectsSweep = registeredReset ? securityResetEffect
+            : handler.requirements.contains("pack-security-reset-effects-v1");
         if (selectsSweep || handler.requirements.contains("security-reset-effects-v1")) {
             if (selectsSweep)
                 actions.push_back(packRuleOperation("select_security_reset", ScriptKind::Nil, event.pack->owner, handler,
