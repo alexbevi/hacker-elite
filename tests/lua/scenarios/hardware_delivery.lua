@@ -48,7 +48,15 @@ local function run()
     host.restore(pack)
     warn()
     host.at(install + 1)
-    check_refunds(messages + orders * 2)
+    if pack == "hardware-compat-immediate" then
+      host.fill_inbox(257 - orders)
+      before = host.record()
+      assert(not host.dispatch() and host.record() == before and host.saved() == saved)
+      host.delete_last_mail()
+      check_refunds(256)
+    else
+      check_refunds(messages + orders * 2)
+    end
   end
 
   host.restore("hardware-compat-invalid")
@@ -56,6 +64,13 @@ local function run()
   host.at(install + 1)
   before = host.record()
   assert(not host.dispatch() and host.record() == before and host.saved() == saved)
+
+  for _, pack in ipairs({"hardware-legacy-flow-omitted", "hardware-legacy-flow-late"}) do
+    host.restore(pack)
+    host.at(warning + 1)
+    before = host.record()
+    assert(not host.dispatch() and host.record() == before and host.saved() == saved)
+  end
 
   host.restore("hardware-selected-delivery")
   warn()

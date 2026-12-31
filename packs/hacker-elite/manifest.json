@@ -106,6 +106,7 @@
     "hardware-default-notice-v1",
     "pack-hardware-delivery-rule-v1",
     "hardware-delivery-selector-v1",
+    "legacy-hardware-delivery-v1",
     "gateway-devices-v1",
     "gateway-device-identity-v1",
     "gateway-revelation-v1",
@@ -737,6 +738,7 @@
   },
   "behavior_modules": {
     "gateway_exchange_notices": {"script": "src/game/hardware/gateway_exchange_notices.lua"},
+    "hardware_delivery_effects": {"script": "src/game/hardware/delivery_effects.lua"},
     "system_status": {"script": "src/game/security/system_status.lua"},
     "gateway_seizure_effects": {"script": "src/game/security/gateway_seizure_effects.lua"},
     "credit-units": {"script": "src/game/bank/credit_units.lua"},
@@ -2182,6 +2184,14 @@
         "heap_bytes": 1048576
       }
     },
+    "hardware.delivery-legacy-effects": {
+      "script": "src/game/hardware/delivery_legacy_effects.lua",
+      "imports": ["hardware_delivery_effects"],
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": ["boolean", "boolean"], "result": "nil"}
+      }
+    },
     "hardware.delivery-compatibility": {
       "script": "src/game/hardware/delivery_compatibility.lua",
       "state_schema": null,
@@ -3177,6 +3187,7 @@
     },
     "events.hardware-warning": {
       "script": "src/game/hardware/delivery_event.lua",
+      "imports": ["hardware_delivery_effects"],
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
@@ -3186,6 +3197,7 @@
     },
     "events.hardware-install": {
       "script": "src/game/hardware/delivery_event.lua",
+      "imports": ["hardware_delivery_effects"],
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}

@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy hardware delivery notice sequencing into Lua.**
-Share the preparation and completion order with the bundled delivery handler.
-Preserve authored notices, saved order validation and refund rollback.
+**Consolidate checked Lua event flow execution.**
+Share the host-call lifetime and failure guard across event flows and direct
+fine expiry. Preserve nested failure categories and candidate rollback.
 
 ## Desktop and core simulation priorities
 

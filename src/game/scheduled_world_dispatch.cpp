@@ -1027,12 +1027,13 @@ void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector
             [this, target, order, &installStaged, &applied, &preparedDelivery, &deliveryText](auto args) -> ScriptValue {
                 if (applied || deliveryText || (!installStaged && !preparedDelivery))
                     throw std::runtime_error("Installation requires one notice after its effect");
-                if (preparedDelivery) {
-                    deliveryText = HardwareDeliveryText::fromScript(args);
-                    return {};
+                auto text = HardwareDeliveryText::fromScript(args);
+                if (installStaged) {
+                    appendHardwareDeliveryNotice(_after, order, target, text);
+                    applied = true;
+                } else {
+                    deliveryText = std::move(text);
                 }
-                appendHardwareDeliveryNotice(_after, order, target, HardwareDeliveryText::fromScript(args));
-                applied = true;
                 return {};
             }});
     }
@@ -1041,23 +1042,24 @@ void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector
         return selectEventRule(*_security._content, "hacker-elite:hardware.delivery-compatibility",
                                "hardware-delivery-selector-v1", _security._cancellation, args);
     };
-    const auto deliver = [this, &applied, &event, &deliveryText, &installStaged, &preparedDelivery, target, order,
-                          authoredWarning, authoredInstall, selectLegacyRule]() -> ScriptValue {
-        if (authoredWarning && !deliveryText) throw std::runtime_error("Missing hardware warning notice");
-        if (applied || installStaged || preparedDelivery) throw std::runtime_error("Duplicate pack event effect");
-        const PreparedHardwareDelivery delivery(*_security._content, _after, event, _security._resources,
-                                                _security._cancellation, selectLegacyRule());
-        delivery.apply(*_security._content, _after, _security._cancellation);
-        const auto outcome = delivery.outcome();
-        if (authoredInstall) {
-            installStaged = true;
-            return outcome == HardwareDeliveryOutcome::Refunded;
-        }
-        if (deliveryText)
-            appendHardwareDeliveryNotice(_after, order, target, *deliveryText);
-        else
-            appendHardwareDeliveryNotice(_after, order, hardwareMarketTarget,
-                defaultHardwareDeliveryNotice(*_security._content, order.kind, outcome, _security._cancellation));
+    const auto prepare = [this, &event, &preparedDelivery, &applied](std::string_view rule) -> ScriptValue {
+        if (applied || preparedDelivery) throw std::runtime_error("Duplicate pack event effect");
+        preparedDelivery.emplace(*_security._content, _after, event, _security._resources, _security._cancellation, rule);
+        return preparedDelivery->outcome() == HardwareDeliveryOutcome::Refunded;
+    };
+    const auto describe = [this, &preparedDelivery, &deliveryText, &applied, &installStaged, order](auto) -> ScriptValue {
+        if (applied || installStaged || !preparedDelivery || deliveryText)
+            throw std::runtime_error("Default hardware notice requires a prepared delivery");
+        deliveryText = defaultHardwareDeliveryNotice(*_security._content, order.kind,
+            preparedDelivery->outcome(), _security._cancellation);
+        return {};
+    };
+    const auto complete = [this, &preparedDelivery, &deliveryText, &applied, &installStaged, order](
+                              std::string_view producer) -> ScriptValue {
+        if (applied || installStaged || !preparedDelivery || !deliveryText)
+            throw std::runtime_error("Hardware delivery completion requires a prepared outcome and notice");
+        preparedDelivery->apply(*_security._content, _after, _security._cancellation);
+        appendHardwareDeliveryNotice(_after, order, producer, *deliveryText);
         applied = true;
         return {};
     };
@@ -1071,9 +1073,39 @@ void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector
             throw std::runtime_error("Hardware delivery requires the saved order");
     };
     if (!selectsDelivery) {
+        const auto deliver = [this, &applied, &deliveryText, &installStaged, &preparedDelivery, target,
+                              authoredWarning, authoredInstall, selectLegacyRule, prepare, describe, complete]() -> ScriptValue {
+            if (authoredWarning && !deliveryText) throw std::runtime_error("Missing hardware warning notice");
+            if (applied || preparedDelivery) throw std::runtime_error("Duplicate pack event effect");
+            std::vector<ScriptHostFunction> effects{
+                {"prepare_hardware_delivery", {}, Boolean, [&](auto) { return prepare(selectLegacyRule()); }},
+            };
+            if (authoredInstall) {
+                effects.push_back({"stage_hardware_installation", {}, Nil, [&](auto) -> ScriptValue {
+                    if (installStaged || !preparedDelivery)
+                        throw std::runtime_error("Installation requires one prepared hardware delivery");
+                    preparedDelivery->apply(*_security._content, _after, _security._cancellation);
+                    installStaged = true;
+                    return {};
+                }});
+            } else {
+                if (!authoredWarning)
+                    effects.push_back({"default_hardware_notice", {}, Nil, describe});
+                effects.push_back({"complete_hardware_delivery", {}, Nil, [&](auto) {
+                    return complete(authoredWarning ? std::string_view(target) : hardwareMarketTarget);
+                }});
+            }
+            const std::array<ScriptValue, 2> args{authoredWarning, authoredInstall};
+            runEventEffectFlow(*_security._content, "hacker-elite:hardware.delivery-legacy-effects",
+                               "legacy-hardware-delivery-v1", std::move(effects), _security._cancellation, args);
+            if (authoredInstall && installStaged)
+                return preparedDelivery->outcome() == HardwareDeliveryOutcome::Refunded;
+            if (!applied) throw std::runtime_error("Legacy hardware delivery omitted its effect");
+            return {};
+        };
         actions.push_back({warning ? "warn_hardware_order" : "install_hardware_order",
             {String, Integer, Integer}, authoredInstall ? Boolean : Nil,
-            [deliver, checkOrder](auto args) -> ScriptValue {
+            [deliver, checkOrder](auto args) {
                 checkOrder(args);
                 return deliver();
             }});
@@ -1081,12 +1113,6 @@ void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector
             actions.push_back({"apply", {}, Nil, [deliver](auto) { return deliver(); }});
     }
     if (handler.requirements.contains("hardware-delivery-effects-v1")) {
-        const auto prepare = [this, &event, &preparedDelivery, &applied, &installStaged](
-                                 std::string_view rule) -> ScriptValue {
-            if (applied || installStaged || preparedDelivery) throw std::runtime_error("Duplicate pack event effect");
-            preparedDelivery.emplace(*_security._content, _after, event, _security._resources, _security._cancellation, rule);
-            return preparedDelivery->outcome() == HardwareDeliveryOutcome::Refunded;
-        };
         if (selectsDelivery)
             actions.push_back(packRuleOperation("select_hardware_delivery", Boolean, event.pack->owner, handler,
                                                "Unavailable hardware delivery rule", prepare));
@@ -1096,25 +1122,10 @@ void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector
                     checkOrder(args);
                     return prepare(selectLegacyRule());
                 }});
-        if (handler.requirements.contains(defaultHardwareNoticeFeature)) {
-            actions.push_back({"default_hardware_notice", {}, Nil,
-                [this, &preparedDelivery, &deliveryText, &applied, order](auto) -> ScriptValue {
-                    if (applied || !preparedDelivery || deliveryText)
-                        throw std::runtime_error("Default hardware notice requires a prepared delivery");
-                    deliveryText = defaultHardwareDeliveryNotice(*_security._content, order.kind,
-                        preparedDelivery->outcome(), _security._cancellation);
-                    return {};
-                }});
-        }
+        if (handler.requirements.contains(defaultHardwareNoticeFeature))
+            actions.push_back({"default_hardware_notice", {}, Nil, describe});
         actions.push_back({"complete_hardware_delivery", {}, Nil,
-            [this, &preparedDelivery, &deliveryText, &applied, order, target](auto) -> ScriptValue {
-                if (applied || !preparedDelivery || !deliveryText)
-                    throw std::runtime_error("Hardware delivery completion requires a prepared outcome and notice");
-                preparedDelivery->apply(*_security._content, _after, _security._cancellation);
-                appendHardwareDeliveryNotice(_after, order, target, *deliveryText);
-                applied = true;
-                return {};
-            }});
+            [complete, target](auto) { return complete(target); }});
     }
 }
 

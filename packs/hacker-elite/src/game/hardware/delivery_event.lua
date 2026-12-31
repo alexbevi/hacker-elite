@@ -4,10 +4,11 @@ local function accepts(payload)
   return #payload > 0
 end
 
+local effects = (...).hardware_delivery_effects
+
 local function dispatch()
-  host.select_hardware_delivery("hacker-elite:hardware.market")
-  host.default_hardware_notice()
-  host.complete_hardware_delivery()
+  effects.deliver(function() host.select_hardware_delivery("hacker-elite:hardware.market") end,
+                  host.default_hardware_notice, host.complete_hardware_delivery)
   return nil
 end
 

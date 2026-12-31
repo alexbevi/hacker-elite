@@ -402,6 +402,17 @@ The selected event provider must have catalog access to each key. C++ stores
 the hardware service as the sender. Providers without these capabilities use
 the shared notice rule and may call `host.apply()` for their stage.
 
+Starting in runtime v1267, older immediate operations use the stateless
+[legacy hardware delivery flow](../../packs/hacker-elite/src/game/hardware/delivery_legacy_effects.lua).
+It requires `legacy-hardware-delivery-v1` and exports
+`run(authored_warning, authored_install) -> nil`. The shared
+[Lua sequence](../../packs/hacker-elite/src/game/hardware/delivery_effects.lua)
+prepares the delivery, describes the default notice when needed, and
+completes the delivery. For an authored installation, the flow stages the
+effect on the candidate and returns to the handler so it can read the refund
+flag and supply the notice. Legacy default notices retain the market's
+catalog scope. A missing required effect or notice rejects the candidate.
+
 Opening converts typed hardware events in place, preserving both deadlines
 and insertion sequences. Each event consumes its queue entry with the checked
 effects in one world transaction. If a notice cannot fit in the inbox, the
