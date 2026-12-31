@@ -457,7 +457,6 @@ private:
     void serviceGatewayDevices();
     void publishGatewayDestruction(SessionSecurityChange &change);
     void presentIpLookup(TaskHandle task, std::uint32_t now, std::string target);
-    void presentRevelationTracker(TaskHandle task, std::uint32_t now, std::string target);
     void presentDecypher(TaskHandle task, std::uint32_t now, std::string target);
     void presentProgressTool(TaskHandle task, std::uint32_t now, std::string target);
     void presentFileTool(FileToolState state, std::uint32_t now, std::string target, std::string_view capability);

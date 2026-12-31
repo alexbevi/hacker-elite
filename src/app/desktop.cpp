@@ -6,7 +6,7 @@
 #include "app/canvas_task_window.h"
 #include "app/decypher_panel.h"
 #include "app/ip_lookup_window.h"
-#include "app/revelation_tracker_window.h"
+#include "app/revelation_tracker_report.h"
 #include "app/task_panel.h"
 #include "app/progress_tool_panel.h"
 #include "app/trace_tracker_panel.h"
@@ -4723,7 +4723,7 @@ bool Desktop::deliverTaskInput(std::string_view slot, const SDL_Event &event, De
 
 std::vector<Desktop::InputHandler> Desktop::selectEarlyInput(const ContentSet &content, bool recover) {
     constexpr InputHandler tracker = [](Desktop &d, const SDL_Event &event, std::uint32_t, bool) {
-        for (auto *view : d._taskWindows.ofType<RevelationTrackerWindow>()) view->event(event);
+        for (auto *view : d._taskWindows.ofType<CanvasTaskWindow>()) view->event(event);
         return false;
     };
     constexpr InputHandler notification = [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool enter) {
@@ -6655,12 +6655,6 @@ CanvasTaskWindow::Rows directoryRows(GameSession &session, TaskHandle task) {
 }
 } // namespace
 
-void Desktop::presentRevelationTracker(TaskHandle task, std::uint32_t now, std::string target) {
-    const auto accepted = _viewSources.find(target);
-    _taskWindows.add(std::make_unique<RevelationTrackerWindow>(
-        *_renderer, *_shared, _buttons, _messages, *_session, task, now, std::move(target),
-        accepted == _viewSources.end() ? nullptr : accepted->second, taskWindowActions(task)));
-}
 void Desktop::presentSecurityBypass(TaskHandle task, std::uint32_t now, std::string target) {
     if (!_shared->resources) throw std::logic_error("Security bypass needs mounted graphics");
     const auto accepted = _viewSources.find(target);
@@ -6738,7 +6732,16 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
                         accepted == desktop._viewSources.end() ? nullptr : accepted->second,
                         directoryRows(*desktop._session, request.handle), desktop.taskWindowActions(request.handle)));
                 }},
-            taskPresenter<&Desktop::presentRevelationTracker, RevelationTracker>("revelation-tracker"),
+            {"revelation-tracker", acceptsWindowKind<RevelationTracker>,
+                [](Desktop &desktop, TaskWindowPresentation request) {
+                    const auto accepted = desktop._viewSources.find(request.target);
+                    desktop._taskWindows.add(std::make_unique<CanvasTaskWindow>(
+                        *desktop._renderer, *desktop._shared, desktop._buttons, desktop._messages, request.handle,
+                        request.now, std::move(request.target),
+                        accepted == desktop._viewSources.end() ? nullptr : accepted->second,
+                        revelationTrackerReport(*desktop._shared, *desktop._session, request.handle),
+                        desktop.taskWindowActions(request.handle)));
+                }},
             taskPresenter<&Desktop::presentSecurityBypass, SecurityBypass>("security-bypass"),
             taskPresenter<&Desktop::presentProgressTool, ProgressTool>("progress-tool"),
             taskPresenter<&Desktop::presentDecypher, Decypher>("decypher"),
@@ -7113,10 +7116,12 @@ void Desktop::prepareTaskViewServices(const ContentSet &content) {
             d.serviceModalTaskWindows<IpLookupWindow>("ip-lookup", now);
         }},
         {"agent-directory", [](Desktop &d, std::uint32_t now) {
-            d.serviceTaskWindows<CanvasTaskWindow>("agent-directory", [now](auto &view) { view.update(now); });
+            d.serviceTaskWindows<CanvasTaskWindow>("agent-directory", [now](auto &view) { view.update(now); },
+                [](const CanvasTaskWindow &view) { return !view.documentView(); });
         }},
         {"revelation-tracker", [](Desktop &d, std::uint32_t now) {
-            d.serviceTaskWindows<RevelationTrackerWindow>("revelation-tracker", [now](auto &view) { view.update(now); });
+            d.serviceTaskWindows<CanvasTaskWindow>("revelation-tracker", [now](auto &view) { view.update(now); },
+                [](const CanvasTaskWindow &view) { return view.documentView(); });
         }},
         {"task-panel", [](Desktop &d, std::uint32_t now) {
             d.serviceModalTaskWindows<TaskPanel>("task-panel", now, [](const TaskPanel &panel) {

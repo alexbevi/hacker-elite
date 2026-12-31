@@ -9,10 +9,28 @@ namespace HackerElite {
 
 CanvasTaskWindow::CanvasTaskWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                                    MessageBox &messages, TaskHandle task, std::uint32_t now, std::string target,
-                                   std::shared_ptr<const ContentSet> accepted, Rows rows, TaskWindowActionHandler routeAction)
-    : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages), _rows(std::move(rows)), _task(task),
+                                   std::shared_ptr<const ContentSet> accepted, Model model, TaskWindowActionHandler routeAction)
+    : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages), _model(std::move(model)), _task(task),
       _target(std::move(target)), _accepted(std::move(accepted)), _routeAction(std::move(routeAction)) {
-    compose(content(), content().invokeView(_target, "open", {}, {}), now);
+    if (!active()) throw std::logic_error("Canvas task is unavailable");
+    if (!documentView()) {
+        compose(content(), content().invokeView(_target, "open", {}, {}), now);
+        return;
+    }
+
+    using enum ScriptKind;
+    const std::array<ScriptValue, 1> args{std::int64_t(now)};
+    auto state = content().invokeView(_target, "open", args, {
+        {"wake_at", {Integer}, Nil, [&](auto values) -> ScriptValue {
+            const auto date = std::get<std::int64_t>(values[0]);
+            if (_wake || date < 0 || date > UINT32_MAX || std::uint32_t(date) - now >= 0x80000000u)
+                throw std::runtime_error("Invalid canvas document wake time");
+            _wake = std::uint32_t(date);
+            return {};
+        }}
+    });
+    if (!_wake) throw std::runtime_error("Missing canvas document wake time");
+    compose(content(), std::move(state), now);
 }
 
 const ContentSet &CanvasTaskWindow::content() const {
@@ -20,8 +38,7 @@ const ContentSet &CanvasTaskWindow::content() const {
 }
 
 bool CanvasTaskWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
-    return button && active() && std::ranges::find(_page.canvas->registrations(), button) !=
-                                    _page.canvas->registrations().end();
+    return button && active() && std::ranges::find(_page.controls, button) != _page.controls.end();
 }
 
 void CanvasTaskWindow::reload(std::shared_ptr<const ContentSet> source, std::uint32_t now) {
@@ -29,16 +46,18 @@ void CanvasTaskWindow::reload(std::shared_ptr<const ContentSet> source, std::uin
     _accepted = std::move(source);
 }
 
-bool CanvasTaskWindow::active() const { return _rows.count().has_value(); }
+bool CanvasTaskWindow::active() const {
+    if (const auto *rows = std::get_if<Rows>(&_model)) return rows->count().has_value();
+    return std::get<Document>(_model).active();
+}
 
 void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std::uint32_t now) {
     using namespace ViewArguments;
-    const auto count = _rows.count();
-    if (!count) throw std::logic_error("Canvas task rows are unavailable");
-    const auto previous = _page.canvas ? std::span<const std::shared_ptr<Button>>(_page.canvas->registrations())
-                                       : std::span<const std::shared_ptr<Button>>{};
-    ButtonManager::Replacement replacement(_buttons, previous);
-    Page next{std::move(state), std::make_shared<std::optional<std::string>>(), {}};
+    using enum ScriptKind;
+    ButtonManager::Replacement replacement(_buttons, _page.controls);
+    Page next;
+    next.state = std::move(state);
+    next.action = std::make_shared<std::optional<std::string>>();
     next.canvas = std::make_unique<ViewCanvas>(_renderer, ViewSource(_shared, source), _buttons, _messages, _target, now,
         [action = std::weak_ptr(next.action)](const auto &button, std::string name) {
             button->on(PointerAction::Up, [action, name = std::move(name)](Button &) {
@@ -60,44 +79,88 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
         captions.emplace(key, std::move(selection));
         return key;
     };
-    auto fields = _rows.bindings(caption);
-    std::move(fields.begin(), fields.end(), std::back_inserter(hosts));
-
-    const std::array<ScriptValue, 3> args{next.state, *count, std::to_string(_task.instance)};
+    std::vector<ScriptValue> args{next.state};
+    if (const auto *rows = std::get_if<Rows>(&_model)) {
+        const auto count = rows->count();
+        if (!count) throw std::logic_error("Canvas task rows are unavailable");
+        auto fields = rows->bindings(caption);
+        std::move(fields.begin(), fields.end(), std::back_inserter(hosts));
+        args.emplace_back(*count);
+    } else {
+        hosts.push_back({"document", {String, Integer, Integer, Integer, Integer, String, String, String, String}, Nil,
+            [&](auto values) -> ScriptValue {
+                if (next.document) throw std::runtime_error("Duplicate canvas task document");
+                const auto text = [&](std::size_t index) { return source.viewText(_target, _shared.locale, string(values[index])); };
+                const auto &assets = *_shared.assets;
+                next.document = std::make_unique<ScrollText>(_renderer, _shared.data, assets.fonts, assets.theme, _buttons,
+                    *_shared.resources, string(values[0]), region(values.subspan(1, 4)),
+                    wrappedTextInput(text(5), !_shared.localized),
+                    ScrollBarText{text(6).message.text, text(7).message.text, text(8).message.text},
+                    ScrollTextOptions{.panelBackground = true});
+                return {};
+            }});
+    }
+    args.emplace_back(std::to_string(_task.instance));
     if (source.invokeView(_target, "compose", args, std::move(hosts)) != "window" ||
-        next.canvas->registrations().empty())
+        (documentView() ? !next.document : next.canvas->registrations().empty()))
         throw std::runtime_error("Incomplete canvas task layout");
+
+    next.controls = next.canvas->registrations();
+    if (next.document) {
+        const auto controls = next.document->registrations();
+        next.controls.insert(next.controls.end(), controls.begin(), controls.end());
+        for (const auto &button : next.controls) _buttons.bringToFront(button->id());
+        if (!_wake) {
+            const auto &report = std::get<Document>(_model).report;
+            if (auto presented = report(source, _target, next.state, *next.document, _page.document->scrollIndex(), ReportPhase::Reload))
+                next.state = std::move(*presented);
+        }
+    }
     replacement.commit(ButtonManager::Replacement::Interaction::Retain,
                        ButtonManager::Replacement::Placement::PreviousLayer);
     _page = std::move(next);
 }
 
+void CanvasTaskWindow::event(const SDL_Event &event) {
+    if (_page.document && active()) _page.document->event(event);
+}
+
 void CanvasTaskWindow::update(std::uint32_t now) {
-    const auto count = _rows.count();
-    if (!count) return;
-    auto action = std::exchange(*_page.action, {});
-    if (action) {
+    if (!active()) return;
+    if (auto action = std::exchange(*_page.action, {})) {
         std::optional<Engine::ViewCommand> command;
-        const std::array<ScriptValue, 3> args{_page.state, std::move(*action), *count};
+        std::vector<ScriptValue> args{_page.state, std::move(*action)};
+        if (const auto *rows = std::get_if<Rows>(&_model)) args.emplace_back(*rows->count());
         auto state = content().invokeView(_target, "handle", args, {Engine::commandBinding(command)});
         if (command) {
-            if (command->name != "close" || !command->argument.empty())
-                throw std::runtime_error("Unknown canvas task command");
-            _routeAction(content(), TaskWindowAction::Close);
+            if (!command->argument.empty()) throw std::runtime_error("Unexpected canvas task command argument");
+            if (command->name == "close") _routeAction(content(), TaskWindowAction::Close);
+            else if (documentView() && command->name == "select") _routeAction(content(), TaskWindowAction::Select);
+            else throw std::runtime_error("Unknown canvas task command");
             if (!active()) return;
-        } else if (state != _page.state) {
-            compose(content(), std::move(state), now);
         }
+        if (documentView()) _page.state = std::move(state);
+        else if (!command && state != _page.state) compose(content(), std::move(state), now);
     }
+
     _page.canvas->update(now);
+    if (!_page.document || (_wake && now - *_wake >= 0x80000000u)) return;
+    const auto &report = std::get<Document>(_model).report;
+    const auto phase = _wake ? ReportPhase::Reveal : ReportPhase::Update;
+    if (auto state = report(content(), _target, _page.state, *_page.document, _page.document->scrollIndex(), phase)) {
+        _page.state = std::move(*state);
+        _wake.reset();
+    }
 }
 
 void CanvasTaskWindow::draw() {
-    if (active()) _page.canvas->draw();
+    if (!active()) return;
+    if (_page.document) _page.canvas->draw(false, [this] { _page.document->draw(); });
+    else _page.canvas->draw();
 }
 
 void CanvasTaskWindow::raise() {
     if (active())
-        for (const auto &button : _page.canvas->registrations()) _buttons.bringToFront(button->id());
+        for (const auto &button : _page.controls) _buttons.bringToFront(button->id());
 }
 } // namespace HackerElite

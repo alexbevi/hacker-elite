@@ -232,20 +232,19 @@ game-independent APIs. Resource selection, screen layout, catalog choices,
 event reactions and game rules belong in the pack. Save migrations keep
 [schema and owner compatibility](content/sessions.md#saves-and-compatibility).
 
-The Agent Directory port retired its 143-line controller and added the shared
-canvas task host and row binding. The affected native files grew by **25
-nonblank lines**. Measure net removal again when another controller shares
-the host.
+Agent Directory and Revelation Tracker share the canvas task host. These
+ports retired 346 gross native lines in dedicated window classes and cut
+**22 nonblank native lines net** across the controllers, shared host, data
+bindings and desktop call sites.
 
 ## Next checkpoint
 
-**Retire the dedicated Revelation Tracker task-window controller.**
-Reuse the canvas task lifecycle for its existing Lua view. Keep scroll state,
-the timed report wake, row formatting and close/select behavior through
-reload. Remove the dedicated window and its desktop service path, then
-measure net native lines across the two ports. Use the
-[Tracker journey](../tests/lua/scenarios/revelation_tracker.lua) to check
-default and replacement reports.
+**Retire the dedicated IP Lookup and Probe window controller.**
+Reuse the canvas task lifecycle with checked editable fields. Preserve focus,
+caption reveal, resize and reload behavior. Stage task output and any affected
+desktop pane before publishing. Use [the IP Lookup contract](../tests/ip_lookup.py)
+and [the desktop task journey](../tests/lua/scenarios/desktop_task_presenter.lua)
+to check launch, replacement and rollback.
 
 ## Desktop and core simulation priorities
 
