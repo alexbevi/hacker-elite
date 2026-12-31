@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Draw expanded-map hover panels with shared view primitives.**
-Move the panel's gradient, border and measured text onto the shared
-drawing path. Let the pack compose the details while C++ retains the
-renderer and clipping. Verify localized text and hover near the map edge.
+**Move expanded-map account outline geometry into Lua.**
+Let the pack choose the outline edges and spacing around each marker.
+Reuse the clipped line and stipple primitives in C++. Preserve native
+account levels, pause behavior and outline clipping at the map edge.
 
 ## Desktop and core simulation priorities
 

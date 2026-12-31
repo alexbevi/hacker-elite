@@ -99,7 +99,8 @@ RemoteTextPainter::RemoteTextPainter(SDL_Renderer &renderer, const FontSet &font
       _menuText(theme.color("MenuText").rgb()), _titleText(theme.color("TitleText").rgb()), _dimmedText(theme.color("DimmedText").rgb()),
       _small(renderer, fonts.cascade(FontRole::Small)), _medium(renderer, fonts.cascade(FontRole::Medium)),
       _large(renderer, fonts.cascade(FontRole::Large)) {}
-void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const SDL_Rect *viewport) {
+void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const SDL_Rect *viewport,
+                             SDL_Point origin) {
     const bool clipped = SDL_RenderClipEnabled(_renderer);
     SDL_Rect previous{};
     if (clipped)
@@ -111,6 +112,11 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const
     } restore{_renderer, clipped ? &previous : nullptr};
 
     const auto applyClip = [&](const SDL_Rect *bounds) {
+        SDL_Rect shifted{};
+        if (bounds) {
+            shifted = {bounds->x + origin.x, bounds->y + origin.y, bounds->w, bounds->h};
+            bounds = &shifted;
+        }
         SDL_Rect intersection{};
         if (viewport && bounds) {
             if (!SDL_GetRectIntersection(viewport, bounds, &intersection)) return false;
@@ -155,7 +161,7 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const
                 const int width = _fonts->get(part.role).layoutLegacy(line).width;
                 x += clippedButton || centered ? part.bounds.w / 2 - width / 2 : (part.bounds.w - width) / 2;
             }
-            text.drawLegacy(line, x, baseline, color, opacity);
+            text.drawLegacy(line, x + origin.x, baseline + origin.y, color, opacity);
             baseline += 15;
         }
     } else if (part.shaped) {
@@ -173,7 +179,7 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const
                 x += (box.bounds.w - (line.right - line.left)) / 2;
             else if (box.alignment == TextAlignment::Right || line.rightToLeft)
                 x = box.bounds.x + box.bounds.w - line.right;
-            text.drawShaped(line.shaped.runs, x, baseline, color, opacity);
+            text.drawShaped(line.shaped.runs, x + origin.x, baseline + origin.y, color, opacity);
             baseline += box.lineHeight;
         }
     }

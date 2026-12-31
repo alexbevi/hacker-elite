@@ -951,6 +951,33 @@ void ViewCanvas::drawImage(const Item &item, SDL_Rect bounds, ButtonState state)
     else texture->draw(bounds.x, bounds.y, item.imageMode, {255, 255, 255}, item.imageOpacity);
 }
 
+std::shared_ptr<const ImageTexture> ViewCanvas::panelBackground(SDL_Point size, Rgb first, Rgb last) {
+    const std::array<int, 8> key{size.x, size.y, first.r, first.g, first.b, last.r, last.g, last.b};
+    if (auto found = _panelBackgrounds.find(key); found != _panelBackgrounds.end())
+        if (auto texture = found->second.lock())
+            return texture;
+
+    std::erase_if(_panelBackgrounds, [](const auto &entry) { return entry.second.expired(); });
+    const auto corner = [](Rgb color) { return ThemeColor{color.r / 255.f, color.g / 255.f, color.b / 255.f}; };
+    auto image = makeButtonBackground(size.x, size.y, corner(first), corner(last));
+    auto texture = std::make_shared<const ImageTexture>(_renderer, image);
+    _panelBackgrounds.emplace(key, texture);
+    return texture;
+}
+
+void ViewCanvas::drawPanel(std::span<const PanelElement> elements, SDL_Point origin, const SDL_Rect &clip) {
+    for (const auto &element : elements) {
+        if (const auto *texture = std::get_if<std::shared_ptr<const ImageTexture>>(&element)) {
+            (*texture)->draw(origin.x, origin.y, ImageDrawMode::Opaque);
+        } else if (const auto *stroke = std::get_if<PanelBorder>(&element)) {
+            const auto b = stroke->bounds;
+            border({b.x + origin.x, b.y + origin.y, b.w, b.h}, stroke->color);
+        } else {
+            _painter.draw(std::get<RemoteText>(element), 255, &clip, origin);
+        }
+    }
+}
+
 void ViewCanvas::drawClippedControl(const std::shared_ptr<Button> &control, SDL_Rect clip,
                                     std::span<const Fill> decorations) {
     const auto &item = _items[controlIndex(control)];

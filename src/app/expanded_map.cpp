@@ -9,7 +9,6 @@
 #include "app/view_poll_policy.h"
 #include "ui/view_image.h"
 #include "ui/render_state.h"
-#include "ui/button_background.h"
 #include "ui/caption_reveal.h"
 #include "ui/legacy_text.h"
 #include "game/access_codes.h"
@@ -200,8 +199,7 @@ struct MapText {
 };
 struct HoverPanel {
     std::string topKey, topField, bottomKey, bottomField;
-    ThemeColor start, end;
-    Rgb border, ink;
+    Rgb start, end, border, ink;
     int x, y;
 };
 enum class Outline { None, Solid, Dashed };
@@ -211,12 +209,12 @@ struct HoverPlacement {
 };
 struct Node {
     Input input;
-    MapText name, top, bottom;
+    MapText name;
     Rgb color;
     bool temporary;
     std::string caption, tooltip, controlId;
     int popupWidth, popupHeight;
-    std::shared_ptr<const ImageTexture> panel;
+    std::vector<ViewCanvas::PanelElement> panel;
     Outline outline;
     std::shared_ptr<Button> button;
     std::optional<HoverPlacement> placement;
@@ -566,9 +564,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         const auto panel = [&](Args a) -> ScriptValue {
             if (!hover.topKey.empty() || string(a[0]).empty() || string(a[2]).empty())
                 throw std::runtime_error("Invalid map hover panel");
-            const auto corner = [](Rgb c) { return ThemeColor{c.r / 255.f, c.g / 255.f, c.b / 255.f}; };
             hover = {string(a[0]), string(a[1]), string(a[2]), string(a[3]),
-                     corner(packedColor(a[4])), corner(packedColor(a[5])), packedColor(a[6]), packedColor(a[7]),
+                     packedColor(a[4]), packedColor(a[5]), packedColor(a[6]), packedColor(a[7]),
                      number(a[8], -1024, 1024), number(a[9], -768, 768)};
             return {};
         };
@@ -819,16 +816,79 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             throw std::runtime_error("Unknown map text field");
         return form.content.viewText(form.target, locale, key, args);
     }
+    void prepareHoverPanels(std::vector<Node> &locations, const std::vector<std::array<MapText, 2>> &rows) const {
+        using enum ScriptKind;
+        using namespace ViewArguments;
+        using Args = std::span<const ScriptValue>;
+        const auto rgb = [](Rgb color) { return std::int64_t((color.r << 16) | (color.g << 8) | color.b); };
+        constexpr int batch = 96;
+        const int count = static_cast<int>(locations.size());
+        for (int first = 1; first <= count; first += batch) {
+            const int last = std::min(first + batch - 1, count);
+            const auto index = [&](Args a) { return number(a[0], first, last) - 1; };
+            const auto row = [&](Args a) -> const MapText & { return rows[index(a)][number(a[1], 1, 2) - 1]; };
+            const auto add = [](Node &node, ViewCanvas::PanelElement element) -> ScriptValue {
+                if (node.panel.size() == 16)
+                    throw std::runtime_error("Expanded map hover panel has too many elements");
+                node.panel.push_back(std::move(element));
+                return {};
+            };
+            auto view = form.content.activateView("hacker-elite:expanded-map-hover-paint", {
+                {"width", {Integer}, Integer, [&](Args a) { return std::int64_t(locations[index(a)].popupWidth); }},
+                {"height", {Integer}, Integer, [&](Args a) { return std::int64_t(locations[index(a)].popupHeight); }},
+                {"row_height", {Integer, Integer}, Integer, [&](Args a) { return std::int64_t(row(a).height); }},
+                {"baseline", {Integer, Integer}, Integer, [&](Args a) { return std::int64_t(row(a).baseline); }},
+                {"legacy", {Integer, Integer}, Boolean, [&](Args a) { return row(a).legacy; }},
+                {"gradient", {Integer, Integer, Integer}, Nil, [&](Args a) {
+                    auto &node = locations[index(a)];
+                    if (std::ranges::any_of(node.panel, [](const auto &element) {
+                            return std::holds_alternative<std::shared_ptr<const ImageTexture>>(element);
+                        }))
+                        throw std::runtime_error("Expanded map hover panel has more than one gradient");
+                    return add(node, toolbar->panelBackground({node.popupWidth, node.popupHeight},
+                                                             packedColor(a[1]), packedColor(a[2])));
+                }},
+                {"border", {Integer, Integer, Integer, Integer, Integer, Integer}, Nil, [&](Args a) {
+                    auto &node = locations[index(a)];
+                    const int x = number(a[1], 0, node.popupWidth);
+                    const int y = number(a[2], 0, node.popupHeight);
+                    const int w = number(a[3], 1, node.popupWidth + 1 - x);
+                    const int h = number(a[4], 1, node.popupHeight + 1 - y);
+                    return add(node, ViewCanvas::PanelBorder{{x, y, w, h}, packedColor(a[5])});
+                }},
+                {"text", {Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer}, Nil, [&](Args a) {
+                    auto &node = locations[index(a)];
+                    const auto &part = row(a);
+                    const int x = number(a[2], 0, node.popupWidth - 1);
+                    const int y = number(a[3], 0, node.popupHeight - 1);
+                    const int w = number(a[4], 1, node.popupWidth - x);
+                    const int h = number(a[5], 1, node.popupHeight - y);
+                    const int baseline = number(a[6], 0, node.popupHeight);
+                    RemoteText line{part.text, RemoteTextStyle::Text, FontRole::Small, {x, y, w, h},
+                                    part.legacy, {}, part.shaped, packedColor(a[7]), false, baseline};
+                    if (line.legacy) {
+                        line.lines.push_back(part.text);
+                    } else {
+                        line.shaped->bounds = line.bounds;
+                        line.shaped->baseline = baseline;
+                    }
+                    return add(node, std::move(line));
+                }},
+            }, ScriptLimits{.hostCalls = 1536});
+            const std::array<ScriptValue, 6> args{std::int64_t(first), std::int64_t(last), rgb(hover.start),
+                                                  rgb(hover.end), rgb(hover.border), rgb(hover.ink)};
+            if (!std::holds_alternative<std::monostate>(view->invoke("paint", args)))
+                throw std::runtime_error("Expanded map hover paint must return nil");
+        }
+    }
+
     std::vector<Node> prepareLocations(const std::vector<Input> &values, const std::vector<int> &levels,
                                        const std::vector<std::size_t> &order) const {
         using enum ScriptKind;
         using namespace ViewArguments;
         using Args = std::span<const ScriptValue>;
-        std::map<std::pair<int, int>, std::shared_ptr<const ImageTexture>> panels;
-        for (const auto &node : nodes)
-            panels[{node.popupWidth, node.popupHeight}] = node.panel;
-
         std::vector<Node> next;
+        std::vector<std::array<MapText, 2>> hoverRows;
         unsigned temporary = 0;
         int previous = 0;
         const int count = static_cast<int>(order.size());
@@ -862,13 +922,10 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 auto bottom = text(detail(input, hover.bottomKey, hover.bottomField));
                 const int width = std::min(camera->bounds().w - 2, std::max(top.width, bottom.width) + 10);
                 const int height = top.legacy && bottom.legacy ? 26 : top.height + bottom.height + 6;
-                auto &panel = panels[{width, height}];
-                if (!panel)
-                    panel = std::make_shared<ImageTexture>(
-                        *renderer, makeButtonBackground(width, height, hover.start, hover.end));
+                hoverRows.push_back({std::move(top), std::move(bottom)});
                 const auto id = temp ? "worldmaptempcon " + std::to_string(temporary++) : "worldmap " + input.address;
-                next.push_back({input, sessionText(input.name), std::move(top), std::move(bottom), color, temp,
-                                std::move(caption), std::move(tip), id, width, height, panel, outline, {}, {}});
+                next.push_back({input, sessionText(input.name), color, temp, std::move(caption),
+                                std::move(tip), id, width, height, {}, outline, {}, {}});
                 return {};
             };
             const std::array<ScriptValue, 5> args{form.page, std::int64_t(screenWidth), gateway.defcon,
@@ -882,6 +939,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             if (result != "form" || next.empty() || !next.front().input.local || stopped())
                 throw std::runtime_error("Incomplete map markers");
         }
+        prepareHoverPanels(next, hoverRows);
         return next;
     }
     void selectAccessPoll(const SessionState &model) {
@@ -1154,7 +1212,6 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         const auto bounds = camera->bounds();
         if (!restore.within(bounds))
             return;
-        RenderState mapClip(*renderer);
         for (auto &node : nodes) {
             const auto &control = node.button;
             if (!buttons->contains(control))
@@ -1171,19 +1228,11 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 fail(why);
                 continue;
             }
-            const auto [x, y] = origin;
             if (!restore.within(bounds))
                 continue;
-            node.panel->draw(x, y, ImageDrawMode::Opaque);
-            check(SDL_SetRenderDrawColor(renderer, hover.border.r, hover.border.g, hover.border.b, 255));
-            const SDL_FRect border{float(x), float(y), float(node.popupWidth + 1), float(node.popupHeight + 1)};
-            check(SDL_RenderRect(renderer, &border));
-            const int first = node.top.legacy && node.bottom.legacy ? y + 10 : y + 3 + node.top.baseline;
-            const int second =
-                node.top.legacy && node.bottom.legacy ? y + 20 : y + 3 + node.top.height + node.bottom.baseline;
-            const SDL_Rect box{x + 5, y, node.popupWidth - 10, node.popupHeight};
-            drawText(node.top, box, first, hover.ink, mapClip);
-            drawText(node.bottom, box, second, hover.ink, mapClip);
+            SDL_Rect clip{};
+            check(SDL_GetRenderClipRect(renderer, &clip));
+            toolbar->drawPanel(node.panel, origin, clip);
         }
     }
 

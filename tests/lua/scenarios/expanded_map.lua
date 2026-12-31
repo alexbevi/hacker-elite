@@ -577,6 +577,22 @@ local function reload_hover()
   host.point_at(marker)
   assert(host.rgb(left + 10, top + 10) == rgb_border and host.diagnostic() == "",
     "Rejected hover policy disturbed the previous panel")
+
+  host.select_manifest("map-reload", "paint-hover")
+  host.key("F5", false)
+  accepted = host.diagnostic()
+  assert(not host.modal() and accepted == "", accepted)
+  assert(host.rgb(right - 3, bottom - 3) == 0x123456, "Replacement did not paint the hover panel")
+  retained = host.control(marker)
+
+  host.select_manifest("map-reload", "bad-hover-paint")
+  host.key("F5", false)
+  rejected = host.diagnostic()
+  assert(host.modal() and host.contains(rejected, "View value outside supported range"), rejected)
+  assert(host.control(marker) == retained)
+  host.dismiss()
+  host.point_at(marker)
+  assert(host.rgb(right - 3, bottom - 3) == 0x123456, "Rejected paint changed the panel")
   return nil
 end
 

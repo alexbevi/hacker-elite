@@ -827,6 +827,18 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             require(buttons.get("worldmap_texthelp")->caption == "Caf", "French status split UTF-8");
             map->update(301);
             require(buttons.get("worldmap_texthelp")->caption == "Café", "French status was not completed");
+            const auto marker = buttons.get("worldmap " + route[1])->bounds;
+            buttons.pointer(PointerAction::Move, marker.x + 1, marker.y + 1);
+            const auto panel = frame(*map);
+            const int panelX = marker.x - 15, panelY = marker.y + 20;
+            require(same(pixel(panel, panelX, panelY), {81, 138, 215}), "Localized hover panel was not drawn");
+            bool ink = false;
+            for (int y = panelY + 17; y < panelY + 29; ++y)
+                for (int x = panelX + 5; x < panelX + 50; ++x) {
+                    const auto color = pixel(panel, x, y);
+                    ink |= color.r > 170 && color.g > 170 && color.b > 170;
+                }
+            require(ink, "Localized hover row did not draw below the first row");
         } else {
             map->update(20000);
             require(buttons.get("worldmap_texthelp")->caption ==

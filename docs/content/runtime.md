@@ -971,6 +971,24 @@ The bundled rule applies the configured offsets and caps the panel at
 the right and bottom edges. The adapter reuses the origin while the
 marker bounds and panel size stay the same.
 
+The [hover paint view](../../packs/hacker-elite/src/ui/widgets/map_hover_panel.lua)
+exports `paint(first, last, startColor, endColor, borderColor, ink)`.
+Indices cover a prepared batch of up to 96 panels. Read the measured size
+with `host.width(i)` and `host.height(i)`. Read a line's metrics with
+`host.row_height(i, row)`, `host.baseline(i, row)` and `host.legacy(i, row)`.
+Rows 1 and 2 are the configured top and bottom fields.
+Emit up to 16 elements per panel, in drawing order, then return `nil`.
+
+- `host.gradient(i, firstColor, lastColor)` fills the panel with one corner gradient.
+- `host.border(i, x, y, w, h, rgb)` outlines a rectangle in panel-relative
+  pixels. The border may include one extra pixel on the right and bottom.
+- `host.text(i, row, x, y, w, h, baseline, rgb)` draws an existing measured
+  row inside the given panel-relative clip. The baseline is relative to
+  the panel origin.
+
+The adapter prepares drawing before publishing marker controls. Invalid output
+rejects the candidate, and frame drawing uses the prepared elements.
+
 The [marker order view](../../packs/hacker-elite/src/ui/widgets/map_marker_order.lua)
 exports `select(count)` for markers that need a new control. Indices start at
 one and follow the selected location order. Read `host.temporary(i)` and

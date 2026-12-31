@@ -57,7 +57,8 @@ public:
     // Renderer and fonts outlive these glyph caches.
     RemoteTextPainter(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme);
     // Apply the caption's clip, cropped to a viewport when supplied, then restore the caller's clip.
-    void draw(const RemoteText &part, std::uint8_t opacity = 255, const SDL_Rect *viewport = nullptr);
+    void draw(const RemoteText &part, std::uint8_t opacity = 255, const SDL_Rect *viewport = nullptr,
+              SDL_Point origin = {});
 
 private:
     SDL_Renderer *_renderer;

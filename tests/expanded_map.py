@@ -24,7 +24,9 @@ def fixtures(root, base):
     (root / "graphics/worldmapsmall.tif").write_bytes(tiff(188, 100, 3, bytes((20, 40, 60)) * 188 * 100))
     for name, locale, entries in [
         ("french", "fr", {"map.expanded.connection-saved": "Café", "map.expanded.save.label": "Garder",
-                           "map.expanded.save.tooltip": "Garder le trajet"}),
+                           "map.expanded.save.tooltip": "Garder le trajet",
+                           "map.location.owner": {"format": "icu-mf1", "text": "Propriétaire : {owner}",
+                                                  "arguments": {"owner": "string"}}}),
         ("bad-label", "en", {"map.expanded.save.label": "\U0010ffff"}),
         ("bad-tip", "en", {"map.expanded.save.tooltip": "\U0010ffff"}),
         ("bad-status", "en", {"map.expanded.connection-saved": "\U0010ffff"}),
@@ -42,10 +44,12 @@ def fixtures(root, base):
                               "path": f"locales/{locale}.json",
                               "replaces": list(entries) if locale == "en" else []}],
         })
+        if locale == "fr":
+            manifest["requires"].append("messageformat-v1")
         write_json(target / "manifest.json", manifest)
         write_json(target / f"locales/{locale}.json", {
             "format_version": 1, "locale": locale,
-            "messages": {key: message(value) for key, value in entries.items()},
+            "messages": {key: value if isinstance(value, dict) else message(value) for key, value in entries.items()},
         })
     for name, feature in [("feature", "desktop-expanded-map-v1"), ("snapshot", "desktop-route-snapshot-v1"),
                           ("edit", "desktop-route-edit-v1"), ("target", None)]:

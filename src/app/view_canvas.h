@@ -58,6 +58,13 @@ public:
     void signals(float level, bool enabled) noexcept { _level = level; _enabled = enabled; }
     void drawFrame();
     using Fill = std::pair<SDL_Rect, Rgb>;
+    struct PanelBorder {
+        SDL_Rect bounds;
+        Rgb color;
+    };
+    using PanelElement = std::variant<std::shared_ptr<const ImageTexture>, PanelBorder, RemoteText>;
+    std::shared_ptr<const ImageTexture> panelBackground(SDL_Point size, Rgb first, Rgb last);
+    void drawPanel(std::span<const PanelElement> elements, SDL_Point origin, const SDL_Rect &clip);
     void drawClippedControl(const std::shared_ptr<Button> &control, SDL_Rect clip,
                             std::span<const Fill> decorations = {});
     void draw(bool complete = false, const std::function<void()> &overlay = {}, bool highlightIdle = false,
@@ -150,6 +157,7 @@ private:
     float _level = 0;
     bool _enabled = false;
     Images _images;
+    std::map<std::array<int, 8>, std::weak_ptr<const ImageTexture>> _panelBackgrounds;
     std::unique_ptr<ImageTexture> _diagram;
     std::vector<std::unique_ptr<ImageTexture>> _generatedImages;
     std::size_t _generatedBytes = 0;

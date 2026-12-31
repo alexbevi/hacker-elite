@@ -136,6 +136,19 @@ end}}
                 f'return {{place = function(_, _, _, _, _, _, map_x, map_y) {place} return nil end}}\n',
                 encoding="utf-8")
             write_json(pack / f"{name}.json", manifest)
+        for name, paint in (
+            ("paint-hover", "host.gradient(i, 0x123456, 0x123456)"),
+            ("bad-hover-paint", "host.border(i, 0, 0, host.width(i) + 2, 1, 0xffffff)"),
+        ):
+            manifest = copy.deepcopy(original)
+            script = f"{name}.lua"
+            manifest["views"]["hover-paint"] = {
+                "script": script, "replaces": "hacker-elite:expanded-map-hover-paint",
+            }
+            (pack / script).write_text(
+                f'return {{paint = function(first, last) for i = first, last do {paint} end return nil end}}\n',
+                encoding="utf-8")
+            write_json(pack / f"{name}.json", manifest)
         invalid = copy.deepcopy(replacement)
         script = Path(invalid["views"]["expanded"]["script"])
         invalid["views"]["expanded"]["script"] = script.with_name("rejected.lua").as_posix()
