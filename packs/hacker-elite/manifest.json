@@ -1666,6 +1666,13 @@
         "sweep": { "function": "sweep", "arguments": [], "result": "nil" }
       }
     },
+    "world.legacy-opening-deadline": {
+      "script": "src/game/world/legacy_opening_deadline.lua",
+      "exports": {
+        "deadline": {"function": "deadline", "arguments": ["string", "boolean"], "result": "integer"}
+      },
+      "state_schema": null
+    },
     "world.opening-compatibility": {
       "script": "src/game/world/opening_compatibility.lua",
       "exports": {

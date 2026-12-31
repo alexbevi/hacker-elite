@@ -129,6 +129,19 @@ each legacy event that uses named seeding. Other legacy events use
 The host checks queue membership, eligibility, deadlines and insertion
 identities for both routes.
 
+When an older schedule queries `host.deadline` or registers without a date,
+the [legacy deadline selector](../../packs/hacker-elite/src/game/world/legacy_opening_deadline.lua)
+`hacker-elite:world.legacy-opening-deadline` supplies
+`deadline(event, initial) -> integer`. It calls
+`host.event_deadline(rule, initial)` for the shared cadence contract or
+`host.event_initial_date(rule, initial)` to initialize the fine phase.
+Rule names resolve in Hacker Elite or the selected deadline provider's pack.
+`host.date()` supplies the opening date, and `host.interest_deadline()`
+returns the prepared interest date. The bundled selector requests the
+initial calendar cadence for recent hacks and membership fees even on
+restore. Zero disables a missing fine phase. C++ rejects changes to the
+prepared interest date and invalid deadlines.
+
 The bundled schedule declares `world-schedule-stateless-v11`. It inherits the
 registered event operations from `world-schedule-stateless-v9`, including
 `host.missing(kind)`, `host.fact(name)`, `host.date()`,

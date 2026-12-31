@@ -161,6 +161,29 @@ def fixtures(root, base):
             'host.allow_named("company-growth"); host.allow_named("membership-fee"); '
             'host.allow_named("offer-expiry"); return nil end}', encoding="utf-8"
         )
+    registration_packs("world.schedule", (), {
+        "legacy-deadline-selection": 'for _, event in ipairs({"loan-interest", "offer-expiry", "mission-due-check"}) do '
+        'if host.available(event) then host.register(event) end end',
+        "legacy-deadline-rejected": 'if host.available("loan-interest") then host.register("loan-interest") '
+        'else host.register("security-reset") end',
+    })
+    for name, body in {
+        "legacy-deadline-selection": 'if event == "loan-interest" then return host.interest_deadline() end; '
+        'if event == "mission-due-check" then return 0 end; assert(event == "offer-expiry"); '
+        'return host.date() + (initial and 90 or 120)',
+        "legacy-deadline-rejected": 'if event == "loan-interest" then return host.interest_deadline() + 1 end; '
+        'assert(event == "security-reset"); return host.date()',
+    }.items():
+        directory = root / name
+        pack = json.loads((directory / "manifest.json").read_text())
+        target = "world.legacy-opening-deadline"
+        pack["behaviors"]["deadline"] = dict(manifest["behaviors"][target], script="scripts/deadline.lua")
+        pack["replacements"][f"hacker-elite:{target}"] = "deadline"
+        write_json(directory / "manifest.json", pack)
+        (directory / "scripts/deadline.lua").write_text(
+            f"return {{deadline = function(event, initial) {body} end}}", encoding="utf-8"
+        )
+
     scenario = Path(__file__).parent / "lua/scenarios/opening_schedule_registration.lua"
     shutil.copyfile(scenario, root / scenario.name)
 

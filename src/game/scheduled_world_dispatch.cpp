@@ -410,16 +410,56 @@ public:
 
     std::optional<std::uint32_t> deadline(std::string_view event, bool initial,
                                           const ScriptCancellation &cancellation) const {
-        if (event == "company-growth") return companyGrowthDeadline(_content, _state.date, initial, cancellation);
-        if (event == "mission-generation") return MissionGeneration(_content, cancellation).nextDeadline(_state.date, initial);
-        if (event == "recent-hack-check") return recentHackDeadline(_content, _state.date, true, cancellation);
-        if (event == "security-reset") return SecurityResetRule(_content, cancellation).nextDeadline(_state.date, initial);
-        if (event == "mission-due-check") return fineExpiryInitialDeadline(_content, _state.date, initial, cancellation);
-        if (event == "npc-dispatch") return NpcMissionDispatchRule(_content, cancellation).nextDeadline(_state.date, initial);
-        if (event == "membership-fee") return membershipFeeDeadline(_content, _state.date, true, cancellation);
-        if (event == "offer-expiry") return MissionExpiry(_content, cancellation).nextDeadline(_state.date, initial);
-        if (event == loanInterestEventName) return _state.loanInterestNext;
-        throw std::runtime_error("Unknown legacy opening event");
+        using enum ScriptKind;
+        constexpr auto target = "hacker-elite:world.legacy-opening-deadline";
+        const auto selected = _content.behavior(target);
+        if (selected.declaration.stateSchema)
+            throw std::runtime_error("Legacy opening deadline must be stateless");
+
+        bool active = false;
+        std::exception_ptr cadenceFailure;
+        const auto cadence = [&](std::span<const ScriptValue> args, PackCadenceOperation operation) -> ScriptValue {
+            verifySchedulePreparation(active);
+            const auto rule = requirePackBehavior(std::get<std::string>(args[0]), openingScheduleOwner,
+                                                  selected.provider, "Unavailable legacy opening cadence");
+            try {
+                const PackCadenceRequest request{_state.date, std::get<bool>(args[1]), operation};
+                return std::int64_t(packEventCadence(_content, rule, request, &eventCalendar, cancellation));
+            } catch (const ScriptError &) {
+                cadenceFailure = std::current_exception();
+                throw;
+            }
+        };
+        auto selector = _content.activate(target, {
+            {"event_deadline", {String, Boolean}, Integer, [&](auto args) {
+                return cadence(args, PackCadenceOperation::Deadline);
+            }},
+            {"event_initial_date", {String, Boolean}, Integer, [&](auto args) {
+                return cadence(args, PackCadenceOperation::InitializePhase);
+            }},
+            {"date", {}, Integer, [&](auto) -> ScriptValue {
+                verifySchedulePreparation(active);
+                return std::int64_t(_state.date);
+            }},
+            {"interest_deadline", {}, Integer, [&](auto) -> ScriptValue {
+                verifySchedulePreparation(active);
+                return std::int64_t(*_state.loanInterestNext);
+            }},
+        }, cancellation);
+
+        const std::array<ScriptValue, 2> facts{std::string(event), initial};
+        active = true;
+        std::int64_t date;
+        try {
+            date = std::get<std::int64_t>(selector->invoke("deadline", facts, cancellation));
+        } catch (...) {
+            if (cadenceFailure) std::rethrow_exception(cadenceFailure);
+            throw;
+        }
+        if (date < 0 || date > UINT32_MAX || (event == loanInterestEventName && date != *_state.loanInterestNext) ||
+            (event != fineDueEvent && event != loanInterestEventName && date < std::int64_t(_state.date) + !initial))
+            throw std::runtime_error("Invalid legacy opening event deadline");
+        return date ? std::optional{static_cast<std::uint32_t>(date)} : std::nullopt;
     }
 
 private:

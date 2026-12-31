@@ -242,12 +242,13 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Route legacy opening deadlines through pack-selected cadence.**
-Retire the native event-name switch in
-[legacy opening registration](content/mission-scheduling.md#opening-registration).
-Preserve the prepared interest date, explicit fine-phase initialization,
-and the distinct initial deadlines for calendar events. Compare legacy and
-current providers across new sessions and restored queues.
+**Route task-window updates through their registered owners.**
+Replace concrete window-type delivery in
+[desktop task view services](content/runtime.md#desktop-task-view-services)
+where windows already own their update operations. Keep service order in
+Lua and preserve modal guards, cue timing, retirement and stacking.
+Verify the desktop task view services journey with default and replacement
+ordering.
 
 ## Desktop and core simulation priorities
 

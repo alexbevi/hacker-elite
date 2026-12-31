@@ -5,6 +5,7 @@
 #include "game/session_creation.h"
 #include "game/session_record.h"
 #include "game/session_security.h"
+#include "engine/event_cadence.h"
 #include "game/fine_expiry.h"
 #include "profiles/onboarding_identity.h"
 #include "debug/log.h"
@@ -84,14 +85,18 @@ void phase(const ContentSet &content,PhaseOptions options={}) {
     }
 }
 void query(const ContentSet &content) {
+    const auto initialize = [&](std::uint32_t date, bool initial, ScriptCancellation cancellation = {}) {
+        return packEventCadence(content, fineExpiryTarget, {date, initial, PackCadenceOperation::InitializePhase},
+                                nullptr, std::move(cancellation));
+    };
     for(const auto now:{1u,UINT32_MAX})
-        require(fineExpiryInitialDeadline(content,now,true)==now,"Initial date was narrowed or normalized");
-    require(fineExpiryInitialDeadline(content,1,false)==86401u,"Restored phase lost selected cadence");
-    bool overflow=false;try{(void)fineExpiryInitialDeadline(content,UINT32_MAX,false);}catch(...){overflow=true;}
+        require(initialize(now,true)==now,"Initial date was narrowed or normalized");
+    require(initialize(1,false)==86401u,"Restored phase lost selected cadence");
+    bool overflow=false;try{(void)initialize(UINT32_MAX,false);}catch(...){overflow=true;}
     require(overflow,"Overflowing restored phase was accepted");
     auto cancelled=std::make_shared<std::atomic_bool>(true);
     bool stopped=false;
-    try{(void)fineExpiryInitialDeadline(content,1,true,cancelled);}
+    try{(void)initialize(1,true,cancelled);}
     catch(const ScriptError &error){stopped=error.reason==ScriptFailure::Cancelled;}
     require(stopped,"Cancelled initialization lost its typed failure");
 }
@@ -172,7 +177,18 @@ int main(int argc,char **argv) {
         require(argc==5||argc==6,"Expected DATA BASE ROOT MODE [REPLACEMENT]");const IcuData data{fs::path(argv[1])};
         std::vector<fs::path> packs{fs::path(argv[2])};if(argc==6)packs.emplace_back(argv[5]);const auto content=ContentSet::load(packs,&data);
         const auto mode=fs::path(argv[4]).string();
-        if(mode=="query")query(content);
+        if (mode == "legacy-phase") {
+            const auto defaults = ContentSet::load({fs::path(argv[2])}, &data);
+            const auto seed = fixture(content);
+            for (const bool fresh : {false, true}) {
+                const auto expected = prepareWorldSchedule(defaults, seed, fresh);
+                const auto legacy = prepareWorldSchedule(content, seed, fresh);
+                require(legacy.worldSchedule == expected.worldSchedule,
+                        "Legacy opening changed a deadline, phase or insertion order");
+                require(prepareWorldSchedule(content, legacy, false).sameWorld(legacy),
+                        "Legacy opening changed a restored queue");
+            }
+        } else if(mode=="query")query(content);
         else if(mode=="init-instructions"||mode=="init-heap")phase(content,{.broken=true,
             .failure=mode=="init-instructions"?ScriptFailure::Instructions:ScriptFailure::Heap});
         else if(mode=="fixed-low"||mode=="fixed-high")phase(content,{.initialDate=mode=="fixed-low"?1u:UINT32_MAX});

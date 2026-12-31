@@ -224,19 +224,6 @@ SessionState prepareFineExpiry(const ContentSet &content, const SessionState &st
     detached.worldSchedule = std::move(schedule);
     detached.validate(content); return detached;
 }
-std::optional<std::uint32_t> fineExpiryInitialDeadline(const ContentSet &content, std::uint32_t now,
-        bool newWorld, ScriptCancellation cancellation) {
-    stopped(cancellation); require(now); const auto provider = selected(content);
-    try {
-        auto instance = content.activate(fineExpiryTarget, {}, cancellation);
-        const std::array<ScriptValue, 2> args{std::int64_t(now), newWorld};
-        const auto value = instance->invoke("initialize", args, cancellation); stopped(cancellation);
-        const auto n = std::get<std::int64_t>(value); require(n >= 0 && std::uint64_t(n) <= UINT32_MAX);
-        return n ? std::optional(std::uint32_t(n)) : std::nullopt;
-    } catch (const ScriptError &error) {
-        throw ScriptError(error.reason, "Fine expiry initialization failed: " + provider.provider);
-    } catch (...) { throw std::runtime_error("Fine expiry initialization failed: " + provider.provider); }
-}
 std::uint32_t fineExpiryDeadline(const ContentSet &content, std::uint32_t previous, bool initial,
         ScriptCancellation cancellation) {
     stopped(cancellation); require(previous); const auto provider = selected(content);

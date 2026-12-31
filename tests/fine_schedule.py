@@ -39,6 +39,21 @@ if __name__=='__main__':
                 assert ('org.example.phase-cadence' if mode=='custom' else 'hacker-elite') in result.stderr
             else:assert 'Fine expiry published' not in result.stderr,result.stderr
         run('phase');run('query')
+        legacy_schedule = pack('legacy-schedule')
+        manifest_path = legacy_schedule / 'manifest.json'
+        manifest = json.loads(manifest_path.read_text())
+        manifest['behaviors']['schedule'] = dict(model['behaviors']['world.schedule'], script='scripts/legacy-schedule.lua')
+        manifest['behaviors']['schedule'].pop('imports', None)
+        manifest['replacements']['hacker-elite:world.schedule'] = 'schedule'
+        (legacy_schedule / 'scripts/legacy-schedule.lua').write_text("""return {prepare = function()
+          for _, event in ipairs({"mission-generation", "security-reset", "mission-due-check", "recent-hack-check",
+                                  "npc-dispatch", "offer-expiry", "loan-interest"}) do
+            if host.available(event) then host.register(event) end
+          end
+          return nil
+        end}""", encoding='utf-8')
+        write_json(manifest_path, manifest)
+        run('legacy-phase', legacy_schedule)
         run('disabled',pack('phase-disabled',expiry.replace('return new_world and now or now + day','return 0')))
         run('init-error',pack('phase-init-error',expiry.replace('return new_world and now or now + day','error("fine-schedule-private")')))
         for index,expression in enumerate(['-1','4294967296','now/1','nil','false','"date"','host.mission_count()']):
