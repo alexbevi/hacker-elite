@@ -380,6 +380,25 @@ return {order = order}
         pointer_order.replace("close border", "close"), encoding="utf-8"
     )
     write_json(live / "bad-pointer-order.json", requirements_manifest)
+    del requirements_manifest["views"]["pointer-order"]
+    border = '    host.control("border", 275, 420, 90, 18, "close")\n'
+    close = next(line for line in source.splitlines(keepends=True) if 'host.control("close",' in line)
+    authored = (live / "border-close.lua").read_text(encoding="utf-8")
+    assert authored.count(border) == authored.count(close) == 1
+    authored = authored.replace(border, "").replace(close, close + border + """    host.control_id("title", "filecopier_title")
+    host.control_id("border", "filecopier_border")
+    host.control_id("progress", "filecopier_progress")
+    host.control_id("close", "fixture-copier-close")
+""")
+    for name, layout in (
+        ("authored-controls", authored),
+        ("duplicate-control-id", authored.replace('"fixture-copier-close"', '"filecopier_title"')),
+        ("partial-control-ids", authored.replace('    host.control_id("close", "fixture-copier-close")\n', '')),
+    ):
+        script = name + ".lua"
+        requirements_manifest["views"]["copier"]["script"] = script
+        (live / script).write_text(layout, encoding="utf-8")
+        write_json(live / (name + ".json"), requirements_manifest)
     manifest["views"]["resting-fill"]["script"] = "bad-resting-fill.lua"
     (live / "bad-resting-fill.lua").write_text(
         "return {fill = function() return 101 end}", encoding="utf-8"

@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move file-tool control IDs and ordering into pack layout declarations.**
-Keep existing control identities for automation and preserve pointer priority
-when authored controls overlap or reload during a gesture.
+**Move Log Modifier editor control IDs into pack layout declarations.**
+Preserve editor automation, focus, draft contents and pending composition
+when a replacement is accepted or rejected.
 
 ## Desktop and core simulation priorities
 

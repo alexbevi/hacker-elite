@@ -864,7 +864,8 @@ it to Select source and full width.
 
 File Copier, File Deleter, Decrypter, the [log tools](logs.md#log-tool-views),
 [Log Modifier](logs.md#log-modifier-view), and Defrag share the window contract. On open, the
-adapter invokes `open()` and passes its result to `compose(state)`. Composition
+adapter invokes `open()` and passes its result and the tool kind to
+`compose(state, capability)`. Composition
 returns `"window"` and declares each control role once. The
 [shared canvas](../../src/app/view_canvas.cpp) owns the main control group,
 retires its callbacks with that group and restores renderer state after the
@@ -876,6 +877,7 @@ tools. Copier publishes through its own staged transfer.
 | Host | Contract |
 | --- | --- |
 | `control(role, x, y, w, h, action)` | Declare a rectangle inside the 1024×768 canvas for `title`, `border`, `progress`, or `close`. Progress is at least six pixels wide. Set the release action to `close`, the empty string, or the tool's primary action. Defrag uses `start`. The other views use `select`. |
+| `control_id(role, stem)` | Declare a unique ID stem for each of the four controls. Stems are 1–128 ASCII letters, digits, dots, underscores or hyphens. The host appends a space and the task instance. Omit all stems to use the legacy IDs and order. |
 | `sprite(role, path)` | Image-based panels each declare a mounted TIFF under `graphics/` for `icon`, `close`, `close-hover` and `close-pressed`. |
 | `sprite_style(role, opacity, fit)` | Optional style after declaring a sprite. Opacity is a percentage or −1 to preserve source alpha. `fit` scales artwork to the control rectangle. Defaults are 100 and true. |
 | `border(state, lowR, lowG, lowB, highR, highG, highB)` | Declare normalized RGB corner colors once per `normal`, `hover` or `pressed` state. Low is the top-left and bottom-right color. |
@@ -892,6 +894,9 @@ tools. Copier publishes through its own staged transfer.
 | `label_offset(role, x, baseline)` | Set a Defrag text button's horizontal origin and baseline relative to its rectangle once. The origin must leave at least six pixels of width, and the baseline must be in 0…767. |
 | `move_duration(milliseconds)` | Optionally declare travel time once for a targetable panel. Use a positive signed 32-bit value. |
 | `move_offset(role, x, y)` | Optionally declare a non-title control's offset from the title once. Signed offsets in −1023…1023 horizontally and −767…767 vertically apply after movement begins. |
+
+The [ID fallback](../../packs/hacker-elite/src/ui/tasks/file_tool_control_ids.lua)
+uses the same stems as the bundled layouts.
 
 When a layout omits a tooltip, the
 [tooltip view](../../packs/hacker-elite/src/ui/tasks/file_tool_tooltips.lua)
@@ -922,11 +927,13 @@ order on open or reload. An invalid order leaves the live window in place
 during reload.
 
 The [pointer order view](../../packs/hacker-elite/src/ui/tasks/file_tool_pointer_order.lua)
-exports `order(capability) -> string`. List each of `title`, `border`,
-`progress` and `close` once, back to front, separated by whitespace. The
-frontmost control receives the hit, including a passive control that has no
-action. The bundled view registers title, border, progress and close in that
-order. Registration is scoped to the window's main controls. The Log
+exports `order(capability, declared) -> string`. With explicit IDs, `declared`
+contains the layout's control declaration order. Layouts that omit IDs supply
+an empty string. The bundled policy uses the declared order when present and
+uses title, border, progress, close for older layouts. A replacement can
+return any order that lists the four roles once, back to front, separated by
+whitespace. The frontmost control receives the hit, including passive controls.
+Registration is scoped to the window's main controls. The Log
 Modifier editor keeps its own controls and focus. Reload keeps the window's
 stack position, suppresses the pending release after a successful replacement,
 and keeps the accepted registrations if validation fails.

@@ -107,6 +107,18 @@ local function replacement(destination_caption, caption_wait, legacy)
     return nil
 end
 
+local function reject_policy(pack, manifest, message, progress, target)
+    local prior, work = host.control(progress), host.progress()
+    local caption = host.caption(progress)
+    host.select_manifest(pack, manifest)
+    host.move(target or progress)
+    host.key("F5", false)
+    local error_message = host.diagnostic()
+    assert(host.modal() and host.contains(error_message, message), error_message)
+    assert(host.control(progress) == prior and host.progress() == work and host.caption(progress) == caption)
+    host.dismiss()
+end
+
 local function reload()
     local title, progress, close = "filecopier_title 1", "filecopier_progress 1", "filecopier_close 1"
     local pack, border = "copier-live-layout", "filecopier_border 1"
@@ -162,20 +174,9 @@ local function reload()
     assert(host.control(progress) == prior and host.progress() == work)
     host.dismiss()
 
-    local function reject_policy(manifest, message, target)
-        local caption = host.caption(progress)
-        host.select_manifest(pack, manifest)
-        host.move(target or progress)
-        host.key("F5", false)
-        local error_message = host.diagnostic()
-        assert(host.modal() and host.contains(error_message, message), error_message)
-        assert(host.control(progress) == prior and host.progress() == work and host.caption(progress) == caption)
-        host.dismiss()
-    end
-
-    reject_policy("missing-source", "Missing file window caption 'status.source'")
-    reject_policy("bad-requirements", "Missing file window caption 'status.extra'")
-    reject_policy("bad-eligibility", "declared export 'eligible' is missing")
+    reject_policy(pack, "missing-source", "Missing file window caption 'status.source'", progress)
+    reject_policy(pack, "bad-requirements", "Missing file window caption 'status.extra'", progress)
+    reject_policy(pack, "bad-eligibility", "declared export 'eligible' is missing", progress)
 
     host.select_manifest(pack, "alternate-requirements")
     local px, py = host.bounds(border, "x") + 5, host.bounds(border, "y") + 5
@@ -224,8 +225,7 @@ local function reload()
     local overlap = host.rgb(overlap_x, overlap_y)
     assert(overlap >> 16 > (overlap & 255), "The replacement should put the red border over blue progress")
 
-    prior, work = host.control(progress), host.progress()
-    reject_policy("bad-layers", "Unknown or repeated file tool draw order entry: border", title)
+    reject_policy(pack, "bad-layers", "Unknown or repeated file tool draw order entry: border", progress, title)
     host.interact("reset", border)
     assert(host.rgb(overlap_x, overlap_y) == overlap, "An invalid order changed the accepted drawing")
 
@@ -248,8 +248,8 @@ local function reload()
     host.release_at(hit_x, hit_y)
     assert(host.exists(close), "Reload allowed an in-flight release to close the tool")
 
-    prior, work = host.control(progress), host.progress()
-    reject_policy("bad-pointer-order", "Incomplete file tool pointer order", title)
+    prior = host.control(progress)
+    reject_policy(pack, "bad-pointer-order", "Incomplete file tool pointer order", progress, title)
     host.select_manifest(pack, "alternate-requirements")
     host.down_at(hit_x, hit_y)
     assert(host.pressed(border) and not host.pressed(close), "The accepted replacement should put border above close")
@@ -258,6 +258,35 @@ local function reload()
     assert(order_error == "" and host.control(progress) ~= prior, order_error)
     host.release_at(hit_x, hit_y)
     assert(host.exists(close), "Restoring the default order retargeted a held press")
+    return nil
+end
+
+local function authored_controls()
+    local title, progress, close = "filecopier_title 1", "filecopier_progress 1", "filecopier_close 1"
+    local pack, border = "copier-live-layout", "filecopier_border 1"
+    local downloading_width = host.bounds(progress, "w")
+    local work = host.progress()
+    local hit_x = math.max(host.bounds(border, "x"), host.bounds(close, "x")) + 2
+    local hit_y = math.max(host.bounds(border, "y"), host.bounds(close, "y")) + 2
+
+    reject_policy(pack, "duplicate-control-id", "Invalid or duplicate file tool control ID", progress, title)
+    reject_policy(pack, "partial-control-ids", "Incomplete file tool control IDs", progress, title)
+
+    local authored_close = "fixture-copier-close 1"
+    host.select_manifest(pack, "authored-controls")
+    host.down_at(hit_x, hit_y)
+    assert(host.pressed(close))
+    host.key("F5", false)
+    assert(host.diagnostic() == "" and not host.exists(close) and host.exists(authored_close), host.diagnostic())
+    host.release_at(hit_x, hit_y)
+    assert(host.exists(authored_close) and host.progress() >= work)
+    host.down_at(hit_x, hit_y)
+    assert(host.pressed(border) and not host.pressed(authored_close), "Declaration order did not place border above close")
+
+    host.select_manifest(pack, "alternate-requirements")
+    host.key("F5", false)
+    host.release_at(hit_x, hit_y)
+    assert(host.diagnostic() == "" and host.exists(close) and not host.exists(authored_close), host.diagnostic())
 
     host.complete_download()
     host.tick(1000)
@@ -326,6 +355,7 @@ return {
     replacement = function() return replacement("Select memory slot", 1000) end,
     legacy_work = function() return replacement("Ready to store", 400, true) end,
     reload = reload,
+    authored_controls = authored_controls,
     invalid_initial = function() return invalid_opening_caption("Unknown file tool initial caption recipe") end,
     invalid_fallback = function() return invalid_opening_caption("cannot read undeclared catalog namespace 'unlisted'") end,
     zero_width_reload = zero_width_reload,

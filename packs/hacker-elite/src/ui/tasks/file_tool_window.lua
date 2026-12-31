@@ -4,9 +4,27 @@ local function empty()
     return ""
 end
 
+local prefixes = {
+    ["file-copier"] = "filecopier_",
+    ["file-deleter"] = "filedeleter_",
+    decrypter = "decrypter_",
+    defrag = "defrag_",
+    ["log-deleter"] = "logdeleter_",
+    ["log-undeleter"] = "logundeleter_",
+    ["log-modifier"] = "logmodifier_",
+}
+
+local function control_ids(capability)
+    local prefix = assert(prefixes[capability], "Unknown file tool capability")
+    for _, role in ipairs({"title", "border", "progress", "close"}) do
+        host.control_id(role, prefix .. role)
+    end
+end
+
 local function create(icon, controls, style)
-    local function compose()
+    local function compose(_, capability)
         controls()
+        if capability then control_ids(capability) end
         if icon then
             host.sprite("icon", icon)
             host.sprite("close", "close.tif")
@@ -54,4 +72,4 @@ local function logTool(ui, phases, workCaption, updateProgress)
     return view
 end
 
-return {create = create, targetControls = targetControls, logTool = logTool}
+return {create = create, targetControls = targetControls, logTool = logTool, control_ids = control_ids}

@@ -41,18 +41,15 @@ constexpr auto followTarget = "hacker-elite:file-tool-follow";
 constexpr auto releaseTarget = "hacker-elite:file-tool-release";
 constexpr auto progressEligibilityTarget = "hacker-elite:file-tool-progress-eligibility";
 
-struct ToolProfile {
-    std::string_view controls, catalogs;
-};
-constexpr ToolProfile profile(FileToolKind kind) {
+constexpr std::string_view toolCapability(FileToolKind kind) {
     switch (kind) {
-    case FileToolKind::Defrag: return {"defrag_", "defrag"};
-    case FileToolKind::Copier: return {"filecopier_", "file-copier"};
-    case FileToolKind::Deleter: return {"filedeleter_", "file-deleter"};
-    case FileToolKind::Decrypter: return {"decrypter_", "decrypter"};
-    case FileToolKind::LogDeleter: return {"logdeleter_", "log-deleter"};
-    case FileToolKind::LogUndeleter: return {"logundeleter_", "log-undeleter"};
-    case FileToolKind::LogModifier: return {"logmodifier_", "log-modifier"};
+    case FileToolKind::Defrag: return "defrag";
+    case FileToolKind::Copier: return "file-copier";
+    case FileToolKind::Deleter: return "file-deleter";
+    case FileToolKind::Decrypter: return "decrypter";
+    case FileToolKind::LogDeleter: return "log-deleter";
+    case FileToolKind::LogUndeleter: return "log-undeleter";
+    case FileToolKind::LogModifier: return "log-modifier";
     }
     throw std::logic_error("Unknown file tool");
 }
@@ -98,8 +95,7 @@ std::size_t roleIndex(const auto &roles, std::string_view role) {
 
 template<class Item, std::size_t Count, class Name = std::identity>
 std::array<std::size_t, Count> prepareOrder(const ContentSet &views, std::string_view target,
-    std::string_view capability, const std::array<Item, Count> &items, std::string_view description, Name nameOf = {}) {
-    const std::array<ScriptValue, 1> args{std::string(capability)};
+    std::span<const ScriptValue> args, const std::array<Item, Count> &items, std::string_view description, Name nameOf = {}) {
     auto policy = activateControlPolicy(views, target, "order");
     const auto value = policy->invoke("order", args);
     const auto *sequence = std::get_if<std::string>(&value);
@@ -371,9 +367,10 @@ struct FileToolLayout {
     struct Control {
         SDL_Rect bounds{};
         std::optional<FileToolAction> action;
-        std::string label;
+        std::string label, id;
     };
     std::array<Control, 4> controls{};
+    std::string pointerOrder;
     std::array<Sprite, 4> sprites;
     FileToolTooltips tooltips;
     TextButtonStyles labelStyles;
@@ -386,6 +383,21 @@ struct FileToolLayout {
     EditorLayout editor;
 };
 
+ScriptHostFunction controlIdBinding(FileToolLayout &layout) {
+    using enum ScriptKind;
+    return {"control_id", {String, String}, Nil, [&layout](auto args) -> ScriptValue {
+        const auto &id = ViewArguments::string(args[1]);
+        constexpr std::string_view idCharacters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-";
+        if (id.empty() || id.size() > 128 || id.find_first_not_of(idCharacters) != id.npos ||
+            std::ranges::any_of(layout.controls, [&](const auto &control) { return control.id == id; }))
+            throw std::runtime_error("Invalid or duplicate file tool control ID");
+        auto &control = layout.controls[roleIndex(controlRoles, ViewArguments::string(args[0]))];
+        if (!control.id.empty()) throw std::runtime_error("Repeated file tool control role ID");
+        control.id = id;
+        return {};
+    }};
+}
+
 ScriptHostFunction captionOffsetBinding(std::optional<SDL_Point> &offset) {
     using enum ScriptKind;
     return {"caption_offset", {Integer, Integer}, Nil, [&offset](auto args) -> ScriptValue {
@@ -397,7 +409,7 @@ ScriptHostFunction captionOffsetBinding(std::optional<SDL_Point> &offset) {
 
 void validateCaptionRequirements(const ContentSet &content, FileToolKind kind, const FileToolLayout &layout) {
     using enum ScriptKind;
-    const std::array<ScriptValue, 2> facts{std::string(profile(kind).catalogs), layout.workCaptions};
+    const std::array<ScriptValue, 2> facts{std::string(toolCapability(kind)), layout.workCaptions};
     const auto result = content.invokeView(captionRequirementsTarget, "compose", facts, {
         {"require_caption", {String}, Nil, [&](auto args) -> ScriptValue {
             const auto &recipe = ViewArguments::string(args[0]);
@@ -416,13 +428,17 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
     using namespace ViewArguments;
     FileToolLayout layout;
     std::vector<ScriptValue> typeOrder;
-    const std::array<ScriptValue, 1> args{content.invokeView(target, "open", {}, {})};
+    const ScriptValue capability = std::string(toolCapability(kind));
+    const std::array<ScriptValue, 2> args{content.invokeView(target, "open", {}, {}), capability};
     std::vector<ScriptHostFunction> bindings{
+        controlIdBinding(layout),
         {"control", {String, Integer, Integer, Integer, Integer, String}, Nil, [&](auto values) -> ScriptValue {
             const auto role = roleIndex(controlRoles, string(values[0]));
             auto &control = layout.controls[role];
             if (control.bounds.w) throw std::runtime_error("Duplicate file window control");
             control.bounds = region(values.subspan(1, 4));
+            if (!layout.pointerOrder.empty()) layout.pointerOrder += ' ';
+            layout.pointerOrder += controlRoles[role];
             const auto &action = string(values[5]);
             if (action.empty()) return {};
             const auto binding = std::ranges::find(releaseActions, action, &ReleaseBinding::name);
@@ -540,10 +556,19 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
     if (result != "window" || !decorated || layout.controls[2].bounds.w < 6 ||
         std::ranges::any_of(layout.controls, [](const auto &control) { return !control.bounds.w; }))
         throw std::runtime_error("Incomplete file tool window");
+    const auto hasId = [](const auto &control) { return !control.id.empty(); };
+    if (std::ranges::none_of(layout.controls, hasId)) {
+        const std::array facts{capability};
+        if (content.invokeView("hacker-elite:file-tool-control-ids", "compose", facts, {controlIdBinding(layout)}) != "control-ids")
+            throw std::runtime_error("Invalid file tool control ID composition");
+        layout.pointerOrder.clear();
+    }
+    if (!std::ranges::all_of(layout.controls, hasId))
+        throw std::runtime_error("Incomplete file tool control IDs");
     const auto &progress = layout.controls[2].bounds;
     if (!layout.captionOffset) {
         const std::array<ScriptValue, 3> facts{
-            std::string(profile(kind).catalogs), std::int64_t(progress.w), std::int64_t(progress.h),
+            std::string(toolCapability(kind)), std::int64_t(progress.w), std::int64_t(progress.h),
         };
         if (content.invokeView(captionPlacementTarget, "compose", facts,
                                {captionOffsetBinding(layout.captionOffset)}) != "caption-placement")
@@ -592,7 +617,7 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
     if (!layout.travel.complete(!defrag)) {
         FileToolTravel defaults;
         std::array<ScriptValue, 1 + 2 * controlRoles.size()> travelArgs;
-        travelArgs.front() = std::string(profile(kind).catalogs);
+        travelArgs.front() = std::string(toolCapability(kind));
         for (std::size_t i = 0; i < layout.controls.size(); ++i) {
             travelArgs[1 + 2 * i] = std::int64_t(layout.controls[i].bounds.x);
             travelArgs[2 + 2 * i] = std::int64_t(layout.controls[i].bounds.y);
@@ -1100,7 +1125,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         auto policy = views.activateView("hacker-elite:file-tool-work-width");
         static const std::array<std::string, 1> exports{"conversion"};
         policy->requireExports(exports);
-        const std::array<ScriptValue, 1> args{std::string(profile(values.kind).catalogs)};
+        const std::array<ScriptValue, 1> args{std::string(toolCapability(values.kind))};
         const auto decision = policy->invoke("conversion", args);
         const auto *conversion = std::get_if<std::string>(&decision);
         if (conversion && *conversion == "integer") return WidthConversion::Integer;
@@ -1111,7 +1136,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         auto policy = views.activateView("hacker-elite:file-tool-resting-fill");
         static const std::array<std::string, 1> exports{"fill"};
         policy->requireExports(exports);
-        const std::array<ScriptValue, 1> args{std::string(profile(values.kind).catalogs)};
+        const std::array<ScriptValue, 1> args{std::string(toolCapability(values.kind))};
         const auto decision = policy->invoke("fill", args);
         const auto *fill = std::get_if<std::int64_t>(&decision);
         if (!fill || *fill < 0 || *fill > 100)
@@ -1136,7 +1161,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     }
     PhaseCaption fallbackCaption(std::string_view recipe, bool immediate) const {
         using enum ScriptKind;
-        const std::array<ScriptValue, 3> facts{std::string(profile(values.kind).catalogs), std::string(recipe), immediate};
+        const std::array<ScriptValue, 3> facts{std::string(toolCapability(values.kind)), std::string(recipe), immediate};
         std::optional<int> delay;
         auto key = viewContent().invokeView(fallbackCaptionTarget, "handle", facts, {
             {"caption_delay", {Integer}, Nil, [&](auto args) -> ScriptValue {
@@ -1169,7 +1194,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::string initialCaption(LogModifierPhase phase = LogModifierPhase::Target) {
         const auto index = static_cast<std::size_t>(phase);
         const std::array<ScriptValue, 3> facts{
-            std::string(profile(values.kind).catalogs), std::string(logModifierPhaseNames.at(index)),
+            std::string(toolCapability(values.kind)), std::string(logModifierPhaseNames.at(index)),
             modifierCaptions.at(index),
         };
         auto policy = viewContent().activateView("hacker-elite:file-tool-initial-caption");
@@ -1194,7 +1219,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     }
     bool followDecision(ScriptProgram &policy, const FollowFacts &facts) const {
         const std::array<ScriptValue, 5> args{
-            std::string(profile(values.kind).catalogs), facts.selected, facts.running, facts.editing, facts.moving,
+            std::string(toolCapability(values.kind)), facts.selected, facts.running, facts.editing, facts.moving,
         };
         return std::get<bool>(policy.invoke("follow", args));
     }
@@ -1205,7 +1230,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::optional<AuthorizedRelease> routeRelease(FileToolAction pending) {
         const auto &binding = releaseBinding(pending);
         const auto &views = viewContent();
-        const auto capability = profile(values.kind).catalogs;
+        const auto capability = toolCapability(values.kind);
         const bool running = values.interaction.running;
         const bool started = defragCompleted.has_value();
         const std::array<ScriptValue, 4> args{std::string(capability), std::string(binding.name), running, started};
@@ -1247,7 +1272,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         }
         try {
             const std::array<ScriptValue, 3> args{
-                std::string(profile(values.kind).catalogs), std::string(releaseBinding(*requestedAction).name),
+                std::string(toolCapability(values.kind)), std::string(releaseBinding(*requestedAction).name),
                 std::string(releaseBinding(incoming).name),
             };
             if (std::get<bool>(releasePolicy->invoke("replace", args))) requestedAction = incoming;
@@ -1367,7 +1392,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         std::unique_ptr<ScriptProgram> legacyProgress;
         if (!workProgressPolicy)
             legacyProgress = viewContent().activateView("hacker-elite:file-tool-legacy-work-progress");
-        const ScriptValue capability = std::string(profile(values.kind).catalogs);
+        const ScriptValue capability = std::string(toolCapability(values.kind));
         CaptionUpdate next;
         for (const auto &sample : samples) {
             percent.reset();
@@ -1489,8 +1514,9 @@ struct FileToolWindow::State final : FileToolPresentation,
             Layer{"buttons", &State::drawButtons},
             Layer{"editor", &State::drawEditor},
         };
+        const std::array<ScriptValue, 1> facts{std::string(capability)};
         const auto orderIndices = prepareOrder(views, "hacker-elite:file-tool-layers",
-                                               capability, layers, "draw order", &Layer::name);
+                                               facts, layers, "draw order", &Layer::name);
         DrawOrder order{};
         static_assert(layers.size() == order.size());
         std::ranges::transform(orderIndices, order.begin(), [&](std::size_t index) { return layers[index].draw; });
@@ -1515,18 +1541,19 @@ struct FileToolWindow::State final : FileToolPresentation,
         Chrome next;
         next.canvas = std::make_unique<ViewCanvas>(renderer, ViewSource(data, views, {fonts, theme}, resources, locale, localized),
             buttons, messages, layoutTarget, now, ViewCanvas::Bind{});
-        const auto tool = profile(values.kind);
-        next.drawOrder = prepareDrawOrder(views, tool.catalogs);
+        const auto capability = toolCapability(values.kind);
+        next.drawOrder = prepareDrawOrder(views, capability);
+        const std::array<ScriptValue, 2> pointerFacts{std::string(capability), layout.pointerOrder};
         const auto pointerOrder = prepareOrder(views, "hacker-elite:file-tool-pointer-order",
-                                               tool.catalogs, controlRoles, "pointer order");
+                                               pointerFacts, controlRoles, "pointer order");
         next.progressBar.restingFill = prepareRestingFill(views);
         next.progressBar.conversion = prepareWidthConversion(views);
         next.moveDuration = layout.travel.duration;
-        const std::string prefix(tool.controls);
+        const auto instance = " " + std::to_string(values.interaction.identity.task.instance);
         const auto weak = weak_from_this();
         for (const auto i : pointerOrder) {
-            auto id = prefix + std::string(controlRoles[i]) + " " + std::to_string(values.interaction.identity.task.instance);
             const auto &control = layout.controls[i];
+            auto id = control.id + instance;
             auto bounds = control.bounds;
             const SDL_Point initial{bounds.x - layout.controls[0].bounds.x, bounds.y - layout.controls[0].bounds.y};
             next.offsets[i] = layout.travel.offsets[i].value();
@@ -1589,7 +1616,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         next.borderOutline = layout.palette.borderOutline.value();
         FileToolTooltips defaults;
         if (std::ranges::any_of(layout.tooltips, [](const auto &recipe) { return recipe.key.empty(); })) {
-            const std::array<ScriptValue, 1> args{std::string(profile(values.kind).catalogs)};
+            const std::array<ScriptValue, 1> args{std::string(toolCapability(values.kind))};
             if (views.invokeView(tooltipTarget, "compose", args, tooltipBindings(defaults)) != "tooltips")
                 throw std::runtime_error("Invalid file tool tooltip composition");
         }

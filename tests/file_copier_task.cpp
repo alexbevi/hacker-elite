@@ -605,7 +605,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         changed.update(0);
         const Test::InspectionScenario scenario(*renderer, *window, root, "file_copier.lua");
         using enum ScriptKind;
-        const auto time = scenario(std::string(name), changed, *layout->shared, 0, {
+        const std::vector<ScriptHostFunction> bindings{
             {"progress", {}, Integer, [&](auto) -> ScriptValue {
                 const auto *work = session.fileCopier(task);
                 require(work && work->phase == FileCopierPhase::Downloading, "Copier lost its download phase");
@@ -643,7 +643,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         "Layout changed placement or the stored phase");
                 return {};
             }},
-        });
+        };
+        auto time = scenario(std::string(name), changed, *layout->shared, 0, bindings);
+        if (reload) time = scenario("authored_controls", changed, *layout->shared, time, bindings);
         require(!session.fileCopier(task) && !changed.takeError(), "Replacement close did not retire the task cleanly");
         if (reload) {
             const auto livePack = root / "copier-live-layout";
