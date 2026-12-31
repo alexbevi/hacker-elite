@@ -10,24 +10,24 @@ class GameSession;
 
 class SecurityBypassWindow : public ReloadableTaskWindow {
 public:
-    enum class Request { Select, Pause, Close };
+    static constexpr std::string_view servicePhase = "security-bypass";
     SecurityBypassWindow(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
                          MessageBox &messages, GameSession &session, TaskHandle task,
-                         std::uint32_t now, std::string target, bool analysisVisible,
-                         std::shared_ptr<const ContentSet> accepted = {});
+                         std::uint32_t now, std::string target, TaskWindowActionHandler routeAction,
+                         std::function<bool()> analysisVisible, std::shared_ptr<const ContentSet> accepted = {});
     TaskHandle task() const override { return _task; }
     bool active() const override;
     std::string_view layoutView() const override { return _target; }
     bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
     void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
-    const ContentSet &actionContent() const;
-    std::optional<Request> takeRequest();
+    TaskWindowService updateService() const override { return {servicePhase, "security-bypass.control"}; }
+    void serviceUpdate(std::uint32_t now, bool blocked) override;
     void anchor(SDL_Rect device, std::uint32_t now);
-    void update(std::uint32_t now, bool analysisVisible);
     void raise() override;
     void draw() override;
 
 private:
+    enum class Request { Select, Pause, Close };
     enum class Placement { Hidden, Fixed, Follow };
     struct PlacementFacts {
         SecurityBypassPhase phase = SecurityBypassPhase::Idle;
@@ -58,6 +58,8 @@ private:
     static Placement resolvePlacement(const ContentSet &content, const PlacementFacts &facts);
     static void place(Presentation &view, SDL_Point origin);
     void position(SDL_Point origin);
+    void updatePlacement(std::uint32_t now);
+    const ContentSet &actionContent() const;
 
     SDL_Renderer &_renderer;
     ViewSource _source;
@@ -66,6 +68,8 @@ private:
     GameSession &_session;
     TaskHandle _task;
     std::string _target;
+    TaskWindowActionHandler _routeAction;
+    std::function<bool()> _analysisVisible;
     std::unique_ptr<Presentation> _view;
     SDL_Point _origin{};
     std::optional<PanelMotion> _movement;

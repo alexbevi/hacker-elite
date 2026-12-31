@@ -242,6 +242,12 @@ handles clicks on the main icon and Close. By default the icon selects and
 raises the task window, and Close retires it. Pause releases the device temporarily.
 Disconnect releases bypasses on the old connection. The base rule retires
 active and paused tasks.
+
+In the [`security-bypass` frame phase](runtime.md#desktop-task-view-services),
+Desktop delivers the pending Connection Analysis target before the shared
+host updates the panels. The host discards queued panel actions while a
+modal is open.
+
 [Development reload](runtime.md#development-reload) changes the visible panel
 while keeping its task, selection, phase, position and any in-progress movement.
 A rejected candidate leaves the accepted controls and their actions available.

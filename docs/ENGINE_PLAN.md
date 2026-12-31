@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move security bypass windows to the shared task-window frame service.**
-Keep pending controls, Analysis pane changes and task cleanup in frame order.
-Use checked commands for select, pause and close, and remove the separate
-Desktop frame traversal.
+**Let pack registration select the authored assignment deadline effect.**
+Keep assignment lookup, expiry approval and removal in a checked candidate.
+Preserve canonical saved payloads and legacy handler compatibility, and
+remove assignment-specific selection from the main dispatch loop.
 
 ## Desktop and core simulation priorities
 

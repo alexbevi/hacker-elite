@@ -9,13 +9,18 @@
 namespace HackerElite {
 SecurityBypassWindow::SecurityBypassWindow(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
                                            MessageBox &messages, GameSession &session, TaskHandle task,
-                                           std::uint32_t now, std::string target, bool analysisVisible,
+                                           std::uint32_t now, std::string target, TaskWindowActionHandler routeAction,
+                                           std::function<bool()> analysisVisible,
                                            std::shared_ptr<const ContentSet> accepted)
     : _renderer(renderer), _source(std::move(source)), _buttons(buttons), _messages(messages),
-      _session(session), _task(task), _target(std::move(target)) {
+      _session(session), _task(task), _target(std::move(target)), _routeAction(std::move(routeAction)),
+      _analysisVisible(std::move(analysisVisible)) {
+    if (!_routeAction || !_analysisVisible)
+        throw std::invalid_argument("Security Bypass window requires action and Analysis handlers");
+
     using Replacement = ButtonManager::Replacement;
     Replacement replacement(_buttons, {});
-    _view = compose(std::move(accepted), now, analysisVisible);
+    _view = compose(std::move(accepted), now, _analysisVisible());
     position(_view->origin);
     replacement.commit(Replacement::Interaction::Retain);
 }
@@ -100,8 +105,25 @@ const ContentSet &SecurityBypassWindow::actionContent() const {
     return _view->accepted ? *_view->accepted : _source.content;
 }
 
-std::optional<SecurityBypassWindow::Request> SecurityBypassWindow::takeRequest() {
-    return std::exchange(*_view->request, {});
+void SecurityBypassWindow::serviceUpdate(std::uint32_t now, bool blocked) {
+    if (!active()) return;
+    const auto request = std::exchange(*_view->request, {});
+    if (blocked) return;
+
+    if (request && _session.tasks()->active()) {
+        switch (*request) {
+        case Request::Select:
+            _routeAction(actionContent(), TaskWindowAction::Select);
+            break;
+        case Request::Pause:
+            _session.toggleSecurityBypass(_task);
+            break;
+        case Request::Close:
+            _routeAction(actionContent(), TaskWindowAction::Close);
+            break;
+        }
+    }
+    if (active() && !_messages.visible()) updatePlacement(now);
 }
 
 void SecurityBypassWindow::place(Presentation &view, SDL_Point origin) {
@@ -166,9 +188,9 @@ SecurityBypassWindow::Placement SecurityBypassWindow::resolvePlacement(
     throw std::runtime_error("Invalid Security Bypass placement");
 }
 
-void SecurityBypassWindow::update(std::uint32_t now, bool analysisVisible) {
+void SecurityBypassWindow::updatePlacement(std::uint32_t now) {
     const auto *state = _session.securityBypass(_task);
-    const auto facts = placementFacts(*state, analysisVisible);
+    const auto facts = placementFacts(*state, _analysisVisible());
     if (_view->placementFailed) {
         _view->facts = facts;
         return;

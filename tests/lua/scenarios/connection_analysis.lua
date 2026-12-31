@@ -416,6 +416,15 @@ local function window_policy()
     return host.rgb(host.bounds(status, "x") + 4, host.bounds(status, "y") + 4)
   end
   if not host.retail() then assert(status_color() == (custom and 0x4b69b9 or 0x379b46)) end
+  host.activate(pause)
+  host.show_modal()
+  host.tick(0)
+  assert(host.modal() and host.phase("Proxy_Bypass") == "active", "A queued pause ran behind the modal")
+  host.dismiss()
+  host.tick(0)
+  assert(host.phase("Proxy_Bypass") == "active" and host.control(first_main) == first_control,
+         "A blocked pause survived dismissal")
+
   task_button(first, "pause")
   assert(host.phase("Proxy_Bypass") == "paused" and host.control(first_main) == first_control)
   if not host.retail() then assert(status_color() == 0xbe373c) end

@@ -92,13 +92,6 @@ public:
         eraseIf([task](const TaskWindow &window) { return window.task() == task; });
     }
 
-    template<class Window>
-    void removeInactive() {
-        eraseIf([](const TaskWindow &window) {
-            return dynamic_cast<const Window *>(&window) && !window.active();
-        });
-    }
-
     void removeInactive(std::string_view phase) {
         eraseIf([phase](const TaskWindow &window) {
             return window.updateService().phase == phase && !window.active();

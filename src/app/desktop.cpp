@@ -6728,7 +6728,8 @@ void Desktop::presentSecurityBypass(TaskHandle task, std::uint32_t now, std::str
     const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<SecurityBypassWindow>(
         *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages,
-        *_session, task, now, std::move(target), bool(analysisPane()), accepted == _viewSources.end() ? nullptr : accepted->second));
+        *_session, task, now, std::move(target), taskWindowActions(task), [this] { return bool(analysisPane()); },
+        accepted == _viewSources.end() ? nullptr : accepted->second));
 }
 void Desktop::presentGatewayDevice(TaskHandle task, std::uint32_t now, std::string target) {
     if (!_shared->resources) throw std::logic_error("Gateway device needs mounted graphics");
@@ -7017,37 +7018,12 @@ void Desktop::serviceAnalysisTarget(const LocalFormPane::TargetRequest &target, 
     }
 }
 
-void Desktop::serviceSecurityBypasses(std::uint32_t now) {
+void Desktop::serviceAnalysisTargetRequest(std::uint32_t now) {
     if (!_session->tasks()) return;
     if (auto *analysis = analysisPane()) {
         if (const auto target = analysis->takeTargetRequest(); target && !_messages.visible())
             serviceAnalysisTarget(*target, now);
     }
-    for (auto *view : _taskWindows.ofType<SecurityBypassWindow>()) {
-        if (!view->active()) continue;
-        try {
-            const auto request = view->takeRequest();
-            if (request && !_messages.visible() && _session->tasks()->active()) {
-                using Request = SecurityBypassWindow::Request;
-                switch (*request) {
-                case Request::Select:
-                    applyTaskWindowAction(view->actionContent(), view->task(), TaskWindowAction::Select);
-                    break;
-                case Request::Pause:
-                    _session->toggleSecurityBypass(view->task());
-                    break;
-                case Request::Close:
-                    applyTaskWindowAction(view->actionContent(), view->task(), TaskWindowAction::Close);
-                    break;
-                }
-            }
-            if (view->active() && !_messages.visible()) view->update(now, bool(analysisPane()));
-        } catch (const std::exception &error) {
-            record("security-bypass.control", error.what());
-            _taskFailure = true;
-        }
-    }
-    _taskWindows.removeInactive<SecurityBypassWindow>();
 }
 void Desktop::serviceTaskWindows(std::string_view phase, std::uint32_t now) {
     for (auto *view : _taskWindows.updating(phase)) {
@@ -7155,8 +7131,9 @@ void Desktop::prepareTaskViewServices(const ContentSet &content) {
     };
     static constexpr DesktopOperation<TaskViewService> operations[]{
         windowPhase("gateway-devices"),
-        {"security-bypass", +[](Desktop &d, std::uint32_t now) {
-            d.serviceSecurityBypasses(now);
+        {SecurityBypassWindow::servicePhase, +[](Desktop &d, std::uint32_t now) {
+            d.serviceAnalysisTargetRequest(now);
+            d.serviceTaskWindows(SecurityBypassWindow::servicePhase, now);
         }},
         windowPhase("file-tools"),
         windowPhase("voice-analyser"),

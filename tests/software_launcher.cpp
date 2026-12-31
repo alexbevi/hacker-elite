@@ -42,27 +42,29 @@ Files snapshot(const fs::path &root) {
 }
 void taskWindowOrdering() {
     struct Window : TaskWindow {
-        Window(TaskHandle handle, std::vector<TaskHandle> &drawn, std::vector<TaskHandle> &raised)
-            : handle(handle), drawn(drawn), raised(raised) {}
+        Window(TaskHandle handle, std::string_view phase, std::vector<TaskHandle> &drawn,
+               std::vector<TaskHandle> &raised)
+            : handle(handle), phase(phase), drawn(drawn), raised(raised) {}
         TaskHandle task() const override { return handle; }
         bool active() const override { return live; }
+        TaskWindowService updateService() const override { return {phase}; }
         void draw() override { drawn.push_back(handle); }
         void raise() override { raised.push_back(handle); }
 
         TaskHandle handle;
+        std::string_view phase;
         std::vector<TaskHandle> &drawn, &raised;
         bool live = true;
     };
-    struct Tool : Window { using Window::Window; };
-    struct Tracker : Window { using Window::Window; };
-
     constexpr TaskHandle first{1, 1}, middle{1, 2}, last{1, 3};
     std::vector<TaskHandle> drawn, raised, serviced;
     TaskWindows windows;
-    windows.add(std::make_unique<Tool>(first, drawn, raised));
-    windows.add(std::make_unique<Tracker>(middle, drawn, raised));
-    windows.add(std::make_unique<Tool>(last, drawn, raised));
-    for (auto *tool : windows.ofType<Tool>()) {
+    auto firstWindow = std::make_unique<Window>(first, "tools", drawn, raised);
+    auto *firstTool = firstWindow.get();
+    windows.add(std::move(firstWindow));
+    windows.add(std::make_unique<Window>(middle, "tracker", drawn, raised));
+    windows.add(std::make_unique<Window>(last, "tools", drawn, raised));
+    for (auto *tool : windows.updating("tools")) {
         serviced.push_back(tool->task());
         if (tool->task() == first)
             windows.raiseToFront(first);
@@ -72,12 +74,11 @@ void taskWindowOrdering() {
     require(serviced == std::vector{first, last} && drawn == std::vector{middle, last, first} && raised == drawn,
             "Task window stacking changed specialist service order or diverged between draw and raise");
 
-    auto *firstTool = dynamic_cast<Tool *>(windows.find(first));
-    require(firstTool, "Raised Tool disappeared from lookup");
+    require(windows.find(first) == firstTool, "Raised Tool disappeared from lookup");
     firstTool->live = false;
-    windows.removeInactive<Tracker>();
+    windows.removeInactive("tracker");
     require(windows.find(first), "Tracker retirement removed a Tool before its service pass");
-    windows.removeInactive<Tool>();
+    windows.removeInactive("tools");
     windows.remove(last);
     drawn.clear();
     raised.clear();

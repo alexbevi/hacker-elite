@@ -460,7 +460,7 @@ private:
     void presentGatewayDevice(TaskHandle task, std::uint32_t now, std::string target);
     void presentSecurityBypass(TaskHandle task, std::uint32_t now, std::string target);
     void serviceAnalysisTarget(const LocalFormPane::TargetRequest &target, std::uint32_t now);
-    void serviceSecurityBypasses(std::uint32_t now);
+    void serviceAnalysisTargetRequest(std::uint32_t now);
     GatewayDeviceWindow::ReplacementResult replaceGatewayFromDevice(TaskHandle task);
     void publishGatewayDestruction(SessionSecurityChange &change);
     void presentIpLookup(TaskHandle task, std::uint32_t now, std::string target);
