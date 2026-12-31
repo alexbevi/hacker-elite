@@ -10,6 +10,13 @@ local function run()
     assert(host.reject_replay("deadline-unchecked") ~= "")
     assert(host.live_unchanged() and host.save_unchanged(), "Unchecked expiry changed live or saved state")
 
+    assert(host.reject_replay("deadline-legacy-invalid") ~= "")
+    assert(host.live_unchanged() and host.save_unchanged(), "An unavailable compatibility rule published an expiry")
+
+    host.replay("deadline-legacy-selected")
+    assert(host.pending_deadlines() == 0 and host.assignment_count() == 2)
+    assert(host.late_assignment_active(), "The compatibility selector should retain the late assignment")
+
     host.replay("deadline-keep")
     assert(host.pending_deadlines() == 0 and host.assignment_count() == 2)
     assert(host.late_assignment_active(), "The handler's own rule should retain the late assignment")

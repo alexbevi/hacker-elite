@@ -134,6 +134,7 @@
     "public-bank-v1",
     "mission-expiry-v1",
     "mission-deadline-v1",
+    "deadline-compatibility-v1",
     "pack-mission-deadline-rule-v1",
     "world-housekeeping-v1",
     "pack-board-housekeeping-v2",
@@ -1585,6 +1586,13 @@
       "state_schema": null,
       "exports": {
         "expire": { "function": "expire", "arguments": ["integer", "string", "integer", "integer"], "result": "boolean" }
+      }
+    },
+    "missions.deadline-compatibility": {
+      "script": "src/game/missions/deadline_compatibility.lua",
+      "state_schema": null,
+      "exports": {
+        "select": { "function": "select", "arguments": [], "result": "nil" }
       }
     },
     "world.event-handlers": {

@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move assignment-deadline compatibility selection into Lua.**
-Use the [scheduled event contract](content/mission-scheduling.md#handler-registration)
-to select the compatibility rule for older assignment-deadline handlers.
-Preserve the existing callback signatures and checked removal of expired assignments.
+**Move offer-ageing compatibility binding into Lua.**
+Use the [recurring compatibility policy](content/mission-scheduling.md#legacy-recurring-operations)
+to select the callbacks for older offer-expiry handlers. Preserve their dates,
+relative order, and transactional board and news updates.
 
 ## Desktop and core simulation priorities
 

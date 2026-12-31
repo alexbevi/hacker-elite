@@ -578,8 +578,13 @@ The definition is qualified. The bundled handler calls
 `host.expire_assignment()` only after a true result. The host removes the captured
 assignment once and publishes the expiry with the world update. A false result
 consumes the deadline and retains the assignment, if it still exists.
-Earlier providers use `host.expiry_allowed()` or the combined `host.apply()`,
-both with the selected `hacker-elite:missions.deadline` behavior.
+Earlier providers use `host.expiry_allowed()` or the combined `host.apply()`.
+When one of those callbacks evaluates a present assignment, runtime v1246
+activates the selected [compatibility rule](../../packs/hacker-elite/src/game/missions/deadline_compatibility.lua).
+It requires `deadline-compatibility-v1` and exports `select() -> nil`.
+Call `host.bind(rule)` once with a bare name in Hacker Elite or a qualified
+name in Hacker Elite or the selector's pack. The bundled selector binds
+`missions.deadline`. Named handlers select their own rule.
 The default policy approves due assignments. An invalid result or script
 failure discards the complete update, including any earlier expiry in the
 due batch. Equal-date deadlines

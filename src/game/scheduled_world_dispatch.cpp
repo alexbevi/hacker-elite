@@ -41,7 +41,6 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view legacyMissionDeadlineTarget = "hacker-elite:missions.deadline";
 constexpr std::string_view recentHackTarget = "hacker-elite:world.recent-hacks";
 
 unsigned postDispatchSpeed(const ContentSet &content, std::string_view target, unsigned speed, bool terminal,
@@ -1322,10 +1321,19 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             const bool present = mission != _after.missions.end();
             actions.push_back({"assignment_present", {}, Boolean, [present](auto) -> ScriptValue { return present; }});
 
-            const auto check = [this, &expiryAllowed, mission, present, deadline = event.date](std::string_view rule) -> ScriptValue {
+            const auto check = [this, &content, cancellation, &expiryAllowed, mission, present, deadline = event.date]
+                               (std::optional<std::string_view> rule) -> ScriptValue {
                 if (expiryAllowed) throw std::runtime_error("Duplicate assignment expiry evaluation");
                 expiryAllowed = false;
-                if (present) expiryAllowed = missionExpiryAllowed(rule, *mission, deadline);
+                if (!present) return false;
+
+                std::array<std::string, 1> compatibility;
+                if (!rule) {
+                    selectPackPolicyTargets(content, "hacker-elite:missions.deadline-compatibility",
+                                            "deadline-compatibility-v1", compatibility, cancellation);
+                    rule = compatibility.front();
+                }
+                expiryAllowed = missionExpiryAllowed(*rule, *mission, deadline);
                 return *expiryAllowed;
             };
             const auto remove = [this, &expiryAllowed, mission](std::span<const ScriptValue>) -> ScriptValue {
@@ -1340,10 +1348,10 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                                                    "Unavailable assignment expiry rule", check));
             } else {
                 actions.push_back({"expiry_allowed", {}, Boolean, [check](auto) {
-                    return check(legacyMissionDeadlineTarget);
+                    return check(std::nullopt);
                 }});
                 actions.push_back({"apply", {}, Nil, [check, remove](auto) -> ScriptValue {
-                    if (std::get<bool>(check(legacyMissionDeadlineTarget))) remove({});
+                    if (std::get<bool>(check(std::nullopt))) remove({});
                     return {};
                 }});
             }

@@ -66,6 +66,16 @@ def fixtures(root, base):
             f"local function dispatch()\n  {dispatch}\n  return nil\nend\n"
             "return { accepts = accepts, dispatch = dispatch }\n", encoding="utf-8")
 
+    def write_deadline_compatibility(folder, manifest, select):
+        target = "missions.deadline-compatibility"
+        declaration = copy.deepcopy(model["behaviors"][target])
+        declaration["script"] = "scripts/compatibility.lua"
+        manifest["requires"].append("deadline-compatibility-v1")
+        manifest["behaviors"]["compatibility"] = declaration
+        manifest["replacements"]["hacker-elite:" + target] = "compatibility"
+        (folder / declaration["script"]).write_text(
+            f"return {{select = function() {select}; return nil end}}\n", encoding="utf-8")
+
     for name, outcome in {
         "deadline-keep": 'return definition ~= "org.example.timed:late"',
         "deadline-error": 'if definition == "org.example.timed:late" then while true do end end; return true',
@@ -84,6 +94,7 @@ def fixtures(root, base):
             write_deadline_event(folder, manifest,
                                  'assert(host.assignment_present()); '
                                  f'if host.select_assignment_expiry("{rule}") then host.expire_assignment() end')
+            write_deadline_compatibility(folder, manifest, 'error("Named handler used compatibility")')
         else:
             manifest["replacements"]["hacker-elite:missions.deadline"] = "deadline"
         write_json(folder / "manifest.json", manifest)
@@ -96,6 +107,8 @@ def fixtures(root, base):
     for name, dispatch in {
         "deadline-apply": "host.apply()",
         "deadline-legacy-check": "if host.expiry_allowed() then host.expire_assignment() end",
+        "deadline-legacy-selected": "host.apply()",
+        "deadline-legacy-invalid": "if host.expiry_allowed() then host.expire_assignment() end",
         "deadline-unchecked": "host.expire_assignment()",
     }.items():
         folder = root / name
@@ -104,6 +117,17 @@ def fixtures(root, base):
         manifest["behaviors"] = {}
         manifest["replacements"] = {}
         write_deadline_event(folder, manifest, dispatch)
+        if name == "deadline-legacy-selected":
+            manifest["requires"].append("mission-deadline-v1")
+            declaration = copy.deepcopy(model["behaviors"]["missions.deadline"])
+            declaration["script"] = "scripts/flow.lua"
+            manifest["behaviors"]["deadline"] = declaration
+            (folder / declaration["script"]).write_text(
+                'return {expire = function(_, definition) return definition ~= "org.example.timed:late" end}',
+                encoding="utf-8")
+            write_deadline_compatibility(folder, manifest, f'host.bind("{manifest["id"]}:deadline")')
+        elif name == "deadline-legacy-invalid":
+            write_deadline_compatibility(folder, manifest, 'host.bind("org.example.unrelated:deadline")')
         write_json(folder / "manifest.json", manifest)
 
     staged = 'host.prepare_board_housekeeping("missions.expire"); '
