@@ -683,11 +683,15 @@ void timing(Fixture &f, SDL_Renderer &renderer, const fs::path &base, const fs::
 
     load();
     tick(1400);
+    const auto statusBounds = [&] { return buttons.get("analyser_text" + suffix)->bounds; };
+    require(title().x == 125 && statusBounds().x == title().x,
+            "Source slide lost its native float-rate position or original layout");
     window->reload(replacement, now);
     tick(1999);
     require(title().x != 11, "Reload shortened the running source movement");
     tick(2000);
-    require(title().x == 11, "Reload changed the original source movement deadline");
+    require(title().x == 11 && statusBounds().x == 22 && statusBounds().w == 178,
+            "Reload changed the source deadline or lost the replacement status geometry");
 
     window.reset();
     window = open(replacement);

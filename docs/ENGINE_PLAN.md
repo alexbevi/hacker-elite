@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Share task-window pointer movement with Voice Analyser.** Use the common
-panel movement mechanism for its source and follow moves. Keep the layout's
-Lua anchors and motion time, and preserve the native sampling, overlap and
-in-flight reload behavior.
+**Move Voice Analyser source movement sampling into Lua.** Let the layout
+choose a supported interpolation profile from the shared movement primitive.
+Keep the bundled float-rate slide and the deadline of any in-flight motion
+during reload. Verify a replacement profile at a fractional position.
 
 ## Desktop and core simulation priorities
 

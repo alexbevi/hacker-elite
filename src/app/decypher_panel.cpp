@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/decypher_panel.h"
 #include "game/game_session.h"
-#include "ui/panel_motion.h"
+#include "ui/panel_group_motion.h"
 #include "ui/task_progress_view.h"
 #include <algorithm>
 
 namespace HackerElite {
 namespace {
 using enum TaskProgressView::Role;
+using Movement = PanelGroupMotion<ControlCount>;
 struct Commit final : DecypherPresentationCommit {
     std::function<bool()> valid;
     std::function<void()> operation;
@@ -40,7 +41,7 @@ class DecypherSurface final : public TaskPanel::Surface, public DecypherPresenta
     std::function<std::shared_ptr<DecypherGrid>()> resolveGrid;
     TaskWindowActionHandler routeAction;
     std::array<SDL_Point, ControlCount> offsets{};
-    std::optional<std::array<PanelMotion, ControlCount>> movement;
+    std::optional<Movement> movement;
     PointerFollow follow;
     SelectionReaction onSelection{};
 
@@ -101,7 +102,7 @@ private:
                 auto &bounds = next->controls()[i]->bounds;
                 bounds.x = position.x;
                 bounds.y = position.y;
-                if (nextMovement) (*nextMovement)[i].translate(delta);
+                if (nextMovement) nextMovement->translate(i, delta);
             }
         }
 
@@ -134,11 +135,8 @@ private:
         if (update.motion) {
             if (!change.position) throw std::runtime_error("Progress movement requires a destination");
             const auto &p = *change.position;
-            motion = std::array<PanelMotion, ControlCount>{};
-            for (unsigned i = 0; i < ControlCount; ++i) {
-                const auto to = offsetPanelPoint({p.x, p.y}, offsets[i].x, offsets[i].y);
-                (*motion)[i] = PanelMotion({before[i].x, before[i].y}, to, now, update.motion->duration, update.motion->sampling);
-            }
+            motion.emplace(panel->controls(), offsets, SDL_Point{p.x, p.y},
+                           now, update.motion->duration, update.motion->sampling);
         }
         const auto expected = serial;
         const auto sampled = now;
@@ -170,18 +168,6 @@ private:
                                                 self->retire();
                                         });
     }
-    void moveTo(SDL_Point point) {
-        std::array<SDL_Point, ControlCount> positions;
-        for (unsigned i = 0; i < ControlCount; ++i)
-            positions[i] = offsetPanelPoint(point, offsets[i].x, offsets[i].y);
-        positioned = true;
-        for (unsigned i = 0; i < ControlCount; ++i) {
-            auto &bounds = panel->controls()[i]->bounds;
-            bounds.x = positions[i].x;
-            bounds.y = positions[i].y;
-        }
-    }
-
     void update(bool blocked) override {
         bool selected = false;
         for (const auto action : panel->takeInput(blocked || serial == UINT64_MAX)) {
@@ -198,20 +184,14 @@ private:
             ++serial;
             if (selected && onSelection.cancelMotion) movement.reset();
             if (selected && onSelection.raise) raiseControls();
-            if (movement) {
-                for (unsigned i = 0; i < ControlCount; ++i) {
-                    const auto p = (*movement)[i].position(now);
-                    panel->controls()[i]->bounds.x = p.x;
-                    panel->controls()[i]->bounds.y = p.y;
-                }
-                if (movement->front().finished(now)) movement.reset();
-            }
+            if (movement && movement->advance(panel->controls(), now)) movement.reset();
             const auto &offset = session.state()->speed ? follow.running : follow.paused;
             if (!blocked && offset && session.tasks()->selected() == handle) {
                 if (const auto p = buttons.pointerPosition()) {
                     const auto origin = offsetPanelPoint(*p, offset->x, offset->y);
+                    Movement::place(panel->controls(), offsets, origin);
                     movement.reset();
-                    moveTo(origin);
+                    positioned = true;
                     raiseControls();
                 }
             }

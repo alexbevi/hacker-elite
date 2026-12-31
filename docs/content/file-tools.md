@@ -788,7 +788,9 @@ and returns `"window"`. Use the instance in each registration ID.
   `play` anchor.
 - Call `timing(grapheme_ms, source_move_ms)` once. Both values are integers
   from 1 to 60,000 ms. A first caption appears immediately. Changed captions and
-  moves to a file source use the declared durations.
+  moves to a file source use the declared durations. Source slides and pointer
+  following share the panel movement primitive with Decypher. Reload translates
+  an in-flight slide to the new layout while preserving its deadline.
 
 `handle(state, action, ready)` returns the same state and can emit one
 `host.command` with an empty argument. `select` and `close` request focus and

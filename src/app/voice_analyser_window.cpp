@@ -9,7 +9,7 @@
 #include "content/view_action.h"
 #include "ui/render_state.h"
 #include "ui/caption_reveal.h"
-#include "ui/panel_motion.h"
+#include "ui/panel_group_motion.h"
 #include <algorithm>
 
 namespace HackerElite {
@@ -52,10 +52,7 @@ std::size_t indexOf(std::span<const std::string_view> names, std::string_view na
     return static_cast<std::size_t>(found - names.begin());
 }
 
-struct Movement {
-    std::array<PanelMotion, 5> points;
-    std::array<SDL_Point, 5> sizes;
-};
+using Movement = PanelGroupMotion<roles.size()>;
 } // namespace
 struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
                                          std::enable_shared_from_this<State> {
@@ -239,15 +236,8 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
             const auto p = *change.sourcePosition;
             if (p.x < 0 || p.x > 1024 || p.y < 0 || p.y > 768)
                 throw std::invalid_argument("Voice Analyser movement target is outside the logical canvas");
-            Movement move{};
-            for (std::size_t i = 0; i < chrome.controls.size(); ++i) {
-                const auto &bounds = chrome.controls[i]->bounds;
-                const auto to = offsetPanelPoint({p.x, p.y}, chrome.offsets[i].x, chrome.offsets[i].y);
-                move.points[i] = PanelMotion({bounds.x, bounds.y}, to, now, chrome.timing->moveDuration,
-                                             PanelMotion::Sampling::FloatRate);
-                move.sizes[i] = {bounds.w, bounds.h};
-            }
-            motion = move;
+            motion.emplace(chrome.controls, chrome.offsets, SDL_Point{p.x, p.y},
+                           now, chrome.timing->moveDuration, PanelMotion::Sampling::FloatRate);
         }
         std::optional<PlaySound> sound;
         if (change.playVoice) {
@@ -349,8 +339,7 @@ void VoiceAnalyserWindow::reload(std::shared_ptr<const ContentSet> content, std:
         for (std::size_t i = 0; i < next.controls.size(); ++i) {
             const auto &before = s.chrome.controls[i]->bounds;
             const auto &after = next.controls[i]->bounds;
-            movement->points[i].translate({after.x - before.x, after.y - before.y});
-            movement->sizes[i] = {after.w, after.h};
+            movement->translate(i, {after.x - before.x, after.y - before.y});
         }
     }
 
@@ -388,12 +377,7 @@ void VoiceAnalyserWindow::update(std::uint32_t now, bool blocked) {
     }
     if (s.movement) {
         if (s.serial == UINT64_MAX) throw std::runtime_error("Voice Analyser view identity is exhausted");
-        const auto &move = *s.movement;
-        for (std::size_t i = 0; i < s.chrome.controls.size(); ++i) {
-            const auto point = move.points[i].position(now);
-            s.chrome.controls[i]->bounds = {point.x, point.y, move.sizes[i].x, move.sizes[i].y};
-        }
-        if (move.points.front().finished(now)) s.movement.reset();
+        if (s.movement->advance(s.chrome.controls, now)) s.movement.reset();
         ++s.serial;
     }
     if (s.reveal) {
@@ -413,14 +397,8 @@ void VoiceAnalyserWindow::update(std::uint32_t now, bool blocked) {
         if (const auto p = s.buttons.pointerPosition()) {
             if (s.serial == UINT64_MAX) throw std::runtime_error("Voice Analyser view identity is exhausted");
             const auto origin = offsetPanelPoint(*p, follow->x, follow->y);
-            std::array<SDL_Point, 5> positions;
-            for (std::size_t i = 0; i < s.chrome.controls.size(); ++i)
-                positions[i] = offsetPanelPoint(origin, s.chrome.offsets[i].x, s.chrome.offsets[i].y);
+            Movement::place(s.chrome.controls, s.chrome.offsets, origin);
             s.movement.reset();
-            for (std::size_t i = 0; i < s.chrome.controls.size(); ++i) {
-                s.chrome.controls[i]->bounds.x = positions[i].x;
-                s.chrome.controls[i]->bounds.y = positions[i].y;
-            }
             ++s.serial;
             raise();
         }
