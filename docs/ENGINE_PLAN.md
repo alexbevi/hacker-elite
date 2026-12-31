@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded-map account poll admission into Lua.**
-Expose account overlay visibility, the armed interval and elapsed
-presentation time to a pack policy. Preserve snapshot validation and
-exercise remembered balances across pause, resume and reload.
+**Move expanded-map motion admission into Lua.**
+Let the pack decide which presentation motion updates run for the current
+speed and pointer state. Keep coordinate conversion and layout mechanics in
+C++. Exercise paused and resumed panning and retained layout on reload.
 
 ## Desktop and core simulation priorities
 

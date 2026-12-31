@@ -4,6 +4,7 @@
 #include "app/expanded_map.h"
 #include "app/game_entry.h"
 #include "app/view_audio.h"
+#include "app/view_poll_policy.h"
 #include "ui/view_image.h"
 #include "ui/render_state.h"
 #include "ui/button_background.h"
@@ -174,6 +175,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     int screenWidth = 0;
     HoverPanel hover{};
     std::uint32_t accessInterval = 0;
+    std::optional<ViewPollPolicy> accessPoll;
     std::vector<int> observedAccess;
     std::vector<Input> observed;
     std::vector<Node> nodes;
@@ -656,6 +658,12 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         }
         return next;
     }
+    void selectAccessPoll(const SessionState &model) {
+        const std::array<ScriptValue, 3> facts{std::int64_t(model.speed),
+            std::int64_t(now - lastAccess.value_or(now)), std::int64_t(accessInterval)};
+        accessPoll.emplace(form.content, "hacker-elite:expanded-map-account-poll", facts);
+    }
+
     void refresh(const SessionState &model, const std::function<void()> &publish = {}, bool resume = false) {
         auto values = inputs(model);
         auto nextAddresses = model.route;
@@ -666,7 +674,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         auto nextTip = model.connected ? disconnectTip : connectTip;
         const bool changed = values != observed;
         std::vector<int> levels;
-        if (changed || resume || (model.speed && lastAccess && now - *lastAccess >= accessInterval)) {
+        if (changed || resume || (lastAccess && accessPoll->ready(model.speed, now - *lastAccess, accessInterval))) {
             levels.reserve(values.size());
             for (const auto &input : values)
                 levels.push_back(input.local ? -1 : accountSecurity(model, input.address));
@@ -935,6 +943,7 @@ ExpandedMap::ExpandedMap(SDL_Renderer &renderer, const IcuData &data, const Cont
     _state = std::make_shared<State>(renderer, data, content, std::move(locale), fonts, theme, buttons, messages,
                                      session, initial, seed, force, std::move(cancellation), route);
     _state->compose(resources, width, initial);
+    _state->selectAccessPoll(initial);
     _state->routeView.prepare(_state->form, initial.gateway.upgrades, initial.connected, initial.route.size());
     _state->refresh(initial);
 }
@@ -994,6 +1003,7 @@ void ExpandedMap::reload(const ContentSet &content, const Theme &theme, const Re
                             old.session->displayedTraceCursor().value_or(-1));
     next->refresh(*model);
     next->lastAccess = old.lastAccess;
+    next->selectAccessPoll(*model);
     next->routeAnimation.state = old.routeAnimation.state;
     if (old.statusSelection) {
         next->statusSelection = old.statusSelection;

@@ -60,4 +60,18 @@ local function restored()
   return nil
 end
 
-return { run = run, restored = restored }
+local function account_poll()
+  host.set_access(false)
+  host.tick(4999)
+  assert(host.access_outline(true))
+  host.pause(true)
+  host.tick(5000)
+  assert(host.access_outline(true))
+  host.pause(false)
+  host.tick(5000)
+  assert(not host.access_outline(true) and host.access_outline(false))
+
+  return nil
+end
+
+return { run = run, restored = restored, account_poll = account_poll }

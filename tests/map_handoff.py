@@ -41,6 +41,20 @@ if __name__ == "__main__":
         del replacement["views"]["alternate-map"]["replaces"]
         original = copy.deepcopy(replacement)
         del original["views"]["expanded"]["replaces"]
+        for name, result in (("poll-paused", 'elapsed >= interval and "due" or false'),
+                             ("poll-invalid", '"invalid"')):
+            manifest = copy.deepcopy(original)
+            script = f"{name}.lua"
+            manifest["views"]["account-poll"] = {
+                "script": script, "replaces": "hacker-elite:expanded-map-account-poll",
+            }
+            (pack / script).write_text(f"""
+return {{ready = function(speed, elapsed, interval)
+  assert(speed == 0 and elapsed >= 1900 and interval == 5000, "Changed map poll deadline")
+  return {result}
+end}}
+""", encoding="utf-8")
+            write_json(pack / f"{name}.json", manifest)
         invalid = copy.deepcopy(replacement)
         script = Path(invalid["views"]["expanded"]["script"])
         invalid["views"]["expanded"]["script"] = script.with_name("rejected.lua").as_posix()

@@ -500,21 +500,41 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         map->update(0);
         auto &computers = model.companyWorld->computers;
         const auto computer = std::ranges::find(computers, saved, &SessionComputer::address);
-        require(computer->records.setField(privileged, "Password", "outline.rotated") &&
-                    computer->records.setField(duplicate, "Password", "outline.rotated"),
-                "Cannot rotate the fixture credentials");
-        model.rememberCode({saved, userIdAccessCode("outline.standard", "outline.stale")});
-        map->update(4999);
-        require(white(frame(*map), a.x - 2, a.y - 2), "Account outline refreshed before five seconds");
         const auto speed = model.speed;
-        model.speed = 0;
-        map->update(5000);
-        require(white(frame(*map), a.x - 2, a.y - 2), "Paused map refreshed account outlines");
-        model.speed = speed;
-        map->update(5000);
-        image = frame(*map);
-        require(!white(image, a.x - 2, a.y - 2) && topPixels(image, a) == 0 && topPixels(image, b) > 0,
-                "Account poll kept a rotated credential or cleared an unrelated outline");
+        const auto script = Detail::readFile(root / "map_trace.lua", maxScriptSourceBytes);
+        using enum ScriptKind;
+        using Args = std::span<const ScriptValue>;
+        const auto time = [](Args args) { return static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])); };
+        ScriptProgram scenario(std::string(script.begin(), script.end()), "map_trace.lua", {
+            {"set_access", {Boolean}, Nil, [&](Args args) -> ScriptValue {
+                const bool accessible = std::get<bool>(args[0]);
+                const char *password = accessible ? "outline.correct" : "outline.rotated";
+                require(computer->records.setField(privileged, "Password", password) &&
+                            computer->records.setField(duplicate, "Password", password),
+                        "Cannot change the fixture credentials");
+                model.rememberCode({saved, userIdAccessCode("outline.standard",
+                                                           accessible ? "outline.other" : "outline.stale")});
+                return {};
+            }},
+            {"pause", {Boolean}, Nil, [&](Args args) -> ScriptValue {
+                model.speed = std::get<bool>(args[0]) ? 0 : speed;
+                return {};
+            }},
+            {"tick", {Integer}, Nil, [&](Args args) -> ScriptValue {
+                map->update(time(args));
+                require(!map->takeError(), "Map update failed");
+                return {};
+            }},
+            {"access_outline", {Boolean}, Boolean, [&](Args args) {
+                const auto rendered = frame(*map);
+                if (std::get<bool>(args[0])) {
+                    const auto bounds = buttons.get("worldmap " + saved)->bounds;
+                    return white(rendered, bounds.x - 2, bounds.y - 2);
+                }
+                return topPixels(rendered, buttons.get("worldmaptempcon 0")->bounds) > 0;
+            }},
+        });
+        std::get<std::monostate>(scenario.invoke("account_poll"));
     }
     {
         auto shared = sharedData();

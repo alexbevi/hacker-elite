@@ -241,10 +241,39 @@ local function reload_compact()
   return nil
 end
 
+local function reload_account_poll()
+  click("okbutton 0 0 127.0.0.1")
+  host.tick(101)
+  host.tick(101)
+  click("worldmap_smallmap")
+  host.tick(100)
+  host.tick(2000)
+  host.select_manifest("map-reload", "poll-paused")
+  host.key("F5", false)
+  local accepted = host.diagnostic()
+  assert(not host.modal() and accepted == "", accepted)
+  local surface = host.control("worldmap_largemap")
+
+  host.select_manifest("map-reload", "poll-invalid")
+  host.key("F5", false)
+  local rejected = host.diagnostic()
+  assert(host.modal() and host.contains(rejected, "View poll policy must return a boolean"), rejected)
+  assert(host.control("worldmap_largemap") == surface)
+  host.dismiss()
+  host.tick(2800)
+  assert(not host.modal() and host.diagnostic() == "")
+  host.tick(300)
+  local due = host.diagnostic()
+  assert(host.modal() and host.contains(due, "View poll policy must return a boolean"), due)
+  assert(host.control("worldmap_largemap") == surface)
+  return nil
+end
+
 return {
   run = run,
   reload = reload,
   reload_compact = reload_compact,
+  reload_account_poll = reload_account_poll,
   alternate = alternate,
   rollback = function() return rollback(nil, "Invalid map marker order") end,
   invalidStyle = function() return rollback("invalid", "outside supported range") end,

@@ -531,13 +531,13 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Desktop Load lost saved order or changed RNG/storage");
         require(desktop.buttons().contains(remote), "Remote page did not survive repeated modes");
     }
-    for (const auto name : {"reload", "reload_compact"}) {
+    for (const auto name : {"reload", "reload_compact", "reload_account_poll"}) {
         fs::copy_file(root / "map-reload/original.json", root / "map-reload/manifest.json",
                       fs::copy_options::overwrite_existing);
         auto shared = sharedData("reload");
         GameSession session;
         prepare(*shared, session);
-        session.state()->speed = std::string_view(name) == "reload" ? 0 : 1;
+        session.state()->speed = std::string_view(name) == "reload_compact" ? 1 : 0;
         const auto files = snapshot(root / "active");
         const auto rng = session.state()->randomSeed;
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);

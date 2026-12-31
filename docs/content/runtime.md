@@ -860,7 +860,7 @@ controls. Use qualified catalog keys for text.
 | `host.slider(id, x, y, w, h, action, labelKey, tipKey, step)` | Optional zoom slider. Set the increment in hundredths (1–300). |
 | `host.image(id, normal, hover, pressed, x, y, w, h, opacity, action, tipKey)` | Three TIFFs under `graphics/` with opacity 0–100. |
 | `host.hover(topKey, topField, bottomKey, bottomField, start, endColor, border, ink, dx, dy)` | Declare one two-row [location panel](#map-locations). Supply four packed RGB colors and offsets from the marker control in logical pixels (±1024 horizontally, ±768 vertically). |
-| `host.account_poll(ms)` | Declare one interval (1–60000 ms) for refreshing remembered account levels while running. |
+| `host.account_poll(ms)` | Arm one interval (1–60000 ms) for refreshing remembered account levels. |
 | `host.transition_sound(sample, percent)`, `host.edit_sound(sample, percent)` | Optional WAVs under `sounds/` with gain 0–100. Play after explicit close or a successful append/remove, respectively. Omit for silence. |
 
 On release, `handle(state, action, connected, planned, saved, routed)` sees
@@ -906,10 +906,17 @@ starting at localhost, then other known saved links in link order.
   Use `""` for plain text, or `"address"`, `"name"` or `"owner"` for a
   string argument of that name.
 
+The adapter samples account levels when location inputs change and when the
+map resumes. For a recurring sample on the live map, the selected
+[account poll policy](../../packs/hacker-elite/src/ui/widgets/map_account_poll.lua)
+receives `ready(speed, elapsed_ms, interval_ms)` and returns a boolean.
+The bundled rule admits a poll at positive speed once the interval elapses.
+Elapsed time uses unsigned UI milliseconds. Reload validates the candidate
+policy and retains the last sample time for the recurring timer.
+
 The adapter recomposes only when location inputs or account levels change.
-It checks levels on structural changes, resume and each poll. It stages all
-batches before publishing controls or a route edit. Invalid output leaves
-the previous route and controls intact. See the [replacement view](../../tests/fixtures/view-packs/alternate-map/src/ui/widgets/expanded_map.lua).
+It stages all batches before publishing controls or a route edit. Invalid
+output leaves the previous route and controls intact. See the [replacement view](../../tests/fixtures/view-packs/alternate-map/src/ui/widgets/expanded_map.lua).
 
 ### Desktop pane routing
 
