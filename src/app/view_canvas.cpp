@@ -1179,20 +1179,20 @@ void ViewCanvas::draw(bool complete, const std::function<void()> &overlay, bool 
     const bool clipped = SDL_RenderClipEnabled(renderer);
     SDL_Rect previous{};
     SDL_BlendMode blend;
-    Uint8 r, g, b, a;
+    float r, g, b, a;
     check(SDL_GetRenderClipRect(renderer, &previous));
     check(SDL_GetRenderDrawBlendMode(renderer, &blend));
-    check(SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a));
+    check(SDL_GetRenderDrawColorFloat(renderer, &r, &g, &b, &a));
     struct Restore {
         SDL_Renderer *r;
         bool clipped;
         SDL_Rect clip;
         SDL_BlendMode blend;
-        Uint8 red, green, blue, alpha;
+        float red, green, blue, alpha;
         ~Restore() {
             SDL_SetRenderClipRect(r, clipped ? &clip : nullptr);
             SDL_SetRenderDrawBlendMode(r, blend);
-            SDL_SetRenderDrawColor(r, red, green, blue, alpha);
+            SDL_SetRenderDrawColorFloat(r, red, green, blue, alpha);
         }
     } restore{renderer, clipped, previous, blend, r, g, b, a};
     render(complete, highlightIdle, samples);

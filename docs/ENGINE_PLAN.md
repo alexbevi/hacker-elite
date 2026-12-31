@@ -235,16 +235,18 @@ event reactions and game rules belong in the pack. Save migrations keep
 Agent Directory, Revelation Tracker, and IP Lookup and Probe share the canvas
 task host. These ports retired 598 gross native lines in dedicated window
 classes and cut **61 nonblank native lines net** across the controllers,
-shared host, data bindings and desktop call sites.
+shared host, data bindings and desktop call sites. The file-tool window family also uses the
+common canvas for control ownership, pointer callbacks and drawing scope.
+That consolidation cut a further **18 nonblank native lines**.
 
 ## Next checkpoint
 
-**Move File Copier onto the shared task canvas.**
-Preserve its input and presentation state through a transfer and reload. Keep
-file-bank and pane publication transactional. Retire the Copier-specific view
-lifecycle from the native file-tool window and compare the net change. Use
-the [File Copier journey](../tests/lua/scenarios/file_copier.lua) and
-`file-copier-task-contract` to verify default, replacement and rollback paths.
+**Share file-tool caption rendering with the canvas text primitive.**
+Move single-line shaping, clipping and reveal rendering out of the file-tool
+adapter. Preserve the reference English overflow and localized alignment,
+including accepted caption state during reload. Use the
+[File Copier journey](../tests/lua/scenarios/file_copier.lua) and
+`decrypter-task-contract` to verify the work display and its replacement.
 
 ## Desktop and core simulation priorities
 

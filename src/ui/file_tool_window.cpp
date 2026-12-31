@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/file_tool_window.h"
 #include "app/view_arguments.h"
+#include "app/view_canvas.h"
 #include "ui/restore_clip.h"
 #include "content/content_set.h"
 #include "math/extended_float.h"
@@ -820,6 +821,9 @@ struct FileToolWindow::State final : FileToolPresentation,
     const FontSet &fonts;
     const Resources &resources;
     ButtonManager &buttons;
+    MessageBox &messages;
+    const Theme &theme;
+    bool localized;
     FileToolState values;
     std::string layoutTarget;
     std::shared_ptr<const ContentSet> accepted;
@@ -830,6 +834,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::unique_ptr<ScriptProgram> releasePolicy;
     std::unique_ptr<ScriptProgram> progressEligibility;
     std::array<std::shared_ptr<Button>, 4> controls;
+    std::unique_ptr<ViewCanvas> canvas;
     ProgressBarMetrics progressBar;
     SDL_Point captionOffset{};
     std::optional<WorkProgress> workProgress;
@@ -874,12 +879,11 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::optional<LogModificationDraft> suspendedDraft;
     int editedType = 0;
     bool openEditor = false, submitEdit = false;
-    State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string l, const FontSet &f,
-          const Resources &assets, ButtonManager &b, FileToolState initial, std::uint32_t time, bool local)
-        : renderer(r), data(d), content(c), locale(std::move(l)), fonts(f), resources(assets), buttons(b),
-          values(std::move(initial)),
-          now(time), reference(!local && locale == "en"), legacy(r, f.get(FontRole::Small)),
-          shaped(r, f.cascade(FontRole::Small)) {}
+    State(SDL_Renderer &r, ViewSource source, ButtonManager &b, MessageBox &m, FileToolState initial, std::uint32_t time)
+        : renderer(r), data(source.data), content(source.content), locale(std::move(source.locale)),
+          fonts(source.assets.fonts), resources(source.resources), buttons(b), messages(m), theme(source.assets.theme),
+          localized(source.localized), values(std::move(initial)), now(time), reference(!localized && locale == "en"),
+          legacy(r, fonts.get(FontRole::Small)), shaped(r, fonts.cascade(FontRole::Small)) {}
     ~State() { retire(); }
     const ContentSet &viewContent() const { return accepted ? *accepted : content; }
     bool isDefrag() const { return values.kind == FileToolKind::Defrag; }
@@ -892,8 +896,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         openEditor = false;
         suspendedDraft.reset();
         removeEditor();
-        for (const auto &control : controls)
-            buttons.remove(control);
+        canvas.reset();
     }
     void removeEditor() noexcept {
         submitEdit = false;
@@ -939,7 +942,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         return result;
     }
     std::string routeEditorAction(std::string_view action) {
-        if (!active() || !input || options.messages->visible() || !editorView->inputPolicy) return {};
+        if (!active() || !input || messages.visible() || !editorView->inputPolicy) return {};
         const auto focus = buttons.highlighted();
         const char *field = focus == editor[From] ? "from" : focus == editor[Data] ? "data" : "none";
         const std::array<ScriptValue, 4> facts{
@@ -1000,7 +1003,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     }
     void createEditor(const LogModificationDraft &draft) {
         removeEditor();
-        if (!options.messages || !options.theme || !editorView)
+        if (!editorView)
             throw std::logic_error("Log Modifier editor services are unavailable");
         ButtonManager::Replacement replacement(buttons, {});
         constexpr std::array names{"editor ", "fromip ", "data1 ", "type ", "commit "};
@@ -1026,7 +1029,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         buttons.makeEditable(editor[Data]->id());
         layoutEditor();
         input = std::make_unique<LoginInput>(*SDL_GetRenderWindow(&renderer), renderer, data, fonts,
-            buttons, *options.messages, content.catalogs(), *options.theme, locale, reference,
+            buttons, messages, content.catalogs(), theme, locale, reference,
             InputConfiguration{{{editor[From]->id(), InputFieldStyle::OverlayText},
                                 {editor[Data]->id(), InputFieldStyle::OverlayText}}, editor[Submit]->id()});
         replacement.commit(ButtonManager::Replacement::Interaction::Retain);
@@ -1556,6 +1559,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     struct Chrome {
         DrawOrder drawOrder;
         std::array<std::shared_ptr<Button>, 4> controls;
+        std::unique_ptr<ViewCanvas> canvas;
         std::unique_ptr<ImageTexture> icon;
         std::array<std::unique_ptr<ImageTexture>, 3> close, borders;
         ThemeColor borderOutline;
@@ -1568,6 +1572,8 @@ struct FileToolWindow::State final : FileToolPresentation,
     };
     Chrome prepareChrome(const ContentSet &views, const FileToolLayout &layout, std::optional<SDL_Point> origin = {}) {
         Chrome next;
+        next.canvas = std::make_unique<ViewCanvas>(renderer, ViewSource(data, views, {fonts, theme}, resources, locale, localized),
+            buttons, messages, layoutTarget, now, ViewCanvas::Bind{});
         const auto tool = profile(values.kind);
         next.drawOrder = prepareDrawOrder(views, tool.catalogs);
         const auto pointerOrder = prepareOrder(views, "hacker-elite:file-tool-pointer-order",
@@ -1580,7 +1586,6 @@ struct FileToolWindow::State final : FileToolPresentation,
         const auto weak = weak_from_this();
         for (const auto i : pointerOrder) {
             auto id = prefix + std::string(controlRoles[i]) + " " + std::to_string(values.interaction.identity.task.instance);
-            if (buttons.get(id)) throw std::runtime_error("File tool control is already registered");
             const auto &control = layout.controls[i];
             auto bounds = control.bounds;
             const SDL_Point initial{bounds.x - layout.controls[0].bounds.x, bounds.y - layout.controls[0].bounds.y};
@@ -1590,21 +1595,19 @@ struct FileToolWindow::State final : FileToolPresentation,
                 bounds.x = origin->x + offset.x;
                 bounds.y = origin->y + offset.y;
             }
-            next.controls[i] = buttons.add(std::move(id), bounds);
+            next.controls[i] = next.canvas->registerControl(std::move(id), bounds);
             if (i == 2) next.progressBar.extent = bounds.w;
-            for (auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
-                next.controls[i]->on(action, {});
-            if (!control.action) continue;
-            next.controls[i]->on(PointerAction::Up, [weak, action = *control.action](Button &button) {
-                if (auto owner = weak.lock(); owner && owner->owns(button))
-                    owner->requestRelease(action);
-            });
-            next.controls[i]->on(PointerAction::Move, [weak](Button &b) {
-                if (auto owner = weak.lock(); owner && owner->owns(b))
-                    owner->buttons.hover(owner->buttons.get(b.id()), owner->now);
-            });
-            next.controls[i]->on(PointerAction::Down, [weak](Button &b) {
-                if (auto owner = weak.lock(); owner && owner->owns(b)) owner->buttons.press(owner->buttons.get(b.id()));
+            if (!control.action) {
+                next.controls[i]->on(PointerAction::Move, {});
+                next.controls[i]->on(PointerAction::Down, {});
+                continue;
+            }
+            ViewCanvas::bindPointerEvents(next.controls[i], [weak, action = *control.action](auto pointer, const auto &button) {
+                const auto owner = weak.lock();
+                if (!owner || !owner->owns(*button)) return;
+                if (pointer == PointerAction::Move) owner->buttons.hover(button, owner->now);
+                else if (pointer == PointerAction::Down) owner->buttons.press(button);
+                else owner->requestRelease(action);
             });
         }
         if (!layout.sprites.front().name.empty()) {
@@ -1659,6 +1662,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     void installChrome(Chrome next) noexcept {
         drawOrder = next.drawOrder;
         controls = std::move(next.controls);
+        canvas = std::move(next.canvas);
         icon = std::move(next.icon);
         close = std::move(next.close);
         borders = std::move(next.borders);
@@ -1695,13 +1699,10 @@ struct FileToolWindow::State final : FileToolPresentation,
             });
     }
 };
-FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
-                                   std::string locale, const FontSet &fonts, const Resources &resources,
-                                   ButtonManager &buttons, FileToolState state, std::uint32_t now,
-                                   bool localized, FileToolWindowOptions options, std::string layoutTarget,
-                                   std::shared_ptr<const ContentSet> accepted)
-    : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, resources, buttons, std::move(state), now,
-                                    localized)) {
+FileToolWindow::FileToolWindow(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages,
+                               FileToolState state, std::uint32_t now, FileToolWindowOptions options,
+                               std::string layoutTarget, std::shared_ptr<const ContentSet> accepted)
+    : _state(std::make_shared<State>(renderer, std::move(source), buttons, messages, std::move(state), now)) {
     auto &s = *_state;
     s.options = std::move(options);
     s.layoutTarget = std::move(layoutTarget);
@@ -1819,7 +1820,7 @@ bool FileToolWindow::animating() const {
 void FileToolWindow::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
 bool FileToolWindow::event(const SDL_Event &event) {
     auto &s = *_state;
-    if (!active() || !s.input || !s.values.interaction.running || s.options.messages->visible())
+    if (!active() || !s.input || !s.values.interaction.running || s.messages.visible())
         return false;
     std::string_view action;
     if (event.type == SDL_EVENT_KEY_DOWN) {
@@ -1898,21 +1899,8 @@ void FileToolWindow::raise() {
 void FileToolWindow::draw() {
     if (!active()) return;
     auto &s = *_state;
-    const RestoreClip clip(&s.renderer);
-    check(SDL_SetRenderClipRect(&s.renderer, nullptr));
-    SDL_BlendMode blend;
-    float r, g, b, a;
-    check(SDL_GetRenderDrawBlendMode(&s.renderer, &blend));
-    check(SDL_GetRenderDrawColorFloat(&s.renderer, &r, &g, &b, &a));
-    struct Restore {
-        SDL_Renderer &renderer;
-        SDL_BlendMode blend;
-        float r, g, b, a;
-        ~Restore() {
-            SDL_SetRenderDrawBlendMode(&renderer, blend);
-            SDL_SetRenderDrawColorFloat(&renderer, r, g, b, a);
-        }
-    } restore{s.renderer, blend, r, g, b, a};
-    for (auto draw : s.drawOrder) (s.*draw)();
+    s.canvas->draw(false, [&] {
+        for (auto draw : s.drawOrder) (s.*draw)();
+    });
 }
 } // namespace HackerElite

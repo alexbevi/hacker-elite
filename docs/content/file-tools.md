@@ -865,7 +865,10 @@ it to Select source and full width.
 File Copier, File Deleter, Decrypter, the [log tools](logs.md#log-tool-views),
 [Log Modifier](logs.md#log-modifier-view), and Defrag share the window contract. On open, the
 adapter invokes `open()` and passes its result to `compose(state)`. Composition
-returns `"window"` and declares each control role once.
+returns `"window"` and declares each control role once. The
+[shared canvas](../../src/app/view_canvas.cpp) owns the main control group,
+retires its callbacks with that group and restores renderer state after the
+ordered file-tool layers draw.
 
 | Host | Contract |
 | --- | --- |

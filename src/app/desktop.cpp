@@ -6498,8 +6498,6 @@ void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::strin
         record(view, error);
         _viewFailure = true;
     };
-    options.messages = &_messages;
-    options.theme = &_shared->assets->theme;
     if (state.kind == FileToolKind::Decrypter || state.kind == FileToolKind::Defrag) {
         options.publishFileBank = [this](std::optional<std::string_view> address, const FileBank &preview,
                                          const std::function<void()> &publish) {
@@ -6523,9 +6521,8 @@ void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::strin
     }
     const auto accepted = _viewSources.find(target);
     auto window = std::make_unique<FileToolWindow>(
-        *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, *_shared->resources,
-        _buttons, state, now, _shared->localized, std::move(options), std::move(target),
-        accepted == _viewSources.end() ? nullptr : accepted->second);
+        *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages, state, now,
+        std::move(options), std::move(target), accepted == _viewSources.end() ? nullptr : accepted->second);
     attachFileToolPresentation(*_session, state, window->presentation());
     _taskWindows.add(std::move(window));
 }
