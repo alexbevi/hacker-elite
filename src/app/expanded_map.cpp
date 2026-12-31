@@ -332,6 +332,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     std::vector<Control> controls;
     std::string locationAction, connectTip, disconnectTip;
     std::uint32_t interval = 0, revealRate = 0;
+    std::unique_ptr<ScriptProgram> zoomPolicy;
     float zoomStep = 0;
     std::optional<PlaySound> transition, editSound;
     std::shared_ptr<Button> localhost;
@@ -556,6 +557,11 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         if (result != "form" || !surface || !statusField || !connection ||
             hover.topKey.empty() || !accessInterval || stopped())
             throw std::runtime_error("Incomplete expanded map");
+        if (slider) {
+            zoomPolicy = form.content.activateView("hacker-elite:expanded-map-zoom");
+            const std::array<std::string, 1> exports{"select"};
+            zoomPolicy->requireExports(exports);
+        }
     }
     bool current(const Request &request) const {
         const auto *model = live();
@@ -602,18 +608,28 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             if (!node.input.local && buttons->contains(node.button))
                 node.button->bounds = markerBounds(node.input.point);
     }
-    void zoom(std::string_view name) {
+    void zoom(const std::string &action) {
         if (!slider) throw std::runtime_error("Zoom requires a slider");
+        ScriptValue offset;
+        if (const auto pointer = buttons->pointerPosition())
+            offset = std::int64_t(pointer->x) - slider->bounds.x;
+        const std::array<ScriptValue, 5> args{
+            action, double(camera->zoom()), offset, std::int64_t(slider->bounds.w), double(zoomStep)};
+        const auto result = zoomPolicy->invoke("select", args);
+        if (std::holds_alternative<std::monostate>(result))
+            return;
+        double target;
+        if (const auto *integer = std::get_if<std::int64_t>(&result))
+            target = double(*integer);
+        else if (const auto *number = std::get_if<double>(&result))
+            target = *number;
+        else
+            throw std::runtime_error("Expanded map zoom must return a number or nil");
+        if (!std::isfinite(target) || std::abs(target) > std::numeric_limits<float>::max())
+            throw std::runtime_error("Expanded map zoom is outside the camera's numeric range");
+
         auto candidate = *camera;
-        if (name == "zoom") {
-            const auto pointer = buttons->pointerPosition();
-            if (!pointer) return;
-            const auto b = slider->bounds;
-            candidate.setZoom(static_cast<float>(static_cast<long double>(pointer->x - b.x) / b.w * 3 + 1));
-        } else {
-            const float delta = name == "zoom-in" ? zoomStep : -zoomStep;
-            candidate.setZoom(static_cast<float>(static_cast<long double>(candidate.zoom()) + delta));
-        }
+        candidate.setZoom(static_cast<float>(target));
         viewport->prepare(candidate);
         *camera = candidate;
         position();
@@ -1092,8 +1108,7 @@ std::string_view ExpandedMap::routeName() const { return _state->form.operation;
 std::vector<std::shared_ptr<Button>> ExpandedMap::registrations() const {
     if (_state->buttons->contains(_state->surface)) {
         std::vector<std::shared_ptr<Button>> result;
-        for (const auto &entry : _state->buttons->drawing()) {
-            const auto control = _state->buttons->get(entry.button->id());
+        for (const auto &control : _state->buttons->registrations()) {
             const bool fixed = control == _state->surface ||
                                std::ranges::find(_state->controls, control, &Control::button) != _state->controls.end();
             const bool location =

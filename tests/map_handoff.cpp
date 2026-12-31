@@ -447,8 +447,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             return button ? button->id() : std::string{};
         }});
         host.push_back({"animating", {}, Boolean, [&](Args) { return desktop.animating(); }});
-        host.push_back({"point", {Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
-            input.point(number(a[0]), number(a[1]), false);
+        host.push_back({"point", {Integer, Integer, Boolean}, Nil, [&](Args a) -> ScriptValue {
+            input.point(number(a[0]), number(a[1]), std::get<bool>(a[2]));
             return {};
         }});
         host.push_back({"speed", {Integer}, Nil, [&](Args a) -> ScriptValue {
@@ -544,7 +544,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(desktop.buttons().contains(remote), "Remote page did not survive repeated modes");
     }
     for (const std::string_view name : {"reload", "reload_compact", "reload_account_poll", "reload_motion",
-                                        "reload_order", "reload_marker_order", "reload_route_edit"}) {
+                                        "reload_order", "reload_marker_order", "reload_route_edit", "reload_zoom"}) {
         fs::copy_file(root / "map-reload/original.json", root / "map-reload/manifest.json",
                       fs::copy_options::overwrite_existing);
         auto shared = sharedData("reload");

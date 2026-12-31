@@ -48,10 +48,11 @@ and admits the candidate while its images, text, layout and draw are checked.
 Failure restores the old vector; candidate cleanup uses control identity and
 cannot remove a replacement. Commit clears pointer, hover, press and tooltip
 interaction without changing the manager or its press-feedback binding.
-ExpandedMap captures its actual registration order before suspension and restores
-that order, including localhost priority, on reentry. Dynamic temporary controls
-remain owned by that map. Shared services outlive both owners; maps are destroyed
-before their manager/dialogs.
+ExpandedMap captures its registration order before suspension and restores it
+on reentry. Offscreen controls remain part of that order and are detached when
+the expanded map is replaced. Dynamic temporary controls remain owned by
+that map. Shared services outlive both owners; maps are destroyed before
+their manager/dialogs.
 
 On successful expansion the [base desktop route](../content/runtime.md#desktop-pane-routing)
 retires the local pane and clears toolbar and notification selection. The remote page stays registered beneath the

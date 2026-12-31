@@ -143,6 +143,8 @@ public:
     // capturing a gesture; it dispatches no hit callback.
     bool event(SDL_Renderer &renderer, const SDL_Event &event, PointerRouting routing = PointerRouting::Dispatch);
     ButtonState state(const std::shared_ptr<Button> &button) const;
+    // Registration order includes offscreen controls. The borrow ends on mutation.
+    std::span<const std::shared_ptr<Button>> registrations() const noexcept { return _buttons; }
     std::vector<ButtonPresentation> drawing() const;
     // Last request, with one-space clearing exposed as empty; not the visible prefix.
     const std::string &tooltip() const { return _tooltip; }

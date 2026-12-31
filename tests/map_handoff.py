@@ -86,6 +86,18 @@ end}}
             (pack / script).write_text(
                 f'return {{plan = function(action, count) {body} return "route" end}}\n', encoding="utf-8")
             write_json(pack / f"{name}.json", manifest)
+        for name, source in (
+            ("map-zoom", 'return {select = function(action) if action == "zoom-in" then return 1 end return nil end}'),
+            ("missing-zoom", 'return {select = false}'),
+            ("bad-zoom", 'return {select = function() return "invalid" end}'),
+        ):
+            manifest = copy.deepcopy(original)
+            script = f"{name}.lua"
+            manifest["views"]["zoom"] = {
+                "script": script, "replaces": "hacker-elite:expanded-map-zoom",
+            }
+            (pack / script).write_text(source + "\n", encoding="utf-8")
+            write_json(pack / f"{name}.json", manifest)
         invalid = copy.deepcopy(replacement)
         script = Path(invalid["views"]["expanded"]["script"])
         invalid["views"]["expanded"]["script"] = script.with_name("rejected.lua").as_posix()

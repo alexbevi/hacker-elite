@@ -278,7 +278,7 @@ local function reload_motion()
   local function x()
     return host.bounds(marker, "x")
   end
-  host.point(1001, 309)
+  host.point(1001, 309, false)
   local zoomed = x()
   host.tick(21)
   assert(x() == zoomed, "Default motion moved a paused map")
@@ -301,7 +301,7 @@ local function reload_motion()
   local accepted = host.diagnostic()
   assert(not host.modal() and accepted == "", accepted)
   assert(host.control(surface) ~= original and x() == panned, "Reload lost the camera")
-  host.point(1001, 309)
+  host.point(1001, 309, false)
   host.tick(21)
   assert(x() == panned, "Replacement did not suppress running pan")
 
@@ -433,6 +433,57 @@ local function reload_route_edit()
   return nil
 end
 
+local function reload_zoom()
+  click("worldmap_smallmap")
+  host.expect_cue("sounds/close.wav", 25)
+  local marker = "worldmap " .. host.hop(false, 1)
+  local slider, surface = "worldmap_zoom", "worldmap_largemap"
+  local function x()
+    return host.bounds(marker, "x")
+  end
+  local initial = x()
+  click("worldmap_zoomin")
+  assert(x() < initial, "Zoom-in did not move the marker away from center")
+  click("worldmap_zoomout")
+  assert(x() == initial, "Opposite zoom steps did not restore the marker")
+
+  host.point(host.bounds(slider, "x") + host.bounds(slider, "w") // 2,
+    host.bounds(slider, "y") + 1, true)
+  local zoomed = x()
+  local expected = 23 + math.floor(978 * (0.5 + 2.5 * (200 / 594 - 0.5))) - 3
+  assert(zoomed == expected, "Slider midpoint did not select 2.5x zoom")
+
+  host.select_manifest("map-reload", "missing-zoom")
+  local original = host.control(surface)
+  host.key("F5", false)
+  local rejected = host.diagnostic()
+  assert(host.modal() and host.contains(rejected, "declared export 'select'"), rejected)
+  assert(host.control(surface) == original and x() == zoomed)
+  host.dismiss()
+
+  host.select_manifest("map-reload", "map-zoom")
+  host.key("F5", false)
+  local accepted = host.diagnostic()
+  assert(not host.modal() and accepted == "", accepted)
+  assert(host.control(surface) ~= original and x() == zoomed, "Reload lost the camera")
+  click("worldmap_zoomout")
+  assert(x() == zoomed, "A nil zoom proposal changed the camera")
+  click("worldmap_zoomin")
+  assert(x() == initial, "Replacement did not select 1x zoom")
+
+  assert(host.bounds("worldmap 127.0.0.1", "x") < 0, "Expected an offscreen registered marker")
+  host.select_manifest("map-reload", "bad-zoom")
+  host.key("F5", false)
+  accepted = host.diagnostic()
+  assert(not host.modal() and accepted == "", accepted)
+  local retained = host.control(marker)
+  click("worldmap_zoomin")
+  rejected = host.diagnostic()
+  assert(host.modal() and host.contains(rejected, "must return a number or nil"), rejected)
+  assert(host.control(marker) == retained and x() == initial)
+  return nil
+end
+
 return {
   run = run,
   reload = reload,
@@ -442,6 +493,7 @@ return {
   reload_order = reload_order,
   reload_marker_order = reload_marker_order,
   reload_route_edit = reload_route_edit,
+  reload_zoom = reload_zoom,
   alternate = alternate,
   rollback = function() return rollback(nil, "Invalid map marker order") end,
   invalidStyle = function() return rollback("invalid", "outside supported range") end,

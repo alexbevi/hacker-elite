@@ -873,7 +873,7 @@ and issue at most one `host.command(name, argument)`. Omit it to ignore input.
 - `append` and `remove` require a clicked remote address. These
   [edits](../evidence/route-edits.md), `load` and `reset` require a disconnected
   session.
-- `zoom`, `zoom-in` and `zoom-out` require a slider. The first reads the pointer.
+- `zoom`, `zoom-in` and `zoom-out` require a slider.
 - `close`, `connect` and `disconnect` request a Desktop transition. The
   [handoff](../evidence/map-handoff.md#standalone-ownership) retains the
   camera and clears transient feedback on reopen.
@@ -890,6 +890,15 @@ order, and resets to localhost. The session validates that proposals start
 at localhost and contain at most 256 unique, known hops. Route and control
 changes publish together.
 
+The [zoom view](../../packs/hacker-elite/src/ui/widgets/map_zoom.lua)
+exports `select(action, current, pointer_offset, width, step)` when the map
+has a slider. Offset is the logical distance from the slider's left edge,
+or `nil` without a pointer. The step is the configured increment expressed
+as a zoom factor. Return a finite number representable by the camera or
+`nil` to keep the current zoom. The camera clamps to 1–4 and prepares the
+scaled texture before publishing the new view. The bundled rule maps the
+slider across that range and adds or subtracts the configured step.
+
 The [expanded-map motion view](../../packs/hacker-elite/src/ui/widgets/expanded_map_motion.lua)
 exports `select(running, has_pointer)`. Return an integer mask with bit values
 `1` for label layout, `2` for edge panning, and `4` to pass `running = true`
@@ -899,10 +908,11 @@ once when preparing the view and uses the results for updates and redraw
 activity. The bundled view admits motion while the game runs. Caption reveal
 continues while paused.
 
-With the expanded map active, **F5** stages the new Lua layout, motion, route style and
-markers. It preserves the route, zoom, pan, route animation phase and pending
-feedback. The highlighted location follows its address if the replacement
-draws it. Failed preparation leaves the previous controls active.
+With the expanded map active, **F5** stages the new Lua layout, motion,
+zoom policy, route style and markers. It preserves the route, zoom, pan,
+route animation phase and pending feedback. The highlighted location follows
+its address if the replacement draws it. Failed preparation leaves the
+previous controls active.
 
 #### Map locations
 
