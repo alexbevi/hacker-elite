@@ -3,6 +3,7 @@ local window = (...).file_tool_window
 local ui = "hacker-elite:log-modifier.ui."
 
 local function editor()
+    if host.editor_id then window.editor_ids() end
     host.editor_panel(0, 18, 275, 122, 0x1c1e31, 0x30334b, 0x444867, 0xf0f1ff)
     host.editor_control("from", 82, 12, 176, 18)
     host.editor_control("data", 82, 38, 176, 18)

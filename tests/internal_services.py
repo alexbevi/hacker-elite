@@ -516,8 +516,18 @@ return {caption = caption}
                .replace('    editor()\nend', '''    host.caption("status.queued", "modifier-layout:queued", 0)
     host.caption("status.apply", "modifier-layout:working", 0)
 ''' + caption_routes.replace('("working", "status.working")', '("working", "status.queued")') + '    editor()\nend'))
+    legacy_ids = revised.replace("    if host.editor_id then window.editor_ids() end\n", "")
+    named_ids = revised.replace("    if host.editor_id then window.editor_ids() end", """    host.editor_id("panel", "fixture-editor")
+    host.editor_id("from", "fixture-from")
+    host.editor_id("data", "fixture-data")
+    host.editor_id("type", "fixture-type")
+    host.editor_id("submit", "fixture-submit")""")
     for name, editor in (
         ("replacement", revised),
+        ("named-ids", named_ids),
+        ("legacy-ids", legacy_ids),
+        ("duplicate-id", named_ids.replace('"fixture-data"', '"fixture-from"')),
+        ("window-id-conflict", named_ids.replace('"fixture-data"', '"logmodifier_progress"')),
         ("invalid", revised.replace('90, 12, 190', '290, 12, 190')),
         ("missing-route", revised.replace('("working", "status.queued")', '("working", "status.missing")')),
     ):

@@ -143,10 +143,11 @@ private:
     std::vector<std::unique_ptr<Field>> _fields;
     std::map<std::string, std::shared_ptr<Button>, std::less<>> _roleControls;
     std::string _submit;
+    std::weak_ptr<Button> _submitControl;
     InputReturnAction _returnAction;
     std::weak_ptr<FieldCaptions::State> _captions;
     std::array<std::shared_ptr<FieldCaptions::State>,2> _committedCaptions;
-    std::optional<std::string> _active;
+    std::weak_ptr<Button> _active;
     std::optional<Composition> _composition;
     bool _windowFocused = true;
     std::string _error;

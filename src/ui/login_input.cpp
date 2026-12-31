@@ -59,6 +59,7 @@ LoginInput::LoginInput(SDL_Window &window, SDL_Renderer &renderer, const IcuData
         if (!_roleControls.emplace(role, button).second) throw std::invalid_argument("Input roles must be unique");
         _fields.push_back(prepare(button, binding.style, button->caption));
     }
+    _submitControl = buttons.get(_submit);
     _textInput.trackCaret(buttons, [this] { return caretField() != nullptr; });
 }
 LoginInput::~LoginInput() {
@@ -511,10 +512,11 @@ void LoginInput::handoffFocus(LoginInput &previous) {
 
 void LoginInput::synchronize() {
     const auto field = _windowFocused ? focused() : nullptr;
-    const std::optional<std::string> desired = field ? std::optional<std::string>(field->button->id()) : std::nullopt;
+    const auto desired = field ? field->button : nullptr;
     if (_composition && (!field || field->button != _composition->button)) cancelComposition();
-    if (_active != desired || (desired && !_textInput.owns())) {
-        if (_active) {
+    const auto active = _active.lock();
+    if (active != desired || bool(desired) != _textInput.owns()) {
+        if (active || _textInput.owns()) {
             _textInput.stop();
             _active.reset();
             HE_DEBUG(2, Debug::Component::Input, "Editable focus released");
@@ -536,7 +538,7 @@ void LoginInput::synchronize() {
             check(SDL_SetBooleanProperty(properties.id, SDL_PROP_TEXTINPUT_MULTILINE_BOOLEAN, multiline(field->style)));
             _textInput.start(properties.id);
             _active = desired;
-            HE_DEBUG(2, Debug::Component::Input, "Editable focus acquired field=%s", _active->c_str());
+            HE_DEBUG(2, Debug::Component::Input, "Editable focus acquired field=%s", desired->id().c_str());
         }
     }
     if (field) {
@@ -586,7 +588,8 @@ bool LoginInput::event(const SDL_Event &event, const std::function<bool()> &onRe
                 return true;
             }
             if (_returnAction == InputReturnAction::Newline) return false;
-            _buttons->activate(_submit);
+            const auto submit = _submitControl.lock();
+            _buttons->activate(_buttons->contains(submit) ? submit->id() : _submit);
             return true; // Activation may destroy this session; do not synchronize after calling out.
         }
         if (event.key.key == SDLK_TAB) { _buttons->highlightNextEditable(); synchronize(); return true; }

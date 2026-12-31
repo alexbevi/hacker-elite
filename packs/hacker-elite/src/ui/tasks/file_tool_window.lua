@@ -21,6 +21,14 @@ local function control_ids(capability)
     end
 end
 
+local function editor_ids()
+    host.editor_id("panel", "logmodifier_editor")
+    host.editor_id("from", "logmodifier_fromip")
+    host.editor_id("data", "logmodifier_data1")
+    host.editor_id("type", "logmodifier_type")
+    host.editor_id("submit", "logmodifier_commit")
+end
+
 local function create(icon, controls, style)
     local function compose(_, capability)
         controls()
@@ -72,4 +80,4 @@ local function logTool(ui, phases, workCaption, updateProgress)
     return view
 end
 
-return {create = create, targetControls = targetControls, logTool = logTool, control_ids = control_ids}
+return {create = create, targetControls = targetControls, logTool = logTool, control_ids = control_ids, editor_ids = editor_ids}

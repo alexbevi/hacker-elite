@@ -1350,6 +1350,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 require(*computer.logs == original, "Editor changed the bank before Commit");
                 if (caseName == "logs-modifier-layout") {
                     inspectModifier("reload");
+                    inspectModifier("editor_ids");
                     inspectModifier("reload_policies");
                     inspectModifier("visibility");
                     require(session.logModifier(handle) && session.logModifier(handle)->phase == LogModifierPhase::Editing &&

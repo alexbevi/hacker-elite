@@ -1144,6 +1144,7 @@
     "log-modifier-editor-visibility": { "script": "src/ui/tasks/log_modifier_editor_visibility.lua" },
     "log-modifier-editor-types": { "script": "src/ui/tasks/log_modifier_editor_types.lua" },
     "log-modifier-editor-drawing": { "script": "src/ui/tasks/log_modifier_editor_drawing.lua" },
+    "log-modifier-editor-ids": { "script": "src/ui/tasks/log_modifier_editor_ids.lua", "imports": ["file_tool_window"] },
     "log-modifier-editor-commands": { "script": "src/ui/tasks/log_modifier_editor_commands.lua" },
     "log-modifier-editor-input": { "script": "src/ui/tasks/log_modifier_editor_input.lua" },
     "log-modifier-window": { "script": "src/ui/tasks/log_modifier.lua", "imports": ["file_tool_window"] },

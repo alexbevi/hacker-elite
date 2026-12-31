@@ -96,6 +96,11 @@ public:
     ButtonManager &operator=(const ButtonManager &) = delete;
     std::shared_ptr<Button> add(std::string id, SDL_Rect bounds);
     std::shared_ptr<Button> addNew(std::string id, SDL_Rect bounds);
+    struct ControlId {
+        std::shared_ptr<Button> control;
+        std::string id;
+    };
+    void renameControls(std::span<ControlId> changes);
     std::shared_ptr<Button> get(std::string_view id) const;
     // Frontmost inclusive hit, including passive and zero-size controls.
     std::shared_ptr<Button> findAt(SDL_Point position) const;

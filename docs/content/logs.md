@@ -475,6 +475,7 @@ and text rendering. Submission uses the checked session command.
 | `caption_route(phase, recipe)` | Declare a suggested caption recipe for `target`, `editing`, `working` or `finished`. Supply all four routes or omit them all. |
 | `editor_panel(dx, dy, w, h, background, field, active, ink)` | Panel offset from the task title and four packed RGB colors. |
 | `editor_control(role, x, y, w, h)` | One rectangle for each of `from`, `data`, `type`, and `submit`, relative to the editor. |
+| `editor_id(role, stem)` | Declare a unique ID stem for `panel`, `from`, `data`, `type`, and `submit`. The host appends the task instance and validates the stems against the main window's IDs. Omit all five to use the legacy names. |
 | `editor_command(role, command)` | Bind `type` or `submit` once to `cycle-type`, `submit`, or the empty string to disable pointer activation. |
 | `editor_submit_label(key)` | Supply the catalog key for the submit control caption. |
 | `editor_type(value, key, destination_label)` | Declare each type ID from −1 through 7 once. The boolean chooses whether the second field uses the `to` or `details` label. |
@@ -561,11 +562,12 @@ handler resolves window focus and ongoing IME composition before offering
 Enter. Modal blocking and draft publication stay in C++. An invalid policy
 result disables the input view and preserves the draft for a later reload.
 
-Development reload can move, restyle or reorder the live form while preserving
-field values and the selected type ID. The next click follows the newly accepted
-type mapping. Reload keeps the current caption. The next phase change uses the
-accepted route and preflights its caption before publishing the transition.
-A rejected replacement leaves the prior form and draft available.
+Development reload can move, restyle, reorder or rename the live editor
+controls. A validated rename preserves control identity, field values, focus,
+and active IME composition. The [ID fallback](../../packs/hacker-elite/src/ui/tasks/log_modifier_editor_ids.lua)
+uses the bundled stems for layouts without `editor_id` declarations. An invalid
+or conflicting ID leaves the accepted controls and draft in place. Reload
+keeps the current caption and adopts the new type mapping and phase routes.
 
 ### Live log tools
 

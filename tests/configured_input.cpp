@@ -132,6 +132,24 @@ void run(const std::filesystem::path &root,const IcuData &data,const ContentSet 
     require(SDL_TextInputActive(window.get()) && buttons.highlighted() == nextName &&
                 nextName->caption == "NextA\u0301" && name->caption == "Agent",
             "Replacement did not acquire text input independently of its retired owner");
+    std::array conflictingIds{ButtonManager::ControlId{nextName, nextSubmit->id()}};
+    bool renameRejected = false;
+    try {
+        buttons.renameControls(conflictingIds);
+    } catch (const std::runtime_error &) {
+        renameRejected = true;
+    }
+    require(renameRejected && buttons.get(name->id()) == nextName && buttons.highlighted() == nextName,
+            "A conflicting ID rename changed the accepted field or focus");
+
+    std::array renamedIds{ButtonManager::ControlId{nextName, "renamed_field"},
+                          ButtonManager::ControlId{nextSubmit, "renamed_submit"}};
+    editing("draft");
+    buttons.renameControls(renamedIds);
+    key(SDLK_RETURN);
+    require(submissions == 2 && input->composing() && buttons.editable(nextName->id()) && buttons.highlighted() == nextName,
+            "Renaming controls lost focus, Tab registration or active composition");
+    key(SDLK_ESCAPE);
     key(SDLK_RETURN);
     require(submissions == 3, "Replacement submit routed to a retired control or dispatched twice");
     key(SDLK_TAB);

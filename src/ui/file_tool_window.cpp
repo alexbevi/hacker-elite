@@ -332,8 +332,33 @@ struct EditorCommands {
     }
 };
 
+template<std::size_t Count>
+struct LayoutControlIds {
+    std::array<std::string, Count> names;
+
+    ScriptHostFunction binding(std::string name, const std::array<std::string_view, Count> &roles,
+                               std::string label) {
+        using enum ScriptKind;
+        return {std::move(name), {String, String}, Nil, [this, &roles, label = std::move(label)](auto args) -> ScriptValue {
+            const auto &id = ViewArguments::string(args[1]);
+            constexpr std::string_view characters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-";
+            if (id.empty() || id.size() > 128 || id.find_first_not_of(characters) != id.npos ||
+                std::ranges::find(names, id) != names.end())
+                throw std::runtime_error("Invalid or duplicate " + label + " control ID");
+            auto &entry = names[roleIndex(roles, ViewArguments::string(args[0]))];
+            if (!entry.empty()) throw std::runtime_error("Repeated " + label + " control role ID");
+            entry = id;
+            return {};
+        }};
+    }
+
+    bool empty() const { return std::ranges::all_of(names, &std::string::empty); }
+    bool complete() const { return std::ranges::none_of(names, &std::string::empty); }
+};
+
 struct EditorLayout {
     std::array<SDL_Rect, EditorControlCount> controls{};
+    LayoutControlIds<EditorControlCount> ids;
     std::string submitKey;
     std::array<std::string, 9> typeKeys;
     std::array<bool, 9> destinationLabel{};
@@ -367,9 +392,10 @@ struct FileToolLayout {
     struct Control {
         SDL_Rect bounds{};
         std::optional<FileToolAction> action;
-        std::string label, id;
+        std::string label;
     };
     std::array<Control, 4> controls{};
+    LayoutControlIds<controlRoles.size()> ids;
     std::string pointerOrder;
     std::array<Sprite, 4> sprites;
     FileToolTooltips tooltips;
@@ -382,21 +408,6 @@ struct FileToolLayout {
     FileToolPalette palette;
     EditorLayout editor;
 };
-
-ScriptHostFunction controlIdBinding(FileToolLayout &layout) {
-    using enum ScriptKind;
-    return {"control_id", {String, String}, Nil, [&layout](auto args) -> ScriptValue {
-        const auto &id = ViewArguments::string(args[1]);
-        constexpr std::string_view idCharacters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-";
-        if (id.empty() || id.size() > 128 || id.find_first_not_of(idCharacters) != id.npos ||
-            std::ranges::any_of(layout.controls, [&](const auto &control) { return control.id == id; }))
-            throw std::runtime_error("Invalid or duplicate file tool control ID");
-        auto &control = layout.controls[roleIndex(controlRoles, ViewArguments::string(args[0]))];
-        if (!control.id.empty()) throw std::runtime_error("Repeated file tool control role ID");
-        control.id = id;
-        return {};
-    }};
-}
 
 ScriptHostFunction captionOffsetBinding(std::optional<SDL_Point> &offset) {
     using enum ScriptKind;
@@ -431,7 +442,7 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
     const ScriptValue capability = std::string(toolCapability(kind));
     const std::array<ScriptValue, 2> args{content.invokeView(target, "open", {}, {}), capability};
     std::vector<ScriptHostFunction> bindings{
-        controlIdBinding(layout),
+        layout.ids.binding("control_id", controlRoles, "file tool"),
         {"control", {String, Integer, Integer, Integer, Integer, String}, Nil, [&](auto values) -> ScriptValue {
             const auto role = roleIndex(controlRoles, string(values[0]));
             auto &control = layout.controls[role];
@@ -544,7 +555,10 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
     std::ranges::move(tooltipBindings(layout.tooltips), std::back_inserter(bindings));
     std::ranges::move(layout.travel.bindings(!defrag), std::back_inserter(bindings));
     bindings.push_back(captionOffsetBinding(layout.captionOffset));
-    if (kind == FileToolKind::LogModifier) bindings.push_back(layout.editor.commands.binding());
+    if (kind == FileToolKind::LogModifier) {
+        bindings.push_back(layout.editor.commands.binding());
+        bindings.push_back(layout.editor.ids.binding("editor_id", editorRoles, "file editor"));
+    }
     if (defrag) std::ranges::move(labelStyleBindings(layout.labelStyles), std::back_inserter(bindings));
     const auto result = content.invokeView(target, "compose", args, std::move(bindings));
     const auto usableLabel = [&](std::size_t role) {
@@ -556,14 +570,13 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
     if (result != "window" || !decorated || layout.controls[2].bounds.w < 6 ||
         std::ranges::any_of(layout.controls, [](const auto &control) { return !control.bounds.w; }))
         throw std::runtime_error("Incomplete file tool window");
-    const auto hasId = [](const auto &control) { return !control.id.empty(); };
-    if (std::ranges::none_of(layout.controls, hasId)) {
+    if (layout.ids.empty()) {
         const std::array facts{capability};
-        if (content.invokeView("hacker-elite:file-tool-control-ids", "compose", facts, {controlIdBinding(layout)}) != "control-ids")
+        if (content.invokeView("hacker-elite:file-tool-control-ids", "compose", facts, {layout.ids.binding("control_id", controlRoles, "file tool")}) != "control-ids")
             throw std::runtime_error("Invalid file tool control ID composition");
         layout.pointerOrder.clear();
     }
-    if (!std::ranges::all_of(layout.controls, hasId))
+    if (!layout.ids.complete())
         throw std::runtime_error("Incomplete file tool control IDs");
     const auto &progress = layout.controls[2].bounds;
     if (!layout.captionOffset) {
@@ -611,6 +624,15 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
             editor.submitKey.empty() ||
             std::ranges::any_of(editor.typeKeys, [](const auto &key) { return key.empty(); }))
             throw std::runtime_error("Incomplete file editor layout");
+        if (layout.editor.ids.empty()) {
+            if (content.invokeView("hacker-elite:log-modifier-editor-ids", "compose", {},
+                                   {layout.editor.ids.binding("editor_id", editorRoles, "file editor")}) != "editor-ids")
+                throw std::runtime_error("Invalid file editor ID composition");
+        }
+        if (!layout.editor.ids.complete()) throw std::runtime_error("Incomplete file editor control IDs");
+        for (const auto &id : layout.editor.ids.names)
+            if (std::ranges::find(layout.ids.names, id) != layout.ids.names.end())
+                throw std::runtime_error("File editor ID conflicts with a window control");
         layout.editor.prepareTypeTraversal(content, typeOrder);
         layout.editor.commands.fillMissing(content);
     }
@@ -1021,14 +1043,13 @@ struct FileToolWindow::State final : FileToolPresentation,
         if (!editorView)
             throw std::logic_error("Log Modifier editor services are unavailable");
         ButtonManager::Replacement replacement(buttons, {});
-        constexpr std::array names{"editor ", "fromip ", "data1 ", "type ", "commit "};
-        const auto instance = std::to_string(values.interaction.identity.task.instance);
+        const auto instance = " " + std::to_string(values.interaction.identity.task.instance);
         auto form = std::make_unique<ViewCanvas>(renderer,
             ViewSource(data, content, {fonts, theme}, resources, locale, localized),
             buttons, messages, layoutTarget, now, ViewCanvas::Bind{});
         decltype(editor) fields;
         for (std::size_t i = 0; i < fields.size(); ++i) {
-            const auto id = "logmodifier_" + std::string(names[i]) + instance;
+            const auto id = editorView->layout.ids.names[i] + instance;
             const auto bounds = editorView->layout.controls[i];
             fields[i] = i == From || i == Data ? form->registerRegion(id, bounds) : form->registerControl(id, bounds);
         }
@@ -1047,8 +1068,8 @@ struct FileToolWindow::State final : FileToolPresentation,
         }
         const std::array initial{InputFieldReplacement{fields[From]->id(), draft.source},
                                  InputFieldReplacement{fields[Data]->id(), draft.data1}};
-        InputConfiguration config{{{fields[From]->id(), InputFieldStyle::OverlayText},
-                                   {fields[Data]->id(), InputFieldStyle::OverlayText}}, fields[Submit]->id()};
+        InputConfiguration config{{{fields[From]->id(), InputFieldStyle::OverlayText, "from"},
+                                   {fields[Data]->id(), InputFieldStyle::OverlayText, "data"}}, fields[Submit]->id()};
         layoutEditor(fields);
         auto preparedInput = form->prepareInput(std::move(config), initial, form->registrations(), reference);
         editor = std::move(fields);
@@ -1553,7 +1574,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         const auto weak = weak_from_this();
         for (const auto i : pointerOrder) {
             const auto &control = layout.controls[i];
-            auto id = control.id + instance;
+            auto id = layout.ids.names[i] + instance;
             auto bounds = control.bounds;
             const SDL_Point initial{bounds.x - layout.controls[0].bounds.x, bounds.y - layout.controls[0].bounds.y};
             next.offsets[i] = layout.travel.offsets[i].value();
@@ -1757,6 +1778,14 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     }
     next.canvas->publishProgressWidth(next.progressCaption, next.progressBar.width(s.workProgress));
     next.canvas->restoreBaselineCaption(next.progressCaption, *s.canvas, s.progressCaption);
+
+    if (show && s.input && editor->layout.ids.names != s.editorView->layout.ids.names) {
+        const auto instance = " " + std::to_string(s.values.interaction.identity.task.instance);
+        std::array<ButtonManager::ControlId, EditorControlCount> changes;
+        for (std::size_t i = 0; i < changes.size(); ++i)
+            changes[i] = {s.editor[i], editor->layout.ids.names[i] + instance};
+        s.buttons.renameControls(changes);
+    }
 
     s.installChrome(std::move(next));
     s.phaseCaptions = std::move(layout.captions);

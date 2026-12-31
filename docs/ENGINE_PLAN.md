@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move Log Modifier editor control IDs into pack layout declarations.**
-Preserve editor automation, focus, draft contents and pending composition
-when a replacement is accepted or rejected.
+**Select file-tool input and frame services from pack registration.**
+Preserve input priority, modal blocking and the timing of work presentation.
+Keep native task lifetime and control delivery behind checked operations.
 
 ## Desktop and core simulation priorities
 

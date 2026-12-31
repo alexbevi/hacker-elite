@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <set>
 #include <stdexcept>
 
 namespace HackerElite {
@@ -41,6 +42,35 @@ std::shared_ptr<Button> ButtonManager::addNew(std::string id, SDL_Rect bounds) {
     if (id.empty() || id.size() > 256 || id.find('\0') != id.npos || get(id))
         throw std::runtime_error("Invalid or duplicate view control '" + id + "'");
     return add(std::move(id), bounds);
+}
+
+void ButtonManager::renameControls(std::span<ControlId> changes) {
+    std::set<const Button *> renamed;
+    for (const auto &change : changes) {
+        if (!contains(change.control) || change.id.empty() || change.id.size() > 256 ||
+            change.id.find('\0') != change.id.npos || !renamed.insert(change.control.get()).second)
+            throw std::runtime_error("Invalid view control rename");
+    }
+    const auto finalId = [&](const std::shared_ptr<Button> &control) -> const std::string & {
+        const auto change = std::ranges::find(changes, control, &ControlId::control);
+        return change == changes.end() ? control->id() : change->id;
+    };
+    std::set<std::string_view> finalIds;
+    for (const auto &control : _buttons) {
+        if (!finalIds.insert(finalId(control)).second)
+            throw std::runtime_error("Replacement control identity conflicts");
+    }
+
+    auto editable = _editable;
+    for (auto &id : editable) {
+        if (const auto control = get(id)) id = finalId(control);
+    }
+    auto hovered = _currentButtonName;
+    if (const auto control = get(hovered)) hovered = finalId(control);
+
+    for (auto &change : changes) change.control->_id.swap(change.id);
+    _editable.swap(editable);
+    _currentButtonName.swap(hovered);
 }
 
 std::shared_ptr<Button> ButtonManager::get(std::string_view id) const {

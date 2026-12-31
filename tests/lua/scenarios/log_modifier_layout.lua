@@ -121,6 +121,54 @@ local function reload()
   return nil
 end
 
+local function editor_ids()
+  local suffix = " " .. host.instance()
+  local legacy = {"logmodifier_editor", "logmodifier_fromip", "logmodifier_data1", "logmodifier_type", "logmodifier_commit"}
+  local names = {"fixture-editor", "fixture-from", "fixture-data", "fixture-type", "fixture-submit"}
+  local controls = {}
+  for i, id in ipairs(legacy) do controls[i] = host.control(id .. suffix) end
+
+  local source = legacy[2] .. suffix
+  local named_source = names[2] .. suffix
+  local before = host.caption(source)
+  host.mouse(source, true)
+  host.mouse(source, false)
+  host.key("End", false)
+  host.preedit("preview", 0, 7)
+
+  host.select_manifest("modifier-layout", "named-ids")
+  host.key("F5", false)
+  assert(not host.modal() and host.diagnostic() == "", host.diagnostic())
+  for i, id in ipairs(names) do
+    assert(not host.exists(legacy[i] .. suffix) and host.control(id .. suffix) == controls[i])
+  end
+  host.key("Return", false)
+  assert(host.exists(named_source) and host.caption(named_source) == before, "Reload dropped the active preedit")
+  host.text_input("8")
+  assert(host.caption(named_source) == before .. "8", "Renaming lost the focused field")
+  host.key("Backspace", false)
+
+  for manifest, diagnostic in pairs({
+    ["duplicate-id"] = "Invalid or duplicate file editor control ID",
+    ["window-id-conflict"] = "File editor ID conflicts with a window control",
+  }) do
+    host.select_manifest("modifier-layout", manifest)
+    host.move(named_source)
+    host.key("F5", false)
+    assert(host.modal() and host.contains(host.diagnostic(), diagnostic), host.diagnostic())
+    assert(host.control(named_source) == controls[2] and host.caption(named_source) == before)
+    host.dismiss()
+  end
+
+  host.select_manifest("modifier-layout", "legacy-ids")
+  host.move(named_source)
+  host.key("F5", false)
+  assert(not host.modal() and host.diagnostic() == "", host.diagnostic())
+  for i, id in ipairs(legacy) do assert(host.control(id .. suffix) == controls[i]) end
+  draft_check(suffix)()
+  return nil
+end
+
 local function reload_policies()
   local suffix = " " .. host.instance()
   local source = "logmodifier_fromip" .. suffix
@@ -399,6 +447,7 @@ end
 
 return {
   reload = reload,
+  editor_ids = editor_ids,
   reload_policies = reload_policies,
   keyboard_commit = keyboard_commit,
   opening = opening,
