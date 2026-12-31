@@ -10800,10 +10800,10 @@ reinspection at revision `1792877132011:0c9fe5fc:47` confirmed the split
 between the current date and the saved deadline for the pack registry mapping.
 
 The selected [recent-hack rule and handler](../content/security.md#scheduled-recent-hack-updates)
-visit the canonical computer cohort, update its saved counters and choose the
-successor. The focused
-schedule check uses synthetic counters, calendar boundaries, a replacement
-provider across restart, and a callback failure after staging a computer.
+select the canonical computer cohort in Lua, update its saved counters and
+choose the successor. The focused schedule check uses synthetic counters,
+calendar boundaries, replacement host selection across restore, and callback
+failure after staging a host.
 It checks the occurrence text selected for deletion news. The
 [Internal Services reader](../content/services.md#internal-services-news-reader)
 renders a saved deletion report after either the default decay or a

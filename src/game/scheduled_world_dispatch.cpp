@@ -124,7 +124,8 @@ std::unique_ptr<BehaviorInstance> activateRecentHacks(const ContentSet &content,
         exports.size() != 1u + batch + single || (!batch && !single) ||
         !matches("next_deadline", {Integer, Integer, Integer, Integer, Boolean}, Integer) ||
         (single && !matches("update", {Integer, Integer, Integer, Integer}, Nil)) ||
-        (batch && !matches("update_hosts", {Integer, Integer}, Nil)))
+        (batch && !matches("update_hosts", {Integer, Integer}, Nil)) ||
+        (!batch && selected.requirements.contains("recent-hack-host-selection-v1")))
         throw std::runtime_error("Invalid recent-hack rule contract");
     return content.activate(target, std::move(hosts), std::move(cancellation));
 }
@@ -176,28 +177,43 @@ public:
     explicit RecentHackCounters(SessionState &candidate, Publication publication = Publication::Immediate)
         : _candidate(candidate), _publication(publication) {
         if (!candidate.companyWorld) throw std::runtime_error("Recent-hack update requires canonical computers");
-        _computers.reserve(candidate.companyWorld->computers.size());
+        _hosts.reserve(candidate.companyWorld->computers.size());
         for (const auto &computer : candidate.companyWorld->computers) {
             const auto host = std::ranges::find(candidate.hosts, computer.address, &SessionHost::address);
             if (host == candidate.hosts.end()) throw std::runtime_error("Recent-hack computer has no canonical host");
-            _computers.push_back({static_cast<std::size_t>(host - candidate.hosts.begin()), computer.address});
+            _hosts.push_back({static_cast<std::size_t>(host - candidate.hosts.begin()), computer.address});
+        }
+        _computerCount = _hosts.size();
+    }
+
+    void includeOtherHosts() {
+        std::vector<bool> captured(_candidate.hosts.size());
+        for (const auto &entry : _hosts) captured[entry.slot] = true;
+        for (std::size_t i = 0; i < captured.size(); ++i) {
+            if (!captured[i]) _hosts.push_back({i, _candidate.hosts[i].address});
         }
     }
 
-    std::size_t size() const { return _computers.size(); }
+    std::string address(std::int64_t index) { return hostAt(index).address; }
+    bool isComputer(std::int64_t index) {
+        (void)hostAt(index);
+        return std::size_t(index) <= _computerCount;
+    }
+
+    std::size_t size() const { return _hosts.size(); }
     bool changed() const { return _changed; }
     std::size_t pendingCount() const { return _pending.size(); }
     bool finished() const { return _next == _pending.size(); }
 
     const RecentHacks &read(std::int64_t index) {
-        const auto &current = at(index);
-        const auto &entry = _computers[index - 1];
+        const auto &current = hostAt(index).recentHacks;
+        const auto &entry = _hosts[index - 1];
         return entry.pending ? *entry.pending : current;
     }
 
     void write(std::int64_t index, RecentHacks counters) {
-        auto &target = at(index);
-        auto &entry = _computers[index - 1];
+        auto &target = hostAt(index).recentHacks;
+        auto &entry = _hosts[index - 1];
         if (entry.written) throw std::runtime_error("Duplicate recent-hack counters");
         if (_publication == Publication::Staged) {
             _pending.push_back({index, target, counters});
@@ -212,24 +228,24 @@ public:
     void applyNext() {
         if (finished()) throw std::runtime_error("No prepared recent-hack counters remain");
         const auto &change = _pending[_next];
-        auto &target = at(change.index);
+        auto &target = hostAt(change.index).recentHacks;
         if (target != change.before) throw std::runtime_error("Prepared recent-hack counters have changed");
         target = change.after;
         ++_next;
     }
 
 private:
-    RecentHacks &at(std::int64_t index) {
-        if (index <= 0 || std::uint64_t(index) > _computers.size())
-            throw std::runtime_error("Invalid recent-hack computer index");
-        const auto &entry = _computers[index - 1];
+    SessionHost &hostAt(std::int64_t index) {
+        if (index <= 0 || std::uint64_t(index) > _hosts.size())
+            throw std::runtime_error("Invalid recent-hack host index");
+        const auto &entry = _hosts[index - 1];
         auto &host = _candidate.hosts.at(entry.slot);
         if (host.address != entry.address)
-            throw std::runtime_error("Recent-hack computer changed during dispatch");
-        return host.recentHacks;
+            throw std::runtime_error("Recent-hack host changed during dispatch");
+        return host;
     }
 
-    struct Computer {
+    struct Host {
         std::size_t slot;
         std::string address;
         bool written = false;
@@ -242,7 +258,8 @@ private:
 
     SessionState &_candidate;
     Publication _publication;
-    std::vector<Computer> _computers;
+    std::vector<Host> _hosts;
+    std::size_t _computerCount = 0;
     std::vector<Change> _pending;
     std::size_t _next = 0;
     bool _changed = false;
@@ -274,12 +291,23 @@ void selectRecentHackCounters(const ContentSet &content, RecentHackCounters &com
     using enum ScriptKind;
     const std::int64_t day = GameDate(date).fields().day;
     bool invoking = false;
-    if (content.behavior(target).declaration.exports.contains("update_hosts")) {
+    const auto selected = content.behavior(target);
+    if (selected.declaration.exports.contains("update_hosts")) {
         std::vector<ScriptHostFunction> hosts;
-        addRecentHackCounterBindings(hosts, [&](bool) -> RecentHackCounters & {
+        const auto active = [&](bool) -> RecentHackCounters & {
             if (!invoking) throw std::runtime_error("Recent-hack counters require an update invocation");
             return computers;
-        });
+        };
+        addRecentHackCounterBindings(hosts, active);
+        if (selected.requirements.contains("recent-hack-host-selection-v1")) {
+            computers.includeOtherHosts();
+            hosts.push_back({"host_address", {Integer}, String, [&](auto args) -> ScriptValue {
+                return active(false).address(std::get<std::int64_t>(args[0]));
+            }});
+            hosts.push_back({"is_computer", {Integer}, Boolean, [&](auto args) -> ScriptValue {
+                return active(false).isComputer(std::get<std::int64_t>(args[0]));
+            }});
+        }
         auto rule = activateRecentHacks(content, target, std::move(hosts), cancellation);
         invoking = true;
         rule->invoke("update_hosts", std::array<ScriptValue, 2>{day, std::int64_t(computers.size())}, cancellation);

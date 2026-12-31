@@ -213,6 +213,18 @@ end}''')
     scripts['recent-hacks-seed-unexpected'] = (
         'world.recent-hacks-opening', 'world-schedule-seed-selection-v3',
         'return {seed_allowed=function() error("Saved recent-hack events bypass eligibility") end}')
+    stock_path = model['behaviors']['world.recent-hacks']['script']
+    stock = (base / stock_path).read_text(encoding='utf-8')
+    predicate = 'if host.is_computer(index) then'
+    assert stock.count(predicate) == 1
+    host_selection = stock.replace(predicate, 'if host.host_address(index) == "127.0.0.1" then')
+    scripts['recent-hacks-host-selection'] = (
+        'world.recent-hacks', 'recent-hack-host-selection-v1', host_selection)
+    write = 'host.set_counters(index, updated_counters(day, recent, current, previous))'
+    assert host_selection.count(write) == 1
+    scripts['recent-hacks-host-duplicate'] = (
+        'world.recent-hacks', 'recent-hack-host-selection-v1',
+        host_selection.replace(write, write + '\n            ' + write))
     for name, (target, feature, source) in scripts.items():
         folder = root / name
         manifest = gameplay_pack(folder)
@@ -221,7 +233,8 @@ end}''')
             manifest['requires'].append('security-reset-v3')
         if feature in {'pack-security-reset-effects-v1', 'pack-recent-hack-effects-v1'}:
             manifest['requires'].append('pack-event-cadence-v1')
-        if feature in {'recent-hack-event-counters-v1', 'recent-hack-effects-v1', 'pack-recent-hack-effects-v1'}:
+        if feature in {'recent-hack-event-counters-v1', 'recent-hack-effects-v1', 'pack-recent-hack-effects-v1',
+                       'recent-hack-host-selection-v1'}:
             manifest['requires'].append('recent-hacks-v1')
         manifest['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors'][target])

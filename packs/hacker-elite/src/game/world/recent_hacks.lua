@@ -23,10 +23,12 @@ end
 
 local function update_hosts(day, count)
     for index = 1, count do
-        local recent = host.recent(index)
-        local current = host.current_period(index)
-        local previous = host.previous_period(index)
-        host.set_counters(index, updated_counters(day, recent, current, previous))
+        if host.is_computer(index) then
+            local recent = host.recent(index)
+            local current = host.current_period(index)
+            local previous = host.previous_period(index)
+            host.set_counters(index, updated_counters(day, recent, current, previous))
+        end
     end
     return nil
 end

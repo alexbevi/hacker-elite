@@ -27,6 +27,7 @@ local function weekly_deadline()
 end
 
 local function counters(index, recent, current, previous)
+  host.stub_index_flag("is_computer", index, true)
   host.stub_index_integer("recent", index, recent)
   host.stub_index_integer("current_period", index, current)
   host.stub_index_integer("previous_period", index, previous)
@@ -42,9 +43,10 @@ end
 local function signed_decay()
   counters(1, 40, 3, -7)
   counters(2, 56, 20, 4)
+  host.stub_index_flag("is_computer", 3, false)
   host.expect_four_integers("set_counters", 1, 41, 3, 0)
   host.expect_four_integers("set_counters", 2, 55, 20, 4)
-  host.update_hosts(9, 2)
+  host.update_hosts(9, 3)
   return nil
 end
 

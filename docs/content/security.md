@@ -2012,17 +2012,21 @@ date-only opening, initialization uses the post-warm-up date. Older saves
 without the event seed from their saved date.
 
 The rule's `update_hosts(day, count) -> nil` receives the dispatch day and
-number of canonical computers, including offline computers. The rule or an
-indexed handler chooses which one-based indices in saved computer order to
-update. It reads counters
+number of captured hosts. Host indices are one-based. With
+`recent-hack-host-selection-v1`, the captured
+list starts with canonical computers in saved computer order, including
+offline computers, then includes the remaining hosts in saved host order.
+`host.is_computer(index) -> boolean` identifies canonical computers and
+`host.host_address(index) -> string` reads the saved address. The bundled Lua
+rule selects the canonical computers. Earlier rules and indexed handlers
+still receive the canonical computer list. A rule reads counters
 with `host.recent(index)`, `host.current_period(index)` and
 `host.previous_period(index)`. It can call
 `host.set_counters(index, recent, current, previous)` once per index with
 signed int32 counters. Providers with the legacy
 `update(day, recent, current, previous) -> nil` still receive one call per
 computer and must publish that computer's counters using `host.counters`.
-The default visits each computer in order. It moves current into
-previous and clears current on day 1. On other days it subtracts previous
+The default moves current into previous and clears current on day 1. On other days it subtracts previous
 divided by four, rounded toward zero, from recent with 32-bit wrapping. It
 then clamps recent and previous to zero if negative. The rule uses no RNG.
 

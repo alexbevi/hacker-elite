@@ -1040,6 +1040,7 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
         });
         pending.worldSchedule->insertPack(due, Test::basePackEvent("recent-hack-check"));
         counters(pending, Test::companyInternal) = {56, 20, 4};
+        counters(pending, "127.0.0.1") = {19, 20, 4};
         const auto queue = *pending.worldSchedule;
         const auto rng = pending.randomSeed;
         for (auto &event : pending.worldSchedule->events) {
@@ -1105,9 +1106,23 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
             const auto &after = *alternate.state();
             const auto result = counters(*alternate.state(), Test::companyInternal);
             const auto restored = decodeSessionRecord(encodeSessionRecord(after, selected), tied.profile, selected);
+            const auto hostSelection = ContentSet::load({base, root / "recent-hacks-host-selection"}, &data);
+            auto hostOpening = prepareSession(storage, hostSelection, tied.profile, {}, {}, nullptr, reader(root));
+            GameSession selectedHosts;
+            selectedHosts.publish(hostOpening, hostSelection);
+            advance(selectedHosts, processing);
+            auto &hostResult = *selectedHosts.state();
+            auto expectedSelection = current;
+            counters(expectedSelection, Test::companyInternal) = {56, 20, 4};
+            counters(expectedSelection, "127.0.0.1") = counters(hostResult, "127.0.0.1");
             const auto script = Detail::readFile(root / "recent_hack_dispatch.lua", maxScriptSourceBytes);
             using enum ScriptKind;
             ScriptProgram replay(std::string(script.begin(), script.end()), "recent_hack_dispatch.lua", {
+                {"local_recent", {Boolean}, Integer, [&](auto args) -> ScriptValue {
+                    auto &world = std::get<bool>(args[0]) ? hostResult : current;
+                    return std::int64_t(counters(world, "127.0.0.1").recent);
+                }},
+                {"matches_host_selection", {}, Boolean, [&](auto) { return hostResult.sameWorld(expectedSelection); }},
                 {"recent", {}, Integer, [&](auto) { return std::int64_t(result.recent); }},
                 {"current_period", {}, Integer, [&](auto) { return std::int64_t(result.currentPeriod); }},
                 {"previous_period", {}, Integer, [&](auto) { return std::int64_t(result.previousPeriod); }},
