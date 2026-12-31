@@ -77,6 +77,7 @@ if __name__ == "__main__":
         custom_manifest["requires"].extend(["pack-actor-account-effects-v1", "pack-event-cadence-v1"])
         custom_manifest["behaviors"]["event"] = dict(model["behaviors"]["events.membership-fee"],
                                                      script="scripts/event.lua")
+        custom_manifest["behaviors"]["event"].pop("imports", None)
         custom_manifest["replacements"]["hacker-elite:events.membership-fee"] = "event"
         write_json(custom / "manifest.json", custom_manifest)
         (custom / "scripts/event.lua").write_text("""
@@ -106,6 +107,12 @@ return {
         combined = 'host.collect_actor_account_effects("world.membership-fee"); '
         successor = 'host.reschedule(host.event_deadline("world.membership-fee"))'
         staged = 'assert(host.prepare_actor_account_effects("world.membership-fee") > 1); '
+        legacy_checks = {
+            "membership-flow-incomplete": "assert(host.prepare_actor_account_effects() > 1); "
+                                          "host.apply_actor_account_effect()",
+            "membership-flow-failed": "for _ = 1, host.prepare_actor_account_effects() do "
+                                      "host.apply_actor_account_effect() end; while true do end",
+        }
         for name, features, dispatch in (
             ("membership-combined-event", ["pack-actor-account-effects-v1", "pack-event-cadence-v1"],
              combined + successor),
@@ -116,6 +123,10 @@ return {
              staged + 'host.apply_actor_account_effect(); ' + successor),
             ("membership-mixed-account-effects", ["pack-actor-account-effects-v1", "pack-event-cadence-v1"],
              staged + 'host.apply_actor_account_effect(); ' + combined + successor),
+            ("membership-flow-incomplete", ["legacy-actor-account-flow-v1"],
+             "host.apply(); host.reschedule(host.next_deadline())"),
+            ("membership-flow-failed", ["legacy-actor-account-flow-v1", "pack-actor-account-effects-v1",
+                                        "pack-event-cadence-v1"], combined + successor),
         ):
             folder = root / name
             manifest = gameplay_pack(folder)
@@ -123,8 +134,17 @@ return {
             manifest["requires"].extend(features)
             manifest["dependencies"] = {"hacker-elite": model["version"]}
             handler = dict(model["behaviors"]["events.membership-fee"], script="scripts/event.lua")
+            handler.pop("imports", None)
             manifest["behaviors"] = {"event": handler}
             manifest["replacements"] = {"hacker-elite:events.membership-fee": "event"}
+            if name in legacy_checks:
+                target = "world.actor-account-legacy-flow"
+                flow = dict(model["behaviors"][target], script="scripts/legacy-settlement.lua")
+                flow.pop("imports", None)
+                manifest["behaviors"]["legacy-settlement"] = flow
+                manifest["replacements"][f"hacker-elite:{target}"] = "legacy-settlement"
+                (folder / flow["script"]).write_text(
+                    f"return {{run = function() {legacy_checks[name]}; return nil end}}", encoding="utf-8")
             write_json(folder / "manifest.json", manifest)
             (folder / handler["script"]).write_text(
                 'return {accepts=function(payload) return payload == "" end, '

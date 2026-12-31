@@ -124,6 +124,7 @@ def fixtures(root, base):
             "policy": dict(model["behaviors"]["world.queue-policy"], script="scripts/policy.lua"),
             "events.notice": dict(model["behaviors"]["events.membership-fee"], script="scripts/notice.lua"),
         }
+        manifest["behaviors"]["events.notice"].pop("imports", None)
         manifest["replacements"] = {"hacker-elite:world.queue-policy": "policy"}
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(f"return {{reserve = function() {reserve}; return nil end}}", encoding="utf-8")

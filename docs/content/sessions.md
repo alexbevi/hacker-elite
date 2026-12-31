@@ -2957,7 +2957,12 @@ the number of staged effects. `host.apply_actor_account_effect()` applies
 the next effect in request order to the private world candidate. The handler
 can request a successor after applying all effects. Earlier handlers can
 still call `host.collect_actor_account_effects(behavior)` once to prepare and
-apply the full batch. A duplicate, mixed or incomplete settlement rejects
+apply the full batch. Starting in runtime v1278, that callback and earlier
+membership settlement operations run the
+[legacy Lua flow](../../packs/hacker-elite/src/game/world/actor_account_legacy_flow.lua).
+It requires `legacy-actor-account-flow-v1` and exports stateless `run() -> nil`.
+The host binds the selected behavior for preparation and the flow applies each
+effect in request order. A duplicate, mixed or incomplete settlement rejects
 the candidate. Effects and successors publish together.
 
 #### Event company stock effects

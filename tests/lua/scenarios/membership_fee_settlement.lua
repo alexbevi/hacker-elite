@@ -6,6 +6,8 @@ local function run()
     "membership-partial-event",
     "membership-partial-account-effects",
     "membership-mixed-account-effects",
+    "membership-flow-incomplete",
+    "membership-flow-failed",
   }) do
     assert(not host.prepare(provider), provider .. " accepted invalid settlement")
     assert(host.unchanged(), provider .. " changed live state or the saved queue")

@@ -222,23 +222,26 @@ void bindActorAccountEvent(std::vector<ScriptHostFunction> &actions, std::option
         plan.emplace(content, candidate, target, cancellation);
         return std::int64_t(plan->size());
     };
-    const auto applyNext = [&plan, &content, &candidate, cancellation] {
+    const auto applyNext = [&plan, &content, &candidate, cancellation](auto) -> ScriptValue {
         require(plan.has_value());
         plan->applyNext(content, candidate, cancellation);
+        return {};
     };
-    const auto collect = [&plan, prepare, applyNext](std::string_view target) -> ScriptValue {
-        prepare(target);
-        while (!plan->finished()) applyNext();
+    const auto collect = [&plan, &content, prepare, applyNext, cancellation](std::string_view target) -> ScriptValue {
+        require(!plan);
+        invokeCheckedPackEffect(content, "hacker-elite:world.actor-account-legacy-flow",
+                                "legacy-actor-account-flow-v1", {
+            {"prepare_actor_account_effects", {}, Integer, [prepare, target](auto) { return prepare(target); }},
+            {"apply_actor_account_effect", {}, Nil, applyNext},
+        }, cancellation);
+        require(plan && plan->finished());
         return {};
     };
     if (handler.requirements.contains("pack-actor-account-effects-v1")) {
         constexpr auto failure = "Invalid actor account effect or recipient";
         actions.push_back(packRuleOperation("prepare_actor_account_effects", Integer, event.pack->owner, handler,
                                            failure, prepare));
-        actions.push_back({"apply_actor_account_effect", {}, Nil, [applyNext](auto) -> ScriptValue {
-            applyNext();
-            return {};
-        }});
+        actions.push_back({"apply_actor_account_effect", {}, Nil, applyNext});
         actions.push_back(packRuleOperation("collect_actor_account_effects", Nil, event.pack->owner, handler,
                                            failure, collect));
         return;
@@ -256,10 +259,7 @@ void bindActorAccountEvent(std::vector<ScriptHostFunction> &actions, std::option
         actions.push_back({"prepare_membership_fee", {}, Integer, [prepare](auto) {
             return prepare(membershipFeeTarget);
         }});
-        actions.push_back({"apply_membership_fee_effect", {}, Nil, [applyNext](auto) -> ScriptValue {
-            applyNext();
-            return {};
-        }});
+        actions.push_back({"apply_membership_fee_effect", {}, Nil, applyNext});
     }
 }
 }

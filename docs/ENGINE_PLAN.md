@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy membership collection sequencing into Lua.**
-Share recipient preparation and settlement with the bundled handler.
-Preserve account and receipt ordering, saved recurrence and rollback.
+**Move legacy board housekeeping sequencing into Lua.**
+Share preparation, log and news pruning, and offer removal with the
+bundled handler. Preserve selected policies, saved recurrence and rollback.
 
 ## Desktop and core simulation priorities
 
