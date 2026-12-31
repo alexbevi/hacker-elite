@@ -40,7 +40,7 @@ local function run()
 
   local hold = host.control("hold")
   reload_manifest("invalid")
-  assert(host.modal() and host.contains(host.diagnostic(), "Rejected layout"))
+  assert(host.modal() and host.contains(host.diagnostic(), "Duplicate HUD refresh policy for speed"))
   assert(host.control("hold") == hold and not host.exists("partial"))
   assert(host.record() == state and host.control(login) == page)
   host.dismiss()

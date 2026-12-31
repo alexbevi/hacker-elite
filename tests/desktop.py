@@ -990,6 +990,26 @@ end}}
 """, encoding="utf-8")
 
 
+def header_reload_fixture(root):
+    name = "compact-header"
+    reload_fixture(root, name)
+    pack = root / name
+    manifest = json.loads((pack / "invalid.json").read_text())
+    script = pack / manifest["views"][name]["script"]
+    script.write_text("""
+return {
+    open = function() return "invalid" end,
+    handle = function() return "" end,
+    compose = function()
+        host.shape("partial", "panel", 100, 110, 160, 40, "", "")
+        host.refresh_fields(0, true, false)
+        host.refresh_fields(0, false, true)
+        return "form"
+    end,
+}
+""", encoding="utf-8")
+
+
 def input_reload_fixtures(root, base):
     scripts = base / "src/app/desktop"
     services = view_pack(root, "0.1.0", "early-services-development", "desktop-early-input-services")
@@ -1103,7 +1123,7 @@ if __name__ == "__main__":
                 subprocess.run([*action, "--case", "pane_refresh_identity"], cwd=temp, check=True, timeout=120)
                 subprocess.run([*args, tests / "fixtures/view-packs", tests / "lua/scenarios/desktop_panes.lua"],
                                cwd=temp, check=True, timeout=120)
-                reload_fixture(Path(temp), "compact-header")
+                header_reload_fixture(Path(temp))
                 subprocess.run([*args, temp, tests / "lua/scenarios/hud_header_reload.lua"],
                                cwd=temp, check=True, timeout=120)
                 layer_fixtures(Path(temp), Path(base))

@@ -43,7 +43,8 @@ y + h/2 + 2. Logoff is a Desktop request, not a save performed by the header.
 The [view adapter](../../src/app/hud_header.cpp) prepares the modal before
 requesting speed zero so a failed translation cannot strand a running game
 in pause. The game entry chooses the dialog during restored desktop
-preparation. Speed four has no icon in the default pack. English keeps the integer
+preparation. The default Lua header holds the date and location during paused
+frame updates. Speed four has no icon in the default pack. English keeps the integer
 centering and baseline above. Localized labels use shaped text clipped to
 the field while the full caption stays available.
 

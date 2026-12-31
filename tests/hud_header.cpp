@@ -137,6 +137,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 header.update(now, sessionHudHeader(*session.state()));
                 return {};
             }},
+            {"observe", {Integer, Integer, String}, Nil, [&](Args a) -> ScriptValue {
+                auto published = sessionHudHeader(*session.state());
+                published.date += integer(a[1]);
+                published.location = std::get<std::string>(a[2]);
+                header.update(integer(a[0]), published);
+                return {};
+            }},
             {"enter", {Integer}, Nil, [&](Args a) -> ScriptValue {
                 SDL_Event event{};
                 event.type = SDL_EVENT_KEY_DOWN;

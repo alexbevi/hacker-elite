@@ -18,6 +18,10 @@ local function compose()
     icon("hud_speed " .. speed, "hud/speed" .. speed, 263 + 17 * speed, 3, 15, name, "speed." .. name)
     host.pressed_when(speed)
   end
+  for speed = 0, 4 do
+    local running = speed ~= 0
+    host.refresh_fields(speed, running, running)
+  end
   host.dialog(key .. "pause.title", key .. "pause.body", "resume")
   return "form"
 end

@@ -1818,7 +1818,13 @@ for tutorial highlights.
 | --- | --- |
 | `host.bind_caption(field)` | Bind the preceding `button` shape to `date` or `location` once per field. The host centers and clips the live label. |
 | `host.pressed_when(speed)` | Use the preceding image's pressed texture at speed 0 through 4, independently of pointer state. |
+| `host.refresh_fields(speed, date, location)` | Select which captions receive frame updates at speed 0 through 4. Pass one boolean for each field. Declare at most one policy per speed. |
 | `host.dialog(titleKey, bodyKey, action)` | Declare one pause dialog. Its title and Close button dispatch the same action. |
+
+The host seeds both bound captions when the view opens or reloads. Later frame
+updates follow the policy captured during composition. An undeclared speed
+uses the legacy policy. Speed zero holds both captions and other speeds
+refresh both. A committed navigation can still publish the location immediately.
 
 `handle(state, action, responding)` receives the action routed by the entry.
 Return the same state with one `host.command(name, argument)` or return an
@@ -1833,7 +1839,8 @@ saved speed as a string. Return `"dialog"` to open the selected header's
 declared dialog or an empty string to leave it closed. The default entry
 requests it at speed zero. Opening the dialog preserves the saved speed.
 The [replacement fixture](../../tests/fixtures/view-packs/compact-header/src/ui/widgets/hud_header.lua)
-moves the location field and resumes at speed four.
+moves the location field, refreshes it on paused frames, and resumes at speed
+four with date-only frame updates.
 
 ### HUD notifications
 

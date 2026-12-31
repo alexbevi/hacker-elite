@@ -3,6 +3,7 @@
 #include "app/game_entry.h"
 #include "app/view_arguments.h"
 #include "game/game_date_text.h"
+#include <array>
 #include <utility>
 
 namespace HackerElite {
@@ -15,6 +16,10 @@ struct HudHeader::State : std::enable_shared_from_this<State> {
     ScriptCancellation cancellation;
     std::unique_ptr<ViewCanvas> view;
     std::optional<std::size_t> date, location;
+    struct RefreshFields {
+        bool date, location;
+    };
+    std::array<std::optional<RefreshFields>, 5> refresh;
     std::string title, body, resume;
     std::weak_ptr<Button> ownedDialog;
     std::optional<std::string> error;
@@ -46,6 +51,12 @@ struct HudHeader::State : std::enable_shared_from_this<State> {
         }});
         host.push_back({"pressed_when", {Integer}, Nil, [this](auto a) -> ScriptValue {
             view->pressWhen(number(a[0], 0, 4));
+            return {};
+        }});
+        host.push_back({"refresh_fields", {Integer, Boolean, Boolean}, Nil, [this](auto args) -> ScriptValue {
+            auto &fields = refresh[number(args[0], 0, refresh.size() - 1)];
+            if (fields) throw std::runtime_error("Duplicate HUD refresh policy for speed");
+            fields = RefreshFields{std::get<bool>(args[1]), std::get<bool>(args[2])};
             return {};
         }});
         host.push_back({"dialog", {String, String, String}, Nil, [this](auto a) -> ScriptValue {
@@ -171,17 +182,28 @@ void HudHeader::update(std::uint32_t now, const HudHeaderState &published) {
     auto &state = *_state;
     if (state.stopped()) return;
     state.now = now;
-    if (!state.lastDate || published.speed) {
-        if (!published.date || published.speed > 4 || published.location.empty())
-            throw std::runtime_error("HUD requires a supported session");
-        std::optional<ViewCanvas::Caption> date;
+    if (published.speed >= state.refresh.size())
+        throw std::runtime_error("HUD requires a supported session speed");
+    const bool running = published.speed != 0;
+    auto fields = state.refresh[published.speed].value_or(State::RefreshFields{running, running});
+    if (!state.lastDate) fields = {true, true};
+
+    std::optional<ViewCanvas::Caption> date;
+    if (fields.date) {
+        if (!published.date) throw std::runtime_error("HUD date is unavailable");
         if (state.date && published.date != state.lastDate)
             date = state.view->prepareCaption(*state.date,
                 formatGameDate(state.form.content.catalogs(), state.locale, GameDate(published.date)).longText);
-        if (published.location != state.lastLocation) publishLocation(prepareLocation(published.location));
-        if (date) state.view->publishCaption(std::move(*date));
-        state.lastDate = published.date;
     }
+    std::optional<LocationPresentation> location;
+    if (fields.location) {
+        if (published.location.empty()) throw std::runtime_error("HUD location is unavailable");
+        if (published.location != state.lastLocation) location = prepareLocation(published.location);
+    }
+
+    if (date) state.view->publishCaption(std::move(*date));
+    if (location) publishLocation(std::move(*location));
+    if (fields.date) state.lastDate = published.date;
     state.view->select(published.speed);
 }
 bool HudHeader::takeLogoffRequest() { return std::exchange(_state->logoff, false) && !_state->stopped(); }

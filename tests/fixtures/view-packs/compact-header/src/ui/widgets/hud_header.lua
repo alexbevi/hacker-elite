@@ -6,6 +6,8 @@ local function compose()
   host.bind_caption("date")
   host.shape("hold", "button", 297, 3, 15, 15, "hold", "")
   host.shape("invalid", "button", 440, 40, 24, 18, "invalid", "")
+  host.refresh_fields(0, false, true)
+  host.refresh_fields(4, true, false)
   host.dialog("hacker-elite:hud.pause.title", "hacker-elite:hud.pause.body", "continue")
   return "form"
 end
