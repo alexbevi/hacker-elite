@@ -242,11 +242,12 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Use pack-owned compatibility selection for loan interest.**
-Route the older interest handler contracts through
-[recurring compatibility](content/mission-scheduling.md#legacy-recurring-operations).
-Retain checked settlements and successor dates. Verify tied interest events
-with a saved queue under both the default handler and an older replacement.
+**Move legacy opening registration choices into Lua.**
+Move the old schedule contracts' event and capability mapping out of
+[opening registration](content/mission-scheduling.md#opening-registration).
+Keep date, identity, eligibility and capacity checks at queue publication.
+Verify old and current registration providers against new and restored
+queues, including no-op restoration and rollback on a rejected seed.
 
 ## Desktop and core simulation priorities
 

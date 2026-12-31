@@ -409,7 +409,8 @@ void pairedInterest(const IcuData &data, const ContentSet &content, const fs::pa
                 "Paired interest notices changed amount or order");
         if (!gap) {
             const auto files = disk(f.home);
-            for (const std::string_view provider : {"interest-handler-legacy", "interest-handler-defer",
+            for (const std::string_view provider : {"interest-handler-legacy", "interest-handler-staged",
+                                                    "interest-handler-staged-original", "interest-handler-defer",
                                                     "interest-handler-drop"}) {
                 const auto selected = ContentSet::load({base, root / provider}, &data);
                 auto opened = prepareSession(storage, selected, f.profile, {});
@@ -418,16 +419,16 @@ void pairedInterest(const IcuData &data, const ContentSet &content, const fs::pa
                 auto &live = *replay.state();
                 live.date = due + 1;
                 live.worldNextUpdate = due;
-                if (provider == "interest-handler-drop") {
+                if (provider == "interest-handler-drop" || provider == "interest-handler-staged-original") {
                     const auto before = encodeSessionRecord(live, selected);
                     rejects([&] { (void)replay.prepareWorldUpdate(); });
                     require(encodeSessionRecord(live, selected) == before,
-                            "Dropping the required interest phase published staged charges");
+                            "A rejected interest handler changed the saved queue or published charges");
                 } else {
                     auto update = replay.prepareWorldUpdate();
                     replay.commitSecurity(update);
-                    if (provider == "interest-handler-legacy") {
-                        require(live.sameWorld(charged), "The legacy handler diverged on tied interest");
+                    if (provider != "interest-handler-defer") {
+                        require(live.sameWorld(charged), "A compatibility handler diverged on tied interest");
                     } else {
                         auto deferred = expected;
                         for (auto &event : std::span(deferred.events).first(2)) event.date += 45;

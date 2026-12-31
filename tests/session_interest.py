@@ -160,14 +160,20 @@ def fixtures(root, base):
         "retired-registry": 'error("obsolete event registry should not execute")',
     })
 
-    for name, body in {
-        "interest-handler-legacy": "host.apply(); host.reschedule(host.next_deadline())",
-        "interest-handler-defer": "host.reschedule(deadline + 2592000 + 45)",
-        "interest-handler-drop": "host.charge_loan_interest()",
+    staged = ("bank-loan-interest-v3", "bank-loan-interest-staged-v1")
+    legacy = "host.apply(); host.reschedule(host.next_deadline())"
+    for name, (body, features) in {
+        "interest-handler-legacy": (legacy, ()),
+        "interest-handler-staged": (
+            "local next = host.prepare_loan_interest(); host.settle_loan_interest(); host.reschedule(next)", staged),
+        "interest-handler-staged-original": (legacy, staged),
+        "interest-handler-defer": ("host.reschedule(deadline + 2592000 + 45)", ()),
+        "interest-handler-drop": ("host.charge_loan_interest()", ()),
     }.items():
         directory = root / name
         pack = gameplay_pack(directory)
         pack["dependencies"] = {"hacker-elite": manifest["version"]}
+        pack["requires"].extend(features)
         handler = "events.loan-interest"
         pack["behaviors"] = {"event": dict(manifest["behaviors"][handler], script="scripts/flow.lua")}
         pack["replacements"] = {f"hacker-elite:{handler}": "event"}

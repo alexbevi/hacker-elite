@@ -60,19 +60,25 @@ unsigned postDispatchSpeed(const ContentSet &content, std::string_view target, u
     return static_cast<unsigned>(next);
 }
 
-struct RecurringEventOperations {
-    std::string_view originalName;
-    const char *effectName;
-    const char *deadlineName;
-    bool &applied;
-    std::function<void()> apply;
-    std::function<std::uint32_t(std::uint32_t)> deadline;
-    bool bound = false;
+struct RecurringCompatibilityBinding {
+    std::string_view name;
+    std::function<void(std::optional<std::uint32_t>)> bind;
 };
 
-void bindRecurringCompatibility(std::vector<ScriptHostFunction> &actions, const ContentSet &content,
-                                const WorldEvent &event, const ResolvedBehavior &handler,
-                                std::span<RecurringEventOperations> operations,
+RecurringCompatibilityBinding recurringEffect(std::string_view name, std::vector<ScriptHostFunction> &actions,
+    const char *effectName, const char *deadlineName, bool &applied, std::function<void()> apply,
+    std::function<std::uint32_t(std::uint32_t)> deadline) {
+    LegacyRecurringOperations operations{effectName, deadlineName, [&applied, apply = std::move(apply)] {
+        applied = true;
+        apply();
+    }, [&applied] { return applied; }, std::move(deadline)};
+    return {name, [&actions, operations = std::move(operations)](auto date) mutable {
+        bindLegacyRecurringEvent(actions, std::move(operations), date);
+    }};
+}
+
+void bindRecurringCompatibility(const ContentSet &content, const WorldEvent &event, const ResolvedBehavior &handler,
+                                std::span<RecurringCompatibilityBinding> operations,
                                 const ScriptCancellation &cancellation) {
     using enum ScriptKind;
     constexpr auto target = "hacker-elite:world.recurring-compatibility";
@@ -87,18 +93,13 @@ void bindRecurringCompatibility(std::vector<ScriptHostFunction> &actions, const 
         }},
         {"bind", {String, Boolean}, Nil, [&](auto args) -> ScriptValue {
             const auto operation = std::ranges::find(operations, std::get<std::string>(args[0]),
-                                                     &RecurringEventOperations::originalName);
+                                                     &RecurringCompatibilityBinding::name);
             const bool original = std::get<bool>(args[1]);
-            if (!selecting || operation == operations.end() || operation->bound ||
-                (original && !isStatelessPackEvent(event, "hacker-elite", operation->originalName)))
+            if (!selecting || operation == operations.end() || !operation->bind ||
+                (original && !isStatelessPackEvent(event, "hacker-elite", operation->name)))
                 throw std::runtime_error("Invalid recurring compatibility binding");
-            operation->bound = true;
-            bindLegacyRecurringEvent(actions,
-                {operation->effectName, operation->deadlineName, [&applied = operation->applied, apply = operation->apply] {
-                     applied = true;
-                     apply();
-                 }, [&applied = operation->applied] { return applied; }, operation->deadline},
-                original ? std::optional{event.date} : std::nullopt);
+            auto bind = std::exchange(operation->bind, {});
+            bind(original ? std::optional{event.date} : std::nullopt);
             return {};
         }},
     }, cancellation);
@@ -1247,7 +1248,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                     }
                 }));
         }
-        interest.bind(actions, handler);
+        const bool selectsInterest = interest.bindSelected(actions, handler);
         if (isStatelessPackEvent(event, "hacker-elite", npcAttemptEventName))
             addNpcAttemptBindings(actions, event, handler, npcAttempted, pendingNpcAttempt);
         if (const auto assignment = missionDeadlineAssignment(event)) {
@@ -1389,29 +1390,39 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             }});
         }
         const bool selectsDispatchRule = handler.requirements.contains("pack-npc-dispatch-effects-v1");
-        if (!sharedCadence || !selectsFineRule || !selectsSweep || !selectsDispatchRule) {
-            std::array<RecurringEventOperations, 4> legacy{{
-                {"recent-hack-check", "update_recent_hacks", "recent_hack_deadline", recentHacksApplied,
-                 applyRecentHacks,
-                 [&content, cancellation](auto date) { return recentHackDeadline(content, date, false, cancellation); }},
-                {"mission-due-check", "expire_due_fines", "fine_expiry_deadline", fineExpiry.applied,
-                 [this] { applyMissionDueCheck(); },
-                 [&content, cancellation](auto date) { return fineExpiryDeadline(content, date, false, cancellation); }},
-                {"security-reset", "sweep_security", "security_reset_deadline", resetApplied,
-                 [this] {
-                     (void)_security.prepareReset(_after, std::nullopt, {}, &_breaches, &_schedule, &_source.read);
-                     _effects.reset = true;
-                 },
-                 [this](auto date) { return _security._reset.nextDeadline(date); }},
-                {"npc-dispatch", "dispatch_npc_mission", "npc_dispatch_deadline", npcDispatchApplied,
-                 [this, &event, &content, cancellation] {
-                     auto observed = stageNpcMission(event);
-                     if (observed.mission) queueNpcDispatchAttempt(content, _after, _schedule, observed, cancellation);
-                     completeNpcMission(event, std::move(observed));
-                 },
-                 [&content, cancellation](auto date) { return NpcMissionDispatchRule(content, cancellation).nextDeadline(date); }},
+        if (!sharedCadence || !selectsFineRule || !selectsSweep || !selectsDispatchRule || !selectsInterest) {
+            using InterestMode = LoanInterestEvent::LegacyMode;
+            std::array<RecurringCompatibilityBinding, 6> legacy{{
+                recurringEffect("recent-hack-check", actions, "update_recent_hacks", "recent_hack_deadline",
+                    recentHacksApplied, applyRecentHacks,
+                    [&content, cancellation](auto date) { return recentHackDeadline(content, date, false, cancellation); }),
+                recurringEffect("mission-due-check", actions, "expire_due_fines", "fine_expiry_deadline", fineExpiry.applied,
+                    [this] { applyMissionDueCheck(); },
+                    [&content, cancellation](auto date) { return fineExpiryDeadline(content, date, false, cancellation); }),
+                recurringEffect("security-reset", actions, "sweep_security", "security_reset_deadline", resetApplied,
+                    [this] {
+                        (void)_security.prepareReset(_after, std::nullopt, {}, &_breaches, &_schedule, &_source.read);
+                        _effects.reset = true;
+                    },
+                    [this](auto date) { return _security._reset.nextDeadline(date); }),
+                recurringEffect("npc-dispatch", actions, "dispatch_npc_mission", "npc_dispatch_deadline", npcDispatchApplied,
+                    [this, &event, &content, cancellation] {
+                        auto observed = stageNpcMission(event);
+                        if (observed.mission) queueNpcDispatchAttempt(content, _after, _schedule, observed, cancellation);
+                        completeNpcMission(event, std::move(observed));
+                    },
+                    [&content, cancellation](auto date) {
+                        return NpcMissionDispatchRule(content, cancellation).nextDeadline(date);
+                    }),
+                {loanInterestEventName, [&actions, &interest](auto date) {
+                    interest.bindLegacy(actions, date ? InterestMode::Original : InterestMode::Immediate);
+                }},
+                {"loan-interest-staged", [&actions, &interest](auto date) {
+                    if (date) throw std::runtime_error("Staged interest cannot bind original aliases");
+                    interest.bindLegacy(actions, InterestMode::Staged);
+                }},
             }};
-            bindRecurringCompatibility(actions, content, event, handler, legacy, cancellation);
+            bindRecurringCompatibility(content, event, handler, legacy, cancellation);
         }
         if ((selectsDispatchRule || handler.requirements.contains("npc-dispatch-effects-v1")) &&
             isStatelessPackEvent(event, "hacker-elite", "npc-dispatch")) {

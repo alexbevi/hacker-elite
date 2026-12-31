@@ -9,6 +9,7 @@
 #include <limits>
 #include <map>
 #include <set>
+#include <utility>
 #include <nlohmann/json.hpp>
 
 namespace HackerElite {
@@ -346,25 +347,26 @@ LoanInterestEvaluation BankLoanInterest::evaluate(const LoanInterestInput &input
         throw;
     }
 }
-void LoanInterestEvent::bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler) {
-    using enum ScriptKind;
-    const bool staged = handler.requirements.contains("bank-loan-interest-staged-v1");
-    if (staged && handler.requirements.contains("pack-loan-interest-rule-v1")) {
-        actions.push_back(packRuleOperation("select_loan_interest", Integer, _event.pack->owner, handler,
-                                           "Unavailable loan-interest rule",
-                                           [this](std::string_view rule) { return prepare(rule); }));
-    } else {
-        const bool bundledEvent = isStatelessPackEvent(_event, "hacker-elite", loanInterestEventName);
-        if (!bundledEvent && !handler.requirements.contains("bank-loan-interest-v3")) return;
-        bindLegacy(actions, staged, bundledEvent);
-    }
+bool LoanInterestEvent::bindSelected(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler) {
+    if (!handler.requirements.contains("pack-loan-interest-rule-v1")) return false;
+    claimBindings();
+    bindSettlement(actions, packRuleOperation("select_loan_interest", ScriptKind::Integer, _event.pack->owner, handler,
+                                             "Unavailable loan-interest rule",
+                                             [this](std::string_view rule) { return prepare(rule); }));
+    return true;
+}
 
-    if (staged) {
-        actions.push_back({"settle_loan_interest", {}, Nil, [this](auto) -> ScriptValue {
-            settle();
-            return {};
-        }});
-    }
+void LoanInterestEvent::claimBindings() {
+    if (std::exchange(_bound, true))
+        throw std::runtime_error("Duplicate loan-interest binding");
+}
+
+void LoanInterestEvent::bindSettlement(std::vector<ScriptHostFunction> &actions, ScriptHostFunction prepare) {
+    actions.push_back(std::move(prepare));
+    actions.push_back({"settle_loan_interest", {}, ScriptKind::Nil, [this](auto) -> ScriptValue {
+        settle();
+        return {};
+    }});
 }
 
 ScriptValue LoanInterestEvent::prepare(std::string_view rule) {
@@ -385,10 +387,11 @@ void LoanInterestEvent::finish() const {
     if (_pending) throw std::runtime_error("Prepared loan interest was not settled");
 }
 
-void LoanInterestEvent::bindLegacy(std::vector<ScriptHostFunction> &actions, bool staged, bool bundledEvent) {
+void LoanInterestEvent::bindLegacy(std::vector<ScriptHostFunction> &actions, LegacyMode mode) {
     using enum ScriptKind;
-    if (staged) {
-        actions.push_back({"prepare_loan_interest", {}, Integer, [this](auto) {
+    claimBindings();
+    if (mode == LegacyMode::Staged) {
+        bindSettlement(actions, {"prepare_loan_interest", {}, Integer, [this](auto) {
             return prepare(loanInterestTarget);
         }});
         return;
@@ -400,7 +403,7 @@ void LoanInterestEvent::bindLegacy(std::vector<ScriptHostFunction> &actions, boo
         return next;
     };
     actions.push_back({"charge_loan_interest", {}, Integer, charge});
-    if (bundledEvent) {
+    if (mode == LegacyMode::Original) {
         actions.push_back({"apply", {}, Nil, [charge](auto args) -> ScriptValue {
             (void)charge(args);
             return {};

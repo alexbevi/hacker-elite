@@ -7,6 +7,18 @@ local rules = {
   {"npc-dispatch", "pack-npc-dispatch-effects-v1"},
 }
 
+local function bindInterest(owner, name)
+  if host.has_feature("pack-loan-interest-rule-v1") then return end
+  if host.has_feature("bank-loan-interest-staged-v1") then
+    host.bind("loan-interest-staged", false)
+    return
+  end
+  local original = owner == "hacker-elite" and name == "loan-interest"
+  if original or host.has_feature("bank-loan-interest-v3") then
+    host.bind("loan-interest", original)
+  end
+end
+
 local function bind(owner, name)
   for _, rule in ipairs(rules) do
     local event, modern, legacy = table.unpack(rule)
@@ -17,6 +29,7 @@ local function bind(owner, name)
       end
     end
   end
+  bindInterest(owner, name)
   return nil
 end
 

@@ -13,13 +13,16 @@ public:
     LoanInterestEvent(const LoanInterestEvent &) = delete;
     LoanInterestEvent &operator=(const LoanInterestEvent &) = delete;
 
-    void bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler);
+    enum class LegacyMode { Immediate, Original, Staged };
+    bool bindSelected(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler);
+    void bindLegacy(std::vector<ScriptHostFunction> &actions, LegacyMode mode);
     void finish() const;
 
 private:
     ScriptValue prepare(std::string_view rule);
     void settle();
-    void bindLegacy(std::vector<ScriptHostFunction> &actions, bool staged, bool bundledEvent);
+    void claimBindings();
+    void bindSettlement(std::vector<ScriptHostFunction> &actions, ScriptHostFunction prepare);
 
     BankLoanInterest &_interest;
     SessionState &_candidate;
@@ -27,6 +30,7 @@ private:
     LoanInterestAccounts _accounts;
     std::optional<BankLoanInterest::Settlement> _pending;
     std::optional<std::uint32_t> _nextDeadline;
+    bool _bound = false;
 };
 
 }
