@@ -485,8 +485,8 @@ files through the [installed driver rule](software.md#installed-software-launch-
 The [desktop task router](runtime.md#desktop-task-window-routing)
 selects the indicator or confirmation view on launch or reopen and decides
 whether to accept dismissal. Clicking the sensor sends a close request.
-The shared task-window host services both drivers in the
-[`gateway-devices` phase](runtime.md#desktop-task-view-services). It updates
+The [shared task canvas](../../src/app/canvas_task_window.cpp) services both
+drivers in the [`gateway-devices` phase](runtime.md#desktop-task-view-services). It updates
 captions and sensor appearance while a modal is open and holds queued
 confirmation or dismissal requests until the modal closes.
 
@@ -507,6 +507,10 @@ zero, yellow for one and red for higher values.
   together.
 - `handle(state, "cancel")` can request dismissal through
   `host.command("close", "")`, which is subject to the desktop task router.
+
+Reload retains the sensor's last accepted reading and resumes any active
+confirmation reveal from its original start time. Closing either window
+retires its input callbacks.
 
 The selected [Gateway confirmation view](../../packs/hacker-elite/src/ui/tasks/gateway_confirmation.lua)
 owns the three controls, dialog state and responses. C++ resolves the catalog

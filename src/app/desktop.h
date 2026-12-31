@@ -30,7 +30,6 @@
 #include "ui/tooltip.h"
 #include "ui/task_windows.h"
 #include "ui/tutorial_daemon.h"
-#include "app/gateway_device_window.h"
 #include "app/security_bypass_window.h"
 #include "app/voice_analyser_window.h"
 #include "app/remote_computer.h"
@@ -459,7 +458,6 @@ private:
     void presentSecurityBypass(TaskHandle task, std::uint32_t now, std::string target);
     void serviceAnalysisTarget(const LocalFormPane::TargetRequest &target, std::uint32_t now);
     void serviceAnalysisTargetRequest(std::uint32_t now);
-    GatewayDeviceWindow::ReplacementResult replaceGatewayFromDevice(TaskHandle task);
     void publishGatewayDestruction(SessionSecurityChange &change);
     void presentIpLookup(TaskHandle task, std::uint32_t now, std::string target);
     void presentDecypher(TaskHandle task, std::uint32_t now, std::string target);

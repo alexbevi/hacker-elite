@@ -3,6 +3,7 @@
 
 #include "app/view_canvas.h"
 #include "audio/sound_command.h"
+#include "engine/view.h"
 #include "game/task_panel_presentation.h"
 #include "ui/scroll_text.h"
 #include "ui/task_window.h"
@@ -46,7 +47,21 @@ public:
         std::function<void(std::string_view, std::string_view)> command;
         std::vector<SoundCommand> &sounds;
     };
-    using Model = std::variant<Rows, Document, std::shared_ptr<Editor>, Status>;
+    enum class CommandResult { Applied, Deferred, Unavailable };
+    struct Interactive {
+        struct Observation {
+            std::string_view event;
+            std::function<std::int32_t()> sample;
+        };
+        TaskWindowService service;
+        std::function<bool()> current;
+        std::function<void(bool)> visibility;
+        std::span<const std::string_view> actions;
+        std::optional<Observation> observation;
+        std::function<CommandResult(std::string_view, const Engine::ViewCommand &)> command;
+        std::string_view unavailableEvent;
+    };
+    using Model = std::variant<Rows, Document, std::shared_ptr<Editor>, Status, Interactive>;
     enum class InputCaption { Prompt, Missing, Result };
 
     CanvasTaskWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
@@ -97,12 +112,25 @@ private:
         std::optional<LiveLayout> live;
         std::vector<std::shared_ptr<Button>> controls;
     };
+    struct Reveal {
+        std::string name;
+        std::uint32_t started;
+    };
+    struct PendingCommand {
+        std::string event;
+        Engine::ViewCommand command;
+    };
     class Observer;
     Editor *editor() const;
     const Status *status() const { return std::get_if<Status>(&_model); }
     void bindStatus(Page &page, std::vector<ScriptHostFunction> &hosts);
     ViewCanvas::Caption prepareStatus(Page &page, const ContentSet &source, const TaskPanelStatus &label);
     void updateStatus(bool blocked);
+    const Interactive *interactive() const { return std::get_if<Interactive>(&_model); }
+    void updateAppearance(Page &page, const ContentSet &source, std::string_view event,
+                          std::optional<std::int32_t> sample);
+    std::optional<PendingCommand> respond(std::string_view event);
+    void updateInteractive(const Interactive &model, bool blocked);
     bool documentView() const { return std::holds_alternative<Document>(_model); }
     bool editableView() const { return editor() != nullptr; }
     void dispatchInput(const std::string &action, bool blocked);
@@ -120,6 +148,9 @@ private:
     Page _page;
     std::optional<std::uint32_t> _wake;
     std::shared_ptr<Observer> _observer;
+    std::optional<Reveal> _reveal;
+    std::optional<std::int32_t> _sample;
+    std::optional<PendingCommand> _pendingCommand;
     const std::uint32_t _started;
     std::uint32_t _now;
 };

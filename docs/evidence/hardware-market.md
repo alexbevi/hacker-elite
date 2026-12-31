@@ -134,7 +134,7 @@ in the scheduled order. The Drivers menu lists the installed file.
 | `Gateway::SetGatewayStart`, `GiveStartingHardware`, `GiveStartingSoftware` | `0x08114af0`, `0x08114c00`, `0x08113b20` | Selects Gateway ALPHA or the first definition. Restores one 60 GHz CPU, bandwidth 1, 24 Gq and File Copier, File Deleter and Tutorial at slots 14, 15 and 17. |
 
 The [driver contract](../content/services.md#gateway-device-drivers) maps the
-controls to `GatewayDeviceWindow` and `gateway.devices.ui.*`. The selected
+controls to the shared task canvas and `gateway.devices.ui.*`. The selected
 `gateway.devices` provider supplies the slowdown and starter inventory.
 Body 118 saves the native self-destruct flag. Unknown older instance IDs
 stay unknown. The confirmation uses the standalone theme.

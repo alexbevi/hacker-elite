@@ -256,12 +256,15 @@ The membership fee calculates NPC balances in Lua. The settlement host verifies
 the selected account and captured balance before publishing the replacement and
 receipt in event order.
 
+The motion sensor and gateway confirmation share the canvas task host for
+input, appearance, caption reveals and reload.
+
 ## Next checkpoint
 
-**Consolidate a remaining native view controller.** Move a view family onto
-shared controls and publication primitives so its pack owns composition and
-actions. Use the normal desktop path to verify the default layout, an edited
-source pack and cancellation.
+**Move a saved world field to pack-defined state.** Choose a game rule whose
+private state still lives in the native session schema. Preserve the existing
+save through an import at the game boundary. Verify the default rule,
+replacement, and save continuation through the pack record operations.
 
 ## Desktop and core simulation priorities
 

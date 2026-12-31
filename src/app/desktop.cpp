@@ -6784,15 +6784,48 @@ void Desktop::presentSecurityBypass(TaskHandle task, std::uint32_t now, std::str
 }
 void Desktop::presentGatewayDevice(TaskHandle task, std::uint32_t now, std::string target) {
     if (!_shared->resources) throw std::logic_error("Gateway device needs mounted graphics");
-    GatewayDeviceWindow::Commands commands{
-        .replace = [this, task] { return replaceGatewayFromDevice(task); },
-        .close = [this, task] { applyTaskWindowAction(*_shared->content, task, TaskWindowAction::Close); },
+    const auto *device = _session->gatewayDevice(task);
+    if (!device) throw std::logic_error("Gateway driver window requires a current task");
+    const bool sensor = device->kind == GatewaySecurityDevice::MotionSensor;
+    static constexpr std::array<std::string_view, 1> sensorActions{"cancel"};
+    static constexpr std::array<std::string_view, 2> confirmationActions{"cancel", "confirm"};
+
+    using Result = CanvasTaskWindow::CommandResult;
+    CanvasTaskWindow::Interactive model{
+        .service = {"gateway-devices", "gateway.device"},
+        .current = [session = _session, task] { return session->gatewayDevice(task) != nullptr; },
+        .visibility = [session = _session, task](bool visible) { session->setGatewayDeviceVisible(task, visible); },
+        .actions = sensor ? std::span<const std::string_view>(sensorActions)
+                          : std::span<const std::string_view>(confirmationActions),
+        .observation = {},
+        .command = [this, task](std::string_view event, const ViewCommand &command) {
+            if (!command.argument.empty()) throw std::runtime_error("Invalid Gateway device command");
+            if (command.name == "close") {
+                applyTaskWindowAction(*_shared->content, task, TaskWindowAction::Close);
+                return Result::Applied;
+            }
+            if (command.name != "replace" || event != "confirm")
+                throw std::runtime_error("Invalid Gateway device command");
+            if (_worldUpdates.backgroundPending()) return Result::Deferred;
+            auto change = _session->prepareGatewayDestruction(task, *_shared->content);
+            if (!change) return Result::Unavailable;
+            publishGatewayDestruction(*change);
+            if (live()) _session->tasks()->remove(task, TaskRetirement::Closed);
+            return Result::Applied;
+        },
+        .unavailableEvent = "device-unavailable",
     };
+    if (sensor) {
+        model.observation.emplace(CanvasTaskWindow::Interactive::Observation{"proximity", [session = _session, task] {
+            const auto *state = session->gatewayDevice(task);
+            if (!state) throw std::logic_error("Motion Sensor task is unavailable");
+            return state->proximity;
+        }});
+    }
     const auto accepted = _viewSources.find(target);
-    _taskWindows.add(std::make_unique<GatewayDeviceWindow>(
-        *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages,
-        *_session, task, now, std::move(target), std::move(commands),
-        accepted == _viewSources.end() ? nullptr : accepted->second));
+    _taskWindows.add(std::make_unique<CanvasTaskWindow>(
+        *_renderer, *_shared, _buttons, _messages, task, now, std::move(target),
+        accepted == _viewSources.end() ? nullptr : accepted->second, std::move(model), taskWindowActions(task)));
 }
 void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::string target,
                               std::optional<TutorialObservation> recreate) {
@@ -7008,16 +7041,6 @@ void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
         installLocal(HudToolbar::ClosePane{});
 }
 
-GatewayDeviceWindow::ReplacementResult Desktop::replaceGatewayFromDevice(TaskHandle task) {
-    using enum GatewayDeviceWindow::ReplacementResult;
-    if (_worldUpdates.backgroundPending()) return Deferred;
-    auto change = _session->prepareGatewayDestruction(task, *_shared->content);
-    if (!change) return Unavailable;
-
-    publishGatewayDestruction(*change);
-    if (live()) _session->tasks()->remove(task, TaskRetirement::Closed);
-    return Applied;
-}
 void Desktop::serviceAnalysisTarget(const LocalFormPane::TargetRequest &target, std::uint32_t now) {
     auto &tasks = *_session->tasks();
     const auto selected = tasks.selected();

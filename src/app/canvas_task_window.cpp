@@ -69,9 +69,10 @@ CanvasTaskWindow::CanvasTaskWindow(SDL_Renderer &renderer, const CatalogLoginDat
     if (!active()) throw std::logic_error("Canvas task is unavailable");
     if (!documentView()) {
         auto state = content().invokeView(_target, "open", {}, {});
-        if (status() && (state.empty() || state.size() > 256))
+        if ((status() || interactive()) && (state.empty() || state.size() > 256))
             throw std::runtime_error("Invalid task panel view state");
         compose(content(), std::move(state), now);
+        if (const auto *model = interactive(); model && model->visibility) model->visibility(true);
         return;
     }
 
@@ -91,6 +92,7 @@ CanvasTaskWindow::CanvasTaskWindow(SDL_Renderer &renderer, const CatalogLoginDat
 }
 
 CanvasTaskWindow::~CanvasTaskWindow() {
+    if (const auto *model = interactive(); model && model->visibility) model->visibility(false);
     if (_observer) _observer->detach();
     if (auto *input = editor()) input->detach();
 }
@@ -111,6 +113,8 @@ bool CanvasTaskWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) 
 void CanvasTaskWindow::reload(std::shared_ptr<const ContentSet> source, std::uint32_t now) {
     if (_page.field && (!active() || *_page.action || _page.field->input->composing()))
         throw std::runtime_error("Canvas task input reload is busy or inactive");
+    if (interactive() && (!active() || *_page.action))
+        throw std::runtime_error("Task canvas reload is inactive");
     std::optional<RenderState> render;
     if (_page.live) {
         if (!active() || _page.live->input->pending()) throw std::runtime_error("Task panel reload is inactive");
@@ -123,11 +127,12 @@ void CanvasTaskWindow::reload(std::shared_ptr<const ContentSet> source, std::uin
 bool CanvasTaskWindow::active() const {
     if (const auto *rows = std::get_if<Rows>(&_model)) return rows->count().has_value();
     if (const auto *document = std::get_if<Document>(&_model)) return document->active();
-    if (const auto *live = status())
-        return live->current() &&
-               std::ranges::all_of(_page.controls, [&](const auto &button) { return _buttons.contains(button); });
-    return _page.field && editor()->taskActive() &&
-           std::ranges::all_of(_page.controls, [&](const auto &button) { return _buttons.contains(button); });
+    const auto ownsControls = [this] {
+        return std::ranges::all_of(_page.controls, [&](const auto &button) { return _buttons.contains(button); });
+    };
+    if (const auto *live = status()) return live->current() && ownsControls();
+    if (const auto *model = interactive()) return model->current() && ownsControls();
+    return _page.field && editor()->taskActive() && ownsControls();
 }
 
 void CanvasTaskWindow::bindStatus(Page &page, std::vector<ScriptHostFunction> &hosts) {
@@ -191,7 +196,15 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
         bind = live.input->binding();
     } else {
         next.action = std::make_shared<std::optional<std::string>>();
-        bind = [action = std::weak_ptr(next.action)](const auto &button, std::string name) {
+        bind = [model = interactive(), action = std::weak_ptr(next.action)](const auto &button, std::string name) {
+            if (model) {
+                if (name == "hover") {
+                    button->on(PointerAction::Down, {});
+                    return;
+                }
+                if (std::ranges::find(model->actions, name) == model->actions.end())
+                    throw std::runtime_error("Unknown interactive task action");
+            }
             button->on(PointerAction::Up, [action, name = std::move(name)](Button &) {
                 if (auto pending = action.lock()) *pending = name;
             });
@@ -234,7 +247,7 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
         }});
     } else if (next.live) {
         bindStatus(next, hosts);
-    } else {
+    } else if (documentView()) {
         hosts.push_back({"document", {String, Integer, Integer, Integer, Integer, String, String, String, String}, Nil,
             [&](auto values) -> ScriptValue {
                 if (next.document) throw std::runtime_error("Duplicate canvas task document");
@@ -296,9 +309,17 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
                 next.state = std::move(*presented);
         }
     }
+    if (const auto *model = interactive()) {
+        if (model->observation) {
+            if (next.controls.size() != 1) throw std::runtime_error("Task appearance requires one control");
+            updateAppearance(next, source, model->observation->event, _sample);
+        }
+        if (_reveal) next.canvas->startCaptionReveal(_reveal->name, _reveal->started, now);
+    }
     using Replacement = ButtonManager::Replacement;
     replacement.commit(Replacement::Interaction::Retain,
-        opening && (editableView() || status()) ? Replacement::Placement::Front : Replacement::Placement::PreviousLayer);
+        opening && (editableView() || status() || interactive())
+            ? Replacement::Placement::Front : Replacement::Placement::PreviousLayer);
     _page = std::move(next);
     if (cache) status()->sounds.push_back(std::move(*cache));
     _now = now;
@@ -327,6 +348,7 @@ bool CanvasTaskWindow::inputEvent(const SDL_Event &event, std::uint32_t now) {
 
 bool CanvasTaskWindow::animating() const {
     if (const auto *live = status()) return active() && (_page.canvas->animating(_now) || live->animating());
+    if (interactive()) return active() && _page.canvas->animating(_now);
     return editableView() && active() && (_page.field->input->animating() || _page.canvas->animating(_now));
 }
 
@@ -367,6 +389,7 @@ void CanvasTaskWindow::dispatchInput(const std::string &action, bool blocked) {
 
 TaskWindowService CanvasTaskWindow::updateService() const {
     if (status()) return {"task-panel"};
+    if (const auto *model = interactive()) return model->service;
     if (editableView()) return {"ip-lookup"};
     return {documentView() ? "revelation-tracker" : "agent-directory"};
 }
@@ -394,12 +417,91 @@ void CanvasTaskWindow::updateStatus(bool blocked) {
     }
 }
 
+void CanvasTaskWindow::updateAppearance(Page &page, const ContentSet &source, std::string_view event,
+                                        std::optional<std::int32_t> sample) {
+    using enum ScriptKind;
+    std::optional<Rgb> fill;
+    std::string tooltip;
+    const std::array<ScriptValue, 3> args{
+        page.state, std::string(sample ? event : "initial"), std::int64_t(sample.value_or(0)),
+    };
+    const auto state = source.invokeView(_target, "handle", args, {
+        {"appearance", {Integer, String}, Nil, [&](auto values) -> ScriptValue {
+            if (fill) throw std::runtime_error("Duplicate task appearance");
+            fill = ViewArguments::packedColor(values[0]);
+            tooltip = ViewArguments::string(values[1]);
+            return {};
+        }}
+    });
+    if (state != page.state || !fill) throw std::runtime_error("Invalid task appearance");
+    page.canvas->setRegionAppearance(page.controls.front()->id(), *fill, tooltip);
+}
+
+std::optional<CanvasTaskWindow::PendingCommand> CanvasTaskWindow::respond(std::string_view event) {
+    using enum ScriptKind;
+    std::optional<std::string> reveal;
+    const std::array<ScriptValue, 2> args{_page.state, std::string(event)};
+    auto choice = handleView(content(), _target, args, {
+        {"reveal_title", {String}, Nil, [&](auto values) -> ScriptValue {
+            if (reveal) throw std::runtime_error("Duplicate task title reveal");
+            reveal = ViewArguments::string(values[0]);
+            return {};
+        }}
+    });
+    if (choice.state.empty()) throw std::runtime_error("Invalid interactive task state");
+    if (choice.command) {
+        if (reveal) throw std::runtime_error("Task command cannot start a title reveal");
+        return PendingCommand{std::string(event), std::move(*choice.command)};
+    }
+    if (reveal) {
+        _page.canvas->startCaptionReveal(*reveal, _now, _now);
+        _reveal = Reveal{std::move(*reveal), _now};
+    }
+    _page.state = std::move(choice.state);
+    return {};
+}
+
+void CanvasTaskWindow::updateInteractive(const Interactive &model, bool blocked) {
+    _page.canvas->update(_now);
+    if (model.observation) {
+        const auto sample = model.observation->sample();
+        if (sample != _sample.value_or(0)) {
+            updateAppearance(_page, content(), model.observation->event, sample);
+            _sample = sample;
+        }
+    }
+    if (blocked) return;
+    if (const auto event = std::exchange(*_page.action, {})) {
+        _pendingCommand.reset();
+        _pendingCommand = respond(*event);
+    }
+    auto pending = std::exchange(_pendingCommand, {});
+    if (!pending) return;
+    const auto command = model.command;
+    switch (command(pending->event, pending->command)) {
+    case CommandResult::Applied: return;
+    case CommandResult::Deferred:
+        _pendingCommand = std::move(pending);
+        return;
+    case CommandResult::Unavailable:
+        if (auto fallback = respond(model.unavailableEvent);
+            fallback && command(fallback->event, fallback->command) != CommandResult::Applied)
+            throw std::runtime_error("Invalid unavailable task command");
+        return;
+    }
+}
+
 void CanvasTaskWindow::serviceUpdate(std::uint32_t now, bool blocked) {
     if (!active()) return;
     if (_page.live) {
         _now = now;
         _page.canvas->update(now);
         updateStatus(blocked);
+        return;
+    }
+    if (const auto *model = interactive()) {
+        _now = now;
+        updateInteractive(*model, blocked);
         return;
     }
     if (auto *input = editor()) {
@@ -448,6 +550,10 @@ void CanvasTaskWindow::draw() {
 }
 
 void CanvasTaskWindow::raise() {
+    if (interactive()) {
+        _buttons.raiseGroup(_page.controls);
+        return;
+    }
     if (active())
         for (const auto &button : _page.controls) _buttons.bringToFront(button->id());
 }
