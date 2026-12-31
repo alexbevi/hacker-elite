@@ -279,6 +279,7 @@
     "npc-connection-v2",
     "npc-mission-attempt-v1",
     "pack-npc-attempt-effects-v1",
+    "npc-attempt-rule-selector-v1",
     "all-deletion-news-v1",
     "bank-record-access-v1",
     "trace-user-mission-v1",
@@ -4766,6 +4767,13 @@
       "state_schema": null,
       "exports": {
         "run": {"function": "run", "arguments": [], "result": "nil"}
+      }
+    },
+    "missions.npc-attempt-compatibility": {
+      "script": "src/game/missions/npc_attempt_compatibility.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": [], "result": "nil"}
       }
     },
     "missions.npc-attempt": {

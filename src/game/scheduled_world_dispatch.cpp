@@ -932,8 +932,14 @@ void SessionSecurity::ScheduledDispatch::addNpcAttemptBindings(
         const auto checkName = [investigator](std::string_view name) {
             if (name != investigator) throw std::runtime_error("NPC attempt requires the saved investigator");
         };
-        const auto attempt = [this, &event, prepare]() -> ScriptValue {
-            completeNpcAttempt(event, prepare(npcMissionAttemptTarget));
+        const auto selectLegacyRule = [this] {
+            std::array<std::string, 1> selection;
+            selectPackPolicyTargets(*_security._content, "hacker-elite:missions.npc-attempt-compatibility",
+                                    "npc-attempt-rule-selector-v1", selection, _security._cancellation);
+            return std::move(selection.front());
+        };
+        const auto attempt = [this, &event, prepare, selectLegacyRule]() -> ScriptValue {
+            completeNpcAttempt(event, prepare(selectLegacyRule()));
             return {};
         };
         actions.push_back({"attempt_npc_mission", {String}, Nil, [attempt, checkName](auto args) {
@@ -942,9 +948,9 @@ void SessionSecurity::ScheduledDispatch::addNpcAttemptBindings(
         }});
         actions.push_back({"apply", {}, Nil, [attempt](auto) { return attempt(); }});
         if (!handler.requirements.contains("npc-attempt-effects-v1")) return;
-        actions.push_back({"prepare_npc_attempt", {String}, Boolean, [stage, checkName](auto args) {
+        actions.push_back({"prepare_npc_attempt", {String}, Boolean, [stage, checkName, selectLegacyRule](auto args) {
             checkName(std::get<std::string>(args[0]));
-            return stage(npcMissionAttemptTarget);
+            return stage(selectLegacyRule());
         }});
     }
     actions.push_back({"complete_npc_attempt", {Boolean}, Nil, [this, &event, &pendingNpcAttempt](auto args) -> ScriptValue {

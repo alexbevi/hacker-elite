@@ -799,11 +799,17 @@ head should be consumed. The handler passes that decision to
 `host.complete_npc_attempt(consume)` to settle the prepared attempt.
 The bundled handler selects `missions.npc-attempt`.
 
-Legacy handlers keep the fixed `missions.npc-attempt` target. They can use
-`host.prepare_npc_attempt(investigator)` with `npc-attempt-effects-v1`, or
-call `host.attempt_npc_mission(investigator)` or `host.apply()` to settle it
-in one operation. A replacement may defer the attempt with
-`host.reschedule(date)`, which preserves the captured name. The shared dispatcher preserves
+Legacy handlers can use `host.prepare_npc_attempt(investigator)` with
+`npc-attempt-effects-v1`, or call `host.attempt_npc_mission(investigator)`
+or `host.apply()` to settle the attempt in one operation. Starting in runtime
+v1258, these callbacks use the stateless
+[legacy rule selector](../../packs/hacker-elite/src/game/missions/npc_attempt_compatibility.lua)
+when preparing the attempt. It requires `npc-attempt-rule-selector-v1` and
+exports `select() -> nil`. Call `host.bind(rule)` once with a bare name in
+Hacker Elite or a qualified name in Hacker Elite or the selector provider's
+pack. The bundled selector binds `missions.npc-attempt`.
+A replacement may defer the attempt with `host.reschedule(date)`, which
+preserves the captured name. The shared dispatcher preserves
 the strict due boundary and two-pass queue ordering. It publishes evidence, ratings,
 canonical inboxes, remote/connection state, records, assignments, legal requests,
 RNG and queue removal together after complete-world guards. Existing person,

@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy NPC attempt rule selection into Lua.**
-Let pack policy choose the rule used by the immediate and staged attempt
-callbacks. Preserve investigator lookup, attempt effects and saved queue order.
+**Move legacy hardware delivery rule selection into Lua.**
+Let pack policy choose the delivery rule for older order handlers. Preserve
+saved order validation, payment or refund effects and notice publication.
 
 ## Desktop and core simulation priorities
 

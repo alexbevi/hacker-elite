@@ -244,12 +244,16 @@ void replayNamedHandlers(const IcuData &data, const ContentSet &content, const f
     require(retained.worldSchedule == expectedQueue && retained.npcWorld == checkpoint->state.npcWorld &&
                 retained.randomSeed == checkpoint->state.randomSeed,
             "The alternate attempt rule did not retain the saved assignment");
+    for (const auto *name : {"attempt-compat-original", "attempt-compat-immediate", "attempt-compat-staged"}) {
+        const auto selected = ContentSet::load({base, root / name}, &data);
+        require(replay(selected).sameWorld(retained), "Legacy Lua-selected attempt diverged on the saved queue head");
+    }
     expectedQueue.insertPack(savedAttempt->date + 45, *savedAttempt->pack);
     require(deferred.worldSchedule == expectedQueue && deferred.npcWorld == checkpoint->state.npcWorld &&
                 deferred.randomSeed == checkpoint->state.randomSeed,
             "Deferring a named attempt changed its saved investigator, queue head or RNG");
     for (const auto *name : {"attempt-handler-mismatch", "attempt-handler-duplicate", "attempt-handler-inverted",
-                             "attempt-selected-reject"})
+                             "attempt-selected-reject", "attempt-compat-reject"})
         (void)replay(ContentSet::load({base, root / name}, &data), "Scheduled pack event evaluation failed");
     (void)replay(ContentSet::load({base, root / "attempt-handler-incomplete"}, &data), "Prepared NPC attempt was not completed");
 }

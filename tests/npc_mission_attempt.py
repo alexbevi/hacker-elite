@@ -53,6 +53,7 @@ if __name__=="__main__":
                 source='local m=(function() '+source+' end)();m.attribute=function()return 2 end;return m'
             (path/'scripts/flow.lua').write_text(source)
         selected_attempt = 'host.complete_npc_attempt(host.select_npc_attempt("org.example.flow:attempt.alternate"))'
+        staged_attempt = 'host.complete_npc_attempt(host.prepare_npc_attempt(investigator))'
         for name, body in {
             'attempt-selected-retain': selected_attempt,
             'attempt-selected-reject': selected_attempt + '; error("npc-attempt-private")',
@@ -62,20 +63,37 @@ if __name__=="__main__":
             'attempt-handler-duplicate': 'host.attempt_npc_mission(investigator); host.apply()',
             'attempt-handler-incomplete': 'host.prepare_npc_attempt(investigator)',
             'attempt-handler-inverted': 'host.complete_npc_attempt(not host.prepare_npc_attempt(investigator))',
+            'attempt-compat-original': 'host.apply()',
+            'attempt-compat-immediate': 'host.attempt_npc_mission(investigator)',
+            'attempt-compat-staged': staged_attempt,
+            'attempt-compat-reject': staged_attempt + '; error("npc-attempt-private")',
         }.items():
             path = root / name
             pack = gameplay_pack(path)
             pack['dependencies'] = {'hacker-elite': model['version']}
-            if name in {'attempt-handler-incomplete', 'attempt-handler-inverted'}:
-                pack['requires'].extend(['npc-mission-attempt-v1', 'npc-attempt-effects-v1'])
+            named = name.startswith('attempt-selected-')
+            compatibility = name.startswith('attempt-compat-')
+            if name in {'attempt-handler-incomplete', 'attempt-handler-inverted',
+                        'attempt-compat-staged', 'attempt-compat-reject'}:
+                pack['requires'].append('npc-attempt-effects-v1')
             event = 'events.npc-attempt'
             pack['behaviors'] = {'event': dict(model['behaviors'][event], script='scripts/flow.lua')}
             pack['replacements'] = {f'hacker-elite:{event}': 'event'}
-            if name.startswith('attempt-selected-'):
-                pack['requires'].extend(['npc-mission-attempt-v1', 'pack-npc-attempt-effects-v1'])
+            if named or compatibility or 'npc-attempt-effects-v1' in pack['requires']:
+                pack['requires'].append('npc-mission-attempt-v1')
+            if named:
+                pack['requires'].append('pack-npc-attempt-effects-v1')
+            if compatibility:
+                selector = 'missions.npc-attempt-compatibility'
+                pack['requires'].append('npc-attempt-rule-selector-v1')
+                pack['behaviors']['selector'] = dict(model['behaviors'][selector], script='scripts/select.lua')
+                pack['replacements'][f'hacker-elite:{selector}'] = 'selector'
+                (path / 'scripts/select.lua').write_text(
+                    f'return {{select=function() host.bind("{pack["id"]}:attempt.alternate"); return nil end}}')
+            if named or compatibility:
                 alternate = dict(model['behaviors']['missions.npc-attempt'], script='scripts/alternate.lua')
                 pack['behaviors']['attempt.alternate'] = alternate
-                consume = 'false' if name == 'attempt-selected-retain' else 'true'
+                consume = 'true' if name.endswith('-reject') else 'false'
                 (path / alternate['script']).write_text(f'return {{attempt = function() return {consume} end}}')
             write_json(path / 'manifest.json', pack)
             (path / 'scripts/flow.lua').write_text(
