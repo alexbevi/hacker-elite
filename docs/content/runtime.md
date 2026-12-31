@@ -901,7 +901,10 @@ For `append`, `host.insert_clicked()` can add the clicked address. Return
 removes the clicked address while preserving other hops, loads the saved
 order, and resets to localhost. The session validates that proposals start
 at localhost and contain at most 256 unique, known hops. Route and control
-changes publish together.
+changes publish together. Save validates its caption before committing the
+snapshot and starts the shared canvas reveal after the commit. Reload keeps
+the visible prefix and the original reveal deadline. Closing and reopening
+the expanded map clears the caption.
 
 The [camera view](../../packs/hacker-elite/src/ui/widgets/map_camera.lua)
 exports `compose(width, height)` for the logical viewport size. Call

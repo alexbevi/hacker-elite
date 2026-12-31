@@ -151,6 +151,8 @@ local function reload()
   assert(host.selection() == location and host.control(location) ~= marker)
   assert(host.bounds(location, "x") == 353 and host.bounds(location, "y") == 356)
   assert(host.caption("note") == partial and host.control("linksscreen_link 0") == remote and host.silent())
+  host.tick(30)
+  assert(host.caption("note") == "Con", "Reload changed the running status clock")
   click(location)
   host.activate_retired(marker)
   route(false, a, b, c)
@@ -166,6 +168,8 @@ local function reload()
   host.expect_cue("sounds/click.wav", 50)
   click("worldmap_smallmap")
   assert(host.exists("atlas") and host.control("linksscreen_link 0") == remote)
+  host.tick(800)
+  assert(host.caption("note") == "", "Reentry retained the old status caption")
   return nil
 end
 

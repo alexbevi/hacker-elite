@@ -684,7 +684,6 @@ void ViewCanvas::restartSlides(std::uint32_t now) noexcept {
 void ViewCanvas::update(std::uint32_t now, bool animateButtons) {
     const auto elapsed = now - _started;
     const bool started = elapsed < 0x80000000U;
-    CaptionBatch changes;
     for (auto &item : _items) {
         if (item.duration && !item.settled) {
             if (!animateButtons || (started && elapsed >= item.duration)) {
@@ -698,15 +697,21 @@ void ViewCanvas::update(std::uint32_t now, bool animateButtons) {
                 item.control->bounds.y = position(item.origin.y, item.destination.y);
             }
         }
-        if (started && elapsed && item.caption && item.caption->active()) {
-            item.caption->update(now);
-            if (item.shown && item.shown->text == item.caption->text()) continue;
-            try {
-                changes.stage(item.shown, *item.control, preparePrefix(item));
-            } catch (...) {
-                item.caption->cancel();
-                throw;
-            }
+    }
+    if (started && elapsed) updateCaptions(now);
+}
+
+void ViewCanvas::updateCaptions(std::uint32_t now) {
+    CaptionBatch changes;
+    for (auto &item : _items) {
+        if (!item.caption || !item.caption->active()) continue;
+        item.caption->update(now);
+        if (item.shown && item.shown->text == item.caption->text()) continue;
+        try {
+            changes.stage(item.shown, *item.control, preparePrefix(item));
+        } catch (...) {
+            item.caption->cancel();
+            throw;
         }
     }
     changes.publish();
@@ -886,8 +891,43 @@ void ViewCanvas::publishCaption(Caption value) noexcept {
     item.control->caption = std::move(value.text);
 }
 
+ViewCanvas::PreparedReveal ViewCanvas::prepareCaptionReveal(std::size_t index, CatalogSelection source,
+                                                            RemoteTextStyle style, std::uint32_t rate,
+                                                            std::uint32_t now) const {
+    auto target = prepareCaption(index, source, style);
+    const auto duration = std::uint64_t(TextBuffer(_shared.data, target.text).graphemes()) * rate;
+    if (!duration || duration > INT32_MAX)
+        throw std::runtime_error("Caption reveal timing is invalid");
+    CaptionReveal timer(_shared.data, _items[index].control->caption);
+    timer.start(target.text, now, static_cast<std::uint32_t>(duration));
+    return {std::move(target), std::move(source), std::move(timer)};
+}
+
+void ViewCanvas::publishCaptionReveal(PreparedReveal value) noexcept {
+    auto &item = _items[value.target.index];
+    if (!item.caption && !item.shown) item.shown = std::move(item.text);
+    item.text = std::move(value.target.label);
+    item.source = std::move(value.source);
+    item.caption = std::move(value.timer);
+}
+
+void ViewCanvas::restoreCaptionReveal(std::size_t index, const ViewCanvas &previous, std::size_t previousIndex) {
+    const auto &old = previous._items.at(previousIndex);
+    if (!old.caption) return;
+    auto target = prepareCaption(index, *old.source, old.text->style);
+    auto visible = *old.source;
+    visible.message.text = old.control->caption;
+    auto shown = prepareCaption(index, visible, old.text->style);
+    publishCaptionReveal({std::move(target), *old.source, old.caption->clone()});
+    _items[index].shown = std::move(shown.label);
+    _items[index].control->caption = std::move(shown.text);
+}
+
 void ViewCanvas::clearCaption(std::size_t index) noexcept {
     auto &item = _items[index];
+    item.caption.reset();
+    item.source.reset();
+    item.shown.reset();
     item.text.reset();
     item.control->caption.clear();
 }
@@ -901,10 +941,7 @@ void ViewCanvas::startCaptionReveal(std::string_view name, std::uint32_t started
     CaptionReveal timer(_shared.data);
     timer.start(next.text, started, duration);
 
-    if (!item.shown) item.shown = std::move(item.text);
-    item.text = std::move(next.label);
-    item.source = std::move(label);
-    item.caption = std::move(timer);
+    publishCaptionReveal({std::move(next), std::move(label), std::move(timer)});
     if (started != now) {
         item.caption->update(now);
         if (!item.caption->text().empty()) showPrefix(item);
@@ -1028,8 +1065,9 @@ void ViewCanvas::drawClippedControl(const std::shared_ptr<Button> &control, SDL_
         drawFill({bounds.x + rect.x, bounds.y + rect.y, rect.w, rect.h}, color);
     if (item.button)
         _backgrounds.button(bounds, state);
-    if (item.text)
-        _painter.draw(*item.text, 255, &clip);
+    const auto &label = item.caption ? item.shown : item.text;
+    if (label)
+        _painter.draw(*label, 255, &clip);
 }
 
 void ViewCanvas::render(bool complete, bool highlightIdle, std::span<const int> samples) {

@@ -44,6 +44,11 @@ public:
         RemoteText label;
         std::string text;
     };
+    struct PreparedReveal {
+        Caption target;
+        CatalogSelection source;
+        CaptionReveal timer;
+    };
     std::size_t bindCaption();
     std::size_t bindCenteredCaption(int normalOpacity);
     std::size_t bindBodyCaption();
@@ -57,6 +62,11 @@ public:
                                             const CatalogSelection &alternate) const;
     void preflightCaption(const Caption &caption);
     void publishCaption(Caption value) noexcept;
+    PreparedReveal prepareCaptionReveal(std::size_t index, CatalogSelection source, RemoteTextStyle style,
+                                         std::uint32_t rate, std::uint32_t now) const;
+    void publishCaptionReveal(PreparedReveal value) noexcept;
+    void restoreCaptionReveal(std::size_t index, const ViewCanvas &previous, std::size_t previousIndex);
+    void updateCaptions(std::uint32_t now);
     void clearCaption(std::size_t index) noexcept;
     void startCaptionReveal(std::string_view name, std::uint32_t started, std::uint32_t now);
     void pressWhen(int value, bool invertPress = false);

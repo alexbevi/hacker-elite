@@ -10,7 +10,6 @@
 #include "ui/view_image.h"
 #include "ui/render_state.h"
 #include "ui/scaled_image.h"
-#include "ui/caption_reveal.h"
 #include "game/access_codes.h"
 #include "game/session_command.h"
 #include "ui/map_route.h"
@@ -24,7 +23,6 @@
 #include <limits>
 #include <map>
 #include <set>
-#include <type_traits>
 #include <utility>
 
 namespace HackerElite {
@@ -282,10 +280,6 @@ struct Request {
     bool connected;
     std::optional<Input> location;
 };
-struct Status {
-    CatalogSelection selected;
-    std::uint32_t duration;
-};
 enum MapMotion {
     Layout = 1,
     Pan = 2,
@@ -365,8 +359,6 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     std::shared_ptr<Button> localhost;
     std::vector<std::shared_ptr<Button>> registrationOrder;
     std::size_t statusIndex = 0;
-    CaptionReveal reveal;
-    std::optional<CatalogSelection> statusSelection;
     std::array<std::pair<CatalogSelection, CatalogSelection>, mapFailureNames.size()> failureFeedback;
     std::optional<std::string> error;
     std::optional<Request> pending;
@@ -380,7 +372,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
           fonts(&faces), buttons(&manager), messages(&dialogs),
           session(&owner), locale(std::move(language)), agent(initial.profile.registration.name),
           gateway(initial.profile.gateway), seed(uiSeed), force(localized), cancellation(std::move(token)),
-          motion(selectMotion(packs)), routeAnimation(packs), reveal(runtime) {}
+          motion(selectMotion(packs)), routeAnimation(packs) {}
     ~State() { retire(); }
     int activeMotion(const SessionState &model, bool hasPointer) const {
         return motion[model.speed != 0][hasPointer];
@@ -643,18 +635,9 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         }
         return true;
     }
-    Status status(std::string_view key) const {
-        auto selected = form.content.viewText(form.target, locale, key);
-        (void)toolbar->prepareCaption(statusIndex, selected, RemoteTextStyle::ClippedStatus);
-        const auto count = TextBuffer(data, selected.message.text).graphemes();
-        if (!count || count * std::uint64_t(revealRate) >= 0x80000000ULL)
-            throw std::runtime_error("Map status reveal timing is invalid");
-        return {std::move(selected), static_cast<std::uint32_t>(count * revealRate)};
-    }
-    void showStatus(const std::string &caption) {
-        auto selected = *statusSelection;
-        selected.message.text = caption;
-        toolbar->publishCaption(toolbar->prepareCaption(statusIndex, selected, RemoteTextStyle::ClippedStatus));
+    ViewCanvas::PreparedReveal prepareStatus(std::string_view key) const {
+        return toolbar->prepareCaptionReveal(statusIndex, form.content.viewText(form.target, locale, key),
+                                             RemoteTextStyle::ClippedStatus, revealRate, now);
     }
     SDL_Rect markerBounds(SDL_Point point) const {
         const auto hit = markerGeometry.hit;
@@ -775,15 +758,10 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     void changeRoute(const ViewCommand &command, const Request &clicked, const SessionState &model) {
         const auto &name = command.name;
         if (name == "save") {
-            auto message = status(command.argument);
-            CaptionReveal caption(data, reveal.text());
-            caption.start(message.selected.message.text, now, message.duration);
+            auto caption = prepareStatus(command.argument);
             SessionRouteEdit edit(*session, form.content, SessionRouteEdit::Target::SavedRoute, clicked.route);
             edit.commit(*session);
-            static_assert(std::is_nothrow_move_assignable_v<CaptionReveal>);
-            static_assert(std::is_nothrow_move_assignable_v<std::optional<CatalogSelection>>);
-            reveal = std::move(caption);
-            statusSelection = std::move(message.selected);
+            toolbar->publishCaptionReveal(std::move(caption));
             return;
         }
         const bool locationEdit = name == "append" || name == "remove";
@@ -834,9 +812,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             } else if (name == "zoom-in" || name == "zoom-out" || name == "zoom") {
                 zoom(name);
             } else if (name == "status") {
-                auto message = status(command.argument);
-                reveal.start(message.selected.message.text, now, message.duration);
-                statusSelection = std::move(message.selected);
+                toolbar->publishCaptionReveal(prepareStatus(command.argument));
             } else {
                 changeRoute(command, clicked, *model);
             }
@@ -1609,11 +1585,7 @@ void ExpandedMap::reload(const ContentSet &content, const Theme &theme, const Re
     next->lastAccess = old.lastAccess;
     next->selectAccessPoll(*model);
     next->routeAnimation.state = old.routeAnimation.state;
-    if (old.statusSelection) {
-        next->statusSelection = old.statusSelection;
-        if (!old.statusField->caption.empty())
-            next->showStatus(old.statusField->caption);
-    }
+    next->toolbar->restoreCaptionReveal(next->statusIndex, *old.toolbar, old.statusIndex);
     std::shared_ptr<Button> focus;
     if (selected != old.nodes.end()) {
         const auto found = std::ranges::find_if(next->nodes, [&](const Node &node) {
@@ -1626,7 +1598,6 @@ void ExpandedMap::reload(const ContentSet &content, const Theme &theme, const Re
         }
     }
     next->draw();
-    next->reveal = std::move(old.reveal);
     next->sounds = std::move(old.sounds);
     _state = std::move(next);
     start();
@@ -1635,8 +1606,6 @@ void ExpandedMap::reload(const ContentSet &content, const Theme &theme, const Re
 }
 void ExpandedMap::clearStatus() noexcept {
     _state->sounds.clear();
-    _state->reveal.cancel();
-    _state->statusSelection.reset();
     _state->toolbar->clearCaption(_state->statusIndex);
 }
 ExpandedMap::~ExpandedMap() { cancel(); }
@@ -1663,11 +1632,7 @@ void ExpandedMap::update(std::uint32_t now) {
         s.lastAccess = now;
     try {
         s.refresh(*model);
-        if (s.statusSelection) {
-            s.reveal.update(now);
-            if (s.statusField->caption != s.reveal.text())
-                s.showStatus(s.reveal.text());
-        }
+        s.toolbar->updateCaptions(now);
         const auto pointer = s.buttons->pointerPosition();
         const int motion = s.activeMotion(*model, pointer.has_value());
         if (motion & Layout)
@@ -1684,7 +1649,7 @@ void ExpandedMap::draw() { _state->draw(); }
 bool ExpandedMap::animating() const {
     const auto *model = _state->live();
     return model && !_state->failed &&
-           (_state->activeMotion(*model, _state->buttons->pointerPosition().has_value()) || _state->reveal.active());
+           (_state->activeMotion(*model, _state->buttons->pointerPosition().has_value()) || _state->toolbar->animating(_state->now));
 }
 std::optional<ExpandedMapAction> ExpandedMap::takeRequest() {
     auto request = std::exchange(_state->pending, {});

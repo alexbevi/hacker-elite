@@ -128,12 +128,12 @@ at the selected origin inside the viewport clip.
 
 Controls and hover templates are catalog-owned with named address/owner arguments.
 Stable control IDs and protocol addresses do not depend on translated captions.
-Status accepts a plain single-line catalog caption. The shared canvas wraps
-it within the field using the original English or shaped text insets.
-CaptionReveal multiplies the grapheme count by the configured rate and
-retains the float-rate conversion. At 50 ms per grapheme, the first appears
-at 51 ms. Reveal continues while paused. The caller owns tooltip and modal
-animation.
+The shared canvas owns the status caption and its reveal clock. It wraps a
+plain single-line catalog caption within the field using the original
+English or shaped text insets. The clock multiplies the grapheme count by
+the configured rate and retains the float-rate conversion. At 50 ms per
+grapheme, the first appears at 51 ms. Reveal continues while paused.
+The caller owns tooltip and modal animation.
 
 ButtonManager caches its already-converted logical pointer, clearing it outside
 the viewport/on window leave. The [slider rule](../content/runtime.md#expanded-map)

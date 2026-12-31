@@ -30,6 +30,12 @@ void CaptionReveal::startStepped(std::string target, std::uint32_t now, std::uin
     _text.clear();
 }
 
+CaptionReveal CaptionReveal::clone() const {
+    CaptionReveal copy(_data, _text);
+    if (_pending) copy._pending = std::make_unique<Request>(*_pending);
+    return copy;
+}
+
 bool CaptionReveal::update(std::uint32_t now, bool enabled) {
     if (!_pending) return false;
     const auto &request = *_pending;

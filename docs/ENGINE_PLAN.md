@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded-map status reveals into the shared canvas.**
-Use the common caption lifecycle for map status text. Preserve the partial
-caption and reveal timing across reload, clear it on reentry, and check
-that route edits publish the caption and cues only after validation.
+**Let the opening scheduler select company-growth eligibility from Lua.**
+Replace the default scheduler's company-specific eligibility lookup with a
+selected rule using checked session facts. Verify that opening skips an
+existing event without evaluating the rule, and that reload preserves the
+saved deadline and insertion order.
 
 ## Desktop and core simulation priorities
 
