@@ -179,6 +179,29 @@ void phaseTiming(Fixture &f, std::string_view provider) {
             "Selected playback did not finish at its deadline");
 }
 
+void phaseCompletion(Fixture &f) {
+    using enum VoiceAnalyserPhase;
+    const auto task = f.launch();
+    auto view = std::make_shared<View>();
+    f.game.attachVoiceAnalyser(task, view);
+    ready(f, task, view);
+
+    f.game.playVoiceAnalyser(task);
+    const auto deadline = f.game.voiceAnalyser(task)->deadline;
+    view->now = deadline - .25;
+    f.step();
+    require(f.game.voiceAnalyser(task)->phase == Playing &&
+                view->last->playback == VoicePlaybackAction::None,
+            "Replacement completed playback early");
+    view->now = deadline;
+    f.step();
+    require(f.game.voiceAnalyser(task)->phase == Ready && f.game.voiceAnalyser(task)->deadline == 0 &&
+                view->last->playback == VoicePlaybackAction::Finish,
+            "Replacement did not complete playback at equality");
+    f.step();
+    require(view->last->playback == VoicePlaybackAction::None, "Replacement finished playback twice");
+}
+
 void recordingFlow(Fixture &f, bool invalid) {
     using enum VoiceAnalyserPhase;
     using Stage = VoicePhoneObservation::Stage;
@@ -1097,6 +1120,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     for (const std::string provider : {"voice-recording-flow", "voice-invalid-recording"}) {
         Fixture f(root, data, base, font, provider, 2, provider);
         recordingFlow(f, provider == "voice-invalid-recording");
+    }
+    {
+        Fixture f(root, data, base, font, "voice-complete-at-deadline", 2, "voice-complete-at-deadline");
+        phaseCompletion(f);
     }
     for (const std::string provider : {"voice-phase-timing", "voice-invalid-analysis", "voice-invalid-playback"}) {
         Fixture f(root, data, base, font, provider, 2, provider);

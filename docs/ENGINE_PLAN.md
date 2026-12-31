@@ -242,11 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move timed Voice Analyser phase transitions into Lua.** Let the timing
-rule decide when analysis and playback complete from the observed clock and
-deadline. Preserve the bundled strict deadline boundary and keep checked
-phase publication and audio delivery native. Verify deadline equality and a
-replacement that changes completion timing.
+**Move Voice Analyser download-source transitions into Lua.** Let a task rule
+choose when a checked source is ready to transfer and when losing it retires
+the task. Keep file lookup, connection checks and publication native. Verify
+the bundled local and remote paths, including disconnect and hidden windows.
 
 ## Desktop and core simulation priorities
 

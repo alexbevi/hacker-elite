@@ -137,6 +137,9 @@ class GameSession::VoiceAnalyserTask final : public Task {
           _token(std::make_shared<std::atomic_bool>(false)),
           _recording(activateAnalyserChoice(c, _token, "hacker-elite:voice.analyser-recording",
                                             "voice-analyser-recording-v1", {ScriptKind::String, ScriptKind::String})),
+          _completion(activateAnalyserChoice(c, _token, "hacker-elite:voice.analyser-completion",
+                                              "voice-analyser-completion-v1",
+                                              {ScriptKind::String, ScriptKind::Number, ScriptKind::Number})),
           _waveform(c) {}
     void bind(TaskHandle h) noexcept { _handle = h; _random = SessionRandom(static_cast<std::uint32_t>(h.instance)); }
     void cancel() noexcept override { _token->store(true); }
@@ -249,20 +252,19 @@ class GameSession::VoiceAnalyserTask final : public Task {
         case VoiceAnalyserPhase::Recording:
             observeRecording(next, heard ? phoneStageName(phone->stage) : "unavailable", heard);
             break;
-        case VoiceAnalyserPhase::Analysing:
-            if (next.deadline > 0 && next.deadline < now) {
-                next.phase = VoiceAnalyserPhase::Ready;
-                next.deadline = 0;
-            }
-            break;
         case VoiceAnalyserPhase::Ready: break;
-        case VoiceAnalyserPhase::Playing:
-            if (next.deadline > 0 && next.deadline < now) {
+        case VoiceAnalyserPhase::Analysing:
+        case VoiceAnalyserPhase::Playing: {
+            const std::array<ScriptValue, 3> args{std::string(voiceAnalyserPhaseName(_state.phase)), now, next.deadline};
+            const auto choice = std::get<std::string>(_completion->invoke("choose", args, _token));
+            require(choice == "hold" || choice == "complete", "Invalid Voice Analyser completion choice");
+            if (choice == "complete") {
                 next.phase = VoiceAnalyserPhase::Ready;
                 next.deadline = 0;
-                playback = VoicePlaybackAction::Finish;
+                if (_state.phase == VoiceAnalyserPhase::Playing) playback = VoicePlaybackAction::Finish;
             }
             break;
+        }
         case VoiceAnalyserPhase::DownloadStart:
             if (_source) {
                 next.phase = VoiceAnalyserPhase::Downloading;
@@ -432,6 +434,7 @@ class GameSession::VoiceAnalyserTask final : public Task {
     std::shared_ptr<std::atomic_bool> _token;
     std::weak_ptr<VoiceAnalyserPresentation> _view;
     std::unique_ptr<BehaviorInstance> _recording;
+    std::unique_ptr<BehaviorInstance> _completion;
     VoiceWaveformRule _waveform;
     VoiceAnalyserState _state;
     SessionRandom _random{1};

@@ -252,6 +252,23 @@ end}"""),
         (folder / rule["script"]).write_text(
             f'return {{deadline = function(phase, now) return {deadline} end}}', encoding="utf-8")
 
+    completion_target = "voice.analyser-completion"
+    folder = root / "voice-complete-at-deadline"
+    manifest = gameplay_pack(folder)
+    manifest["id"] = folder.name
+    manifest["requires"].append("voice-analyser-completion-v1")
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
+    rule = copy.deepcopy(model["behaviors"][completion_target])
+    rule["script"] = "scripts/completion.lua"
+    manifest["behaviors"] = {"completion": rule}
+    manifest["replacements"] = {f"hacker-elite:{completion_target}": "completion"}
+    write_json(folder / "manifest.json", manifest)
+    (folder / rule["script"]).write_text("""return {choose = function(phase, now, deadline)
+  if phase == "playing" and deadline > 0 and now >= deadline then return "complete" end
+  return deadline > 0 and now > deadline and "complete" or "hold"
+end}
+""", encoding="utf-8")
+
     waveform_target = "voice.waveform"
     waveform = """return {observe = function(phase, now, previous, count)
   if phase == "initial" then

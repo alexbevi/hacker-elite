@@ -2,6 +2,7 @@
 
 local function cases()
   host.test("deadlines", "hacker-elite:voice.analyser-timing", "")
+  host.test("completion", "hacker-elite:voice.analyser-completion", "")
   return nil
 end
 
@@ -12,4 +13,14 @@ local function deadlines()
   return nil
 end
 
-return { cases = cases, deadlines = deadlines }
+local function completion()
+  for _, phase in ipairs({"analysing", "playing"}) do
+    assert(host.choose(phase, 5999.75, 6000.0) == "hold")
+    assert(host.choose(phase, 6000.0, 6000.0) == "hold")
+    assert(host.choose(phase, 6000.25, 6000.0) == "complete")
+    assert(host.choose(phase, 6000.25, 0.0) == "hold")
+  end
+  return nil
+end
+
+return {cases = cases, deadlines = deadlines, completion = completion}

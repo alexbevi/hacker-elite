@@ -629,9 +629,19 @@ The stateless `voice-analyser-timing-v1` rule exports
 `deadline(phase: string, now: number) -> integer` and has no domain hosts.
 It must return a positive, exactly representable integer from the truncated
 sample time through 2⁵³−1. The bundled rule adds 5000 ms for analysis and
-8000 ms for playback, then truncates. The native owner completes the phase
-on the first admitted observation strictly after the deadline. An invalid
-deadline rejects the candidate before media preparation.
+8000 ms for playback, then truncates. An invalid deadline rejects the
+candidate before media preparation.
+
+On each admitted observation of a timed phase, the
+[completion rule](../../packs/hacker-elite/src/game/software/voice_analyser_completion.lua)
+`hacker-elite:voice.analyser-completion` receives
+`choose(phase: string, now: number, deadline: number) -> string`.
+`voice-analyser-completion-v1` has no domain hosts, and each task uses its own
+instance. Return `hold` to keep the phase or `complete` to clear the deadline
+and enter ready. The bundled rule completes on the first observation strictly
+after a positive deadline. The host prepares the presentation and, for
+playback, delivers the finish action with the state transition. Packs can
+replace deadline creation and completion independently.
 
 Ready playback resolves the sample's raw name against current ordinary population
 voice facts. Missing people reject before state/audio publication. Playback can
