@@ -35,6 +35,8 @@ public:
     virtual void serviceUpdate(std::uint32_t, bool) {}
     virtual TaskInputSlot inputSlot() const { return TaskInputSlot::None; }
     virtual bool inputEvent(const SDL_Event &, std::uint32_t) { return false; }
+    virtual bool capturingPointer() const { return false; }
+    virtual void pointerEvent(const SDL_Event &, bool) {}
     std::string_view capability() const { return _capability; }
     void setCapability(std::string capability) noexcept { _capability = std::move(capability); }
     const ContentSet &actionSelection(const ContentSet &fallback) const {

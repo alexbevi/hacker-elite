@@ -242,11 +242,11 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Route desktop pointer capture through its registered owner.**
-Use the [pointer capture policy](content/runtime.md#desktop-early-input-order)
-with the registered window that holds the drag. Retire the native lookup for
-a specific window class. Preserve focus-loss cancellation, modal blocking,
-release delivery and the existing Lua override.
+**Move typed queue upgrades to the legacy save adapter.**
+Keep [typed save rows](content/mission-scheduling.md#scheduled-world-events)
+readable during inspection. Normalize them on the private opening candidate,
+then bind the live queue by pack and event name. Preserve row order, sequence
+identities, attached payloads and the read-only save inspection path.
 
 ## Desktop and core simulation priorities
 

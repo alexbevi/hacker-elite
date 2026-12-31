@@ -23,8 +23,8 @@ public:
     // ticks the rule.
     void update(std::uint32_t now, TutorialObservation observation);
     // After shared pointer dispatch, including releases outside the title.
-    void pointerEvent(const SDL_Event &event, bool inputBlocked);
-    bool capturingPointer() const;
+    void pointerEvent(const SDL_Event &event, bool inputBlocked) override;
+    bool capturingPointer() const override;
     void draw() override;
     void appendHintBounds(std::vector<SDL_Rect> &bounds) const;
     void raise() override;

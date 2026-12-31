@@ -950,6 +950,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
 
     for (const auto &[pack, scenario] : {std::pair{"", "capture_lifetime"},
                                        std::pair{"return-release", "route_to_desktop"},
+                                       std::pair{"renamed-capture", "route_to_desktop"},
                                        std::pair{"reject-release", "invalid_capture_route"},
                                        std::pair{"", "followup"},
                                        std::pair{"composer-focus-first", "followup"},

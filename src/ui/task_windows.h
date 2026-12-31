@@ -9,6 +9,13 @@
 
 namespace HackerElite {
 class TaskWindows {
+    template<class Predicate>
+    auto matching(Predicate predicate) const {
+        return _windows
+             | std::views::filter([predicate](const auto &window) { return predicate(*window); })
+             | std::views::transform([](const auto &window) { return window.get(); });
+    }
+
 public:
     TaskWindows() {
         _windows.reserve(TaskCpuPolicy::maxTasks);
@@ -38,15 +45,15 @@ public:
     }
 
     auto inputWindows(TaskInputSlot slot) const {
-        return _windows
-             | std::views::filter([slot](const auto &window) { return window->inputSlot() == slot; })
-             | std::views::transform([](const auto &window) { return window.get(); });
+        return matching([slot](const TaskWindow &window) { return window.inputSlot() == slot; });
     }
 
     auto updating(std::string_view phase) const {
-        return _windows
-             | std::views::filter([phase](const auto &window) { return window->updateService().phase == phase; })
-             | std::views::transform([](const auto &window) { return window.get(); });
+        return matching([phase](const TaskWindow &window) { return window.updateService().phase == phase; });
+    }
+
+    auto pointerCaptures() const {
+        return matching([](const TaskWindow &window) { return window.capturingPointer() && window.active(); });
     }
 
     bool empty() const { return _windows.empty(); }

@@ -476,7 +476,7 @@ void TutorialDaemon::raise() {
         if (_state->buttons.contains(control))
             _state->buttons.bringToFront(control->id());
 }
-bool TutorialDaemon::capturingPointer() const { return active() && _state->movement.capturing(); }
+bool TutorialDaemon::capturingPointer() const { return _state->movement.capturing(); }
 void TutorialDaemon::pointerEvent(const SDL_Event &event, bool inputBlocked) {
     auto &s = *_state;
     if (!s.live())

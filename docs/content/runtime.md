@@ -1870,9 +1870,10 @@ in place and reports a view error.
 
 The separate [desktop pointer capture view](../../packs/hacker-elite/src/app/desktop/pointer_capture.lua)
 exports `route(event, owner)`. Desktop calls it for same-window `motion` and
-`primary-release` while a live owner holds capture. The current owner kind
-is `tutorial`. `capture` tracks the pointer and delivers the event to that
-owner without running a hit callback. `desktop` cancels the capture and
+`primary-release` while a live task window holds capture. The owner is the
+window's registered capability ID, `tutorial` for the bundled Tutorial.
+`capture` tracks the pointer and delivers the event to that owner without
+running a hit callback. `desktop` cancels the capture and
 continues ordinary input routing. An invalid route cancels the gesture,
 consumes the event and reports a view error. C++ checks the window and
 [validates the capture lifetime](../evidence/task-window-movement.md).

@@ -4474,20 +4474,20 @@ bool Desktop::routeCapturedPointer(const SDL_Event &event, SDL_WindowID window) 
                          event.button.button == SDL_BUTTON_LEFT;
     if (!motion && !release) return false;
 
-    auto tutorials = _taskWindows.ofType<TutorialDaemon>();
-    const auto owner = std::ranges::find_if(tutorials, &TutorialDaemon::capturingPointer);
-    if (owner == tutorials.end()) return false;
+    auto captures = _taskWindows.pointerCaptures();
+    if (captures.empty()) return false;
+    auto *owner = captures.front();
 
     constexpr auto target = "hacker-elite:desktop-pointer-capture";
     bool routingFailed = false;
     try {
         if (!_pointerCaptureView) _pointerCaptureView = _shared->content->activateView(target);
         const std::array<ScriptValue, 2> args{
-            std::string(motion ? "motion" : "primary-release"), std::string("tutorial"),
+            std::string(motion ? "motion" : "primary-release"), std::string(owner->capability()),
         };
         const auto action = std::get<std::string>(_pointerCaptureView->invoke("route", args));
         if (action == "desktop") {
-            (*owner)->pointerEvent(event, true);
+            owner->pointerEvent(event, true);
             return false;
         }
         if (action != "capture") throw std::runtime_error("Unavailable desktop pointer route");
@@ -4499,7 +4499,7 @@ bool Desktop::routeCapturedPointer(const SDL_Event &event, SDL_WindowID window) 
     }
 
     _buttons.event(*_renderer, event, PointerRouting::TrackOnly);
-    (*owner)->pointerEvent(event, routingFailed || _messages.visible());
+    owner->pointerEvent(event, routingFailed || _messages.visible());
     serviceTasks(_now);
     if (routingFailed) serviceErrors(_now);
     return true;
@@ -4874,8 +4874,8 @@ std::vector<Desktop::InputHandler> Desktop::selectFallbackInput(const ContentSet
 std::vector<Desktop::InputFollowup> Desktop::selectInputFollowup(const ContentSet &content, bool recover) {
     static constexpr DesktopOperation<InputFollowup> operations[]{
         {"tutorial-pointer", [](Desktop &d, const SDL_Event &event, std::uint32_t) {
-            for (auto *view : d._taskWindows.ofType<TutorialDaemon>())
-                view->pointerEvent(event, d._messages.visible());
+            for (auto *owner : d._taskWindows.pointerCaptures())
+                owner->pointerEvent(event, d._messages.visible());
         }},
         {"composer-focus", [](Desktop &d, const SDL_Event &, std::uint32_t) {
             if (auto *pane = d.localFormPane())

@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 
-from catalog_fixture import message
+from catalog_fixture import message, write_json
 from desktop import fixtures
 from tiff_probe import tiff
 from view_fixture import reload_fixture, view_pack
@@ -57,16 +57,31 @@ local function handle(event, speed)
 end
 return { open = empty, compose = empty, handle = handle }
 """)
-        capture = view_pack(root, version, "return-release", "desktop-pointer-capture")
-        (capture / "layout.lua").write_text("""
-return {
+        for name, owner in (("return-release", "tutorial"), ("renamed-capture", "guided-tour")):
+            capture = view_pack(root, version, name, "desktop-pointer-capture")
+            (capture / "layout.lua").write_text(f"""
+return {{
   route = function(event, owner)
-    assert(owner == "tutorial")
+    assert(owner == "{owner}")
     if event == "primary-release" then return "desktop" end
     assert(event == "motion")
     return "capture"
   end,
-}
+}}
+""", encoding="utf-8")
+            if name == "renamed-capture":
+                manifest_path = capture / "manifest.json"
+                manifest = json.loads(manifest_path.read_text())
+                manifest["views"]["presenter-binding"] = {
+                    "script": "presenter.lua", "replaces": "hacker-elite:task-window-presenter-binding",
+                }
+                write_json(manifest_path, manifest)
+                (capture / "presenter.lua").write_text("""
+return { resolve = function(kind, requested)
+  assert(kind == "tutorial" and requested == kind)
+  host.command("tutorial", "guided-tour")
+  return nil
+end }
 """, encoding="utf-8")
         rejected = view_pack(root, version, "reject-release", "desktop-pointer-capture")
         (rejected / "layout.lua").write_text("""
