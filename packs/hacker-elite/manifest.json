@@ -3903,6 +3903,7 @@
     "events.gateway-exchange": {
       "imports": ["gateway_exchange_notices"],
       "script": "src/game/hardware/gateway_exchange_event.lua",
+      "event_effect": "gateway-exchange",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}

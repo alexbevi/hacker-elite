@@ -59,4 +59,16 @@ local function run()
   return nil
 end
 
-return {run = run}
+local function reject_renamed_order()
+  host.restore(selected)
+  local disk, deadline = host.disk(), host.deadline()
+  local empty, gateway, messages = host.ready(), host.installed(), host.messages()
+  host.rename_exchange_event()
+  host.at(deadline + 2)
+  local renamed = host.record()
+  assert(not host.dispatch() and host.record() == renamed, "A renamed event delivered the paid exchange")
+  assert(host.ready() == empty and host.installed() == gateway and host.messages() == messages and host.disk() == disk)
+  return nil
+end
+
+return {run = run, reject_renamed_order = reject_renamed_order}

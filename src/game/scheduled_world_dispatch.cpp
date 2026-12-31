@@ -1483,10 +1483,10 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         const auto effect = content.eventEffect(target);
         if (effect == "assignment-expiry")
             bindAssignmentDeadline(actions, event, handler, expiryAllowed);
+        else if (effect == "gateway-exchange")
+            addGatewayExchangeBindings(actions, event, handler, target, requiredEffect, exchangeStaged);
         else if (!effect.empty())
             throw std::runtime_error("Unavailable pack event effect: " + std::string(effect));
-        if (isGatewayExchangeEvent(event))
-            addGatewayExchangeBindings(actions, event, handler, target, requiredEffect, exchangeStaged);
         if (isHardwareOrderEvent(event))
             addHardwareDeliveryBindings(actions, event, handler, target, requiredEffect, deliveryText,
                                         installStaged, preparedDelivery);

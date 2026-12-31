@@ -67,6 +67,14 @@ void runDeliveryScenario(const std::filesystem::path &root, const std::filesyste
             const auto event = std::ranges::find_if(events, isGatewayExchangeEvent);
             return event == events.end() ? 0 : event->date;
         }},
+        {"rename_exchange_event", {}, Nil, [&](Args) -> ScriptValue {
+            auto &events = world().worldSchedule->events;
+            const auto event = std::ranges::find_if(events, isGatewayExchangeEvent);
+            require(event != events.end() && event->pack.has_value(), "Missing saved exchange event");
+            event->pack->owner = "org.example.flow";
+            event->pack->name = "copied-exchange";
+            return {};
+        }},
         {"at", {Integer}, Nil, [&](Args args) -> ScriptValue {
             world().date = static_cast<std::uint32_t>(std::get<std::int64_t>(args[0]));
             world().worldNextUpdate = 0;
@@ -101,6 +109,7 @@ void runDeliveryScenario(const std::filesystem::path &root, const std::filesyste
         }},
     });
     suite.invoke("run");
+    suite.invoke("reject_renamed_order");
 }
 
 void run(const std::filesystem::path &root, const std::filesystem::path &data, const std::filesystem::path &base,

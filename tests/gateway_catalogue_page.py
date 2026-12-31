@@ -235,6 +235,7 @@ end}}
         event = "events.gateway-exchange"
         declaration = dict(model["behaviors"][event], script="scripts/flow.lua")
         declaration.pop("one_shot", None)
+        declaration.pop("event_effect", None)
         declaration.pop("imports")
         manifest["behaviors"] = {"event": declaration}
         manifest["replacements"] = {f"hacker-elite:{event}": "event"}
@@ -301,6 +302,7 @@ end}}
         manifest["requires"].append("gateway-delivery-selector-v1" if compatibility else "pack-gateway-delivery-rule-v1")
         event = "events.gateway-exchange"
         declaration = dict(model["behaviors"][event], script="scripts/flow.lua")
+        declaration.pop("event_effect", None)
         if not authored:
             declaration.pop("imports")
         manifest["behaviors"] = {
@@ -312,6 +314,8 @@ end}}
             },
         }
         manifest["replacements"] = {f"hacker-elite:{event}": "event"}
+        if name == "exchange-selected-delivery":
+            manifest["behaviors"]["events.copied-exchange"] = dict(declaration, event_effect="gateway-exchange")
         if compatibility:
             selector = "gateway.delivery-compatibility"
             manifest["behaviors"]["selector"] = dict(model["behaviors"][selector], script="scripts/select.lua")

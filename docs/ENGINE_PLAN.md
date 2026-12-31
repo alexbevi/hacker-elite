@@ -242,9 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Register the checked gateway exchange effect on its pack event.**
-Preserve captured hardware orders, legacy save decoding and the checked
-publication transaction. Move effect selection out of the event-name branch.
+**Register hardware warning and delivery effects on their pack events.**
+Keep the order snapshot, warning and installation sequencing, and refunds
+within the checked transaction. Preserve legacy handlers and remove the
+event-name branch from dispatch.
 
 ## Desktop and core simulation priorities
 

@@ -790,6 +790,11 @@ On a world update strictly after the deadline, the shared queue dispatches
 the order by pack and event name. The
 [Lua handler](../../packs/hacker-elite/src/game/hardware/gateway_exchange_event.lua)
 for `hacker-elite:events.gateway-exchange` requests one checked Ready transition.
+The owning declaration registers `"event_effect": "gateway-exchange"`.
+Replacement handlers inherit this effect and receive the saved paid order.
+The host requires the canonical exchange event identity when it decodes the
+order.
+
 A handler can read the saved name with `host.exchange_definition()`, the
 captured limits with `host.exchange_cpu_limit()`, `host.exchange_memory_limit()`
 and `host.exchange_security_limit()`, and the model value with
