@@ -224,6 +224,7 @@ return {
         event = "events.offer-expiry"
         declaration = dict(model["behaviors"][event], script="scripts/flow.lua")
         declaration.pop("imports", None)
+        declaration.pop("event_effect", None)
         manifest["behaviors"] = {"event": declaration}
         manifest["replacements"] = {f"hacker-elite:{event}": "event"}
         if name in legacy_flows:
@@ -294,6 +295,39 @@ end,
 next_deadline=function(date,initial) return initial and date or date+604800 end
 }'''
     default_expiry = expiry_script(native + "return nil")
+
+    folder = root / "offer-handler-registered"
+    manifest = gameplay_pack(folder)
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
+    manifest["requires"].extend(["mission-expiry-v1", "world-housekeeping-v1", "world-event-handlers-v1",
+                                 "pack-board-housekeeping-v2", "pack-board-housekeeping-v3", "pack-event-cadence-v1"])
+    handler = dict(model["behaviors"]["events.offer-expiry"], script="scripts/flow.lua")
+    handler.pop("event_effect")
+    handler.pop("imports", None)
+    manifest["behaviors"] = {
+        "event": handler,
+        "events.registered": dict(handler, event_effect="board-housekeeping"),
+        "events.unregistered": dict(handler),
+        "expiry": dict(model["behaviors"]["missions.expire"], script="scripts/expiry.lua"),
+    }
+    manifest["replacements"] = {"hacker-elite:events.offer-expiry": "event"}
+    write_json(folder / "manifest.json", manifest)
+    (folder / "scripts/expiry.lua").write_text(default_expiry, encoding="utf-8")
+    (folder / "scripts/flow.lua").write_text("""
+local rule = "org.example.flow:expiry"
+return {
+    accepts = function(payload) return payload == "" end,
+    dispatch = function()
+        host.prepare_board_housekeeping(rule)
+        host.prune_offer_expiry_logs()
+        host.prune_offer_expiry_news()
+        host.remove_expired_offers()
+        host.reschedule(host.event_deadline(rule))
+        return nil
+    end,
+}
+""", encoding="utf-8")
+
     variants = {
         'custom': expiry_script(custom + "return nil", "initial and date or date + 7"),
         'silent': expiry_script('return nil'),
@@ -339,6 +373,7 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
             requires.extend(['world-event-handlers-v1', 'pack-board-housekeeping-v2', 'pack-event-cadence-v1'])
             behaviors['event'] = dict(model['behaviors'][event], script='scripts/event.lua')
             behaviors['event'].pop('imports', None)
+            behaviors['event'].pop('event_effect', None)
             replacements['hacker-elite:' + event] = 'event'
             (folder / 'scripts/event.lua').write_text("""
 return {

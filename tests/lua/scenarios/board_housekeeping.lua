@@ -23,4 +23,11 @@ local function verify(custom, first)
     return nil
 end
 
-return { verify = verify }
+local function verify_registration()
+    assert(host.inherited_effect(), "The replacement did not inherit the original registration")
+    assert(host.registered_effect(), "Registered housekeeping changed cleanup or the saved successor")
+    assert(host.reject_unregistered(), "An unregistered event published housekeeping")
+    return nil
+end
+
+return { verify = verify, verify_registration = verify_registration }

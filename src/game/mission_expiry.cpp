@@ -174,8 +174,9 @@ void MissionExpiry::settleEvent(std::optional<MissionExpiryPlan> &plan, SessionS
 
 bool MissionExpiry::bindEvent(std::vector<ScriptHostFunction> &actions, std::optional<MissionExpiryPlan> &plan,
                               SessionState &candidate, const WorldEvent &event, const ResolvedBehavior &handler,
-                              bool &logsChanged) {
+                              bool effectRegistered, bool &logsChanged) {
     using enum ScriptKind;
+    if (handler.requirements.contains("pack-board-housekeeping-v3") && !effectRegistered) return false;
     if (handler.requirements.contains("pack-board-housekeeping-v2")) {
         actions.push_back(packRuleOperation("prepare_board_housekeeping", Nil, event.pack->owner, handler,
             "Unavailable board housekeeping provider", [this, &plan, &candidate](std::string_view target) -> ScriptValue {

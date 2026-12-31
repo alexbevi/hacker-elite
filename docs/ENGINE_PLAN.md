@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Register the board-housekeeping effect on the offer-expiry event.**
-Preserve offer, log and news retention, saved cadence, and the legacy expiry
-operations.
+**Register the mission-offer effect on the generation event.**
+Preserve selected proposal and contact rules, publication order, saved cadence,
+and existing immediate and staged handlers.
 
 ## Desktop and core simulation priorities
 

@@ -3036,8 +3036,11 @@ successor publish with the world update.
 
 #### Event board housekeeping
 
-A stateless handler declaring `pack-board-housekeeping-v2` can call
-`host.prepare_board_housekeeping(behavior)` once. The name uses the same
+A stateless event can register `"event_effect": "board-housekeeping"`. For
+handlers declaring `pack-board-housekeeping-v3`, this registration exposes
+the named housekeeping operations. Handlers using earlier features retain
+feature-based access. Call `host.prepare_board_housekeeping(behavior)` once
+with v2 or v3. The name uses the same
 pack scope as recurring cadence. The selected [expiry behavior](mission-scheduling.md#offer-ageing-and-expiry)
 reads captured offer dates and identities and requests removals. A behavior
 with housekeeping access may also set log and news retention.

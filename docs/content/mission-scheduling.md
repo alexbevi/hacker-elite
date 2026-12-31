@@ -767,6 +767,9 @@ code.
 
 ### Type-8 housekeeping
 
+The owning `offer-expiry` event registers the
+[board-housekeeping effect](sessions.md#event-board-housekeeping).
+
 Runtime v317 exposes two additional hosts to expiry providers that declare
 `world-housekeeping-v1` alongside `mission-expiry-v1`:
 

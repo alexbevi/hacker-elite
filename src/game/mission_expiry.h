@@ -45,7 +45,7 @@ class MissionExpiry {
     MissionExpiryPlan prepare(const SessionState &state, std::string_view target = missionExpiryTarget);
     bool bindEvent(std::vector<ScriptHostFunction> &actions, std::optional<MissionExpiryPlan> &plan,
                    SessionState &candidate, const WorldEvent &event, const ResolvedBehavior &handler,
-                   bool &logsChanged);
+                   bool effectRegistered, bool &logsChanged);
     void bindLegacyEvent(std::vector<ScriptHostFunction> &actions, std::optional<MissionExpiryPlan> &plan,
                          SessionState &candidate, bool &logsChanged, std::optional<std::string> &provider,
                          std::optional<std::uint32_t> originalDate);

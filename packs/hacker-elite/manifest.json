@@ -285,6 +285,7 @@
     "ordered-fixed-locations-v1": ["fixed-site-opening-v1", "opening-registration-v1"],
     "pack-actor-account-effects-v2": ["pack-actor-account-effects-v1"],
     "pack-board-housekeeping-v2": ["mission-expiry-v1", "world-event-handlers-v1"],
+    "pack-board-housekeeping-v3": ["pack-board-housekeeping-v2"],
     "pack-caught-legal-rule-v1": ["behaviors-v1", "caught-legal-v1"],
     "pack-company-stock-effects-v2": ["pack-company-stock-effects-v1"],
     "pack-event-cadence-v1": ["behaviors-v1"],
@@ -674,6 +675,7 @@
     "pack-mission-deadline-rule-v1",
     "world-housekeeping-v1",
     "pack-board-housekeeping-v2",
+    "pack-board-housekeeping-v3",
     "legacy-board-housekeeping-v1",
     "offer-expiry-rule-selector-v1",
     "offer-compatibility-rules-v1",
@@ -3713,6 +3715,7 @@
       }
     },
     "events.offer-expiry": {
+      "event_effect": "board-housekeeping",
       "script": "src/game/missions/expiry_event.lua",
       "imports": ["board_housekeeping_effects"],
       "exports": {

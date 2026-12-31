@@ -1489,6 +1489,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         const bool securityResetEffect = effect == "security-reset";
         const bool actorAccountEffect = effect == "actor-account-settlement";
         const bool companyStockEffect = effect == "company-stock";
+        const bool boardHousekeepingEffect = effect == "board-housekeeping";
         if (effect == "assignment-expiry")
             bindAssignmentDeadline(actions, event, handler, expiryAllowed);
         else if (effect == "gateway-exchange")
@@ -1507,7 +1508,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         else if (effect == "npc-attempt")
             addNpcAttemptBindings(actions, event, handler, npcAttempted, pendingNpcAttempt);
         else if (!effect.empty() && !npcDispatchEffect && !recentHackEffect && !fineExpiryEffect &&
-                 !securityResetEffect && !loanInterestEffect && !actorAccountEffect && !companyStockEffect)
+                 !securityResetEffect && !loanInterestEffect && !actorAccountEffect && !companyStockEffect &&
+                 !boardHousekeepingEffect)
             throw std::runtime_error("Unavailable pack event effect: " + std::string(effect));
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
         if (namedNotice || handler.requirements.contains("pack-event-notice-v1"))
@@ -1586,7 +1588,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 actions.push_back(prepareLegacyRecentHacks);
             actions.push_back(applyRecentHackUpdate);
         }
-        if (!_security._expiry.bindEvent(actions, offerExpiry, _after, event, handler, _effects.agedComputerLogs)) {
+        if (!_security._expiry.bindEvent(actions, offerExpiry, _after, event, handler, boardHousekeepingEffect,
+                                         _effects.agedComputerLogs)) {
             std::array<RecurringCompatibilityBinding, 2> legacy{{
                 {"offer-expiry", [&](auto date) {
                     _security._expiry.bindLegacyEvent(actions, offerExpiry, _after, _effects.agedComputerLogs,

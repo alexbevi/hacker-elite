@@ -495,10 +495,18 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
     storage.save(tied, content);
     const auto savedCheckpoint = storage.load(profile, content);
     require(savedCheckpoint.has_value(), "Tied housekeeping checkpoint is missing");
-    const auto replay = [&](const ContentSet &selected, bool invalid = false) {
+    const auto replay = [&](const ContentSet &selected, bool invalid = false, std::string_view eventName = {}) {
         auto opened = prepareSession(storage, selected, profile, {});
         GameSession session;
         session.publish(opened, selected);
+        if (!eventName.empty()) {
+            auto &events = session.state()->worldSchedule->events;
+            const auto entry = std::ranges::find_if(events, [&](const WorldEvent &event) {
+                return event.date == due && isStatelessPackEvent(event, "hacker-elite", "offer-expiry");
+            });
+            require(entry != events.end(), "The due housekeeping event is missing");
+            entry->pack = PackEvent{"org.example.flow", std::string(eventName), "", true};
+        }
         if (invalid) {
             const auto before = encodeSessionRecord(*session.state(), selected);
             rejects([&] { (void)session.prepareWorldUpdate(); });
@@ -521,6 +529,28 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
         const auto legacy = ContentSet::load({base, root / name}, &data);
         require(replay(legacy).sameWorld(reference), "Legacy handler diverged on the saved tie");
     }
+    const auto registered = ContentSet::load({base, root / "offer-handler-registered"}, &data);
+    const auto script = Detail::readFile(root / "board_housekeeping.lua", maxScriptSourceBytes);
+    using enum ScriptKind;
+    ScriptProgram registration(std::string(script.begin(), script.end()), "board_housekeeping.lua", {
+        {"inherited_effect", {}, Boolean, [&](auto) { return replay(registered).sameWorld(reference); }},
+        {"registered_effect", {}, Boolean, [&](auto) {
+            const auto actual = replay(registered, false, "registered");
+            verifyHousekeeping(root, actual, false, true);
+            auto expectedWorld = reference;
+            auto &events = expectedWorld.worldSchedule->events;
+            const auto next = std::ranges::find(events, expectedExpiry(due + week, tied.worldSchedule->nextSequence));
+            require(next != events.end(), "The housekeeping successor is missing");
+            next->pack = PackEvent{"org.example.flow", "registered", "", true};
+            const auto decoded = decodeSessionRecord(encodeSessionRecord(actual, registered), profile, registered);
+            return actual.sameWorld(expectedWorld) && decoded.sameWorld(expectedWorld);
+        }},
+        {"reject_unregistered", {}, Boolean, [&](auto) {
+            (void)replay(registered, true, "unregistered");
+            return true;
+        }},
+    });
+    registration.invoke("verify_registration");
     const auto defer = ContentSet::load({base, root / "offer-handler-defer"}, &data);
     const auto deferred = replay(defer);
     auto deferredQueue = *reference.worldSchedule;
