@@ -22,6 +22,14 @@ end
 
 local function run(name)
   local first, second = open_windows()
+  host.install("Revelation_Tracker", 10)
+  local tracker = host.run_software("Revelation_Tracker", 1)
+  assert(tracker > second, "Expected a separate read-only canvas window")
+  host.tick(1)
+  host.activate("svb_priority 2")
+  host.point_at("hud_sendmail")
+  assert(host.exists("revelation_tracker_title " .. tracker), host.diagnostic())
+
   local first_field = "ipprobe_display " .. first
   local second_field = "ipprobe_display " .. second
   assert(host.exists(first_field) and host.exists(second_field))

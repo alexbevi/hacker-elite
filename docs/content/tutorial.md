@@ -428,8 +428,10 @@ candidate caption. The task commits the proposal with the checked result.
 
 The [task router](runtime.md#desktop-task-window-routing) selects
 `hacker-elite:ip-lookup-window` for both programs. The
-[window adapter](../../src/app/ip_lookup_window.cpp) supplies the scoped input
-and checked task actions.
+[shared canvas task host](../../src/app/canvas_task_window.cpp) owns the
+editable field, focus and reveal across reload. The
+[IP Lookup input binding](../../src/app/ip_lookup_input.cpp) connects that
+field to the checked task and world publication.
 
 - `open(is_probe)` returns the initial view state. `compose(state, instance, is_probe)`
   lays out the controls and returns `"window"`. The default Lookup uses the

@@ -5,7 +5,7 @@
 #include "app/desktop.h"
 #include "app/canvas_task_window.h"
 #include "app/decypher_panel.h"
-#include "app/ip_lookup_window.h"
+#include "app/ip_lookup_input.h"
 #include "app/revelation_tracker_report.h"
 #include "app/task_panel.h"
 #include "app/progress_tool_panel.h"
@@ -4674,8 +4674,10 @@ std::string_view taskInputKind(const SDL_Event &event) {
 }
 
 template<class Window, class Deliver>
-bool Desktop::deliverTaskInput(std::string_view slot, const SDL_Event &event, Deliver deliver) {
-    auto windows = _taskWindows.ofType<Window>();
+bool Desktop::deliverTaskInput(std::string_view slot, const SDL_Event &event, Deliver deliver,
+                               bool (*matches)(const Window &)) {
+    auto windows = _taskWindows.ofType<Window>() |
+        std::views::filter([matches](const auto *window) { return !matches || matches(*window); });
     if (windows.empty()) return false;
 
     if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST || event.type == SDL_EVENT_WINDOW_FOCUS_GAINED) {
@@ -4752,9 +4754,9 @@ std::vector<Desktop::InputHandler> Desktop::selectEarlyInput(const ContentSet &c
             return d.finishEarlyInput(EarlyInputRoute::FileTool, now);
         }},
         {"ip-lookup", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
-            if (!d.deliverTaskInput<IpLookupWindow>("ip-lookup", event, [&](auto &tool) {
-                    return tool.event(event, now);
-                })) return false;
+            if (!d.deliverTaskInput<CanvasTaskWindow>("ip-lookup", event, [&](auto &tool) {
+                    return tool.inputEvent(event, now);
+                }, [](const CanvasTaskWindow &view) { return view.editableView(); })) return false;
             return d.finishEarlyInput(EarlyInputRoute::IpLookup, now);
         }},
         {"remote-page", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
@@ -6617,10 +6619,10 @@ void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now, std::string ta
         remotePagePublished("world");
     };
     const auto accepted = _viewSources.find(target);
-    _taskWindows.add(std::make_unique<IpLookupWindow>(
-        *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages, *_session, task, now,
-        std::move(target), publish, taskWindowActions(task),
-        accepted == _viewSources.end() ? nullptr : accepted->second));
+    _taskWindows.add(std::make_unique<CanvasTaskWindow>(
+        *_renderer, *_shared, _buttons, _messages, task, now, std::move(target),
+        accepted == _viewSources.end() ? nullptr : accepted->second,
+        ipLookupInput(*_shared, *_session, task, publish), taskWindowActions(task)));
 }
 namespace {
 CanvasTaskWindow::Rows directoryRows(GameSession &session, TaskHandle task) {
@@ -7113,11 +7115,12 @@ void Desktop::prepareTaskViewServices(const ContentSet &content) {
             d.serviceModalTaskWindows<VoiceAnalyserWindow>("voice-analyser", now);
         }},
         {"ip-lookup", [](Desktop &d, std::uint32_t now) {
-            d.serviceModalTaskWindows<IpLookupWindow>("ip-lookup", now);
+            d.serviceModalTaskWindows<CanvasTaskWindow>("ip-lookup", now,
+                [](const CanvasTaskWindow &view) { return view.editableView(); });
         }},
         {"agent-directory", [](Desktop &d, std::uint32_t now) {
             d.serviceTaskWindows<CanvasTaskWindow>("agent-directory", [now](auto &view) { view.update(now); },
-                [](const CanvasTaskWindow &view) { return !view.documentView(); });
+                [](const CanvasTaskWindow &view) { return view.rowsView(); });
         }},
         {"revelation-tracker", [](Desktop &d, std::uint32_t now) {
             d.serviceTaskWindows<CanvasTaskWindow>("revelation-tracker", [now](auto &view) { view.update(now); },

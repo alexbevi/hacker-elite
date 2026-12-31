@@ -575,8 +575,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto task = session.tasks()->first("IP_Lookup");
         if (variant == "lookup-invalid") {
             const auto error = desktop.takeError();
-            require(error && error->find("Incomplete IP Lookup layout") != std::string::npos &&
-                        !task && !desktop.buttons().get("svb_priority 0") &&
+            require(error && error->find("Editor requires a stationary region on this view") != std::string::npos,
+                    "Invalid Lookup region did not report the editor error");
+            require(!task && !desktop.buttons().get("svb_priority 0") &&
                         std::ranges::none_of(desktop.buttons().drawing(), [](const auto &row) {
                             return row.button->id().starts_with("iplookup_");
                         }),

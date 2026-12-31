@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/canvas_task_window.h"
 #include "app/view_arguments.h"
+#include "content/view_action.h"
 #include "engine/view.h"
 #include <iterator>
 #include <utility>
@@ -11,7 +12,13 @@ CanvasTaskWindow::CanvasTaskWindow(SDL_Renderer &renderer, const CatalogLoginDat
                                    MessageBox &messages, TaskHandle task, std::uint32_t now, std::string target,
                                    std::shared_ptr<const ContentSet> accepted, Model model, TaskWindowActionHandler routeAction)
     : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages), _model(std::move(model)), _task(task),
-      _target(std::move(target)), _accepted(std::move(accepted)), _routeAction(std::move(routeAction)) {
+      _target(std::move(target)), _accepted(std::move(accepted)), _routeAction(std::move(routeAction)), _now(now) {
+    if (const auto *input = editor()) {
+        if (!input->taskActive()) throw std::logic_error("Canvas task is unavailable");
+        const std::array<ScriptValue, 1> args{input->alternate()};
+        compose(content(), content().invokeView(_target, "open", args, {}), now);
+        return;
+    }
     if (!active()) throw std::logic_error("Canvas task is unavailable");
     if (!documentView()) {
         compose(content(), content().invokeView(_target, "open", {}, {}), now);
@@ -33,6 +40,15 @@ CanvasTaskWindow::CanvasTaskWindow(SDL_Renderer &renderer, const CatalogLoginDat
     compose(content(), std::move(state), now);
 }
 
+CanvasTaskWindow::~CanvasTaskWindow() {
+    if (auto *input = editor()) input->detach();
+}
+
+CanvasTaskWindow::Editor *CanvasTaskWindow::editor() const {
+    const auto *value = std::get_if<std::shared_ptr<Editor>>(&_model);
+    return value ? value->get() : nullptr;
+}
+
 const ContentSet &CanvasTaskWindow::content() const {
     return _accepted ? *_accepted : *_shared.content;
 }
@@ -42,18 +58,25 @@ bool CanvasTaskWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) 
 }
 
 void CanvasTaskWindow::reload(std::shared_ptr<const ContentSet> source, std::uint32_t now) {
+    if (_page.field && (!active() || *_page.action || _page.field->input->composing()))
+        throw std::runtime_error("Canvas task input reload is busy or inactive");
     compose(*source, _page.state, now);
     _accepted = std::move(source);
 }
 
 bool CanvasTaskWindow::active() const {
     if (const auto *rows = std::get_if<Rows>(&_model)) return rows->count().has_value();
-    return std::get<Document>(_model).active();
+    if (const auto *document = std::get_if<Document>(&_model)) return document->active();
+    return _page.field && editor()->taskActive() &&
+           std::ranges::all_of(_page.controls, [&](const auto &button) { return _buttons.contains(button); });
 }
 
 void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std::uint32_t now) {
     using namespace ViewArguments;
     using enum ScriptKind;
+    const bool opening = !_page.canvas;
+    const bool focused = _page.field && _buttons.highlighted() == _page.field->control;
+    auto reveal = _page.field ? _page.field->input->committedReveal(_page.field->control->id()) : std::nullopt;
     ButtonManager::Replacement replacement(_buttons, _page.controls);
     Page next;
     next.state = std::move(state);
@@ -79,6 +102,7 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
         captions.emplace(key, std::move(selection));
         return key;
     };
+    std::string inputId;
     std::vector<ScriptValue> args{next.state};
     if (const auto *rows = std::get_if<Rows>(&_model)) {
         const auto count = rows->count();
@@ -86,6 +110,16 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
         auto fields = rows->bindings(caption);
         std::move(fields.begin(), fields.end(), std::back_inserter(hosts));
         args.emplace_back(*count);
+    } else if (editor()) {
+        hosts.push_back({"input", {String, String, String, Integer}, Nil, [&](auto values) -> ScriptValue {
+            if (next.field || string(values[0]).empty()) throw std::runtime_error("Expected one canvas task input");
+            inputId = string(values[0]);
+            next.field.emplace();
+            next.field->prompt = source.viewText(_target, _shared.locale, string(values[1])).message.text;
+            next.field->missing = source.viewText(_target, _shared.locale, string(values[2])).message.text;
+            next.field->revealRate = number(values[3], 1, 1000);
+            return {};
+        }});
     } else {
         hosts.push_back({"document", {String, Integer, Integer, Integer, Integer, String, String, String, String}, Nil,
             [&](auto values) -> ScriptValue {
@@ -101,11 +135,26 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
             }});
     }
     args.emplace_back(std::to_string(_task.instance));
+    if (const auto *input = editor()) args.emplace_back(input->alternate());
     if (source.invokeView(_target, "compose", args, std::move(hosts)) != "window" ||
         (documentView() ? !next.document : next.canvas->registrations().empty()))
         throw std::runtime_error("Incomplete canvas task layout");
 
     next.controls = next.canvas->registrations();
+    if (auto *input = editor()) {
+        if (!next.field) throw std::runtime_error("Missing canvas task input");
+        auto &field = *next.field;
+        field.control = _buttons.get(inputId);
+        const std::array values{InputFieldReplacement{inputId, opening ? field.prompt : _page.field->control->caption}};
+        field.input = next.canvas->prepareInput(
+            InputConfiguration{{{inputId, InputFieldStyle::OverlayText}}, {}, InputReturnAction::Newline},
+            values, next.controls, !_shared.localized && _shared.locale == "en");
+        if (reveal) {
+            reveal->id = inputId;
+            field.input->prepareReplacements({}, std::move(reveal))->publish();
+        }
+        if (opening) input->attach(*this);
+    }
     if (next.document) {
         const auto controls = next.document->registrations();
         next.controls.insert(next.controls.end(), controls.begin(), controls.end());
@@ -116,17 +165,76 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
                 next.state = std::move(*presented);
         }
     }
-    replacement.commit(ButtonManager::Replacement::Interaction::Retain,
-                       ButtonManager::Replacement::Placement::PreviousLayer);
+    using Replacement = ButtonManager::Replacement;
+    replacement.commit(Replacement::Interaction::Retain,
+        opening && editableView() ? Replacement::Placement::Front : Replacement::Placement::PreviousLayer);
     _page = std::move(next);
+    _now = now;
+    if (focused) _buttons.highlight(_page.field->control);
 }
 
 void CanvasTaskWindow::event(const SDL_Event &event) {
     if (_page.document && active()) _page.document->event(event);
 }
 
-void CanvasTaskWindow::update(std::uint32_t now) {
+bool CanvasTaskWindow::inputEvent(const SDL_Event &event, std::uint32_t now) {
+    if (!editor()) return false;
+    _now = now;
+    if (!active() || !editor()->running()) return false;
+    const bool windowEvent = event.type >= SDL_EVENT_WINDOW_FIRST && event.type <= SDL_EVENT_WINDOW_LAST;
+    if (_messages.visible() && !windowEvent) return false;
+    return _page.field->input->event(event);
+}
+
+bool CanvasTaskWindow::animating() const {
+    return editableView() && active() && (_page.field->input->animating() || _page.canvas->animating(_now));
+}
+
+std::string CanvasTaskWindow::inputText() const {
+    if (!_page.field || !active()) throw std::runtime_error("Canvas task input is inactive");
+    return _page.field->control->caption;
+}
+
+std::unique_ptr<InputFieldPublication> CanvasTaskWindow::prepareInputCaption(InputCaption caption, std::string text) {
+    if (!_page.field || !active()) throw std::runtime_error("Canvas task input is inactive");
+    auto &field = *_page.field;
+    if (caption == InputCaption::Prompt) text = field.prompt;
+    else if (caption == InputCaption::Missing) text = field.missing;
+    const auto graphemes = TextBuffer(_shared.data, text).graphemes();
+    const auto rate = static_cast<std::size_t>(field.revealRate);
+    if (graphemes > std::size_t(INT32_MAX) / rate)
+        throw std::runtime_error("Canvas task caption is too long");
+    const auto duration = static_cast<std::uint32_t>(graphemes * rate);
+    const auto &id = field.control->id();
+    const std::array values{InputFieldReplacement{id, text}};
+    return field.input->prepareReplacements(values, InputFieldReveal{id, std::move(text), duration, _now});
+}
+
+void CanvasTaskWindow::dispatchInput(const std::string &action, bool blocked) {
+    auto *input = editor();
+    const std::array<ScriptValue, 4> args{_page.state, action, input->alternate(), blocked};
+    auto result = handleView(content(), _target, args);
+    if (result.command) {
+        const auto &[name, argument] = *result.command;
+        if (!argument.empty()) throw std::runtime_error("Unexpected canvas input command argument");
+        if (name == "go") input->submit(_now);
+        else if (name == "focus") _buttons.highlight(_page.field->control);
+        else if (name == "close") _routeAction(content(), TaskWindowAction::Close);
+        else throw std::runtime_error("Unknown canvas input command");
+    }
+    if (active() && !result.state.empty()) _page.state = std::move(result.state);
+}
+
+void CanvasTaskWindow::update(std::uint32_t now, bool blocked) {
     if (!active()) return;
+    if (auto *input = editor()) {
+        _now = now;
+        if (auto action = std::exchange(*_page.action, {})) dispatchInput(*action, blocked);
+        if (!active()) return;
+        _page.canvas->update(now);
+        _page.field->input->updateCaptions(now, !blocked && input->running());
+        return;
+    }
     if (auto action = std::exchange(*_page.action, {})) {
         std::optional<Engine::ViewCommand> command;
         std::vector<ScriptValue> args{_page.state, std::move(*action)};
@@ -156,6 +264,7 @@ void CanvasTaskWindow::update(std::uint32_t now) {
 void CanvasTaskWindow::draw() {
     if (!active()) return;
     if (_page.document) _page.canvas->draw(false, [this] { _page.document->draw(); });
+    else if (_page.field) _page.canvas->draw(false, [this] { _page.field->input->draw(_now / 1000); });
     else _page.canvas->draw();
 }
 

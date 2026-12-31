@@ -232,19 +232,19 @@ game-independent APIs. Resource selection, screen layout, catalog choices,
 event reactions and game rules belong in the pack. Save migrations keep
 [schema and owner compatibility](content/sessions.md#saves-and-compatibility).
 
-Agent Directory and Revelation Tracker share the canvas task host. These
-ports retired 346 gross native lines in dedicated window classes and cut
-**22 nonblank native lines net** across the controllers, shared host, data
-bindings and desktop call sites.
+Agent Directory, Revelation Tracker, and IP Lookup and Probe share the canvas
+task host. These ports retired 598 gross native lines in dedicated window
+classes and cut **61 nonblank native lines net** across the controllers,
+shared host, data bindings and desktop call sites.
 
 ## Next checkpoint
 
-**Retire the dedicated IP Lookup and Probe window controller.**
-Reuse the canvas task lifecycle with checked editable fields. Preserve focus,
-caption reveal, resize and reload behavior. Stage task output and any affected
-desktop pane before publishing. Use [the IP Lookup contract](../tests/ip_lookup.py)
-and [the desktop task journey](../tests/lua/scenarios/desktop_task_presenter.lua)
-to check launch, replacement and rollback.
+**Move File Copier onto the shared task canvas.**
+Preserve its input and presentation state through a transfer and reload. Keep
+file-bank and pane publication transactional. Retire the Copier-specific view
+lifecycle from the native file-tool window and compare the net change. Use
+the [File Copier journey](../tests/lua/scenarios/file_copier.lua) and
+`file-copier-task-contract` to verify default, replacement and rollback paths.
 
 ## Desktop and core simulation priorities
 
