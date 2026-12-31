@@ -198,22 +198,37 @@ def variants(root, base):
     write_json(manifest_path, manifest)
     (missing_notice / declaration["script"]).write_text(
         "return {describe = function() return nil end}", encoding="utf-8")
+    legacy_delivery = {
+        "exchange-compat-apply": "host.apply()",
+        "exchange-compat-immediate": deliver,
+        "exchange-compat-authored": 'host.deliver_gateway_exchange(host.exchange_definition(), notices.recipe("ready"))',
+        "exchange-compat-staged": 'host.stage_gateway_exchange(host.exchange_definition()); host.send_gateway_ready_notice(notices.recipe("ready"))',
+    }
     for name, rule in {
         "exchange-selected-delivery": "org.example.flow:delivery",
         "exchange-foreign-delivery": "unrelated:delivery",
         "exchange-invalid-delivery": "org.example.flow:event",
+        **dict.fromkeys(legacy_delivery, "org.example.flow:delivery"),
     }.items():
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["dependencies"] = {"hacker-elite": model["version"]}
-        manifest["requires"].extend([
-            "world-event-handlers-v1", "gateway-ready-notice-v1", "gateway-ready-effects-v1",
-            "pack-gateway-delivery-rule-v1", "gateway-delivery-v1",
-        ])
+        compatibility = name in legacy_delivery
+        staged = name == "exchange-compat-staged"
+        authored = not compatibility or staged or name == "exchange-compat-authored"
+        manifest["requires"].extend(["world-event-handlers-v1", "gateway-delivery-v1"])
+        if authored:
+            manifest["requires"].append("gateway-ready-notice-v1")
+            copy_notice_module(folder, manifest)
+        if staged or not compatibility:
+            manifest["requires"].append("gateway-ready-effects-v1")
+        manifest["requires"].append("gateway-delivery-selector-v1" if compatibility else "pack-gateway-delivery-rule-v1")
         event = "events.gateway-exchange"
-        copy_notice_module(folder, manifest)
+        declaration = dict(model["behaviors"][event], script="scripts/flow.lua")
+        if not authored:
+            declaration.pop("imports")
         manifest["behaviors"] = {
-            "event": dict(model["behaviors"][event], script="scripts/flow.lua"),
+            "event": declaration,
             "delivery": {
                 "script": "scripts/delivery.lua",
                 "state_schema": None,
@@ -221,10 +236,20 @@ def variants(root, base):
             },
         }
         manifest["replacements"] = {f"hacker-elite:{event}": "event"}
+        if compatibility:
+            selector = "gateway.delivery-compatibility"
+            manifest["behaviors"]["selector"] = dict(model["behaviors"][selector], script="scripts/select.lua")
+            manifest["replacements"][f"hacker-elite:{selector}"] = "selector"
+            (folder / "scripts/select.lua").write_text(
+                f'return {{select=function() host.bind({json.dumps(rule)}); return nil end}}', encoding="utf-8")
+            imports = "local notices = (...).gateway_exchange_notices\n" if authored else ""
+            source = imports + ('return {accepts=function(payload) return #payload > 0 end,'
+                                f'dispatch=function() {legacy_delivery[name]}; return nil end}}')
+        else:
+            source = behavior_script(base, event).read_text(encoding="utf-8")
+            source = source.replace('"hacker-elite:gateway.exchange"', json.dumps(rule))
         write_json(folder / "manifest.json", manifest)
-        source = behavior_script(base, event).read_text(encoding="utf-8")
-        (folder / "scripts/flow.lua").write_text(
-            source.replace('"hacker-elite:gateway.exchange"', json.dumps(rule)), encoding="utf-8")
+        (folder / "scripts/flow.lua").write_text(source, encoding="utf-8")
         (folder / "scripts/delivery.lua").write_text(
             "return {deliver = function(date, deadline) return date > deadline + 1 end}", encoding="utf-8")
     for name, entries in {

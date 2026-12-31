@@ -782,8 +782,13 @@ saved name with `host.stage_gateway_exchange(definition)`. Handlers with
 `gateway-ready-notice-v1` can use
 `host.deliver_gateway_exchange(definition, from_key, subject_key, body_key)`.
 Legacy handlers use the one-argument delivery operation or `host.apply()`
-and receive the shared recipe for `ready`. These operations use the active
-`hacker-elite:gateway.exchange` provider.
+and receive the shared recipe for `ready`. Starting in runtime v1260, these
+operations select their rule through the stateless
+[legacy delivery selector](../../packs/hacker-elite/src/game/hardware/gateway_delivery_compatibility.lua).
+It requires `gateway-delivery-selector-v1` and exports `select() -> nil`.
+Call `host.bind(rule)` once with a bare name in Hacker Elite or a qualified
+name in Hacker Elite or the selector provider's pack. The bundled selector
+binds `gateway.exchange`.
 
 The payload retains the purchased order and optional definition snapshot.
 Opening converts typed orders in place, preserving the saved deadline and

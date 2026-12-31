@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy gateway delivery rule selection into Lua.**
-Let pack policy choose the gateway delivery rule for older exchange handlers.
-Preserve saved exchange validation and publication of delivery notices.
+**Move legacy plot scene rule selection into Lua.**
+Let pack policy choose the rule used by immediate and staged scene handlers.
+Preserve saved scene identity and publish scene effects together.
 
 ## Desktop and core simulation priorities
 

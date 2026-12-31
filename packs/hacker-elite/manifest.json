@@ -86,6 +86,7 @@
     "gateway-ready-notice-v1",
     "gateway-ready-effects-v1",
     "pack-gateway-delivery-rule-v1",
+    "gateway-delivery-selector-v1",
     "gateway-install-effects-v1",
     "gateway-install-notice-v1",
     "gateway-order-notice-v1",
@@ -2237,6 +2238,13 @@
         "instructions": 200000,
         "host_calls": 512,
         "heap_bytes": 1048576
+      }
+    },
+    "gateway.delivery-compatibility": {
+      "script": "src/game/hardware/gateway_delivery_compatibility.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": [], "result": "nil"}
       }
     },
     "gateway.exchange": {

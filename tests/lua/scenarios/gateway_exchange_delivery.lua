@@ -45,12 +45,16 @@ local function run()
   host.at(deadline + 3)
   assert(host.dispatch() and host.ready() == order and host.messages() == messages + 1)
 
-  host.restore("exchange-handler-legacy")
-  still_paid()
-  host.at(deadline + 2)
-  assert(host.dispatch() and host.pending() == empty and host.ready() == order)
-  assert(host.messages() == messages + 1 and host.notice() == ready_notice)
-  assert(host.installed() == gateway and host.balance() == balance and host.disk() == disk)
+  for _, provider in ipairs({"exchange-handler-legacy", "exchange-compat-apply", "exchange-compat-immediate",
+                             "exchange-compat-authored", "exchange-compat-staged"}) do
+    host.restore(provider)
+    still_paid()
+    if provider ~= "exchange-handler-legacy" then reject_at(deadline + 1) end
+    host.at(deadline + 2)
+    assert(host.dispatch() and host.pending() == empty and host.ready() == order)
+    assert(host.messages() == messages + 1 and host.notice() == ready_notice)
+    assert(host.installed() == gateway and host.balance() == balance and host.disk() == disk)
+  end
   return nil
 end
 

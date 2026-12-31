@@ -58,6 +58,13 @@ unsigned postDispatchSpeed(const ContentSet &content, std::string_view target, u
     return static_cast<unsigned>(next);
 }
 
+std::string selectLegacyEventRule(const ContentSet &content, std::string_view selector, std::string_view feature,
+                                  const ScriptCancellation &cancellation, std::span<const ScriptValue> arguments = {}) {
+    std::array<std::string, 1> selection;
+    selectPackPolicyTargets(content, selector, feature, selection, cancellation, arguments);
+    return std::move(selection.front());
+}
+
 struct RecurringCompatibilityBinding {
     std::string_view name;
     std::function<void(std::optional<std::uint32_t>)> bind;
@@ -933,10 +940,8 @@ void SessionSecurity::ScheduledDispatch::addNpcAttemptBindings(
             if (name != investigator) throw std::runtime_error("NPC attempt requires the saved investigator");
         };
         const auto selectLegacyRule = [this] {
-            std::array<std::string, 1> selection;
-            selectPackPolicyTargets(*_security._content, "hacker-elite:missions.npc-attempt-compatibility",
-                                    "npc-attempt-rule-selector-v1", selection, _security._cancellation);
-            return std::move(selection.front());
+            return selectLegacyEventRule(*_security._content, "hacker-elite:missions.npc-attempt-compatibility",
+                                         "npc-attempt-rule-selector-v1", _security._cancellation);
         };
         const auto attempt = [this, &event, prepare, selectLegacyRule]() -> ScriptValue {
             completeNpcAttempt(event, prepare(selectLegacyRule()));
@@ -997,11 +1002,9 @@ void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector
             }});
     }
     const auto selectLegacyRule = [this, warning] {
-        std::array<std::string, 1> selection;
         const std::array<ScriptValue, 1> args{warning};
-        selectPackPolicyTargets(*_security._content, "hacker-elite:hardware.delivery-compatibility",
-                                "hardware-delivery-selector-v1", selection, _security._cancellation, args);
-        return std::move(selection.front());
+        return selectLegacyEventRule(*_security._content, "hacker-elite:hardware.delivery-compatibility",
+                                     "hardware-delivery-selector-v1", _security._cancellation, args);
     };
     const auto deliver = [this, &applied, &event, &deliveryText, &installStaged, &preparedDelivery, target, order,
                           authoredWarning, authoredInstall, selectLegacyRule]() -> ScriptValue {
@@ -1090,6 +1093,10 @@ void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<
     const auto stage = [this, &event](std::string_view rule) {
         stageGatewayExchange(*_security._content, _after, event, rule, _security._cancellation);
     };
+    const auto selectLegacyRule = [this] {
+        return selectLegacyEventRule(*_security._content, "hacker-elite:gateway.delivery-compatibility",
+                                     "gateway-delivery-selector-v1", _security._cancellation);
+    };
     const auto sendNotice = [this, target](std::span<const ScriptValue> args) {
         const auto field = [&target](const ScriptValue &key) {
             return SessionText{target, std::get<std::string>(key), {}};
@@ -1119,9 +1126,9 @@ void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<
             actions.push_back(packRuleOperation("select_gateway_delivery", Nil, event.pack->owner, handler,
                                                "Unavailable gateway delivery rule", prepare));
         else
-            actions.push_back({"stage_gateway_exchange", {String}, Nil, [prepare, checkDefinition](auto args) {
+            actions.push_back({"stage_gateway_exchange", {String}, Nil, [prepare, checkDefinition, selectLegacyRule](auto args) {
                 checkDefinition(args[0]);
-                return prepare(gatewayExchangeTarget);
+                return prepare(selectLegacyRule());
             }});
         actions.push_back({"send_gateway_ready_notice", {String, String, String}, Nil,
             [&exchangeStaged, &applied, sendNotice](auto args) -> ScriptValue {
@@ -1134,9 +1141,9 @@ void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<
         return;
     }
 
-    const auto deliver = [this, &applied, stage, sendNotice](std::span<const ScriptValue> notice) -> ScriptValue {
+    const auto deliver = [this, &applied, stage, sendNotice, selectLegacyRule](std::span<const ScriptValue> notice) -> ScriptValue {
         if (applied) throw std::runtime_error("Duplicate pack event effect");
-        stage(gatewayExchangeTarget);
+        stage(selectLegacyRule());
         if (notice.empty())
             sendLegacyGatewayReadyNotice(*_security._content, _after, _security._cancellation);
         else
@@ -1392,11 +1399,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         const auto legacyRule = [&content, cancellation](std::optional<std::string> &provider,
                                                          std::string_view selector, std::string_view feature) {
             return [&content, cancellation, &provider, selector, feature]() -> std::string_view {
-                if (!provider) {
-                    std::array<std::string, 1> selection;
-                    selectPackPolicyTargets(content, selector, feature, selection, cancellation);
-                    provider.emplace(std::move(selection.front()));
-                }
+                if (!provider)
+                    provider = selectLegacyEventRule(content, selector, feature, cancellation);
                 return *provider;
             };
         };
@@ -1539,10 +1543,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         if (!sharedCadence || !selectsFineRule || !selectsSweep || !selectsDispatchRule || !selectsInterest) {
             using InterestMode = LoanInterestEvent::LegacyMode;
             const auto selectLegacyInterest = [&content, cancellation] {
-                std::array<std::string, 1> selection;
-                selectPackPolicyTargets(content, "hacker-elite:bank.loan-interest-compatibility",
-                                        "loan-interest-rule-selector-v1", selection, cancellation);
-                return std::move(selection.front());
+                return selectLegacyEventRule(content, "hacker-elite:bank.loan-interest-compatibility",
+                                             "loan-interest-rule-selector-v1", cancellation);
             };
             std::array<RecurringCompatibilityBinding, 6> legacy{{
                 recurringEffect("recent-hack-check", actions, "update_recent_hacks", "recent_hack_deadline",
