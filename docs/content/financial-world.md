@@ -962,9 +962,15 @@ captured transfer and attempt date. The rule must implement
 `bank-robbery-outcome-v1` and belong to the event owner or selected handler's
 provider pack. The default handler selects `bank.robbery-outcome` from the
 event owner. An unavailable or incompatible rule rejects the dispatch.
-Older handlers can use `host.apply()` or `host.resolve_bank_robbery(payload)`
-to select the original outcome rule. The explicit payload must match the
-saved attempt exactly. The handler must consume its entry in one application.
+Older handlers can use `host.apply()` or `host.resolve_bank_robbery(payload)`.
+The explicit payload must match the saved attempt exactly. Starting in runtime
+v1263, both callbacks choose the rule through the stateless
+[legacy outcome selector](../../packs/hacker-elite/src/game/bank/robbery_outcome_compatibility.lua).
+It requires `robbery-outcome-selector-v1` and exports `select() -> nil`.
+Call `host.bind(rule)` once with a bare name in Hacker Elite or a qualified
+name in Hacker Elite or the selector provider's pack. The bundled selector
+binds `bank.robbery-outcome`. The handler must consume its entry in one
+application.
 The existing scheduler detaches the due prefix, preserves equal-date insertion
 order and runs at most two passes. Exact-date and future entries stay pending.
 

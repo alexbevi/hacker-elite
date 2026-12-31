@@ -1756,12 +1756,17 @@ void SessionSecurity::ScheduledDispatch::addBankRobberyBindings(std::vector<Scri
     if (handler.requirements.contains("pack-robbery-outcome-rule-v1"))
         actions.push_back(packRuleOperation("select_robbery_outcome", Nil, event.pack->owner, handler,
                                            "Unavailable bank robbery outcome rule", resolve));
-    actions.push_back({"resolve_bank_robbery", {String}, Nil, [resolve, &event](auto args) {
+    const auto resolveLegacy = [this, &applied, resolve]() {
+        if (applied) throw std::runtime_error("Duplicate pack event effect");
+        return resolve(selectLegacyEventRule(*_security._content, "hacker-elite:bank.robbery-outcome-compatibility",
+                                             "robbery-outcome-selector-v1", _security._cancellation));
+    };
+    actions.push_back({"resolve_bank_robbery", {String}, Nil, [resolveLegacy, &event](auto args) {
         if (std::get<std::string>(args[0]) != event.pack->payload)
             throw std::runtime_error("Bank robbery requires the saved payload");
-        return resolve(bankRobberyOutcomeTarget);
+        return resolveLegacy();
     }});
-    actions.push_back({"apply", {}, Nil, [resolve](auto) { return resolve(bankRobberyOutcomeTarget); }});
+    actions.push_back({"apply", {}, Nil, [resolveLegacy](auto) { return resolveLegacy(); }});
 }
 
 void SessionSecurity::ScheduledDispatch::addPersonLegalBindings(std::vector<ScriptHostFunction> &actions,

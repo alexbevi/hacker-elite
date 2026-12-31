@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy bank robbery outcome selection into Lua.**
-Let pack policy choose the rule used by older outcome callbacks. Preserve
-saved payload validation and checked publication of the simulation outcome.
+**Move scheduled gateway seizure rule selection into Lua.**
+Let the pack choose the rule used for warnings and resolutions. Preserve
+saved identity validation and checked publication of the simulation outcome.
 
 ## Desktop and core simulation priorities
 

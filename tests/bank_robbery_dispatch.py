@@ -2,6 +2,7 @@
 import copy
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -121,6 +122,27 @@ end}
                 (path / outcome['script']).write_text('return {resolve=function() ' + effect + '; return nil end}')
                 manifest['behaviors']['outcome'] = outcome
             write_json(path/'manifest.json',manifest)
+        for name, handler in [
+            ('compat-apply', 'legacy-event'),
+            ('compat-resolve', 'legacy-resolve'),
+            ('compat-mismatch', 'changed-event'),
+            ('compat-failure', 'legacy-resolve'),
+        ]:
+            path = shutil.copytree(root / 'selected', root / name)
+            manifest = json.loads((path / 'manifest.json').read_text())
+            manifest['requires'].remove('pack-robbery-outcome-rule-v1')
+            selector = 'bank.robbery-outcome-compatibility'
+            manifest['behaviors']['selector'] = dict(model['behaviors'][selector], script='scripts/select.lua')
+            manifest['replacements'][f'hacker-elite:{selector}'] = 'selector'
+            (path / 'scripts/select.lua').write_text(
+                'return {select=function() host.bind("dispatch-selected:outcome"); return nil end}')
+            shutil.copyfile(root / handler / 'scripts/rule.lua', path / 'scripts/rule.lua')
+            if name == 'compat-failure':
+                manifest['requires'].remove('robbery-rating-effects-v1')
+                del manifest['replacements']['hacker-elite:world.rating-change']
+                del manifest['behaviors']['rating']
+                shutil.copyfile(root / 'failure' / 'scripts/rule.lua', path / 'scripts/outcome.lua')
+            write_json(path / 'manifest.json', manifest)
         scenario = Path(__file__).resolve().parent / 'lua/scenarios/bank_robbery_dispatch.lua'
         result=subprocess.run([str(binary),str(data),str(base),str(root),str(scenario)],capture_output=True,text=True,timeout=180)
         assert all(secret not in result.stdout+result.stderr for secret in ['dispatch-private-key','dispatch-private-error'])

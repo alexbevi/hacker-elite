@@ -275,6 +275,7 @@
     "bank-robbery-outcome-v1",
     "robbery-rating-effects-v1",
     "pack-robbery-outcome-rule-v1",
+    "robbery-outcome-selector-v1",
     "all-theft-generation-v1",
     "player-balance-change-v1",
     "npc-mission-assignment-v1",
@@ -4503,6 +4504,13 @@
         "heap_bytes": 1048576,
         "instructions": 100000,
         "host_calls": 1024
+      }
+    },
+    "bank.robbery-outcome-compatibility": {
+      "script": "src/game/bank/robbery_outcome_compatibility.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": [], "result": "nil"}
       }
     },
     "bank.robbery-outcome": {

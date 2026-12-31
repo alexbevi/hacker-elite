@@ -42,8 +42,12 @@ void run(const ContentSet &content, const fs::path &root) {
         if (test.value("unknown_links", false)) state.financial->playerAccounts.reset();
         if (test.value("unknown_world", false)) state.financial.reset();
         if (test.value("unknown_queue", false)) state.worldSchedule.reset();
-        if (test.value("full_queue", false)) while (state.worldSchedule->events.size() < 256)
-            queueBankRobberyAttempt(*state.worldSchedule, state.date + 100, {request, state.date});
+        if (test.value("full_queue", false)) {
+            auto &schedule = *state.worldSchedule;
+            schedule.selectInsertion(content);
+            while (schedule.events.size() < 256)
+                queueBankRobberyAttempt(schedule, state.date + 100, {request, state.date});
+        }
         if (test.contains("now")) state.date = test.at("now").get<std::uint32_t>();
         state.validate(content);
         const auto before = encodeSessionRecord(state, content); const auto beforeRequest = request;
