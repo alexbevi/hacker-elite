@@ -238,14 +238,18 @@ share the selected `hacker-elite:password-panel` view. The
 and close requests. The bundled view gives long displays room to wrap within the
 viewport and plays `done.wav` at quarter gain for each character lock.
 
-- `open()` returns view state. `compose(state, instance, word_list)` uses
-  `host.control(role, id, action, tooltip)` for `body`, `title` and `close`.
-  Actions are `focus`, `close` or empty. Tooltips and the three keys passed to
+- `open()` returns view state. `compose(state, instance, word_list)` declares
+  the body and title with `host.region` and the Close artwork with `host.image`
+  and `host.blend_image` from the [shared canvas](runtime.md#presentation-views).
+  After each control, `host.panel_role(role)` assigns it to `body`, `title` or
+  `close`. The layout supplies the final bounds in `handle`. Actions are
+  `focus`, `close` or empty. Tooltips and the keys passed to
   `host.labels(title, waiting, progress)` use qualified catalog IDs.
   `host.colors(top, bottom, outline)` accepts packed RGB values.
-  `host.close_images(normal, hover, pressed, opacity)` selects TIFF artwork at
-  a percentage opacity. `host.lock_cue(sample, volume)` selects a WAV from
-  `sounds/` and its percentage gain. Composition returns `"window"`.
+  `host.lock_cue(sample, volume)` selects a WAV from `sounds/` and its percentage
+  gain. Composition returns `"window"`. Earlier layouts can use
+  `host.control(role, id, action, tooltip)` and
+  `host.close_images(normal, hover, pressed, opacity)`.
 - `handle(state, word_list, targeted, count)` returns `"window"` after setting
   `host.control(role, x, y, w, h)` for each role and
   `host.rows(x, baseline, label_width, columns, step_x, step_y, cell_width)`.

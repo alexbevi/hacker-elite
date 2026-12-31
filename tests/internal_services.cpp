@@ -2,6 +2,7 @@
 #include "debug/log.h"
 #include "inspection_scenario.h"
 #include "app/desktop.h"
+#include "app/password_breaker_window.h"
 #include "game/session_creation.h"
 #include "game/task_panel_presentation.h"
 #include "profiles/onboarding_identity.h"
@@ -811,9 +812,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             if (std::string_view(scenario) == "password-recreate") {
                 task = *session.runInstalledSoftware("Password_Breaker", 1, *shared->content, shared->locale);
                 hidden = std::make_unique<PasswordBreakerWindow>(
-                    *renderer, shared->data, *shared->content, shared->locale, shared->assets->fonts,
-                    shared->assets->theme, *shared->resources, desktop.buttons(), session, task, hiddenSounds,
-                    shared->localized, "hacker-elite:password-panel", [](const ContentSet &, TaskWindowAction) { return false; });
+                    *renderer, *shared, desktop.buttons(), desktop.messages(), session, task, hiddenSounds,
+                    "hacker-elite:password-panel", [](const ContentSet &, TaskWindowAction) { return false; });
                 desktop.update(now += 100);
             } else {
                 const auto launch = [&] {

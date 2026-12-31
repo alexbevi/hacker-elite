@@ -2,20 +2,21 @@
 #pragma once
 #include "ui/task_window.h"
 #include "audio/sound_command.h"
-#include "game/game_session.h"
-#include "resources/resources.h"
-#include "ui/button_background.h"
-#include "ui/remote_text.h"
+
+struct SDL_Renderer;
 
 namespace HackerElite {
+struct CatalogLoginData;
+class ButtonManager;
+class GameSession;
+class MessageBox;
 class PasswordBreakerWindow : public ReloadableTaskWindow {
   public:
     // Shared services, session and pending audio outlive the view. Destruction
     // hides its controls; only Close removes the task.
-    PasswordBreakerWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
-                          const FontSet &fonts, const Theme &theme, const Resources &resources, ButtonManager &buttons,
-                          GameSession &session, TaskHandle task, std::vector<SoundCommand> &pendingAudio,
-                          bool localized, std::string target, TaskWindowActionHandler routeAction,
+    PasswordBreakerWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
+                          MessageBox &messages, GameSession &session, TaskHandle task,
+                          std::vector<SoundCommand> &pendingAudio, std::string target, TaskWindowActionHandler routeAction,
                           std::shared_ptr<const ContentSet> accepted = {});
     ~PasswordBreakerWindow() override;
     PasswordBreakerWindow(const PasswordBreakerWindow &) = delete;

@@ -30,7 +30,6 @@
 #include "ui/tooltip.h"
 #include "ui/task_windows.h"
 #include "ui/tutorial_daemon.h"
-#include "ui/password_breaker_window.h"
 #include "app/gateway_device_window.h"
 #include "app/security_bypass_window.h"
 #include "app/voice_analyser_window.h"

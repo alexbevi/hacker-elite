@@ -254,6 +254,19 @@ std::shared_ptr<Button> ViewCanvas::addRegion(Args args) {
     return item.control;
 }
 
+void ViewCanvas::bindControlImages(const std::shared_ptr<Button> &control, std::span<const ScriptValue, 3> names,
+                                   int opacity, ImageDrawMode mode) {
+    auto &item = _items[controlIndex(control)];
+    if (item.images.front()) throw std::runtime_error("Control already has images");
+    for (std::size_t i = 0; i < names.size(); ++i)
+        item.images[i] = image(string(names[i]), opacity);
+    item.imageMode = mode;
+}
+
+bool ViewCanvas::hasControlImages(const std::shared_ptr<Button> &control) const {
+    return _items[controlIndex(control)].images.front() != nullptr;
+}
+
 const ImageTexture *ViewCanvas::image(const std::string &name, int opacity, ImageSampling sampling) {
     const auto key = std::tuple{name, opacity, sampling};
     if (const auto it = _images.textures.find(key); it != _images.textures.end()) return it->second.get();
@@ -390,8 +403,7 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
         {"image", {String, String, String, String, Integer, Integer, Integer, Integer, Integer, String, String}, Nil,
          [this](Args a) -> ScriptValue {
             auto &item = add(a, 4, 9);
-            const int opacity = number(a[8], -1, 100);
-            for (std::size_t i = 0; i < item.images.size(); ++i) item.images[i] = image(string(a[i + 1]), opacity);
+            bindControlImages(item.control, a.subspan<1, 3>(), number(a[8], -1, 100));
             return {};
         }},
         {"scaled_image", {String, String, String, Integer, Integer, Integer, Integer, String, String}, Nil,

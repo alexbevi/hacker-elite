@@ -38,6 +38,9 @@ public:
     }
     std::shared_ptr<Button> registerRegion(const std::string &id, SDL_Rect bounds);
     std::shared_ptr<Button> addRegion(std::span<const ScriptValue> args);
+    void bindControlImages(const std::shared_ptr<Button> &control, std::span<const ScriptValue, 3> names,
+                           int opacity, ImageDrawMode mode = ImageDrawMode::Opaque);
+    bool hasControlImages(const std::shared_ptr<Button> &control) const;
     PublicServerControls::Replacement replaceControls(std::span<const std::shared_ptr<Button>> removed) {
         return PublicServerControls::Replacement(_controls, removed);
     }

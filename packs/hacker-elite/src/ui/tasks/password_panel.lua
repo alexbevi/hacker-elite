@@ -7,12 +7,16 @@ local function compose(_, instance, word_list)
   local prefix = word_list and "dictionaryhacker" or "passwordbreaker"
   local catalog = word_list and dictionary or breaker
   local suffix = " " .. instance
-  host.control("body", prefix .. suffix, "focus", word_list and catalog .. "title" or catalog .. "body.tooltip")
-  host.control("title", prefix .. "_fill" .. suffix, "", "")
-  host.control("close", prefix .. "_close" .. suffix, "close", catalog .. "close.tooltip")
+  host.region(prefix .. suffix, 0, 0, 0, 0, "focus", word_list and catalog .. "title" or catalog .. "body.tooltip")
+  host.panel_role("body")
+  host.region(prefix .. "_fill" .. suffix, 0, 0, 0, 0, "", "")
+  host.panel_role("title")
+  host.image(prefix .. "_close" .. suffix, "close.tif", "close_h.tif", "close_c.tif",
+    0, 0, 13, 13, 85, "close", catalog .. "close.tooltip")
+  host.blend_image()
+  host.panel_role("close")
   host.labels(catalog .. "title", breaker .. "waiting", dictionary .. "progress")
   host.colors(0x081400, 0x08147c, 0x518ad7)
-  host.close_images("close.tif", "close_h.tif", "close_c.tif", 85)
   host.lock_cue("done.wav", 25)
   return "window"
 end

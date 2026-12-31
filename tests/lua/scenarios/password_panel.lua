@@ -51,13 +51,19 @@ local function reload_working()
   assert(host.caption(body) == shown and host.same_task())
 
   local accepted = host.control(close)
-  host.select_manifest("password-view-reload", "bad")
-  host.point_at(title)
-  host.key("F5", false)
-  assert(host.modal() and host.contains(host.diagnostic(), "fixture password layout rejection"))
-  assert(host.caption(body) == shown and host.control(close) == accepted)
-  assert(host.same_task() and host.control("svb_priority 0") == cpu)
-  host.dismiss()
+  local failures = {
+    {"bad", "fixture password layout rejection"},
+    {"bad-art", "missing-password-close.tif"},
+  }
+  for _, failure in ipairs(failures) do
+    host.select_manifest("password-view-reload", failure[1])
+    host.point_at(title)
+    host.key("F5", false)
+    assert(host.modal() and host.contains(host.diagnostic(), failure[2]))
+    assert(host.caption(body) == shown and host.control(close) == accepted)
+    assert(host.same_task() and host.control("svb_priority 0") == cpu)
+    host.dismiss()
+  end
   return nil
 end
 

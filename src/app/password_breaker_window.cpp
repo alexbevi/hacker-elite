@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "ui/password_breaker_window.h"
+#include "app/password_breaker_window.h"
+#include "app/task_panel.h"
 #include "app/view_arguments.h"
+#include "game/game_session.h"
 #include "app/view_audio.h"
 #include "ui/restore_clip.h"
-#include "ui/view_image.h"
 #include "i18n/text_buffer.h"
 #include <algorithm>
 
@@ -37,10 +38,6 @@ struct PanelLayout {
     RowLayout row{};
 };
 
-ThemeColor channels(Rgb color) {
-    return {color.r / 255.f, color.g / 255.f, color.b / 255.f};
-}
-
 struct Cell {
     std::string text;
     int x, baseline;
@@ -51,47 +48,43 @@ struct Cell {
 } // namespace
 struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enable_shared_from_this<State> {
     SDL_Renderer &renderer;
+    const CatalogLoginData &shared;
     const IcuData &data;
     const ContentSet &base;
     std::shared_ptr<const ContentSet> accepted;
     std::string locale, target, viewState;
     const FontSet &fonts;
-    const Theme &theme;
-    const Resources &resources;
     ButtonManager &buttons;
+    MessageBox &messages;
     GameSession &session;
     TaskHandle handle;
     std::vector<SoundCommand> &sounds;
     TaskWindowActionHandler routeAction;
     const std::uint64_t revision;
     bool dictionary;
-    bool localized, reference, displayingWaiting = true;
-    bool cancelled = false, closeRequested = false, selectRequested = false;
+    bool reference, displayingWaiting = true, cancelled = false;
+    std::shared_ptr<TaskControlInput> input;
+    std::unique_ptr<ViewCanvas> canvas;
     std::array<std::shared_ptr<Button>, ControlCount> controls;
-    std::array<std::unique_ptr<ImageTexture>, 3> close;
     RemoteText title;
     std::vector<Cell> cells;
-    std::unique_ptr<ImageTexture> panel;
+    std::shared_ptr<const ImageTexture> panel;
     TextRenderer small, medium;
-    RemoteTextPainter painter;
     ButtonBackgrounds backgrounds;
     CatalogSelection titleText, waiting;
     std::string progressKey;
-    ThemeColor top, bottom;
-    Rgb outline{};
+    Rgb top{}, bottom{}, outline{};
     std::optional<PlaySound> cue;
     std::optional<PanelLayout> layout;
-    State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string language, const FontSet &f,
-          const Theme &t, const Resources &assets, ButtonManager &b, GameSession &game, TaskHandle task,
-          std::vector<SoundCommand> &audio, bool local, std::string view, TaskWindowActionHandler route,
+    State(SDL_Renderer &r, const CatalogLoginData &login, ButtonManager &b, MessageBox &m, GameSession &game,
+          TaskHandle task, std::vector<SoundCommand> &audio, std::string view, TaskWindowActionHandler route,
           std::shared_ptr<const ContentSet> selection)
-        : renderer(r), data(d), base(c), accepted(std::move(selection)), locale(std::move(language)), target(std::move(view)),
-          fonts(f), theme(t), resources(assets), buttons(b), session(game), handle(task), sounds(audio),
-          routeAction(std::move(route)), revision(game.revision()),
+        : renderer(r), shared(login), data(login.data), base(*login.content), accepted(std::move(selection)),
+          locale(login.locale), target(std::move(view)), fonts(login.assets->fonts), buttons(b), messages(m),
+          session(game), handle(task), sounds(audio), routeAction(std::move(route)), revision(game.revision()),
           dictionary(game.passwordBreaker(task) && game.passwordBreaker(task)->dictionaryPercent.has_value()),
-          localized(local), reference(!local && locale == "en"),
-          small(r, f.cascade(FontRole::Small)), medium(r, f.cascade(FontRole::Medium)), painter(r, f, t),
-          backgrounds(r, t) {}
+          reference(!login.localized && locale == "en"), small(r, fonts.cascade(FontRole::Small)),
+          medium(r, fonts.cascade(FontRole::Medium)), backgrounds(r, login.assets->theme) {}
     ~State() { retire(); }
     const ContentSet &content() const { return accepted ? *accepted : base; }
     void compose();
@@ -103,8 +96,7 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
     void retire() noexcept {
         if (cancelled) return;
         cancelled = true;
-        for (const auto &b : controls)
-            buttons.remove(b);
+        if (canvas) canvas->cancelControls();
     }
     Cell cell(std::string text, int x, int baseline, FontRole role, bool legacy, int width = 25) {
         Cell result{std::move(text), x, baseline, legacy, role, {}};
@@ -180,7 +172,7 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
             RemoteText heading;
             std::vector<Cell> cells;
             std::string caption, headingCaption;
-            std::unique_ptr<ImageTexture> panel;
+            std::shared_ptr<const ImageTexture> panel;
             std::vector<SoundCommand> sounds;
         };
         auto next = std::make_shared<Prepared>();
@@ -193,11 +185,11 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
         const auto &row = next->layout.row;
         next->heading = prepareRemoteText(data, fonts, titleText, RemoteTextStyle::Button, titleBounds, reference);
         next->headingCaption = next->heading.text;
-        painter.draw(next->heading, 0);
+        canvas->drawText(next->heading, {}, nullptr, 0);
         backgrounds.button(titleBounds, ButtonState::Normal);
         check(SDL_SetRenderClipRect(&renderer, nullptr));
         if (!panel || controls[Body]->bounds.w != body.w || controls[Body]->bounds.h != body.h)
-            next->panel = std::make_unique<ImageTexture>(renderer, makeButtonBackground(body.w, body.h, top, bottom));
+            next->panel = canvas->panelBackground({body.w, body.h}, top, bottom);
         if (snapshot.targeted && dictionary) {
             const auto progress = content().viewText(
                 target, locale, progressKey,
@@ -272,46 +264,40 @@ void PasswordBreakerWindow::State::compose() {
     s.viewState = content.invokeView(s.target, "open", {}, {});
     if (s.viewState.empty() || s.viewState.size() > 256) throw std::runtime_error("Invalid password panel state");
 
-    const auto weak = weak_from_this();
+    input = std::make_shared<TaskControlInput>(buttons, [weak = weak_from_this()]() -> std::optional<std::uint32_t> {
+        if (auto owner = weak.lock(); owner && owner->active()) return static_cast<std::uint32_t>(SDL_GetTicks());
+        return {};
+    });
+    canvas = std::make_unique<ViewCanvas>(renderer, ViewSource(shared, content), buttons, messages, target, 0,
+        [bind = input->binding()](const auto &control, std::string action) {
+            if (action != "focus" && action != "close")
+                throw std::runtime_error("Unknown password panel action");
+            bind(control, std::move(action));
+        });
+    auto hosts = canvas->bindings();
+    std::erase_if(hosts, [](const auto &host) {
+        return host.name != "region" && host.name != "image" && host.name != "blend_image";
+    });
     using namespace ViewArguments;
     using enum ScriptKind;
     bool colors = false;
-    std::size_t imageBytes = 0;
-    const std::array<ScriptValue, 3> args{s.viewState, std::to_string(handle.instance), s.dictionary};
-    const auto composed = content.invokeView(s.target, "compose", args, {
+    std::optional<std::array<ScriptValue, 4>> closeImages;
+    const auto assign = [&](const ScriptValue &role, const std::shared_ptr<Button> &control) {
+        auto &slot = controls[roleIndex(role)];
+        if (slot || std::ranges::find(controls, control) != controls.end())
+            throw std::runtime_error("Duplicate password panel role");
+        slot = control;
+    };
+    hosts.insert(hosts.end(), {
+        {"panel_role", {String}, Nil, [&](auto a) -> ScriptValue {
+            if (canvas->registrations().empty()) throw std::runtime_error("Password panel role requires a control");
+            assign(a[0], canvas->registrations().back());
+            return {};
+        }},
         {"control", {String, String, String, String}, Nil, [&](auto a) -> ScriptValue {
-            auto &control = s.controls[roleIndex(a[0])];
-            const auto &id = string(a[1]);
-            const auto &action = string(a[2]);
-            const auto &tooltip = string(a[3]);
-            if (control || id.empty() || id.size() > 256 || id.find('\0') != id.npos || buttons.get(id))
-                throw std::runtime_error("Invalid or duplicate password panel control");
-            if (!action.empty() && action != "focus" && action != "close")
-                throw std::runtime_error("Unknown password panel action");
-
-            control = buttons.add(id, {});
-            if (!tooltip.empty()) {
-                control->tooltip = content.viewText(s.target, s.locale, tooltip).message.text;
-                buttons.validateTooltip(control->tooltip);
-            }
-            if (action.empty()) {
-                for (const auto pointer : {PointerAction::Down, PointerAction::Move, PointerAction::Up})
-                    control->on(pointer, {});
-                return {};
-            }
-            control->on(PointerAction::Up, [weak, close = action == "close"](Button &) {
-                if (auto state = weak.lock(); state && state->active()) {
-                    if (close) state->closeRequested = true;
-                    else state->selectRequested = true;
-                }
-            });
-            control->on(PointerAction::Down, [weak](Button &b) {
-                if (auto state = weak.lock(); state && state->active()) state->buttons.press(state->buttons.get(b.id()));
-            });
-            control->on(PointerAction::Move, [weak](Button &b) {
-                if (auto state = weak.lock(); state && state->active())
-                    state->buttons.hover(state->buttons.get(b.id()), static_cast<std::uint32_t>(SDL_GetTicks()));
-            });
+            const std::array<ScriptValue, 7> region{a[1], std::int64_t(0), std::int64_t(0), std::int64_t(0),
+                                                   std::int64_t(0), a[2], a[3]};
+            assign(a[0], canvas->addRegion(region));
             return {};
         }},
         {"labels", {String, String, String}, Nil, [&](auto a) -> ScriptValue {
@@ -323,32 +309,37 @@ void PasswordBreakerWindow::State::compose() {
         }},
         {"colors", {Integer, Integer, Integer}, Nil, [&](auto a) -> ScriptValue {
             if (colors) throw std::runtime_error("Duplicate password panel colors");
-            s.top = channels(packedColor(a[0]));
-            s.bottom = channels(packedColor(a[1]));
+            s.top = packedColor(a[0]);
+            s.bottom = packedColor(a[1]);
             s.outline = packedColor(a[2]);
             colors = true;
             return {};
         }},
         {"close_images", {String, String, String, Integer}, Nil, [&](auto a) -> ScriptValue {
-            if (s.close.front()) throw std::runtime_error("Duplicate password panel close artwork");
-            const auto opacity = number(a[3], -1, 100);
-            for (std::size_t i = 0; i < s.close.size(); ++i)
-                s.close[i] = std::make_unique<ImageTexture>(renderer, loadViewImage(resources, string(a[i]), opacity, i, imageBytes));
+            if (closeImages) throw std::runtime_error("Duplicate password panel close artwork");
+            closeImages = std::array{a[0], a[1], a[2], a[3]};
             return {};
         }},
         ViewAudio::cue("lock_cue", s.cue),
     });
-    if (composed != "window" || !s.active() || s.progressKey.empty() || !colors || !s.close.front() || !s.cue)
+    const std::array<ScriptValue, 3> args{viewState, std::to_string(handle.instance), dictionary};
+    const auto composed = content.invokeView(target, "compose", args, std::move(hosts));
+    if (composed != "window" || !active() || canvas->registrations().size() != controls.size() ||
+        progressKey.empty() || !colors || !cue)
         throw std::runtime_error("Incomplete password panel view");
+    if (closeImages)
+        canvas->bindControlImages(controls[Dismiss], std::span(*closeImages).first<3>(),
+                                  number((*closeImages)[3], -1, 100), ImageDrawMode::Blend);
+    if (!canvas->hasControlImages(controls[Dismiss]))
+        throw std::runtime_error("Incomplete password panel close artwork");
 }
 
-PasswordBreakerWindow::PasswordBreakerWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
-                                             std::string locale, const FontSet &fonts, const Theme &theme,
-                                             const Resources &resources, ButtonManager &buttons, GameSession &session,
-                                             TaskHandle task, std::vector<SoundCommand> &audio, bool localized, std::string target,
+PasswordBreakerWindow::PasswordBreakerWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
+                                             MessageBox &messages, GameSession &session, TaskHandle task,
+                                             std::vector<SoundCommand> &audio, std::string target,
                                              TaskWindowActionHandler routeAction, std::shared_ptr<const ContentSet> accepted)
-    : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, theme, resources, buttons,
-                                     session, task, audio, localized, std::move(target), std::move(routeAction), std::move(accepted))) {
+    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, task, audio,
+                                    std::move(target), std::move(routeAction), std::move(accepted))) {
     auto &s = *_state;
     if (!session.passwordBreaker(task) || !s.routeAction)
         throw std::runtime_error("Password view requires a current task and action handler");
@@ -373,14 +364,13 @@ bool PasswordBreakerWindow::ownsLayoutControl(const std::shared_ptr<Button> &but
 }
 void PasswordBreakerWindow::reload(std::shared_ptr<const ContentSet> content, std::uint32_t) {
     auto &s = *_state;
-    if (!active() || s.closeRequested || s.selectRequested)
+    if (!active() || s.input->pending())
         throw std::runtime_error("Password panel reload is busy or inactive");
 
     using Replacement = ButtonManager::Replacement;
     Replacement replacement(s.buttons, s.controls);
-    auto next = std::make_shared<State>(s.renderer, s.data, s.base, s.locale, s.fonts, s.theme, s.resources,
-                                       s.buttons, s.session, s.handle, s.sounds, s.localized, s.target, s.routeAction,
-                                       std::move(content));
+    auto next = std::make_shared<State>(s.renderer, s.shared, s.buttons, s.messages, s.session, s.handle,
+                                        s.sounds, s.target, s.routeAction, std::move(content));
     next->compose();
     auto publication = next->preparePanel(
         {*s.session.passwordBreaker(s.handle), PasswordBreakerStatus::Active, 0, PasswordPresentationPhase::Attach}, &s);
@@ -404,13 +394,18 @@ void PasswordBreakerWindow::serviceUpdate(std::uint32_t, bool blocked) {
         s.retire();
         return;
     }
-    const bool close = std::exchange(s.closeRequested, false), select = std::exchange(s.selectRequested, false);
-    if (blocked) return;
-    if (close) {
-        if (s.routeAction(s.content(), TaskWindowAction::Close)) s.retire();
-    } else if (select) {
-        s.routeAction(s.content(), TaskWindowAction::Select);
+    const auto releases = s.input->take(blocked);
+    bool focus = false;
+    for (std::size_t i = 0; i < s.input->size(); ++i) {
+        const auto *action = s.input->action(releases, i);
+        if (!action) continue;
+        if (*action == "close") {
+            if (s.routeAction(s.content(), TaskWindowAction::Close)) s.retire();
+            return;
+        }
+        focus = true;
     }
+    if (focus) s.routeAction(s.content(), TaskWindowAction::Select);
 }
 void PasswordBreakerWindow::raise() {
     for (const auto &b : _state->controls)
@@ -422,19 +417,16 @@ void PasswordBreakerWindow::draw() {
     const RestoreClip clip(&s.renderer);
     check(SDL_SetRenderClipRect(&s.renderer, nullptr));
     const auto &b = s.controls[Body]->bounds;
-    s.panel->draw(b.x, b.y, ImageDrawMode::Opaque);
-    check(SDL_SetRenderDrawColor(&s.renderer, s.outline.r, s.outline.g, s.outline.b, 255));
-    const SDL_FRect border{float(b.x), float(b.y), float(b.w), float(b.h)};
-    check(SDL_RenderRect(&s.renderer, &border));
+    const std::array<ViewCanvas::PanelElement, 2> panel{s.panel, ViewCanvas::PanelBorder{{0, 0, b.w, b.h}, s.outline}};
+    s.canvas->drawPanel(panel, {b.x, b.y}, b);
     s.backgrounds.button(s.controls[Heading]->bounds, ButtonState::Normal);
-    s.painter.draw(s.title);
+    s.canvas->drawText(s.title, {});
     check(SDL_SetRenderClipRect(&s.renderer, nullptr));
     for (const auto &cell : s.cells) {
         auto &text = cell.role == FontRole::Small ? s.small : s.medium;
         if (cell.legacy) text.drawLegacy(cell.text, cell.x, cell.baseline, {255, 255, 255}, 204);
         else text.drawShaped(cell.shaped->lines.front().shaped.runs, cell.x, cell.baseline, {255, 255, 255}, 204);
     }
-    const auto &c = s.controls[Dismiss]->bounds;
-    s.close[static_cast<unsigned>(s.buttons.state(s.controls[Dismiss]))]->draw(c.x, c.y, ImageDrawMode::Blend);
+    s.canvas->drawClippedControl(s.controls[Dismiss], s.controls[Dismiss]->bounds);
 }
 } // namespace HackerElite

@@ -201,8 +201,17 @@ return {{open = empty, handle = empty, compose = compose}}
         "waiting": message("Choose a panel"),
     })
     source = (base / model["views"][target]["script"]).read_text()
+    legacy_chrome = """
+  host.control("body", prefix .. suffix, "focus", word_list and catalog .. "title" or catalog .. "body.tooltip")
+  host.control("title", prefix .. "_fill" .. suffix, "", "")
+  host.control("close", prefix .. "_close" .. suffix, "close", catalog .. "close.tooltip")
+  host.close_images("close.tif", "close_h.tif", "close_c.tif", 85)
+"""
+    first_control = source.index("  host.region(")
+    first_label = source.index("  host.labels(")
+    legacy = source[:first_control] + legacy_chrome + source[first_label:]
     (panel / "layout.lua").write_text(
-        source.replace('local x, y = 245, 375', 'local x, y = 225, 375')
+        legacy.replace('local x, y = 245, 375', 'local x, y = 225, 375')
         .replace('breaker .. "waiting"', '"password-panel:waiting"')
         .replace('host.lock_cue("done.wav", 25)', 'host.lock_cue("done.wav", 40)')
     )
@@ -212,6 +221,7 @@ return {{open = empty, handle = empty, compose = compose}}
     for name, layout in (
         ("moved", moved),
         ("bad", moved.replace('return "window"\nend\n\nreturn', 'error("fixture password layout rejection")\nend\n\nreturn')),
+        ("bad-art", moved.replace('"close_h.tif"', '"missing-password-close.tif"')),
     ):
         reload_manifest["views"]["window"]["script"] = name + ".lua"
         write_json(reload_panel / (name + ".json"), reload_manifest)

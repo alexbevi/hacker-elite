@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Consolidate a desktop view family onto a shared host.** Port a view that
-still owns control construction or update in C++. Check default and replacement
-layouts, input and retirement through the existing desktop scenarios. Remove
-the superseded native path as the pack takes over.
+**Move a saved gameplay effect out of a native event adapter.** Choose an
+existing pack event with a checked save/restart path. Move the remaining
+gameplay decision into its handler and retain native storage and validation.
+Check default, replacement and failed settlement against the same queue.
 
 ## Desktop and core simulation priorities
 

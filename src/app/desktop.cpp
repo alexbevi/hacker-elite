@@ -3,6 +3,7 @@
 #include "app/timed_form_session.h"
 #include "app/view_tooltip.h"
 #include "app/desktop.h"
+#include "app/password_breaker_window.h"
 #include "app/task_input_preparation.h"
 #include "app/canvas_task_window.h"
 #include "app/decypher_panel.h"
@@ -6538,8 +6539,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now, TaskHandle previ
 void Desktop::presentPasswordBreaker(TaskHandle task, std::uint32_t, std::string target) {
     const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<PasswordBreakerWindow>(
-        *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _shared->assets->theme,
-        *_shared->resources, _buttons, *_session, task, _taskSounds, _shared->localized, std::move(target),
+        *_renderer, *_shared, _buttons, _messages, *_session, task, _taskSounds, std::move(target),
         taskWindowActions(task), accepted == _viewSources.end() ? nullptr : accepted->second));
 }
 void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::string target, std::string_view capability) {
