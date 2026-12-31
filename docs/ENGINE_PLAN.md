@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Finance and Status refresh decisions into the pack.**
-Pass the Lua Desktop refresh policy the active pane and changed world facts.
-Keep preparation and publication checked. Exercise immediate refresh,
-deferred refresh and rejection while a world update is pending.
+**Move Finance poll admission into Lua.**
+Let the pack decide when to consume an armed refresh using the current speed
+and elapsed presentation time. Retain checked row publication and existing
+saved-world behavior. Exercise pause, resume and reload with a pending poll.
 
 ## Desktop and core simulation priorities
 

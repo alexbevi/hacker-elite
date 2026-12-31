@@ -5,20 +5,29 @@ local function cases()
   return nil
 end
 
+local function refresh(notifications, pane, account, financial, uplink, neuromancer)
+  return host.world_refresh(notifications, false, false, false, false, false, false,
+                            pane, account, financial, uplink, neuromancer)
+end
+
 local function prepare()
   host.expect_call("prepare_notifications")
   host.expect_call("prepare_finance")
-  assert(host.world_refresh(true, true, false, true, true, false, false) == "prepared")
+  assert(refresh(true, "finance", true, true, true, true) == "prepared")
 
   host.expect_call("prepare_finance")
-  assert(host.world_refresh(false, true, false, true, false, false, false) == "prepared")
+  assert(refresh(false, "finance", true, false, false, false) == "prepared")
   host.expect_call("prepare_finance")
-  assert(host.world_refresh(false, true, false, false, true, false, false) == "prepared")
+  assert(refresh(false, "finance", false, true, false, false) == "prepared")
+
   host.expect_call("prepare_status")
-  assert(host.world_refresh(false, false, true, false, false, true, false) == "prepared")
+  assert(refresh(false, "status", true, true, true, false) == "prepared")
   host.expect_call("prepare_status")
-  assert(host.world_refresh(false, false, true, false, false, false, true) == "prepared")
-  assert(host.world_refresh(false, false, false, false, false, false, false) == "prepared")
+  assert(refresh(false, "status", false, false, false, true) == "prepared")
+
+  assert(refresh(false, "", true, true, true, true) == "prepared")
+  assert(refresh(false, "finance", false, false, true, true) == "prepared")
+  assert(refresh(false, "status", true, true, false, false) == "prepared")
   return nil
 end
 

@@ -177,25 +177,44 @@ return {eligible = function(speed, due_event, mail, activity)
 end}
 """, encoding="utf-8")
     refresh_target = "desktop-world-refresh"
-    refresh = (base / manifest["views"][refresh_target]["script"]).read_text()
-    status_preflight = "  if uplink or neuromancer then host.prepare_status() end"
-    for mode, source in (
-        ("reversed", refresh.replace(status_preflight + "\n", "").replace(
-            "  if notifications then", status_preflight + "\n  if notifications then"
-        )),
-        ("omitted", refresh.replace(status_preflight + "\n", "")),
-        ("duplicate", refresh.replace(status_preflight, status_preflight.replace(
-            "host.prepare_status()", "host.prepare_status(); host.prepare_status()"
-        ))),
-        ("status-deferred", refresh.replace(status_preflight,
-            '  if uplink then assert(not neuromancer); return "status-reopen" end'
-        )),
-        ("status-rejected", refresh.replace(status_preflight,
-            '  if uplink then host.prepare_status(); error("Rejected scheduled Status preview") end'
-        )),
+    prepare_notifications_and_finance = (
+        "if notifications then host.prepare_notifications() end\n"
+        "  if finance then host.prepare_finance() end"
+    )
+    for mode, steps in (
+        ("reversed", ("if status then host.prepare_status() end", prepare_notifications_and_finance)),
+        ("omitted", (prepare_notifications_and_finance,)),
+        ("duplicate", (prepare_notifications_and_finance,
+                       "if status then host.prepare_status(); host.prepare_status() end")),
     ):
         view = view_pack(root, manifest["version"], "world-refresh-" + mode, refresh_target)
-        (view / "layout.lua").write_text(source)
+        sequence = "\n  ".join(steps)
+        (view / "layout.lua").write_text(f"""
+local function empty() return "" end
+local function handle(notifications, finance, status)
+  {sequence}
+  return "prepared"
+end
+return {{open = empty, compose = empty, handle = handle}}
+""", encoding="utf-8")
+    for mode, action in (
+        ("status-deferred", 'return "status-reopen"'),
+        ("status-rejected", 'host.prepare_status(); error("Rejected scheduled Status preview")'),
+    ):
+        view = view_pack(root, manifest["version"], "world-refresh-" + mode, refresh_target)
+        (view / "layout.lua").write_text(f"""
+local function empty() return "" end
+local function handle(notifications, finance, status, _, _, _, _, pane, _, _, uplink, neuromancer)
+  if notifications then host.prepare_notifications() end
+  if finance then host.prepare_finance() end
+  if pane == "status" and uplink then
+    assert(status and not neuromancer)
+    {action}
+  end
+  return "prepared"
+end
+return {{open = empty, compose = empty, handle = handle}}
+""", encoding="utf-8")
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/status_world.lua", root / "status_world.lua")
     for name, choice in (("npc-map-keep", "keep"), ("npc-map-invalid", "unknown")):
         view = view_pack(root, manifest["version"], name, "disconnect-map-handoff")

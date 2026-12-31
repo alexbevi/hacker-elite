@@ -5560,13 +5560,14 @@ std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const 
     auto *pane = localFormPane();
     bool needsNotifications = !sameHudNotifications(_notifications->published(), after);
     const bool finance = pane && pane->isFinance();
-    const bool currentAccountChanged = finance && before.account != after.account;
-    const bool financialStateChanged = finance && before.financial != after.financial;
-    bool financePending = currentAccountChanged || financialStateChanged;
     const bool status = pane && pane->isStatus();
-    const bool uplinkChanged = status && before.uplinkRating != after.uplinkRating;
-    const bool neuromancerChanged = status && before.neuromancerRating != after.neuromancerRating;
-    bool statusPending = uplinkChanged || neuromancerChanged;
+    const bool accountChanged = before.account != after.account;
+    const auto financeChanged = [&] { return before.financial != after.financial; };
+    const bool activeFinanceChanged = finance && financeChanged();
+    const bool uplinkChanged = before.uplinkRating != after.uplinkRating;
+    const bool neuromancerChanged = before.neuromancerRating != after.neuromancerRating;
+    bool financePending = finance && (accountChanged || activeFinanceChanged);
+    bool statusPending = status && (uplinkChanged || neuromancerChanged);
     if (!needsNotifications && !financePending && !statusPending) return {};
 
     std::optional<HudNotifications::Change> notifications;
@@ -5578,9 +5579,14 @@ std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const 
             return {};
         };
     };
-    const std::array<ScriptValue, 7> args{
-        needsNotifications, financePending, statusPending, currentAccountChanged, financialStateChanged,
-        uplinkChanged, neuromancerChanged,
+    std::string paneKind;
+    if (finance) paneKind = "finance";
+    else if (status) paneKind = "status";
+    const std::array<ScriptValue, 12> args{
+        needsNotifications, financePending, statusPending, finance && accountChanged, activeFinanceChanged,
+        status && uplinkChanged, status && neuromancerChanged,
+        std::move(paneKind),
+        accountChanged, finance ? activeFinanceChanged : financeChanged(), uplinkChanged, neuromancerChanged,
     };
     using enum ScriptKind;
     const auto result = _shared->content->invokeView("hacker-elite:desktop-world-refresh", "handle", args, {

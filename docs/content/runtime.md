@@ -2226,22 +2226,30 @@ staged audio.
 
 ### Desktop world refresh
 
-The selected [world refresh view](../../packs/hacker-elite/src/app/desktop/world_refresh.lua)
-receives `handle(notifications, finance, status, current_account, financial_state, uplink, neuromancer)`
-before Desktop commits a candidate. The first three booleans identify
-offered preflights. The remaining booleans identify current-account or
-broader financial changes for an open Finance pane and rating changes for
-an open Status pane. Existing policies can use the combined flags.
+Before Desktop commits a candidate, the selected
+[world refresh view](../../packs/hacker-elite/src/app/desktop/world_refresh.lua)
+receives this call.
 
-Call `prepare_notifications()` once when offered. The open local pane's
-preview uses `prepare_finance()` or `prepare_status()`. Return `"prepared"`
-after handling every offer. The bundled policy previews the pane when any
-of its input facts changed.
+```lua
+handle(notifications, finance, status, current_account, financial_state, uplink, neuromancer,
+       pane, account_changed, financial_changed, uplink_changed, neuromancer_changed)
+```
 
-A replacement can leave the Finance offer pending and return
-`"finance-poll"`, or leave Status pending and return `"status-reopen"`.
-Finance then reads the committed world on its next running poll. Status
-keeps its entry snapshot until reopened in either case.
+The first seven arguments retain the earlier contract. The first three
+identify available preflights. The following four are changes scoped to the
+active Finance or Status pane. The added `pane` identifies `"finance"`,
+`"status"`, or neither (empty string). The last four flags describe changed
+world facts independent of the active pane.
+
+The bundled policy uses the pane and individual change flags to select its
+preview. Call `prepare_notifications()` once when offered. Use
+`prepare_finance()` or `prepare_status()` to preview changes to the open
+pane. Return `"prepared"` after handling every available preflight.
+
+A replacement can leave Finance pending and return `"finance-poll"`, or
+leave Status pending and return `"status-reopen"`. Finance then reads the
+committed world on its next running poll. Status keeps its entry snapshot
+until reopened in either case.
 
 A failed, duplicate or omitted required preflight rejects the candidate
 and discards temporary presentation work. The host owns the world commit
