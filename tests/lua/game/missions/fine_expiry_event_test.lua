@@ -2,6 +2,7 @@
 
 local function cases()
   host.test("expire_directly", "hacker-elite:missions.fine-expiry-flow", "")
+  host.test("expire_legacy", "hacker-elite:missions.fine-expiry-legacy-flow", "")
   host.test("expire_and_reschedule", "hacker-elite:events.mission-due-check", "")
   return nil
 end
@@ -20,6 +21,16 @@ local function expire_directly()
   return nil
 end
 
+local function expire_legacy()
+  host.expect_count("prepare_fine_expiry", 2)
+  for _ = 1, 2 do
+    host.expect_call("schedule_fine_followup")
+    host.expect_call("remove_expired_fine")
+  end
+  host.run()
+  return nil
+end
+
 local function expire_and_reschedule()
   local deadline, successor = 100, 86500
   expect_effects()
@@ -31,4 +42,9 @@ local function expire_and_reschedule()
   return nil
 end
 
-return {cases = cases, expire_directly = expire_directly, expire_and_reschedule = expire_and_reschedule}
+return {
+  cases = cases,
+  expire_directly = expire_directly,
+  expire_legacy = expire_legacy,
+  expire_and_reschedule = expire_and_reschedule,
+}

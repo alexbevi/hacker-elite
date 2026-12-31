@@ -2,7 +2,7 @@
 local effects = (...).fine_expiry_effects
 
 local function run()
-  effects.apply()
+  effects.apply_selected()
   return nil
 end
 

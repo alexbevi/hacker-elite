@@ -26,6 +26,8 @@ def invoke(root, name, cases, replacements=None, *, effects=False, rules=None, f
         pack = home / 'pack'; manifest = gameplay_pack(pack)
         manifest['id'] = 'org.example.fine-dispatch'; manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'] += ['fine-expiry-v2', 'fine-failure-v1', 'fine-payment-v1']
+        if 'missions.fine-expiry-legacy-flow' in replacements:
+            manifest['requires'].append('legacy-fine-expiry-flow-v1')
         if effects:
             manifest['requires'].append('fine-expiry-effects-v1')
         legacy_followup = 'missions.fine-followup-compatibility' in replacements
@@ -137,6 +139,19 @@ with tempfile.TemporaryDirectory(prefix='he daily phase ') as temporary:
                               for seq in (first_sequence + 4, first_sequence + 5)], expired
     legacy = daily_handler('host.apply(); host.reschedule(host.next_deadline())')
     assert invoke(root, 'legacy-handler', paired_cases, legacy) == [equal, expired]
+
+    legacy_flow = 'missions.fine-expiry-legacy-flow'
+    reject_flows = {
+        'omitted-check': 'return {run=function() return nil end}',
+        'partial-expiry': """return {run=function()
+            assert(host.prepare_fine_expiry() == 2)
+            host.schedule_fine_followup()
+            host.remove_expired_fine()
+        end}""",
+    }
+    for name, flow in reject_flows.items():
+        assert invoke(root, name, [dict(paired_cases[1], expect_error=True)],
+                      legacy | {legacy_flow: flow}) == [dict(error=True)]
 
     named_only = """return {bind = function(owner, name)
         if owner == "hacker-elite" and name == "mission-due-check" then

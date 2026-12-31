@@ -840,7 +840,6 @@ private:
     GatewaySeizureOutcome resolveGatewaySeizure(const GatewaySeizureEventData &payload, std::string_view target);
     void applyGatewayEscape(const GatewaySeizureOutcome &outcome);
     void captureGatewayDisavowal(const GatewaySeizureEventData &payload, std::string producer, std::string key);
-    void applyMissionDueCheck(std::string_view target, const std::function<std::string_view()> &selectFollowup);
 
     SessionSecurity &_security;
     SessionState &_after;
@@ -1593,13 +1592,17 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                     [&content, cancellation, legacyRecentHackRule](auto date) {
                         return recentHackDeadline(content, legacyRecentHackRule(), date, cancellation);
                     }),
-                recurringEffect("mission-due-check", actions, "expire_due_fines", "fine_expiry_deadline", fineExpiry.applied,
-                    [this, legacyFineExpiryRule, legacyFineFollowupRule] {
-                        applyMissionDueCheck(legacyFineExpiryRule(), legacyFineFollowupRule);
-                    },
-                    [&content, cancellation, legacyFineExpiryRule](auto date) {
-                        return fineExpiryDeadline(content, legacyFineExpiryRule(), date, false, cancellation);
-                    }),
+                {"mission-due-check", [&](auto date) {
+                    bindLegacyRecurringEvent(actions, {"expire_due_fines", "fine_expiry_deadline",
+                        [&fineExpiry, legacyFineExpiryRule, legacyFineFollowupRule] {
+                            fineExpiry.run("hacker-elite:missions.fine-expiry-legacy-flow", "legacy-fine-expiry-flow-v1",
+                                           legacyFineExpiryRule, legacyFineFollowupRule);
+                        },
+                        [&fineExpiry] { return fineExpiry.applied; },
+                        [&content, cancellation, legacyFineExpiryRule](auto previous) {
+                            return fineExpiryDeadline(content, legacyFineExpiryRule(), previous, false, cancellation);
+                        }}, date);
+                }},
                 recurringEffect("security-reset", actions, "sweep_security", "security_reset_deadline", resetApplied,
                     [this, legacyResetRule] {
                         (void)_security.prepareReset(_after, std::nullopt, {}, &_breaches, &_schedule, &_source.read,
@@ -1917,23 +1920,6 @@ void SessionSecurity::ScheduledDispatch::captureGatewayDisavowal(const GatewaySe
         {{"date", formatGameDate(_security._content->catalogs(), "en", GameDate(_after.date)).longText.message.text},
          {"reason", formatSessionText(*_security._content, "en", payload.reason)}}};
     _after.obituary = captureObituary(*_security._content, _after, std::move(reason), _security._cancellation);
-}
-
-void SessionSecurity::ScheduledDispatch::applyMissionDueCheck(
-        std::string_view target, const std::function<std::string_view()> &selectFollowup) {
-    std::vector<std::uint32_t> missionIds;
-    missionIds.reserve(_after.missions.size());
-    for (const auto &mission : _after.missions)
-        missionIds.push_back(mission.id);
-    const auto pendingCount = _schedule.events.size();
-    const auto provider = stageFineExpiry(*_security._content, _after, _schedule, target, selectFollowup,
-                                          _security._cancellation);
-    for (const auto id : missionIds)
-        if (std::ranges::find(_after.missions, id, &SessionMission::id) == _after.missions.end())
-            _effects.expiredFines.push_back(id);
-    _effects.fineRequests += _schedule.events.size() - pendingCount;
-    if (missionIds.size() != _after.missions.size())
-        _effects.recordFineExpiryProvider(provider);
 }
 
 std::span<const SecuritySystemState> SessionSecurity::connectedEventSystems(const SessionState &candidate) const {

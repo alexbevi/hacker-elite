@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy fine expiry sequencing into Lua.**
-Use the shared fine expiry flow for the scheduled compatibility operation.
-Preserve selected expiry and follow-up providers, effect order, recurrence
+**Move legacy security reset sequencing into Lua.**
+Use the shared preparation and completion operations for the scheduled
+compatibility path. Preserve the selected sweep, cadence, published effects
 and rollback.
 
 ## Desktop and core simulation priorities

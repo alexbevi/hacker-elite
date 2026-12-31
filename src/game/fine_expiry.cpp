@@ -27,87 +27,54 @@ ResolvedBehavior selected(const ContentSet &content, std::string_view target) {
         exports.at("next_deadline").result == ScriptKind::Integer);
     return result;
 }
-template<class Count, class Assignment, class Expire>
-std::string check(const ContentSet &content, std::string_view target, std::uint32_t now,
-                  const ScriptCancellation &cancellation, Count count, Assignment assignment, Expire expire) {
-    stopped(cancellation);
-    const auto provider = selected(content, target);
-    bool running = false;
-    std::optional<ScriptFailure> nested;
-    const auto active = [&] {
-        stopped(cancellation);
-        require(running);
-    };
-    const auto index = [&](const ScriptValue &value) {
-        active();
-        const auto i = std::get<std::int64_t>(value);
-        require(i >= 0 && std::uint64_t(i) < count());
-        return std::size_t(i);
-    };
-    using enum ScriptKind;
-    std::vector<ScriptHostFunction> hosts{
-        {"mission_count", {}, Integer, [&](auto) -> ScriptValue {
-            active();
-            return std::int64_t(count());
-        }},
-        {"mission_type", {Integer}, Integer, [&](auto args) -> ScriptValue {
-            return std::int64_t(assignment(index(args[0])).type);
-        }},
-        {"due", {Integer}, Integer, [&](auto args) -> ScriptValue {
-            const auto &mission = assignment(index(args[0]));
-            require(mission.fine.has_value());
-            return std::int64_t(mission.fine->dueDate);
-        }},
-        {"fail", {Integer}, Nil, [&](auto args) -> ScriptValue {
-            const auto i = index(args[0]);
-            const auto &mission = assignment(i);
-            require(mission.type == 20 && mission.fine);
-            try { expire(i, mission); }
-            catch (const ScriptError &error) { nested = error.reason; throw; }
-            return {};
-        }}
-    };
-    try {
-        auto instance = content.activate(target, std::move(hosts), cancellation);
-        running = true;
-        const std::array<ScriptValue, 1> args{std::int64_t(now)};
-        instance->invoke("check", args, cancellation);
-        stopped(cancellation);
-    } catch (const ScriptError &error) {
-        throw ScriptError(nested.value_or(error.reason), "Fine expiry evaluation failed: " + provider.provider);
-    } catch (...) { throw std::runtime_error("Fine expiry evaluation failed: " + provider.provider); }
-    return provider.provider;
-}
-}
-
-std::string stageFineExpiry(const ContentSet &content, SessionState &after, WorldSchedule &schedule,
-                            std::string_view target, const std::function<std::string_view()> &selectFollowup,
-                            ScriptCancellation cancellation) {
-    require(!after.worldSchedule);
-    return check(content, target, after.date, cancellation,
-        [&] { return after.missions.size(); },
-        [&](auto i) -> const SessionMission & { return after.missions[i]; },
-        [&](auto i, const auto &mission) {
-            schedule = prepareUnpaidFineRequests(content, after, schedule, PlayerActor{}, mission.fine->amount,
-                                                 selectFollowup(), cancellation);
-            after.missions.erase(after.missions.begin() + i);
-        });
-}
+} // namespace
 
 FineExpiryPlan::FineExpiryPlan(const ContentSet &content, const SessionState &world,
                                std::string_view target, ScriptCancellation cancellation) {
     require(!world.worldSchedule);
+    stopped(cancellation);
+    _provider = selected(content, target).provider;
     std::vector<const SessionMission *> assignments;
     assignments.reserve(world.missions.size());
     for (const auto &mission : world.missions)
         assignments.push_back(&mission);
-    _provider = check(content, target, world.date, cancellation,
-        [&] { return assignments.size(); },
-        [&](auto i) -> const SessionMission & { return *assignments[i]; },
-        [&](auto i, const auto &mission) {
+
+    const auto assignmentIndex = [&](const ScriptValue &value) {
+        const auto index = std::get<std::int64_t>(value);
+        require(index >= 0 && std::uint64_t(index) < assignments.size());
+        return std::size_t(index);
+    };
+    using enum ScriptKind;
+    std::vector<ScriptHostFunction> hosts{
+        {"mission_count", {}, Integer, [&](auto) -> ScriptValue {
+            return std::int64_t(assignments.size());
+        }},
+        {"mission_type", {Integer}, Integer, [&](auto args) -> ScriptValue {
+            return std::int64_t(assignments[assignmentIndex(args[0])]->type);
+        }},
+        {"due", {Integer}, Integer, [&](auto args) -> ScriptValue {
+            const auto &mission = *assignments[assignmentIndex(args[0])];
+            require(mission.fine.has_value());
+            return std::int64_t(mission.fine->dueDate);
+        }},
+        {"fail", {Integer}, Nil, [&](auto args) -> ScriptValue {
+            const auto index = assignmentIndex(args[0]);
+            const auto &mission = *assignments[index];
+            require(mission.type == 20 && mission.fine);
             _requests.push_back({mission.id, mission.fine->amount, mission.fine->dueDate});
-            assignments.erase(assignments.begin() + i);
-        });
+            assignments.erase(assignments.begin() + index);
+            return {};
+        }},
+    };
+    try {
+        const std::array<ScriptValue, 1> args{std::int64_t(world.date)};
+        invokeCheckedPackFlow(content, target, "check", std::move(hosts), cancellation, args);
+        stopped(cancellation);
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, "Fine expiry evaluation failed: " + _provider);
+    } catch (...) {
+        throw std::runtime_error("Fine expiry evaluation failed: " + _provider);
+    }
 }
 
 std::size_t FineExpiryPlan::locateNext(const SessionState &world) const {
@@ -180,6 +147,24 @@ void FineExpiryEffects::bind(std::vector<ScriptHostFunction> &hosts, std::string
     }});
 }
 
+void FineExpiryEffects::run(std::string_view target, std::string_view feature,
+                            std::function<std::string_view()> legacyExpiry,
+                            std::function<std::string_view()> legacyFollowup) {
+    const auto policy = _content.behavior(target);
+    const auto &exports = policy.declaration.exports;
+    const auto run = exports.find("run");
+    require(policy.requirements.contains(std::string(feature)) && !policy.declaration.stateSchema &&
+            exports.size() == 1 && run != exports.end() && run->second.arguments.empty() &&
+            run->second.result == ScriptKind::Nil);
+
+    std::vector<ScriptHostFunction> hosts;
+    bind(hosts, "hacker-elite", policy, std::move(legacyExpiry), std::move(legacyFollowup));
+    invokeCheckedPackFlow(_content, target, "run", std::move(hosts), _cancellation, {}, "Fine expiry effects evaluation failed");
+    require(applied);
+    finish();
+    stopped(_cancellation);
+}
+
 void FineExpiryEffects::finish() const {
     if (_plan && !_plan->finished()) throw std::runtime_error("Prepared fine expiry was not completed");
 }
@@ -191,21 +176,8 @@ SessionState prepareFineExpiry(const ContentSet &content, const SessionState &st
     auto schedule = std::move(*detached.worldSchedule);
     detached.worldSchedule.reset();
     schedule.selectInsertion(content);
-    constexpr auto target = "hacker-elite:missions.fine-expiry-flow";
-    const auto policy = content.behavior(target);
-    const auto &exports = policy.declaration.exports;
-    const auto run = exports.find("run");
-    require(policy.requirements.contains("fine-expiry-flow-v1") && !policy.declaration.stateSchema &&
-            exports.size() == 1 && run != exports.end() && run->second.arguments.empty() &&
-            run->second.result == ScriptKind::Nil);
-
     FineExpiryEffects effects(content, detached, schedule, cancellation);
-    std::vector<ScriptHostFunction> hosts;
-    effects.bind(hosts, "hacker-elite", policy);
-    invokeCheckedPackFlow(content, target, "run", std::move(hosts), cancellation, {}, "Fine expiry effects evaluation failed");
-    require(effects.applied);
-    effects.finish();
-    stopped(cancellation);
+    effects.run("hacker-elite:missions.fine-expiry-flow", "fine-expiry-flow-v1");
     detached.worldSchedule = std::move(schedule);
     detached.validate(content); return detached;
 }

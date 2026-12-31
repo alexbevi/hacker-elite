@@ -329,11 +329,17 @@ It requires `fine-followup-rule-selector-v1`, exports `select() -> nil`,
 and binds a rule with the same namespace rules as the legacy expiry
 selector below. The bundled selector binds `missions.fine-failure`.
 
-Legacy handlers can call `host.expire_due_fines()` to resolve each failure
-as the check requests it, or declare `fine-expiry-effects-v1` and call
-`host.prepare_fine_expiry()` followed by the split operations. They can use
-`host.fine_expiry_deadline(date)`, or call `host.apply()` followed by
-`host.next_deadline()` on the original event. Starting in runtime v1254,
+Legacy handlers can call `host.expire_due_fines()` or declare
+`fine-expiry-effects-v1` and call `host.prepare_fine_expiry()` followed by the
+split operations. They can use `host.fine_expiry_deadline(date)`, or call
+`host.apply()` followed by `host.next_deadline()` on the original event.
+Starting in runtime v1271, both immediate operations invoke the
+[legacy expiry flow](../../packs/hacker-elite/src/game/missions/fine_expiry_legacy_flow.lua).
+It requires `legacy-fine-expiry-flow-v1` and exports stateless `run() -> nil`.
+The flow completes selection before requesting and removing each fine in check
+order. It uses the same staged operations as the split interface and must
+complete the plan before returning.
+ Starting in runtime v1254,
 these callbacks share one lazy selection per dispatch from the stateless
 [compatibility policy](../../packs/hacker-elite/src/game/missions/fine_expiry_compatibility.lua).
 It requires `fine-expiry-rule-selector-v1` and exports `select() -> nil`.

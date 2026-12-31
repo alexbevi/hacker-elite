@@ -2,11 +2,16 @@
 
 local expiry, followup = "missions.fine-expiry", "missions.fine-failure"
 
-local function apply()
-  for _ = 1, host.select_fine_expiry(expiry) do
-    host.select_fine_followup(followup)
+local function apply(prepare, schedule_followup)
+  for _ = 1, prepare() do
+    schedule_followup()
     host.remove_expired_fine()
   end
 end
 
-return {apply = apply, expiry = expiry}
+local function apply_selected()
+  apply(function() return host.select_fine_expiry(expiry) end,
+        function() host.select_fine_followup(followup) end)
+end
+
+return {apply = apply, apply_selected = apply_selected, expiry = expiry}

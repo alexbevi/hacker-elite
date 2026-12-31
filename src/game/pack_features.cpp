@@ -260,6 +260,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "fine-assignment-v1",
     "fine-expiry-v2",
     "fine-expiry-flow-v1",
+    "legacy-fine-expiry-flow-v1",
     "fine-expiry-rule-selector-v1",
     "fine-expiry-effects-v1",
     "pack-fine-expiry-effects-v1",
@@ -818,6 +819,9 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     if (features.contains("fine-expiry-flow-v1") &&
         (!features.contains("fine-expiry-v2") || !features.contains("fine-failure-v1")))
         fail(context, "fine-expiry-flow-v1 requires fine-expiry-v2 and fine-failure-v1");
+    if (features.contains("legacy-fine-expiry-flow-v1") &&
+        (!features.contains("fine-expiry-v2") || !features.contains("fine-failure-v1")))
+        fail(context, "legacy-fine-expiry-flow-v1 requires fine-expiry-v2 and fine-failure-v1");
     if (features.contains("fine-expiry-effects-v1") && !features.contains("fine-expiry-v2"))
         fail(context, "fine-expiry-effects-v1 requires fine-expiry-v2");
     if (features.contains("pack-fine-expiry-effects-v1") &&
@@ -1105,7 +1109,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
                      "gateway-delivery-selector-v1", "plot-scene-rule-selector-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1270";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1271";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

@@ -6,7 +6,7 @@ local function accepts(payload)
 end
 
 local function dispatch()
-  effects.apply()
+  effects.apply_selected()
   host.reschedule(host.event_deadline(effects.expiry))
   return nil
 end
