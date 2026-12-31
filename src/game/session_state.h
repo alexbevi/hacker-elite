@@ -551,8 +551,8 @@ class CampaignState {
 public:
     using Value = std::variant<std::int64_t, std::string>;
     using Values = std::map<std::string, Value, std::less<>>;
-    static constexpr std::size_t maxOwners = 33;
-    static constexpr std::size_t maxValuesPerOwner = 65;
+    static constexpr std::size_t maxOwners = 34;
+    static constexpr std::size_t maxValuesPerOwner = 66;
     static constexpr std::size_t maxTextBytes = 255;
 
     std::optional<std::int64_t> get(std::string_view owner, std::string_view key) const;
@@ -573,6 +573,7 @@ private:
 inline constexpr std::string_view baseCampaignOwner = basePackId;
 inline constexpr std::string_view campaignSiteVisitedKey = "site-visited";
 inline constexpr std::string_view campaignFactionKey = "faction";
+inline constexpr std::string_view campaignRecoveryGateKey = "recovery-gate";
 
 struct SessionState {
     OnboardingProfile profile;
@@ -649,7 +650,6 @@ struct SessionState {
         return hasCampaignVersionReport() ? std::size_t{1} + additionalCampaignVersionReportEntries : 0;
     }
     std::optional<SessionCampaignVictory> plotVictory{};
-    std::optional<bool> plotRecoveryGate{};
     std::map<std::string, PersonId, std::less<>> plotAgents;
     std::map<std::string, std::string, std::less<>> plotPersonNames;
     std::optional<std::vector<std::string>> plotInfections;

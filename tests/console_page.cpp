@@ -473,7 +473,7 @@ void cleanupChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         state.worldNextUpdate = state.date - 1;
         auto armed = f.game.prepareWorldUpdate();
         f.game.commitSecurity(armed);
-        require(state.plotRecoveryGate == true && state.missions.back().specialMission == 23,
+        require(state.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey) == 1 && state.missions.back().specialMission == 23,
                 "The scene did not arm and assign the cleanup objective");
         f.connect();
         stage(state, 1.125f, roll68);
@@ -603,7 +603,9 @@ void missingCounterAttack(Fixture &fixture) {
                 "The missing-server launch changed the wrong assignments, phase, clock, RNG or deadlines");
         require(after.hosts == initial.hosts && after.companyWorld == initial.companyWorld && after.links == initial.links &&
                     after.codes == initial.codes && after.news == initial.news && after.plotInfections == initial.plotInfections &&
-                    after.plotRecoveryGate == initial.plotRecoveryGate && after.missionBoard == initial.missionBoard &&
+                    after.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey) ==
+                        initial.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey) &&
+                    after.missionBoard == initial.missionBoard &&
                     after.progress == initial.progress && after.account == initial.account &&
                     after.mail->uplinkScore == initial.mail->uplinkScore && after.mail->neuromancerScore == initial.mail->neuromancerScore,
                 "The missing-server launch changed delivery, infection, ratings or settlement state");
@@ -695,7 +697,7 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
         state.highSecurityHacks = 0;
         state.setCampaignProgramVersion("revelation", 2.5f);
         state.setCampaignProgramVersion("faith", 2.0f);
-        state.plotRecoveryGate = false;
+        state.campaignState.set(baseCampaignOwner, campaignRecoveryGateKey, 0);
         state.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
         state.worldSchedule->insertPlotScene(state.date, {5, 6});
         state.worldNextUpdate = state.date - 1;
@@ -801,7 +803,7 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
         world.highSecurityHacks = 0;
         world.setCampaignProgramVersion("revelation", 2.5f);
         world.setCampaignProgramVersion("faith", 2.5f);
-        world.plotRecoveryGate = false;
+        world.campaignState.set(baseCampaignOwner, campaignRecoveryGateKey, 0);
         world.plotInfections.emplace();
         world.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
         world.winningCodeMask = 0x78563412u;
@@ -884,7 +886,8 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
         launched.worldNextUpdate = cutoff - 1;
         auto equal = game.prepareWorldUpdate();
         game.commitSecurity(equal);
-        require(launched.plotRecoveryGate == false, "The deadline ran at an equal-date tick");
+        require(launched.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey) == 0,
+                "The deadline ran at an equal-date tick");
 
         ++launched.date;
         launched.worldNextUpdate = cutoff;
@@ -892,7 +895,8 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
         auto deadline = game.prepareWorldUpdate();
         require(launched.sameWorld(prior), "The deadline changed the campaign before commit");
         game.commitSecurity(deadline);
-        require(launched.plotRecoveryGate == true && launched.plotPhase == PlotScene{5, 6} && !launched.obituary &&
+        require(launched.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey) == 1 &&
+                    launched.plotPhase == PlotScene{5, 6} && !launched.obituary &&
                     launched.campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 1 &&
                     launched.messages.back().sender == sender && launched.messages.back().subject.key == prefix + "raid" &&
                     !launched.plotVictory && launched.account == prior.account && launched.missions == prior.missions,
@@ -980,7 +984,7 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
             auto atDeadline = tied.prepareWorldUpdate();
             tied.commitSecurity(atDeadline);
             require(state.worldSchedule == candidate.worldSchedule && !state.findComputer(address)->running &&
-                        state.messages == candidate.messages && state.plotRecoveryGate == false,
+                        state.messages == candidate.messages && state.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey) == 0,
                     "The raid or restart fired at deadline equality");
 
             ++state.date;
@@ -988,7 +992,8 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
             auto due = tied.prepareWorldUpdate();
             tied.commitSecurity(due);
             const auto *restarted = state.findComputer(address);
-            require(state.plotRecoveryGate == true && state.plotPhase == PlotScene{5, 6} && restarted->running &&
+            require(state.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey) == 1 &&
+                        state.plotPhase == PlotScene{5, 6} && restarted->running &&
                         restarted->revelationVersion == 0.0f && restarted->revelationDate == originalDate &&
                         state.plotInfections->empty() && !state.findHost(address)->files->formatted(),
                     "The tied raid and restart did not both publish or preserve the infection date");
@@ -1216,7 +1221,8 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
         auto deadline = game.prepareWorldUpdate();
         require(world.sameWorld(before), "ARC defeat published before the checked save");
         (void)game.completeTerminal(deadline, storage, content);
-        require(world.plotRecoveryGate == true && world.plotPhase == PlotScene{5, 6} && world.obituary &&
+        require(world.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey) == 1 &&
+                    world.plotPhase == PlotScene{5, 6} && world.obituary &&
                     world.obituary->reason.key == prefix + "arc-defeat" && world.speed == 0 && !world.plotVictory,
                 "ARC defeat did not publish its terminal report");
         const auto saved = storage.load(world.profile, content);
@@ -2035,7 +2041,7 @@ void desktopScenario(Fixture &f, SDL_Renderer &renderer, const fs::path &root,
             target.revelationDate = state.date - 7;
             state.plotInfections = std::vector{address};
             state.progress.emplace();
-            state.plotRecoveryGate = true;
+            state.campaignState.set(baseCampaignOwner, campaignRecoveryGateKey, 1);
             state.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
             return {};
         }},

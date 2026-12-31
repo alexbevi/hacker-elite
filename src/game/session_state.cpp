@@ -44,7 +44,7 @@ bool SessionState::sameWorld(const SessionState &other) const {
                         s.draft, s.playerConvictions, s.mail, s.worldSchedule, s.missionBoard,
                         s.companyWorld, s.stockHoldings, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
                         s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld, s.personNames, s.obituary, s.progress,
-                        s.campaignPrograms, s.plotPhase, s.plotVictory, s.plotRecoveryGate,
+                        s.campaignPrograms, s.plotPhase, s.plotVictory,
                         s.campaignState, s.campaignVersionReport, s.additionalCampaignVersionReportEntries, s.plotAgents,
                         s.plotPersonNames,
                         s.plotInfections, s.plotInfectionAttempts,
@@ -469,7 +469,6 @@ void SessionState::validate(const ContentSet &content) const {
                 row.label.references.empty());
         require(text(formatSessionText(content, "en", row.label), 127));
     }
-    require(!plotRecoveryGate || campaignPrograms.has_value());
     if (plotVictory) {
         require(campaignPrograms.has_value());
         plotVictory->validate(content);

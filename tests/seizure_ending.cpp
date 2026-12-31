@@ -612,7 +612,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                             "GrandTour presentation lost its saved victory");
                 }
                 if (arcDefeat)
-                    require(!victory && stored->state.plotRecoveryGate == true,
+                    require(!victory && stored->state.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey) == 1,
                             "ARC defeat persisted the wrong outcome");
                 if (releaseBeforeDeadline) {
                     const auto &state = stored->state;
@@ -625,7 +625,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 }
                 if (tied) {
                     const auto &state = stored->state;
-                    require(state.plotRecoveryGate == true && state.worldSchedule &&
+                    require(state.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey) == 1 && state.worldSchedule &&
                             std::ranges::none_of(state.worldSchedule->events, [](const auto &event) {
                                 return event.plotScene() == PlotScene{5, 6} || event.plotScene() == PlotScene{5, 7};
                             }) && std::ranges::none_of(state.missions, [](const auto &mission) {

@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local function recover(date, address, version, remaining)
-  if remaining ~= 0 or host.campaign_recovery_gate() ~= 1 or host.campaign_faction() ~= "arunmor" or
+  if remaining ~= 0 or host.campaign_state_get("recovery-gate", 0) ~= 1 or host.campaign_faction() ~= "arunmor" or
     host.special_completed(4) ~= 0 then return nil end
 
   local deadline = "hacker-elite:plot.revelation-deadline."

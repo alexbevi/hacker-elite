@@ -259,12 +259,16 @@ receipt in event order.
 The motion sensor and gateway confirmation share the canvas task host for
 input, appearance, caption reveals and reload.
 
+The campaign recovery gate is a pack-state value. The game save reader
+imports the historical boolean and the compatibility bindings share the
+canonical value with the Lua campaign.
+
 ## Next checkpoint
 
-**Move a saved world field to pack-defined state.** Choose a game rule whose
-private state still lives in the native session schema. Preserve the existing
-save through an import at the game boundary. Verify the default rule,
-replacement, and save continuation through the pack record operations.
+**Remove a duplicated native presentation path.** Reuse an existing host for
+a game view that still owns its own layout or screen lifecycle in C++.
+Exercise the default view, pack replacement and retirement through the normal
+desktop path.
 
 ## Desktop and core simulation priorities
 

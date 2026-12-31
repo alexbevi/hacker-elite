@@ -9,6 +9,7 @@ local function initialize()
   host.set_campaign_program_version("revelation", 0.2)
   host.set_campaign_program_version("faith", starting_faith)
   host.campaign_state_set("faction", starting_faction)
+  host.campaign_state_set("recovery-gate", 0)
   local hour = (host.random(0, 0x7fffffff) * 12) >> 31
   host.schedule_scene(host.date(2010, 3, 25, hour), opening_act, opening_scene)
   return nil

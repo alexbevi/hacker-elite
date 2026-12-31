@@ -137,14 +137,19 @@ end}''')
         reordered = 'reordered' in name
         draw = 'assert(host.random(0, 2) == 0); remaining = remaining - 1' if reordered else 'host.random(0, 2)'
         failure = 'error("reset-publication-private-marker")' if name.endswith('-failed') else ''
-        pack(name, 'world.plot-recovery', ['messageformat-v1', 'plot-recovery-v5', 'plot-scene-v21'], '''
+        features = ['messageformat-v1', 'plot-recovery-v5', 'plot-scene-v21']
+        if reordered:
+            features.append('campaign-state-v1')
+        gate_query = ('host.campaign_state_get("recovery-gate", -1)' if reordered
+                      else 'host.campaign_recovery_gate()')
+        pack(name, 'world.plot-recovery', features, '''
 return {recover=function(date, address, version, remaining)
     assert((address == "10.20.30.41" and version == 1.25) or
            (address == "10.20.30.42" and version == 1.5))
     ''' + draw + '''
     assert((remaining == 0 or remaining == 1) and host.recovery_phase() == "offline")
     host.news(40 + remaining, "org.example.recovery:headline", "org.example.recovery:details")
-    if remaining == 0 and host.campaign_recovery_gate() == 1 and host.campaign_faction() == "arunmor"
+    if remaining == 0 and ''' + gate_query + ''' == 1 and host.campaign_faction() == "arunmor"
             and host.special_completed(24) == 0
             and host.complete_special(24, false, "org.example.recovery:headline") then
         host.record_campaign_victory("org.example.recovery:headline", "SWEEP-CLEAR")
@@ -182,11 +187,13 @@ end}''')
         catalog['messages']['briefing'] = {'format': 'icu-mf1', 'text': 'Report to {contact} after cleanup.',
                                            'arguments': {'contact': 'string'}}
         write_json(path, catalog)
+        arm_gate = ('host.campaign_state_set("recovery-gate", 1)' if reordered
+                    else 'host.arm_campaign_recovery()')
         (folder / scene['script']).write_text('''return {run=function(date, act, scene)
     assert(act == 4 and scene == 1)
     host.assign_special(24, 3, 125, "Recovery Office", "org.example.recovery:headline",
         "org.example.recovery:details", "org.example.recovery:briefing")
-    host.arm_campaign_recovery()
+    ''' + arm_gate + '''
     host.track_infection("10.20.30.41", 1.25)
     host.track_infection("10.20.30.42", 1.5)
     return nil
@@ -244,7 +251,8 @@ if __name__ == '__main__':
                     key=lambda body: body['state']['generation'])
         assert saved['version'] >= 125 and saved['state']['plot_phase'] == {'act': 4, 'scene': 1}
         assert saved['state']['campaign_state']['hacker-elite']['faction'] == 1
-        assert saved['state']['plot_recovery_gate'] is True
+        assert saved['state']['campaign_state']['hacker-elite']['recovery-gate'] == 1
+        assert 'plot_recovery_gate' not in saved['state']
         assert saved['state']['plot_infections'] == ['10.20.30.41', '10.20.30.42']
         assert 'plot_victory' not in saved['state']
         completed = json.loads((root / 'plot-cleanup-completed.bin').read_bytes()[8:-4])
@@ -253,6 +261,11 @@ if __name__ == '__main__':
             computers = body['state']['company_world']['computers']
             assert [computer['revelation_date'] for computer in computers
                     if computer['address'] in saved['state']['plot_infections']] == [saved['state']['date']] * 2
+        scoped_home = root / 'plot-cleanup-reordered-saved'
+        scoped = max((json.loads(path.read_bytes()[8:-4]) for path in scoped_home.glob('Agent.state[01]')),
+                     key=lambda body: body['state']['generation'])
+        assert scoped['state']['campaign_state']['org.example.recovery']['recovery-gate'] == 1
+        assert 'recovery-gate' not in scoped['state']['campaign_state']['hacker-elite']
         run(root, 'plot-cleanup-restart')
         assert snapshot == {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in home.iterdir() if p.is_file()}
 

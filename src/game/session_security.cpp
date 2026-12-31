@@ -2930,7 +2930,6 @@ void SessionSecurityChange::Data::publishWorld(SessionState &state) noexcept {
     state.campaignVersionReport = std::move(candidate.campaignVersionReport);
     state.additionalCampaignVersionReportEntries = candidate.additionalCampaignVersionReportEntries;
     state.plotVictory.swap(candidate.plotVictory);
-    state.plotRecoveryGate = candidate.plotRecoveryGate;
     state.plotAgents.swap(candidate.plotAgents);
     state.plotPersonNames.swap(candidate.plotPersonNames);
     state.plotInfections.swap(candidate.plotInfections);

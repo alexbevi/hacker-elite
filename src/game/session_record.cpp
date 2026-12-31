@@ -1348,7 +1348,6 @@ void appendCampaignFields(Json &result, const SessionState &state, unsigned vers
         result["plot_victory"] = {{"description", textJson(victory.description)},
                                   {"code", victory.code ? Json(*victory.code) : Json(nullptr)}};
     }
-    if (state.plotRecoveryGate) result["plot_recovery_gate"] = *state.plotRecoveryGate;
     if (!state.plotAgents.empty()) {
         auto roles = Json::array();
         for (const auto &[role, person] : state.plotAgents) roles.push_back({{"role", role}, {"person", person}});
@@ -1389,8 +1388,6 @@ void readCampaignFields(const Json &value, SessionState &result, unsigned versio
         result.plotVictory = SessionCampaignVictory{text(victory.at("description"), version),
             victory.at("code").is_null() ? std::nullopt : std::optional(string(victory.at("code")))};
     }
-    if (version >= 113 && value.contains("plot_recovery_gate"))
-        result.plotRecoveryGate = boolean(value.at("plot_recovery_gate"));
     if (version >= 121 && version < 124 && value.contains("plot_site_visited") && boolean(value.at("plot_site_visited"))) {
         require(result.campaignPrograms.has_value());
         result.campaignState.set(baseCampaignOwner, campaignSiteVisitedKey, 1);
@@ -1409,6 +1406,13 @@ void readCampaignFields(const Json &value, SessionState &result, unsigned versio
                 else result.campaignState.set(owner, key, signed64(entry));
             }
         }
+    }
+    if (version >= 113 && value.contains("plot_recovery_gate")) {
+        require(result.campaignPrograms.has_value());
+        const auto gate = std::int64_t(boolean(value.at("plot_recovery_gate")));
+        const auto stored = result.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey);
+        require(!stored || *stored == gate);
+        result.campaignState.set(baseCampaignOwner, campaignRecoveryGateKey, gate);
     }
     if (version >= 110 && version < 125 && value.contains("plot_faction")) {
         const auto faction = signed32(value.at("plot_faction"));
@@ -1884,7 +1888,6 @@ unsigned campaignRecordVersion(const SessionState &value) {
     if (value.campaignProgramVersion("faith")) version = 108;
     if (value.plotPhase) version = 111;
     if (value.plotVictory) version = 112;
-    if (value.plotRecoveryGate) version = 113;
     if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers,
             [](const auto &computer) { return computer.siteNotice.has_value(); })) version = 122;
     if (!value.campaignState.owners().empty()) version = 125;

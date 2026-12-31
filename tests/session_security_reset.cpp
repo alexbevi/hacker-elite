@@ -408,7 +408,9 @@ void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::pa
                         std::ranges::count(before.messages, "Recovery Office", &SessionMessage::sender) + 1 &&
                     state.messages.back().sender == "Recovery Office" && !state.obituary,
                 "Last offline recovery lost its live victory or sent more than one notice");
-        require(state.plotRecoveryGate == true && state.account.balance == before.account.balance + 125 &&
+        const auto gateOwner = reordered ? "org.example.recovery" : baseCampaignOwner;
+        require(state.campaignState.get(gateOwner, campaignRecoveryGateKey) == 1 &&
+                    state.account.balance == before.account.balance + 125 &&
                     state.progress->legacySpecialMask() == (1 << 24) &&
                     state.mail->uplinkScore == before.mail->uplinkScore + 3 &&
                     std::ranges::none_of(state.missions, [](const auto &mission) { return mission.specialMission == 24; }),
@@ -534,7 +536,7 @@ void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::pa
         if (name == "plot-cleanup") {
             for (const auto [armed, faction] : std::array{
                      std::pair{false, 1}, std::pair{true, -1}}) {
-                state.plotRecoveryGate = armed;
+                state.campaignState.set(baseCampaignOwner, campaignRecoveryGateKey, std::int64_t(armed));
                 state.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
                 const auto recovery = fixture.session.prepareWorldUpdate();
                 const auto &after = recovery.state();
@@ -542,7 +544,7 @@ void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::pa
                             after.account == state.account && after.progress == state.progress,
                         "Ineligible recovery awarded the objective");
             }
-            state.plotRecoveryGate = true;
+            state.campaignState.set(baseCampaignOwner, campaignRecoveryGateKey, 1);
             state.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
         }
         if (reordered) state.randomSeed = 12345u;

@@ -562,7 +562,7 @@ end
 local function close_outbreak_window()
     host.set_campaign_phase(5, 6)
     host.campaign_state_set("skip-outbreak-tick", 1)
-    host.arm_campaign_recovery()
+    host.campaign_state_set("recovery-gate", 1)
     local alignment = faction()
     local deadline = "hacker-elite:plot.revelation-deadline."
     if alignment == arc then

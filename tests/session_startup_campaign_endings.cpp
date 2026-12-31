@@ -362,8 +362,7 @@ void verifyCloseWindowOrdinaryNotifications(const ContentSet &content, const Res
         auto equal = game.prepareWorldUpdate();
         require(equal.dispatchesWorld(), "The outbreak window equality tick did not reach the scheduler");
         game.commitSecurity(equal);
-        require(world.worldSchedule == schedule && world.plotRecoveryGate == branch.plotRecoveryGate &&
-                    world.campaignState == branch.campaignState && !world.obituary,
+        require(world.worldSchedule == schedule && world.campaignState == branch.campaignState && !world.obituary,
                 "The outbreak window closed at deadline equality");
 
         world.date = deadline + 1;
@@ -381,7 +380,8 @@ void verifyCloseWindowOrdinaryNotifications(const ContentSet &content, const Res
 
         auto due = game.prepareWorldUpdate();
         const auto &candidate = due.state();
-        require(world.sameWorld(before) && candidate.plotPhase == close && candidate.plotRecoveryGate == true &&
+        require(world.sameWorld(before) && candidate.plotPhase == close &&
+                    candidate.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey) == 1 &&
                     candidate.campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 1 &&
                     candidate.plotVictory == before.plotVictory && candidate.missions == ordinaryResult.missions &&
                     candidate.progress == ordinaryResult.progress && candidate.account == ordinaryResult.account &&
@@ -661,7 +661,8 @@ void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Rea
     (void)expectedQueue.detachDue(world.date);
     expectedQueue.insertPack(defeat.date + 30 * 86400, Test::basePackEvent("membership-fee"));
     require(world.obituary && world.obituary->reason.key == "hacker-elite:plot.revelation-victory.ending" &&
-                world.plotPhase == PlotScene{5, 7} && world.speed == 0 && world.plotRecoveryGate == true &&
+                world.plotPhase == PlotScene{5, 7} && world.speed == 0 &&
+                world.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey) == 1 &&
                 world.plotVictory && world.plotVictory->code && world.plotVictory->code->starts_with("ARC") &&
                 world.obituary->specialMissions == (awards | 1 << 9) && world.account.balance == balance + 50000 - 300 &&
                 std::ranges::none_of(world.missions, [](const auto &mission) { return mission.specialMission == 9; }) &&

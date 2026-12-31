@@ -1544,12 +1544,13 @@ later scene against the ordinary-only result, including the RNG state.
 ### Pack-owned campaign state
 
 `campaign-state-v1` adds `campaign_state_get(key, default) -> integer` and
-`campaign_state_set(key, value) -> nil` to selected opening, scene, reply and
-site-visit callbacks. The selected provider's pack ID supplies the namespace. Lua chooses
+`campaign_state_set(key, value) -> nil` to selected opening, scene, reply,
+site-visit and recovery callbacks. The selected provider's pack ID supplies the namespace. Lua chooses
 keys and meanings, and behaviors in the same pack share values. Keys contain
 1–64 ASCII letters, digits, periods, underscores or hyphens. Each session can
-retain 33 namespaces with up to 65 signed 64-bit integer values each. This
-allows migration of the legacy faction when the previous limits are full.
+retain 34 namespaces with up to 66 signed 64-bit integer values each. This
+allows import of the legacy faction and recovery gate when the earlier
+limits are full.
 A missing key returns the caller's default. Zero is a stored value.
 
 With `campaign-state-text-v1`, the same namespace also supports
@@ -1740,17 +1741,26 @@ codes retain their stored values.
 
 ### Campaign recovery rewards
 
-Body 113 adds the optional boolean `plot_recovery_gate`. New campaigns save
-it clear. Older records leave it unknown. `plot-scene-v21` inherits version
-20 and adds `arm_campaign_recovery() -> nil` to record that the campaign
-has reached its cleanup phase. The call sets the gate for an initialized
-campaign and can be repeated. Scenes and recovery rules can read it with
-`campaign_recovery_gate() -> integer`, which returns -1 for unknown, 0 for
-clear or 1 for armed.
+The default campaign stores `recovery-gate` in the
+[`hacker-elite` campaign namespace](#pack-owned-campaign-state).
+The Lua initializer sets it to 0. The cleanup scene sets it to 1 and the
+recovery rule reads it. Replacement scene and recovery rules in the same
+pack can share their own gate through the same state operations.
+Opening providers declaring `campaign-recovery-state-v1` own initialization
+through `campaign_state_set`. Earlier opening providers receive a clear gate
+in the base namespace.
 
-`plot-recovery-v5` inherits version 4 and adds this gate query,
-`campaign_faction()`, `special_completed(number)` and
-`complete_special(number, adverse, receipt_key)` from the
+The save reader imports the optional boolean `plot_recovery_gate` from
+body 113 and later into the base namespace as 0 or 1. An absent legacy field
+leaves the key absent. When both forms are present they must agree. New saves
+write the campaign-state key.
+
+The compatibility bindings from `plot-scene-v21` and `plot-recovery-v5`
+operate on the same base key. `arm_campaign_recovery() -> nil` sets it to 1
+for an initialized campaign. `campaign_recovery_gate() -> integer` returns
+-1 for an absent key, 0 for clear or 1 for armed.
+`plot-recovery-v5` also exposes `campaign_faction()`, `special_completed(number)`
+and `complete_special(number, adverse, receipt_key)` from the
 [special-assignment contract](#special-assignments). The selected recovery
 rule decides whether the phase, faction, remaining infection count and
 objective qualify. It can settle an existing assignment, publish its notice

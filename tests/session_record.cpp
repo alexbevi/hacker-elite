@@ -3801,6 +3801,25 @@ void campaignStateRecords(SessionState state, const ContentSet &content) {
                 decodeSessionRecord(bytes, state.profile, content).sameWorld(migrated),
             "Campaign state did not round trip with the legacy flag retired");
 
+    for (bool armed : {false, true}) {
+        auto prior = Json::parse(original.begin() + 8, original.end() - 4);
+        prior["version"] = 113;
+        prior["state"]["plot_recovery_gate"] = armed;
+        const auto imported = decodeSessionRecord(wireFrame(prior), state.profile, content);
+        const auto written = encodeSessionRecord(imported, content);
+        const auto normalized = Json::parse(written.begin() + 8, written.end() - 4);
+        require(imported.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey) == std::int64_t(armed) &&
+                    !normalized["state"].contains("plot_recovery_gate") &&
+                    decodeSessionRecord(written, state.profile, content).sameWorld(imported),
+                "The legacy recovery gate did not migrate to pack state");
+    }
+
+    auto duplicateGate = body;
+    duplicateGate["state"]["plot_recovery_gate"] = true;
+    duplicateGate["state"]["campaign_state"]["hacker-elite"][campaignRecoveryGateKey] = 0;
+    rejects([&] { decodeSessionRecord(wireFrame(duplicateGate), state.profile, content); },
+            SessionRecordCode::InvalidFields);
+
     auto retired = body;
     auto &namespaces = retired["state"]["campaign_state"];
     namespaces["org.hackerelite.base"] = namespaces.at("hacker-elite");
@@ -3858,6 +3877,27 @@ void campaignStateRecords(SessionState state, const ContentSet &content) {
             "Migrating a full base namespace lost captured values");
     full["version"] = 125;
     rejects([&] { decodeSessionRecord(wireFrame(full), state.profile, content); }, SessionRecordCode::InvalidFields);
+
+    auto fullGate = body;
+    fullGate["state"]["plot_recovery_gate"] = true;
+    auto &fullGateOwners = fullGate["state"]["campaign_state"];
+    fullGateOwners = Json::object();
+    for (unsigned index = 0; index < 33; ++index)
+        fullGateOwners["org.example.story" + std::to_string(index)] = Json{{"clue", index}};
+    auto imported = decodeSessionRecord(wireFrame(fullGate), state.profile, content);
+    require(imported.campaignState.owners().size() == 34 &&
+                imported.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey) == 1 &&
+                decodeSessionRecord(encodeSessionRecord(imported, content), state.profile, content).sameWorld(imported),
+            "Recovery gate migration could not add a base namespace to a full save");
+
+    fullGateOwners = Json::object();
+    for (unsigned index = 0; index < 65; ++index)
+        fullGateOwners["hacker-elite"]["clue-" + std::to_string(index)] = index;
+    imported = decodeSessionRecord(wireFrame(fullGate), state.profile, content);
+    require(imported.campaignState.owners().at("hacker-elite").size() == 66 &&
+                imported.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey) == 1 &&
+                decodeSessionRecord(encodeSessionRecord(imported, content), state.profile, content).sameWorld(imported),
+            "Recovery gate migration could not add a field to a full base namespace");
 
     auto malformed = body;
     malformed["state"]["campaign_state"]["org.example.story"]["clue"] = UINT64_MAX;

@@ -531,7 +531,7 @@ void verifyAgentDirectoryBank(const SessionState &state) {
 void verifyOpeningPlot(const SessionState &state, float version, std::uint32_t first, std::uint32_t last) {
     require(state.campaignProgramVersion("revelation") == version && state.campaignProgramVersion("faith") == 0.0f &&
                 state.campaignState.get(baseCampaignOwner, campaignFactionKey) == 0 && state.plotPhase == PlotScene{0, 0} &&
-                state.plotRecoveryGate == false &&
+                state.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey) == 0 &&
                 state.worldSchedule && state.worldSchedule->pendingPlots.empty(),
             "Startup lost a campaign program version or runnable scene");
     const auto &plot = campaignEvent(state, {1, 2});
@@ -818,7 +818,8 @@ void verifyArcDefeatFromLaunch(GameSession &game, const ContentSet &content, con
     auto ending = game.prepareWorldUpdate();
     require(world.sameWorld(before), "The generated defeat published before the checked save");
     (void)game.completeTerminal(ending, storage, content);
-    require(world.plotPhase == PlotScene{5, 6} && world.plotRecoveryGate == true && world.obituary &&
+    require(world.plotPhase == PlotScene{5, 6} && world.obituary &&
+                world.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey) == 1 &&
                 world.obituary->reason.key == "hacker-elite:plot.revelation-deadline.arc-defeat" &&
                 world.speed == 0 && !world.plotVictory && world.account.balance == before.account.balance &&
                 world.missions == before.missions &&
@@ -7111,7 +7112,8 @@ void continueEarnedArunmorRecovery(GameSession &game, const ContentSet &content,
     const auto reopen = [&] { reopenEarnedCampaignSave(game, content, reader, storage); };
     const auto dispatch = [&](PlotScene scene) { dispatchEarnedArunmorScene(game, scene); };
     const auto &raided = *game.state();
-    require(raided.plotRecoveryGate == true && raided.campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 1 &&
+    require(raided.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey) == 1 &&
+                raided.campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 1 &&
                 raided.plotInfections && !raided.plotInfections->empty() && !raided.plotVictory &&
                 std::ranges::any_of(raided.messages, [](const auto &message) {
                     return message.subject.key == "hacker-elite:plot.revelation-deadline.raid";
@@ -7134,7 +7136,7 @@ void continueEarnedArunmorRecovery(GameSession &game, const ContentSet &content,
         return state.plotInfections == remainingAfterFirst && !state.progress->completedObjectives.contains(4) &&
             std::ranges::find(state.missions, mission) != state.missions.end() && state.account.balance == balance &&
             state.mail->uplinkScore == scores.first && state.mail->neuromancerScore == scores.second &&
-            state.plotRecoveryGate == true && !state.plotVictory && !state.obituary && state.news == news &&
+            state.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey) == 1 && !state.plotVictory && !state.obituary && state.news == news &&
             std::ranges::find(state.worldSchedule->events, std::optional{PlotScene{5, 3}}, &WorldEvent::plotScene) ==
                 state.worldSchedule->events.end();
     };
@@ -7246,7 +7248,8 @@ void verifyEarnedArunmorRecovery(GameSession &game, const ContentSet &content, c
     require(assignment != launched.missions.end() && assignment->contact == "internal@Arunmor.net" &&
                 assignment->difficulty == 20 && assignment->payment == 50000 && assignment->links.size() == 1 &&
                 assignment->codes.size() == 1 && assignment->codes.front().address == assignment->links.front() &&
-                launched.plotInfections && launched.plotInfections->size() == 3 && launched.plotRecoveryGate == false,
+                launched.plotInfections && launched.plotInfections->size() == 3 &&
+                launched.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey) == 0,
             "The earned CounterAttack launch lost its assignment or initial infections");
     const auto raid = campaignEvent(launched, {5, 6});
     require(raid.date == launched.date + 600, "The earned CounterAttack raid lost its ten-minute deadline");
@@ -10637,7 +10640,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         plotInput.campaignPrograms.reset();
         plotInput.campaignState = {};
         plotInput.plotPhase.reset();
-        plotInput.plotRecoveryGate.reset();
         plotInput.plotInfectionAttempts.reset();
         std::erase_if(plotInput.worldSchedule->events, [](const auto &event) { return event.plotScene().has_value(); });
         plotInput.randomSeed = 90817;
@@ -10832,7 +10834,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     resumed.state()->campaignState.get(baseCampaignOwner, campaignFactionKey) ==
                         state.campaignState.get(baseCampaignOwner, campaignFactionKey) &&
                     resumed.state()->plotPhase == state.plotPhase &&
-                    resumed.state()->plotRecoveryGate == state.plotRecoveryGate &&
+                    resumed.state()->campaignState.get(baseCampaignOwner, campaignRecoveryGateKey) ==
+                        state.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey) &&
                     campaignEvent(*resumed.state(), {1, 2}) == campaignEvent(state, {1, 2}),
                 "Restoring the first save reran plot startup or moved its scene");
         verifyLiveComputerActivity(resumed, *shared->content, false);

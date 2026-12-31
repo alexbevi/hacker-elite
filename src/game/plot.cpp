@@ -199,7 +199,7 @@ void appendCampaignProgramHosts(std::vector<ScriptHostFunction> &hosts, SessionS
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state,
                                 std::string_view rule, ScriptCancellation cancellation) {
     require(state.worldSchedule && !state.campaignPrograms &&
-                !state.plotPhase && !state.plotVictory && !state.plotRecoveryGate && !state.plotInfectionAttempts &&
+                !state.plotPhase && !state.plotVictory && !state.plotInfectionAttempts &&
                 !state.hasCampaignVersionReport() && state.worldSchedule->pendingPlots.empty(),
             "Plot opening requires the new world's schedule");
     const auto selected = content.behavior(rule);
@@ -231,7 +231,8 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
         require(candidate.campaignProgramVersion("faith").has_value(), "Legacy plot opening omitted its starting values");
     }
     candidate.plotPhase = PlotScene{0, 0};
-    candidate.plotRecoveryGate = false;
+    if (!selected.requirements.contains("campaign-recovery-state-v1"))
+        candidate.campaignState.set(baseCampaignOwner, campaignRecoveryGateKey, 0);
     SessionRandom random(state.randomSeed);
     bool invoking = false;
     const auto active = [&] {
@@ -892,14 +893,16 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     if (capabilities.readRecoveryGate) {
         hosts.push_back({"campaign_recovery_gate", {}, Integer, [&](auto) -> ScriptValue {
             active();
-            return candidate.plotRecoveryGate ? std::int64_t(*candidate.plotRecoveryGate) : -1;
+            const auto gate = candidate.campaignState.get(baseCampaignOwner, campaignRecoveryGateKey).value_or(-1);
+            require(gate >= -1 && gate <= 1, "Invalid stored campaign recovery gate");
+            return gate;
         }});
     }
     if (capabilities.armRecoveryGate) {
         hosts.push_back({"arm_campaign_recovery", {}, Nil, [&](auto) -> ScriptValue {
             active();
             require(candidate.campaignPrograms.has_value(), "Recovery gate requires an initialized campaign");
-            candidate.plotRecoveryGate = true;
+            candidate.campaignState.set(baseCampaignOwner, campaignRecoveryGateKey, 1);
             return {};
         }});
     }
@@ -3069,7 +3072,8 @@ void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSc
             std::int64_t(candidate.plotInfections->size())};
         (void)runPlot(content, recoveryTarget, "recover", candidate, *schedule, args,
                       {.recovery = phaseHost ? std::optional(phase) : std::nullopt, .recoveryPhaseQuery = phaseQuery,
-                       .orderedRecoveryNotices = orderedNotices, .readFaction = settleRecovery, .recordVictory = recordVictory,
+                       .orderedRecoveryNotices = orderedNotices, .campaignState = true,
+                       .readFaction = settleRecovery, .recordVictory = recordVictory,
                        .readRecoveryGate = settleRecovery, .settleRecovery = settleRecovery,
                        .readSettlementContact = orderedNotices && selected.requirements.contains("special-assignment-contact-v1")},
                       cancellation);
