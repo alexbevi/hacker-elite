@@ -119,6 +119,14 @@ local function reload_manifest(name)
   host.key("F5", false)
 end
 
+local function wait_until(predicate)
+  for _ = 1, 100 do
+    if predicate() then return true end
+    host.tick(100)
+  end
+  return predicate()
+end
+
 local function reload()
   host.key("Ctrl+Alt+F5", false)
   click("hud_memory")
@@ -145,7 +153,7 @@ local function reload()
   click("memory_block 38")
   local diagnostic = host.diagnostic()
   assert(diagnostic == "", diagnostic)
-  host.remember_target()
+  assert(host.remember_target(), "Memory did not target the scrolled slot")
   host.move(row)
 
   local old = host.control(title)
@@ -171,11 +179,14 @@ local function reload()
   host.activate_retired(old)
   assert(host.exists("reload_memory") and host.same_target())
 
-  for _ = 1, 100 do
-    if host.target_deleted() then break end
-    host.tick(100)
-  end
-  assert(host.target_deleted() and host.exists("reload_memory"))
+  assert(wait_until(function() return host.file_at(40) == "" end))
+  assert(host.file_at(0) == "Grouped" and host.exists("reload_memory"))
+  assert(wait_until(host.target_ready))
+  assert(host.file_at(2) == "Grouped" and host.file_at(3) == "")
+  click("replacement_1")
+  assert(host.remember_target(), "The replacement did not redirect the empty row to the visible file")
+  assert(wait_until(function() return host.file_at(0) == "" end))
+  assert(host.file_at(15) == "File_Deleter")
   click("reload_memory")
   click("hud_memory")
   assert(host.exists("reload_memory") and not host.exists(title))

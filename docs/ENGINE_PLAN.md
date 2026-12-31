@@ -265,9 +265,9 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Move a desktop control decision into its owning view.** Route a pane or
-task action through the existing view commands and retire the corresponding
-native decision. Verify default and replacement input across reload.
+**Move a persisted gameplay decision into the owning pack.** Keep the
+engine's checked save and publication mechanisms. Verify the default rule
+and a replacement after reopening the same save.
 
 ## Desktop and core simulation priorities
 

@@ -3,6 +3,7 @@
 #include "inspection_scenario.h"
 #include "desktop_arrival_sounds.h"
 #include "app/desktop.h"
+#include "app/view_arguments.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -222,24 +223,27 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         using enum ScriptKind;
         using Test::Scenario::Args;
         std::optional<FileDeleterState> pending;
-        const auto file = model.gateway.files.atMemory(40)->id;
         const auto target = [&]() {
             return session.fileDeleter(session.tasks()->first("File_Deleter"));
         };
         scenario("reload", desktop, *shared, 1001, {
-            {"remember_target", {}, Nil, [&](Args) -> ScriptValue {
+            {"remember_target", {}, Boolean, [&](Args) {
                 const auto *state = target();
-                require(state && state->phase == FileDeleterPhase::Target && state->required > 0,
-                        "Memory did not target the file at the scrolled slot");
+                if (!state || state->phase != FileDeleterPhase::Target || state->required <= 0) return false;
                 pending = *state;
-                return {};
+                return true;
             }},
             {"same_target", {}, Boolean, [&](Args) {
                 const auto *state = target();
                 return state && pending && *state == *pending;
             }},
-            {"target_deleted", {}, Boolean, [&](Args) {
-                return !model.gateway.files.find(file) && model.gateway.files.atMemory(0);
+            {"file_at", {Integer}, String, [&](Args args) {
+                const auto *at = model.gateway.files.atMemory(ViewArguments::number(args[0], 0, FileBank::maxCapacity));
+                return at ? at->data.title : std::string{};
+            }},
+            {"target_ready", {}, Boolean, [&](Args) {
+                const auto *state = target();
+                return state && state->phase == FileDeleterPhase::Target && state->required == 0;
             }},
         });
     }

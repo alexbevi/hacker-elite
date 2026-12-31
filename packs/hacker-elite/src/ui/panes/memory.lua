@@ -56,8 +56,12 @@ local function compose(_, _, initial, count, _, _, requested)
   return "list"
 end
 
-local actions = { hover = "highlight", release = "target", scroll = "scroll" }
-local function handle(state, action)
+local actions = { hover = "highlight", scroll = "scroll" }
+local function handle(state, action, _, row, offset)
+  if action == "release" then
+    host.command("target", tostring(offset + row - 1))
+    return state
+  end
   if not actions[action] then return pane.handle(state, action) end
   host.command(actions[action], "")
   return state

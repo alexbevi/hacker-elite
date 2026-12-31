@@ -49,7 +49,11 @@ return {
     end
     return "list"
   end,
-  handle = function(state, action)
+  handle = function(state, action, _, row, offset)
+    if action == "inspect" and row == 2 then
+      host.command("target", tostring(offset))
+      return state
+    end
     if action ~= "back" then return "" end
     host.command("close", "")
     return state

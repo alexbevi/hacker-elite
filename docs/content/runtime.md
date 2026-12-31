@@ -1636,13 +1636,18 @@ or requested offset to the available window, including after a capacity change.
 | `host.strip(style, group, first, last)` | Supply one row per control in order, including blanks with an empty style. Positive groups share an outline. The booleans enable top and bottom edges independently. |
 | `host.strip_text(ref, x, width, height, baseline, opacity)` | Add up to eight white captions to the current row. Position and baseline are relative to the row origin. Opacity is a byte. |
 
-`handle(state, action, _, value)` receives a one-based row for pointer actions,
-a zero-based requested offset for scrollbar input or zero for static controls.
-Return the same state with `host.command(name, "")` to request `highlight`,
-`target`, `scroll` or `close`. Omit the command to ignore input.
-The [adapter](../../src/app/local_form_pane.cpp) resolves the displayed row to a
-slot and file identity. A changed bank refreshes the view and discards the
-stale release. The [file target](../../src/game/session_file_target.cpp) and
+`handle(state, action, _, value, offset)` receives a one-based row for pointer
+actions, a zero-based requested offset for scrollbar input or zero for static
+controls. The last argument is the current zero-based viewport offset. Return
+the same state with an empty command argument for `highlight`, `scroll` or
+`close`. Omit the command to ignore input.
+`host.command("target", slot)` accepts a zero-based slot as decimal text.
+The bundled view selects the released row with `offset + value - 1`.
+An earlier view can pass an empty argument to retain the released-row mapping.
+The [adapter](../../src/app/local_form_pane.cpp) checks that the chosen slot
+has a displayed row and resolves its file identity and anchor. A changed
+bank refreshes the view and discards the stale release.
+The [file target](../../src/game/session_file_target.cpp) and
 the rendered rows publish together. A successful F5 reload passes the current
 offset and highlighted group to the new layout. The active file task keeps its
 target and continues through the same checked publication. See the

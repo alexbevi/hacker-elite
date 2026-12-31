@@ -44,7 +44,7 @@ boundary. The recovered capacity*5 caption is preserved in a catalog.
 ## Standalone and pack mapping
 
 The [Memory view](../content/runtime.md#memory-pane) lays out the pane and
-chooses gradients, captions, group boundaries, scrolling and input actions.
+chooses gradients, captions, group boundaries, scrolling and target slots.
 The [adapter](../../src/app/local_form_pane.cpp) retains the displayed bank and
 passes a checked slot, file identity and control position to the
 [session](../../src/game/session_file_target.cpp). A row release without a

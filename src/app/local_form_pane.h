@@ -130,7 +130,7 @@ private:
     std::pair<std::unique_ptr<ViewForm>, std::unique_ptr<MailDraftEditor>> composeDraft(
         const ContentSet &content, const Draft &draft, std::uint32_t now);
     void refreshFiles(FileBank bank, int offset, const std::function<void()> &publish = {});
-    void targetFile(int row);
+    void targetFile(int row, std::string_view argument);
     std::optional<HudStatusRatings> ratings() const;
     bool registered() const;
     void activate(const ViewForm::Event &event);

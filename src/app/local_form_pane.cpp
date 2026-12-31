@@ -8,6 +8,7 @@
 #include "app/view_form.h"
 #include "app/view_poll_policy.h"
 #include <algorithm>
+#include <charconv>
 #include <utility>
 
 namespace HackerElite {
@@ -428,7 +429,9 @@ void LocalFormPane::activate(const ViewForm::Event &event) {
         }
         const auto row = event.row;
         auto command = [&] {
-            if (_accounts || _files || _connection) {
+            if (_files)
+                return _view->handle(event, {false, std::int64_t(row), std::int64_t(_view->listOffset())}).command;
+            if (_accounts || _connection) {
                 const bool current = _accounts && row && _accounts->selectedRow(*_accounts->session.state()) == row;
                 return _view->handle(event, {current, std::int64_t(row)}).command;
             }
@@ -442,10 +445,11 @@ void LocalFormPane::activate(const ViewForm::Event &event) {
             using enum FinanceAccountAction::Kind;
             _request = FinanceAccountAction{command->name == "select" ? Select : Dial,
                                             _accounts->references.at(row - 1)};
-        } else if (_files && command->argument.empty()) {
-            if (command->name == "scroll") refreshFiles(_files->session.state()->gateway.files, row);
+        } else if (_files) {
+            if (command->name == "target") targetFile(row, command->argument);
+            else if (!command->argument.empty()) throw std::runtime_error("Unexpected Memory command argument");
+            else if (command->name == "scroll") refreshFiles(_files->session.state()->gateway.files, row);
             else if (command->name == "highlight") _files->hovered = _view->highlightRow(row);
-            else if (command->name == "target") targetFile(row);
             else throw std::runtime_error("Invalid Memory command");
         } else if (_connection) {
             if (!command->argument.empty()) throw std::runtime_error("Unexpected diagram argument");
@@ -510,15 +514,23 @@ void LocalFormPane::publishFileBank(const FileBank &preview, const std::function
     else refreshFiles(preview, _view->listOffset(), publish);
 }
 
-void LocalFormPane::targetFile(int row) {
+void LocalFormPane::targetFile(int row, std::string_view argument) {
     auto &session = _files->session;
     const auto &current = session.state()->gateway.files;
     if (_files->bank != current) {
         refreshFiles(current, _view->listOffset());
         return;
     }
-    const auto bounds = _view->rowBounds(row);
-    const auto slot = _view->listOffset() + row - 1;
+    if (row <= 0) throw std::runtime_error("Memory target requires a row");
+    const int offset = _view->listOffset();
+    int slot = offset + row - 1;
+    if (!argument.empty()) {
+        const auto end = argument.data() + argument.size();
+        const auto parsed = std::from_chars(argument.data(), end, slot);
+        if (parsed.ec != std::errc{} || parsed.ptr != end || slot < offset || slot == INT32_MAX)
+            throw std::runtime_error("Invalid Memory target slot");
+    }
+    const auto bounds = _view->rowBounds(slot - offset + 1);
     const auto *file = _files->bank.atMemory(slot);
     auto pending = session.prepareGatewayFileTarget(
         {file ? std::optional(file->id) : std::nullopt, slot, FileTargetPosition{bounds.x, bounds.y, bounds.h}});
