@@ -384,7 +384,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"expect_slider", {String, String, Integer, Integer, Integer, Integer, String, String, String, Integer}, Nil, cues.expect()},
         {"expect_rect", {String, String, Integer, Integer, Integer, Integer}, Nil, cues.expect()},
         {"expect_image", {String, String, String, String, String, Integer, Integer, Integer, Integer, Integer, String, String}, Nil, cues.expect()},
-        {"expect_flow", {String, Integer, Integer, Integer, Integer, String}, Nil, cues.expect()},
+        {"expect_flow_from", {String, Integer, Integer, Integer, Integer, String, String}, Nil, cues.expect()},
         {"expect_image_button", {String, String, String, String, String, Integer, Integer, Integer, Integer}, Nil, cues.expect()},
         {"expect_label", {String, String, String, Integer, Integer, Integer, Integer}, Nil, cues.expect()},
         {"expect_arrow", {String, String, String, Integer, Integer, Integer, Integer, String}, Nil, cues.expect()},

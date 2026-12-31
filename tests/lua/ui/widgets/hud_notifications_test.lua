@@ -22,11 +22,11 @@ local function layout()
   local state = host.open()
   host.expect_image("image", "hud_message ", "hud/email.tif", "hud/email_h.tif", "hud/email_c.tif",
     222, 439, 24, 24, 85, "message", "hacker-elite:hud.notification.message.tooltip")
-  host.expect_flow("flow", 610, -30, 1000, 0, "script")
+  host.expect_flow_from("flow_from", 610, -30, 1000, 0, "script", "")
   host.expect_string_integer("sound", "newmail.wav", 25)
   host.expect_image("image", "hud_mission ", "hud/mission.tif", "hud/mission_h.tif", "hud/mission_c.tif",
     222, 439, 24, 24, 85, "mission", "hacker-elite:hud.notification.mission.tooltip")
-  host.expect_flow("flow", 610, -30, 1000, 300, "script")
+  host.expect_flow_from("flow_from", 610, -30, 1000, 300, "script", "message")
   host.expect_string_integer("sound", "newmail.wav", 25)
   assert(host.viewport("compose", state, 640, 480) == "form")
   return nil

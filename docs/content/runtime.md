@@ -1904,10 +1904,14 @@ for `compose(state, width, height)`. Declare one strip each for `message` and
 | Operation per strip | Contract |
 | --- | --- |
 | `host.image(prefix, normal, hover, pressed, x, y, w, h, opacity, kind, tipKey)` | Set the arrival rectangle, textures, list kind and generic tooltip. The host appends a zero-based list index to the prefix. Use distinct prefixes with neither containing the other at the start. Keep `hud_message ` and `hud_mission ` with trailing spaces for tutorial highlights. |
-| `host.flow(firstX, stepX, arrivalMs, reflowMs, hover)` | Each slot advances by the signed step from the first X, counting preceding strips. Arrival takes 1–60000 ms. Zero reflow keeps the slot fixed, otherwise idle slots move to changed targets in 1–60000 ms. |
+| `host.flow_from(firstX, stepX, arrivalMs, reflowMs, hover, offsetList)` | Each slot advances by the signed step from the first X. Pass `"message"` or `"mission"` to advance it by that list's size first, or an empty string for an independent strip. Arrival takes 1–60000 ms. Zero reflow keeps existing slots fixed, otherwise idle slots move to changed targets in 1–60000 ms. |
 | `host.sound(sample, percent)` | Optionally request one WAV under `sounds/` at 0–100 percent gain per newly registered slot. Rebinding a retained slot stays silent. |
 
-Use `"script"` in `host.flow` to compose hover text with
+The bundled view counts the message list as the mission strip's offset.
+Older views can call `host.flow(firstX, stepX, arrivalMs, reflowMs, hover)`
+to count the preceding strip automatically.
+
+Use `"script"` as the hover value to compose hover text with
 `compose(state, width, height, kind)`. For a message, `host.value(field)`
 reads the localized `subject` or `sender`. For a mission it reads
 `description`. The view can return a field directly or bind up to 16 unique

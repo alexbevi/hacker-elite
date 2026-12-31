@@ -11,13 +11,13 @@ end
 local function compose(state, width, height, kind)
   if kind then return tooltip(kind) end
 
-  local function strip(kind, image, reflow)
+  local function strip(kind, image, reflow, offset_list)
     icon("hud_" .. kind .. " ", "hud/" .. image, 222, height - 41, 24, kind, "notification." .. kind)
-    host.flow(width - 30, -30, 1000, reflow, "script")
+    host.flow_from(width - 30, -30, 1000, reflow, "script", offset_list)
     host.sound("newmail.wav", 25)
   end
-  strip("message", "email", 0)
-  strip("mission", "mission", 300)
+  strip("message", "email", 0, "")
+  strip("mission", "mission", 300, "message")
   return "form"
 end
 

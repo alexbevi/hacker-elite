@@ -225,6 +225,17 @@ return {
 }
 """
     (pack / "src/notice_strip.lua").write_text("local rejected\n" + strip_source, encoding="utf-8")
+    for variant, offset in (("independent-strips", ""), ("invalid-strip-offset", "unknown")):
+        script = f"src/{variant}.lua"
+        source = strip_source.replace(
+            'host.flow(500, 30, 200, 100, "script")',
+            'host.flow_from(kind == "message" and 500 or 620, 30, 200, 100, "script", '
+            f'kind == "message" and "" or {json.dumps(offset)})',
+        )
+        (pack / script).write_text("local rejected\n" + source, encoding="utf-8")
+        variant_manifest = copy.deepcopy(manifest)
+        variant_manifest["views"]["notice-strip"]["script"] = script
+        write_json(pack / f"{variant}.json", variant_manifest)
     for kind in ("message", "mission"):
         script = f"src/bad_{kind}_tooltip.lua"
         (pack / script).write_text(f"local rejected = {json.dumps(kind)}\n" + strip_source, encoding="utf-8")

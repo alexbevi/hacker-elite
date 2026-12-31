@@ -24,11 +24,20 @@ std::string_view name(NotificationKind kind) {
     }
     throw std::invalid_argument("Unknown notification kind");
 }
+NotificationKind notificationKind(std::string_view key) {
+    if (key == "message") return NotificationKind::Message;
+    if (key == "mission") return NotificationKind::Mission;
+    throw std::runtime_error("Unknown notification list");
+}
+std::size_t listSize(const HudNotificationState &model, NotificationKind kind) {
+    return kind == NotificationKind::Message ? model.messages.size() : model.missions.size();
+}
 struct Strip {
     NotificationKind kind;
     std::string prefix, tip, hover;
     SDL_Rect origin;
     int first, step;
+    std::optional<NotificationKind> offsetList;
     std::uint32_t arrival = 0, reflow = 0;
     std::optional<PlaySound> sound;
     std::array<Image, 3> images;
@@ -67,9 +76,7 @@ std::array<Strip, 2> compose(const GameEntry::Form &form, const Resources &resou
         if (count == strips.size() || (count && !strips[count - 1].arrival))
             throw std::runtime_error("Unexpected notification image");
         auto &strip = strips[count++];
-        if (string(a[9]) == "message") strip.kind = NotificationKind::Message;
-        else if (string(a[9]) == "mission") strip.kind = NotificationKind::Mission;
-        else throw std::runtime_error("Unknown notification list");
+        strip.kind = notificationKind(string(a[9]));
         strip.prefix = string(a[0]);
         if (strip.prefix.empty() || strip.prefix.size() > 128 ||
             (count == 2 && (strip.kind == strips.front().kind || strip.prefix.starts_with(strips.front().prefix) ||
@@ -84,9 +91,10 @@ std::array<Strip, 2> compose(const GameEntry::Form &form, const Resources &resou
         strip.tip = string(a[10]);
         return {};
     };
-    auto flow = [&](auto a) -> ScriptValue {
+    auto flow = [&](auto a, std::optional<NotificationKind> offsetList) -> ScriptValue {
         if (!count || strips[count - 1].arrival) throw std::runtime_error("Unexpected notification layout");
         auto &strip = strips[count - 1];
+        strip.offsetList = offsetList;
         strip.first = number(a[0], 0, width - strip.origin.w);
         strip.step = number(a[1], -1024, 1024);
         strip.arrival = number(a[2], 1, 60000);
@@ -103,7 +111,13 @@ std::array<Strip, 2> compose(const GameEntry::Form &form, const Resources &resou
     };
     if (form.content.invokeView(form.target, "compose", args, {
             {"image", {String, String, String, String, Integer, Integer, Integer, Integer, Integer, String, String}, Nil, image},
-            {"flow", {Integer, Integer, Integer, Integer, String}, Nil, flow},
+            {"flow", {Integer, Integer, Integer, Integer, String}, Nil, [&](auto a) {
+                return flow(a, count == 2 ? std::optional{strips.front().kind} : std::nullopt);
+            }},
+            {"flow_from", {Integer, Integer, Integer, Integer, String, String}, Nil, [&](auto a) {
+                const auto &list = string(a[5]);
+                return flow(a, list.empty() ? std::nullopt : std::optional{notificationKind(list)});
+            }},
             {"sound", {String, Integer}, Nil, sound}}) != "form" || count != strips.size() || !strips.back().arrival)
         throw std::runtime_error("Incomplete notification layout");
     composeAppearances(form.content, strips);
@@ -270,8 +284,7 @@ struct HudNotifications::State {
     };
     int targetX(NotificationIdentity entry, const HudNotificationState &model) const {
         const auto &strip = stripFor(entry.kind);
-        const auto preceding = strips.front().kind == NotificationKind::Message ? model.messages.size() : model.missions.size();
-        const auto slot = entry.index + (strips.front().kind == entry.kind ? 0 : preceding);
+        const auto slot = entry.index + (strip.offsetList ? listSize(model, *strip.offsetList) : 0);
         return strip.first + static_cast<int>(slot) * strip.step;
     }
     bool needsLayout() const {
@@ -297,7 +310,7 @@ struct HudNotifications::State {
         for (const auto &strip : strips) {
             const auto kind = strip.kind;
             std::set<std::uint32_t> ids;
-            const auto count = kind == NotificationKind::Message ? model.messages.size() : model.missions.size();
+            const auto count = listSize(model, kind);
             for (std::uint32_t index = 0; index < count; ++index) {
                 const auto id = kind == NotificationKind::Message ? model.messages[index].id : model.missions[index].id;
                 if (!id || !ids.insert(id).second)
