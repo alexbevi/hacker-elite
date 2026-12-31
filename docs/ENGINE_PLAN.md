@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Share progress caption rendering with the canvas text primitives.**
-Replace the progress panel's private text painters using the
-[shared rendering path](content/runtime.md#presentation-views). Preserve both
-reference glyph placement and shaped text clipping under Lua-selected geometry.
+**Move assignment-deadline compatibility selection into Lua.**
+Use the [scheduled event contract](content/mission-scheduling.md#handler-registration)
+to select the compatibility rule for older assignment-deadline handlers.
+Preserve the existing callback signatures and checked removal of expired assignments.
 
 ## Desktop and core simulation priorities
 

@@ -66,7 +66,7 @@ public:
 private:
     void compose(TaskProgressView &view, const std::string &selectedProgram) {
         const auto weak = weak_from_this();
-        view.compose(*shared.resources, std::to_string(handle.instance), selectedProgram, {
+        view.compose(std::to_string(handle.instance), selectedProgram, {
             .workAction = lan && lan != LanDiscoveryKind::Scan ? PanelAction::Select : PanelAction::Start,
             .activeTime = [weak]() -> std::optional<std::uint32_t> {
                 if (const auto self = weak.lock(); self && self->active()) return self->now;
@@ -98,10 +98,7 @@ private:
     bool pending() const override { return panel->hasPendingInput(); }
 
     void compose(const ContentSet &source, std::uint32_t tick, bool opening) override {
-        auto next = opening
-            ? std::make_unique<TaskProgressView>(renderer, shared.data, source, shared.locale, shared.assets->fonts,
-                                                 buttons, shared.localized, target)
-            : panel->replacement(source);
+        auto next = std::make_unique<TaskProgressView>(renderer, ViewSource(shared, source), buttons, target);
         auto selectedProgram = selectProgressPanelProgram(source, kind);
         compose(*next, selectedProgram);
         if (!opening) next->restorePresentation(*panel, tick, positioned);

@@ -64,7 +64,7 @@ public:
 private:
     std::array<SDL_Point, ControlCount> compose(TaskProgressView &view, const std::string &program) {
         const auto weak = weak_from_this();
-        view.compose(*shared.resources, std::to_string(handle.instance), program, {
+        view.compose(std::to_string(handle.instance), program, {
             .workAction = TaskProgressView::Action::Select,
             .activeTime = [weak]() -> std::optional<std::uint32_t> {
                 if (const auto self = weak.lock(); self && self->active()) return self->now;
@@ -89,10 +89,7 @@ private:
     bool pending() const override { return panel->hasPendingInput() || serial == UINT64_MAX; }
 
     void compose(const ContentSet &source, std::uint32_t tick, bool opening) override {
-        auto next = opening
-            ? std::make_unique<TaskProgressView>(renderer, shared.data, source, shared.locale, shared.assets->fonts,
-                                                 buttons, shared.localized, target)
-            : panel->replacement(source);
+        auto next = std::make_unique<TaskProgressView>(renderer, ViewSource(shared, source), buttons, target);
         const auto program = selectProgressPanelProgram(source, "decypher");
         const auto nextOffsets = compose(*next, program);
         if (!opening) next->restorePresentation(*panel, tick, false);

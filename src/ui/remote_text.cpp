@@ -107,10 +107,15 @@ void positionMeasuredLine(RemoteText &line, SDL_Rect bounds, int baseline, Rgb i
 
 RemoteText prepareMeasuredLine(const IcuData &data, const FontSet &fonts, const CatalogSelection &selected,
                                FontRole role, int minimumHeight, int legacyBaseline, bool referenceEnglish) {
-    const auto &text = selected.message.text;
+    return prepareMeasuredLine(data, fonts, selected.message.text, selected.message.locale, role,
+                               minimumHeight, legacyBaseline, referenceEnglish && referenceText(selected));
+}
+
+RemoteText prepareMeasuredLine(const IcuData &data, const FontSet &fonts, const std::string &text,
+                               const std::string &locale, FontRole role, int minimumHeight, int legacyBaseline,
+                               bool legacy) {
     if (text.size() > 65536)
         throw std::runtime_error("Measured text exceeds 65536 bytes");
-    const bool legacy = referenceEnglish && referenceText(selected);
     RemoteText line{text, RemoteTextStyle::Text, role, {0, 0, 0, minimumHeight}, legacy, {}, {}};
     int baseline = legacyBaseline;
     if (legacy) {
@@ -122,7 +127,7 @@ RemoteText prepareMeasuredLine(const IcuData &data, const FontSet &fonts, const 
         if (!text.empty())
             line.lines.push_back(text);
     } else {
-        line.shaped = prepareTextLine(data, text, selected.message.locale, "measured.line", fonts, line.bounds, role);
+        line.shaped = prepareTextLine(data, text, locale, "measured.line", fonts, line.bounds, role);
         const auto &measured = line.shaped->lines.front();
         line.bounds.w = measured.right - measured.left;
         const int inkHeight = line.shaped->above + line.shaped->below;
@@ -174,6 +179,18 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const
                            ? Rgb{255, 255, 255}
                        : part.style == Style::Title || part.style == Style::ClippedTitle || part.style == Style::MenuOption ? _menuText
                                                                                        : _foreground;
+    if (const auto &placement = part.linePlacement) {
+        if (!applyClip(placement->clip ? &*placement->clip : nullptr)) return;
+        const int x = origin.x + placement->origin.x;
+        const int y = origin.y + placement->origin.y;
+        if (part.legacy) text.drawLegacy(part.text, x, y, color, opacity);
+        else if (part.shaped) {
+            const auto &line = part.shaped->lines.front();
+            text.drawShaped(line.shaped.runs, x - line.left, y, color, opacity);
+        }
+        return;
+    }
+
     const bool centered = part.style == Style::CenteredCaption;
     const bool clippedButton = part.style == Style::ClippedButton || part.style == Style::CenteredClippedButton;
     const bool centeredButton = part.style == Style::CenteredButton;

@@ -1585,9 +1585,10 @@ receives `compose(program, borderWidth, progressHeight)` after layout. It calls
 once and returns `"caption-placement"`. Coordinates are relative to the
 progress control. Keep the inset and nonempty clip inside the supplied panel
 width, the clip inside the progress height, and the baseline in 0…767.
-The clip always applies to shaped text and applies to reference glyphs when
-`clipReference` is true. The bundled placement leaves reference glyphs
-unclipped and draws captions five pixels in and nine pixels down.
+The [shared text painter](../../src/ui/remote_text.cpp) clips shaped text and
+clips reference glyphs when `clipReference` is true. The bundled placement
+leaves reference glyphs unclipped and draws captions five pixels in and nine
+pixels down.
 
 At attachment and on F5, the selected
 [update router](../../packs/hacker-elite/src/ui/tasks/progress_panel_policy_route.lua)

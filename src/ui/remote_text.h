@@ -38,6 +38,11 @@ enum class RemoteTextStyle {
     ClippedStatus
 };
 struct RemoteText {
+    struct LinePlacement {
+        SDL_Point origin;
+        std::optional<SDL_Rect> clip;
+    };
+
     std::string text;
     RemoteTextStyle style;
     FontRole role;
@@ -48,6 +53,7 @@ struct RemoteText {
     std::optional<Rgb> ink{};
     bool legacyOverflow = false;
     std::optional<int> baseline{};
+    std::optional<LinePlacement> linePlacement{};
 };
 bool referenceText(const CatalogSelection &message);
 RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const CatalogSelection &selected,
@@ -55,6 +61,9 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
 
 RemoteText prepareMeasuredLine(const IcuData &data, const FontSet &fonts, const CatalogSelection &selected,
                                FontRole role, int minimumHeight, int legacyBaseline, bool referenceEnglish);
+RemoteText prepareMeasuredLine(const IcuData &data, const FontSet &fonts, const std::string &text,
+                               const std::string &locale, FontRole role, int minimumHeight, int legacyBaseline,
+                               bool legacy);
 void positionMeasuredLine(RemoteText &line, SDL_Rect bounds, int baseline, Rgb ink);
 
 class RemoteTextPainter {

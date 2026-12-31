@@ -82,12 +82,9 @@ TaskProgressPolicy::Update TaskProgressPolicy::prepare(std::span<const ScriptVal
     return std::exchange(_staged, {});
 }
 
-TaskProgressView::TaskProgressView(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
-                                   std::string locale, const FontSet &fonts, ButtonManager &buttons,
-                                   bool localized, std::string target)
-    : _renderer(renderer), _data(data), _content(content), _locale(std::move(locale)), _target(std::move(target)),
-      _fonts(fonts), _buttons(buttons), _reference(!localized && _locale == "en"),
-      _legacy(renderer, fonts.get(FontRole::Small)), _shaped(renderer, fonts.cascade(FontRole::Small)) {}
+TaskProgressView::TaskProgressView(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, std::string target)
+    : _renderer(renderer), _source(std::move(source)), _target(std::move(target)), _buttons(buttons),
+      _painter(renderer, _source.assets.fonts, _source.assets.theme) {}
 
 TaskProgressView::~TaskProgressView() { remove(); }
 
@@ -97,7 +94,7 @@ void TaskProgressView::composeInputOrder(const std::string &program, Action work
     std::vector<Action> staged;
     bool mayClose = false;
     bool mayWork = false;
-    auto view = _content.activateView("hacker-elite:progress-panel-dispatch", {
+    auto view = _source.content.activateView("hacker-elite:progress-panel-dispatch", {
         {"enqueue", {String}, Nil, [&](auto args) -> ScriptValue {
             const auto &request = ViewArguments::string(args[0]);
             if (request == "close" && std::exchange(mayClose, false))
@@ -133,20 +130,20 @@ std::span<const TaskProgressView::Action> TaskProgressView::takeInput(bool block
     return _inputOrders[dispatchCase(blocked, pending.close, pending.work)];
 }
 
-void TaskProgressView::compose(const Resources &resources, std::string instance, std::string program, Input input) {
-    const auto layout = _content.invokeView(_target, "open", {}, {});
+void TaskProgressView::compose(std::string instance, std::string program, Input input) {
+    const auto layout = _source.content.invokeView(_target, "open", {}, {});
     if (layout.empty() || layout.size() > 256) throw std::runtime_error("Invalid progress tool view state");
 
     using namespace ViewArguments;
     using enum ScriptKind;
     std::size_t imageBytes = 0;
     const auto image = [&](const ScriptValue &asset) {
-        return std::make_unique<ImageTexture>(_renderer, loadViewImage(resources, string(asset), -1, 0, imageBytes));
+        return std::make_unique<ImageTexture>(_renderer, loadViewImage(_source.resources, string(asset), -1, 0, imageBytes));
     };
     const std::array<ScriptValue, 3> args{layout, std::move(instance), std::move(program)};
     std::array<std::optional<Action>, releaseInputs.size()> requests;
     const auto commandName = workCommand(input.workAction);
-    const auto inputResult = _content.invokeView("hacker-elite:progress-panel-input", "compose",
+    const auto inputResult = _source.content.invokeView("hacker-elite:progress-panel-input", "compose",
         std::span(args).last<1>(), {
             {"on_release", {String, String}, Nil, [&](auto a) -> ScriptValue {
                 auto &request = requests[indexOf(releaseInputs, a[0])];
@@ -173,12 +170,12 @@ void TaskProgressView::compose(const Resources &resources, std::string instance,
         Layer{"close", &TaskProgressView::drawClose},
     };
     static_assert(layers.size() == std::tuple_size_v<decltype(_drawOrder)>);
-    auto drawOrder = _content.activateView("hacker-elite:progress-panel-layers");
+    auto drawOrder = _source.content.activateView("hacker-elite:progress-panel-layers");
     const auto indices = orderedIndices(string(drawOrder->invoke("order", std::span(args).last<1>())),
                                         layers, "progress panel draw order", &Layer::name);
     std::ranges::transform(indices, _drawOrder.begin(), [&](auto index) { return layers[index].draw; });
 
-    const auto result = _content.invokeView(_target, "compose", args, {
+    const auto result = _source.content.invokeView(_target, "compose", args, {
         {"control", {String, String, Integer, Integer, Integer, Integer, String, String}, Nil,
          [&](auto a) -> ScriptValue {
             const auto role = indexOf(controlRoles, a[0]);
@@ -197,7 +194,7 @@ void TaskProgressView::compose(const Resources &resources, std::string instance,
             auto &control = _controls[role];
             control = _buttons.addNew(id, bounds);
             if (!tip.empty()) {
-                control->tooltip = _content.viewText(_target, _locale, tip).message.text;
+                control->tooltip = _source.content.viewText(_target, _source.locale, tip).message.text;
                 _buttons.validateTooltip(control->tooltip);
             }
             if (action.empty()) {
@@ -273,7 +270,7 @@ void TaskProgressView::compose(const Resources &resources, std::string instance,
     const auto progressHeight = _controls[Progress]->bounds.h;
     const std::array<ScriptValue, 3> placementArgs{args.back(), std::int64_t(borderWidth), std::int64_t(progressHeight)};
     std::optional<CaptionPlacement> placement;
-    const auto placed = _content.invokeView("hacker-elite:progress-panel-caption-placement", "compose", placementArgs, {
+    const auto placed = _source.content.invokeView("hacker-elite:progress-panel-caption-placement", "compose", placementArgs, {
         {"place_caption", {Integer, Integer, Integer, Integer, Integer, Integer, Boolean}, Nil, [&](auto a) -> ScriptValue {
             if (placement) throw std::runtime_error("Duplicate progress caption placement");
             const SDL_Point origin{number(a[0], 0, borderWidth - 1), number(a[1], 0, 767)};
@@ -287,7 +284,7 @@ void TaskProgressView::compose(const Resources &resources, std::string instance,
     if (placed != "caption-placement" || !placement) throw std::runtime_error("Invalid progress caption placement");
     _captionPlacement = *placement;
 
-    const auto required = _content.invokeView("hacker-elite:progress-panel-caption-requirements", "compose",
+    const auto required = _source.content.invokeView("hacker-elite:progress-panel-caption-requirements", "compose",
         std::span(args).last<1>(), {
             {"require_caption", {String}, Nil, [&](auto a) -> ScriptValue {
                 const auto &phase = string(a[0]);
@@ -303,7 +300,7 @@ void TaskProgressView::compose(const Resources &resources, std::string instance,
 
     std::optional<SDL_FColor> outline;
     std::optional<int> opacity;
-    const auto palette = _content.invokeView("hacker-elite:progress-panel-palette", "compose",
+    const auto palette = _source.content.invokeView("hacker-elite:progress-panel-palette", "compose",
         std::span(args).last<1>(), {
             _fills.binding(),
             {"border_outline", {Number, Number, Number, Number}, Nil, [&](auto a) -> ScriptValue {
@@ -324,10 +321,6 @@ void TaskProgressView::compose(const Resources &resources, std::string instance,
 
     _caption = prepareCaption("title", 0);
     _controls[Progress]->caption = _caption->reveal.text();
-}
-
-std::unique_ptr<TaskProgressView> TaskProgressView::replacement(const ContentSet &content) const {
-    return std::make_unique<TaskProgressView>(_renderer, _data, content, _locale, _fonts, _buttons, !_reference, _target);
 }
 
 void TaskProgressView::restorePresentation(const TaskProgressView &previous, std::uint32_t now, bool keepPosition) {
@@ -360,47 +353,30 @@ void TaskProgressView::advanceCaption(std::uint32_t now) {
 }
 
 void TaskProgressView::shape(Caption &value) {
-    const auto &text = value.reveal.text();
-    const auto &clip = _captionPlacement.clip;
-    if (value.reference) (void)_fonts.get(FontRole::Small).layoutLegacy(text);
-    else value.shaped = prepareTextLine(_data, text, value.language, _target, _fonts,
-        {0, 0, clip.w, clip.h}, FontRole::Small);
-}
-
-void TaskProgressView::paint(const Caption &value, int x, int y, std::uint8_t opacity) {
-    RenderState restore(_renderer);
     const auto &placement = _captionPlacement;
-    auto clip = placement.clip;
-    clip.x += x;
-    clip.y += y;
-    check(SDL_SetRenderClipRect(&_renderer, !value.reference || placement.clipReference ? &clip : nullptr));
-
-    x += placement.origin.x;
-    y += placement.origin.y;
-    if (value.reference) _legacy.drawLegacy(value.reveal.text(), x, y, {255, 255, 255}, opacity);
-    else if (value.shaped) {
-        const auto &line = value.shaped->lines.front();
-        _shaped.drawShaped(line.shaped.runs, x - line.left, y, {255, 255, 255}, opacity);
-    }
+    value.line = prepareMeasuredLine(_source.data, _source.assets.fonts, value.reveal.text(), value.language,
+                                     FontRole::Small, placement.clip.h, placement.origin.y, value.reference);
+    const bool clipped = !value.reference || placement.clipReference;
+    value.line.linePlacement = RemoteText::LinePlacement{placement.origin, clipped ? std::optional(placement.clip) : std::nullopt};
 }
 
 std::unique_ptr<TaskProgressView::Caption> TaskProgressView::prepareCaption(std::string_view phase, std::uint32_t now, bool animate) {
     const auto &spec = _captions.at(std::string(phase));
-    const auto message = _content.viewText(_target, _locale, spec.key);
+    const auto message = _source.content.viewText(_target, _source.locale, spec.key);
     const auto &text = message.message.text;
     if (text.find_first_of("\r\n\v\f") != text.npos) throw std::runtime_error("Progress caption must be a single line");
-    auto result = std::make_unique<Caption>(_data, text);
+    auto result = std::make_unique<Caption>(_source.data, text);
     result->language = message.message.locale;
     result->phase = phase;
     result->started = now;
-    result->reference = _reference && message.provider == "hacker-elite" && message.message.locale == "en" &&
-        std::ranges::all_of(text, [](unsigned char c) {return c < 128;});
-    shape(*result); paint(*result,0,0,0);
+    result->reference = !_source.localized && _source.locale == "en" && referenceText(message);
+    shape(*result);
+    _painter.draw(result->line, 0);
     if (animate && spec.millisPerGrapheme) {
-        const TextBuffer buffer(_data, text);
+        const TextBuffer buffer(_source.data, text);
         if (buffer.graphemes() > std::size_t(INT32_MAX / spec.millisPerGrapheme))
             throw std::runtime_error("Progress tool caption duration exhausted");
-        result->reveal = CaptionReveal(_data, _caption->reveal.text());
+        result->reveal = CaptionReveal(_source.data, _caption->reveal.text());
         result->reveal.start(text, now, buffer.graphemes() * spec.millisPerGrapheme);
         shape(*result);
     }
@@ -437,7 +413,7 @@ void TaskProgressView::drawFill() {
 
 void TaskProgressView::drawCaption() {
     const auto &bar = _controls[Progress]->bounds;
-    paint(*_caption, bar.x, bar.y);
+    _painter.draw(_caption->line, 255, nullptr, {bar.x, bar.y});
 }
 
 void TaskProgressView::drawClose() {

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "app/view_source.h"
 #include "audio/sound_command.h"
 #include "scripts/extended_math.h"
 #include "ui/button_manager.h"
 #include "ui/caption_reveal.h"
 #include "ui/progress_fills.h"
-#include "ui/text_box.h"
-#include "ui/text_renderer.h"
+#include "ui/remote_text.h"
 #include <array>
 #include <map>
 #include <memory>
@@ -16,7 +16,6 @@
 namespace HackerElite {
 class ContentSet;
 class ImageTexture;
-class Resources;
 
 std::string selectProgressPanelProgram(const ContentSet &content, std::string_view kind);
 
@@ -56,19 +55,17 @@ public:
         std::uint32_t started = 0;
         bool reference = false;
         CaptionReveal reveal;
-        std::optional<TextBox> shaped;
+        RemoteText line{};
 
         Caption(const IcuData &data, std::string text) : reveal(data, std::move(text)) {}
     };
 
-    TaskProgressView(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
-                     const FontSet &fonts, ButtonManager &buttons, bool localized, std::string target);
+    TaskProgressView(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, std::string target);
     ~TaskProgressView();
     TaskProgressView(const TaskProgressView &) = delete;
     TaskProgressView &operator=(const TaskProgressView &) = delete;
 
-    void compose(const Resources &resources, std::string instance, std::string program, Input input);
-    std::unique_ptr<TaskProgressView> replacement(const ContentSet &content) const;
+    void compose(std::string instance, std::string program, Input input);
     void restorePresentation(const TaskProgressView &previous, std::uint32_t now, bool keepPosition);
     const Controls &controls() const { return _controls; }
     SDL_Point motionAdjustment(Role role) const { return _motionAdjustments[role]; }
@@ -101,7 +98,6 @@ private:
     void composeInputOrder(const std::string &program, Action workAction);
     void remove() noexcept;
     void shape(Caption &value);
-    void paint(const Caption &value, int x, int y, std::uint8_t opacity = 255);
     void drawIcon();
     void drawBorder();
     void drawFill();
@@ -110,12 +106,9 @@ private:
     using DrawLayer = void (TaskProgressView::*)();
 
     SDL_Renderer &_renderer;
-    const IcuData &_data;
-    const ContentSet &_content;
-    std::string _locale, _target;
-    const FontSet &_fonts;
+    ViewSource _source;
+    std::string _target;
     ButtonManager &_buttons;
-    bool _reference;
     Controls _controls;
     std::array<DrawLayer, 5> _drawOrder{};
     std::array<std::vector<Action>, 8> _inputOrders;
@@ -126,7 +119,7 @@ private:
     ProgressFills _fills;
     SDL_FColor _borderOutline{};
     std::uint8_t _borderOpacity{};
-    TextRenderer _legacy, _shaped;
+    RemoteTextPainter _painter;
     CaptionPlacement _captionPlacement{};
     std::map<std::string, CaptionSpec, std::less<>> _captions;
     std::unique_ptr<Caption> _caption;
