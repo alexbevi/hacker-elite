@@ -17,6 +17,29 @@ constexpr std::array phases{"awaiting", "recording", "analysing", "ready", "play
 void require(bool value, const char *message) {
     if (!value) throw std::runtime_error(message);
 }
+std::unique_ptr<BehaviorInstance> activateRecordingRule(const ContentSet &content, const ScriptCancellation &token) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:voice.analyser-recording";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto choose = exports.find("choose");
+    require(selected.requirements.contains("voice-analyser-recording-v1") && !selected.declaration.stateSchema &&
+                exports.size() == 1 && choose != exports.end() &&
+                choose->second.arguments == std::vector{String, String} && choose->second.result == String,
+            "Invalid Voice Analyser recording contract");
+    return content.activate(target, {}, token);
+}
+
+std::string_view phoneStageName(VoicePhoneObservation::Stage stage) {
+    using enum VoicePhoneObservation::Stage;
+    switch (stage) {
+    case Other: return "other";
+    case Speaking: return "speaking";
+    case HungUp: return "hung-up";
+    }
+    throw std::logic_error("Unknown Voice Analyser phone stage");
+}
+
 FileBank *bank(SessionState &state, const std::optional<std::string> &address) {
     if (!address) return &state.gateway.files;
     const auto host = std::ranges::find(state.hosts, *address, &SessionHost::address);
@@ -71,7 +94,7 @@ class GameSession::VoiceAnalyserTask final : public Task {
     FileTargetBinding fileTargetBinding() const noexcept override { return {FileTargetOutcome::VoiceAnalyser, &GameSession::prepareVoiceAnalyserTarget}; }
     VoiceAnalyserTask(GameSession &s, const ContentSet &c, float version, const GatewayDefinitions &g)
         : _session(s), _content(c), _gateways(g), _registry(s._tasks), _revision(s._revision), _version(version),
-          _token(std::make_shared<std::atomic_bool>(false)), _waveform(c) {}
+          _token(std::make_shared<std::atomic_bool>(false)), _recording(activateRecordingRule(c, _token)), _waveform(c) {}
     void bind(TaskHandle h) noexcept { _handle = h; _random = SessionRandom(static_cast<std::uint32_t>(h.instance)); }
     void cancel() noexcept override { _token->store(true); }
     const VoiceAnalyserState &state() const { return _state; }
@@ -132,6 +155,31 @@ class GameSession::VoiceAnalyserTask final : public Task {
             throw std::runtime_error("Voice Analyser timing evaluation failed: " + selected.provider);
         }
     }
+    void observeRecording(VoiceAnalyserState &next, std::string_view observation,
+                          const std::optional<VoiceSample> &heard) {
+        using enum VoiceAnalyserPhase;
+        const std::array<ScriptValue, 2> args{std::string(voiceAnalyserPhaseName(_state.phase)),
+                                             std::string(observation)};
+        std::string choice;
+        try {
+            choice = std::get<std::string>(_recording->invoke("choose", args, _token));
+        } catch (...) {
+            throw std::runtime_error("Voice Analyser recording evaluation failed: " + _recording->provider());
+        }
+        if (choice == "hold") return;
+        if (choice == "record" && _state.phase == Awaiting && heard) {
+            next.sample = *heard;
+            next.phase = Recording;
+        } else if (choice == "cancel" && _state.phase == Recording) {
+            next.phase = Awaiting;
+        } else if (choice == "analyse" && _state.phase == Recording && heard) {
+            next.phase = Analysing;
+            next.deadline = phaseDeadline(next.phase, next.observedTime);
+        } else {
+            throw std::runtime_error("Invalid Voice Analyser recording transition");
+        }
+    }
+
     void tick(std::int32_t units) override {
         const auto view = _view.lock();
         if (!current() || !view || !view->active()) return;
@@ -155,18 +203,8 @@ class GameSession::VoiceAnalyserTask final : public Task {
         bool retire = false;
         switch (_state.phase) {
         case VoiceAnalyserPhase::Awaiting:
-            if (heard && phone->stage == VoicePhoneObservation::Stage::Speaking) {
-                next.sample = *heard;
-                next.phase = VoiceAnalyserPhase::Recording;
-            }
-            break;
         case VoiceAnalyserPhase::Recording:
-            if (!heard) {
-                next.phase = VoiceAnalyserPhase::Awaiting;
-            } else if (phone->stage == VoicePhoneObservation::Stage::HungUp) {
-                next.phase = VoiceAnalyserPhase::Analysing;
-                next.deadline = phaseDeadline(next.phase, now);
-            }
+            observeRecording(next, heard ? phoneStageName(phone->stage) : "unavailable", heard);
             break;
         case VoiceAnalyserPhase::Analysing:
             if (next.deadline > 0 && next.deadline < now) {
@@ -337,6 +375,7 @@ class GameSession::VoiceAnalyserTask final : public Task {
     float _version;
     std::shared_ptr<std::atomic_bool> _token;
     std::weak_ptr<VoiceAnalyserPresentation> _view;
+    std::unique_ptr<BehaviorInstance> _recording;
     VoiceWaveformRule _waveform;
     VoiceAnalyserState _state;
     SessionRandom _random{1};

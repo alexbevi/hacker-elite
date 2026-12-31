@@ -588,9 +588,21 @@ retained follow-mouse flag and selects the task. Closing removes the task;
 hiding controls pauses observations. Recreating controls returns to awaiting input
 without clearing the stored sample, waveform or deadlines. All task state is
 transient and disappears on session restore. CPU allocation still gates Tick.
-Phone speech starts recording. The final speech state starts analysis before
-the later terminal phone update. Leaving the phone during recording returns
-the task to awaiting input.
+The selected
+[recording rule](../../packs/hacker-elite/src/game/software/voice_analyser_recording.lua)
+`hacker-elite:voice.analyser-recording` requires `voice-analyser-recording-v1`.
+It exports `choose(phase: string, observation: string) -> string` and has no
+domain hosts. Each task uses its own instance. Only `awaiting` and `recording`
+receive observations. The input is `other`, `speaking` or `hung-up` for a
+checked current phone, and `unavailable` otherwise.
+
+`hold` leaves the phase alone. `record` starts recording from `awaiting`
+and captures the checked phone's identity. `analyse` starts timing from
+`recording` with a checked phone and preserves the captured sample.
+`cancel` returns a recording task to awaiting input. The host rejects an
+action outside these phases or a request to record or analyse without a current
+phone. The bundled rule records on speech, analyses on the final speech
+state, and cancels when the phone becomes unavailable.
 
 At the start of analysis or playback the selected
 [timing rule](../../packs/hacker-elite/src/game/software/voice_analyser_timing.lua)

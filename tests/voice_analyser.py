@@ -126,6 +126,27 @@ end}
         'return {select=function(title) return title=="Voice_Studio" and "voice-analyser" or "legacy" end}',
         encoding="utf-8",
     )
+    recording_target = "voice.analyser-recording"
+    for name, source in (
+        ("voice-recording-flow", """return {choose = function(phase, observation)
+  if phase == "awaiting" and observation == "other" then return "record" end
+  if phase == "recording" and observation == "speaking" then return "analyse" end
+  return "hold"
+end}"""),
+        ("voice-invalid-recording", 'return {choose = function() return "record" end}'),
+    ):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["id"] = name
+        manifest["requires"].append("voice-analyser-recording-v1")
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        rule = copy.deepcopy(model["behaviors"][recording_target])
+        rule["script"] = "scripts/recording.lua"
+        manifest["behaviors"] = {"recording": rule}
+        manifest["replacements"] = {f"hacker-elite:{recording_target}": "recording"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / rule["script"]).write_text(source, encoding="utf-8")
+
     timing_target = "voice.analyser-timing"
     for name, deadline in (
         ("voice-phase-timing", 'math.floor(now + (phase == "analysing" and 1200 or 3400))'),

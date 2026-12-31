@@ -179,6 +179,41 @@ void phaseTiming(Fixture &f, std::string_view provider) {
             "Selected playback did not finish at its deadline");
 }
 
+void recordingFlow(Fixture &f, bool invalid) {
+    using enum VoiceAnalyserPhase;
+    using Stage = VoicePhoneObservation::Stage;
+    const auto task = f.launch();
+    auto view = std::make_shared<View>();
+    f.game.attachVoiceAnalyser(task, view);
+    view->input = VoicePhoneObservation{phoneAddress, Stage::Speaking};
+    if (invalid) {
+        const auto before = f.record();
+        bool prepared = false;
+        view->preflight = [&] { prepared = true; };
+        rejects([&] { f.step(); });
+        require(!prepared && !f.game.voiceAnalyser(task) && f.record() == before,
+                "Recording without a connected phone published a candidate");
+        return;
+    }
+
+    f.connect();
+    const auto before = f.record();
+    f.step();
+    require(f.game.voiceAnalyser(task)->phase == Awaiting, "Selected recording rule did not defer speech");
+    view->input->stage = Stage::Other;
+    f.step();
+    auto state = f.game.voiceAnalyser(task);
+    require(state->phase == Recording && state->sample == VoiceSample{"Speaker", phoneAddress},
+            "Selected recording rule did not capture the checked phone");
+    view->now = 20.75;
+    view->input->stage = Stage::Speaking;
+    f.step();
+    state = f.game.voiceAnalyser(task);
+    require(state->phase == Analysing && state->deadline == 5020 &&
+                state->sample == VoiceSample{"Speaker", phoneAddress} && f.record() == before,
+            "Selected recording rule did not start analysis with the captured sample");
+}
+
 void observers(Fixture &f) {
     stage = "observer";
     const auto h = f.launch(); auto view = std::make_shared<View>(); f.game.attachVoiceAnalyser(h, view);
@@ -926,6 +961,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     auto renderer=std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)>(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
     {Fixture f(root,data,base,font,"observers");observers(f);}
+    for (const std::string provider : {"voice-recording-flow", "voice-invalid-recording"}) {
+        Fixture f(root, data, base, font, provider, 2, provider);
+        recordingFlow(f, provider == "voice-invalid-recording");
+    }
     for (const std::string provider : {"voice-phase-timing", "voice-invalid-analysis", "voice-invalid-playback"}) {
         Fixture f(root, data, base, font, provider, 2, provider);
         phaseTiming(f, provider);

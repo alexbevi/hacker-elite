@@ -472,6 +472,7 @@
     "trace-tracker-v1": ["behaviors-v1"],
     "trace-user-mission-v1": ["behaviors-v1"],
     "tutorial-progression-v6": ["behaviors-v1"],
+    "voice-analyser-recording-v1": ["behaviors-v1"],
     "voice-analyser-timing-v1": ["behaviors-v1"],
     "voice-identification-v1": ["behaviors-v1"],
     "voice-phone-v1": ["behaviors-v1"],
@@ -803,6 +804,7 @@
     "incoming-mail-v1",
     "rating-change-v1",
     "caught-immediate-v2",
+    "voice-analyser-recording-v1",
     "voice-analyser-timing-v1",
     "voice-transfer-v1",
     "voice-waveform-v1",
@@ -5039,6 +5041,13 @@
           "arguments": ["string", "number", "number", "integer"],
           "result": "boolean"
         }
+      },
+      "state_schema": null
+    },
+    "voice.analyser-recording": {
+      "script": "src/game/software/voice_analyser_recording.lua",
+      "exports": {
+        "choose": {"function": "choose", "arguments": ["string", "string"], "result": "string"}
       },
       "state_schema": null
     },

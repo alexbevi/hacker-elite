@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move Voice Analyser recording decisions into Lua.** Let the pack
-choose how phone observations start, cancel or complete recording. Keep
-connection authority, sampled voice identity and media publication native.
-Check the bundled transitions and a replacement recording rule.
+**Move Voice Analyser file-download completion into Lua.** Let the pack
+choose completion and reported progress from checked transfer counters.
+Keep source authority, task retirement and file publication native. Verify
+the default completion boundary and a replacement using the same file path.
 
 ## Desktop and core simulation priorities
 
