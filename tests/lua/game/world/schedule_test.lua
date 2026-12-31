@@ -59,6 +59,13 @@ local function expect_event(kind, initial, deadline)
   host.expect_string_string_integer("seed_event", kind, "", deadline)
 end
 
+local function run_schedule()
+  host.expect_call("apply_recurring_events")
+  host.expect_call("admit_campaign_scenes")
+  host.expect_call("prepare_pack_simulations")
+  host.prepare()
+end
+
 local function opening()
   set_missing(true)
   host.stub_flag("fact", "new-world", true)
@@ -66,7 +73,7 @@ local function opening()
   for index, kind in ipairs(opening_order) do
     expect_event(kind, true, 1200 + index)
   end
-  host.prepare()
+  run_schedule()
   return nil
 end
 
@@ -82,7 +89,7 @@ local function partial()
   host.expect_string_flag_result("npc_dispatch_seed_allowed", "missions.npc-dispatch-opening", false)
   expect_event("membership-fee", true, 4000)
   expect_event("offer-expiry", false, 3000)
-  host.prepare()
+  run_schedule()
   return nil
 end
 
@@ -91,14 +98,14 @@ local function missing_fee_facts()
   host.stub_flag("missing", "membership-fee", true)
   host.stub_flag("fact", "new-world", false)
   host.expect_string_flag_result("membership_fee_seed_allowed", "world.membership-fee-opening", false)
-  host.prepare()
+  run_schedule()
   return nil
 end
 
 local function restored()
   set_missing(false)
   host.stub_flag("fact", "new-world", false)
-  host.prepare()
+  run_schedule()
   return nil
 end
 
@@ -107,7 +114,7 @@ local function disabled_fine_phase()
   host.stub_flag("missing", "mission-due-check", true)
   host.stub_flag("fact", "new-world", false)
   expect_event("mission-due-check", false, 0)
-  host.prepare()
+  run_schedule()
   return nil
 end
 
@@ -116,7 +123,7 @@ local function retained_fine_phase()
   host.stub_flag("missing", "mission-due-check", true)
   host.stub_flag("fact", "new-world", false)
   host.expect_text_result("mission_due_phase", "disabled")
-  host.prepare()
+  run_schedule()
   return nil
 end
 

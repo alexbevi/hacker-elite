@@ -59,6 +59,9 @@ local function prepare()
       end
     end
   end
+  host.apply_recurring_events()
+  host.admit_campaign_scenes()
+  host.prepare_pack_simulations()
   return nil
 end
 

@@ -21,6 +21,7 @@
 #include "game/membership_fee.h"
 #include "game/npc_mission_attempt.h"
 #include "game/obituary.h"
+#include "game/opening_steps.h"
 #include "engine/legacy_recurring_event.h"
 #include "game/pack_simulation.h"
 #include "game/person_legal.h"
@@ -457,7 +458,8 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         return *growthAllowed;
     };
     using enum ScriptKind;
-    const bool selectsFinePhase = selected.requirements.contains("world-schedule-stateless-v10");
+    const bool sequencesOpening = selected.requirements.contains("world-schedule-stateless-v11");
+    const bool selectsFinePhase = sequencesOpening || selected.requirements.contains("world-schedule-stateless-v10");
     const bool selectsRegisteredEvents = selectsFinePhase || selected.requirements.contains("world-schedule-stateless-v9");
     const bool selectsFromFacts = selectsRegisteredEvents || selected.requirements.contains("world-schedule-facts-v1");
     const bool selectsDeadlines = selectsRegisteredEvents || selected.requirements.contains("world-schedule-deadlines-v1");
@@ -647,24 +649,43 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             return legacy->missing(name) && legacy->eligible(name);
         }});
     }
+    const auto applyRequests = [&] {
+        preparing = false;
+        for (auto &[event, requestedDate, finePhase] : requests) {
+            const auto date = requestedDate ? *requestedDate : legacy->deadline(event.name, newWorld, cancellation).value_or(0);
+            if (finePhase.has_value())
+                queue.missionDueEnabled = finePhase;
+            else if (event.owner == openingScheduleOwner && event.name == fineDueEvent)
+                queue.missionDueEnabled = date != 0;
+            if (date) queue.insertPack(date, std::move(event));
+        }
+    };
+    const auto admitScenes = [&] { selectPlotSceneDispatch(content, queue, cancellation); };
+    const auto prepareSimulations = [&] { preparePackSimulations(content, queue, state.date, cancellation); };
+
+    constexpr unsigned recurring = 1u << 0, scenes = 1u << 1, simulations = 1u << 2;
+    OpeningSteps steps("World schedule completion", recurring | scenes | simulations, cancellation);
+    if (sequencesOpening) {
+        hosts.push_back(steps.bind("apply_recurring_events", recurring, 0, applyRequests));
+        hosts.push_back(steps.bind("admit_campaign_scenes", scenes, recurring, admitScenes));
+        hosts.push_back(steps.bind("prepare_pack_simulations", simulations, scenes, prepareSimulations));
+    }
+
     auto rule = content.activate(target, std::move(hosts), cancellation);
     preparing = true;
     try {
-        rule->invoke("prepare", {}, cancellation);
+        if (sequencesOpening) {
+            steps.invoke(*rule, "prepare");
+        } else {
+            rule->invoke("prepare", {}, cancellation);
+            applyRequests();
+            admitScenes();
+            prepareSimulations();
+        }
     } catch (...) {
         if (seedFailure) std::rethrow_exception(seedFailure);
         throw;
     }
-    for (auto &[event, requestedDate, finePhase] : requests) {
-        const auto date = requestedDate ? *requestedDate : legacy->deadline(event.name, newWorld, cancellation).value_or(0);
-        if (finePhase.has_value())
-            queue.missionDueEnabled = finePhase;
-        else if (event.owner == openingScheduleOwner && event.name == fineDueEvent)
-            queue.missionDueEnabled = date != 0;
-        if (date) queue.insertPack(date, std::move(event));
-    }
-    selectPlotSceneDispatch(content, queue, cancellation);
-    preparePackSimulations(content, queue, state.date, cancellation);
     if (cancellation && cancellation->load()) throw std::runtime_error("World schedule preparation cancelled");
     result.loanInterestNext = result.worldSchedule->firstLoanInterestDeadline();
     result.validate(content);

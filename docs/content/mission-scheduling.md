@@ -115,8 +115,8 @@ order. A replacement can change ties or omit optional registrations. Existing
 entries keep their dates and identities, including multiple entries of one kind.
 Queue insertion, reservations and due dispatch use pack and event names.
 
-The bundled schedule declares `world-schedule-stateless-v10`. It inherits
-the registered event operations from `world-schedule-stateless-v9`, including
+The bundled schedule declares `world-schedule-stateless-v11`. It inherits the
+registered event operations from `world-schedule-stateless-v9`, including
 `host.missing(kind)`, `host.fact(name)`, `host.date()`,
 `host.seed_event(name, payload, date)`, the cadence queries and the prepared
 interest deadline described below. Registered event handlers define which
@@ -137,8 +137,17 @@ the selected [initializer](fines-and-investigations.md#daily-phase-initializatio
 and submits `host.initialize_mission_due_phase(enabled, date)`. The host checks
 that an enabled phase has a positive uint32 deadline and a disabled phase has
 zero. It rejects repeated requests and attempts to replace a known phase.
-V10 requires this operation for `mission-due-check`. Older schedules can
-still submit it through `seed_event`.
+V10 and later require this operation for `mission-due-check`. Older schedules
+can still submit it through `seed_event`.
+
+V11 schedules complete the private queue with three calls. First,
+`host.apply_recurring_events()` applies the staged requests in call order and
+closes registration. Then `host.admit_campaign_scenes()` reconciles retained
+and runnable scene entries against the selected admission rule. Finally,
+`host.prepare_pack_simulations()` validates the resulting queue and prepares
+each selected stateful simulation. The host rejects omitted, repeated and
+out-of-order steps. If any step fails, the entire candidate is discarded.
+Earlier schedule contracts receive the same completion sequence automatically.
 
 `world-schedule-seed-selection-v1` adds
 `host.company_growth_seed_allowed(rule)`. Bare names resolve in Hacker

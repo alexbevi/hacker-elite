@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move opening simulation orchestration into the Lua schedule.**
-Keep scene admission, authored simulation setup and queue insertion transactional
-while letting the pack sequence them. Verify that new and restored sessions
-retain the same queue order and that a failed setup discards the candidate.
+**Let the new-session Lua flow sequence authored opening event seeding.**
+Keep seed providers after recurring and campaign preparation in the bundled
+flow. Verify that an authored pack can enqueue an opening event, that reopening
+does not enqueue it again, and that a failing provider discards first-save state.
 
 ## Desktop and core simulation priorities
 

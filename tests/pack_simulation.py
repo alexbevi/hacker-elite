@@ -14,7 +14,7 @@ binary, data, base = (Path(item).resolve() for item in sys.argv[1:])
 delivery = Path(__file__).parent.resolve() / "fixtures/rule-packs/dispatch-test"
 
 
-def run(home, mode, *packs, reject=False, base_pack=base):
+def run(home, mode, *packs, reject=False, base_pack=base, error_contains=None):
     def snapshot():
         return {path.name: path.read_bytes() for path in home.iterdir() if path.is_file()}
 
@@ -23,6 +23,8 @@ def run(home, mode, *packs, reject=False, base_pack=base):
         [binary, data, home, mode, base_pack, *packs], capture_output=True, text=True, timeout=30
     )
     assert result.returncode == (1 if reject else 0), (mode, packs, result.stderr)
+    if error_contains is not None:
+        assert error_contains in result.stderr, (mode, packs, result.stderr)
     if reject and mode == "new":
         assert not list(home.glob("Agent.state*")), "Failed opening published a session slot"
     elif reject or mode in ("inspect", "open") or mode.startswith(("check-", "reject")):
@@ -169,6 +171,74 @@ def upgrade(root):
     current.write_bytes(saved)
     run(home, "save")
     assert latest(home)["state"]["world_schedule"]["records"] == records
+
+
+def opening_orchestration(root):
+    schedule_pack = root / "opening-orchestration"
+    model = json.loads((base / "manifest.json").read_text())
+    manifest = json.loads((delivery / "manifest.json").read_text())
+    manifest["id"] = "opening-orchestration-test"
+    manifest["requires"].append("world-schedule-stateless-v11")
+    declaration = model["behaviors"]["world.schedule"]
+    declaration.pop("imports")
+    declaration["script"] = "schedule.lua"
+    manifest["behaviors"] = {"schedule": declaration}
+    manifest["replacements"] = {"hacker-elite:world.schedule": "schedule"}
+    schedule_pack.mkdir()
+    (schedule_pack / "manifest.json").write_text(json.dumps(manifest))
+    source = schedule_pack / "schedule.lua"
+
+    def schedule(steps):
+        source.write_text("""
+          return {prepare = function()
+            if host.missing("loan-interest") then
+              host.seed_event("loan-interest", "", host.interest_deadline())
+            end
+        """ + steps + "\nreturn nil\nend}")
+
+    complete = """
+      host.apply_recurring_events()
+      host.admit_campaign_scenes()
+      host.prepare_pack_simulations()
+    """
+    schedule(complete)
+    home = root / "opening-orchestration-profile"
+    home.mkdir()
+    run(home, "new", schedule_pack, delivery)
+    seeded = latest(home)["state"]["world_schedule"]
+    inserted = sorted(seeded["events"], key=lambda row: row["sequence"])
+    assert [row["pack"]["name"] for row in inserted] == ["loan-interest", "deliver"]
+    run(home, "save", schedule_pack, delivery)
+    assert latest(home)["state"]["world_schedule"] == seeded
+
+    for steps, error in (
+        ("host.apply_recurring_events()", "flow omitted required steps"),
+        ("host.prepare_pack_simulations()", "step is unavailable"),
+        (complete + "host.apply_recurring_events()", "step is unavailable"),
+        (complete + 'host.seed_event("offer-expiry", "", host.date())', "World schedule is inactive"),
+    ):
+        schedule(steps)
+        run(home, "open", schedule_pack, delivery, reject=True, error_contains=error)
+
+    schedule(complete)
+    broken = variant(root / "opening-migration-failure", """
+        return {
+          migrate = function(previous, now)
+            host.set_integer("received", 9)
+            host.schedule("deliver", "parcel", now + 60)
+            error("discard opening migration")
+          end,
+          validate = function() return true end,
+          accepts = function() return true end,
+          dispatch = function() end
+        }
+    """, owner="opening-migration-failure")
+    failed_home = root / "failed-opening-migration"
+    failed_home.mkdir()
+    run(failed_home, "new", schedule_pack, broken, reject=True, error_contains="discard opening migration")
+    run(home, "open", schedule_pack, delivery, broken, reject=True, error_contains="discard opening migration")
+    run(home, "save", schedule_pack, delivery)
+    assert latest(home)["state"]["world_schedule"] == seeded
 
 
 def scheduler_policy(folder, operation, source, *, dispatch=False, rules=None,
@@ -1024,6 +1094,7 @@ def captured_event_admission(root):
 with tempfile.TemporaryDirectory(prefix="pack simulation ") as directory:
     restart(Path(directory))
     upgrade(Path(directory))
+    opening_orchestration(Path(directory))
     batch_order(Path(directory))
     follow_up(Path(directory))
     opening_events(Path(directory))
