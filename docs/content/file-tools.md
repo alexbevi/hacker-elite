@@ -763,6 +763,16 @@ and `play` requires a ready sample. The host validates
 the entire layout before attaching the view and discards pending releases when
 modal input blocks the task window.
 
+The selected [pointer-follow view](../../packs/hacker-elite/src/ui/tasks/pointer_follow.lua)
+`hacker-elite:voice-analyser-pointer-follow` declares the offsets from the
+pointer through `follow(mode, dx, dy)`, once per `running` or `paused` mode.
+Its `compose()` returns `"pointer-follow"`. The shared binding validates
+offsets within ±1024 horizontally and ±768 vertically. A declared mode applies
+only to the selected Analyser with follow enabled, a known pointer and
+unblocked input. The bundled rule follows at positive game speed with
+offset (3, 0), before applying the individual control anchors. Reload
+validates the replacement before accepting its offsets.
+
 The selected [caption view](../../packs/hacker-elite/src/ui/tasks/voice_analyser_captions.lua)
 receives `handle(version, previous_phase, phase, work_units, percentage)` at
 window creation, a phase transition, or positive download work. At creation,

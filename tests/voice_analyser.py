@@ -42,6 +42,16 @@ def packs(root, base):
         reload_manifest["views"]["window"]["script"] = variant + ".lua"
         write_json(folder / (variant + ".json"), reload_manifest)
         (folder / (variant + ".lua")).write_text(script, encoding="utf-8")
+    for name, x in (("paused-follow", -7), ("invalid-follow", 1025)):
+        follow = json.loads((folder / "moved.json").read_text(encoding="utf-8"))
+        follow["views"]["follow"] = {
+            "script": name + ".lua", "replaces": "hacker-elite:voice-analyser-pointer-follow",
+        }
+        source_follow = (base / model["view_modules"]["pointer_follow"]["script"]).read_text(encoding="utf-8")
+        (folder / (name + ".lua")).write_text(
+            source_follow.replace('host.follow("running", 3, 0)', f'host.follow("paused", {x}, 11)'),
+            encoding="utf-8")
+        write_json(folder / (name + ".json"), follow)
     shutil.copyfile(folder / "moved.json", folder / "manifest.json")
     scenario = Path(__file__).parent / "lua/scenarios/voice_analyser_reload.lua"
     shutil.copyfile(scenario, root / "voice_analyser_reload.lua")

@@ -1,7 +1,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local function cases()
-  host.test("placement", "hacker-elite:decypher-pointer-follow", "")
+  host.test("decypher", "hacker-elite:decypher-pointer-follow", "")
+  host.test("voice_analyser", "hacker-elite:voice-analyser-pointer-follow", "")
   return nil
 end
 
@@ -11,4 +12,4 @@ local function placement()
   return nil
 end
 
-return {cases = cases, placement = placement}
+return {cases = cases, decypher = placement, voice_analyser = placement}

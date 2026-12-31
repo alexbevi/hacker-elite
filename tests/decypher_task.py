@@ -114,7 +114,7 @@ def task_panel_pack(root, base):
     }
     follow = "decypher-pointer-follow"
     manifest["views"]["follow"] = {"script": "follow.lua", "replaces": "hacker-elite:" + follow}
-    follow_source = (base / model["views"][follow]["script"]).read_text(encoding="utf-8")
+    follow_source = (base / model["view_modules"]["pointer_follow"]["script"]).read_text(encoding="utf-8")
     (panel / "follow.lua").write_text(follow_source.replace('host.follow("running", 3, 0)',
                                                            'host.follow("running", 160, 150)'), encoding="utf-8")
     write_json(panel / "manifest.json", manifest)

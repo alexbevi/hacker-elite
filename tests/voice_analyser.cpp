@@ -360,6 +360,16 @@ void ui(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool custom) {
     buttons.activate(id("analyser_title"));window->update(static_cast<std::uint32_t>(now),false);
     require(buttons.get(id("analyser_title"))->bounds.x==604 && buttons.get(id("analyser_title"))->bounds.y==601,
         "Title selection lost native mouse offsets");
+    const auto followed = buttons.get(id("analyser_title"))->bounds;
+    buttons.pointer(PointerAction::Move,500,480);
+    window->update(1,true);
+    require(buttons.get(id("analyser_title"))->bounds.x == followed.x &&
+                buttons.get(id("analyser_title"))->bounds.y == followed.y, "Blocked Analyser followed input");
+    f.game.state()->speed = 0;
+    window->update(1,false);
+    require(buttons.get(id("analyser_title"))->bounds.x == followed.x &&
+                buttons.get(id("analyser_title"))->bounds.y == followed.y, "Bundled Analyser followed while paused");
+    f.game.state()->speed = 1;
     buttons.pointer(PointerAction::Move,196,399);window->update(2,false);f.game.tasks()->deselect();
     for(int i=0;i<12 && f.game.voiceAnalyser(h)->phase!=VoiceAnalyserPhase::Recording;++i) {
         now+=3000;phone->update(); tick();
@@ -894,13 +904,24 @@ void reloadWindow(Fixture &f, Desktop &page, SDL_Renderer &renderer, TaskHandle 
     const auto root = f.shared->developmentPacks.back().parent_path();
     Test::Scenario::DesktopInput input{&renderer, SDL_GetRenderWindow(&renderer), &page, now, {}};
     const auto bytes = Detail::readFile(root / "voice_analyser_reload.lua", maxScriptSourceBytes);
-    ScriptProgram scenario(std::string(bytes.begin(), bytes.end()), "voice_analyser_reload.lua",
-                           input.bindings(f.shared->assets->theme, root, ""));
+    auto bindings = input.bindings(f.shared->assets->theme, root, "");
+    using enum ScriptKind;
+    bindings.push_back({"move_pointer", {Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
+        input.point(static_cast<float>(std::get<std::int64_t>(args[0])),
+                    static_cast<float>(std::get<std::int64_t>(args[1])), false);
+        return {};
+    }});
+    ScriptProgram scenario(std::string(bytes.begin(), bytes.end()), "voice_analyser_reload.lua", std::move(bindings));
     const std::array<ScriptValue, 2> args{std::to_string(task.instance), std::to_string(other.instance)};
     scenario.invoke("reload", args);
     require(f.game.voiceAnalyser(task) && *f.game.voiceAnalyser(task) == playing &&
                 f.game.tasks()->snapshot().size() == 2 && page.takeSoundCommands().empty(),
             "Reload changed playback, recreated a task, or replayed audio");
+    scenario.invoke("follow", args);
+    require(f.game.tasks()->selected() == task && f.game.voiceAnalyser(task)->followMouse &&
+                f.game.voiceAnalyser(task)->phase == playing.phase && f.game.voiceAnalyser(task)->deadline == playing.deadline,
+            "Replacement follow policy changed task selection or playback");
+    f.game.tasks()->deselect();
 }
 void desktop(Fixture &f, SDL_Renderer &renderer, const fs::path &missingArt = {}) {
     const bool movedLayout = stage == "desktop-layout";

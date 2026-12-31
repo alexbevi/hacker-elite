@@ -38,6 +38,24 @@ struct Panel {
 
 } // namespace
 
+PointerFollow composePointerFollow(const ContentSet &content, std::string_view target) {
+    using namespace ViewArguments;
+    using enum ScriptKind;
+    PointerFollow follow;
+    const auto result = content.invokeView(target, "compose", {}, {
+        {"follow", {String, Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
+            const auto &mode = string(args[0]);
+            if (mode != "running" && mode != "paused") throw std::runtime_error("Unknown pointer follow mode");
+            auto &offset = mode == "running" ? follow.running : follow.paused;
+            if (offset) throw std::runtime_error("Duplicate pointer follow mode");
+            offset = SDL_Point{number(args[1], -1024, 1024), number(args[2], -768, 768)};
+            return {};
+        }},
+    });
+    if (result != "pointer-follow") throw std::runtime_error("Invalid pointer follow composition");
+    return follow;
+}
+
 struct TaskPanel::State final : Surface, TaskPanelPresentation, std::enable_shared_from_this<State> {
     const CatalogLoginData &shared;
     MessageBox &messages;

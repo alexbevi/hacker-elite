@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/voice_analyser_window.h"
 #include "app/task_input_preparation.h"
+#include "app/task_panel.h"
 #include "app/view_arguments.h"
 #include "app/view_audio.h"
 #include "app/view_canvas.h"
@@ -34,6 +35,7 @@ struct Chrome {
     std::array<std::string, captionRecipes.size()> captions;
     std::optional<std::size_t> caption;
     std::optional<Timing> timing;
+    PointerFollow follow;
 };
 
 std::size_t indexOf(std::span<const std::string_view> names, std::string_view name) {
@@ -149,6 +151,7 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
         using enum ScriptKind;
         using namespace ViewArguments;
         Chrome next;
+        next.follow = composePointerFollow(source, "hacker-elite:voice-analyser-pointer-follow");
         const auto current = [weak = weak_from_this()](const Button &button) {
             auto owner = weak.lock();
             auto role = owner ? owner->interactiveRole(button) : std::nullopt;
@@ -402,11 +405,12 @@ void VoiceAnalyserWindow::update(std::uint32_t now, bool blocked) {
             ++s.serial;
         }
     }
-    if (!blocked && s.session.state()->speed && s.session.voiceAnalyser(s.handle)->followMouse &&
+    const auto &follow = s.session.state()->speed ? s.chrome.follow.running : s.chrome.follow.paused;
+    if (!blocked && follow && s.session.voiceAnalyser(s.handle)->followMouse &&
         s.session.tasks()->selected() == s.handle) {
         if (const auto p = s.buttons.pointerPosition()) {
             if (s.serial == UINT64_MAX) throw std::runtime_error("Voice Analyser view identity is exhausted");
-            const auto origin = taskPickupOrigin(*p);
+            const auto origin = offsetPanelPoint(*p, follow->x, follow->y);
             std::array<SDL_Point, 5> positions;
             for (std::size_t i = 0; i < s.chrome.controls.size(); ++i)
                 positions[i] = offsetPanelPoint(origin, s.chrome.offsets[i].x, s.chrome.offsets[i].y);

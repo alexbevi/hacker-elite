@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move Voice Analyser pointer-follow policy into Lua.** Let the view
-choose when a selected analyser follows the pointer and where it sits. Keep
-input capture, coordinate bounds, control lifetime and animation native.
-Verify default placement, paused or blocked input, and live reload.
+**Move Voice Analyser input ordering into Lua.** Let the pack order
+queued control releases while the host checks input availability, task
+authority and control lifetime. Verify simultaneous input, blocked delivery
+and a replacement order.
 
 ## Desktop and core simulation priorities
 

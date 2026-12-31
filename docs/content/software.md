@@ -524,7 +524,7 @@ control checks and the reload transaction. The
 [Decypher adapter](../../src/app/decypher_panel.cpp) handles pointer samples,
 motion and the current grid.
 
-The [pointer-follow policy](../../packs/hacker-elite/src/ui/tasks/decypher_pointer_follow.lua)
+The [pointer-follow policy](../../packs/hacker-elite/src/ui/tasks/pointer_follow.lua)
 receives `compose()` and returns `"pointer-follow"`. It can call
 `follow(mode, dx, dy)` once per `running` or `paused` mode to place the
 panel relative to the pointer. The host bounds offsets to ±1024 horizontally

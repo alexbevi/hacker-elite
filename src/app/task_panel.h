@@ -10,6 +10,12 @@ namespace HackerElite {
 
 class GameSession;
 
+struct PointerFollow {
+    std::optional<SDL_Point> running, paused;
+};
+
+PointerFollow composePointerFollow(const ContentSet &content, std::string_view target);
+
 class TaskPanel final : public ReloadableTaskWindow {
 public:
     enum class Service { Caption, Progress, Decypher };

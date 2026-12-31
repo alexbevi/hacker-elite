@@ -16,28 +16,6 @@ struct Commit final : DecypherPresentationCommit {
     void publish() noexcept override { operation(); }
 };
 
-struct PointerFollow {
-    std::optional<SDL_Point> running, paused;
-};
-
-PointerFollow composePointerFollow(const ContentSet &content) {
-    using namespace ViewArguments;
-    using enum ScriptKind;
-    PointerFollow follow;
-    const auto result = content.invokeView("hacker-elite:decypher-pointer-follow", "compose", {}, {
-        {"follow", {String, Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
-            const auto &mode = string(args[0]);
-            if (mode != "running" && mode != "paused") throw std::runtime_error("Unknown Decypher follow mode");
-            auto &offset = mode == "running" ? follow.running : follow.paused;
-            if (offset) throw std::runtime_error("Duplicate Decypher follow mode");
-            offset = SDL_Point{number(args[1], -1024, 1024), number(args[2], -768, 768)};
-            return {};
-        }},
-    });
-    if (result != "pointer-follow") throw std::runtime_error("Invalid Decypher pointer follow composition");
-    return follow;
-}
-
 struct SelectionReaction {
     bool cancelMotion;
     bool raise;
@@ -110,7 +88,7 @@ private:
         if (!opening) next->restorePresentation(*panel, tick, false);
         auto nextPolicy = std::make_unique<TaskProgressPolicy>(source, program,
             TaskProgressPolicy::Capabilities{.extended = true, .legacyMotion = PanelMotion::Sampling::FloatRate});
-        const auto nextFollow = composePointerFollow(source);
+        const auto nextFollow = composePointerFollow(source, "hacker-elite:decypher-pointer-follow");
         const auto nextSelection = composeSelectionReaction(source);
         auto nextMovement = movement;
         if (positioned) {

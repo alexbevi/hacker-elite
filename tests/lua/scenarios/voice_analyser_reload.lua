@@ -42,4 +42,32 @@ local function reload(instance, other)
   return nil
 end
 
-return {reload = reload}
+local function follow(instance, other)
+  local title = "analyser_title " .. instance
+  local other_title = "analyser_title " .. other
+  local function change_policy(manifest)
+    host.select_manifest("voice-reload", manifest)
+    host.point_at(title)
+    host.key("F5", false)
+  end
+
+  local accepted = host.control(title)
+  change_policy("invalid-follow")
+  assert(host.modal() and host.contains(host.diagnostic(), "View value outside supported range"))
+  assert(host.control(title) == accepted)
+  host.dismiss()
+
+  local other_x, other_y = host.bounds(other_title, "x"), host.bounds(other_title, "y")
+  change_policy("paused-follow")
+  assert(not host.modal() and host.diagnostic() == "" and host.control(title) ~= accepted)
+  host.mouse(title, true)
+  host.mouse(title, false)
+  host.move_pointer(500, 480)
+  host.tick(1)
+  assert(host.bounds(title, "x") == 494 and host.bounds(title, "y") == 492,
+    "Replacement Analyser did not follow the pointer at its paused offset")
+  assert(host.bounds(other_title, "x") == other_x and host.bounds(other_title, "y") == other_y)
+  return nil
+end
+
+return {reload = reload, follow = follow}
