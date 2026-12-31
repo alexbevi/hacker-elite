@@ -9,7 +9,6 @@
 #include "app/view_order.h"
 #include "content/view_action.h"
 #include "ui/render_state.h"
-#include "ui/caption_reveal.h"
 #include "ui/panel_group_motion.h"
 #include <algorithm>
 #include <map>
@@ -78,7 +77,6 @@ struct Chrome {
     std::vector<SDL_Point> offsets;
     std::vector<std::size_t> layers;
     std::size_t origin = 0, play = 0;
-    std::shared_ptr<Button> body;
     std::map<std::string, CaptionRecipe, std::less<>> captions;
     std::optional<std::size_t> caption;
     std::optional<Timing> timing;
@@ -132,8 +130,6 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
     VoiceAnalyserClock clock;
     VoicePlaybackPreparation playback;
     TaskWindowActionHandler routeAction;
-    std::shared_ptr<CaptionReveal> reveal;
-    CatalogSelection captionSelection;
     std::string captionRecipe;
     CaptionFacts captionFacts;
     std::optional<Movement> movement;
@@ -170,7 +166,7 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
     }
     std::string chooseCaption(const VoiceObservation &observation) const {
         auto recipe = content().invokeView(captionPolicy, "handle", observation.captionArguments(), observation.bindings());
-        if (recipe.empty() && !reveal) throw std::runtime_error("Voice Analyser requires an initial caption");
+        if (recipe.empty() && captionRecipe.empty()) throw std::runtime_error("Voice Analyser requires an initial caption");
         return recipe;
     }
     bool ready() const {
@@ -244,8 +240,8 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
             return {};
         }});
         hosts.push_back({"live_body", {}, Nil, [&](auto) -> ScriptValue {
-            if (next.body) throw std::runtime_error("Duplicate Voice Analyser live body");
-            next.body = next.controls()[currentAnchor()];
+            if (next.caption) throw std::runtime_error("Duplicate Voice Analyser live body");
+            (void)currentAnchor();
             next.caption = next.canvas->bindBodyCaption();
             return {};
         }});
@@ -333,27 +329,21 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
         if (!active() || serial == UINT64_MAX) throw std::runtime_error("Voice Analyser view is no longer current");
         const VoiceObservation observation{
             double(session.tasks()->record(handle)->version),
-            reveal ? voiceAnalyserPhaseName(session.voiceAnalyser(handle)->phase) : std::string_view{},
+            captionRecipe.empty() ? std::string_view{} : voiceAnalyserPhaseName(session.voiceAnalyser(handle)->phase),
             voiceAnalyserPhaseName(change.state.phase), change,
         };
         auto recipe = chooseCaption(observation);
         const CaptionFacts facts{change.state.percentage, change.workUnits};
-        std::optional<ViewCanvas::Caption> next;
-        auto animation = reveal;
-        auto selection = captionSelection;
+        std::optional<ViewCanvas::Caption> initial;
+        std::shared_ptr<ViewCanvas::PreparedReveal> animation;
         if (!recipe.empty()) {
-            selection = selectCaption(content(), chrome.requireCaption(recipe), facts);
-            auto full = chrome.canvas->prepareLiveCaption(*chrome.caption, selection, RemoteTextStyle::ClippedBody);
-            if (!reveal) {
-                animation = std::make_shared<CaptionReveal>(shared.data, full.text);
-                next = std::move(full);
+            auto selection = selectCaption(content(), chrome.requireCaption(recipe), facts);
+            if (captionRecipe.empty()) {
+                initial = chrome.canvas->prepareLiveCaption(*chrome.caption, selection, RemoteTextStyle::ClippedBody);
             } else {
-                animation = std::make_shared<CaptionReveal>(shared.data, chrome.body->caption);
-                const TextBuffer target(shared.data, full.text);
-                const auto interval = chrome.timing->graphemeInterval;
-                if (target.graphemes() > INT32_MAX / interval)
-                    throw std::runtime_error("Voice Analyser caption duration is exhausted");
-                animation->start(full.text, now, static_cast<std::uint32_t>(target.graphemes() * interval));
+                auto reveal = chrome.canvas->prepareCaptionReveal(*chrome.caption, std::move(selection),
+                    RemoteTextStyle::ClippedBody, chrome.timing->graphemeInterval, now);
+                animation = std::make_shared<ViewCanvas::PreparedReveal>(std::move(reveal));
             }
         }
         auto motion = movement;
@@ -382,17 +372,15 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
                 return active() && serial == expected && (!child || child->current()) &&
                        (!sounds || sounds->publicationReady(audio));
             },
-            [this, next = std::move(next),
-            animation = std::move(animation), selection = std::move(selection), motion,
+            [this, initial = std::move(initial), animation = std::move(animation), motion,
             recipe = std::move(recipe), facts, phase = change.state.phase, sounds, child]() mutable {
                 chrome.showPhase(phase);
-                if (next) chrome.canvas->publishCaption(std::move(*next));
+                if (initial) chrome.canvas->publishCaption(std::move(*initial));
+                if (animation) chrome.canvas->publishCaptionReveal(std::move(*animation));
                 if (!recipe.empty()) {
                     captionRecipe = std::move(recipe);
                     captionFacts = facts;
                 }
-                reveal = std::move(animation);
-                captionSelection = std::move(selection);
                 movement = motion;
                 if (sounds) sounds->publish(audio);
                 if (child) child->publish();
@@ -451,18 +439,12 @@ void VoiceAnalyserWindow::reload(std::shared_ptr<const ContentSet> content, std:
     const auto &title = s.chrome.controls()[s.chrome.origin]->bounds;
     auto next = s.prepareChrome(*content, SDL_Point{title.x, title.y});
     const auto &captionRecipe = next.requireCaption(s.captionRecipe);
-    const bool revealing = s.reveal->active();
-    auto selection = revealing ? s.captionSelection : s.selectCaption(*content, captionRecipe, s.captionFacts);
-    auto visible = selection;
-    if (revealing) {
-        auto pending = selection;
-        pending.message.text = s.reveal->target();
-        (void)next.canvas->prepareLiveCaption(*next.caption, pending, RemoteTextStyle::ClippedBody);
-        visible.message.text = s.reveal->text();
+    if (s.chrome.canvas->captionRevealing(*s.chrome.caption)) {
+        next.canvas->restoreCaptionReveal(*next.caption, *s.chrome.canvas, *s.chrome.caption);
+    } else {
+        const auto selection = s.selectCaption(*content, captionRecipe, s.captionFacts);
+        next.canvas->publishCaption(next.canvas->prepareLiveCaption(*next.caption, selection, RemoteTextStyle::ClippedBody));
     }
-    auto caption = next.canvas->prepareLiveCaption(*next.caption, visible, RemoteTextStyle::ClippedBody);
-    auto reveal = revealing ? s.reveal : std::make_shared<CaptionReveal>(s.shared.data, caption.text);
-    next.canvas->publishCaption(std::move(caption));
     auto movement = s.movement;
     if (movement) {
         for (std::size_t i = 0; i < next.controls().size(); ++i) {
@@ -474,8 +456,6 @@ void VoiceAnalyserWindow::reload(std::shared_ptr<const ContentSet> content, std:
     }
 
     s.chrome = std::move(next);
-    s.captionSelection = std::move(selection);
-    s.reveal = std::move(reveal);
     s.movement = std::move(movement);
     s.accepted = std::move(content);
     s.now = now;
@@ -484,7 +464,7 @@ void VoiceAnalyserWindow::reload(std::shared_ptr<const ContentSet> content, std:
 }
 bool VoiceAnalyserWindow::animating() const {
     return active() && (_state->session.state()->speed || _state->movement ||
-        (_state->reveal && _state->reveal->active()));
+        _state->chrome.canvas->captionRevealing(*_state->chrome.caption));
 }
 std::string_view VoiceAnalyserWindow::inputPreparationPhase() const {
     return TaskInputPreparation::voiceAnalysers;
@@ -510,16 +490,9 @@ void VoiceAnalyserWindow::update(std::uint32_t now, bool blocked) {
         if (s.movement->advance(s.chrome.controls(), now)) s.movement.reset();
         ++s.serial;
     }
-    if (s.reveal) {
-        s.reveal->update(now);
-        if (s.reveal->text() != s.chrome.body->caption) {
-            if (s.serial == UINT64_MAX) throw std::runtime_error("Voice Analyser view identity is exhausted");
-            auto selection = s.captionSelection;
-            selection.message.text = s.reveal->text();
-            auto next = s.chrome.canvas->prepareLiveCaption(*s.chrome.caption, selection, RemoteTextStyle::ClippedBody);
-            s.chrome.canvas->publishCaption(std::move(next));
-            ++s.serial;
-        }
+    if (s.chrome.canvas->captionRevealing(*s.chrome.caption)) {
+        if (s.serial == UINT64_MAX) throw std::runtime_error("Voice Analyser view identity is exhausted");
+        if (s.chrome.canvas->updateCaption(*s.chrome.caption, now)) ++s.serial;
     }
     const auto &follow = s.session.state()->speed ? s.chrome.follow.running : s.chrome.follow.paused;
     if (!blocked && follow && s.session.voiceAnalyser(s.handle)->followMouse &&

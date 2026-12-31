@@ -1244,7 +1244,6 @@ struct FileToolWindow::State final : FileToolPresentation,
     CaptionUpdate prepareCaption(std::string_view key, bool immediate = false, const MessageArguments &arguments = {}) {
         auto [value, delay] = resolveCaption(key, immediate, arguments);
         auto next = canvas->prepareCaptionReveal(progressCaption, std::move(value), RemoteTextStyle::Text, delay, now);
-        canvas->preflightCaption(next.target);
         return std::make_shared<ViewCanvas::PreparedReveal>(std::move(next));
     }
 

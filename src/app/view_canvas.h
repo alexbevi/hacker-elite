@@ -10,6 +10,7 @@
 #include <tuple>
 
 namespace HackerElite {
+class CaptionBatch;
 class ViewCanvas {
 public:
     struct Images {
@@ -82,9 +83,11 @@ public:
     void preflightCaption(const Caption &caption);
     void publishCaption(Caption value) noexcept;
     PreparedReveal prepareCaptionReveal(std::size_t index, CatalogSelection source, RemoteTextStyle style,
-                                         std::uint32_t rate, std::uint32_t now) const;
+                                         std::uint32_t rate, std::uint32_t now);
     void publishCaptionReveal(PreparedReveal value) noexcept;
     void restoreCaptionReveal(std::size_t index, const ViewCanvas &previous, std::size_t previousIndex);
+    bool captionRevealing(std::size_t index) const;
+    bool updateCaption(std::size_t index, std::uint32_t now);
     void updateCaptions(std::uint32_t now);
     void clearCaption(std::size_t index) noexcept;
     void startCaptionReveal(std::string_view name, std::uint32_t started, std::uint32_t now);
@@ -144,7 +147,7 @@ private:
         bool sprite = false, scaled = false, hidden = false, hoverBorder = false;
         std::optional<std::array<Rgb, 3>> gradient;
         std::optional<std::array<SDL_FColor, 2>> signalGradient;
-        bool imageSwitch = false, enabledOnly = false;
+        bool imageSwitch = false, enabledOnly = false, liveBody = false;
         std::optional<SamplePlot> plot;
         std::uint8_t normalTextOpacity = 255;
         std::shared_ptr<Button> control;
@@ -178,7 +181,9 @@ private:
     void bindRegionCaption(std::size_t index, const CatalogSelection &source, RemoteTextStyle style);
     const ImageTexture *image(const std::string &name, int opacity, ImageSampling sampling = ImageSampling::Nearest);
     void reveal(int duration, std::string initial);
+    void preflightText(const RemoteText &text);
     RemoteText preparePrefix(const Item &item) const;
+    void stageCaptionPrefix(Item &item, std::uint32_t now, CaptionBatch &changes);
     void showPrefix(Item &item);
     void clear(SDL_Rect bounds);
     void fill(SDL_Rect bounds, Rgb color);

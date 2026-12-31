@@ -875,7 +875,9 @@ press **F5**. The selected layout replaces that instance's controls around the
 live title position and retains its movement deadline. The live task keeps
 its sample, waveform, playback deadline, and pending caption reveal. A new
 catalog caption applies immediately when there is no reveal in progress.
-New timing and caption choices apply to subsequent observations. An accepted
+The shared canvas retains the visible graphemes and remaining reveal time,
+as it does for file tools. New timing and caption choices apply to subsequent
+observations. An accepted
 audio view applies on the next Play. An incomplete layout, invalid timing, or
 unavailable asset leaves the previous view in place.
 

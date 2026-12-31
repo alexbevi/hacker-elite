@@ -665,8 +665,10 @@ RemoteText ViewCanvas::preparePrefix(const Item &item) const {
     auto value = *item.source;
     value.message.text = item.caption->text();
     if (item.captionBaseline) return prepareBaselineLine(value, item.destination.w - item.captionBaseline->x);
+    const bool reference = item.liveBody ? !_localized : item.text->legacy;
     auto shown = prepareRemoteText(_shared.data, _shared.assets.fonts, value, item.text->style, item.destination,
-                                   item.text->legacy);
+                                   reference);
+    shown.ink = item.text->ink;
     if (shown.style == Style::Body && shown.shaped) {
         const auto &full = *item.text->shaped;
         if (shown.shaped->above > full.above || shown.shaped->lineHeight > full.lineHeight ||
@@ -714,19 +716,34 @@ void ViewCanvas::update(std::uint32_t now, bool animateButtons) {
     if (started && elapsed) updateCaptions(now);
 }
 
+void ViewCanvas::stageCaptionPrefix(Item &item, std::uint32_t now, CaptionBatch &changes) {
+    if (!item.caption || !item.caption->active()) return;
+    item.caption->update(now);
+    if (item.shown && item.shown->text == item.caption->text()) return;
+    try {
+        auto prefix = preparePrefix(item);
+        if (item.liveBody) preflightText(prefix);
+        changes.stage(item.shown, *item.control, std::move(prefix));
+    } catch (...) {
+        item.caption->cancel();
+        throw;
+    }
+}
+
+bool ViewCanvas::captionRevealing(std::size_t index) const {
+    const auto &caption = _items.at(index).caption;
+    return caption && caption->active();
+}
+
+bool ViewCanvas::updateCaption(std::size_t index, std::uint32_t now) {
+    CaptionBatch changes;
+    stageCaptionPrefix(_items.at(index), now, changes);
+    return changes.publish();
+}
+
 void ViewCanvas::updateCaptions(std::uint32_t now) {
     CaptionBatch changes;
-    for (auto &item : _items) {
-        if (!item.caption || !item.caption->active()) continue;
-        item.caption->update(now);
-        if (item.shown && item.shown->text == item.caption->text()) continue;
-        try {
-            changes.stage(item.shown, *item.control, preparePrefix(item));
-        } catch (...) {
-            item.caption->cancel();
-            throw;
-        }
-    }
+    for (auto &item : _items) stageCaptionPrefix(item, now, changes);
     changes.publish();
 }
 
@@ -825,6 +842,7 @@ std::size_t ViewCanvas::bindBodyCaption() {
     if (_items.empty() || !_items.back().gradient || _items.back().text || _items.back().destination.w <= 10)
         throw std::runtime_error("Body caption requires a new gradient with space for its inset");
     _items.back().text.emplace();
+    _items.back().liveBody = true;
     return _items.size() - 1;
 }
 
@@ -879,8 +897,9 @@ ViewCanvas::Caption ViewCanvas::prepareCaption(std::size_t index, const CatalogS
         const int width = item.destination.w - item.captionBaseline->x;
         return {index, prepareBaselineLine(value, width), value.message.text};
     }
-    return {index, prepareRemoteText(_shared.data, _shared.assets.fonts, value, style,
-                                     item.destination, !_localized), value.message.text};
+    auto label = prepareRemoteText(_shared.data, _shared.assets.fonts, value, style, item.destination, !_localized);
+    if (item.liveBody) label.ink = Rgb{255, 255, 255};
+    return {index, std::move(label), value.message.text};
 }
 
 ViewCanvas::Caption ViewCanvas::prepareLiveCaption(std::size_t index, const CatalogSelection &value,
@@ -948,9 +967,12 @@ std::array<ViewCanvas::Caption, 2> ViewCanvas::alternateCaptions(const std::shar
     return {Caption{index, *item.text, item.text->text}, prepareCaption(index, alternate, item.text->style)};
 }
 
+void ViewCanvas::preflightText(const RemoteText &text) {
+    _painter.draw(positioned(text, {0, 0, text.bounds.w, text.bounds.h}), 0);
+}
+
 void ViewCanvas::preflightCaption(const Caption &caption) {
-    const auto bounds = caption.label.bounds;
-    _painter.draw(positioned(caption.label, {0, 0, bounds.w, bounds.h}), 0);
+    preflightText(caption.label);
 }
 
 void ViewCanvas::publishCaption(Caption value) noexcept {
@@ -961,10 +983,11 @@ void ViewCanvas::publishCaption(Caption value) noexcept {
 
 ViewCanvas::PreparedReveal ViewCanvas::prepareCaptionReveal(std::size_t index, CatalogSelection source,
                                                             RemoteTextStyle style, std::uint32_t rate,
-                                                            std::uint32_t now) const {
+                                                            std::uint32_t now) {
     auto target = prepareCaption(index, source, style);
+    preflightCaption(target);
     const auto duration = std::uint64_t(TextBuffer(_shared.data, target.text).graphemes()) * rate;
-    if ((!duration && !_items[index].captionBaseline) || duration > INT32_MAX)
+    if ((!duration && !_items[index].captionBaseline && !_items[index].liveBody) || duration > INT32_MAX)
         throw std::runtime_error("Caption reveal timing is invalid");
     CaptionReveal timer(_shared.data, _items[index].control->caption);
     timer.start(target.text, now, static_cast<std::uint32_t>(duration));
@@ -986,6 +1009,8 @@ void ViewCanvas::restoreCaptionReveal(std::size_t index, const ViewCanvas &previ
     auto visible = *old.source;
     visible.message.text = old.control->caption;
     auto shown = prepareCaption(index, visible, old.text->style);
+    preflightCaption(target);
+    preflightCaption(shown);
     publishCaptionReveal({std::move(target), *old.source, old.caption->clone()});
     _items[index].shown = std::move(shown.label);
     _items[index].control->caption = std::move(shown.text);

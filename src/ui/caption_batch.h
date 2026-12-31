@@ -15,12 +15,14 @@ public:
         _changes.push_back({shown, control, next.text, std::move(next)});
     }
 
-    void publish() noexcept {
+    bool publish() noexcept {
+        const bool changed = !_changes.empty();
         for (auto &change : _changes) {
             change.shown = std::move(change.next);
             change.control.caption.swap(change.text);
         }
         _changes.clear();
+        return changed;
     }
 
 private:

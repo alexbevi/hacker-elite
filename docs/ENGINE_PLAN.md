@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Share live caption publication between task views.** Move Voice Analyser's
-catalog selection, grapheme reveal, and reload snapshot handling into a
-reusable task-view component. Preserve the current text and deadline across
-reload and verify it through a second task presenter.
+**Move Voice Analyser caption reveal timing into Lua.** Let a declared
+recipe select immediate display or a bounded reveal interval. Keep grapheme
+shaping and progression in the shared canvas. Check that recipe-specific
+timing applies to new reveals and F5 preserves an active deadline.
 
 ## Desktop and core simulation priorities
 
