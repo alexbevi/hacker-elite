@@ -11,10 +11,18 @@ local function next_deadline(date, initial)
   return date + month
 end
 
-local function collect_from(actor)
-  if host.has_account(actor) then
+local function debit_account(actor)
+  if host.is_player(actor) then
     host.debit(actor, fee, text .. "receipt")
+    return
   end
+  local balance = host.person_balance(actor)
+  local remaining = ((balance - fee + 0x80000000) & 0xffffffff) - 0x80000000
+  host.set_person_balance(actor, remaining, text .. "receipt")
+end
+
+local function collect_from(actor)
+  if host.has_account(actor) then debit_account(actor) end
   host.send_notice(actor, sender, text .. "sender", text .. "subject", text .. "body", "fee", fee)
 end
 

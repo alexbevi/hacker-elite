@@ -24,16 +24,22 @@ local function opening_eligibility()
 end
 
 local function positive_ranks()
-  for index, rank in ipairs({0, 1, -1, 16}) do
+  for index, rank in ipairs({0, 1, -1, 16, 2}) do
     host.stub_index_integer("rank", index, rank)
   end
   host.stub_index_flag("has_account", 2, true)
   host.stub_index_flag("has_account", 4, false)
+  host.stub_index_flag("has_account", 5, true)
+  host.stub_index_flag("is_player", 2, false)
+  host.stub_index_flag("is_player", 5, true)
+  host.stub_index_integer("person_balance", 2, -2147483648)
   host.expect_string("actor_order", "name-preorder")
-  host.expect_two_integers_string("debit", 2, 300, receipt)
+  host.expect_two_integers_string("set_person_balance", 2, 2147483348, receipt)
   host.expect_notice_recipe("send_notice", 2, identity, sender, subject, body, "fee", 300)
   host.expect_notice_recipe("send_notice", 4, identity, sender, subject, body, "fee", 300)
-  host.collect(4)
+  host.expect_two_integers_string("debit", 5, 300, receipt)
+  host.expect_notice_recipe("send_notice", 5, identity, sender, subject, body, "fee", 300)
+  host.collect(5)
   return nil
 end
 

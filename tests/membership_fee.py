@@ -16,11 +16,13 @@ from gameplay_pack_fixture import gameplay_pack
 from links import scroll_images
 
 
-def replacement(root, model, source, *, notice=False, chooses_order=False):
+def replacement(root, model, source, *, notice=False, chooses_order=False, writes_balance=False):
     manifest = gameplay_pack(root)
     manifest["requires"].append("membership-fee-v1")
     if chooses_order:
         manifest["requires"].append("actor-account-order-v1")
+    if writes_balance:
+        manifest["requires"].append("actor-account-balance-v1")
     if notice:
         manifest["requires"].extend(["membership-fee-notice-v1", "messageformat-v1"])
     manifest["dependencies"] = {"hacker-elite": model["version"]}
@@ -73,13 +75,20 @@ if __name__ == "__main__":
         model = json.loads((base / "manifest.json").read_text())
         catalog = json.loads((base / "locales/en.json").read_text())["messages"]
         custom = root / "membership-custom"
-        custom_debit = 'if host.has_account(actor) then host.debit(actor, 125, "org.example.flow:receipt") end'
+        custom_debit = """
+        if host.has_account(actor) then
+          if host.is_player(actor) then
+            host.debit(actor, 125, "org.example.flow:receipt")
+          else
+            host.set_person_balance(actor, host.person_balance(actor) - 130, "org.example.flow:receipt")
+          end
+        end"""
         custom_notice = send_notice(125, "org.example.flow:body", "amount")
         custom_rule = fee_rule(
             custom_debit + "\n        " + custom_notice,
             setup='host.actor_order("storage"); assert(host.rank(4) == 0 and host.rank(5) > 0)',
         )
-        replacement(custom, model, custom_rule, notice=True, chooses_order=True)
+        replacement(custom, model, custom_rule, notice=True, chooses_order=True, writes_balance=True)
         custom_manifest = json.loads((custom / "manifest.json").read_text())
         custom_manifest["requires"].extend(["pack-actor-account-effects-v1", "pack-event-cadence-v1"])
         custom_manifest["behaviors"]["event"] = dict(model["behaviors"]["events.membership-fee"],
@@ -137,6 +146,16 @@ return {
         notice = send_notice(300, "hacker-elite:membership-fee.body", "fee")
         duplicate = "\n        ".join([debit, notice, notice])
         replacement(root / "membership-split-error", model, fee_rule(duplicate, cadence=0), notice=True)
+        balance_rejections = {
+            "membership-balance-overflow": 'host.set_person_balance(2, 2147483648, text .. "receipt")',
+            "membership-balance-player": 'host.set_person_balance(3, 0, text .. "receipt")',
+            "membership-balance-duplicate": 'host.set_person_balance(2, 0, text .. "receipt")',
+            "membership-balance-mixed": 'host.debit(2, 300, text .. "receipt")',
+        }
+        for name, invalid in balance_rejections.items():
+            setup = 'host.actor_order("storage"); host.set_person_balance(2, -500, text .. "receipt")'
+            replacement(root / name, model, fee_rule("", invalid + "; return nil", setup=setup),
+                        chooses_order=True, writes_balance=True)
         late_order = fee_rule(
             legacy_charge(300), 'host.actor_order("name-preorder")', cadence=0,
             setup='host.actor_order("storage")',

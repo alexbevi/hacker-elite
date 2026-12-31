@@ -36,10 +36,22 @@ const SessionPersonFinancial *financialPerson(const SessionState &state, PersonI
     return found == people.end() ? nullptr : &*found;
 }
 
-void debitPerson(SessionState &state, PersonId person, std::int32_t debit, std::string receipt) {
+const FinancialAccountReference &selectedPersonAccount(const SessionState &state, PersonId person) {
     const auto *financial = financialPerson(state, person);
     require(financial && financial->currentAccount);
-    const auto &reference = financial->accounts.at(*financial->currentAccount);
+    return financial->accounts.at(*financial->currentAccount);
+}
+
+std::int32_t ownedBalance(const SessionState &state, PersonId person, const FinancialAccountReference &reference) {
+    const auto *bank = state.findFinancialBank(reference.bank);
+    const auto *entry = bank ? bank->find(reference.number) : nullptr;
+    const auto *owned = entry ? std::get_if<OwnedFinancialAccount>(&entry->value) : nullptr;
+    require(owned && owned->person == person);
+    return owned->balance;
+}
+
+void writePersonBalance(SessionState &state, PersonId person, std::string receipt, const auto &balance) {
+    const auto &reference = selectedPersonAccount(state, person);
     auto &banks = state.financial->banks;
     auto bank = std::ranges::find(banks, reference.bank, &SessionFinancialBank::host);
     require(bank != banks.end());
@@ -47,7 +59,7 @@ void debitPerson(SessionState &state, PersonId person, std::int32_t debit, std::
     const auto entry = std::ranges::find(entries, reference.number, &FinancialAccount::number);
     auto *account = entry == entries.end() ? nullptr : std::get_if<OwnedFinancialAccount>(&entry->value);
     require(account && account->person == person);
-    account->balance = std::bit_cast<std::int32_t>(std::uint32_t(account->balance) + std::uint32_t(debit));
+    account->balance = balance(reference, account->balance);
     account->logs.append({state.date, "unknown", state.findPerson(person)->name, 1, 0,
                          {std::move(receipt), {}, {}}});
     bank->accounts = FinancialBank::restore(std::move(entries), bank->accounts.previousNumber());
@@ -134,9 +146,12 @@ ActorAccountEffects::ActorAccountEffects(const ContentSet &content, const Sessio
     const auto message = [target](const ScriptValue &key) {
         return SessionText{std::string(target), std::get<std::string>(key), {}};
     };
-    const auto debit = [&](std::size_t i, std::int32_t fee, const SessionText &receipt, std::string rawReceipt) {
+    const auto claimDebit = [&](std::size_t i) {
         require(!settled[i].debited && hasAccount(i));
         settled[i].debited = true;
+    };
+    const auto debit = [&](std::size_t i, std::int32_t fee, const SessionText &receipt, std::string rawReceipt) {
+        claimDebit(i);
         _effects.push_back({actors[i], Debit{fee, receipt, std::move(rawReceipt)}});
     };
     const auto notify = [&](std::size_t i, MailResponse notice) {
@@ -162,6 +177,32 @@ ActorAccountEffects::ActorAccountEffects(const ContentSet &content, const Sessio
             return {};
         }}
     };
+    if (selected.requirements.contains("actor-account-balance-v1")) {
+        const auto person = [&](std::size_t i) {
+            const auto *actor = std::get_if<PersonActor>(&actors[i]);
+            require(actor);
+            return actor->person;
+        };
+        hosts.push_back({"is_player", {Integer}, Boolean, [&](auto args) -> ScriptValue {
+            return std::holds_alternative<PlayerActor>(actors[index(args[0])]);
+        }});
+        hosts.push_back({"person_balance", {Integer}, Integer, [&, person](auto args) -> ScriptValue {
+            const auto id = person(index(args[0]));
+            return std::int64_t(ownedBalance(candidate, id, selectedPersonAccount(candidate, id)));
+        }});
+        hosts.push_back({"set_person_balance", {Integer, Integer, String}, Nil, [&, person](auto args) -> ScriptValue {
+            const auto i = index(args[0]);
+            const auto id = person(i);
+            const auto balance = std::get<std::int64_t>(args[1]);
+            require(balance >= INT32_MIN && balance <= INT32_MAX);
+            claimDebit(i);
+            const auto &account = selectedPersonAccount(candidate, id);
+            const auto receipt = content.lookupOwnerDefaultText(target, std::get<std::string>(args[2]));
+            _effects.push_back({actors[i], BalanceWrite{account, ownedBalance(candidate, id, account),
+                                                        static_cast<std::int32_t>(balance), receipt}});
+            return {};
+        }});
+    }
     if (selectsOrder) {
         hosts.push_back({"actor_order", {String}, Nil, [&](auto args) -> ScriptValue {
             require(invoking && !orderSelected);
@@ -220,8 +261,18 @@ void ActorAccountEffects::applyNext(const ContentSet &content, SessionState &can
     if (const auto *debit = std::get_if<Debit>(&effect.action)) {
         if (std::holds_alternative<PlayerActor>(effect.actor))
             applyPlayerBalanceChange(content, candidate, -debit->fee, debit->receipt, cancellation);
-        else
-            debitPerson(candidate, std::get<PersonActor>(effect.actor).person, -debit->fee, debit->rawReceipt);
+        else {
+            writePersonBalance(candidate, std::get<PersonActor>(effect.actor).person, debit->rawReceipt,
+                [debit](const auto &, std::int32_t current) {
+                    return std::bit_cast<std::int32_t>(std::uint32_t(current) - std::uint32_t(debit->fee));
+                });
+        }
+    } else if (const auto *write = std::get_if<BalanceWrite>(&effect.action)) {
+        writePersonBalance(candidate, std::get<PersonActor>(effect.actor).person, write->receipt,
+            [write](const FinancialAccountReference &account, std::int32_t current) {
+                require(account == write->account && current == write->before);
+                return write->after;
+            });
     } else {
         appendActorNotice(candidate, effect.actor, std::get<MailResponse>(effect.action));
     }

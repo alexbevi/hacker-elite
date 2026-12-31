@@ -3,6 +3,10 @@
 local function run()
   for _, provider in ipairs({
     "membership-split-error",
+    "membership-balance-overflow",
+    "membership-balance-player",
+    "membership-balance-duplicate",
+    "membership-balance-mixed",
     "membership-late-order",
     "membership-partial-event",
     "membership-partial-account-effects",

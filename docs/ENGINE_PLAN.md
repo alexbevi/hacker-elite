@@ -252,12 +252,16 @@ The HUD header declares its caption refresh policy during Lua composition.
 The host reuses the accepted policy on each frame and replaces it with the
 rest of the header during a successful reload.
 
+The membership fee calculates NPC balances in Lua. The settlement host verifies
+the selected account and captured balance before publishing the replacement and
+receipt in event order.
+
 ## Next checkpoint
 
-**Replace a native world effect with a checked record operation.** Choose a Lua
-rule that still relies on a game-specific native mutation. Preserve the
-effect and its validation while moving the record changes into the pack.
-Verify the resulting record and event order across save and restore.
+**Consolidate a remaining native view controller.** Move a view family onto
+shared controls and publication primitives so its pack owns composition and
+actions. Use the normal desktop path to verify the default layout, an edited
+source pack and cancellation.
 
 ## Desktop and core simulation priorities
 

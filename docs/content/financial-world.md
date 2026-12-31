@@ -619,9 +619,11 @@ Providers using only `membership-fee-v1` retain
 Uplink Corporation sender identity and the `fee` body argument. The combined
 operation debits when a current account exists and then delivers the notice.
 
-The Player debit uses the selected balance-change and overdraft path. A person
-with an account receives a signed wrapping debit on their selected account,
-with a paired type-1 log. The NPC account log stores the receipt from the
+The Player debit uses the selected balance-change and overdraft path. For
+NPCs, the default rule subtracts the fee with signed 32-bit wrapping and
+requests a checked balance write through the
+[actor-account operations](sessions.md#event-actor-account-effects).
+The NPC account log stores the receipt from the
 owner's default catalog in its existing raw field, before translation overlays.
 A known empty account list or company mailbox receives the notice without a
 debit. A selected charge for the Player before registration likewise delivers

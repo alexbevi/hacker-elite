@@ -3003,6 +3003,23 @@ Use `name-preorder` for the reconstructed name tree or `storage` for saved
 actor order. The selection defines the one-based indices for the entire
 collection. Earlier rules receive name preorder automatically.
 
+Rules declaring `actor-account-balance-v1` can inspect and replace the balance
+of an NPC's selected account during collection:
+
+```text
+is_player(index: integer) -> boolean
+person_balance(index: integer) -> integer
+set_person_balance(index: integer, balance: integer, receipt: string) -> nil
+```
+
+The balance operations require a person who owns the selected account. The
+write captures the account and its original balance and stages a signed
+32-bit replacement with a receipt key. It counts as the actor's one debit.
+Application checks the selection and original balance again, then writes the
+balance and appends the paired receipt at the dispatch date. The Player
+continues to use `debit` so the balance change can trigger the selected
+overdraft rule. Older NPC fee rules retain the amount-based `debit` operation.
+
 Preparation validates recipients, charges and text authority, then returns
 the number of staged effects. `host.apply_actor_account_effect()` applies
 the next effect in request order to the private world candidate. The handler

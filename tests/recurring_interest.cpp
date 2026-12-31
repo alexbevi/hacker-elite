@@ -471,8 +471,9 @@ void checkMembershipWorld(const SessionState &state, int fee, int payments, Sess
     const auto &accountless = *state.findPerson(10);
     const auto *bank = state.findFinancialBank(Test::companyInternal);
     const auto &charge = std::get<OwnedFinancialAccount>(bank->find(50)->value);
+    const int personFee = replacement ? 130 : fee;
     require(state.account.balance == 1000 - fee * payments && state.randomSeed == random &&
-                charge.balance == -200 - fee * payments && charge.loan == 3000 &&
+                charge.balance == -200 - personFee * payments && charge.loan == 3000 &&
                 state.financialAccount({Test::companyInternal, 6})->balance == INT32_MIN &&
                 state.financialAccount({Test::companyInternal, 3})->balance == INT32_MAX,
             "Membership payment used the wrong balance owner, account or RNG");

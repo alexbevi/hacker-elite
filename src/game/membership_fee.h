@@ -31,9 +31,14 @@ private:
         SessionText receipt;
         std::string rawReceipt;
     };
+    struct BalanceWrite {
+        FinancialAccountReference account;
+        std::int32_t before, after;
+        std::string receipt;
+    };
     struct Effect {
         SessionActorReference actor;
-        std::variant<Debit, MailResponse> action;
+        std::variant<Debit, BalanceWrite, MailResponse> action;
     };
 
     std::vector<Effect> _effects;
