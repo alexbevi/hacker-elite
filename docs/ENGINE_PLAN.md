@@ -242,11 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Centralize native scheduled-effect selection by declaration.**
-Every built-in handler now declares its effect in the pack. Give each checked
-effect one native binding entry and keep legacy feature-based admission at the
-compatibility boundary. Compare saved due batches including ordering and
-transaction rollback.
+**Separate scheduled transaction state from effect bindings.**
+Give the native scheduler a narrow interface for preparing a due batch,
+requesting checked effects, and committing the candidate. Move the game-specific
+state used to stage recurring effects closer to its owning operation.
 
 ## Desktop and core simulation priorities
 

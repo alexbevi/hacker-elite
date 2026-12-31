@@ -14,7 +14,7 @@ public:
     LoanInterestEvent &operator=(const LoanInterestEvent &) = delete;
 
     enum class LegacyMode { Immediate, Original, Staged };
-    bool bindSelected(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler, bool effectRegistered);
+    void bindSelected(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler, bool effectRegistered);
     void bindLegacy(std::vector<ScriptHostFunction> &actions, LegacyMode mode,
                     std::function<std::string()> selectRule);
     void finish() const;

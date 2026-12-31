@@ -2931,6 +2931,9 @@ scenes use this policy. An event can declare an `event_effect` ID to request
 a checked operation from the game host when it dispatches. Replacements inherit
 the owning declaration's effect and may omit the field. A replacement cannot
 change the effect, and dispatch rejects effects the host does not support.
+Handlers using registered offer generation or board housekeeping use their
+effect declaration. The corresponding legacy selectors run for handlers
+using the older interfaces.
 
 Native bindings that require a world change record completion after staging
 the effect and its required notices. Missing or duplicate effects discard the

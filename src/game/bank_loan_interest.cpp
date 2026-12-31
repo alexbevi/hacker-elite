@@ -347,16 +347,15 @@ LoanInterestEvaluation BankLoanInterest::evaluate(const LoanInterestInput &input
         throw;
     }
 }
-bool LoanInterestEvent::bindSelected(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler,
+void LoanInterestEvent::bindSelected(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler,
                                      bool effectRegistered) {
     const bool selectsRule = handler.requirements.contains("pack-loan-interest-rule-v2") ? effectRegistered
         : handler.requirements.contains("pack-loan-interest-rule-v1");
-    if (!selectsRule) return false;
+    if (!selectsRule) return;
     claimBindings();
     bindSettlement(actions, packRuleOperation("select_loan_interest", ScriptKind::Integer, _event.pack->owner, handler,
                                              "Unavailable loan-interest rule",
                                              [this](std::string_view rule) { return prepare(rule); }));
-    return true;
 }
 
 void LoanInterestEvent::claimBindings() {

@@ -1210,6 +1210,35 @@ def captured_event_admission(root):
         rejected.mkdir()
         run(rejected, "new", reject=True, base_pack=authored)
 
+    # Exercise a registered event while every legacy selector would reject dispatch.
+    handler = "events.registered-interest"
+    manifest["behaviors"][handler] = dict(manifest["behaviors"]["events.loan-interest"])
+    manifest_file.write_text(json.dumps(manifest))
+    script.write_text('return {seed=function(now) host.schedule("registered-interest", "", now + 60); return nil end}')
+    for suffix in ("offer-expiry", "offer-generation", "recurring"):
+        selector = manifest["behaviors"][f"world.{suffix}-compatibility"]["script"]
+        (authored / selector).write_text('error("Unexpected legacy binding")')
+    modern = root / "registered-effect-without-legacy"
+    modern.mkdir()
+    run(modern, "new", base_pack=authored)
+    before = latest(modern)["state"]
+
+    def interest_event(state):
+        return next(event for event in state["world_schedule"]["events"]
+                    if event.get("pack", {}).get("name") == "registered-interest")
+
+    original_effect = manifest["behaviors"][handler]["event_effect"]
+    manifest["behaviors"][handler]["event_effect"] = "unsupported-effect"
+    manifest_file.write_text(json.dumps(manifest))
+    run(modern, "later", reject=True, base_pack=authored,
+        error_contains="Scheduled world event evaluation failed")
+    manifest["behaviors"][handler]["event_effect"] = original_effect
+    manifest_file.write_text(json.dumps(manifest))
+    run(modern, "later", base_pack=authored)
+    after = latest(modern)["state"]
+    assert after["account"]["loan"] == 3050
+    assert interest_event(after)["date"] == interest_event(before)["date"] + 2592000
+
 
 with tempfile.TemporaryDirectory(prefix="pack simulation ") as directory:
     restart(Path(directory))
