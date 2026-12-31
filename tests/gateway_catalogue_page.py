@@ -198,6 +198,25 @@ def variants(root, base):
     write_json(manifest_path, manifest)
     (missing_notice / declaration["script"]).write_text(
         "return {describe = function() return nil end}", encoding="utf-8")
+    for name, body in {
+        "exchange-legacy-flow-no-notice": "host.stage_gateway_exchange()",
+        "exchange-legacy-flow-early-notice": "host.send_legacy_gateway_ready_notice()",
+        "exchange-legacy-flow-late-error": (
+            'host.stage_gateway_exchange(); host.send_legacy_gateway_ready_notice(); error("Ready interrupted")'
+        ),
+    }.items():
+        folder = shutil.copytree(root / "exchange-handler-legacy", root / name)
+        manifest_path = folder / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        target = "gateway.delivery-legacy-effects"
+        declaration = dict(model["behaviors"][target], script="scripts/effects.lua")
+        declaration.pop("imports")
+        manifest["requires"].append("legacy-gateway-ready-effects-v1")
+        manifest["behaviors"]["effects"] = declaration
+        manifest["replacements"][f"hacker-elite:{target}"] = "effects"
+        (folder / declaration["script"]).write_text(
+            f'return {{run=function(authored) assert(not authored); {body}; return nil end}}', encoding="utf-8")
+        write_json(manifest_path, manifest)
     legacy_delivery = {
         "exchange-compat-apply": "host.apply()",
         "exchange-compat-immediate": deliver,

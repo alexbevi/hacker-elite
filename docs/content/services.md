@@ -790,6 +790,16 @@ Call `host.bind(rule)` once with a bare name in Hacker Elite or a qualified
 name in Hacker Elite or the selector provider's pack. The bundled selector
 binds `gateway.exchange`.
 
+Starting in runtime v1266, the one-call delivery operations use the stateless
+[legacy ready flow](../../packs/hacker-elite/src/game/hardware/gateway_delivery_legacy_effects.lua).
+It requires `legacy-gateway-ready-effects-v1` and exports
+`run(authored: boolean) -> nil`. The flow calls `host.stage_gateway_exchange()`
+once for the captured order, followed by `host.send_gateway_ready_notice()`
+for supplied keys or `host.send_legacy_gateway_ready_notice()` for the
+selected legacy recipe. The authored notice retains the event handler as
+its producer. The legacy recipe retains `hacker-elite:gateway.exchange`.
+Missing, premature, or mismatched notices reject delivery.
+
 The payload retains the purchased order and optional definition snapshot.
 Opening converts typed orders in place, preserving the saved deadline and
 insertion sequence. The default `gateway.exchange` rule accepts the first due

@@ -29,7 +29,8 @@ local function run()
   reject_at(deadline + 1)
 
   for _, provider in ipairs({"exchange-foreign-delivery", "exchange-invalid-delivery",
-                             "exchange-handler-missing-legacy-recipe"}) do
+                             "exchange-handler-missing-legacy-recipe", "exchange-legacy-flow-no-notice",
+                             "exchange-legacy-flow-early-notice", "exchange-legacy-flow-late-error"}) do
     host.restore(provider)
     reject_at(deadline + 2)
   end

@@ -65,6 +65,41 @@ std::string selectEventRule(const ContentSet &content, std::string_view selector
     return std::move(selection.front());
 }
 
+void runEventEffectFlow(const ContentSet &content, std::string_view target, std::string_view feature,
+                        std::vector<ScriptHostFunction> effects, const ScriptCancellation &cancellation,
+                        std::span<const ScriptValue> arguments = {}) {
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto run = exports.find("run");
+    if (!selected.requirements.contains(std::string(feature)) || selected.declaration.stateSchema ||
+        exports.size() != 1 || run == exports.end() || run->second.arguments.size() != arguments.size() || run->second.result != ScriptKind::Nil)
+        throw std::runtime_error("Invalid event effect flow contract");
+
+    bool running = false;
+    std::exception_ptr failure;
+    for (auto &effect : effects) {
+        effect.call = [&, apply = std::move(effect.call)](auto args) {
+            if (failure) std::rethrow_exception(failure);
+            try {
+                if (!running) throw std::runtime_error("Event effects require active dispatch");
+                return apply(args);
+            } catch (...) {
+                failure = std::current_exception();
+                throw;
+            }
+        };
+    }
+    try {
+        auto flow = content.activate(target, std::move(effects), cancellation);
+        running = true;
+        flow->invoke("run", arguments, cancellation);
+    } catch (const ScriptError &) {
+        if (failure) std::rethrow_exception(failure);
+        throw;
+    }
+    if (failure) std::rethrow_exception(failure);
+}
+
 struct RecurringCompatibilityBinding {
     std::string_view name;
     std::function<void(std::optional<std::uint32_t>)> bind;
@@ -823,7 +858,6 @@ private:
     void completeNpcMission(const WorldEvent &event, NpcDispatchObservation observation);
     NpcAttemptObservation stageNpcAttempt(std::string_view investigator, std::string_view rule);
     void completeNpcAttempt(const WorldEvent &event, NpcAttemptObservation observation);
-    void runLegacyGatewaySeizure(std::vector<ScriptHostFunction> effects);
     void warnGatewaySeizure(const GatewaySeizureEventData &payload, std::string_view target);
     GatewaySeizureOutcome resolveGatewaySeizure(const GatewaySeizureEventData &payload, std::string_view target);
     void applyGatewayEscape(const GatewaySeizureOutcome &outcome);
@@ -1091,8 +1125,11 @@ void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<
     using enum ScriptKind;
     const auto order = gatewayExchangeOrder(event);
     const bool authoredNotice = handler.requirements.contains("gateway-ready-notice-v1");
-    const auto stage = [this, &event](std::string_view rule) {
+    const auto stage = [this, &event, &exchangeStaged](std::string_view rule) -> ScriptValue {
+        if (exchangeStaged) throw std::runtime_error("Duplicate pack event effect");
         stageGatewayExchange(*_security._content, _after, event, rule, _security._cancellation);
+        exchangeStaged = true;
+        return {};
     };
     const auto selectLegacyRule = [this] {
         return selectEventRule(*_security._content, "hacker-elite:gateway.delivery-compatibility",
@@ -1103,6 +1140,13 @@ void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<
             return SessionText{target, std::get<std::string>(key), {}};
         };
         appendActorNotice(_after, PlayerActor{}, {"Uplink Corporation", field(args[0]), field(args[1]), field(args[2])});
+    };
+    const auto complete = [&exchangeStaged, &applied](auto notice) -> ScriptValue {
+        if (applied || !exchangeStaged)
+            throw std::runtime_error("A Gateway Ready notice requires one staged exchange");
+        notice();
+        applied = true;
+        return {};
     };
     const auto checkDefinition = [name = order.definition](const ScriptValue &definition) {
         if (std::get<std::string>(definition) != name)
@@ -1117,39 +1161,39 @@ void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<
         [limit = order.maxSecurity](auto) -> ScriptValue { return std::int64_t(limit); }});
     actions.push_back({"exchange_value", {}, Integer, [value = order.value](auto) -> ScriptValue { return std::int64_t(value); }});
     if (handler.requirements.contains("gateway-ready-effects-v1")) {
-        const auto prepare = [&exchangeStaged, stage](std::string_view rule) -> ScriptValue {
-            if (exchangeStaged) throw std::runtime_error("Duplicate pack event effect");
-            stage(rule);
-            exchangeStaged = true;
-            return {};
-        };
         if (handler.requirements.contains("pack-gateway-delivery-rule-v1"))
             actions.push_back(packRuleOperation("select_gateway_delivery", Nil, event.pack->owner, handler,
-                                               "Unavailable gateway delivery rule", prepare));
+                                               "Unavailable gateway delivery rule", stage));
         else
-            actions.push_back({"stage_gateway_exchange", {String}, Nil, [prepare, checkDefinition, selectLegacyRule](auto args) {
+            actions.push_back({"stage_gateway_exchange", {String}, Nil, [stage, checkDefinition, selectLegacyRule](auto args) {
                 checkDefinition(args[0]);
-                return prepare(selectLegacyRule());
+                return stage(selectLegacyRule());
             }});
         actions.push_back({"send_gateway_ready_notice", {String, String, String}, Nil,
-            [&exchangeStaged, &applied, sendNotice](auto args) -> ScriptValue {
-                if (applied || !exchangeStaged)
-                    throw std::runtime_error("A Gateway Ready notice requires one staged exchange");
-                sendNotice(args);
-                applied = true;
-                return {};
-            }});
+            [complete, sendNotice](auto args) { return complete([&] { sendNotice(args); }); }});
         return;
     }
 
-    const auto deliver = [this, &applied, stage, sendNotice, selectLegacyRule](std::span<const ScriptValue> notice) -> ScriptValue {
+    const auto deliver = [this, &applied, stage, complete, sendNotice, selectLegacyRule](
+                             std::span<const ScriptValue> notice) -> ScriptValue {
         if (applied) throw std::runtime_error("Duplicate pack event effect");
-        stage(selectLegacyRule());
-        if (notice.empty())
-            sendLegacyGatewayReadyNotice(*_security._content, _after, _security._cancellation);
-        else
-            sendNotice(notice);
-        applied = true;
+        const bool authored = !notice.empty();
+        const std::array<ScriptValue, 1> args{authored};
+        runEventEffectFlow(*_security._content, "hacker-elite:gateway.delivery-legacy-effects",
+            "legacy-gateway-ready-effects-v1", {
+                {"stage_gateway_exchange", {}, Nil, [&](auto) { return stage(selectLegacyRule()); }},
+                {"send_gateway_ready_notice", {}, Nil, [&](auto) {
+                    if (!authored) throw std::runtime_error("Gateway Ready notice keys are unavailable");
+                    return complete([&] { sendNotice(notice); });
+                }},
+                {"send_legacy_gateway_ready_notice", {}, Nil, [&](auto) {
+                    if (authored) throw std::runtime_error("Gateway Ready notice requires the supplied keys");
+                    return complete([&] {
+                        sendLegacyGatewayReadyNotice(*_security._content, _after, _security._cancellation);
+                    });
+                }},
+            }, _security._cancellation, args);
+        if (!applied) throw std::runtime_error("Legacy gateway delivery omitted its Ready notice");
         return {};
     };
     const auto deliveryArgs = authoredNotice ? std::vector(4, String) : std::vector{String};
@@ -1246,7 +1290,8 @@ void SessionSecurity::ScheduledDispatch::addGatewaySeizureBindings(std::vector<S
     effects.push_back({"prepare_gateway_seizure", {}, String, prepare});
     const auto apply = [this, &applied, effects = std::move(effects)]() -> ScriptValue {
         if (applied) throw std::runtime_error("Duplicate pack event effect");
-        runLegacyGatewaySeizure(effects);
+        runEventEffectFlow(*_security._content, "hacker-elite:world.gateway-seizure-legacy-effects",
+                           "legacy-seizure-effects-v1", effects, _security._cancellation);
         if (!applied) throw std::runtime_error("Legacy Gateway seizure omitted its effect");
         return {};
     };
@@ -1854,42 +1899,6 @@ void SessionSecurity::ScheduledDispatch::completeNpcAttempt(const WorldEvent &ev
     observation.scheduledDate = event.date;
     _effects.npcCaught |= observation.caught;
     _effects.npcAttempts.push_back(std::move(observation));
-}
-
-void SessionSecurity::ScheduledDispatch::runLegacyGatewaySeizure(std::vector<ScriptHostFunction> effects) {
-    constexpr std::string_view target = "hacker-elite:world.gateway-seizure-legacy-effects";
-    const auto &content = *_security._content;
-    const auto &cancellation = _security._cancellation;
-    const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
-    const auto run = exports.find("run");
-    if (!selected.requirements.contains("legacy-seizure-effects-v1") || selected.declaration.stateSchema ||
-        exports.size() != 1 || run == exports.end() || !run->second.arguments.empty() || run->second.result != ScriptKind::Nil)
-        throw std::runtime_error("Invalid legacy Gateway seizure effects contract");
-
-    bool running = false;
-    std::exception_ptr failure;
-    for (auto &effect : effects) {
-        effect.call = [&, apply = std::move(effect.call)](auto args) {
-            if (failure) std::rethrow_exception(failure);
-            try {
-                if (!running) throw std::runtime_error("Gateway seizure effects require active dispatch");
-                return apply(args);
-            } catch (...) {
-                failure = std::current_exception();
-                throw;
-            }
-        };
-    }
-    try {
-        auto flow = content.activate(target, std::move(effects), cancellation);
-        running = true;
-        flow->invoke("run", {}, cancellation);
-    } catch (const ScriptError &) {
-        if (failure) std::rethrow_exception(failure);
-        throw;
-    }
-    if (failure) std::rethrow_exception(failure);
 }
 
 void SessionSecurity::ScheduledDispatch::warnGatewaySeizure(const GatewaySeizureEventData &payload,

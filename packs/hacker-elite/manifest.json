@@ -93,6 +93,7 @@
     "gateway-order-effects-v1",
     "gateway-removal-notice-v1",
     "gateway-legacy-notice-v1",
+    "legacy-gateway-ready-effects-v1",
     "gateway-restore-v1",
     "hardware-market-v2",
     "hardware-order-effects-v1",
@@ -2293,6 +2294,14 @@
       "state_schema": null,
       "exports": {
         "restore": {"function": "restore", "arguments": ["boolean", "boolean", "boolean"], "result": "string"}
+      }
+    },
+    "gateway.delivery-legacy-effects": {
+      "script": "src/game/hardware/gateway_delivery_legacy_effects.lua",
+      "imports": ["gateway_exchange_notices"],
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": ["boolean"], "result": "nil"}
       }
     },
     "gateway.exchange-legacy-notice": {

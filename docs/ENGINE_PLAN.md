@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy gateway ready notice sequencing into Lua.**
-Let older exchange callbacks use the same Lua delivery and notice sequence
-as the bundled handler. Preserve the captured order and notice provenance.
+**Move legacy hardware delivery notice sequencing into Lua.**
+Share the preparation and completion order with the bundled delivery handler.
+Preserve authored notices, saved order validation and refund rollback.
 
 ## Desktop and core simulation priorities
 

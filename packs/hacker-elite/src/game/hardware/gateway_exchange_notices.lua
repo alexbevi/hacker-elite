@@ -6,4 +6,9 @@ local function recipe(stage)
   return catalog .. "sender", catalog .. stage .. ".subject", catalog .. stage .. ".body"
 end
 
-return {recipe = recipe}
+local function ready(stage, send)
+  stage()
+  send()
+end
+
+return {recipe = recipe, ready = ready}
