@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua select NPC mission dispatch eligibility during opening.**
-Supply checked NPC-world facts to the selected rule. Verify that the bundled
-rule preserves the opening schedule and that a replacement can decline a
-missing dispatch event while retaining one already saved.
+**Move the mission-due opening phase decision into Lua.**
+Give the selected fine-expiry rule the saved phase and queue facts it needs.
+Verify the distinction between a missing phase and an explicitly disabled
+phase, including zero deadlines, queue ordering and save/reload.
 
 ## Desktop and core simulation priorities
 

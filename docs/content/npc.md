@@ -987,6 +987,16 @@ separately adds captured ALL-deletion categories.
 [Native ordering](../evidence/npc-trace-publication.md#file-attempts-and-establishconnection),
 [independent route/evidence and saved default/custom file-page checks](../../tests/npc_file_attempt.py).
 
+### Opening dispatch eligibility
+
+The [opening scheduler](mission-scheduling.md#opening-registration) asks
+`missions.npc-dispatch-opening` for
+`seed_allowed(npc_world_known, person_count) -> boolean` when the dispatch event
+is missing. The bundled rule accepts a prepared NPC world, including an empty
+cohort. A replacement can decline a missing event using those facts. The rule
+has no RNG or dispatch operations. Saved dispatch entries keep their dates and
+queue positions.
+
 ### NPC mission dispatch candidates
 
 `hacker-elite:missions.npc-dispatch` requires npc-mission-dispatch-v3 and

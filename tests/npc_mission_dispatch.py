@@ -243,6 +243,19 @@ def fixtures(root, base):
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(script)
 
+    for key, script in {
+        "seed-off": "return {seed_allowed=function(known,count) assert(known and count == 2); return false end}",
+        "seed-guard": "return {seed_allowed=function() error('Saved dispatch evaluated seed eligibility') end}",
+    }.items():
+        folder = root / key
+        manifest = gameplay_pack(folder)
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        target = "missions.npc-dispatch-opening"
+        manifest["behaviors"] = {"opening": dict(model["behaviors"][target], script="scripts/flow.lua")}
+        manifest["replacements"] = {f"hacker-elite:{target}": "opening"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/flow.lua").write_text(script, encoding="utf-8")
+
 
 if __name__ == "__main__":
     binary, data, base = (Path(p).resolve() for p in sys.argv[1:4])

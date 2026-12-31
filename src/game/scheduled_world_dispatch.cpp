@@ -497,7 +497,8 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
                 }
             }));
     };
-    const bool selectsMissionSeed = selected.requirements.contains("world-schedule-seed-selection-v4");
+    const bool selectsNpcDispatchSeed = selected.requirements.contains("world-schedule-seed-selection-v5");
+    const bool selectsMissionSeed = selectsNpcDispatchSeed || selected.requirements.contains("world-schedule-seed-selection-v4");
     const bool selectsRecentHackSeed = selectsMissionSeed || selected.requirements.contains("world-schedule-seed-selection-v3");
     const bool selectsFeeSeed = selectsRecentHackSeed || selected.requirements.contains("world-schedule-seed-selection-v2");
     if (selectsFeeSeed || selected.requirements.contains("world-schedule-seed-selection-v1")) {
@@ -534,6 +535,17 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             const auto allowed = openingSeedAllowed(content, rule, {Boolean, Boolean, Integer}, args, cancellation);
             if (allowed && (!companyKnown || !boardKnown))
                 throw std::runtime_error("Mission generation requires a known company world and mission board");
+            return allowed;
+        });
+    }
+    if (selectsNpcDispatchSeed) {
+        bindSeedRule("npc_dispatch_seed_allowed", "Unavailable NPC dispatch seed rule", [&](std::string_view rule) {
+            const bool known = state.npcWorld.has_value();
+            const auto count = known ? state.npcWorld->people.size() : 0;
+            const std::array<ScriptValue, 2> args{known, std::int64_t(count)};
+            const auto allowed = openingSeedAllowed(content, rule, {Boolean, Integer}, args, cancellation);
+            if (allowed && !known)
+                throw std::runtime_error("NPC dispatch opening event requires a known NPC world");
             return allowed;
         });
     }

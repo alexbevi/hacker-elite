@@ -206,6 +206,13 @@ void opening(const IcuData &data,const fs::path &base,const fs::path &root,const
         require(dispatch != restoredQueue.end() && dispatch->date == migrating.state()->date + 17 &&
                     dispatch->sequence == session.state()->worldSchedule->nextSequence,
                 "Missing NPC dispatch did not use the restored cadence or preserve insertion order");
+        const auto seedOff = ContentSet::load({base, root / "seed-off"}, &data);
+        const auto declined = prepareSession(SessionStorage(home), seedOff, profile, {});
+        require(std::ranges::none_of(declined.state()->worldSchedule->events,
+                    Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch)) &&
+                    declined.state()->worldSchedule == session.state()->worldSchedule &&
+                    declined.state()->randomSeed == legacyRandom && disk(home) == legacyFiles,
+                "Selected NPC opening rule did not decline seeding or changed the saved queue or RNG");
         session.publish(migrating,custom);
         require(disk(home)==legacyFiles,"Publishing restored NPC preparation wrote a save implicitly");
         std::erase_if(session.state()->worldSchedule->events,[](const auto &event){return isStatelessPackEvent(event, "hacker-elite", "npc-dispatch");});
@@ -219,6 +226,10 @@ void opening(const IcuData &data,const fs::path &base,const fs::path &root,const
     require(restored.state()->npcWorld==npc&&restored.state()->worldSchedule==schedule&&
         restored.state()->randomSeed==stored->state.randomSeed&&disk(home)==files,
         "Known NPC facts were regenerated, rebound or written during restored opening");
+    const auto seedGuard = ContentSet::load({base, root / "seed-guard"}, &data);
+    const auto guarded = prepareSession(SessionStorage(home), seedGuard, profile, {});
+    require(guarded.state()->sameWorld(*restored.state()) && disk(home) == files,
+            "Opening consulted seed eligibility for an existing NPC dispatch event");
     GameSession session;session.publish(restored,failed);
     require(session.state()->npcWorld==npc&&session.state()->npcWorld->people[0].status==-19&&disk(home)==files,
         "Restart lost captured statuses/grants/queues or retried a failed provider");

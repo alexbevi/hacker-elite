@@ -148,6 +148,8 @@ with the same namespace rules. The bundled schedule selects
 `world-schedule-seed-selection-v4` adds
 `host.mission_generation_seed_allowed(rule)` for missing
 [mission-generation events](mission-generation.md#scheduled-offer-admission).
+`world-schedule-seed-selection-v5` adds `host.npc_dispatch_seed_allowed(rule)`
+for missing [NPC dispatch events](npc.md#opening-dispatch-eligibility).
 
 Earlier schedules can still read the `growth-seed-allowed` and
 `membership-data` facts.

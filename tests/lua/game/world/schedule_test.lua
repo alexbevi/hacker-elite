@@ -37,6 +37,8 @@ local function expect_event(kind, initial, deadline)
     host.expect_string_flag_result("mission_generation_seed_allowed", "missions.generation-opening", true)
   elseif kind == "recent-hack-check" then
     host.expect_string_flag_result("recent_hack_seed_allowed", "world.recent-hacks-opening", true)
+  elseif kind == "npc-dispatch" then
+    host.expect_string_flag_result("npc_dispatch_seed_allowed", "missions.npc-dispatch-opening", true)
   elseif kind == "membership-fee" then
     host.expect_string_flag_result("membership_fee_seed_allowed", "world.membership-fee-opening", true)
   end
@@ -56,7 +58,6 @@ local function opening()
   set_missing(true)
   host.stub_flag("fact", "new-world", true)
   host.expect_string_flag_result("company_growth_seed_allowed", "world.company-growth", true)
-  host.stub_flag("fact", "npc-world", true)
   host.stub_flag("fact", "fine-phase-unknown", true)
   for index, kind in ipairs(opening_order) do
     expect_event(kind, true, 1200 + index)
@@ -71,10 +72,10 @@ local function partial()
   host.stub_flag("fact", "new-world", false)
   host.expect_string_flag_result("company_growth_seed_allowed", "world.company-growth", false)
   host.expect_string_flag_result("mission_generation_seed_allowed", "missions.generation-opening", false)
-  host.stub_flag("fact", "npc-world", false)
   host.stub_flag("fact", "fine-phase-unknown", false)
   expect_event("security-reset", false, 2000)
   host.expect_string_flag_result("recent_hack_seed_allowed", "world.recent-hacks-opening", false)
+  host.expect_string_flag_result("npc_dispatch_seed_allowed", "missions.npc-dispatch-opening", false)
   expect_event("membership-fee", true, 4000)
   expect_event("offer-expiry", false, 3000)
   host.prepare()
