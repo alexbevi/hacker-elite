@@ -4,8 +4,7 @@
 #include "ui/image_texture.h"
 
 namespace HackerElite {
-// Transient UI state. The map owner retains this value across mode changes and
-// does not call pan while hidden/paused. It contains no session or rule ownership.
+// Transient viewport geometry. The map owner retains it across mode changes.
 class WorldMapViewport {
 public:
     explicit WorldMapViewport(SDL_Rect bounds);
@@ -14,8 +13,7 @@ public:
     float zoom() const { return _zoom; }
     SDL_FPoint scroll() const { return _scroll; }
     void setZoom(float zoom);
-    void scrollBy(float x, float y);
-    bool pan(SDL_Point pointer, std::uint32_t now);
+    bool scrollBy(float x, float y);
     SDL_Point project(WorldPoint location) const;
     SDL_Point scaledSize() const;
     SDL_Point imageOrigin() const;
@@ -24,7 +22,6 @@ private:
     SDL_Rect _bounds;
     float _zoom = 1;
     SDL_FPoint _scroll{0, 0};
-    std::uint32_t _lastPan = 0;
 };
 
 class WorldMapViewportView {

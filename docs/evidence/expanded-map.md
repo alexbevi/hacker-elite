@@ -128,7 +128,11 @@ animation.
 
 ButtonManager caches its already-converted logical pointer, clearing it outside
 the viewport/on window leave. The [slider rule](../content/runtime.md#expanded-map)
-and edge pan share that value. The [draw layer view](../content/runtime.md#expanded-map)
+and [edge pan rule](../content/runtime.md#expanded-map) share that value.
+Pan truncates offsets from the viewport midpoint toward zero. The pack
+preserves the stored-double edge thresholds and the single step after
+strictly more than 20 ms. C++ clamps the requested movement.
+The [draw layer view](../content/runtime.md#expanded-map)
 selects the bundled composition order. Drawing restores caller clip, blend
 and floating color. The compact integer route walker
 is shared with factor one for compact and factor two for expanded mode. Its CPU

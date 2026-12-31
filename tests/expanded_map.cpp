@@ -724,7 +724,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Slider float stages or localhost target changed");
         buttons.pointer(PointerAction::Move, 1001, 309);
         map->update(7001);
-        camera.pan({1001, 309}, 7001);
+        camera.scrollBy(79.f / 3500.f, 0);
         p = camera.project(session.state()->hosts[1].location);
         require(same(buttons.get("worldmap " + h1)->bounds, {p.x - 3, p.y - 3, 7, 7}),
                 "Expanded edge pan did not reposition controls");

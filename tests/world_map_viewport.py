@@ -17,7 +17,7 @@ def dataset(root):
 
 
 def main():
-    contract = str(Path(sys.argv[1]).resolve())
+    contract, pan_script = (str(Path(arg).resolve()) for arg in sys.argv[1:3])
     with tempfile.TemporaryDirectory(prefix="hacker élite viewport ") as directory:
         parent = Path(directory)
         for defcon in (False, True):
@@ -41,7 +41,7 @@ def main():
             (root / f"graphics/{other}.tif").write_bytes(b"invalid unselected map")
             variant = "defcon" if defcon else "ordinary"
             subprocess.run(
-                [contract, str(root), variant, "draw"],
+                [contract, str(root), variant, "draw", pan_script],
                 cwd=parent,
                 check=True,
                 timeout=40,
@@ -55,7 +55,7 @@ def main():
                 if failure == "corrupt":
                     (rejected / f"graphics/{selected}.tif").write_bytes(b"bad TIFF")
                 subprocess.run(
-                    [contract, str(rejected), variant, "reject"],
+                    [contract, str(rejected), variant, "reject", pan_script],
                     cwd=parent,
                     check=True,
                     timeout=10,

@@ -1781,7 +1781,7 @@ if(BUILD_TESTING)
     target_link_libraries(image-rendering PRIVATE hacker-elite-ui)
     list(APPEND project_targets image-rendering)
     add_executable(world-map-viewport-contract tests/world_map_viewport.cpp)
-    target_link_libraries(world-map-viewport-contract PRIVATE hacker-elite-ui)
+    target_link_libraries(world-map-viewport-contract PRIVATE hacker-elite-ui hacker-elite-scripts)
     list(APPEND project_targets world-map-viewport-contract)
     add_executable(world-map-layout-contract tests/world_map_layout.cpp)
     target_link_libraries(world-map-layout-contract PRIVATE hacker-elite-ui hacker-elite-scripts)
@@ -2324,7 +2324,7 @@ if(BUILD_TESTING)
     add_test(NAME image-rendering COMMAND image-rendering)
     set_tests_properties(image-rendering PROPERTIES TIMEOUT 10)
     add_test(NAME world-map-viewport-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/world_map_viewport.py"
-        "$<TARGET_FILE:world-map-viewport-contract>")
+        "$<TARGET_FILE:world-map-viewport-contract>" "${base_pack_source}/src/ui/widgets/map_edge_pan.lua")
     set_tests_properties(world-map-viewport-contract PROPERTIES TIMEOUT 150 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME world-map-layout-contract COMMAND world-map-layout-contract
         "${base_pack_source}/src/ui/widgets/map_label_candidates.lua"

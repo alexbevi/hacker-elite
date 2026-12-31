@@ -64,6 +64,18 @@ end}}
             (pack / script).write_text(
                 f"return {{select = function(running, has_pointer) return {result} end}}\n", encoding="utf-8")
             write_json(pack / f"{name}.json", manifest)
+        for name, body in (
+            ("reverse-pan", "if elapsed > 20 and x >= w - 1 then host.scroll(-0.01, 0.0) end"),
+            ("bad-pan", "host.scroll(2.0, 0.0)"),
+        ):
+            manifest = copy.deepcopy(original)
+            script = f"{name}.lua"
+            manifest["views"]["edge-pan"] = {
+                "script": script, "replaces": "hacker-elite:expanded-map-edge-pan",
+            }
+            (pack / script).write_text(
+                f"return {{select = function(x, _, w, _, elapsed) {body} return nil end}}\n", encoding="utf-8")
+            write_json(pack / f"{name}.json", manifest)
         for name, body in (("reverse-markers", "for i = count, 1, -1 do host.include(i) end"),
                            ("bad-markers", "host.include(1) host.include(1)")):
             manifest = copy.deepcopy(original)

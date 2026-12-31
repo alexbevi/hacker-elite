@@ -27,12 +27,6 @@ float clampScroll(long double value, float zoom) {
         stored = static_cast<float>(1 - visible);
     return stored;
 }
-int panEdge(int extent, double fraction) {
-    const auto rounded = static_cast<int>(extent * fraction);
-    // x87 truncates the wider product of a stored double. Correct a double
-    // product rounded up to an integer, including where long double is double.
-    return rounded - (std::fma(double(extent), fraction, -double(rounded)) < 0 ? 1 : 0);
-}
 } // namespace
 WorldMapViewport::WorldMapViewport(SDL_Rect bounds) : _bounds(bounds) {
     if (bounds.x < 0 || bounds.y < 0 || bounds.w < 2 || bounds.h < 2 ||
@@ -45,7 +39,6 @@ WorldMapViewport WorldMapViewport::withBounds(SDL_Rect bounds) const {
     WorldMapViewport next(bounds);
     next._zoom = _zoom;
     next._scroll = _scroll;
-    next._lastPan = _lastPan;
     return next;
 }
 void WorldMapViewport::setZoom(float value) {
@@ -55,25 +48,12 @@ void WorldMapViewport::setZoom(float value) {
     _scroll = {clampScroll(_scroll.x + shift, next), clampScroll(_scroll.y + shift, next)};
     _zoom = next;
 }
-void WorldMapViewport::scrollBy(float x, float y) {
+bool WorldMapViewport::scrollBy(float x, float y) {
     finite(x);
     finite(y);
+    const auto previous = _scroll;
     _scroll = {clampScroll(static_cast<long double>(_scroll.x) + x, _zoom),
                clampScroll(static_cast<long double>(_scroll.y) + y, _zoom)};
-}
-bool WorldMapViewport::pan(SDL_Point pointer, std::uint32_t now) {
-    if (now - _lastPan <= 20 || pointer.x < _bounds.x || pointer.x > _bounds.x + _bounds.w || pointer.y < _bounds.y ||
-        pointer.y > _bounds.y + _bounds.h)
-        return false;
-    const int x = static_cast<int>(pointer.x - _bounds.x - _bounds.w * 0.5f);
-    const int y = static_cast<int>(pointer.y - _bounds.y - _bounds.h * 0.5f);
-    const int edgeX = panEdge(_bounds.w, 0.42), edgeY = panEdge(_bounds.h, 0.4);
-    const auto delta = [](int value, int edge) {
-        return value > edge ? (value - edge) / 3500.f : value < -edge ? (value + edge) / 3500.f : 0.f;
-    };
-    const auto previous = _scroll;
-    scrollBy(delta(x, edgeX), delta(y, edgeY));
-    _lastPan = now;
     return previous.x != _scroll.x || previous.y != _scroll.y;
 }
 SDL_Point WorldMapViewport::project(WorldPoint location) const {

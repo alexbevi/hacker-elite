@@ -308,13 +308,15 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     GameSession *session;
     std::string locale, agent;
     GatewaySelection gateway;
-    std::uint32_t seed, now = 0;
+    std::uint32_t seed, now = 0, lastPan = 0;
     std::optional<std::uint32_t> lastAccess;
     std::uint64_t revision = 0;
     bool force, started = false, failed = false, cancelled = false, connected = false;
     ScriptCancellation cancellation;
     std::optional<WorldMapViewport> camera;
     std::optional<WorldMapViewportView> viewport;
+    std::optional<SDL_FPoint> panDelta;
+    std::unique_ptr<ScriptProgram> panPolicy;
     std::unique_ptr<WorldMapLayout> layout;
     int screenWidth = 0;
     HoverPanel hover{};
@@ -576,6 +578,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         if (result != "form" || !surface || !statusField || !connection ||
             hover.topKey.empty() || !accessInterval || stopped())
             throw std::runtime_error("Incomplete expanded map");
+        preparePanPolicy();
         selectDrawLayers();
         selectOutlinePaths();
         labelClearance = selectLabelClearance();
@@ -634,6 +637,51 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             if (!node.input.local && buttons->contains(node.button))
                 node.button->bounds = markerBounds(node.input.point);
     }
+    std::unique_ptr<ScriptProgram> activatePanPolicy() {
+        using enum ScriptKind;
+        return form.content.activateView("hacker-elite:expanded-map-edge-pan", {
+            {"scroll", {Number, Number}, Nil, [this](std::span<const ScriptValue> args) -> ScriptValue {
+                if (panDelta)
+                    throw std::runtime_error("Expanded map edge pan requires at most one scroll request");
+                const auto delta = [](const auto &arg) {
+                    const auto value = std::get<double>(arg);
+                    if (!std::isfinite(value) || std::abs(value) > 1.0)
+                        throw std::runtime_error("Expanded map scroll delta is outside the supported range");
+                    return static_cast<float>(value);
+                };
+                panDelta = SDL_FPoint{delta(args[0]), delta(args[1])};
+                return {};
+            }},
+        });
+    }
+
+    std::optional<SDL_FPoint> selectPan(ScriptProgram &policy, SDL_Point pointer, std::uint32_t elapsed) {
+        const auto bounds = camera->bounds();
+        const std::array<ScriptValue, 5> facts{
+            std::int64_t(pointer.x) - bounds.x, std::int64_t(pointer.y) - bounds.y,
+            std::int64_t(bounds.w), std::int64_t(bounds.h), std::int64_t(elapsed)};
+        panDelta.reset();
+        if (!std::holds_alternative<std::monostate>(policy.invoke("select", facts)))
+            throw std::runtime_error("Expanded map edge pan must return nil");
+        return std::exchange(panDelta, std::nullopt);
+    }
+
+    void preparePanPolicy() {
+        const auto bounds = camera->bounds();
+        const auto probe = activatePanPolicy();
+        selectPan(*probe, {bounds.x + bounds.w, bounds.y + bounds.h}, std::numeric_limits<std::uint32_t>::max());
+        panPolicy = activatePanPolicy();
+    }
+
+    void pan(SDL_Point pointer) {
+        const auto delta = selectPan(*panPolicy, pointer, now - lastPan);
+        if (!delta)
+            return;
+        if (camera->scrollBy(delta->x, delta->y))
+            position();
+        lastPan = now;
+    }
+
     std::vector<ViewCanvas::Fill> prepareSlider(float zoom) const {
         using enum ScriptKind;
         using namespace ViewArguments;
@@ -1407,6 +1455,7 @@ void ExpandedMap::reload(const ContentSet &content, const Theme &theme, const Re
     next->compose(resources, theme, old.screenWidth, *model);
     const auto camera = old.camera->withBounds(next->camera->bounds());
     next->prepareCamera(camera);
+    next->lastPan = old.lastPan;
     next->localhost->bounds = next->markerBounds(model->findHost("127.0.0.1")->location);
     next->routeView.prepare(next->form, model->gateway.upgrades, model->connected, model->route.size(),
                             old.session->displayedTraceCursor().value_or(-1));
@@ -1477,8 +1526,8 @@ void ExpandedMap::update(std::uint32_t now) {
         const int motion = s.activeMotion(*model, pointer.has_value());
         if (motion & Layout)
             s.layout->update();
-        if ((motion & Pan) && s.camera->pan(*pointer, now))
-            s.position();
+        if (motion & Pan)
+            s.pan(*pointer);
         if (!s.stopped())
             s.routeAnimation.update(now, s.interval, (motion & Route) != 0);
     } catch (const std::exception &why) {

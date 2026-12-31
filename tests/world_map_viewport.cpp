@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/world_map_viewport.h"
 #include "ui/view_image.h"
+#include "resources/detail.h"
+#include "scripts/program.h"
 #include <SDL3/SDL_main.h>
 #include <array>
 #include <cmath>
@@ -69,36 +71,72 @@ void geometry() {
         require(camera.zoom() == 3.3f && camera.scroll().x == before.x && camera.scroll().y == before.y,
                 "Rejected camera mutation changed live state");
     }
+}
+void edgePan(const std::filesystem::path &script) {
+    const auto bytes = Detail::readFile(script, maxScriptSourceBytes);
+    std::optional<SDL_FPoint> requested;
+    ScriptProgram program(std::string(bytes.begin(), bytes.end()), "map_edge_pan.lua", {
+        {"scroll", {ScriptKind::Number, ScriptKind::Number}, ScriptKind::Nil,
+         [&](std::span<const ScriptValue> args) -> ScriptValue {
+             require(!requested, "Pan requested scroll more than once");
+             requested = SDL_FPoint{static_cast<float>(std::get<double>(args[0])),
+                                    static_cast<float>(std::get<double>(args[1]))};
+             return {};
+         }},
+    });
+    const auto policy = [&](SDL_Rect bounds, SDL_Point pointer, std::uint32_t elapsed) {
+        requested.reset();
+        const std::array<ScriptValue, 5> args{
+            std::int64_t(pointer.x - bounds.x), std::int64_t(pointer.y - bounds.y),
+            std::int64_t(bounds.w), std::int64_t(bounds.h), std::int64_t(elapsed)};
+        require(std::holds_alternative<std::monostate>(program.invoke("select", args)),
+                "Bundled pan rule did not return nil");
+        return requested;
+    };
+    struct PanReplay {
+        WorldMapViewport camera;
+        const decltype(policy) &select;
+        std::uint32_t last = 0;
 
-    WorldMapViewport pan({23, 50, 978, 519});
-    pan.setZoom(2);
+        PanReplay(SDL_Rect bounds, const decltype(policy) &rule) : camera(bounds), select(rule) {}
+
+        bool pan(SDL_Point pointer, std::uint32_t now) {
+            const auto delta = select(camera.bounds(), pointer, now - last);
+            if (!delta)
+                return false;
+            last = now;
+            return camera.scrollBy(delta->x, delta->y);
+        }
+    };
+    PanReplay pan({23, 50, 978, 519}, policy);
+    pan.camera.setZoom(2);
     require(!pan.pan({1001, 569}, 20), "Pan accepted at exactly 20ms");
     require(pan.pan({1001, 569}, 21), "Inclusive right/bottom pan failed");
-    scroll(pan, .27257144f, .26485714f);
+    scroll(pan.camera, .27257144f, .26485714f);
     require(!pan.pan({1001, 569}, 41), "Pan boundary was not retained");
     require(!pan.pan({512, 309}, 42), "Centre pointer moved camera");
     require(!pan.pan({1001, 569}, 62), "Centre pointer did not refresh pan clock");
     require(!pan.pan({1002, 569}, 63), "Outside pointer panned");
     require(pan.pan({1001, 569}, 63), "Outside pointer refreshed pan clock");
-    const auto before = pan.scroll();
+    const auto before = pan.camera.scroll();
     require(pan.pan({1001, 569}, 100000), "Delayed pan failed");
-    scroll(pan, before.x + .02257143f, before.y + .014857143f);
+    scroll(pan.camera, before.x + .02257143f, before.y + .014857143f);
     auto copy = pan;
-    require(!copy.pan({23, 50}, 100020), "Camera copy lost pan boundary");
+    require(!copy.pan({23, 50}, 100020), "Copied pan clock lost its boundary");
     require(copy.pan({23, 50}, 100021), "Inclusive left/top pan failed");
-    scroll(pan, before.x + .02257143f, before.y + .014857143f);
-    scroll(copy, before.x, before.y);
+    scroll(pan.camera, before.x + .02257143f, before.y + .014857143f);
+    scroll(copy.camera, before.x, before.y);
     require(copy.pan({1001, 309}, 0xfffffff0U), "Pre-wrap pan failed");
     require(copy.pan({1001, 309}, 5), "Source SDL clock wrap failed");
-    WorldMapViewport minimum({23, 50, 978, 519});
+    PanReplay minimum({23, 50, 978, 519}, policy);
     require(!minimum.pan({1001, 569}, 21), "Minimum zoom scrolled");
-    minimum.setZoom(2);
+    minimum.camera.setZoom(2);
     require(!minimum.pan({1001, 569}, 41), "Clamped pan did not refresh clock");
-    WorldMapViewport threshold({23, 50, 1000, 531});
-    threshold.setZoom(2);
+    PanReplay threshold({23, 50, 1000, 531}, policy);
+    threshold.camera.setZoom(2);
     // Stored-double 0.42 * 1000 is just below 420 before double rounding.
     require(threshold.pan({943, 315}, 21), "Pan threshold rounded up before truncation");
-    scroll(threshold, .250285714f, .25f);
+    scroll(threshold.camera, .250285714f, .25f);
 }
 using Colour = std::array<int, 3>;
 using Frame = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>;
@@ -207,9 +245,11 @@ void rendering(SDL_Renderer &renderer, const std::filesystem::path &root, bool d
 } // namespace
 int main(int argc, char **argv) {
     try {
-        if (argc != 4)
-            throw std::runtime_error("Usage: world-map-viewport-contract ROOT ordinary|defcon draw|reject");
+        if (argc != 5)
+            throw std::runtime_error("Usage: world-map-viewport-contract ROOT ordinary|defcon draw|reject PAN_SCRIPT");
         geometry();
+        const std::string_view script(argv[4]);
+        edgePan(std::filesystem::path(std::u8string(script.begin(), script.end())));
         check(SDL_Init(SDL_INIT_VIDEO));
         struct Quit {
             ~Quit() { SDL_Quit(); }

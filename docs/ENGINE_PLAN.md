@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded-map edge pan timing and response into Lua.**
-Let the pack choose the edge region, cadence and scroll delta from the
-logical pointer and elapsed time. Keep clamped viewport movement in C++.
-Check strict timing, pause, edge truncation and retained pan across reload.
+**Move expanded-map camera settings into Lua.**
+Give the pack ownership of the logical world extent and zoom range used for
+map presentation. Keep projection arithmetic and bounded allocation in C++.
+Verify the bundled transforms and a replacement range across reload.
 
 ## Desktop and core simulation priorities
 

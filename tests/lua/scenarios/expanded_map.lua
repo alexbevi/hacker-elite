@@ -311,6 +311,44 @@ local function reload_motion()
   return nil
 end
 
+local function reload_pan()
+  click("worldmap_smallmap")
+  host.expect_cue("sounds/close.wav", 25)
+  click("worldmap_zoomin")
+  local marker = "worldmaptempcon 0"
+  local function x()
+    return host.bounds(marker, "x")
+  end
+  host.point(1001, 309, false)
+  local zoomed = x()
+  host.speed(1)
+  host.tick(21)
+  local panned = x()
+  assert(panned < zoomed, "Bundled pan did not scroll at the right edge")
+
+  host.select_manifest("map-reload", "reverse-pan")
+  host.key("F5", false)
+  local accepted = host.diagnostic()
+  assert(not host.modal() and accepted == "" and x() == panned, accepted)
+  host.tick(1)
+  assert(x() == panned, "Reload reset the pan cadence")
+  host.tick(21)
+  local reversed = x()
+  assert(reversed > panned, "Replacement did not reverse the direction of pan")
+
+  host.select_manifest("map-reload", "bad-pan")
+  local retained = host.control(marker)
+  host.key("F5", false)
+  local rejected = host.diagnostic()
+  assert(host.modal() and host.contains(rejected, "scroll delta is outside the supported range"), rejected)
+  assert(host.control(marker) == retained and x() == reversed)
+  host.dismiss()
+  host.point(1001, 309, false)
+  host.tick(21)
+  assert(x() > reversed, "Rejected reload retired the previous pan rule")
+  return nil
+end
+
 local function reload_order()
   local function markers(...)
     for index, address in ipairs({ ... }) do
@@ -711,6 +749,7 @@ return {
   reload_compact = reload_compact,
   reload_account_poll = reload_account_poll,
   reload_motion = reload_motion,
+  reload_pan = reload_pan,
   reload_order = reload_order,
   reload_marker_order = reload_marker_order,
   reload_route_edit = reload_route_edit,

@@ -917,6 +917,19 @@ once when preparing the view and uses the results for updates and redraw
 activity. The bundled view admits motion while the game runs. Caption reveal
 continues while paused.
 
+The [edge pan view](../../packs/hacker-elite/src/ui/widgets/map_edge_pan.lua)
+exports `select(x, y, width, height, elapsed)`. It receives the logical
+pointer relative to the map, viewport dimensions and unsigned milliseconds
+since the last accepted step. The motion view must admit panning before
+Desktop samples this policy. Call `host.scroll(dx, dy)` at most once with
+finite floating-point fractions between −1 and 1, then return `nil`.
+A scroll request advances the pan clock even if clamping prevents movement
+or the delta is zero. Omit it to leave both camera and clock alone. The
+bundled rule samples points inside the inclusive viewport after strictly
+more than 20 ms and applies a single step proportional to edge distance.
+F5 checks the replacement at the bottom-right edge during preparation
+and retains the current camera and pan clock.
+
 The [draw layer view](../../packs/hacker-elite/src/ui/widgets/map_layers.lua)
 exports `order()`. Call `host.layer(name)` once for each of `surface`,
 `labels`, `markers`, `route`, `details` and `controls` in back-to-front
