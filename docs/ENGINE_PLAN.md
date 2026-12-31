@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Consolidate the progress-tool window controls.**
-Move the [progress panel](content/security.md#progress-tool-view) onto the
-shared Lua view controls. Preserve caption reveal, task update publication,
-and pointer capture across close and reload.
+**Move progress-tool drawing composition into Lua.**
+Let the [progress widget](content/security.md#progress-tool-view) order artwork,
+fill, and caption layers. Keep rendering, clip restoration and grapheme timing
+in shared primitives, and preserve the layout through task updates and reload.
 
 ## Desktop and core simulation priorities
 

@@ -34,8 +34,7 @@ if __name__ == '__main__':
         layout = (base / model["views"][target]["script"]).read_text()
         (view / "layout.lua").write_text(
             layout.replace('control("title", 265,', 'control("title", 245,')
-            .replace('tooltip and key .. tooltip or ""',
-                     'tooltip == "go.tooltip" and "progress-view:go" or (tooltip and key .. tooltip or "")')
+            .replace('key .. "go.tooltip"', '"progress-view:go"')
             .replace('"software/go.tif"', '"software/progress-check.tif"')
             .replace('host.caption(phase, key .. "status." .. phase, tool.style.reveal)',
                      'if phase == "success" then host.caption(phase, "progress-view:success", 25)\n'

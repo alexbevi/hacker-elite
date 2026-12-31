@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/task_progress_view.h"
 #include "app/view_audio.h"
+#include "app/view_canvas.h"
 #include "content/content_set.h"
 #include "ui/button_background.h"
 #include "ui/render_state.h"
@@ -166,7 +167,7 @@ void TaskProgressView::compose(const Resources &resources, std::string instance,
             const auto &id = string(a[1]);
             const auto &action = string(a[6]);
             const auto &tip = string(a[7]);
-            if (_controls[role] || id.empty() || id.size() > 256 || id.find('\0') != id.npos || _buttons.get(id))
+            if (_controls[role])
                 throw std::runtime_error("Invalid or duplicate progress tool control");
             std::optional<Action> request;
             if (!action.empty() && action != "hover") request = requests[indexOf(releaseInputs, a[6])];
@@ -176,7 +177,7 @@ void TaskProgressView::compose(const Resources &resources, std::string instance,
                 throw std::runtime_error("Progress tool control exceeds the canvas");
 
             auto &control = _controls[role];
-            control = _buttons.add(id, bounds);
+            control = _buttons.addNew(id, bounds);
             if (!tip.empty()) {
                 control->tooltip = _content.viewText(_target, _locale, tip).message.text;
                 _buttons.validateTooltip(control->tooltip);
@@ -186,27 +187,23 @@ void TaskProgressView::compose(const Resources &resources, std::string instance,
                     control->on(pointer, {});
                 return {};
             }
-            control->on(PointerAction::Move, [buttons = &_buttons, active = input.activeTime](Button &button) {
-                const auto control = buttons->get(button.id());
-                if (control.get() != &button) return;
-                if (const auto now = active()) buttons->hover(control, *now);
-            });
-            control->on(PointerAction::Down, [buttons = &_buttons, active = input.activeTime](Button &button) {
-                const auto control = buttons->get(button.id());
-                if (control.get() == &button && active()) buttons->press(control);
-            });
-            if (request) {
-                control->on(PointerAction::Up, [buttons = &_buttons, active = input.activeTime,
-                                                pending = std::weak_ptr(_pendingInput),
-                                                request = *request](Button &button) {
-                    const auto queue = pending.lock();
-                    if (!queue || buttons->get(button.id()).get() != &button || !active()) return;
-                    if (request == Action::Close) queue->close = true;
+            const auto dispatch = [buttons = &_buttons, active = input.activeTime,
+                                   pending = std::weak_ptr(_pendingInput), request]
+                                  (PointerAction event, const std::shared_ptr<Button> &button) {
+                if (!buttons->contains(button)) return;
+                const auto now = active();
+                if (!now) return;
+                if (event == PointerAction::Move)
+                    buttons->hover(button, *now);
+                else if (event == PointerAction::Down)
+                    buttons->press(button);
+                else if (const auto queue = pending.lock(); queue && request) {
+                    if (*request == Action::Close) queue->close = true;
                     else queue->work = true;
-                });
-            } else {
-                control->on(PointerAction::Up, {});
-            }
+                }
+            };
+            ViewCanvas::bindPointerEvents(control, dispatch);
+            if (!request) control->on(PointerAction::Up, {});
             return {};
         }},
         {"icon", {String}, Nil, [&](auto a) -> ScriptValue {

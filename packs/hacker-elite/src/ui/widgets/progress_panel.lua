@@ -1,5 +1,12 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
+local function controls(prefix, instance)
+  return function(role, x, y, w, h, action, tooltip, id)
+    host.control(role, prefix .. "_" .. (id or role) .. " " .. instance,
+      x, y, w, h, action or "", tooltip or "")
+  end
+end
+
 local function art(icon)
   host.icon(icon)
   host.close_images("close.tif", "close_h.tif", "close_c.tif")
@@ -8,4 +15,4 @@ local function art(icon)
   host.border("pressed", 0.5, 0.5, 0.6, 0.7, 0.7, 0.6)
 end
 
-return {art = art}
+return {controls = controls, art = art}

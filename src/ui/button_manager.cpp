@@ -37,6 +37,12 @@ std::shared_ptr<Button> ButtonManager::add(std::string id, SDL_Rect bounds) {
     _buttons.push_back(button);
     return button;
 }
+std::shared_ptr<Button> ButtonManager::addNew(std::string id, SDL_Rect bounds) {
+    if (id.empty() || id.size() > 256 || id.find('\0') != id.npos || get(id))
+        throw std::runtime_error("Invalid or duplicate view control '" + id + "'");
+    return add(std::move(id), bounds);
+}
+
 std::shared_ptr<Button> ButtonManager::get(std::string_view id) const {
     for (const auto &button : _buttons) if (button->id() == id) return button;
     return {};

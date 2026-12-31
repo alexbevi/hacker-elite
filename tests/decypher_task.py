@@ -131,7 +131,7 @@ def reload_panel_fixture(root, base):
                      modules=view_imports(base, model, target))
     source = (base / model["views"][target]["script"]).read_text(encoding="utf-8")
     moved = (source.replace('control("progress", 285,', 'control("progress", 297,')
-             .replace('tool.controls .. "_" .. role ..', 'tool.controls .. "_" .. (role == "close" and "dismiss" or role) ..'))
+             .replace('"close.tooltip")', '"close.tooltip", "dismiss")'))
     manifest = json.loads((pack / "manifest.json").read_text(encoding="utf-8"))
     manifest["views"]["progress"] = {
         "script": "progress.lua", "replaces": "hacker-elite:decypher-progress",

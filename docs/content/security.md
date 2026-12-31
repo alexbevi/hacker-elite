@@ -1530,6 +1530,9 @@ or command authority.
 The bundled views share [pack-local program definitions](../../packs/hacker-elite/src/ui/tasks/progress_panel_definitions.lua)
 for catalog and control IDs, layout variants, primary input, captions and
 update routes. A pack can still replace the layout or update view on its own.
+The shared [progress widget](../../packs/hacker-elite/src/ui/widgets/progress_panel.lua)
+builds control IDs for both layouts and accepts their qualified tooltip keys.
+These controls use the same checked registration and pointer binding as canvas views.
 Private imports resolve inside the pack that provides the view.
 
 `open()` returns view state. `compose(state, instance, program)` receives

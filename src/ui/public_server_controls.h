@@ -43,10 +43,10 @@ public:
             old->bounds = bounds;
             return old;
         }
-        return track(_controls, std::move(id), bounds);
+        return track(_controls, _buttons.add(std::move(id), bounds));
     }
     std::shared_ptr<Button> addNew(std::string id, SDL_Rect bounds) {
-        return registerNew(_controls, std::move(id), bounds);
+        return track(_controls, _buttons.addNew(std::move(id), bounds));
     }
 
     class Replacement {
@@ -61,7 +61,7 @@ public:
         std::shared_ptr<Button> add(std::string id, SDL_Rect bounds) {
             if (!_owner)
                 throw std::logic_error("View control replacement has already committed");
-            return _owner->registerNew(_next, std::move(id), bounds);
+            return _owner->track(_next, _owner->_buttons.addNew(std::move(id), bounds));
         }
 
         void commit() noexcept {
@@ -103,15 +103,7 @@ public:
     const std::vector<std::shared_ptr<Button>> &registrations() const { return _controls; }
 
 private:
-    std::shared_ptr<Button> registerNew(std::vector<std::shared_ptr<Button>> &controls, std::string id,
-                                        SDL_Rect bounds) {
-        if (id.empty() || id.size() > 256 || id.find('\0') != id.npos || _buttons.get(id))
-            throw std::runtime_error("Invalid or duplicate view control '" + id + "'");
-        return track(controls, std::move(id), bounds);
-    }
-
-    std::shared_ptr<Button> track(std::vector<std::shared_ptr<Button>> &controls, std::string id, SDL_Rect bounds) {
-        auto button = _buttons.add(std::move(id), bounds);
+    std::shared_ptr<Button> track(std::vector<std::shared_ptr<Button>> &controls, std::shared_ptr<Button> button) {
         try {
             controls.push_back(button);
         } catch (...) {

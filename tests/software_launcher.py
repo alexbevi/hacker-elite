@@ -296,7 +296,7 @@ end}
     progress_source = (base / manifest["views"][target]["script"]).read_text(encoding="utf-8")
     named_caption = 'host.caption("updated", "software-progress-reload:updated", 0)'
     moved = (progress_source.replace('control("title", 265,', 'control("title", 254,')
-             .replace('tool.controls .. "_" .. role', 'tool.controls .. "_" .. (role == "close" and "dismiss" or role)')
+             .replace('"close.tooltip")', '"close.tooltip", "dismiss")')
              .replace('key .. "title", 0', '"software-progress-reload:progress", 0')
              .replace('for _, phase in ipairs(tool.style.captions) do\n'
                       '    host.caption(phase, key .. "status." .. phase, tool.style.reveal)\n'
