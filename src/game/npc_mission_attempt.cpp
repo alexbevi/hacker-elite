@@ -48,8 +48,36 @@ NpcAttemptObservation stageNpcMissionAttempt(const ContentSet &content, SessionS
         NpcAttemptObservation observed{};
         observed.investigator = person->id;
         if (pending->missions.empty()) { stopped(); return observed; }
+        stage = "queue-selection";
+        constexpr auto queueTarget = "hacker-elite:missions.npc-attempt-queue";
+        const auto queueRule = content.behavior(queueTarget);
+        provider = queueRule.provider;
+        const auto &queueExports = queueRule.declaration.exports;
+        const auto select = queueExports.find("select");
+        using enum ScriptKind;
+        require(queueRule.requirements.contains("npc-attempt-queue-selection-v1") &&
+                !queueRule.declaration.stateSchema && queueExports.size() == 1 &&
+                select != queueExports.end() && select->second.arguments == std::vector{Integer} &&
+                select->second.result == Integer);
+        const auto &missions = pending->missions;
+        const auto indexOf = [&missions](std::int64_t slot) {
+            require(slot > 0 && std::uint64_t(slot) <= missions.size());
+            return std::size_t(slot - 1);
+        };
+        const std::array<ScriptValue, 1> queueFacts{std::int64_t(missions.size())};
+        const auto mission = [&] {
+            bool selecting = false;
+            auto rule = content.activate(queueTarget, {
+                {"mission_type", {Integer}, Integer, [&](auto args) -> ScriptValue {
+                    require(selecting);
+                    return std::int64_t(missions[indexOf(std::get<std::int64_t>(args[0]))].type);
+                }},
+            }, cancellation);
+            selecting = true;
+            const auto result = std::get<std::int64_t>(rule->invoke("select", queueFacts, cancellation));
+            return missions[indexOf(result)];
+        }();
         const auto rank = person->ratings.uplink;
-        const auto mission = pending->missions.front();
         observed.mission = mission.id;
         observed.outcome=NpcAttemptOutcome::Ignored;
         const auto selected=content.behavior(target);observed.policy=selected.provider;
@@ -105,7 +133,10 @@ NpcAttemptObservation stageNpcMissionAttempt(const ContentSet &content, SessionS
                 const auto actor = state.actorWorld->order[trace.person];
                 const auto facts = state.actorFacts(actor); require(facts && facts->name.size() <= 63);
                 auto queue = std::ranges::find(state.npcWorld->people,observed.investigator,&SessionNpcPerson::person);
-                queue->missions.front().traceHacker = facts->name;
+                require(queue != state.npcWorld->people.end());
+                const auto assignment = std::ranges::find(queue->missions, observed.mission, &SessionMission::id);
+                require(assignment != queue->missions.end());
+                assignment->traceHacker = facts->name;
                 stage = "culprit-status"; require(facts->status.has_value());
                 observed.outcome = NpcAttemptOutcome::Skipped;
                 auto caught = applyCaughtConsequences(content, state,
@@ -210,9 +241,9 @@ NpcAttemptObservation stageNpcMissionAttempt(const ContentSet &content, SessionS
     }
 }
 
-void completeNpcAttemptHead(const ContentSet &content, SessionState &state, const WorldSchedule &schedule,
+void completeNpcMissionAttempt(const ContentSet &content, SessionState &state, const WorldSchedule &schedule,
                             const NpcAttemptObservation &observation, const ScriptCancellation &cancellation) {
-    const char *stage = "queue-head";
+    const char *stage = "selected-mission";
     try {
         if (cancellation && cancellation->load()) throw ScriptError(ScriptFailure::Cancelled, "NPC attempt cancelled");
         require(state.npcWorld.has_value());
@@ -221,8 +252,9 @@ void completeNpcAttemptHead(const ContentSet &content, SessionState &state, cons
         require(owner != people.end());
         auto &missions = owner->missions;
         if (observation.mission) {
-            require(!missions.empty() && missions.front().id == observation.mission);
-            if (observation.consumed) missions.erase(missions.begin());
+            const auto selected = std::ranges::find(missions, observation.mission, &SessionMission::id);
+            require(selected != missions.end());
+            if (observation.consumed) missions.erase(selected);
         } else {
             require(missions.empty());
         }
@@ -245,7 +277,7 @@ NpcMissionAttemptCandidate prepareNpcMissionAttempt(const ContentSet &content, c
     NpcMissionAttemptCandidate result{state, schedule, {}};
     result.observation = stageNpcMissionAttempt(content, result.state, result.schedule, investigator, source,
                                                 disconnectPlayer, cancellation, worldSource);
-    completeNpcAttemptHead(content, result.state, result.schedule, result.observation, cancellation);
+    completeNpcMissionAttempt(content, result.state, result.schedule, result.observation, cancellation);
     return result;
 }
 }

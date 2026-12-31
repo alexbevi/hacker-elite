@@ -127,6 +127,7 @@ void staggered(const ContentSet &content, const ContentSet &rejected, const Reso
         mission.id = initial.missionBoard->nextMissionId++;
         missions.push_back(std::move(mission));
     }
+    missions.push_back(traceTransferHead(initial));
     const auto heads = missions;
     initial.loanInterestNext = initial.date + 100000;
     for (auto &event : initial.worldSchedule->events) event.date = *initial.loanInterestNext;
@@ -257,7 +258,24 @@ void replayNamedHandlers(const IcuData &data, const ContentSet &content, const f
     const auto script = Detail::readFile(root / "npc_attempt_dispatch.lua", maxScriptSourceBytes);
     bool worldUnchanged = false;
     using enum ScriptKind;
+    const auto &savedMissions = checkpoint->state.npcWorld->people[1].missions;
     ScriptProgram failures(std::string(script.begin(), script.end()), "npc_attempt_dispatch.lua", {
+        {"saved_mission", {Integer}, Integer, [&](auto args) -> ScriptValue {
+            const auto slot = std::get<std::int64_t>(args[0]);
+            require(slot > 0 && std::uint64_t(slot) <= savedMissions.size(), "Invalid saved mission slot");
+            return std::int64_t(savedMissions[slot - 1].id);
+        }},
+        {"remaining_mission", {String}, Integer, [&](auto args) -> ScriptValue {
+            const auto &provider = std::get<std::string>(args[0]);
+            const auto missionId = [](const SessionState &world) {
+                const auto &missions = world.npcWorld->people[1].missions;
+                return missions.size() == 1 ? std::int64_t(missions.front().id) : std::int64_t(0);
+            };
+            if (provider.empty()) return missionId(reference);
+            require(provider == "attempt-queue-second", "Unexpected queue provider");
+            const auto selected = ContentSet::load({base, root / provider}, &data);
+            return missionId(replay(selected));
+        }},
         {"prepare", {String, Boolean}, String, [&](auto args) -> ScriptValue {
             const auto &provider = std::get<std::string>(args[0]);
             const auto selected = ContentSet::load({base, root / provider}, &data);

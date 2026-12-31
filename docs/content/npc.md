@@ -798,11 +798,21 @@ rows in place, preserving dates and insertion order.
 A handler declaring `pack-npc-attempt-effects-v1` and `npc-mission-attempt-v1`
 can call `host.select_npc_attempt(rule)` once. The rule follows the
 [event cadence namespace rules](sessions.md#recurring-cadence). The host runs
-it against the saved investigator's live queue head and returns whether that
-head should be consumed. The native binding holds the prepared attempt for
-this event. The handler passes that decision to
+it against the mission picked from the saved investigator's live queue and
+returns whether that mission should be consumed. The native binding holds the
+prepared attempt for this event. The handler passes that decision to
 `host.complete_npc_attempt(consume)` to settle it.
 The bundled handler selects `missions.npc-attempt`.
+
+For a nonempty queue, the
+[queue rule](../../packs/hacker-elite/src/game/missions/npc_attempt_queue.lua)
+`hacker-elite:missions.npc-attempt-queue` runs once before the attempt. It requires
+`npc-attempt-queue-selection-v1` and exports stateless
+`select(count: integer) -> integer`. Slots are one-based and follow saved
+queue order. The rule can read `host.mission_type(slot)` during selection.
+The bundled rule chooses slot one. An invalid slot rejects the candidate.
+Publication checks that the selected mission ID still belongs to the
+investigator before removal. An empty queue has no selection or mission effect.
 
 Legacy handlers can use `host.prepare_npc_attempt(investigator)` with
 `npc-attempt-effects-v1`, or call `host.attempt_npc_mission(investigator)`
@@ -825,10 +835,10 @@ committed hop/retirement diagnostics. New-session warm-up dispatches due
 attempts. Reopening retains the saved queues and pending attempts for the
 next eligible world update. The [staggered attempt check](../../tests/npc_mission_attempt.cpp)
 reopens between two deadlines and checks that the later event still waits for
-its own due tick and resolves the remaining queue head. The same replay checks
-that a handler-selected rule can retain the head and that an error after staging
-consumption leaves the world and save intact. Checked uptake supplies new named
-attempts.
+its own due tick. The [Lua replay](../../tests/lua/scenarios/npc_attempt_dispatch.lua)
+checks that a replacement can select the second mission and that invalid
+selection and failed attempt handlers preserve the live world and checkpoint.
+Checked uptake supplies new named attempts.
 [Warm-up and first-save evidence](../evidence/session-start-date.md#comparing-npc-attempts-during-warm-up).
 ALL-file, bank-transfer and shutdown execution are described below.
 [Active tracing](security.md#active-caught-publication) uses the same checked

@@ -49,10 +49,11 @@ of AttemptMissionEvent::Run
 0x08168240 confirm that it applies no investigator-status or subclass gate.
 Rating::SetUplinkRating 0x08166720 confirms the already recovered +0x84 rank write.
 
-C++ captures the current queue head and first link, applies cumulative evidence,
-then invokes status admission and supported caught mechanisms before removing
-that head. Known nonzero status skips default caught effects. Player admission
-can now compose prefix, matching live teardown, fines, codes and legal requests.
+The default Lua queue rule selects the current head. The host captures its
+first link, applies cumulative evidence and invokes status admission and
+supported caught mechanisms before removing the mission. Known nonzero status
+skips default caught effects. Player admission can compose prefix, matching live
+teardown, fines, codes and legal requests.
 The Player operation comes from the live security owner; a standalone candidate
 without that operation rejects requested teardown. No reward/claim route is used.
 Missing target banks and unknown required facts reject rather than becoming successful exhaustion.

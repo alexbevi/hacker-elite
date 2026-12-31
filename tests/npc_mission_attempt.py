@@ -34,6 +34,10 @@ if __name__=="__main__":
             ('forced','world.caught-response','caught-response-v3',behavior_script(base, 'world.caught-response').read_text().replace('if action & 1 ~= 0 and host.target_matches() then','if host.target_matches() then')),
             ('retained','missions.npc-attempt','npc-mission-attempt-v1','return {attempt=function()host.trace();return false end}'),
             ('rejected','missions.npc-attempt','npc-mission-attempt-v1','return {attempt=function() error("npc-attempt-private") end}'),
+            ('attempt-queue-second', 'missions.npc-attempt-queue', 'npc-attempt-queue-selection-v1',
+             'return {select = function(count) assert(count == 2 and host.mission_type(2) == 3); return 2 end}'),
+            ('attempt-queue-invalid', 'missions.npc-attempt-queue', 'npc-attempt-queue-selection-v1',
+             'return {select = function(count) return count + 1 end}'),
             ('trace-only', 'missions.npc-trace-consequences', None,
              'return {run=function() assert(host.caught_allowed()); return nil end}'),
             ('partial-caught', 'missions.npc-trace-consequences', None, """return {run=function()

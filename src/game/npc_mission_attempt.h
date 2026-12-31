@@ -31,7 +31,7 @@ NpcAttemptObservation stageNpcMissionAttempt(const ContentSet &content, SessionS
     WorldSchedule &schedule, std::string_view investigator, const SecurityResetSource &source,
     const CaughtPlayerDisconnect &disconnectPlayer, ScriptCancellation cancellation,
     const CompanyWorldSource &worldSource, std::string_view target = npcMissionAttemptTarget);
-void completeNpcAttemptHead(const ContentSet &content, SessionState &candidate, const WorldSchedule &schedule,
+void completeNpcMissionAttempt(const ContentSet &content, SessionState &candidate, const WorldSchedule &schedule,
                             const NpcAttemptObservation &observation, const ScriptCancellation &cancellation);
 
 struct NpcMissionAttemptCandidate {
@@ -41,8 +41,7 @@ struct NpcMissionAttemptCandidate {
 };
 // The input/result world has no attached schedule; the event owner recombines it.
 // Selected dispatch supports trace/ALL-file/bank-transfer/shutdown attempts and native no-op cases.
-// Captures the named population owner's current queue head. All banks, caught
-// effects and head removal remain private until checked world publication.
+// Bank changes, caught effects and removal of the selected mission publish together.
 NpcMissionAttemptCandidate prepareNpcMissionAttempt(const ContentSet &content, const SessionState &state,
     const WorldSchedule &schedule, std::string_view investigator, const SecurityResetSource &source = {},
     const CaughtPlayerDisconnect &disconnectPlayer = {}, ScriptCancellation cancellation = {},

@@ -775,8 +775,8 @@ The default 8 MiB/one-million-instruction/65536-host-call budgets are unchanged.
 Independent insertion-tree oracles cover maximum, sorted/reverse/shuffled cohorts,
 shared endpoint ambiguity and dense log banks. Separate custom-provider checks
 retain selected attribution through canonical capture.
-[Saved type-6 execution](npc.md#saved-trace-attempt-execution) now publishes
-accepted banks and consequences with queue-head removal.
+[Saved type-6 execution](npc.md#saved-trace-attempt-execution) publishes
+accepted banks and consequences with removal of the selected mission.
 [Checked NPC uptake](npc.md#checked-npc-uptake) and the supported
 [file, bank-transfer and shutdown commands](npc.md#npc-attempt-commands-and-bounce-evidence)
 now publish through the same world dispatcher.

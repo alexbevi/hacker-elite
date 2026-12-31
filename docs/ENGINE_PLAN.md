@@ -265,9 +265,9 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Move another queued simulation decision into its selected pack rule.**
-Replay the same pending save with the bundled and replacement policies.
-Check effect order and rollback.
+**Move the next desktop controller decision into its reloadable pack view.**
+Exercise the affected route across a pack reload and reject an invalid candidate
+without dropping the live controls.
 
 ## Desktop and core simulation priorities
 

@@ -7,6 +7,10 @@ local function reject(provider, renamed, expected)
 end
 
 local function run()
+  assert(host.remaining_mission("") == host.saved_mission(2), "The bundled rule must consume the first mission")
+  assert(host.remaining_mission("attempt-queue-second") == host.saved_mission(1),
+    "The second mission must be consumed without removing the first")
+  reject("attempt-queue-invalid", false, "queue-selection")
   for _, provider in ipairs({
     "attempt-handler-mismatch", "attempt-handler-duplicate", "attempt-handler-inverted",
     "attempt-selected-reject", "attempt-compat-reject",

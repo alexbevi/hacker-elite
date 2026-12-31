@@ -1269,7 +1269,7 @@ public:
         }
         actions.push_back({"complete_npc_attempt", {Boolean}, Nil, [this](auto args) -> ScriptValue {
             if (!_prepared || _prepared->consumed != std::get<bool>(args[0]))
-                throw std::runtime_error("NPC attempt completion requires the selected queue-head outcome");
+                throw std::runtime_error("NPC attempt completion requires the selected mission outcome");
             complete(std::move(*_prepared));
             _prepared.reset();
             return {};
@@ -1311,7 +1311,7 @@ private:
 
     void complete(NpcAttemptObservation observation) {
         const auto &security = _dispatch._security;
-        completeNpcAttemptHead(*security._content, _dispatch._after, _dispatch._schedule, observation,
+        completeNpcMissionAttempt(*security._content, _dispatch._after, _dispatch._schedule, observation,
                                security._cancellation);
         observation.eventSequence = _event.sequence;
         observation.scheduledDate = _event.date;

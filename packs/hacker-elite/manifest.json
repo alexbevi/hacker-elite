@@ -257,6 +257,7 @@
     "mission-generation-v23": ["behaviors-v1"],
     "mission-generation-v24": ["behaviors-v1"],
     "new-session-world-v1": ["behaviors-v1"],
+    "npc-attempt-queue-selection-v1": ["behaviors-v1"],
     "npc-attempt-effects-v1": ["npc-mission-attempt-v1"],
     "npc-attempt-rule-selector-v1": ["behaviors-v1"],
     "npc-connection-v1": ["behaviors-v1"],
@@ -877,6 +878,7 @@
     "npc-mission-assignment-v1",
     "all-deletion-generation-v1",
     "npc-connection-v2",
+    "npc-attempt-queue-selection-v1",
     "npc-mission-attempt-v1",
     "pack-npc-attempt-effects-v1",
     "npc-attempt-rule-selector-v1",
@@ -5776,6 +5778,13 @@
       "state_schema": null,
       "exports": {
         "run": {"function": "run", "arguments": [], "result": "nil"}
+      }
+    },
+    "missions.npc-attempt-queue": {
+      "script": "src/game/missions/npc_attempt_queue.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": ["integer"], "result": "integer"}
       }
     },
     "missions.npc-attempt-compatibility": {
