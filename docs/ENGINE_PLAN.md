@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let the opening scheduler select membership-fee eligibility from Lua.**
-Supply checked actor, finance and inbox facts for the opening policy. Keep
-required data checks when a policy admits an event. Verify that the bundled
-rule preserves the calendar deadline and that a replacement can skip a
-missing event while retaining an existing one.
+**Share Lua-selected map failure feedback with the compact map.**
+Reuse the expanded map's catalog selection and dialog lifecycle. Verify that
+the compact map can select its own message and that a rejected replacement
+leaves the visible map and its neighbors in place.
 
 ## Desktop and core simulation priorities
 

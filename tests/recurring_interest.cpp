@@ -547,6 +547,20 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
             unknown.population->people.back().ratings.uplink.reset();
             require(prepareWorldSchedule(*fixture.content, unknown, false).sameWorld(unknown),
                     "Opening inferred an unknown membership rating or seeded an unusable fee");
+            const auto decline = ContentSet::load({base, root / "membership-seed-off"}, &shared->data);
+            require(prepareWorldSchedule(decline, older, false).sameWorld(older),
+                    "The selected eligibility rule could not decline an otherwise valid fee");
+            const auto invalid = ContentSet::load({base, root / "membership-seed-invalid"}, &shared->data);
+            require(prepareWorldSchedule(invalid, state, false).sameWorld(state),
+                    "Opening evaluated eligibility for a saved fee or changed its queue entry");
+            bool rejectedIncomplete = false;
+            try {
+                (void)prepareWorldSchedule(invalid, unknown, false);
+            } catch (const std::exception &error) {
+                rejectedIncomplete = std::string_view(error.what()).find("Membership fee requires known ratings") !=
+                                     std::string_view::npos;
+            }
+            require(rejectedIncomplete, "Opening accepted an unusable fee or passed incorrect readiness facts");
             const PackEvent order{"hacker-elite", "hardware-install", R"({"category":"memory","amount":1,"price":100})", true};
             while (older.worldSchedule->events.size() < 257)
                 older.worldSchedule->insertPack(due + 3 * period, order);

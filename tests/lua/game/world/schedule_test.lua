@@ -4,6 +4,7 @@ local function cases()
   local target = "hacker-elite:world.schedule"
   host.test("opening", target, "")
   host.test("partial", target, "")
+  host.test("missing_fee_facts", target, "")
   host.test("restored", target, "")
   host.test("disabled_fine_phase", target, "")
   return nil
@@ -32,6 +33,9 @@ local stateless_cadences = {
 }
 
 local function expect_event(kind, initial, deadline)
+  if kind == "membership-fee" then
+    host.expect_string_flag_result("membership_fee_seed_allowed", "world.membership-fee-opening", true)
+  end
   local cadence = stateless_cadences[kind]
   if kind == "mission-due-check" then
     host.expect_string_flag_integer("event_initial_date", "missions.fine-expiry", initial, deadline)
@@ -50,7 +54,6 @@ local function opening()
   host.expect_string_flag_result("company_growth_seed_allowed", "world.company-growth", true)
   host.stub_flag("fact", "company-world", true)
   host.stub_flag("fact", "npc-world", true)
-  host.stub_flag("fact", "membership-data", true)
   host.stub_flag("fact", "fine-phase-unknown", true)
   for index, kind in ipairs(opening_order) do
     expect_event(kind, true, 1200 + index)
@@ -66,11 +69,19 @@ local function partial()
   host.expect_string_flag_result("company_growth_seed_allowed", "world.company-growth", false)
   host.stub_flag("fact", "company-world", false)
   host.stub_flag("fact", "npc-world", false)
-  host.stub_flag("fact", "membership-data", true)
   host.stub_flag("fact", "fine-phase-unknown", false)
   expect_event("security-reset", false, 2000)
   expect_event("membership-fee", true, 4000)
   expect_event("offer-expiry", false, 3000)
+  host.prepare()
+  return nil
+end
+
+local function missing_fee_facts()
+  set_missing(false)
+  host.stub_flag("missing", "membership-fee", true)
+  host.stub_flag("fact", "new-world", false)
+  host.expect_string_flag_result("membership_fee_seed_allowed", "world.membership-fee-opening", false)
   host.prepare()
   return nil
 end
@@ -97,5 +108,6 @@ return {
   opening = opening,
   partial = partial,
   restored = restored,
+  missing_fee_facts = missing_fee_facts,
   disabled_fine_phase = disabled_fine_phase,
 }

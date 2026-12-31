@@ -627,10 +627,14 @@ its notice while the account is absent. Due callbacks use the actual world date
 for receipts and notices. The Player notice reaches the existing mail reader,
 and NPC notices enter the saved recipient queue.
 
-The [opening schedule](mission-scheduling.md#opening-registration)
-selects the initial deadline and seeds a missing fee event once the actor
-cohort, ratings, NPC account lists and inboxes are known. Earlier records with incomplete facts retain their
-unknown history. A known event retains its date and sequence through opening.
+For a missing fee event, the [opening schedule](mission-scheduling.md#opening-registration)
+selects a stateless `seed_allowed(ratings_known, accounts_known, inboxes_known) -> boolean`
+rule. The flags cover the actor cohort and each non-Player member's rating,
+inbox and applicable NPC account list. A known empty account list is valid.
+The bundled rule requires all three flags. A replacement may decline
+seeding, and C++ rejects insertion if any required facts are unknown.
+When an event is already saved, opening preserves its date and sequence
+without evaluating eligibility.
 By default, each due event collects separately, including events with the same
 date. Each advances its own deadline and can create its own overdraft fine.
 The first pending membership fee uses the reserved slot. Additional fees

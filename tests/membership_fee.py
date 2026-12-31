@@ -129,6 +129,23 @@ return {
             (folder / handler["script"]).write_text(
                 'return {accepts=function(payload) return payload == "" end, '
                 f'dispatch=function(_, date) {dispatch}; return nil end}}', encoding="utf-8")
+        for name, check, decision in (
+            ("membership-seed-off", "ratings and accounts and inboxes", "false"),
+            ("membership-seed-invalid", "not ratings and accounts and inboxes", "true"),
+        ):
+            folder = root / name
+            manifest = gameplay_pack(folder)
+            manifest["dependencies"] = {"hacker-elite": model["version"]}
+            target = "world.membership-fee-opening"
+            manifest["behaviors"] = {"opening": dict(model["behaviors"][target], script="scripts/flow.lua")}
+            manifest["replacements"] = {f"hacker-elite:{target}": "opening"}
+            write_json(folder / "manifest.json", manifest)
+            (folder / "scripts/flow.lua").write_text(f"""
+return {{seed_allowed = function(ratings, accounts, inboxes)
+  assert({check})
+  return {decision}
+end}}
+""", encoding="utf-8")
         scenario = Path(__file__).parent / "lua/scenarios/membership_fee_settlement.lua"
         shutil.copyfile(scenario, root / scenario.name)
         translations = {

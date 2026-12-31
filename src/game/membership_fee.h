@@ -6,7 +6,15 @@
 
 namespace HackerElite {
 inline constexpr std::string_view membershipFeeTarget = "hacker-elite:world.membership-fee";
-bool membershipFeeFactsKnown(const SessionState &state);
+struct MembershipFeeOpeningFacts {
+    bool ratings = false, accounts = false, inboxes = false;
+
+    bool complete() const { return ratings && accounts && inboxes; }
+    void requireComplete() const;
+};
+MembershipFeeOpeningFacts membershipFeeOpeningFacts(const SessionState &state);
+bool membershipFeeSeedAllowed(const ContentSet &content, std::string_view target, MembershipFeeOpeningFacts facts,
+                              ScriptCancellation cancellation);
 std::uint32_t membershipFeeDeadline(const ContentSet &content, std::uint32_t date, bool initial,
                                    ScriptCancellation cancellation = {});
 struct WorldEvent;

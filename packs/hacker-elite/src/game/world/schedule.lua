@@ -2,14 +2,22 @@
 
 local reset_policy = (...).security_reset_policy
 
+local function can_seed_growth()
+  return host.company_growth_seed_allowed("world.company-growth")
+end
+
+local function can_seed_membership_fee()
+  return host.membership_fee_seed_allowed("world.membership-fee-opening")
+end
+
 local recurring = {
-  { kind = "company-growth", seed_rule = "world.company-growth", cadence = "world.company-growth" },
+  { kind = "company-growth", eligible = can_seed_growth, cadence = "world.company-growth" },
   { kind = "mission-generation", fact = "company-world", cadence = "missions.generate" },
   { kind = "security-reset", cadence = reset_policy.rule },
   { kind = "mission-due-check", fact = "fine-phase-unknown", cadence = "missions.fine-expiry", initializes_phase = true },
   { kind = "recent-hack-check", fact = "company-world", calendar_start = true, cadence = "world.recent-hacks" },
   { kind = "npc-dispatch", fact = "npc-world", cadence = "missions.npc-dispatch" },
-  { kind = "membership-fee", fact = "membership-data", calendar_start = true, cadence = "world.membership-fee" },
+  { kind = "membership-fee", eligible = can_seed_membership_fee, calendar_start = true, cadence = "world.membership-fee" },
   { kind = "offer-expiry", cadence = "missions.expire" },
   { kind = "loan-interest", prepared_deadline = "interest_deadline" },
 }
@@ -24,7 +32,7 @@ local function opening_deadline(event, new_world)
 end
 
 local function eligible(event)
-  if event.seed_rule then return host.company_growth_seed_allowed(event.seed_rule) end
+  if event.eligible then return event.eligible() end
   return not event.fact or host.fact(event.fact)
 end
 

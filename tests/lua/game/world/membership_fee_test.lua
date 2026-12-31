@@ -11,6 +11,15 @@ local function cases()
   for _, name in ipairs({"positive_ranks", "empty_cohort", "cadence"}) do
     host.test(name, target, "")
   end
+  host.test("opening_eligibility", "hacker-elite:world.membership-fee-opening", "")
+  return nil
+end
+
+local function opening_eligibility()
+  assert(host.seed_allowed(true, true, true))
+  assert(not host.seed_allowed(false, true, true))
+  assert(not host.seed_allowed(true, false, true))
+  assert(not host.seed_allowed(true, true, false))
   return nil
 end
 
@@ -47,4 +56,5 @@ return {
   positive_ranks = positive_ranks,
   empty_cohort = empty_cohort,
   cadence = cadence,
+  opening_eligibility = opening_eligibility,
 }

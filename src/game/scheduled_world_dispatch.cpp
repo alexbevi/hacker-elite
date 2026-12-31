@@ -317,7 +317,7 @@ public:
         add("security-reset", "world-schedule-stateless-v4", true);
         add(fineDueEvent, "world-schedule-stateless-v6", !queue.missionDueEnabled.has_value());
         add("npc-dispatch", "world-schedule-stateless-v5", state.npcWorld.has_value());
-        add("membership-fee", "world-schedule-stateless-v1", membershipFeeFactsKnown(state));
+        add("membership-fee", "world-schedule-stateless-v1", membershipFeeOpeningFacts(state).complete());
         add("offer-expiry", "world-schedule-stateless-v2", true);
         add(loanInterestEventName, "world-schedule-stateless-v8", true);
     }
@@ -453,10 +453,14 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     std::optional<LegacyOpeningRegistration> legacy;
     if (!selectsRegisteredEvents)
         legacy.emplace(content, state, queue, selected, selectsFromFacts || growthSeedAllowed());
+    std::optional<MembershipFeeOpeningFacts> feeFacts;
+    const auto feeOpeningFacts = [&] {
+        if (!feeFacts) feeFacts = membershipFeeOpeningFacts(state);
+        return *feeFacts;
+    };
     const std::map<std::string_view, bool> facts{
         {"company-world", state.companyWorld.has_value()},
         {"npc-world", state.npcWorld.has_value()},
-        {"membership-data", membershipFeeFactsKnown(state)},
         {"fine-phase-unknown", !finePhaseKnown},
         {"new-world", newWorld},
     };
@@ -468,17 +472,28 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     bool preparing = false;
     std::vector<ScriptHostFunction> hosts;
     if (legacy) legacy->bind(hosts, requests, preparing, seedFailure, cancellation);
-    if (selected.requirements.contains("world-schedule-seed-selection-v1")) {
-        hosts.push_back(packRuleOperation("company_growth_seed_allowed", Boolean, openingScheduleOwner, selected,
-            "Unavailable company growth seed rule", [&](std::string_view rule) -> ScriptValue {
+    const auto bindSeedRule = [&](const char *name, const char *unavailable, auto evaluate) {
+        hosts.push_back(packRuleOperation(name, Boolean, openingScheduleOwner, selected, unavailable,
+            [&, evaluate](std::string_view rule) -> ScriptValue {
                 verifySchedulePreparation(preparing);
                 try {
-                    return companyGrowthSeedAllowed(content, rule, state, cancellation);
+                    return evaluate(rule);
                 } catch (const ScriptError &) {
                     seedFailure = std::current_exception();
                     throw;
                 }
             }));
+    };
+    const bool selectsFeeSeed = selected.requirements.contains("world-schedule-seed-selection-v2");
+    if (selectsFeeSeed || selected.requirements.contains("world-schedule-seed-selection-v1")) {
+        bindSeedRule("company_growth_seed_allowed", "Unavailable company growth seed rule", [&](std::string_view rule) {
+            return companyGrowthSeedAllowed(content, rule, state, cancellation);
+        });
+    }
+    if (selectsFeeSeed) {
+        bindSeedRule("membership_fee_seed_allowed", "Unavailable membership fee seed rule", [&](std::string_view rule) {
+            return membershipFeeSeedAllowed(content, rule, feeOpeningFacts(), cancellation);
+        });
     }
     if (selectsDeadlines) {
         hosts.push_back({"date", {}, Integer, [&](auto) -> ScriptValue {
@@ -519,6 +534,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
                     const bool baseEvent = event.owner == openingScheduleOwner;
                     if (legacy && baseEvent && !legacy->eligible(event.name))
                         throw std::runtime_error("Unavailable stateless opening event or deadline");
+                    if (baseEvent && event.name == "membership-fee") feeOpeningFacts().requireComplete();
                     const bool finePhase = baseEvent && event.name == fineDueEvent;
                     const bool interest = baseEvent && event.name == loanInterestEventName;
                     if (finePhase && finePhaseKnown)
@@ -544,6 +560,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             verifySchedulePreparation(preparing);
             const auto &name = std::get<std::string>(args[0]);
             if (name == "growth-seed-allowed") return growthSeedAllowed();
+            if (name == "membership-data") return feeOpeningFacts().complete();
             const auto fact = facts.find(name);
             if (fact == facts.end()) throw std::runtime_error("Unknown world schedule fact");
             return fact->second;
