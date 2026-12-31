@@ -187,13 +187,62 @@ Preserve dormant pack data. Use the
 deadlines and effects across process restarts. Reject an unavailable required
 schema or handler without writing. Never serialize a VM, closure or UI handle.
 
+## Native source and retirement baseline
+
+At `569de5a48`, the tracked production tree contains **109,195 nonblank
+native source and header lines** in `src/` and **19,501 nonblank Lua lines**
+in `packs/hacker-elite/src/`. Counts use `git ls-files`, include comments,
+and exclude tests, tools, vendor code, build output and assets. Native
+suffixes are `.cpp`, `.cc`, `.cxx`, `.h`, `.hpp` and `.mm`. Pack Lua
+includes 5,572 lines in `game/`, 7,754 in `ui/`, 1,971 in `app/` and 4,204
+in root-level modules. The manifest declares 302 behaviors and 321 public
+views. A declaration can use shared code.
+
+The native count includes 53,451 lines in `src/game`, 34,917 in `src/app`
+and 12,293 in `src/ui`. Those directories mix policy, binding and native
+mechanisms. The standalone macOS `pack-engine` build compiles 17 local
+translation units through [its target graph](../cmake/PackEngine.cmake),
+including the C VM bridge. The game still launches through its separate
+frontend and session targets. The current standalone host runs the
+[synthetic engine acceptance](TESTING.md#standalone-pack-engine). The base
+game needs the remaining ports described below.
+
+| Audited native group | Nonblank lines | Migration boundary |
+| --- | ---: | --- |
+| Agent Directory, Revelation Tracker and IP Lookup windows | 598 | Remove the dedicated canvas and task lifecycles. Preserve immutable row snapshots, report and editable field support, and checked command publication through shared hosts. |
+| Voice Analyser, gateway device, security bypass, password breaker and file-tool windows | 3,273 | Consolidate per-window construction, routing and update loops. Retain native media, input and atomic file operations behind shared bindings. |
+| Trace Tracker, progress tool and Decypher panel drivers | 521 | Retire tool-specific presentation dispatch after the common panel can consume pack-selected views and semantic task updates. |
+| Task panel, progress view, canvas, task window interface and text input | 3,004 | Reuse focus, input composition, canvas commands and publication. Move remaining game vocabulary out of these shared mechanisms. |
+| Desktop, Frontend, LocalFormPane, PublicServicePage and RemoteView | 15,102 | Extract complete routes and pane owners. Keep transactional replacement and platform input. Lua already selects many routes, so count deleted adapters when a family moves. |
+| Task registry, CPU policy bridge, GameSession, scheduled dispatch and WorldSchedule | 6,493 | Keep validated publication, bounded queues and deterministic clock/RNG access. Move task registration, game-specific dispatch and saved game schemas into the pack as their callers move. |
+
+Groups count implementation files and headers for the listed components.
+The first three groups bound the immediate task-window consolidation
+opportunity at **4,392 lines**. The simpler first family contains **598 lines** across three
+controllers. These are gross counts. Subtract new shared mechanisms and
+retained fact/command bindings when reporting net removal. The larger
+orchestration and simulation groups need responsibility-level splits before
+they can support a whole-engine deletion estimate.
+
+Keep blocking waits, wakeups and ordered delivery in the
+[SDL pump](../src/engine/event_pump.h). Lua should choose what an event means
+and when the next wake is needed. Keep drawing, input composition, decoding,
+device lifetimes, checked publication and atomic storage native behind
+game-independent APIs. Resource selection, screen layout, catalog choices,
+event reactions and game rules belong in the pack. Save migrations keep
+[schema and owner compatibility](content/sessions.md#saves-and-compatibility).
+
 ## Next checkpoint
 
-**Measure the remaining native task and desktop controllers.**
-Separate platform primitives from game policy and transitional adapters in
-those controllers. Count production C++ by responsibility, identify the
-largest removable owners, and choose the next vertical slice with an existing
-playable or save-backed check.
+**Retire the dedicated Agent Directory task-window controller.**
+Use a shared canvas task window for the existing Lua view. Keep the accepted
+launch snapshot and encrypted-row text contract, and preserve paging, focus,
+close and reload rollback. Remove `AgentDirectoryWindow` and its dedicated
+desktop construction and service path. Its implementation and header total
+143 nonblank lines before those call sites. Record the net native change and
+verify the [Agent Directory scenario](../tests/mainframe_access.py) through
+`agent-directory-contract`. Reuse the proven host for another task window
+only when its document or input needs fit.
 
 ## Desktop and core simulation priorities
 
