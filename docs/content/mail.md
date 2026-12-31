@@ -1082,9 +1082,16 @@ other campaign handler decline.
 If the contact handler declines at a known phase, the ordinary scan checks
 the same head, including any matching Directory assignment. A campaign
 address with an unknown phase keeps its pending head. Selected replacement
-rules can defer explicitly. For `plot-reply-v13`, the assignment gate still
-applies. An unmatched or declined report uses the selected route for unavailable
-contact. The bundled route retains reserved mail in that case.
+rules can defer explicitly. For `plot-reply-v13`, the stateless
+[`hacker-elite:world.plot-reply-scope`](../../packs/hacker-elite/src/game/campaign/plot_mail_routing.lua)
+policy requires `plot-reply-scope-v1` and exports
+`legacy_claim(has_assignment, retain_recipient) -> string`. It receives whether
+a pending special assignment matches the recipient and whether unavailable
+campaign routing would retain the head. Return `pass` for ordinary settlement,
+`retain` to keep the head, `reply` to invoke the reply, or `reply-retain` to
+invoke it and keep the head if it declines. The bundled rule requires a matching
+assignment to invoke the reply and follows the unavailable route on a decline
+or missing assignment.
 
 In Act 4, Arunmor checks Tracer, the controlled test and Infiltration in
 that order. For ARC allies, ARC checks Darwin, Jury and ShinyHammer in
@@ -1577,7 +1584,13 @@ base rule uses it after publishing `plot.directory.withdrawn-details` for a
 matching objective 10 claim. The withdrawal needs no delivery bank and has
 no payout, rating change or new deadline.
 
-`plot-reply-v22` inherits v21. `reply_scope(objective)`
+`plot-reply-v22` inherits v21. The reply scope policy's
+`ordered(mail_supports_assignments, replies_support_assignments) -> boolean`
+selects separate contact and assignment calls. The host checks that both
+providers support ordered handling before enabling it. The bundled policy
+uses combined handling whenever either provider lacks support.
+
+`reply_scope(objective)`
 returns `contact` before the assignment scan, `assignment` at a matching
 special objective, `skip` at another objective, or `combined` with an older
 mail provider. During an assignment call the rule can handle a retry or

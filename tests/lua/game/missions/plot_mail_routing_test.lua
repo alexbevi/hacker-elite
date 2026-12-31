@@ -5,6 +5,9 @@ local function cases()
   host.test("contact_available", target, "")
   host.test("reserved_without_contact", target, "")
   host.test("ordinary_without_contact", target, "")
+  local scope = "hacker-elite:world.plot-reply-scope"
+  host.test("ordered_replies_require_both_capabilities", scope, "")
+  host.test("legacy_scope_keeps_reserved_reports", scope, "")
   return nil
 end
 
@@ -24,8 +27,26 @@ local function ordinary_without_contact()
   return nil
 end
 
+local function ordered_replies_require_both_capabilities()
+  assert(host.ordered(true, true))
+  assert(not host.ordered(false, true))
+  assert(not host.ordered(true, false))
+  assert(not host.ordered(false, false))
+  return nil
+end
+
+local function legacy_scope_keeps_reserved_reports()
+  assert(host.legacy_claim(false, false) == "pass")
+  assert(host.legacy_claim(false, true) == "retain")
+  assert(host.legacy_claim(true, false) == "reply")
+  assert(host.legacy_claim(true, true) == "reply-retain")
+  return nil
+end
+
 return {
   cases = cases,
+  ordered_replies_require_both_capabilities = ordered_replies_require_both_capabilities,
+  legacy_scope_keeps_reserved_reports = legacy_scope_keeps_reserved_reports,
   contact_available = contact_available,
   reserved_without_contact = reserved_without_contact,
   ordinary_without_contact = ordinary_without_contact,

@@ -391,6 +391,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "plot-reply-v20",
     "plot-reply-v21",
     "plot-reply-v22",
+    "plot-reply-scope-v1",
     "plot-scene-admission-v1",
     "pack-plot-admission-policy-v1",
     "plot-scene-agent-name-news-v1",
@@ -751,6 +752,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "plot-reply-v20",
         "plot-reply-v21",
         "plot-reply-v22",
+        "plot-reply-scope-v1",
         "plot-reply-v10",
         "plot-reply-v11",
         "plot-reply-v12",
@@ -1141,7 +1143,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
                      "gateway-delivery-selector-v1", "plot-scene-rule-selector-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1291";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1292";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

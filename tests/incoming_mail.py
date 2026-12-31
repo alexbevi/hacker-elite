@@ -368,6 +368,8 @@ return {{
         end}"""),
         ('legacy-contact', 'world.plot-reply', 'plot-reply-v13',
          'return {handle=function() error("contact requires an assignment") end}'),
+        ('legacy-contact-pass', 'world.plot-reply', 'plot-reply-v13',
+         'return {handle=function() error("contact requires an assignment") end}'),
     ]:
         folder = root / name
         pack = gameplay_pack(folder)
@@ -378,6 +380,23 @@ return {{
         declaration = dict(model['behaviors'][target], script='scripts/campaign.lua')
         pack['behaviors'] = {'campaign': declaration}
         pack['replacements'] = {'hacker-elite:' + target: 'campaign'}
+        if name == 'legacy-contact-pass':
+            scope = 'world.plot-reply-scope'
+            pack['requires'].append('plot-reply-scope-v1')
+            pack['behaviors']['scope'] = dict(model['behaviors'][scope], script='scripts/scope.lua')
+            pack['replacements']['hacker-elite:' + scope] = 'scope'
+            (folder / 'scripts/scope.lua').write_text("""
+return {
+    ordered = function(mail_supported, reply_supported)
+        assert(mail_supported and not reply_supported)
+        return false
+    end,
+    legacy_claim = function(has_assignment, retain_recipient)
+        assert(not has_assignment and retain_recipient)
+        return "pass"
+    end
+}
+""", encoding='utf-8')
         write_json(folder / 'manifest.json', pack)
         (folder / declaration['script']).write_text(source)
 

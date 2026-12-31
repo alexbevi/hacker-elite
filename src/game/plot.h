@@ -42,13 +42,13 @@ PlotEffects completePlotScene(const ContentSet &content, WorldSchedule &schedule
 PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                          PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation = {});
 bool hasPlotReply(const ContentSet &content);
-bool hasOrderedPlotReplies(const ContentSet &content);
 enum class PlotMailRoute { Campaign, Ordinary, Retain };
 class PlotMailRouting {
 public:
     PlotMailRouting(const ContentSet &content, ScriptCancellation cancellation);
     ~PlotMailRouting();
     PlotMailRoute choose(std::string_view recipient, bool contactAvailable);
+    bool orderedReplies(bool mailSupportsAssignments);
 
 private:
     const ContentSet &_content;

@@ -419,6 +419,23 @@ std::unique_ptr<BehaviorInstance> activateCampaignFaction(const ContentSet &cont
     return content.activate(target, {}, cancellation);
 }
 
+std::unique_ptr<BehaviorInstance> activatePlotReplyScope(const ContentSet &content,
+                                                        const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:world.plot-reply-scope";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto ordered = exports.find("ordered");
+    const auto legacy = exports.find("legacy_claim");
+    const std::vector facts{Boolean, Boolean};
+    require(selected.requirements.contains("plot-reply-scope-v1") && !selected.declaration.stateSchema &&
+                exports.size() == 2 && ordered != exports.end() &&
+                ordered->second.arguments == facts && ordered->second.result == Boolean &&
+                legacy != exports.end() && legacy->second.arguments == facts && legacy->second.result == String,
+            "Invalid plot reply scope contract");
+    return content.activate(target, {}, cancellation);
+}
+
 std::string selectAdmissionRule(const ContentSet &content, bool requestsFilter, const ScriptCancellation &cancellation) {
     if (!content.providers().contains(admissionSelector))
         return std::string(requestsFilter ? legacyAdmissionTarget : "admit-all");
@@ -2824,9 +2841,6 @@ bool hasPlotReply(const ContentSet &content) {
         requirements.contains("plot-reply-v19") || requirements.contains("plot-reply-v20") ||
         requirements.contains("plot-reply-v21") || requirements.contains("plot-reply-v22");
 }
-bool hasOrderedPlotReplies(const ContentSet &content) {
-    return content.providers().contains(replyTarget) && content.behavior(replyTarget).requirements.contains("plot-reply-v22");
-}
 bool revelationReleased(const ContentSet &content, const SessionState &state) {
     for (const auto target : {outbreakTarget, plotSceneTarget}) {
         const auto selected = content.providers().find(target);
@@ -2865,6 +2879,16 @@ PlotMailRoute PlotMailRouting::choose(std::string_view recipient, bool contactAv
     }
 }
 
+bool PlotMailRouting::orderedReplies(bool mailSupportsAssignments) {
+    const bool repliesSupportAssignments = _content.behavior(replyTarget).requirements.contains("plot-reply-v22");
+    const std::array<ScriptValue, 2> args{mailSupportsAssignments, repliesSupportAssignments};
+    auto rule = activatePlotReplyScope(_content, _cancellation);
+    const auto ordered = std::get<bool>(rule->invoke("ordered", args, _cancellation));
+    require(!ordered || (mailSupportsAssignments && repliesSupportAssignments),
+            "Selected mail or reply provider does not support ordered campaign assignments");
+    return ordered;
+}
+
 PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::string_view recipient,
                        const SessionDraft &draft, ScriptCancellation cancellation, PlotReplyScope scope) {
     require(candidate.worldSchedule.has_value(), "Plot replies require a saved world schedule");
@@ -2898,14 +2922,20 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
             exports.at("handle").arguments == std::vector{Integer, String, String} && exports.at("handle").result == Boolean,
             "Plot reply requires stateless handle(date, recipient, body) -> boolean");
     require(!campaignDeliveryBank || inspectDelivery, "Campaign delivery banks require plot-reply-v5 or later");
-    const bool legacyScope = scopedDelivery && !controlsRouting;
     require(orderedAssignments || scope.mode == PlotReplyScope::Mode::Combined, "Plot reply does not support an ordered scope");
-    const bool retainOnDecline = legacyScope &&
-        PlotMailRouting(content, cancellation).choose(recipient, false) == PlotMailRoute::Retain;
-    if (legacyScope && std::ranges::none_of(candidate.missions, [&](const auto &mission) {
+    bool retainOnDecline = false;
+    if (scopedDelivery && !controlsRouting) {
+        const bool retainRecipient = PlotMailRouting(content, cancellation).choose(recipient, false) == PlotMailRoute::Retain;
+        const bool hasAssignment = std::ranges::any_of(candidate.missions, [&](const auto &mission) {
             return mission.specialMission && mission.contact == recipient;
-        }))
-        return {false, {}, retainOnDecline};
+        });
+        auto rule = activatePlotReplyScope(content, cancellation);
+        const std::array<ScriptValue, 2> facts{hasAssignment, retainRecipient};
+        const auto decision = std::get<std::string>(rule->invoke("legacy_claim", facts, cancellation));
+        if (decision == "pass" || decision == "retain") return {false, {}, decision == "retain"};
+        require(decision == "reply" || decision == "reply-retain", "Invalid legacy plot reply scope");
+        retainOnDecline = decision == "reply-retain";
+    }
     const std::array<ScriptValue, 3> args{std::int64_t(candidate.date), std::string(recipient), draft.body};
     auto &schedule = *candidate.worldSchedule;
     auto before = controlsRouting || retainOnDecline ? std::optional(candidate) : std::nullopt;

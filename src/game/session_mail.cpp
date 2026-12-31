@@ -532,7 +532,7 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
         std::unique_ptr<BehaviorInstance> headChoice, recipientRouter;
         const bool plotReply = hasPlotReply(*_content);
         PlotMailRouting plotRouting(*_content, _cancellation);
-        const bool orderedPlot = _rule.supportsCampaignAssignments() && hasOrderedPlotReplies(*_content);
+        std::optional<bool> orderedPlotReplies;
         validateIncomingMailGameplay(after);
         for (const auto &[mailbox, actor] : recipients.value_or(order.recipients)) {
             auto &mail = *after.mail;
@@ -583,6 +583,9 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
                 ? plotRouting.choose(mailbox, plotReply && after.worldSchedule.has_value()) : PlotMailRoute::Ordinary;
             if (plotRoute == PlotMailRoute::Retain) continue;
             const bool dispatchPlot = plotRoute == PlotMailRoute::Campaign;
+            if (dispatchPlot && !orderedPlotReplies)
+                orderedPlotReplies = plotRouting.orderedReplies(_rule.supportsCampaignAssignments());
+            const bool orderedPlot = dispatchPlot && orderedPlotReplies.value_or(false);
 
             MailSubmission submission;
             if (incoming) {

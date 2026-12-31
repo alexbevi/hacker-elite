@@ -242,10 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy campaign reply scope interpretation into Lua.**
-Have the pack decide whether older reply callbacks handle ordinary mail,
-objective submissions, or both. Preserve their publication and rollback
-behavior for a declined reply.
+**Move ordered campaign reply scope labels into Lua.**
+Translate the captured contact or assignment scope for each objective in
+the pack, while keeping the host's checks on mission identity and order.
 
 ## Desktop and core simulation priorities
 

@@ -361,6 +361,10 @@ void campaignMailFallback(const ContentSet &content, SessionState input, const a
                 require(SessionMail(retained).prepare(restored).state.sameWorld(restored),
                         "Retained campaign report changed the saved candidate");
             }
+            const auto legacyPass = select("legacy-contact-pass");
+            const auto passed = SessionMail(legacyPass).prepare(restored);
+            require(passed.completed == settled.completed && passed.state.sameWorld(settled.state),
+                    "Legacy scope replacement did not pass the same captured head to ordinary settlement");
             const auto failing = select("route-failure");
             const auto before = encodeSessionRecord(restored, content);
             SessionMail rejected(failing);
