@@ -333,11 +333,8 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
                         removeTrackedInfectionRows(*candidate.plotInfections, source.address);
                         break;
                     case recover:
-                        if (hasPlotRecoveryAfterShutdown(content)) {
-                            require(candidate.worldSchedule.has_value(), "Plot shutdown requires a saved schedule");
-                            runPlotRecovery(content, candidate, *candidate.worldSchedule, source.address,
-                                            *source.revelationVersion, PlotRecoveryPhase::RunningShutdown, cancellation);
-                        }
+                        runPlotRecovery(content, candidate, candidate.worldSchedule ? &*candidate.worldSchedule : nullptr,
+                                        source.address, version, PlotRecoveryPhase::RunningShutdown, cancellation);
                         break;
                     case disconnect:
                         disconnectPlayer(candidate);

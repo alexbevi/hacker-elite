@@ -1180,7 +1180,7 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
         legacy.plotInfections->clear();
         auto oldQueue = std::move(*legacy.worldSchedule);
         legacy.worldSchedule.reset();
-        runPlotRecovery(content, legacy, oldQueue, address, faith.version, PlotRecoveryPhase::OfflineSweep);
+        runPlotRecovery(content, legacy, &oldQueue, address, faith.version, PlotRecoveryPhase::OfflineSweep);
         require(legacy.plotVictory && !legacy.plotVictory->code && legacy.progress->completedObjectives.contains(4),
                 "A recovery on a legacy save invented a code or withheld the victory");
 

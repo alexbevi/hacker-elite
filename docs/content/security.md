@@ -1245,8 +1245,17 @@ The campaign notification invokes the selected
 the prior infection version and the remaining list count. It can use
 `random`, `news` and `schedule_scene` from the scene contract. The sweep
 publishes callback effects, RNG, schedule and computer changes together.
-Unknown infection history or a missing provider rejects the notification.
-The default version 1 callback permits recovery of tracked infections.
+An admitted callback requires a saved infection list and schedule. Offline
+notifications require a compatible provider.
+
+The stateless
+[`hacker-elite:world.plot-recovery-phase-policy`](../../packs/hacker-elite/src/game/campaign/plot_recovery.lua)
+requires `plot-recovery-phase-policy-v1` and exports
+`admits(phase: string, supported: boolean) -> boolean`. The host supplies
+`offline`, `shutdown` or `program` and reports compatibility with the
+selected provider's contract. The bundled policy admits every supported
+phase. A policy can skip the callback while cleanup continues. Allowing an
+unsupported phase rejects the candidate.
 
 `plot-recovery-v2` also runs after a timed [running shutdown](world.md#computer-activity).
 The export signature stays the same. The host `running_shutdown()` returns

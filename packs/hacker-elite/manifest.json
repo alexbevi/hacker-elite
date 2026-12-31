@@ -200,6 +200,7 @@
     "plot-program-v5",
     "plot-tracer-install-v1",
     "plot-recovery-v6",
+    "plot-recovery-phase-policy-v1",
     "plot-outbreak-v2",
     "plot-outbreak-release-v1",
     "membership-fee-v1",
@@ -5465,6 +5466,13 @@
       "script": "src/game/campaign/plot_recovery.lua",
       "exports": {
         "recover": {"function": "recover", "arguments": ["integer", "string", "number", "integer"], "result": "nil"}
+      },
+      "state_schema": null
+    },
+    "world.plot-recovery-phase-policy": {
+      "script": "src/game/campaign/plot_recovery.lua",
+      "exports": {
+        "admits": {"function": "admits", "arguments": ["string", "boolean"], "result": "boolean"}
       },
       "state_schema": null
     },

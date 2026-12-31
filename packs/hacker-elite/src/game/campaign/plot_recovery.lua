@@ -15,4 +15,8 @@ local function recover(date, address, version, remaining)
   return nil
 end
 
-return { recover = recover }
+local function admits(phase, supported)
+  return supported and (phase == "offline" or phase == "shutdown" or phase == "program")
+end
+
+return { recover = recover, admits = admits }

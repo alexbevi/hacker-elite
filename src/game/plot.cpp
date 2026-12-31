@@ -377,6 +377,32 @@ bool readPlotSiteVisit(const ContentSet &content, const CampaignState &state,
     return std::get<bool>(rule->invoke("visited", args, cancellation));
 }
 
+std::string recoveryPhaseName(PlotRecoveryPhase phase) {
+    switch (phase) {
+    case PlotRecoveryPhase::OfflineSweep: return "offline";
+    case PlotRecoveryPhase::RunningShutdown: return "shutdown";
+    case PlotRecoveryPhase::Program: return "program";
+    }
+    throw std::logic_error("Unknown plot recovery phase");
+}
+
+bool admitRecoveryPhase(const ContentSet &content, PlotRecoveryPhase phase, bool supported,
+                        const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:world.plot-recovery-phase-policy";
+    if (!content.providers().contains(target)) return supported;
+
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto admits = exports.find("admits");
+    require(selected.requirements.contains("plot-recovery-phase-policy-v1") && !selected.declaration.stateSchema &&
+                exports.size() == 1 && admits != exports.end() && admits->second.arguments == std::vector{String, Boolean} &&
+                admits->second.result == Boolean, "Invalid plot recovery phase policy");
+    auto rule = content.activate(target, {}, cancellation);
+    const std::array<ScriptValue, 2> args{recoveryPhaseName(phase), supported};
+    return std::get<bool>(rule->invoke("admits", args, cancellation));
+}
+
 std::unique_ptr<BehaviorInstance> activateCampaignFaction(const ContentSet &content,
                                                           const ScriptCancellation &cancellation) {
     using enum ScriptKind;
@@ -1914,12 +1940,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         if (capabilities.recoveryPhaseQuery) {
             hosts.push_back({"recovery_phase", {}, String, [&](auto) -> ScriptValue {
                 active();
-                switch (*capabilities.recovery) {
-                case PlotRecoveryPhase::OfflineSweep: return std::string("offline");
-                case PlotRecoveryPhase::RunningShutdown: return std::string("shutdown");
-                case PlotRecoveryPhase::Program: return std::string("program");
-                }
-                throw std::logic_error("Unknown plot recovery phase");
+                return recoveryPhaseName(*capabilities.recovery);
             }});
         }
     }
@@ -2011,16 +2032,10 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             require(target->revelationVersion > 0.0f, "Program disinfection requires a known infection");
             if (candidate.plotInfections) {
                 removeTrackedInfectionRows(*candidate.plotInfections, target->address);
-                if (content.providers().contains(recoveryTarget)) {
-                    const auto &requirements = content.behavior(recoveryTarget).requirements;
-                    if (requirements.contains("plot-recovery-v3") || requirements.contains("plot-recovery-v4") ||
-                        requirements.contains("plot-recovery-v5") || requirements.contains("plot-recovery-v6")) {
-                        candidate.randomSeed = random.state();
-                        runPlotRecovery(content, candidate, schedule, target->address, *target->revelationVersion,
-                                        PlotRecoveryPhase::Program, cancellation);
-                        random = SessionRandom(candidate.randomSeed);
-                    }
-                }
+                candidate.randomSeed = random.state();
+                runPlotRecovery(content, candidate, &schedule, target->address, *target->revelationVersion,
+                                PlotRecoveryPhase::Program, cancellation);
+                random = SessionRandom(candidate.randomSeed);
             }
             target->revelationVersion = 0.0f;
             effects.computersChanged = true;
@@ -2937,16 +2952,9 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
         throw std::runtime_error("Plot reply failed: " + selected.provider);
     }
 }
-bool hasPlotRecoveryAfterShutdown(const ContentSet &content) {
-    if (!content.providers().contains(recoveryTarget)) return false;
-    const auto selected = content.behavior(recoveryTarget);
-    return selected.requirements.contains("plot-recovery-v2") || selected.requirements.contains("plot-recovery-v3") ||
-        selected.requirements.contains("plot-recovery-v4") || selected.requirements.contains("plot-recovery-v5") ||
-        selected.requirements.contains("plot-recovery-v6");
-}
-void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
+void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSchedule *schedule,
                      std::string_view address, float version, PlotRecoveryPhase phase, ScriptCancellation cancellation) {
-    require(candidate.plotInfections.has_value(), "Plot recovery requires a saved infection list");
+    if (phase != PlotRecoveryPhase::OfflineSweep && !content.providers().contains(recoveryTarget)) return;
     const auto selected = content.behavior(recoveryTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
@@ -2957,21 +2965,24 @@ void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSc
     const bool phaseHost = phaseQuery || selected.requirements.contains("plot-recovery-v2");
     const bool supported = phaseQuery || (phase == PlotRecoveryPhase::RunningShutdown && phaseHost) ||
         (phase == PlotRecoveryPhase::OfflineSweep && (phaseHost || selected.requirements.contains("plot-recovery-v1")));
-    require(supported &&
-            !selected.declaration.stateSchema &&
-            exports.size() == 1 && exports.contains("recover") &&
-            exports.at("recover").arguments == std::vector{Integer, String, Number, Integer} &&
-            exports.at("recover").result == Nil, "No selected plot recovery rule");
-    const std::array<ScriptValue, 4> args{std::int64_t(candidate.date), std::string(address), double(version),
-        std::int64_t(candidate.plotInfections->size())};
+    if (phase == PlotRecoveryPhase::OfflineSweep) require(supported, "No selected plot recovery rule");
     try {
-        (void)runPlot(content, recoveryTarget, "recover", candidate, schedule, args,
+        if (!admitRecoveryPhase(content, phase, supported, cancellation)) return;
+        require(supported, "Plot recovery policy admitted an unsupported phase");
+        require(schedule && candidate.plotInfections.has_value(), "Plot recovery requires a saved schedule and infection list");
+        require(!selected.declaration.stateSchema &&
+                    exports.size() == 1 && exports.contains("recover") &&
+                    exports.at("recover").arguments == std::vector{Integer, String, Number, Integer} &&
+                    exports.at("recover").result == Nil, "No selected plot recovery rule");
+        const std::array<ScriptValue, 4> args{std::int64_t(candidate.date), std::string(address), double(version),
+            std::int64_t(candidate.plotInfections->size())};
+        (void)runPlot(content, recoveryTarget, "recover", candidate, *schedule, args,
                       {.recovery = phaseHost ? std::optional(phase) : std::nullopt, .recoveryPhaseQuery = phaseQuery,
                        .orderedRecoveryNotices = orderedNotices, .readFaction = settleRecovery, .recordVictory = recordVictory,
                        .readRecoveryGate = settleRecovery, .settleRecovery = settleRecovery,
                        .readSettlementContact = orderedNotices && selected.requirements.contains("special-assignment-contact-v1")},
                       cancellation);
-        selectPlotSceneDispatch(content, schedule, cancellation);
+        selectPlotSceneDispatch(content, *schedule, cancellation);
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Plot recovery failed: " + selected.provider);
     }

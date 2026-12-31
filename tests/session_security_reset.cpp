@@ -460,6 +460,27 @@ void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::pa
                 state.news->size() == 1 && state.news->front().type == 40 && !state.plotVictory,
                 "Recovery skipped an unlisted positive computer or awarded an unarmed campaign");
     }
+    for (const std::string name : {"plot-phase-skipped", "plot-phase-error"}) {
+        const auto content = ContentSet::load({base, root / "plot-cleanup", root / name}, &data);
+        Fixture fixture(content, root / (name + "-saved"), root, {.offline=true, .revelationVersion=1.25f});
+        auto &state = *fixture.session.state();
+        state.setCampaignProgramVersion("revelation", 0.2f);
+        state.plotInfections.emplace();
+        const auto before = fixture.record();
+        if (name == "plot-phase-error") {
+            rejects([&] { (void)fixture.session.prepareSecurityReset(); });
+            require(fixture.record() == before, "Failed phase policy changed the live campaign");
+            continue;
+        }
+        const auto seed = state.randomSeed;
+        const auto news = state.news;
+        auto recovery = fixture.session.prepareSecurityReset();
+        require(fixture.record() == before, "Phase policy published before reset commit");
+        fixture.session.commitSecurity(recovery);
+        require(computer(state).running && computer(state).revelationVersion == 0.0f &&
+                    state.news == news && state.randomSeed == seed,
+                "Skipped notification prevented cleanup or ran the campaign callback");
+    }
     for (const std::string name : {"recovery-restart-infected", "recovery-clear-tracked"}) {
         const auto content = ContentSet::load({base, root / name}, &data);
         Fixture fixture(content, root / (name + "-saved"), root, {.offline=true, .revelationVersion=1.25f});

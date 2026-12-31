@@ -191,6 +191,18 @@ end}''')
     host.track_infection("10.20.30.42", 1.5)
     return nil
 end}''')
+    phase_policy = 'world.plot-recovery-phase-policy'
+    for name, result in (('plot-phase-skipped', 'return false'), ('plot-phase-error', 'error("phase policy failed")')):
+        pack(name, phase_policy, ['plot-recovery-phase-policy-v1'], f"""
+return {{admits = function(phase, supported)
+    assert(phase == "offline" and supported)
+    {result}
+end}}
+""")
+        path = root / name / 'manifest.json'
+        manifest = json.loads(path.read_text())
+        manifest['id'] = 'org.example.recovery-phase'
+        write_json(path, manifest)
     cases = [dict(seed=seed, deleted=deleted) for seed in [*range(1, 51), 12345, 0xffffffff] for deleted in [False, True]]
     cases += [dict(seed=seed, deleted=True, company="Zoë's {company}%s", computer="Machine {name}'s é") for seed in range(1, 10)]
     cases += [dict(provider=name) for name in bodies]

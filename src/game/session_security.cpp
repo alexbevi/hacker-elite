@@ -832,7 +832,7 @@ SessionSecurity::PreparedReset SessionSecurity::prepareResetEffects(SessionState
                             auto *queue = schedule;
                             if (!queue && after.worldSchedule) queue = &*after.worldSchedule;
                             if (!queue) throw std::runtime_error("Recovery notification requires a saved plot schedule");
-                            runPlotRecovery(*_content, after, *queue, computer.address, version,
+                            runPlotRecovery(*_content, after, queue, computer.address, version,
                                             PlotRecoveryPhase::OfflineSweep, _cancellation);
                             break;
                         }

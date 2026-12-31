@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move campaign recovery phase selection into Lua.**
-Let the pack select which recovery phases a provider receives. Preserve
-the shutdown, offline sweep and program recovery ordering and expose the
-provider's supported phases as checked facts.
+**Move legacy campaign reply scope interpretation into Lua.**
+Have the pack decide whether older reply callbacks handle ordinary mail,
+objective submissions, or both. Preserve their publication and rollback
+behavior for a declined reply.
 
 ## Desktop and core simulation priorities
 
