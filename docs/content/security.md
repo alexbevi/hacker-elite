@@ -1931,7 +1931,12 @@ Both inputs must match the current world. It can also read and write the indexed
 Direct writes and an invocation of the selected rule are mutually exclusive
 within an event.
 
-The recent-hack handler can declare `pack-recent-hack-effects-v1`,
+The owning declaration registers `"event_effect": "recent-hack-update"` for
+`recent-hack-check`. Replacement handlers inherit the registration. A pack can
+register the effect on its own stateless event, whose successor retains its
+owner and name.
+
+A registered recent-hack handler can declare `pack-recent-hack-effects-v1`,
 `recent-hacks-v1` and `pack-event-cadence-v1` to call
 `host.select_recent_hack_updates(rule)` once. The rule uses the
 [shared cadence namespace](sessions.md#recurring-cadence). The call returns the

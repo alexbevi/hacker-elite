@@ -1483,6 +1483,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         const bool selectsInterest = interest.bindSelected(actions, handler);
         const auto effect = content.eventEffect(target);
         const bool npcDispatchEffect = effect == "npc-dispatch";
+        const bool recentHackEffect = effect == "recent-hack-update";
         if (effect == "assignment-expiry")
             bindAssignmentDeadline(actions, event, handler, expiryAllowed);
         else if (effect == "gateway-exchange")
@@ -1500,7 +1501,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             addGatewaySeizureBindings(actions, event, handler, target, requiredEffect, seizureOutcome);
         else if (effect == "npc-attempt")
             addNpcAttemptBindings(actions, event, handler, npcAttempted, pendingNpcAttempt);
-        else if (!effect.empty() && !npcDispatchEffect)
+        else if (!effect.empty() && !npcDispatchEffect && !recentHackEffect)
             throw std::runtime_error("Unavailable pack event effect: " + std::string(effect));
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
         if (namedNotice || handler.requirements.contains("pack-event-notice-v1"))
@@ -1570,8 +1571,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                     return {};
                 }});
         }
-        const bool selectsRecentHackRule = handler.requirements.contains("pack-recent-hack-effects-v1") &&
-            isStatelessPackEvent(event, "hacker-elite", "recent-hack-check");
+        const bool selectsRecentHackRule = recentHackEffect && handler.requirements.contains("pack-recent-hack-effects-v1");
         if (selectsRecentHackRule || handler.requirements.contains("recent-hack-effects-v1")) {
             if (selectsRecentHackRule)
                 actions.push_back(packRuleOperation("select_recent_hack_updates", ScriptKind::Integer, event.pack->owner,

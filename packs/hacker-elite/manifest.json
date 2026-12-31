@@ -3759,6 +3759,7 @@
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 515}
     },
     "events.recent-hack-check": {
+      "event_effect": "recent-hack-update",
       "script": "src/game/world/recent_hack_event.lua",
       "imports": ["recent_hack_effects"],
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 1024},

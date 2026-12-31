@@ -9,6 +9,7 @@
 #include "debug/log.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -1090,30 +1091,45 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
             auto selectedOpening = prepareSession(storage, selected, tied.profile, {}, {}, nullptr, reader(root));
             GameSession alternate;
             alternate.publish(selectedOpening, selected);
+            const auto rename = [](WorldEvent &event) {
+                event.pack->owner = "org.example.flow";
+                event.pack->name = "alternate-counters";
+            };
+            rename(alternate.state()->worldSchedule->events[1]);
             advance(alternate, processing);
             auto selectedQueue = expectedQueue;
             for (auto &event : std::span(selectedQueue.events).first(2)) event.date = due + 17;
-            require(alternate.state()->worldSchedule == selectedQueue && alternate.state()->randomSeed == rng &&
-                        counters(*alternate.state(), Test::companyInternal) == RecentHacks{0, 20, 0},
-                    "Handler-selected counters lost a tied update, successor or sequence");
-
-            for (const auto *provider : {"recent-hacks-selected-failure", "recent-hacks-compat-bad-cadence",
-                                         "recent-hacks-compat-flow-incomplete", "recent-hacks-compat-flow-failed"}) {
-                const auto rejected = ContentSet::load({base, root / provider}, &data);
-                const auto saved = storage.load(tied.profile, rejected);
-                auto rejectedOpening = prepareSession(storage, rejected, tied.profile, {}, {}, nullptr, reader(root));
-                GameSession failed;
-                failed.publish(rejectedOpening, rejected);
-                auto &unchanged = *failed.state();
-                unchanged.date = processing;
-                unchanged.worldNextUpdate = processing - 1;
-                const auto before = encodeSessionRecord(unchanged, rejected);
-                rejects([&] { (void)failed.prepareWorldUpdate(); });
-                require(encodeSessionRecord(unchanged, rejected) == before,
-                        "Rejected recent-hack update published writes or a successor");
-                require(saved.has_value(), "Tied recent-hack checkpoint is missing");
-                (void)storage.verifyCurrent(tied.profile, rejected, *saved);
-            }
+            rename(selectedQueue.events[1]);
+            const auto &after = *alternate.state();
+            const auto result = counters(*alternate.state(), Test::companyInternal);
+            const auto restored = decodeSessionRecord(encodeSessionRecord(after, selected), tied.profile, selected);
+            const auto script = Detail::readFile(root / "recent_hack_dispatch.lua", maxScriptSourceBytes);
+            using enum ScriptKind;
+            ScriptProgram replay(std::string(script.begin(), script.end()), "recent_hack_dispatch.lua", {
+                {"recent", {}, Integer, [&](auto) { return std::int64_t(result.recent); }},
+                {"current_period", {}, Integer, [&](auto) { return std::int64_t(result.currentPeriod); }},
+                {"previous_period", {}, Integer, [&](auto) { return std::int64_t(result.previousPeriod); }},
+                {"queue_matches", {}, Boolean, [&](auto) { return after.worldSchedule == selectedQueue; }},
+                {"rng_unchanged", {}, Boolean, [&](auto) { return after.randomSeed == rng; }},
+                {"save_round_trip", {}, Boolean, [&](auto) { return restored.sameWorld(after); }},
+                {"reject_without_publication", {String}, Boolean, [&](auto args) {
+                    const auto &provider = std::get<std::string>(args[0]);
+                    const auto rejected = ContentSet::load({base, root / provider}, &data);
+                    const auto saved = storage.load(tied.profile, rejected);
+                    require(saved.has_value(), "Tied recent-hack checkpoint is missing");
+                    auto rejectedOpening = prepareSession(storage, rejected, tied.profile, {}, {}, nullptr, reader(root));
+                    GameSession failed;
+                    failed.publish(rejectedOpening, rejected);
+                    auto &unchanged = *failed.state();
+                    unchanged.date = processing;
+                    unchanged.worldNextUpdate = processing - 1;
+                    const auto before = encodeSessionRecord(unchanged, rejected);
+                    rejects([&] { (void)failed.prepareWorldUpdate(); });
+                    (void)storage.verifyCurrent(tied.profile, rejected, *saved);
+                    return encodeSessionRecord(unchanged, rejected) == before;
+                }},
+            });
+            replay.invoke("run");
         }
         reopened.save(storage, content);
         auto stored = storage.load(tied.profile, content);
