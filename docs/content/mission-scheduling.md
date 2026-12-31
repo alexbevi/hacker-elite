@@ -36,8 +36,10 @@ Other occurrences and event kinds share 256 ordinary entries. The engine
 checks reservations and capacity against the event identities the game supplies.
 
 The decoder and detached queue enforce structural limits, including the hard
-capacity. Session preparation validates and converts older typed rows in
-place before binding the Lua policies. The stateless
+capacity. The session record adapter converts older typed rows before the
+opening candidate binds Lua policies. It preserves deadlines, sequences and
+row order, and publishes the upgraded queue only after every row converts.
+Read-only save inspection retains the original typed rows. The stateless
 [queue policy selector](../../packs/hacker-elite/src/game/world/queue_policy_selector.lua)
 requires `queue-policy-selection-v1` and exports `select() -> nil`. It calls
 `host.bind(policy)` once with a bare Hacker Elite behavior ID or a qualified
@@ -284,8 +286,6 @@ These handlers can deliver [catalog-backed inbox notices](sessions.md#event-inbo
 An event's saved owner and name select its `events.<name>` behavior through
 the active content selection. The game supplies checked operations for
 built-in event payloads and publishes their effects with the updated queue.
-Opening converts typed rows in place, preserving deadlines and insertion
-sequences.
 
 `hacker-elite:world.event-handlers` remains a valid replacement target for
 older pack manifests. The engine no longer activates that registry. Packs

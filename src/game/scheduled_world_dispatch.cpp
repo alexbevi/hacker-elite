@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/session_record.h"
 #include "game/session_security.h"
 
 #include "game/mission_generation_version.h"
@@ -528,7 +529,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     auto result = state;
     if (!result.worldSchedule) result.worldSchedule.emplace();
     auto &queue = *result.worldSchedule;
-    queue.migrateLegacyPackEvents();
+    upgradeLegacyWorldSchedule(queue);
     queue.selectInsertion(content);
     const bool finePhaseKnown = queue.missionDueEnabled.has_value();
     const auto hasPackEvent = [&](std::string_view owner, std::string_view name) {

@@ -142,7 +142,7 @@ void legalNewsRecords(SessionState state, const ContentSet &content) {
     require(body["version"] == 62 && restored.sameWorld(state) && encodeSessionRecord(restored, content) == encoded,
             "Legal payloads or raw/recipe/null news changed during round trip");
     auto packed = restored;
-    packed.worldSchedule->migrateLegacyPackEvents();
+    upgradeLegacyWorldSchedule(*packed.worldSchedule);
     const auto packedBytes = encodeSessionRecord(packed, content);
     auto packedBody = Json::parse(packedBytes.begin() + 8, packedBytes.end() - 4);
     require(packedBody["version"] == 150 && decodeSessionRecord(packedBytes, state.profile, content).sameWorld(packed),
@@ -1656,7 +1656,25 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
         };
         require(scheduleRecordVersion(queue) == 143 && scheduleValue(scheduleJson(queue), 143) == queue,
                 "Body 143 lost its typed assignment deadlines");
-        queue.migrateLegacyPackEvents();
+        queue.insertPack(101, Test::basePackEvent("loan-interest"));
+        const auto currentRow = queue.events.back();
+        const auto nextSequence = queue.nextSequence;
+        auto invalid = queue;
+        invalid.events[1].mission = 0;
+        const auto before = invalid;
+        bool rejected = false;
+        try {
+            upgradeLegacyWorldSchedule(invalid);
+        } catch (const std::runtime_error &) {
+            rejected = true;
+        }
+        require(rejected && invalid == before, "A malformed typed row partially upgraded the queue");
+
+        upgradeLegacyWorldSchedule(queue);
+        require(queue.events[0].date == 100 && queue.events[0].sequence == 1 &&
+                    queue.events[1].date == 100 && queue.events[1].sequence == 2 &&
+                    queue.events.back() == currentRow && queue.nextSequence == nextSequence,
+                "Migration changed event order, sequence, date or an existing pack row");
         require(scheduleRecordVersion(queue) == 148 && scheduleValue(scheduleJson(queue), 148) == queue &&
                     missionDeadlineAssignment(queue.events[0]) == 7 &&
                     missionDeadlineAssignment(queue.events[1]) == 9,
@@ -1836,8 +1854,8 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
             auto decoded = decodeSessionRecord(legacyBytes, state.profile, content);
             require(invalid["version"] == 114 && decoded.sameWorld(legacy), "Legacy multiple scenes failed to decode");
             auto expected = multiple;
-            expected.worldSchedule->migrateLegacyPackEvents();
-            decoded.worldSchedule->migrateLegacyPackEvents();
+            upgradeLegacyWorldSchedule(*expected.worldSchedule);
+            upgradeLegacyWorldSchedule(*decoded.worldSchedule);
             require(decoded.sameWorld(expected), "Legacy scene migration changed the runnable queue");
         }
         invalid["version"] = 113;
@@ -3056,7 +3074,7 @@ void seizureRecords(SessionState state, const ContentSet &content) {
     bad = body; bad["version"] = 35; legacyRatings(bad); bad["state"].erase("obituary"); bad["state"]["gateway"].erase("proximity"); reject(bad);
 
     auto packed = decodeSessionRecord(encoded, state.profile, content);
-    packed.worldSchedule->migrateLegacyPackEvents();
+    upgradeLegacyWorldSchedule(*packed.worldSchedule);
     auto &packedWarning = packed.worldSchedule->events.front();
     require(isGatewaySeizureWarningEvent(packedWarning) && packedWarning.kind == WorldEventKind::Pack &&
                 packedWarning.seizure == events.front().seizure && packedWarning.sequence == events.front().sequence &&

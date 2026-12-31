@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduled_event_fixture.h"
 #include "administrator_world_fixture.h"
+#include "game/session_record.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -152,7 +153,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
         require(std::ranges::any_of(expectedQueue.events, [](const WorldEvent &event) {
                     return !event.pack && isPersonLegalEvent(event) && event.legal;
                 }), "The saved legacy legal fixture was not selected");
-        expectedQueue.migrateLegacyPackEvents();
+        upgradeLegacyWorldSchedule(expectedQueue);
         require(failedOpening.state()->worldSchedule == expectedQueue,
                 "Restore reordered queued legal events or changed their deadlines");
         game.publish(failedOpening, late);

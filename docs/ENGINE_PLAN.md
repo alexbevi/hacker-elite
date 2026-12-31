@@ -242,11 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move typed queue upgrades to the legacy save adapter.**
-Keep [typed save rows](content/mission-scheduling.md#scheduled-world-events)
-readable during inspection. Normalize them on the private opening candidate,
-then bind the live queue by pack and event name. Preserve row order, sequence
-identities, attached payloads and the read-only save inspection path.
+**Separate legacy row validation from live event validation.**
+Keep typed row checks with the [save adapter](content/mission-scheduling.md#scheduled-world-events).
+Make the live queue validate named pack events and their checked payloads.
+Preserve malformed-save rejection and keep old rows readable in save inspection.
 
 ## Desktop and core simulation priorities
 

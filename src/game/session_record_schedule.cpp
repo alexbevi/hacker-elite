@@ -1,8 +1,41 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_record_codec.h"
+#include "game/pack_compatibility.h"
 
 #include <algorithm>
 #include <utility>
+
+namespace HackerElite {
+void upgradeLegacyWorldSchedule(WorldSchedule &schedule) {
+    if (std::ranges::all_of(schedule.events, [](const auto &event) { return event.kind == WorldEventKind::Pack; }))
+        return;
+
+    using namespace SessionRecordCodec;
+    auto upgraded = schedule.events;
+    for (auto &event : upgraded) {
+        if (event.kind == WorldEventKind::Pack) continue;
+        validateWorldEvent(event);
+        auto payload = event.agent.value_or(std::string{});
+        if (event.exchange)
+            payload = exchangeJson(*event.exchange).dump();
+        else if (event.hardware)
+            payload = hardwareJson(*event.hardware).dump();
+        else if (event.mission)
+            payload = std::to_string(*event.mission);
+        else if (event.robbery)
+            payload = robberyJson(*event.robbery).dump();
+        else if (event.legacyPlot)
+            payload = plotSceneJson(*event.legacyPlot).dump();
+        else if (event.seizure || event.legal)
+            payload = attachedEventPayload;
+        event = WorldEvent{.kind = WorldEventKind::Pack, .date = event.date, .sequence = event.sequence,
+            .seizure = std::move(event.seizure), .legal = std::move(event.legal),
+            .pack = PackEvent{std::string(basePackId), std::string(worldEventKindName(event.kind)),
+                              std::move(payload), true}};
+    }
+    schedule.events.swap(upgraded);
+}
+} // namespace HackerElite
 
 namespace HackerElite::SessionRecordCodec {
 namespace {

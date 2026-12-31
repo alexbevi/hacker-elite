@@ -348,7 +348,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         full.retainPlotScene(110, 1, 2);
         full.insertPlotScene(110, {1, 3});
         full.validate();
-        full.migrateLegacyPackEvents();
+        upgradeLegacyWorldSchedule(full);
         full.validate();
         for (bool runnable : {false, true}) {
             full.selectPlotScenes([runnable](PlotScene) { return runnable; });

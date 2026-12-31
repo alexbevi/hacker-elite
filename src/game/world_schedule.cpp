@@ -20,12 +20,6 @@ namespace HackerElite {
 namespace {
 constexpr QueueCapacity queueCapacity{256, 4};
 constexpr std::string_view baseOwner = "hacker-elite";
-constexpr std::string_view attachedEventPayload = "v1";
-
-PackEvent statelessEvent(WorldEventKind kind, std::string payload = {}) {
-    return {std::string(baseOwner), std::string(worldEventKindName(kind)), std::move(payload), true};
-}
-
 constexpr QueueEventKey retainedPlot{baseOwner, plotSceneEventName};
 
 QueueEventKey reservationKey(const WorldEvent &event) {
@@ -59,7 +53,9 @@ void validateRobbery(const BankRobberyEventData &data) {
     require(data.attemptDate != 0);
     data.transfer.validate();
 }
-void validateEvent(const WorldEvent &event) {
+} // namespace
+
+void validateWorldEvent(const WorldEvent &event) {
     require((event.kind == WorldEventKind::Pack) == event.pack.has_value());
     require((event.kind == WorldEventKind::BankRobbery) == event.robbery.has_value());
     require((event.kind == WorldEventKind::MissionDeadline) == event.mission.has_value());
@@ -151,18 +147,6 @@ void validateEvent(const WorldEvent &event) {
     default: require(false);
     }
     require(event.date && event.sequence);
-}
-}
-bool usesStatelessPackEvent(WorldEventKind kind) {
-    return kind == WorldEventKind::RecentHackCheck || kind == WorldEventKind::MembershipFee ||
-        kind == WorldEventKind::CompanyGrowth || kind == WorldEventKind::SecurityReset ||
-        kind == WorldEventKind::OfferExpiry || kind == WorldEventKind::MissionGeneration ||
-        kind == WorldEventKind::NpcMissionDispatch || kind == WorldEventKind::MissionDueCheck ||
-        kind == WorldEventKind::LoanInterest || kind == WorldEventKind::NpcMissionAttempt ||
-        kind == WorldEventKind::MissionDeadline || kind == WorldEventKind::GatewayExchange || isHardwareEvent(kind) ||
-        kind == WorldEventKind::BankRobbery || kind == WorldEventKind::PlotScene || isGatewaySeizureKind(kind) ||
-        kind == WorldEventKind::Arrest || kind == WorldEventKind::ArrestWarning ||
-        kind == WorldEventKind::ShotByFeds || kind == WorldEventKind::ShotByFedsWarning;
 }
 
 bool isStatelessPackEvent(const WorldEvent &event, std::string_view owner, std::string_view name) {
@@ -393,7 +377,9 @@ void swap(WorldSchedule &left, WorldSchedule &right) noexcept {
 void WorldSchedule::insertSeizure(WorldEventKind kind, std::uint32_t date, GatewaySeizureEventData data) {
     require(isGatewaySeizureKind(kind));
     insert(WorldEvent{.kind = WorldEventKind::Pack, .date = date, .sequence = nextSequence,
-                      .seizure = std::move(data), .pack = statelessEvent(kind, std::string(attachedEventPayload))});
+                      .seizure = std::move(data),
+                      .pack = PackEvent{std::string(baseOwner), std::string(worldEventKindName(kind)),
+                                        std::string(attachedEventPayload), true}});
 }
 void WorldSchedule::insertLegal(std::string_view name, std::uint32_t date, PersonLegalEventData data) {
     insert(WorldEvent{.kind = WorldEventKind::Pack, .date = date, .sequence = nextSequence,
@@ -405,33 +391,6 @@ void WorldSchedule::insertPack(std::uint32_t date, PackEvent data) {
     WorldEvent event{WorldEventKind::Pack, date, nextSequence};
     event.pack = std::move(data);
     insert(std::move(event));
-}
-void WorldSchedule::migrateLegacyPackEvents() {
-    for (auto &event : events) {
-        if (!usesStatelessPackEvent(event.kind)) continue;
-        validateEvent(event);
-        auto payload = event.agent.value_or(std::string{});
-        if (event.exchange)
-            payload = SessionRecordCodec::exchangeJson(*event.exchange).dump();
-        else if (event.hardware)
-            payload = SessionRecordCodec::hardwareJson(*event.hardware).dump();
-        else if (event.mission)
-            payload = std::to_string(*event.mission);
-        else if (event.robbery)
-            payload = SessionRecordCodec::robberyJson(*event.robbery).dump();
-        else if (event.legacyPlot)
-            payload = SessionRecordCodec::plotSceneJson(*event.legacyPlot).dump();
-        else if (event.seizure || event.legal)
-            payload = attachedEventPayload;
-        event.pack = statelessEvent(event.kind, std::move(payload));
-        event.exchange.reset();
-        event.hardware.reset();
-        event.mission.reset();
-        event.robbery.reset();
-        event.legacyPlot.reset();
-        event.agent.reset();
-        event.kind = WorldEventKind::Pack;
-    }
 }
 void WorldSchedule::retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene) {
     require(date && act && scene && pendingPlots.empty() && nextSequence && nextSequence != UINT64_MAX);
@@ -502,7 +461,7 @@ void WorldSchedule::requireRoom(std::string_view owner, std::string_view name) c
 void WorldSchedule::place(WorldEvent event) {
     const auto [owner, name] = reservationKey(event);
     requireRoom(owner, name);
-    validateEvent(event);
+    validateWorldEvent(event);
     // A clock shift can leave an earlier row with a later deadline.
     const auto at = _insertion
         ? events.begin() + static_cast<std::ptrdiff_t>(checkedQueuePosition(
@@ -552,7 +511,7 @@ void WorldSchedule::validate() const {
     }
     std::uint32_t latestDate = 0;
     for (const auto &event : events) {
-        validateEvent(event);
+        validateWorldEvent(event);
         if (event.pack && !event.pack->stateless) require(records.contains(event.pack->owner));
         require(event.sequence < nextSequence && seen.insert(event.sequence).second);
         require(latestDate <= std::uint64_t(event.date) + 1);
@@ -566,7 +525,7 @@ std::int64_t LegalEventRequests::create(WorldEvent value) {
         value.kind == WorldEventKind::Arrest || value.kind == WorldEventKind::ShotByFeds));
     // Captures have no queue identity; use a placeholder for payload validation.
     value.sequence = 1;
-    validateEvent(value);
+    validateWorldEvent(value);
     value.sequence = 0;
     _events.push_back({std::move(value)});
     return std::int64_t(_events.size() - 1);

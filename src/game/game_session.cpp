@@ -5,6 +5,7 @@
 #include "game/game_session.h"
 #include "game/access_log_rule.h"
 #include "game/session_creation.h"
+#include "game/session_record.h"
 #include "game/opening_steps.h"
 #include "engine/pack_rule.h"
 #include "game/terminal_session.h"
@@ -991,7 +992,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     }
     if (state->obituary) throw std::runtime_error("Terminal session presentation is unavailable");
     if (state->worldSchedule) {
-        state->worldSchedule->migrateLegacyPackEvents();
+        upgradeLegacyWorldSchedule(*state->worldSchedule);
         state->worldSchedule->selectInsertion(content);
     }
     const auto fine = [](const SessionMission &mission) { return mission.type == 20; };

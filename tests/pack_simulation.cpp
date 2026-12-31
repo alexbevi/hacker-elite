@@ -147,7 +147,7 @@ int main(int argc, char *argv[]) {
             if (packs.size() == 1) {
                 for (auto &event : state.worldSchedule->events) {
                     const auto kind = Test::legacyFixtureEventKind(event);
-                    if (!usesStatelessPackEvent(kind)) continue;
+                    if (kind == WorldEventKind::Pack) continue;
                     if (kind == WorldEventKind::NpcMissionAttempt)
                         event.agent = std::string(npcAttemptInvestigator(event));
                     if (kind == WorldEventKind::MissionDeadline)

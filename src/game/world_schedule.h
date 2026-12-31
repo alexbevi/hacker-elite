@@ -66,6 +66,7 @@ struct GatewayExchange {
     void validate() const;
     bool operator==(const GatewayExchange &) const = default;
 };
+inline constexpr std::string_view attachedEventPayload = "v1";
 struct PackEvent {
     std::string owner, name, payload;
     bool stateless = false;
@@ -128,7 +129,7 @@ bool isNpcAttemptEvent(const WorldEvent &event);
 std::string_view npcAttemptInvestigator(const WorldEvent &event);
 inline constexpr std::string_view missionDeadlineEventName = "mission-deadline";
 std::optional<std::uint32_t> missionDeadlineAssignment(const WorldEvent &event);
-bool usesStatelessPackEvent(WorldEventKind kind);
+void validateWorldEvent(const WorldEvent &event);
 struct PlotSceneEvent {
     std::uint32_t date;
     std::uint64_t sequence;
@@ -148,7 +149,6 @@ struct WorldSchedule {
     std::map<std::string, PackRecord, std::less<>> records{};
     void selectInsertion(const ContentSet &content);
     void insertPack(std::uint32_t date, PackEvent event);
-    void migrateLegacyPackEvents();
     void insertSeizure(WorldEventKind kind, std::uint32_t date, GatewaySeizureEventData data);
     void insertLegal(std::string_view name, std::uint32_t date, PersonLegalEventData data);
     void retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene);
