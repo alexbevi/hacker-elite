@@ -1024,6 +1024,7 @@ void SessionSecurity::ScheduledDispatch::addNpcAttemptBindings(
     bool &npcAttempted, std::optional<NpcAttemptObservation> &pendingNpcAttempt) {
     using enum ScriptKind;
     const auto investigator = npcAttemptInvestigator(event);
+    if (investigator.empty()) throw std::runtime_error("NPC attempt effect requires a saved investigator");
     const auto prepare = [this, &npcAttempted, investigator](std::string_view rule) {
         if (std::exchange(npcAttempted, true)) throw std::runtime_error("Duplicate pack event effect");
         return stageNpcAttempt(investigator, rule);
@@ -1480,8 +1481,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 }));
         }
         const bool selectsInterest = interest.bindSelected(actions, handler);
-        if (isStatelessPackEvent(event, "hacker-elite", npcAttemptEventName))
-            addNpcAttemptBindings(actions, event, handler, npcAttempted, pendingNpcAttempt);
         const auto effect = content.eventEffect(target);
         if (effect == "assignment-expiry")
             bindAssignmentDeadline(actions, event, handler, expiryAllowed);
@@ -1498,6 +1497,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             addPersonLegalBindings(actions, event, handler, requiredEffect);
         else if (effect == "gateway-seizure")
             addGatewaySeizureBindings(actions, event, handler, target, requiredEffect, seizureOutcome);
+        else if (effect == "npc-attempt")
+            addNpcAttemptBindings(actions, event, handler, npcAttempted, pendingNpcAttempt);
         else if (!effect.empty())
             throw std::runtime_error("Unavailable pack event effect: " + std::string(effect));
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");

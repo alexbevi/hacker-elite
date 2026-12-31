@@ -3,6 +3,7 @@
 import copy
 import json
 import re
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -15,6 +16,8 @@ if __name__=="__main__":
     binary,data,base=map(lambda p:Path(p).resolve(),sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix="he npc publication é ") as folder:
         root=Path(folder);dataset=root/'dataset';dataset.mkdir()
+        scenario = Path(__file__).parent / "lua/scenarios/npc_attempt_dispatch.lua"
+        shutil.copyfile(scenario, root / scenario.name)
         for name in ['data','graphics','loading','sounds','music','fonts']:
             entries=[('data/wordlist.txt',b'amber birch cedar dawn ember')] if name=='data' else []
             (dataset/(name+'.dat')).write_bytes(archive(entries))
@@ -78,6 +81,10 @@ if __name__=="__main__":
                 pack['requires'].append('npc-attempt-effects-v1')
             event = 'events.npc-attempt'
             pack['behaviors'] = {'event': dict(model['behaviors'][event], script='scripts/flow.lua')}
+            pack['behaviors']['event'].pop('event_effect', None)
+            if name == 'attempt-handler-legacy':
+                pack['behaviors']['events.copied-attempt'] = dict(
+                    pack['behaviors']['event'], event_effect='npc-attempt')
             pack['replacements'] = {f'hacker-elite:{event}': 'event'}
             if named or compatibility or 'npc-attempt-effects-v1' in pack['requires']:
                 pack['requires'].append('npc-mission-attempt-v1')

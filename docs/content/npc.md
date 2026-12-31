@@ -789,10 +789,14 @@ This preserves loan-interest and fine-check invariants without inventing events.
 
 The [Lua event handler](../../packs/hacker-elite/src/game/missions/npc_attempt_event.lua)
 runs as `hacker-elite:events.npc-attempt`. The queue dispatches by pack and
-event name, with the investigator's saved name as the payload. Opening converts
-legacy typed rows in place, preserving dates and insertion order. With
-`pack-npc-attempt-effects-v1` and `npc-mission-attempt-v1`, a handler can call
-`host.select_npc_attempt(rule)` once. The rule follows the
+event name, with the investigator's saved name as the payload. The owning
+declaration registers `"event_effect": "npc-attempt"`, which replacement
+handlers inherit. The host requires the investigator from the canonical
+saved attempt before exposing this effect. Opening converts legacy typed
+rows in place, preserving dates and insertion order.
+
+A handler declaring `pack-npc-attempt-effects-v1` and `npc-mission-attempt-v1`
+can call `host.select_npc_attempt(rule)` once. The rule follows the
 [event cadence namespace rules](sessions.md#recurring-cadence). The host runs
 it against the saved investigator's live queue head and returns whether that
 head should be consumed. The handler passes that decision to

@@ -8,6 +8,7 @@
 #include "profiles/onboarding_identity.h"
 #include "debug/log.h"
 #include "content/sha256.h"
+#include "resources/detail.h"
 #include <algorithm>
 #include <fstream>
 #include <iostream>
@@ -212,23 +213,24 @@ void replayNamedHandlers(const IcuData &data, const ContentSet &content, const f
     require(savedAttempt != queue.events.end() && savedAttempt->kind == WorldEventKind::Pack &&
                 isStatelessPackEvent(*savedAttempt, "hacker-elite", "npc-attempt"),
             "Named attempt replay requires a saved pack event");
-    const auto replay = [&](const ContentSet &selected, std::string_view failure = {}) {
+    const auto openAtDeadline = [&](GameSession &game, const ContentSet &selected) -> SessionState & {
         auto opened = prepareSession(storage, selected, p, {}, {}, nullptr, reader);
-        GameSession game;
         game.publish(opened, selected);
         auto &state = *game.state();
         state.date = savedAttempt->date + 1;
         state.worldNextUpdate = savedAttempt->date;
-        if (!failure.empty()) {
-            const auto before = encodeSessionRecord(state, selected);
-            rejects([&] { (void)game.prepareWorldUpdate(); }, failure);
-            require(encodeSessionRecord(state, selected) == before, "Rejected named attempt changed the live world");
-        } else {
-            auto update = game.prepareWorldUpdate();
-            game.commitSecurity(update);
-        }
+        return state;
+    };
+    const auto saveUnchanged = [&] {
         const auto saved = storage.load(p, content);
-        require(saved && saved->record == checkpoint->record, "Named attempt handler changed the checkpoint");
+        return saved && saved->record == checkpoint->record;
+    };
+    const auto replay = [&](const ContentSet &selected) {
+        GameSession game;
+        auto &state = openAtDeadline(game, selected);
+        auto update = game.prepareWorldUpdate();
+        game.commitSecurity(update);
+        require(saveUnchanged(), "Named attempt handler changed the checkpoint");
         return state;
     };
     const auto reference = replay(content);
@@ -252,10 +254,40 @@ void replayNamedHandlers(const IcuData &data, const ContentSet &content, const f
     require(deferred.worldSchedule == expectedQueue && deferred.npcWorld == checkpoint->state.npcWorld &&
                 deferred.randomSeed == checkpoint->state.randomSeed,
             "Deferring a named attempt changed its saved investigator, queue head or RNG");
-    for (const auto *name : {"attempt-handler-mismatch", "attempt-handler-duplicate", "attempt-handler-inverted",
-                             "attempt-selected-reject", "attempt-compat-reject"})
-        (void)replay(ContentSet::load({base, root / name}, &data), "Scheduled pack event evaluation failed");
-    (void)replay(ContentSet::load({base, root / "attempt-handler-incomplete"}, &data), "Prepared NPC attempt was not completed");
+    const auto script = Detail::readFile(root / "npc_attempt_dispatch.lua", maxScriptSourceBytes);
+    bool worldUnchanged = false;
+    using enum ScriptKind;
+    ScriptProgram failures(std::string(script.begin(), script.end()), "npc_attempt_dispatch.lua", {
+        {"prepare", {String, Boolean}, String, [&](auto args) -> ScriptValue {
+            const auto &provider = std::get<std::string>(args[0]);
+            const auto selected = ContentSet::load({base, root / provider}, &data);
+            GameSession game;
+            auto &state = openAtDeadline(game, selected);
+            if (std::get<bool>(args[1])) {
+                auto &events = state.worldSchedule->events;
+                const auto entry = std::ranges::find(events, savedAttempt->sequence, &WorldEvent::sequence);
+                require(entry != events.end() && entry->pack.has_value(), "Missing saved investigator event");
+                entry->pack->owner = "org.example.flow";
+                entry->pack->name = "copied-attempt";
+            }
+            const auto before = encodeSessionRecord(state, selected);
+            std::string diagnostic;
+            try {
+                (void)game.prepareWorldUpdate();
+            } catch (const std::exception &error) {
+                diagnostic = error.what();
+                require(diagnostic.find("npc-attempt-private") == diagnostic.npos, "Private attempt text escaped");
+            }
+            worldUnchanged = encodeSessionRecord(state, selected) == before;
+            return diagnostic;
+        }},
+        {"contains", {String, String}, Boolean, [](auto args) {
+            return std::get<std::string>(args[0]).find(std::get<std::string>(args[1])) != std::string::npos;
+        }},
+        {"world_unchanged", {}, Boolean, [&](auto) { return worldUnchanged; }},
+        {"save_unchanged", {}, Boolean, [&](auto) { return saveUnchanged(); }},
+    });
+    failures.invoke("run");
 }
 
 enum class PlayerRoute { None, Connected, Tracing, Draft };

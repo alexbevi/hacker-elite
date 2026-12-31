@@ -3819,6 +3819,7 @@
       "state_schema": null
     },
     "events.npc-attempt": {
+      "event_effect": "npc-attempt",
       "script": "src/game/missions/npc_attempt_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},

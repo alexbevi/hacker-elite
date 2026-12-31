@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Register the checked NPC mission attempt effect on its pack event.**
-Keep captured investigator identity, queue order, and rejected-attempt
-rollback. Move effect selection out of the event-name branch.
+**Register the checked NPC mission uptake effect on its pack event.**
+Preserve selected dispatch providers, attempt handoff, recurrence and queue
+order. Keep legacy recurring operations available to existing handlers.
 
 ## Desktop and core simulation priorities
 
