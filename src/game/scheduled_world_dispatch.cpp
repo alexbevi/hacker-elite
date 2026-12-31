@@ -41,8 +41,6 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view recentHackTarget = "hacker-elite:world.recent-hacks";
-
 unsigned postDispatchSpeed(const ContentSet &content, std::string_view target, unsigned speed, bool terminal,
                            const ScriptCancellation &cancellation) {
     const auto selected = content.behavior(target);
@@ -160,11 +158,11 @@ std::array<ScriptValue, 5> calendarDeadlineInputs(std::uint32_t date, bool initi
 
 constexpr PackCadenceCalendar eventCalendar{calendarDeadlineInputs, calendarDateBinding};
 
-std::uint32_t recentHackDeadline(const ContentSet &content, std::uint32_t date, bool initial,
+std::uint32_t recentHackDeadline(const ContentSet &content, std::string_view target, std::uint32_t date,
                                 ScriptCancellation cancellation) {
     bool invoking = false;
-    auto rule = activateRecentHacks(content, recentHackTarget, {calendarDateBinding(invoking)}, cancellation);
-    const auto args = calendarDeadlineInputs(date, initial);
+    auto rule = activateRecentHacks(content, target, {calendarDateBinding(invoking)}, cancellation);
+    const auto args = calendarDeadlineInputs(date, false);
     invoking = true;
     const auto next = std::get<std::int64_t>(rule->invoke("next_deadline", args, cancellation));
     if (next <= date || next > UINT32_MAX) throw std::runtime_error("Recent-hack deadline did not advance");
@@ -305,11 +303,6 @@ void selectRecentHackCounters(const ContentSet &content, RecentHackCounters &com
         if (!after) throw std::runtime_error("Recent-hack rule omitted counters");
         computers.write(index, *after);
     }
-}
-
-void updateRecentHacks(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
-    RecentHackCounters counters(candidate);
-    selectRecentHackCounters(content, counters, candidate.date, recentHackTarget, cancellation);
 }
 
 constexpr std::string_view openingScheduleOwner = "hacker-elite";
@@ -1277,6 +1270,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     bool recentHacksApplied = false;
     std::optional<RecentHackCounters> recentCounters;
     std::optional<RecentHackCounters> pendingRecentCounters;
+    std::optional<std::string> recentHackProvider;
     LoanInterestEvent interest(_security._interest, _after, event, _interestAccounts);
     std::optional<MissionExpiryPlan> offerExpiry;
     std::optional<std::string> legacyExpiryProvider;
@@ -1376,10 +1370,20 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             notice.bind(actions, _after, target, namedNotice);
         bindCompanyStockEvent(actions, companyGrowth, content, _after, event, handler, cancellation);
         bindActorAccountEvent(actions, actorAccounts, content, _after, event, handler, cancellation);
-        const auto applyRecentHacks = [this, &content, cancellation, &recentCounters] {
+        const auto legacyRecentHackRule = [&content, cancellation, &recentHackProvider]() -> std::string_view {
+            if (!recentHackProvider) {
+                std::array<std::string, 1> selection;
+                selectPackPolicyTargets(content, "hacker-elite:world.recent-hacks-compatibility",
+                                        "recent-hack-rule-selector-v1", selection, cancellation);
+                recentHackProvider.emplace(std::move(selection.front()));
+            }
+            return *recentHackProvider;
+        };
+        const auto applyRecentHacks = [this, &content, cancellation, &recentCounters, legacyRecentHackRule] {
             if (recentCounters && recentCounters->changed())
                 throw std::runtime_error("Recent-hack rule cannot follow direct writes");
-            updateRecentHacks(content, _after, cancellation);
+            RecentHackCounters counters(_after);
+            selectRecentHackCounters(content, counters, _after.date, legacyRecentHackRule(), cancellation);
         };
         if (handler.requirements.contains("recent-hack-event-counters-v1")) {
             using enum ScriptKind;
@@ -1426,8 +1430,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 actions.push_back(packRuleOperation("select_recent_hack_updates", Integer, event.pack->owner, handler,
                                                    "Unavailable recent-hack provider", prepare));
             } else {
-                actions.push_back({"prepare_recent_hack_updates", {}, Integer, [prepare](auto) {
-                    return prepare(recentHackTarget);
+                actions.push_back({"prepare_recent_hack_updates", {}, Integer, [prepare, legacyRecentHackRule](auto) {
+                    return prepare(legacyRecentHackRule());
                 }});
             }
             actions.push_back({"apply_recent_hack_update", {}, Nil, [&pendingRecentCounters](auto) -> ScriptValue {
@@ -1499,7 +1503,9 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             std::array<RecurringCompatibilityBinding, 6> legacy{{
                 recurringEffect("recent-hack-check", actions, "update_recent_hacks", "recent_hack_deadline",
                     recentHacksApplied, applyRecentHacks,
-                    [&content, cancellation](auto date) { return recentHackDeadline(content, date, false, cancellation); }),
+                    [&content, cancellation, legacyRecentHackRule](auto date) {
+                        return recentHackDeadline(content, legacyRecentHackRule(), date, cancellation);
+                    }),
                 recurringEffect("mission-due-check", actions, "expire_due_fines", "fine_expiry_deadline", fineExpiry.applied,
                     [this] { applyMissionDueCheck(); },
                     [&content, cancellation](auto date) { return fineExpiryDeadline(content, date, false, cancellation); }),

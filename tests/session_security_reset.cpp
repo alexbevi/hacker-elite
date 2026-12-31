@@ -913,8 +913,9 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
         OnboardingProfile profile;
         require(OnboardingProfiles(home).load("Agent", profile).succeeded(), "Recent-hack profile is absent");
         SessionStorage storage(home);
-        for (const std::string_view provider : {"", "recent-hacks-custom", "recent-hacks-legacy",
-                                                "recent-hacks-selected"}) {
+        for (const std::string_view provider : {"", "recent-hacks-custom", "recent-hacks-legacy", "recent-hacks-selected",
+                                                "recent-hacks-compat-immediate", "recent-hacks-compat-staged",
+                                                "recent-hacks-compat-indexed"}) {
             const bool custom = !provider.empty();
             const auto selected = custom ? ContentSet::load({base, root / provider}, &data) : content;
             const auto stored = storage.load(profile, selected);
@@ -1075,20 +1076,22 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
                         counters(*alternate.state(), Test::companyInternal) == RecentHacks{0, 20, 0},
                     "Handler-selected counters lost a tied update, successor or sequence");
 
-            const auto rejected = ContentSet::load({base, root / "recent-hacks-selected-failure"}, &data);
-            const auto saved = storage.load(tied.profile, rejected);
-            auto rejectedOpening = prepareSession(storage, rejected, tied.profile, {}, {}, nullptr, reader(root));
-            GameSession failed;
-            failed.publish(rejectedOpening, rejected);
-            auto &unchanged = *failed.state();
-            unchanged.date = processing;
-            unchanged.worldNextUpdate = processing - 1;
-            const auto before = encodeSessionRecord(unchanged, rejected);
-            rejects([&] { (void)failed.prepareWorldUpdate(); });
-            require(encodeSessionRecord(unchanged, rejected) == before,
-                    "Rejected selected counter rule published its staged writes");
-            require(saved.has_value(), "Tied recent-hack checkpoint is missing");
-            (void)storage.verifyCurrent(tied.profile, rejected, *saved);
+            for (const auto *provider : {"recent-hacks-selected-failure", "recent-hacks-compat-bad-cadence"}) {
+                const auto rejected = ContentSet::load({base, root / provider}, &data);
+                const auto saved = storage.load(tied.profile, rejected);
+                auto rejectedOpening = prepareSession(storage, rejected, tied.profile, {}, {}, nullptr, reader(root));
+                GameSession failed;
+                failed.publish(rejectedOpening, rejected);
+                auto &unchanged = *failed.state();
+                unchanged.date = processing;
+                unchanged.worldNextUpdate = processing - 1;
+                const auto before = encodeSessionRecord(unchanged, rejected);
+                rejects([&] { (void)failed.prepareWorldUpdate(); });
+                require(encodeSessionRecord(unchanged, rejected) == before,
+                        "Rejected counter cadence published writes or a successor");
+                require(saved.has_value(), "Tied recent-hack checkpoint is missing");
+                (void)storage.verifyCurrent(tied.profile, rejected, *saved);
+            }
         }
         reopened.save(storage, content);
         auto stored = storage.load(tied.profile, content);

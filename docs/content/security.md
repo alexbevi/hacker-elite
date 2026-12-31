@@ -1873,10 +1873,9 @@ The saved [stateless pack event](sessions.md#stateless-pack-events)
 `recent-hack-check` uses its [Lua handler](../../packs/hacker-elite/src/game/world/recent_hack_event.lua).
 With `recent-hack-event-counters-v1` and `recent-hacks-v1`, a stateless
 handler can read the dispatch day and canonical computer count through
-`host.recent_hack_day()` and `host.recent_hack_count()`. It can apply the selected
-`hacker-elite:world.recent-hacks` rule once using
-`host.apply_recent_hack_rule(day, count)`. Both inputs must match the current
-world. It can also read and write the indexed counters described below.
+`host.recent_hack_day()` and `host.recent_hack_count()`. It can apply the
+compatibility rule once using `host.apply_recent_hack_rule(day, count)`.
+Both inputs must match the current world. It can also read and write the indexed counters described below.
 Direct writes and an invocation of the selected rule are mutually exclusive
 within an event.
 
@@ -1889,11 +1888,17 @@ number of staged writes, which the handler applies in order with
 `world.recent-hacks` for both counter updates and `host.event_deadline(rule)`.
 An incomplete batch or a changed counter rejects the event.
 
-Legacy handlers keep the fixed `world.recent-hacks` target. They can stage
-writes with `host.prepare_recent_hack_updates()` under `recent-hack-effects-v1`,
-or use `host.update_recent_hacks()` once per event and query
-`host.recent_hack_deadline(date)` independently. Replacements of the original
-event can also use `host.apply()` followed by `host.next_deadline()`.
+Legacy handlers can stage writes with `host.prepare_recent_hack_updates()`
+under `recent-hack-effects-v1`, or use `host.update_recent_hacks()` once per
+event and query `host.recent_hack_deadline(date)` independently. Replacements
+of the original event can also use `host.apply()` followed by
+`host.next_deadline()`. Runtime v1251 uses the stateless
+[compatibility selector](../../packs/hacker-elite/src/game/world/recent_hacks_compatibility.lua)
+once per event for these callbacks and the indexed rule invocation above.
+The selector requires `recent-hack-rule-selector-v1` and exports
+`select() -> nil`. Call `host.bind(rule)` once with a bare name in Hacker Elite
+or a qualified name in Hacker Elite or the selector's pack. The bundled
+selector binds `world.recent-hacks`.
 
 The rule requires `recent-hacks-v1` and has no provider state.
 `next_deadline(date, year, month, day, initial) -> integer` receives the current

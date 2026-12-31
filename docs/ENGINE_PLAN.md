@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy recent-hack provider selection into Lua.**
+**Move legacy security-reset provider selection into Lua.**
 Let the [recurring compatibility policy](content/mission-scheduling.md#legacy-recurring-operations)
-choose the provider for older recent-hack callbacks. Preserve checked counter
-publication and the captured successor date.
+choose the rule used by older reset effects and cadence callbacks. Preserve
+checked sweep publication and the saved event date.
 
 ## Desktop and core simulation priorities
 

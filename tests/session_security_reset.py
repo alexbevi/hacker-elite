@@ -123,6 +123,26 @@ return {
     scripts['recent-hacks-selected-failure'] = (
         'events.recent-hack-check', 'pack-recent-hack-effects-v1',
         selected_counters.replace('host.reschedule(host.event_deadline(rule))', 'host.reschedule(deadline)'))
+    old_handler = """return {
+  accepts = function(payload) return payload == "" end,
+  dispatch = function(_, deadline)
+    %s
+    return nil
+  end
+}
+"""
+    immediate = "host.apply(); host.reschedule(host.next_deadline())"
+    for name, feature, body in (
+        ('recent-hacks-compat-immediate', 'recent-hacks-v1', immediate),
+        ('recent-hacks-compat-staged', 'recent-hack-effects-v1',
+         'for _ = 1, host.prepare_recent_hack_updates() do host.apply_recent_hack_update() end; '
+         'host.reschedule(host.recent_hack_deadline(deadline))'),
+        ('recent-hacks-compat-indexed', 'recent-hack-event-counters-v1',
+         'host.apply_recent_hack_rule(host.recent_hack_day(), host.recent_hack_count()); '
+         'host.reschedule(host.next_deadline())'),
+        ('recent-hacks-compat-bad-cadence', 'recent-hacks-v1', immediate),
+    ):
+        scripts[name] = ('events.recent-hack-check', feature, old_handler % body)
     scripts['recent-hacks-custom'] = ('world.recent-hacks', 'recent-hacks-v1', recent_hosts)
     scripts['recent-hacks-error'] = ('world.recent-hacks', 'recent-hacks-v1', recent_hosts.replace(
         'current,0)\n', 'current,0)\n        if current==10 then host.set_counters(index,0,0,0) end\n'))
@@ -198,13 +218,25 @@ end}''')
                 sweep = sweep.replace('host.enable_all(1);return nil',
                                       'host.enable_all(1);error("reset-publication-private-marker")')
             (folder / alternate['script']).write_text(sweep)
-        if feature == 'pack-recent-hack-effects-v1':
+        compatibility = name.startswith('recent-hacks-compat-')
+        if feature == 'pack-recent-hack-effects-v1' or compatibility:
             alternate = copy.deepcopy(model['behaviors']['world.recent-hacks'])
             alternate['script'] = 'scripts/counters.lua'
             del alternate['exports']['update']
             alternate['exports']['update_hosts'].pop('optional')
             manifest['behaviors']['alternate.counters'] = alternate
-            (folder / alternate['script']).write_text(recent_hosts)
+            source_rule = recent_hosts
+            if name == 'recent-hacks-compat-bad-cadence':
+                source_rule = source_rule.replace('return d+(i and 7 or 17)', 'return d')
+            (folder / alternate['script']).write_text(source_rule)
+        if compatibility:
+            selector = 'world.recent-hacks-compatibility'
+            manifest['requires'].append('recent-hack-rule-selector-v1')
+            manifest['behaviors']['compatibility'] = dict(model['behaviors'][selector], script='scripts/compatibility.lua')
+            manifest['replacements'][f'hacker-elite:{selector}'] = 'compatibility'
+            (folder / 'scripts/compatibility.lua').write_text(
+                'return {select = function() host.bind("org.example.flow:alternate.counters"); return nil end}',
+                encoding='utf-8')
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
     seed = 12345
