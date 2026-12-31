@@ -242,9 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move campaign release fact interpretation into Lua.**
-Let the pack interpret the saved release markers of active campaign
-providers before the world scheduler requests Revelation activity.
+**Move fallback gateway definition selection into Lua.**
+Give the gateway replacement rule the mounted definition names and let it
+choose the replacement. Preserve the bundled fallback and keep resource
+decoding and gateway publication in C++.
 
 ## Desktop and core simulation priorities
 

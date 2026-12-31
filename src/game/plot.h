@@ -73,7 +73,8 @@ inline constexpr unsigned stop = 1, formatFiles = 2, clearLogs = 4;
 void applyInfectionEffects(SessionState &candidate, SessionComputer &computer, unsigned mask);
 void removeTrackedInfectionRows(std::vector<std::string> &tracked, std::string_view address);
 enum class PlotRecoveryPhase { OfflineSweep, RunningShutdown, Program };
-bool revelationReleased(const ContentSet &content, const SessionState &state);
+bool revelationReleased(const ContentSet &content, const SessionState &state,
+                        const ScriptCancellation &cancellation = {});
 void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSchedule *schedule,
                      std::string_view address, float version, PlotRecoveryPhase phase, ScriptCancellation cancellation = {});
 struct PlotSecurityContext {

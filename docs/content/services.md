@@ -534,9 +534,13 @@ category, slot)`. The default returns false when the device is missing.
 Runtime v437 adds `gateway-revelation-v1` for gateway device providers. The
 same hosts are available to `revelation(elapsed_seconds, released) -> boolean`.
 Elapsed whole seconds come from the running task's launch and CPU dispatch
-clocks. `released` reads `revelation-released` from the owners of the selected
-campaign outbreak and scene behaviors. The default calls the shared gateway
-reset when `elapsed_seconds > 10` and the flag is clear. Installed Revelation
+clocks. The stateless
+[`hacker-elite:world.revelation-release-fact`](../../packs/hacker-elite/src/game/campaign/revelation_release_fact.lua)
+requires `revelation-release-fact-v1` and exports `released() -> boolean`.
+Its `outbreak_marker()` and `scene_marker()` hosts read `revelation-released`
+from the respective active providers, or return zero when absent. The
+bundled rule treats either nonzero marker as a release. The default gateway
+rule calls the shared reset when `elapsed_seconds > 10` and the flag is clear. Installed Revelation
 requires this feature in the selected provider.
 
 Successful replacement clears the old hardware and HUD upgrades, installs the

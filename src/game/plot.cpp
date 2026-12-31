@@ -2882,14 +2882,32 @@ bool hasPlotReply(const ContentSet &content) {
         requirements.contains("plot-reply-v19") || requirements.contains("plot-reply-v20") ||
         requirements.contains("plot-reply-v21") || requirements.contains("plot-reply-v22");
 }
-bool revelationReleased(const ContentSet &content, const SessionState &state) {
-    for (const auto target : {outbreakTarget, plotSceneTarget}) {
-        const auto selected = content.providers().find(target);
-        if (selected == content.providers().end()) continue;
-        const auto owner = std::string_view(selected->second).substr(0, selected->second.find(':'));
-        if (state.campaignState.get(owner, "revelation-released").value_or(0) != 0) return true;
-    }
-    return false;
+bool revelationReleased(const ContentSet &content, const SessionState &state,
+                        const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:world.revelation-release-fact";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto released = exports.find("released");
+    require(selected.requirements.contains("revelation-release-fact-v1") && !selected.declaration.stateSchema &&
+                exports.size() == 1 && released != exports.end() &&
+                released->second.arguments.empty() && released->second.result == Boolean,
+            "Invalid Revelation release fact contract");
+
+    bool invoking = false;
+    const auto marker = [&](std::string_view behavior) -> ScriptValue {
+        require(invoking, "Revelation release facts require an active rule");
+        const auto provider = content.providers().find(behavior);
+        if (provider == content.providers().end()) return std::int64_t{0};
+        const auto owner = std::string_view(provider->second).substr(0, provider->second.find(':'));
+        return state.campaignState.get(owner, "revelation-released").value_or(0);
+    };
+    auto rule = content.activate(target, {
+        {"outbreak_marker", {}, Integer, [&](auto) { return marker(outbreakTarget); }},
+        {"scene_marker", {}, Integer, [&](auto) { return marker(plotSceneTarget); }},
+    }, cancellation);
+    invoking = true;
+    return std::get<bool>(rule->invoke("released", {}, cancellation));
 }
 PlotMailRouting::PlotMailRouting(const ContentSet &content, ScriptCancellation cancellation)
     : _content(content), _cancellation(std::move(cancellation)) {}

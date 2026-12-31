@@ -339,6 +339,19 @@ return {{observe = function(date, address, active, attempts)
 end}}
 """)
 
+        folder = root / "scene-release-fact"
+        fact = gameplay_pack(folder)
+        fact["id"] = "org.example.scene-release-fact"
+        fact["requires"].append("revelation-release-fact-v1")
+        fact["dependencies"] = {"hacker-elite": model["version"]}
+        target = "world.revelation-release-fact"
+        fact["behaviors"] = {"release": dict(model["behaviors"][target], script="scripts/flow.lua")}
+        fact["replacements"] = {"hacker-elite:" + target: "release"}
+        write_json(folder / "manifest.json", fact)
+        (folder / "scripts/flow.lua").write_text(
+            'return {released = function() return host.scene_marker() == 7 end}', encoding="utf-8"
+        )
+
         for name, outcome in [('cleanup-notice', 'return nil'), ('cleanup-encoded', 'return nil'),
                               ('cleanup-error', 'error("late cleanup error")')]:
             folder = root / name

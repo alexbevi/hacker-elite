@@ -349,6 +349,7 @@
     "plot-site-visit-v2",
     "legacy-plot-site-visit-v1",
     "plot-site-visit-fact-v1",
+    "revelation-release-fact-v1",
     "legacy-campaign-faction-v1",
     "campaign-state-v1",
     "campaign-state-text-v1",
@@ -5493,6 +5494,13 @@
         "recover": {"function": "recover", "arguments": ["integer", "string", "number", "integer"], "result": "nil"}
       },
       "state_schema": null
+    },
+    "world.revelation-release-fact": {
+      "script": "src/game/campaign/revelation_release_fact.lua",
+      "state_schema": null,
+      "exports": {
+        "released": {"function": "released", "arguments": [], "result": "boolean"}
+      }
     },
     "world.plot-recovery-phase-policy": {
       "script": "src/game/campaign/plot_recovery.lua",

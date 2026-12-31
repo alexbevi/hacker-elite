@@ -1398,6 +1398,21 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
     for (int count = 1; count <= 21; ++count) {
         const auto target = "30.50.60." + std::to_string(count);
         if (count == 20) {
+            const auto release = ContentSet::load({base, root / "outbreak-release"}, &fixture.shared->data);
+            const auto sceneRelease = ContentSet::load({base, root / "outbreak-release", root / "scene-release-fact"},
+                                                       &fixture.shared->data);
+            auto markers = launched;
+            markers.campaignState.set("org.example.outbreak-silent", "revelation-released", 1);
+            require(!revelationReleased(release, markers), "A dormant outbreak provider marked Revelation released");
+            markers.campaignState.set("org.example.outbreak-release", "revelation-released", -1);
+            const auto restored = decodeSessionRecord(encodeSessionRecord(markers, release), markers.profile, release);
+            require(revelationReleased(release, restored) && !revelationReleased(sceneRelease, restored),
+                    "The saved outbreak marker did not reach the selected release policy");
+            markers.campaignState.set("org.example.outbreak-release", "revelation-released", 0);
+            markers.campaignState.set(baseCampaignOwner, "revelation-released", 7);
+            require(revelationReleased(release, markers) && revelationReleased(sceneRelease, markers),
+                    "The active scene provider's release marker did not reach the selected policy");
+
             auto originalSelection = std::move(fixture.shared->content);
             struct ReleaseCase {
                 const char *name;

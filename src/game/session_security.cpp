@@ -1730,7 +1730,7 @@ std::optional<SessionSecurityChange> GameSession::prepareGatewayReplacement(cons
     running = true;
     bool changed;
     if (revelationElapsed) {
-        const std::array<ScriptValue, 2> args{*revelationElapsed, revelationReleased(content, *_state)};
+        const std::array<ScriptValue, 2> args{*revelationElapsed, revelationReleased(content, *_state, cancellation)};
         changed = std::get<bool>(instance->invoke("revelation", args, cancellation));
     } else {
         const auto name = gatewayDeviceName(content, GatewaySecurityDevice::SelfDestruct, cancellation);
