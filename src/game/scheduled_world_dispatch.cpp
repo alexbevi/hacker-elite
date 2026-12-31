@@ -77,9 +77,11 @@ RecurringCompatibilityBinding recurringEffect(std::string_view name, std::vector
     }};
 }
 
+template<class... Facts>
 void bindRecurringCompatibility(const ContentSet &content, const WorldEvent &event, const ResolvedBehavior &handler,
                                 std::span<RecurringCompatibilityBinding> operations,
-                                const ScriptCancellation &cancellation, std::string_view target) {
+                                const ScriptCancellation &cancellation, std::string_view target,
+                                Facts &&... extraFacts) {
     using enum ScriptKind;
     const auto selector = content.behavior(target);
     if (selector.declaration.stateSchema)
@@ -102,7 +104,9 @@ void bindRecurringCompatibility(const ContentSet &content, const WorldEvent &eve
             return {};
         }},
     }, cancellation);
-    const std::array<ScriptValue, 2> facts{event.pack->owner, event.pack->name};
+    const std::array<ScriptValue, 2 + sizeof...(Facts)> facts{
+        event.pack->owner, event.pack->name, std::forward<Facts>(extraFacts)...,
+    };
     selecting = true;
     rule->invoke("bind", facts, cancellation);
 }
@@ -1442,8 +1446,21 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             bindRecurringCompatibility(content, event, handler, legacy, cancellation,
                                        "hacker-elite:world.offer-expiry-compatibility");
         }
-        _security._generation.bindOfferEvent(actions, generationApplied, generationPeopleBefore, event, handler,
-            {_after, _source, _security.connectedEventSystems(_after), _effects.generated, _effects.npcBorn});
+        const MissionOfferEvent offers{_after, _source, _security.connectedEventSystems(_after),
+                                      _effects.generated, _effects.npcBorn, generationApplied, generationPeopleBefore};
+        if (!_security._generation.bindOfferEvent(actions, event, handler, offers)) {
+            std::array<RecurringCompatibilityBinding, 2> legacy{{
+                {"mission-generation", [&](auto date) {
+                    _security._generation.bindLegacyOfferEvent(actions, offers, date);
+                }},
+                {"mission-generation-staged", [&](auto) {
+                    _security._generation.bindLegacyOfferEffects(actions, offers);
+                }},
+            }};
+            bindRecurringCompatibility(content, event, handler, legacy, cancellation,
+                                       "hacker-elite:world.offer-generation-compatibility",
+                                       missionGenerationVersion(handler.requirements) != 0);
+        }
         const bool selectsFineRule = handler.requirements.contains("pack-fine-expiry-effects-v1");
         if (selectsFineRule || handler.requirements.contains("fine-expiry-effects-v1"))
             fineExpiry.bind(actions, event.pack->owner, handler, selectsFineRule,

@@ -485,8 +485,15 @@ Older handlers declaring `mission-generation-effects-v1` can still call
 to capture Contact facts and mark the effects for publication.
 Earlier handlers can use
 `host.generate_mission_offer()` and `host.mission_generation_deadline(date)`
-or the original event's `host.apply()` and `host.next_deadline()`. The live
-scheduler routes generation by pack and event name. Opening converts older
+or the original event's `host.apply()` and `host.next_deadline()`.
+Runtime v1248 uses the [generation compatibility selector](../../packs/hacker-elite/src/game/world/offer_generation_compatibility.lua)
+for handlers without packed offer effects. Its `bind(owner, event, hasGeneration)`
+receives whether the handler declares a supported mission-generation version.
+The selector uses the [recurring compatibility operations](#legacy-recurring-operations).
+Bind `mission-generation` for the named callbacks, with `original=true` to
+add the original aliases for the bundled event. Bind
+`mission-generation-staged` with `original=false` for preparation and
+Contact completion. The live scheduler routes generation by pack and event name. Opening converts older
 typed generation rows to [stateless pack events](sessions.md#stateless-pack-events)
 in place, preserving their deadlines and insertion sequences. Each pending generation event gets one attempt on the state left by
 the preceding callbacks. A no-offer result keeps its draws and schedules a

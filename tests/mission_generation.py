@@ -240,6 +240,10 @@ end
             (folder / 'scripts/flow.lua').write_text(source, encoding='utf-8')
         for name, body in {
             'generation-handler-legacy': 'host.apply(); host.reschedule(host.next_deadline())',
+            'generation-handler-named-only': 'assert(host.apply == nil and host.next_deadline == nil); '
+                                             'host.generate_mission_offer(); '
+                                             'host.reschedule(host.mission_generation_deadline(deadline))',
+            'generation-handler-invalid-binding': 'host.apply(); host.reschedule(host.next_deadline())',
             'generation-handler-defer': 'host.reschedule(host.mission_generation_deadline(deadline) + 45)',
             'generation-handler-error': 'host.generate_mission_offer(); host.reschedule(deadline)',
             'generation-handler-incomplete': 'host.prepare_mission_generation(); '
@@ -253,6 +257,17 @@ end
             event = 'events.mission-generation'
             manifest['behaviors'] = {'event': dict(model['behaviors'][event], script='scripts/flow.lua')}
             manifest['replacements'] = {f'hacker-elite:{event}': 'event'}
+            if name in {'generation-handler-named-only', 'generation-handler-invalid-binding'}:
+                target = 'world.offer-generation-compatibility'
+                manifest['behaviors']['compatibility'] = dict(model['behaviors'][target], script='scripts/compatibility.lua')
+                manifest['replacements'][f'hacker-elite:{target}'] = 'compatibility'
+                binding = ('host.bind("mission-generation", false)' if name == 'generation-handler-named-only'
+                           else 'host.bind("mission-generation-staged", true)')
+                (folder / 'scripts/compatibility.lua').write_text(
+                    'return {bind = function(owner, event, has_generation)\n'
+                    '  if owner == "hacker-elite" and event == "mission-generation" then\n'
+                    f'    assert(not has_generation); {binding}\n'
+                    '  end\n  return nil\nend}\n', encoding='utf-8')
             write_json(folder / 'manifest.json', manifest)
             (folder / 'scripts/flow.lua').write_text(
                 'return {accepts=function(payload) return payload=="" end,'

@@ -222,6 +222,7 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
         'feature': default_expiry, 'signature': default_expiry, 'schema': default_expiry,
         'joint': default_expiry,
         'joint-legacy': default_expiry,
+        'joint-staged-compat': default_expiry,
         'joint-incomplete': default_expiry,
         'joint-contact-error': default_expiry,
         'joint-generation-error': default_expiry,
@@ -274,7 +275,12 @@ return {
                 replacements['hacker-elite:' + event] = 'generation-event'
                 generation = '"org.example.expiry:generate"'
                 reschedule = f'host.reschedule(host.event_deadline({generation})); return nil'
-                if name in {'joint-legacy', 'joint-generation-error'}:
+                if name == 'joint-staged-compat':
+                    requires.append('mission-generation-effects-v1')
+                    replacements['hacker-elite:missions.generate'] = 'generate'
+                    begin = 'host.prepare_mission_generation(); host.complete_mission_generation(); '
+                    finish = 'host.reschedule(host.next_deadline()); return nil'
+                elif name in {'joint-legacy', 'joint-generation-error'}:
                     requires.append('pack-mission-offer-effects-v1')
                     begin = f'host.apply_mission_offer_generation({generation}); '
                     finish = 'error("Rejected named generation after staging")' if name.endswith('error') else reschedule

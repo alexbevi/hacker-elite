@@ -2942,6 +2942,13 @@
       },
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 513}
     },
+    "world.offer-generation-compatibility": {
+      "script": "src/game/world/offer_generation_compatibility.lua",
+      "state_schema": null,
+      "exports": {
+        "bind": {"function": "bind", "arguments": ["string", "string", "boolean"], "result": "nil"}
+      }
+    },
     "world.offer-expiry-compatibility": {
       "script": "src/game/world/offer_expiry_compatibility.lua",
       "state_schema": null,

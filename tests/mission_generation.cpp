@@ -293,8 +293,10 @@ void replayGenerationHandlers(const IcuData &data, const ContentSet &content, co
     require(reference.randomSeed != tied.randomSeed && reference.missionBoard == tied.missionBoard &&
                 reference.loanInterestNext == due + 30 * 86400,
             "The saved tie lost the no-offer attempt or interest successor");
-    const auto legacy = ContentSet::load({base, root / "generation-handler-legacy"}, &data);
-    require(replay(legacy).sameWorld(reference), "The legacy generation handler diverged on the saved tie");
+    for (const auto *handler : {"generation-handler-legacy", "generation-handler-named-only"}) {
+        const auto legacy = ContentSet::load({base, root / handler}, &data);
+        require(replay(legacy).sameWorld(reference), "A legacy generation handler diverged on the saved tie");
+    }
     const auto defer = ContentSet::load({base, root / "generation-handler-defer"}, &data);
     auto expected = reference;
     expected.randomSeed = tied.randomSeed;
@@ -303,7 +305,8 @@ void replayGenerationHandlers(const IcuData &data, const ContentSet &content, co
             "Expected generation successor missing from the tie");
     successor->date += 45;
     require(replay(defer).sameWorld(expected), "Deferring generation changed tied expiry or interest");
-    for (const auto handler : {"generation-handler-error", "generation-handler-incomplete"})
+    for (const auto handler : {"generation-handler-error", "generation-handler-incomplete",
+                               "generation-handler-invalid-binding"})
         (void)replay(ContentSet::load({base, root / handler}, &data), true);
     fixture.generation = tied.generation;
 }

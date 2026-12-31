@@ -1452,62 +1452,65 @@ TraceAdmissionCandidate MissionGeneration::moneyTransferred(const SessionState &
         cancel(); throw std::runtime_error("Money-transfer investigation failed: " + _provider);
     }
 }
-void MissionGeneration::bindOfferEvent(std::vector<ScriptHostFunction> &actions, bool &started,
-                                        std::optional<std::size_t> &peopleBefore, const WorldEvent &event,
-                                        const ResolvedBehavior &handler, MissionOfferEvent world) {
+ScriptValue MissionGeneration::prepareOfferEvent(MissionOfferEvent world, std::string_view target) {
+    require(!std::exchange(world.started, true), "Duplicate mission generation preparation");
+    const auto people = world.candidate.population ? world.candidate.population->people.size() : 0;
+    prepareOffers(world.candidate, false, &world.source, world.connectedSystems, nullptr, target);
+    world.peopleBefore = people;
+    return {};
+}
+
+ScriptValue MissionGeneration::completeOfferEvent(MissionOfferEvent world, std::string_view target) {
+    require(world.peopleBefore.has_value(), "Mission generation requires a prepared attempt");
+    captureOfferContacts(world.candidate, target);
+    world.generated = true;
+    world.npcBorn |= world.candidate.population && world.candidate.population->people.size() > *world.peopleBefore;
+    world.peopleBefore.reset();
+    return {};
+}
+
+ScriptValue MissionGeneration::applyOfferEvent(MissionOfferEvent world, std::string_view target) {
+    prepareOfferEvent(world, target);
+    return completeOfferEvent(world, missionContactFactsTarget);
+}
+
+bool MissionGeneration::bindOfferEvent(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
+                                       const ResolvedBehavior &handler, MissionOfferEvent world) {
     using enum ScriptKind;
-    const auto prepare = [this, &started, &peopleBefore, world](std::string_view target) {
-        require(!std::exchange(started, true), "Duplicate mission generation preparation");
-        const auto people = world.candidate.population ? world.candidate.population->people.size() : 0;
-        prepareOffers(world.candidate, false, &world.source, world.connectedSystems, nullptr, target);
-        peopleBefore = people;
-    };
-    const auto complete = [this, &peopleBefore, world](std::string_view target) -> ScriptValue {
-        require(peopleBefore.has_value(), "Mission generation requires a prepared attempt");
-        captureOfferContacts(world.candidate, target);
-        world.generated = true;
-        world.npcBorn |= world.candidate.population && world.candidate.population->people.size() > *peopleBefore;
-        peopleBefore.reset();
-        return {};
-    };
     if (handler.requirements.contains("pack-mission-offer-effects-v2")) {
         actions.push_back(packRuleOperation("prepare_mission_offers", Nil, event.pack->owner, handler,
-            "Unavailable offer generation provider", [prepare](std::string_view target) -> ScriptValue {
-                prepare(target);
-                return {};
-            }));
+            "Unavailable offer generation provider",
+            [this, world](std::string_view target) { return prepareOfferEvent(world, target); }));
         actions.push_back(packRuleOperation("capture_offer_contacts", Nil, event.pack->owner, handler,
-                                           "Unavailable offer Contact provider", complete));
-        return;
+            "Unavailable offer Contact provider",
+            [this, world](std::string_view target) { return completeOfferEvent(world, target); }));
+        return true;
     }
+    if (!handler.requirements.contains("pack-mission-offer-effects-v1")) return false;
 
-    const auto apply = [prepare, complete](std::string_view target) -> ScriptValue {
-        prepare(target);
-        return complete(missionContactFactsTarget);
-    };
-    if (handler.requirements.contains("pack-mission-offer-effects-v1")) {
-        actions.push_back(packRuleOperation("apply_mission_offer_generation", Nil, event.pack->owner, handler,
-                                           "Unavailable offer generation provider", apply));
-        return;
-    }
+    actions.push_back(packRuleOperation("apply_mission_offer_generation", Nil, event.pack->owner, handler,
+        "Unavailable offer generation provider",
+        [this, world](std::string_view target) { return applyOfferEvent(world, target); }));
+    return true;
+}
 
-    const bool legacy = isStatelessPackEvent(event, "hacker-elite", "mission-generation");
-    if (!legacy && !missionGenerationVersion(handler.requirements)) return;
+void MissionGeneration::bindLegacyOfferEvent(std::vector<ScriptHostFunction> &actions, MissionOfferEvent world,
+                                             std::optional<std::uint32_t> originalDate) {
     bindLegacyRecurringEvent(actions,
         {"generate_mission_offer", "mission_generation_deadline",
-         [apply] { apply(missionGenerationTarget); },
-         [&started] { return started; },
+         [this, world] { applyOfferEvent(world, missionGenerationTarget); },
+         [world] { return world.started; },
          [this](auto date) { return nextDeadline(date); }},
-        legacy ? std::optional{event.date} : std::nullopt);
-    if (handler.requirements.contains("mission-generation-effects-v1")) {
-        actions.push_back({"prepare_mission_generation", {}, Nil, [prepare](auto) -> ScriptValue {
-            prepare(missionGenerationTarget);
-            return {};
-        }});
-        actions.push_back({"complete_mission_generation", {}, Nil, [complete](auto) -> ScriptValue {
-            return complete(missionContactFactsTarget);
-        }});
-    }
+        originalDate);
+}
+
+void MissionGeneration::bindLegacyOfferEffects(std::vector<ScriptHostFunction> &actions, MissionOfferEvent world) {
+    actions.push_back({"prepare_mission_generation", {}, ScriptKind::Nil, [this, world](auto) {
+        return prepareOfferEvent(world, missionGenerationTarget);
+    }});
+    actions.push_back({"complete_mission_generation", {}, ScriptKind::Nil, [this, world](auto) {
+        return completeOfferEvent(world, missionContactFactsTarget);
+    }});
 }
 
 std::uint32_t MissionGeneration::nextDeadline(std::uint32_t date, bool initial) {

@@ -369,7 +369,7 @@ void verifyScheduledOffer(const fs::path &root, const ContentSet &content, const
     std::get<std::monostate>(suite.invoke("verify", args));
 }
 void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
-    for (const std::string_view name : {"joint", "joint-legacy", "joint-error", "joint-cadence-error",
+    for (const std::string_view name : {"joint", "joint-legacy", "joint-staged-compat", "joint-error", "joint-cadence-error",
                                        "joint-generation-error", "joint-incomplete", "joint-contact-error"}) {
         const auto content = ContentSet::load({base, root / name}, &data);
         const auto home = root / (std::string(name) + "-profiles");
@@ -396,7 +396,7 @@ void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
         state.mail->pending.push_back({state.mail->nextQueueId++, first, "PLAYER", mission.contact,
             {mission.contact, "Reply", claim, FileData{"Uplink test data",1,6}, {{mission.id,claim}}}});
         const auto before = encodeSessionRecord(state, content);
-        if (name != "joint" && name != "joint-legacy") {
+        if (name != "joint" && name != "joint-legacy" && name != "joint-staged-compat") {
             rejects([&] { (void)session.prepareWorldUpdate(); });
             rejects([&] { (void)session.prepareWorldUpdate(); });
             require(encodeSessionRecord(state, content) == before, "A failed tied event published earlier mail or generation effects");

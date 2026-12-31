@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy offer-generation callback selection into Lua.**
-Use the [recurring compatibility operations](content/mission-scheduling.md#legacy-recurring-operations)
-for mission generation's original aliases and staged callbacks. Preserve offer
-and Contact publication, RNG use, and successor order.
+**Move legacy offer-generation provider selection into Lua.**
+Let the [pack's compatibility policy](content/mission-scheduling.md#dispatch)
+choose the generation and Contact providers for legacy callbacks. Preserve
+provider scoping and the checked publication of both effects.
 
 ## Desktop and core simulation priorities
 
