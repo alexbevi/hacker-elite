@@ -905,6 +905,9 @@ void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::pa
                     "The growth provider could not decline seeding with complete histories");
             require(prepareWorldSchedule(selected, state, false).sameWorld(state),
                     "The growth provider changed an existing saved event during opening");
+            const auto named = ContentSet::load({base, root / "growth-named-opening"}, &shared->data);
+            require(prepareWorldSchedule(named, older, false).sameWorld(older),
+                    "The opening schedule could not select an eligibility rule in its own pack");
             const auto snapshot = encodeSessionRecord(incomplete, selected);
             rejects([&] { (void)prepareWorldSchedule(selected, incomplete, false); });
             require(encodeSessionRecord(incomplete, selected) == snapshot,

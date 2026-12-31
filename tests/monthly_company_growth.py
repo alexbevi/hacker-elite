@@ -183,6 +183,29 @@ return {prepare = function()
   return nil
 end}
 """, encoding="utf-8")
+        named_schedule = root / "growth-named-opening"
+        growth_pack(named_schedule, model, """return {
+next_deadline = function() error("eligibility must not request a deadline") end,
+apply = function() error("eligibility must not apply growth") end,
+seed_allowed = function(companies, histories)
+    assert(companies == 3 and histories == 3)
+    return false
+end}""")
+        manifest = json.loads((named_schedule / "manifest.json").read_text(encoding="utf-8"))
+        manifest["requires"].extend(["world-schedule-stateless-v9", "world-schedule-seed-selection-v1"])
+        schedule = dict(model["behaviors"]["world.schedule"], script="scripts/schedule.lua")
+        del schedule["imports"]
+        manifest["behaviors"]["schedule"] = schedule
+        manifest["replacements"] = {"hacker-elite:world.schedule": "schedule"}
+        write_json(named_schedule / "manifest.json", manifest)
+        (named_schedule / "scripts/schedule.lua").write_text("""
+return {prepare = function()
+  if host.missing("company-growth") then
+    assert(not host.company_growth_seed_allowed("org.example.flow:growth"))
+  end
+  return nil
+end}
+""", encoding="utf-8")
         growth = "events.company-growth"
         fee = "events.membership-fee"
         legacy = "host.apply(); host.reschedule(host.next_deadline())"

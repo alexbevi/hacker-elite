@@ -369,9 +369,9 @@ world with known history and no event starts on day one of the next month
 at the same time of day, the same cadence used for recurrence.
 
 When the queue lacks a growth event, `seed_allowed(company_count, history_count) -> boolean`
-provides the recommendation used by the default
-[schedule policy](mission-scheduling.md#opening-registration), which selects
-the cadence and seeds the stateless event. Seeding requires a nonempty set of
+provides the recommendation used by the selected
+[opening schedule](mission-scheduling.md#opening-registration). The schedule
+chooses the eligibility rule, cadence and stateless event. Seeding requires a nonempty set of
 companies and a known stock history for every one. A replacement
 can decline registration. C++ checks for complete histories in registration and
 saved events. Growth providers without this optional export retain the original

@@ -127,10 +127,16 @@ before validating the candidate for publication.
 
 `host.missing(kind)` checks whether a recognized event is absent and has yet to
 be requested. `host.fact(name)` supplies the booleans `company-world`,
-`npc-world`, `membership-data`, `fine-phase-unknown`, `growth-seed-allowed`
-and `new-world`. Either saved setting of the mission due phase makes
-`fine-phase-unknown` false. The growth fact uses the selected
-[company growth rule](world.md#monthly-company-growth).
+`npc-world`, `membership-data`, `fine-phase-unknown` and `new-world`. Either
+saved setting of the mission due phase makes `fine-phase-unknown` false.
+
+`world-schedule-seed-selection-v1` adds
+`host.company_growth_seed_allowed(rule)`. Bare names resolve in Hacker
+Elite. Qualified names may use Hacker Elite or the selected schedule
+provider's pack. The host checks the [company growth rule](world.md#monthly-company-growth)
+and supplies the company and stock-history counts. The bundled schedule
+queries `world.company-growth` only when the event is missing. The legacy
+`growth-seed-allowed` fact remains available to earlier schedules.
 
 The legacy registration adapter owns the historical event table and default
 deadline selection. Earlier providers declaring `world-schedule-facts-v1` use

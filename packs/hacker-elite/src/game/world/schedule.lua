@@ -3,7 +3,7 @@
 local reset_policy = (...).security_reset_policy
 
 local recurring = {
-  { kind = "company-growth", fact = "growth-seed-allowed", cadence = "world.company-growth" },
+  { kind = "company-growth", seed_rule = "world.company-growth", cadence = "world.company-growth" },
   { kind = "mission-generation", fact = "company-world", cadence = "missions.generate" },
   { kind = "security-reset", cadence = reset_policy.rule },
   { kind = "mission-due-check", fact = "fine-phase-unknown", cadence = "missions.fine-expiry", initializes_phase = true },
@@ -23,10 +23,15 @@ local function opening_deadline(event, new_world)
   return deadline
 end
 
+local function eligible(event)
+  if event.seed_rule then return host.company_growth_seed_allowed(event.seed_rule) end
+  return not event.fact or host.fact(event.fact)
+end
+
 local function prepare()
   local new_world = host.fact("new-world")
   for _, event in ipairs(recurring) do
-    if host.missing(event.kind) and (not event.fact or host.fact(event.fact)) then
+    if host.missing(event.kind) and eligible(event) then
       host.seed_event(event.kind, "", opening_deadline(event, new_world))
     end
   end

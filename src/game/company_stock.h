@@ -10,7 +10,7 @@ inline constexpr std::string_view companyGrowthTarget = "hacker-elite:world.comp
 void growCompanyStock(const ContentSet &content, SessionCompany &company, std::uint32_t date,
                       std::int32_t days, SessionRandom &random, ScriptCancellation cancellation = {});
 bool companyGrowthFactsKnown(const SessionState &state);
-bool companyGrowthSeedAllowed(const ContentSet &content, const SessionState &state,
+bool companyGrowthSeedAllowed(const ContentSet &content, std::string_view target, const SessionState &state,
                               ScriptCancellation cancellation = {});
 std::uint32_t companyGrowthDeadline(const ContentSet &content, std::uint32_t date, bool initial,
                                     ScriptCancellation cancellation = {});

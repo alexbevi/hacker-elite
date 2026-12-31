@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let the opening scheduler select company-growth eligibility from Lua.**
-Replace the default scheduler's company-specific eligibility lookup with a
-selected rule using checked session facts. Verify that opening skips an
-existing event without evaluating the rule, and that reload preserves the
-saved deadline and insertion order.
+**Let the opening scheduler select membership-fee eligibility from Lua.**
+Supply checked actor, finance and inbox facts for the opening policy. Keep
+required data checks when a policy admits an event. Verify that the bundled
+rule preserves the calendar deadline and that a replacement can skip a
+missing event while retaining an existing one.
 
 ## Desktop and core simulation priorities
 

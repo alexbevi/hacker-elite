@@ -23,6 +23,7 @@
     "opening-schedule-selection-v1",
     "opening-campaign-rule-v1",
     "world-schedule-stateless-v9",
+    "world-schedule-seed-selection-v1",
     "pack-event-cadence-v1",
     "world-scheduler-dispatch-v1",
     "world-dispatch-update-v1",

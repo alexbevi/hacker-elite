@@ -439,7 +439,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     const auto growthSeedAllowed = [&] {
         if (!growthAllowed)
             growthAllowed = !hasPackEvent(openingScheduleOwner, "company-growth") &&
-                companyGrowthSeedAllowed(content, state, cancellation);
+                companyGrowthSeedAllowed(content, companyGrowthTarget, state, cancellation);
         return *growthAllowed;
     };
     using enum ScriptKind;
@@ -468,6 +468,18 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     bool preparing = false;
     std::vector<ScriptHostFunction> hosts;
     if (legacy) legacy->bind(hosts, requests, preparing, seedFailure, cancellation);
+    if (selected.requirements.contains("world-schedule-seed-selection-v1")) {
+        hosts.push_back(packRuleOperation("company_growth_seed_allowed", Boolean, openingScheduleOwner, selected,
+            "Unavailable company growth seed rule", [&](std::string_view rule) -> ScriptValue {
+                verifySchedulePreparation(preparing);
+                try {
+                    return companyGrowthSeedAllowed(content, rule, state, cancellation);
+                } catch (const ScriptError &) {
+                    seedFailure = std::current_exception();
+                    throw;
+                }
+            }));
+    }
     if (selectsDeadlines) {
         hosts.push_back({"date", {}, Integer, [&](auto) -> ScriptValue {
             verifySchedulePreparation(preparing);
