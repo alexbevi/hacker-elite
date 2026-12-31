@@ -267,6 +267,7 @@
     "fine-expiry-rule-selector-v1",
     "pack-fine-expiry-effects-v1",
     "pack-fine-followup-rule-v1",
+    "fine-followup-rule-selector-v1",
     "bank-robbery-admission-v1",
     "bank-robbery-outcome-v1",
     "robbery-rating-effects-v1",
@@ -4370,6 +4371,13 @@
         "heap_bytes": 1048576,
         "instructions": 100000,
         "host_calls": 16
+      }
+    },
+    "missions.fine-followup-compatibility": {
+      "script": "src/game/missions/fine_followup_compatibility.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": [], "result": "nil"}
       }
     },
     "missions.fine-failure": {

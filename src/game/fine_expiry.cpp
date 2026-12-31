@@ -82,14 +82,15 @@ std::string check(const ContentSet &content, std::string_view target, std::uint3
 }
 
 std::string stageFineExpiry(const ContentSet &content, SessionState &after, WorldSchedule &schedule,
-                            std::string_view target, ScriptCancellation cancellation) {
+                            std::string_view target, const std::function<std::string_view()> &selectFollowup,
+                            ScriptCancellation cancellation) {
     require(!after.worldSchedule);
     return check(content, target, after.date, cancellation,
         [&] { return after.missions.size(); },
         [&](auto i) -> const SessionMission & { return after.missions[i]; },
         [&](auto i, const auto &mission) {
             schedule = prepareUnpaidFineRequests(content, after, schedule, PlayerActor{}, mission.fine->amount,
-                                                 fineFailureTarget, cancellation);
+                                                 selectFollowup(), cancellation);
             after.missions.erase(after.missions.begin() + i);
         });
 }
@@ -143,15 +144,15 @@ FineExpiryEffects::FineExpiryEffects(const ContentSet &content, SessionState &wo
     : _content(content), _world(world), _queue(queue), _cancellation(std::move(cancellation)) {}
 
 void FineExpiryEffects::bind(std::vector<ScriptHostFunction> &hosts, std::string_view owner,
-                             const ResolvedBehavior &handler, bool namedExpiry, bool namedFollowup,
-                             std::function<std::string_view()> legacyExpiry) {
+                             const ResolvedBehavior &handler, std::function<std::string_view()> legacyExpiry,
+                             std::function<std::string_view()> legacyFollowup) {
     using enum ScriptKind;
     const auto select = [this](std::string_view target) -> ScriptValue {
         if (std::exchange(applied, true)) throw std::runtime_error("Duplicate fine expiry preparation");
         _plan.emplace(_content, _world, target, _cancellation);
         return std::int64_t(_plan->size());
     };
-    if (namedExpiry)
+    if (!legacyExpiry)
         hosts.push_back(packRuleOperation("select_fine_expiry", Integer, owner, handler,
                                           "Unavailable fine expiry provider", select));
     else
@@ -166,11 +167,13 @@ void FineExpiryEffects::bind(std::vector<ScriptHostFunction> &hosts, std::string
         _requestCount += _queue.events.size() - queued;
         return {};
     };
-    if (namedFollowup)
+    if (!legacyFollowup)
         hosts.push_back(packRuleOperation("select_fine_followup", Nil, owner, handler,
                                           "Unavailable fine follow-up provider", followup));
     else
-        hosts.push_back({"schedule_fine_followup", {}, Nil, [followup](auto) { return followup(fineFailureTarget); }});
+        hosts.push_back({"schedule_fine_followup", {}, Nil, [followup, legacyFollowup = std::move(legacyFollowup)](auto) {
+            return followup(legacyFollowup());
+        }});
     hosts.push_back({"remove_expired_fine", {}, Nil, [this](auto) -> ScriptValue {
         if (!_plan) throw std::runtime_error("Fine removal requires a prepared expiry");
         _removed.push_back(_plan->removeNext(_world));
@@ -199,7 +202,7 @@ SessionState prepareFineExpiry(const ContentSet &content, const SessionState &st
 
     FineExpiryEffects effects(content, detached, schedule, cancellation);
     std::vector<ScriptHostFunction> hosts;
-    effects.bind(hosts, "hacker-elite", policy, true, true);
+    effects.bind(hosts, "hacker-elite", policy);
     std::exception_ptr childFailure;
     bool running = false;
     for (auto &host : hosts) {

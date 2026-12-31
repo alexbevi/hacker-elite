@@ -9,7 +9,7 @@ SessionState prepareFineExpiry(const ContentSet &content, const SessionState &st
     ScriptCancellation cancellation = {});
 // The caller discards both private candidates on failure and validates the complete world after reattaching the schedule.
 std::string stageFineExpiry(const ContentSet &content, SessionState &world, WorldSchedule &schedule,
-    std::string_view target, ScriptCancellation cancellation);
+    std::string_view target, const std::function<std::string_view()> &selectFollowup, ScriptCancellation cancellation);
 class FineExpiryPlan {
 public:
     FineExpiryPlan(const ContentSet &content, const SessionState &world, std::string_view target,
@@ -39,7 +39,7 @@ public:
     FineExpiryEffects(const ContentSet &content, SessionState &world, WorldSchedule &queue,
                       ScriptCancellation cancellation);
     void bind(std::vector<ScriptHostFunction> &hosts, std::string_view owner, const ResolvedBehavior &handler,
-              bool namedExpiry, bool namedFollowup, std::function<std::string_view()> legacyExpiry = {});
+              std::function<std::string_view()> legacyExpiry = {}, std::function<std::string_view()> legacyFollowup = {});
     void finish() const;
     const std::vector<std::uint32_t> &removed() const { return _removed; }
     std::size_t requestCount() const { return _requestCount; }

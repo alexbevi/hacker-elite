@@ -321,8 +321,13 @@ namespace rules as the expiry selection. Queued reasons retain that rule's
 qualified ID and catalog key. The second call verifies the same
 assignment and removes it. The handler must finish every selected fine
 before returning. The bundled handler names `missions.fine-failure`.
-Handlers without the feature use `host.schedule_fine_followup()` to
-invoke that same target through the legacy binding.
+Handlers without the feature call `host.schedule_fine_followup()`. Starting
+in runtime v1256, this callback and the immediate legacy expiry effect select
+the unpaid-fine rule once per dispatch, when first needed, through the
+stateless [follow-up selector](../../packs/hacker-elite/src/game/missions/fine_followup_compatibility.lua).
+It requires `fine-followup-rule-selector-v1`, exports `select() -> nil`,
+and binds a rule with the same namespace rules as the legacy expiry
+selector below. The bundled selector binds `missions.fine-failure`.
 
 Legacy handlers can call `host.expire_due_fines()` to resolve each failure
 as the check requests it, or declare `fine-expiry-effects-v1` and call
@@ -334,9 +339,9 @@ these callbacks share one lazy selection per dispatch from the stateless
 It requires `fine-expiry-rule-selector-v1` and exports `select() -> nil`.
 Call `host.bind(rule)` once with a bare name in Hacker Elite or a qualified
 name in Hacker Elite or the selector provider's pack. The bundled selector
-binds `missions.fine-expiry`. A handler must pick one effect path. The live scheduler identifies the daily
-check by pack and event name. A completed queue requires a pending daily check
-for a known enabled phase.
+binds `missions.fine-expiry`. A handler must pick one effect path. The
+live scheduler identifies the daily check by pack and event name. A completed
+queue requires a pending daily check for a known enabled phase.
 
 Dispatch preserves strict event-date comparison, the detached due-prefix order
 and at most two scheduler passes. The default callback composes fine removals and

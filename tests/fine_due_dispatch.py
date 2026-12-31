@@ -28,12 +28,17 @@ def invoke(root, name, cases, replacements=None, *, effects=False, rules=None, f
         manifest['requires'] += ['fine-expiry-v2', 'fine-failure-v1', 'fine-payment-v1']
         if effects:
             manifest['requires'].append('fine-expiry-effects-v1')
+        legacy_followup = 'missions.fine-followup-compatibility' in replacements
+        if legacy_followup:
+            manifest['requires'].append('fine-followup-rule-selector-v1')
         if 'missions.fine-expiry-compatibility' in replacements:
             manifest['requires'].append('fine-expiry-rule-selector-v1')
-        elif rules or followup:
+        elif rules or (followup and not legacy_followup):
             manifest['requires'] += ['pack-fine-expiry-effects-v1', 'pack-event-cadence-v1']
         if followup:
-            manifest['requires'] += ['messageformat-v1', 'pack-fine-followup-rule-v1']
+            manifest['requires'].append('messageformat-v1')
+            if not legacy_followup:
+                manifest['requires'].append('pack-fine-followup-rule-v1')
             fixture = Path(__file__).parent / 'fixtures/fine-followup'
             declaration = copy.deepcopy(model['behaviors']['missions.fine-failure'])
             declaration['script'] = 'scripts/alternate-fine-followup.lua'
@@ -265,10 +270,18 @@ with tempfile.TemporaryDirectory(prefix='he daily phase ') as temporary:
     result = invoke(root, 'restored-selected-rule-rollback', [rollback], late_failure, rules=rules)[0]
     assert result['continuation_rejected'] and result['missions'] == [1, 2, 3], result
     handler = Path(__file__).parent / 'fixtures/fine-followup/handler.lua'
-    invoke(root, 'named-followup-after-restore', [
+    followup_cases = [
         dict(missions=[dict(due=1, amount=501), dict(due=100001, amount=701), None],
              continue_at=186400, reload=True),
         dict(missions=[dict(due=100010, amount=501), dict(due=100010, amount=999), None],
              continue_at=186400, reload=True, expect_continuation_error=True),
-    ], {'events.mission-due-check': handler.read_text()}, followup=True)
+    ]
+    named_followup = invoke(root, 'named-followup-after-restore', followup_cases,
+                            {'events.mission-due-check': handler.read_text()}, followup=True)
+    followup_selector = {'missions.fine-followup-compatibility':
+                         'return {select=function() host.bind("org.example.fine-dispatch:missions.alternate-followup"); return nil end}'}
+    for name, handler, effects in [('immediate', legacy, False), ('staged', staged, True)]:
+        actual = invoke(root, f'legacy-followup-{name}', followup_cases, handler | followup_selector,
+                        effects=effects, followup=True)
+        assert actual == named_followup, (name, actual, named_followup)
     print('Daily due dispatch, mail-first order, strict boundaries, two-pass cadence, custom policy, rollback, stale authority and saved continuation passed')

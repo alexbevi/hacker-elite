@@ -242,10 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy fine follow-up provider selection into Lua.**
-Let pack policy choose the unpaid-fine rule used by older immediate and
-staged expiry operations. Preserve the order of follow-up requests and fine
-removal in the checked world candidate.
+**Use the Lua follow-up selector for legacy fine abandonment.**
+Let pack policy select the unpaid-fine rule invoked by older mail handlers
+while preserving the checked publication of the removal and its requests.
 
 ## Desktop and core simulation priorities
 
