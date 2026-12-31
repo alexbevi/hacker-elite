@@ -8,6 +8,7 @@ local function cases()
   host.scenario("presenter_file_alias", "en", "presenter-file-alias", "", "", 12345, false)
   host.scenario("presenter_file_attach_alias", "en", "presenter-file-attach-alias", "", "", 12345, false)
   host.scenario("presenter_post_input_reload", "en", "presenter-file-attach-alias", "", "post-input-development", 12345, false)
+  host.scenario("presenter_input_preparation_reload", "en", "", "", "post-input-development", 12345, false)
   host.scenario("presenter_early_services_reload", "en", "presenter-file-attach-alias", "", "early-services-development", 12345, false)
   host.scenario("presenter_actions", "en", "presenter-actions", "", "", 12345, false)
   host.scenario("presenter_invalid", "en", "presenter-invalid", "", "", 12345, false)
@@ -77,6 +78,55 @@ local function post_input_reload()
   assert(not host.exists(title), "Task views ran after the Links request")
   host.point_at("hud_sendmail")
   assert(host.exists(title) and host.instance("File_Copier") == task and host.diagnostic() == "")
+  return nil
+end
+
+local function input_preparation_reload()
+  click("okbutton 0 0 127.0.0.1")
+  local task, title = launch_file_copier()
+  assert(host.exists(title), host.diagnostic())
+  local window = host.control(title)
+
+  local body = "sendmail_body box"
+  click("hud_sendmail")
+  host.interact("hover", body)
+  host.text_input("before")
+  assert(host.caption(body) == "before")
+  local editor = host.control(body)
+
+  host.write_lua_source("input_preparation", [[
+    return {order = function()
+      return "file-tools local-pane hud-header decypher-panels voice-analysers notifications compact-map "
+        .. "public-service lan-navigation expanded-map links-page software-launcher gateway-layout"
+    end}
+  ]])
+  host.key("Shift+Alt+F5", false)
+  assert(not host.modal() and host.diagnostic() == "")
+  assert(host.control(title) == window and host.control(body) == editor)
+  host.interact("hover", body)
+  host.text_input(" after")
+  assert(host.caption(body) == "before after")
+
+  host.write_lua_source("input_preparation", [[
+    return {order = function()
+      return "local-pane hud-header decypher-panels voice-analysers notifications compact-map "
+        .. "public-service lan-navigation expanded-map links-page software-launcher gateway-layout"
+    end}
+  ]])
+  host.key("Shift+Alt+F5", false)
+  local diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "desktop-input-preparation")
+    and host.contains(diagnostic, "omitted operations"), diagnostic)
+  host.dismiss()
+  assert(host.control(title) == window and host.control(body) == editor)
+  host.interact("hover", body)
+  host.text_input(" rollback")
+  assert(host.caption(body) == "before after rollback")
+
+  click("hud_sendmail")
+  click("filecopier_close " .. task)
+  host.tick(1)
+  assert(host.instance("File_Copier") == 0 and not host.exists(title), host.diagnostic())
   return nil
 end
 
@@ -159,6 +209,7 @@ end
 
 local function run(name)
   if name == "presenter_actions" then return window_actions() end
+  if name == "presenter_input_preparation_reload" then return input_preparation_reload() end
   if name == "presenter_early_services_reload" then return early_services_reload() end
   if name == "presenter_post_input_reload" then return post_input_reload() end
   if name == "presenter_file_alias" then return file_alias(false) end

@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Desktop input preparation order into the pack.**
-Expose the live view owners and checked preparation operations to the existing
-Lua Desktop router. Preserve task synchronization, event timestamps and
-retired-control handling. Exercise a live reload followed by input to an
-editable pane and an active task window.
+**Move Finance and Status refresh decisions into the pack.**
+Pass the Lua Desktop refresh policy the active pane and changed world facts.
+Keep preparation and publication checked. Exercise immediate refresh,
+deferred refresh and rejection while a world update is pending.
 
 ## Desktop and core simulation priorities
 

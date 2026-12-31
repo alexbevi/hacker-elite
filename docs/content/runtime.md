@@ -1627,27 +1627,34 @@ until one accepts the event. For older lists, Desktop supplies omitted
 priority handlers and observers in their default positions before the
 ordinary handlers, preserving explicit placements.
 
-[Layer reload](#desktop-layer-order) prepares early, fallback and follow-up
-orders together with early input services and the task, local and remote form
-input policies. Desktop
-checks the new orders and required exports, and probes the last cached form
-decisions when available. It publishes after the shortcut event finishes
-delivery and drops the cached form decisions. A rejected candidate preserves
-the active routes. Modal and held-pointer checks still guard the shortcut.
+[Layer reload](#desktop-layer-order) selects the preparation, early, fallback
+and follow-up orders, the early input services, and the routing policies for
+task windows and forms. Desktop checks the orders and required exports and
+probes any cached form decisions. It publishes the candidate after the
+shortcut event finishes and clears those cached decisions. A rejected
+candidate preserves the active routes. Modal and held-pointer checks guard
+the shortcut.
 
 The default priority handlers are `development-shortcut`, `remote-simulation`,
 `secondary-release` and `captured-pointer`, in that order. A pack can let a
 live simulation claim the reload key before the shortcut runs. Desktop tracks
 the held primary button and discards releases from retired controls
-before consulting the input order. Desktop updates event times once before
-the first ordinary handler. A closed simulation or retired capture declines
-subsequent events.
+before consulting the input order. A closed simulation or retired capture
+declines subsequent events.
 
 The bundled order next runs the `revelation-tracker`, `notification-pane`,
 `software-launcher` and `memory-pane` observers. Each observes input for
-its live view and leaves the event available to the next handler. The
-shared event-time preparation runs once before the first observer or
-ordinary handler that needs it.
+its live view and leaves the event available to the next handler.
+
+The [input preparation view](../../packs/hacker-elite/src/app/desktop/input_preparation.lua)
+exports `order()`, a whitespace-separated list of every operation in that
+module. Desktop validates that every ID occurs once and caches the resolved
+order at startup or layer reload. The first observer or ordinary handler
+that needs preparation runs the order once for the event. Each operation
+resolves its current live views and gives them the event timestamp. The
+`file-tools` operation also synchronizes the task interaction state before
+delivery. A missing or invalid startup order uses the native recovery order.
+A rejected reload keeps the accepted order and the live views.
 
 File tools, IP Lookup and the remote page get the first opportunity to
 consume ordinary input. Events that no early handler accepts continue to

@@ -377,7 +377,6 @@ private:
     bool reloadView(SDL_Keymod modifiers);
     static bool deliverDevelopmentShortcut(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter);
     bool routeCapturedPointer(const SDL_Event &event, SDL_WindowID window);
-    void prepareDesktopInput(std::uint32_t now);
     static bool deliverSimulationInput(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter);
     static bool deliverSecondaryRelease(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter);
     static bool deliverCapturedPointer(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter);
@@ -738,6 +737,7 @@ private:
     std::optional<DrawLayerFacts> _drawLayerFacts;
     std::vector<DrawLayer> _drawLayers;
     using InputHandler = bool (*)(Desktop &, const SDL_Event &, std::uint32_t, bool);
+    using InputPreparation = void (*)(Desktop &, std::uint32_t);
     using InputFollowup = void (*)(Desktop &, const SDL_Event &, std::uint32_t);
     enum class EarlyInputRoute {
         Notification, Memory, ComposerEdit, ComposerEnter, PublicForm, ComputerMenu, PublicService,
@@ -747,10 +747,12 @@ private:
     using EarlyInputServices = std::array<std::vector<EarlyInputService>, static_cast<std::size_t>(EarlyInputRoute::Count)>;
     struct InputRouting {
         std::vector<InputHandler> early, fallback;
+        std::vector<InputPreparation> preparation;
         std::vector<InputFollowup> followups;
         EarlyInputServices earlyServices;
         std::unique_ptr<ScriptProgram> task, local, form, earlyForm;
     };
+    std::vector<InputPreparation> selectInputPreparation(const ContentSet &content, bool recover);
     std::vector<InputHandler> selectEarlyInput(const ContentSet &content, bool recover);
     EarlyInputServices selectEarlyInputServices(const ContentSet &content, bool recover);
     bool finishEarlyInput(EarlyInputRoute route, std::uint32_t now);

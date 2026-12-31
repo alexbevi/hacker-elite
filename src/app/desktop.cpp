@@ -4535,31 +4535,50 @@ bool Desktop::deliverSecondaryRelease(Desktop &desktop, const SDL_Event &event, 
     return false;
 }
 
-void Desktop::prepareDesktopInput(std::uint32_t now) {
-    _header->setEventTime(now);
-    for (auto *panel : _taskWindows.ofType<TaskPanel>())
-        if (panel->service() == TaskPanel::Service::Decypher) panel->setEventTime(now);
-    for (auto *view : _taskWindows.ofType<VoiceAnalyserWindow>()) view->setEventTime(now);
-    _notifications->setEventTime(now);
-    _map->setEventTime(now);
-    if (auto *service = publicService())
-        service->setEventTime(now);
-    if (_lanNavigation)
-        _lanNavigation->setEventTime(now);
-    if (_expandedActive)
-        _expanded->setEventTime(now);
-    if (auto *links = linksPage())
-        links->setEventTime(now);
-    if (auto *pane = localFormPane())
-        pane->setEventTime(now);
-    if (_software)
-        _software->setEventTime(now);
-    if (_layout)
-        _layout->setEventTime(now);
-    for (auto *tool : _taskWindows.ofType<FileToolWindow>()) {
-        tool->synchronize(sessionFileToolInteraction(*_session, tool->task()));
-        tool->setEventTime(now);
-    }
+std::vector<Desktop::InputPreparation> Desktop::selectInputPreparation(const ContentSet &content, bool recover) {
+    static constexpr DesktopOperation<InputPreparation> operations[]{
+        {"hud-header", [](Desktop &d, std::uint32_t now) { d._header->setEventTime(now); }},
+        {"decypher-panels", [](Desktop &d, std::uint32_t now) {
+            for (auto *panel : d._taskWindows.ofType<TaskPanel>())
+                if (panel->service() == TaskPanel::Service::Decypher) panel->setEventTime(now);
+        }},
+        {"voice-analysers", [](Desktop &d, std::uint32_t now) {
+            for (auto *view : d._taskWindows.ofType<VoiceAnalyserWindow>()) view->setEventTime(now);
+        }},
+        {"notifications", [](Desktop &d, std::uint32_t now) { d._notifications->setEventTime(now); }},
+        {"compact-map", [](Desktop &d, std::uint32_t now) { d._map->setEventTime(now); }},
+        {"public-service", [](Desktop &d, std::uint32_t now) {
+            if (auto *service = d.publicService()) service->setEventTime(now);
+        }},
+        {"lan-navigation", [](Desktop &d, std::uint32_t now) {
+            if (d._lanNavigation) d._lanNavigation->setEventTime(now);
+        }},
+        {"expanded-map", [](Desktop &d, std::uint32_t now) {
+            if (d._expandedActive) d._expanded->setEventTime(now);
+        }},
+        {"links-page", [](Desktop &d, std::uint32_t now) {
+            if (auto *links = d.linksPage()) links->setEventTime(now);
+        }},
+        {"local-pane", [](Desktop &d, std::uint32_t now) {
+            if (auto *pane = d.localFormPane()) pane->setEventTime(now);
+        }},
+        {"software-launcher", [](Desktop &d, std::uint32_t now) {
+            if (d._software) d._software->setEventTime(now);
+        }},
+        {"gateway-layout", [](Desktop &d, std::uint32_t now) {
+            if (d._layout) d._layout->setEventTime(now);
+        }},
+        {"file-tools", [](Desktop &d, std::uint32_t now) {
+            for (auto *tool : d._taskWindows.ofType<FileToolWindow>()) {
+                tool->synchronize(sessionFileToolInteraction(*d._session, tool->task()));
+                tool->setEventTime(now);
+            }
+        }},
+    };
+    constexpr auto target = "hacker-elite:desktop-input-preparation";
+    return desktopOrderWithRecovery(content, target, operations, recover, [&] {
+        record(target, "Invalid Desktop input preparation order; using recovery order");
+    });
 }
 
 void Desktop::event(const SDL_Event &event, std::uint32_t now) {
@@ -4779,7 +4798,7 @@ std::vector<Desktop::InputHandler> Desktop::selectEarlyInput(const ContentSet &c
         return std::ranges::find(handlers, handler, &DesktopOperation<InputHandler>::action)->needsInputPreparation;
     });
     order.insert(ordinary, [](Desktop &d, const SDL_Event &, std::uint32_t now, bool) {
-        d.prepareDesktopInput(now);
+        for (const auto prepare : d._inputRouting.preparation) prepare(d, now);
         return false;
     });
     return order;
@@ -5074,6 +5093,7 @@ Desktop::InputRouting Desktop::selectInputRouting(const ContentSet &content, boo
     InputRouting routing;
     routing.local = select(localInputTarget, "route", [&](const auto &) { reportLocalInputFailure(); }, [] {});
     routing.task = select(taskInputTarget, "order", [&](const auto &error) { record(taskInputTarget, error.what()); }, [] {});
+    routing.preparation = selectInputPreparation(content, recover);
     routing.early = selectEarlyInput(content, recover);
     routing.earlyServices = selectEarlyInputServices(content, recover);
     routing.form = select(formTarget, "route", [&](const auto &) { reportFormInputFailure(); }, [&] {

@@ -972,7 +972,7 @@ def input_reload_fixtures(root, base):
         (pack / "layout.lua").write_bytes((scripts / "early_input.lua").read_bytes())
         manifest_path = pack / "manifest.json"
         manifest = json.loads(manifest_path.read_text())
-        for part in ("form_input", "fallback_input", "input_followup"):
+        for part in ("form_input", "fallback_input", "input_followup", "input_preparation"):
             script = f"{part}.lua"
             (pack / script).write_bytes((scripts / script).read_bytes())
             manifest["views"][part.replace("_", "-")] = {
