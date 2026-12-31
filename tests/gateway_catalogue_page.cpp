@@ -495,6 +495,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                         button("model_0")->caption.find("8750") != std::string::npos &&
                         snapshot() == beforeSelection,
                     "Gateway reload did not select the replacement window and price column");
+            require(colorCount({292, 122, 195, 135}, {40, 80, 120}) == 195 * 135,
+                    "Replacement could not show artwork for an offer other than its selection");
             repriceTradeIn();
             advance(1);
             advance(1);

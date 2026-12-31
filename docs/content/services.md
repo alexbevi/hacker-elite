@@ -711,12 +711,12 @@ text. The default selects the installed offer. Zero or an omitted command
 starts with an empty selection. The host checks the index against the
 catalogue before publishing controls.
 
-`compose(state, address, initial, count, selected, changed, mode, previous, balance, outcome)`
+`compose(state, address, initial, count, selected, changed, mode, previous, balance, outcome, selection)`
 uses the [sheet and form bindings](runtime.md#sheets-and-forms). Return
 `"list"` in the empty mode and `"form"` in `review` or `pending`. The selection
 flags are booleans. `previous` is the process-local row offset, retained
-across visits and session replacement. Scrolling leaves the selected gateway
-unchanged.
+across visits and session replacement. `selection` is the one-based offer index
+or zero when no offer is selected. Scrolling leaves the selected gateway unchanged.
 
 The host sends `refresh` when the visible catalogue's account data or
 installed gateway changes. The bundled view returns its current state to
@@ -726,8 +726,11 @@ and checks the live quote before opening a purchase review.
 
 Use `cell` for `name` and `description` and `number` for `quote`, `cpus`,
 `memory`, `security` and `bandwidth`. Index zero reads the selection or the
-`pending` name. Memory slots each represent eight Gq. Pictures use `first`
-for the first source definition and `thumbnail` for the selection. The
+`pending` name. Memory slots each represent eight Gq. Call `host.picture`
+with `source:N` for the Nth mounted definition or `offer:N` for the Nth
+offer. Both indices start at one. The bundled view draws `source:1` on open
+and uses the selected offer for the preview. Earlier views can use `first`
+and `thumbnail` for the same lookups. The
 [reference layout and timing](../evidence/gateway-catalogue.md#view-and-input)
 apply to stock English. Other providers and locales use measured columns.
 

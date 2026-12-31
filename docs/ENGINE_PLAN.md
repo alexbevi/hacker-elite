@@ -242,9 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move gateway catalogue artwork selection into Lua.**
-Let the pack select which model supplies each picture. Preserve the initial
-artwork, selected model previews, and checked resource loading.
+**Move desktop layer reload registration into Lua.**
+Let the pack register the live layer operation alongside the other reload
+targets. Preserve the layer shortcut, active pointer capture, and validation
+of the replacement before publication.
 
 ## Desktop and core simulation priorities
 

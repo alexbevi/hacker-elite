@@ -227,11 +227,20 @@ private:
                 if (field == "bandwidth") return gateway.bandwidth;
                 throw std::runtime_error("Unknown gateway numeric field");
             },
-            {mode, std::int64_t(baseOffset), std::int64_t(balance(world)), outcome}};
+            {mode, std::int64_t(baseOffset), std::int64_t(balance(world)), outcome, std::int64_t(index)}};
         model.layout = mode.empty() ? ViewList::Layout::Sheet : ViewList::Layout::Form;
         model.image = [&](std::string_view field) {
+            constexpr std::string_view sourcePrefix = "source:", offerPrefix = "offer:";
             if (field == "thumbnail" && index) return definition(index).thumbnailPath();
-            if (field == "first") return catalogue.definition(0).thumbnailPath();
+            if (field == "first") field = "source:1";
+            if (field.starts_with(sourcePrefix)) {
+                const int row = offerIndex(field.substr(sourcePrefix.size()));
+                if (row > 0) return catalogue.definition(row - 1).thumbnailPath();
+            }
+            if (field.starts_with(offerPrefix)) {
+                const int row = offerIndex(field.substr(offerPrefix.size()));
+                if (row > 0) return definition(row).thumbnailPath();
+            }
             throw std::runtime_error("Unknown gateway image");
         };
         Notice notice;

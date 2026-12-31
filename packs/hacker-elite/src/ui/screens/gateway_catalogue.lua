@@ -117,10 +117,10 @@ local function stats(control, key, first, second)
   host.caption(id .. control, text, accessing, host.bytes(text) * 50)
 end
 
-local function details(selected, initial)
-  if initial then host.picture(id .. "picture", "first") end
-  if selected then
-    host.picture(id .. "picture", "thumbnail")
+local function details(selection, initial)
+  if initial then host.picture(id .. "picture", "source:1") end
+  if selection > 0 then
+    host.picture(id .. "picture", "offer:" .. selection)
     stats("stats1", "stats.left", "cpus", "memory")
     stats("stats2", "stats.right", "security", "bandwidth")
     host.caption(id .. "text", host.cell(0, "description"), accessing, 1500)
@@ -150,7 +150,7 @@ local function confirmation(mode)
   button("close", "cancel", 300, 380, 100, 15)
 end
 
-local function compose(state, address, initial, count, selected, changed, mode, previous, balance, outcome)
+local function compose(state, address, initial, count, selected, changed, mode, previous, balance, outcome, selection)
   if initial then
     local measured = headings()
     if mode ~= "" then
@@ -168,7 +168,7 @@ local function compose(state, address, initial, count, selected, changed, mode, 
     if index % 2 == 0 then a, b = b, a end
     host.record(slot, host.number(index, "quote") > balance, a, b, "PanelBorder", host.selected(index))
   end
-  if changed then details(selected, initial) end
+  if changed then details(selection, initial) end
   if outcome == "credits" or outcome == "quote" or outcome == "denied" then
     host.alert(ui .. "purchase.title", ui .. "purchase." .. outcome)
   end
