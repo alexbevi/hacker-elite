@@ -30,7 +30,7 @@ nlohmann::json openingOfferObservation(const HackerElite::SessionState &world, c
                                        const HackerElite::Resources::Reader &reader) {
     using namespace HackerElite;
     const CompanyWorldSource source{
-        [&] { return loadSessionMask(reader, world.profile.gateway.defcon); },
+        [&] { return loadSessionMask(content, reader, world.profile.gateway.defcon); },
         [&](std::string_view key) { return reader.read(key); }};
     MissionGeneration rule(content);
     std::vector<MissionGenerationObservation> observations;
@@ -183,7 +183,7 @@ int main(int argc, char *argv[]) {
             if(retail) {
                 Resources resources;
                 resources.load(std::filesystem::path(argv[3]), resourceVariant(argument(2)));
-                mask=loadSessionMask(resources,profile.gateway.defcon);
+                mask = loadSessionMask(content, resources, profile.gateway.defcon);
             } else {
                 const auto path=std::filesystem::path(argv[4]);
                 mask=decodeTiff(Detail::readFile(path,Detail::maxResourceBytes),Detail::pathString(path));

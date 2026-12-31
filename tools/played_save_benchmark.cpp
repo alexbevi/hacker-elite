@@ -96,7 +96,7 @@ void run(const fs::path &slot, ResourceVariant variant, const fs::path &retail,
     if (!OnboardingProfiles(isolated.directory()).load(slot.stem().string(), profile).succeeded())
         throw std::runtime_error("Cannot load profile checkpoint");
     const CompanyWorldSource source{
-        [&] { return loadSessionMask(reader, profile.gateway.defcon); },
+        [&] { return loadSessionMask(content, reader, profile.gateway.defcon); },
         [&](std::string_view key) { return reader.read(key); }
     };
 
