@@ -81,6 +81,11 @@ end}'''),
             'dispatch=function(_, date) if host.prepare_npc_dispatch() then host.queue_npc_dispatch_attempt() end; '
             'host.reschedule(host.npc_dispatch_deadline(date)); return nil end}')},
         'skip-flow': {'missions.npc-dispatch-flow': (None, 'return {run=function() return nil end}')},
+        'resolution-create': {'missions.investigator-resolution': ('investigator-resolution-v1',
+            'return {run=function(has_selection) assert(has_selection); host.create_agent(); return nil end}')},
+        'resolution-rejected': {'missions.investigator-resolution': ('investigator-resolution-v1',
+            'return {run=function(has_selection) assert(has_selection); host.create_agent(); '
+            'error("npc-uptake-private") end}')},
         'early-selection': {'missions.npc-dispatch-flow': (None,
             'return {run=function() host.choose_mission(); return nil end}')},
         'missing-attempt': {'missions.npc-dispatch-flow': (None,
@@ -137,6 +142,8 @@ end}'''),
                 pack['requires'].append('npc-mission-dispatch-v3')
             if feature == 'pack-npc-dispatch-effects-v1':
                 pack['requires'].append('pack-event-cadence-v1')
+            if feature == 'investigator-resolution-v1':
+                pack['requires'].append('npc-mission-dispatch-v3')
             alternate = target == 'alternate.npc-dispatch'
             original = 'missions.npc-dispatch' if alternate else target
             declaration = copy.deepcopy(model['behaviors'][original])

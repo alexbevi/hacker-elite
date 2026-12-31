@@ -1188,13 +1188,25 @@ Each operation is available at most once per run. The default prepares an
 investigator and chooses a mission, then queues the attempt if assigned.
 A replacement can skip uptake while the event handler schedules the next
 notification. Invalid sequencing discards the whole candidate. The investigator
-rule sees the complete canonical cohort before the board is read. A -1 choice
-calls the independently selected world.person-factory for an Agent, preserving its
-full person/computer/record/account/RNG result and returned identity. It does not
-rerun selection. Required unknown history or unavailable birth resources reject.
-A selected population person uses that existing owner regardless of Agent subclass;
-C++ does not reapply targetability/status eligibility. Player and mailbox queue
-assignment are explicitly unsupported, with no fallback to another investigator.
+rule sees the complete canonical cohort before the board is read.
+
+The shared [investigator resolution](../../packs/hacker-elite/src/game/missions/investigator_resolution.lua)
+rule, `hacker-elite:missions.investigator-resolution`, requires
+`investigator-resolution-v1` and exports stateless `run(has_selection: boolean) -> nil`.
+It runs once after selection for scheduled uptake, LAN catch and campaign
+random-person status changes. It must call exactly one of these hosts during
+`run`:
+
+- `use_selected()` uses the chosen population person regardless of Agent subclass.
+  An empty selection, Player or a mailbox rejects this operation.
+- `create_agent()` invokes the selected `world.person-factory` and retains its
+  person, computers, records, accounts and RNG result. Required unknown history
+  or unavailable birth resources reject the candidate.
+
+The default uses the selected person and creates an Agent when selection
+returns -1. A replacement can request a birth even with an eligible selection.
+Selection and its RNG draws run once. A failed or incomplete resolution
+discards the candidate, including any staged birth.
 
 The selected mission moves from the board to the investigator's queue tail under
 its existing ID. It retains captured objective facts, including a known empty or

@@ -271,6 +271,7 @@
     "npc-mission-assignment-v1": ["behaviors-v1"],
     "npc-mission-attempt-v1": ["behaviors-v1"],
     "npc-mission-dispatch-v3": ["behaviors-v1"],
+    "investigator-resolution-v1": ["npc-mission-dispatch-v3"],
     "obituary-v1": ["behaviors-v1"],
     "offer-compatibility-rules-v1": ["behaviors-v1"],
     "offer-expiry-effects-v1": ["mission-expiry-v1"],
@@ -820,6 +821,7 @@
     "log-target-task-v1",
     "log-trace-v2",
     "npc-mission-dispatch-v3",
+    "investigator-resolution-v1",
     "pack-npc-dispatch-effects-v1",
     "npc-dispatch-rule-selector-v1",
     "legacy-npc-dispatch-flow-v1",
@@ -4712,6 +4714,13 @@
       "state_schema": null,
       "exports": {
         "select": {"function": "select", "arguments": [], "result": "nil"}
+      }
+    },
+    "missions.investigator-resolution": {
+      "script": "src/game/missions/investigator_resolution.lua",
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": ["boolean"], "result": "nil"}
       }
     },
     "missions.npc-dispatch": {

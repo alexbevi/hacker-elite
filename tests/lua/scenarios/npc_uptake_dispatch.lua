@@ -18,4 +18,22 @@ local function run()
   return nil
 end
 
-return {run = run}
+local function investigator_resolution(existing, next_person)
+  local function check(mode, births, owner)
+    local failure = host.resolve_investigator(mode)
+    assert(failure == "", failure)
+    assert(host.births() == births and host.assignment_owner() == owner, mode)
+    assert(host.scheduled(0) == "npc-attempt" and host.scheduled(1) == "npc-dispatch", mode)
+    assert(host.scheduled(2) == "" and host.save_unchanged(), mode)
+  end
+
+  check("default", 0, existing)
+  check("resolution-create", 1, next_person)
+  local failure = host.resolve_investigator("resolution-rejected")
+  local provider = "org.example.uptake-resolution-rejected:rule0"
+  assert(failure == "NPC mission dispatch failed: investigator-resolution provider=" .. provider, failure)
+  assert(host.world_unchanged() and host.save_unchanged(), "The rejected rule published an Agent or queue effects")
+  return nil
+end
+
+return { run = run, investigator_resolution = investigator_resolution }

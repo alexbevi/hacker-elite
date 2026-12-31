@@ -441,6 +441,66 @@ void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path
         reopen();
     }
 }
+void investigatorResolutionReplay(const IcuData &data, const ContentSet &content, const fs::path &base,
+                                  const Resources::Reader &reader, const fs::path &root) {
+    Fixture fixture(content, reader, root / "investigator-resolution", {.status = 1});
+    const SessionStorage storage(fixture.home);
+    fixture.game.save(storage, content);
+    const auto checkpoint = storage.load(fixture.profile, content);
+    require(checkpoint.has_value(), "Missing investigator resolution checkpoint");
+    const auto &initial = checkpoint->state;
+    const auto sequence = initial.worldSchedule->nextSequence;
+    std::optional<SessionState> result;
+    bool worldUnchanged = false;
+    const auto source = Detail::readFile(root / "npc_uptake_dispatch.lua", maxScriptSourceBytes);
+    using enum ScriptKind;
+    ScriptProgram replay(std::string(source.begin(), source.end()), "npc_uptake_dispatch.lua", {
+        {"resolve_investigator", {String}, String, [&](auto args) -> ScriptValue {
+            const auto &mode = std::get<std::string>(args[0]);
+            std::vector<fs::path> packs{base};
+            if (mode != "default")
+                packs.push_back(root / mode);
+            const auto selected = ContentSet::load(packs, &data);
+            auto restored = prepareSession(storage, selected, fixture.profile, {}, {}, nullptr, reader);
+            GameSession game;
+            game.publish(restored, selected);
+            require(game.state()->sameWorld(initial), "Restoring the investigator fixture modified the pending world");
+            const auto before = hash(*game.state(), selected);
+            try {
+                auto update = game.prepareWorldUpdate();
+                game.commitSecurity(update);
+            } catch (const ScriptError &error) {
+                worldUnchanged = hash(*game.state(), selected) == before;
+                return std::string(error.what());
+            }
+            result = *game.state();
+            return std::string{};
+        }},
+        {"births", {}, Integer, [&](auto) -> ScriptValue {
+            return std::int64_t(result->population->people.size()) - std::int64_t(initial.population->people.size());
+        }},
+        {"assignment_owner", {}, Integer, [&](auto) -> ScriptValue {
+            for (const auto &actor : result->npcWorld->people)
+                if (std::ranges::find(actor.missions, fixture.mission, &SessionMission::id) != actor.missions.end())
+                    return std::int64_t(actor.person);
+            return std::int64_t(0);
+        }},
+        {"scheduled", {Integer}, String, [&](auto args) -> ScriptValue {
+            const auto expected = sequence + std::get<std::int64_t>(args[0]);
+            const auto &events = result->worldSchedule->events;
+            const auto event = std::ranges::find(events, expected, &WorldEvent::sequence);
+            return event == events.end() ? std::string{} : event->pack->name;
+        }},
+        {"world_unchanged", {}, Boolean, [&](auto) { return worldUnchanged; }},
+        {"save_unchanged", {}, Boolean, [&](auto) {
+            const auto saved = storage.load(fixture.profile, content);
+            return saved && saved->record == checkpoint->record;
+        }},
+    });
+    const std::array<ScriptValue, 2> args{std::int64_t(fixture.investigator), std::int64_t(initial.population->nextPersonId)};
+    std::get<std::monostate>(replay.invoke("investigator_resolution", args));
+}
+
 void verifySelfTraceRefusal(GameSession &game, const ContentSet &content, const SessionMissionOffer &offer) {
     auto connection = game.prepareConnection({"127.0.0.1", Test::companyPublic}, true, content);
     game.commitConnection(connection);
@@ -982,6 +1042,7 @@ int main(int argc,char **argv) {
                     "Pack event failure published partial uptake or exposed its error text");
             boundaries(content,resources.reader(),root/"boundaries");
             pairedUptake(icu, content, base, resources.reader(), root / "paired");
+            investigatorResolutionReplay(icu, content, base, resources.reader(), root);
             tiedExpiryAndUptake(content, resources.reader(), root / "expiry-uptake", ContestedOffer::Authored);
             tiedExpiryAndUptake(content, resources.reader(), root / "generated-trace-expiry", ContestedOffer::Generated);
             recordUptake(content, resources.reader(), root / "record-uptake");

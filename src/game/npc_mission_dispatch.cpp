@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/npc_mission_dispatch.h"
+#include "engine/pack_rule.h"
 #include "game/access_log.h"
 #include "game/access_codes.h"
 #include "game/session_random.h"
@@ -13,6 +14,8 @@
 
 namespace HackerElite {
 namespace {
+constexpr auto investigatorResolution = "hacker-elite:missions.investigator-resolution";
+
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid NPC mission-dispatch contract or scope");
 }
@@ -304,20 +307,30 @@ void prepareNpcInvestigator(const ContentSet &content, SessionState &after, cons
     }
     observed.cohort = cohort.size();
     NpcMissionDispatchRule rule(content, cancellation, target);
-    observed.provider = rule.provider();
     const auto choice = rule.chooseAgent(cohort, after.randomSeed);
+    observed.provider = rule.provider();
     after.randomSeed = choice.randomSeed;
-    if (choice.person == -1) {
-        observed.factory = content.behavior(personFactoryTarget).provider;
-        auto created = preparePersonCreation(content, after, source, PersonKind::Agent, cancellation);
-        observed.investigator = created.person;
-        observed.created = true;
-        after = std::move(created.state);
-    } else {
-        const auto *person = std::get_if<PersonActor>(&after.actorWorld->order[choice.person]);
-        require(person);
-        observed.investigator = person->person;
-    }
+    using enum ScriptKind;
+    const std::array<ScriptValue, 1> args{choice.person != -1};
+    invokeCheckedPackEffect(content, investigatorResolution, "investigator-resolution-v1", {
+        {"use_selected", {}, Nil, [&](auto) -> ScriptValue {
+            require(!observed.investigator && choice.person != -1);
+            const auto *person = std::get_if<PersonActor>(&after.actorWorld->order[choice.person]);
+            require(person);
+            observed.investigator = person->person;
+            return {};
+        }},
+        {"create_agent", {}, Nil, [&](auto) -> ScriptValue {
+            require(!observed.investigator);
+            observed.factory = content.behavior(personFactoryTarget).provider;
+            auto created = preparePersonCreation(content, after, source, PersonKind::Agent, cancellation);
+            observed.investigator = created.person;
+            observed.created = true;
+            after = std::move(created.state);
+            return {};
+        }},
+    }, cancellation, args);
+    require(observed.investigator != 0);
 }
 NpcDispatchObservation stageNpcMissionDispatch(const ContentSet &content, SessionState &after,
         const WorldSchedule &schedule, std::uint32_t notificationDate, const CompanyWorldSource &source,
@@ -371,9 +384,12 @@ NpcDispatchObservation stageNpcMissionDispatch(const ContentSet &content, Sessio
                 try {
                     prepareNpcInvestigator(content, after, source, observed, cancellation, target);
                 } catch (...) {
-                    if (!observed.factory.empty()) {
+                    if (!observed.factory.empty() && !observed.investigator) {
                         stage = "investigator-factory";
                         provider = observed.factory;
+                    } else if (!observed.provider.empty()) {
+                        stage = "investigator-resolution";
+                        provider = content.behavior(investigatorResolution).provider;
                     }
                     throw;
                 }
