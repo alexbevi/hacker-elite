@@ -234,6 +234,7 @@
     "actor-world-v1",
     "gateway-seizure-v2",
     "gateway-seizure-effects-v1",
+    "gateway-seizure-selector-v1",
     "financial-record-v1",
     "financial-record-bank-index-v1",
     "financial-record-bank-birth-v1",
@@ -3886,6 +3887,13 @@
         "heap_bytes": 8388608,
         "instructions": 1000000,
         "host_calls": 65536
+      }
+    },
+    "world.gateway-seizure-selector": {
+      "script": "src/game/security/gateway_seizure_selector.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": ["boolean"], "result": "nil"}
       }
     },
     "world.gateway-seizure": {

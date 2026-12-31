@@ -81,6 +81,33 @@ end}
                     'return {accepts=function(payload) return payload=="v1" end,'
                     f'dispatch=function() {body}; return nil end}}', encoding='utf-8')
             write_json(folder / 'manifest.json', manifest)
+        for name in ('seizure-selector-staged', 'seizure-selector-legacy', 'seizure-selector-error'):
+            folder = root / name
+            if name == 'seizure-selector-legacy':
+                shutil.copytree(root / 'seizure-handler-legacy', folder)
+                manifest = json.loads((folder / 'manifest.json').read_text())
+            else:
+                manifest = gameplay_pack(folder)
+                manifest['dependencies'] = {'hacker-elite': model['version']}
+            manifest['requires'].extend(['gateway-seizure-v2', 'gateway-seizure-selector-v1'])
+            selector = 'world.gateway-seizure-selector'
+            manifest['behaviors']['selector'] = dict(model['behaviors'][selector], script='scripts/select.lua')
+            manifest['replacements'][f'hacker-elite:{selector}'] = 'selector'
+            (folder / 'scripts/select.lua').write_text(
+                'return {select=function(warning) '
+                'host.bind(warning and "org.example.flow:warning-rule" or "org.example.flow:resolution-rule"); '
+                'return nil end}')
+            for stage in ('warning', 'resolution'):
+                key = f'{stage}-rule'
+                script = f'scripts/{key}.lua'
+                manifest['behaviors'][key] = dict(model['behaviors']['world.gateway-seizure'], script=script)
+                warning = 'return 5' if stage == 'warning' else 'error("private-seizure-error")'
+                resolution = 'error("private-seizure-error")' if stage == 'warning' else 'host.outcome("none",0,0); return nil'
+                if name == 'seizure-selector-error' and stage == 'resolution':
+                    resolution = 'if host.is_player() then error("private-seizure-error") end; host.outcome("none",0,0); return nil'
+                (folder / script).write_text(
+                    f'return {{warning=function() {warning} end, resolve=function() {resolution} end}}')
+            write_json(folder / 'manifest.json', manifest)
         for name,source in {
             'declined': 'return {warning=function(n)return -3 end,resolve=function()host.outcome("none",0,0);return nil end}',
             'forced': 'return {warning=function(n)return 2 end,resolve=function()host.outcome(host.is_player() and \"disavow\" or \"none\",0,0);return nil end}',

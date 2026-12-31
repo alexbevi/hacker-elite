@@ -58,8 +58,8 @@ unsigned postDispatchSpeed(const ContentSet &content, std::string_view target, u
     return static_cast<unsigned>(next);
 }
 
-std::string selectLegacyEventRule(const ContentSet &content, std::string_view selector, std::string_view feature,
-                                  const ScriptCancellation &cancellation, std::span<const ScriptValue> arguments = {}) {
+std::string selectEventRule(const ContentSet &content, std::string_view selector, std::string_view feature,
+                            const ScriptCancellation &cancellation, std::span<const ScriptValue> arguments = {}) {
     std::array<std::string, 1> selection;
     selectPackPolicyTargets(content, selector, feature, selection, cancellation, arguments);
     return std::move(selection.front());
@@ -823,8 +823,8 @@ private:
     void completeNpcMission(const WorldEvent &event, NpcDispatchObservation observation);
     NpcAttemptObservation stageNpcAttempt(std::string_view investigator, std::string_view rule);
     void completeNpcAttempt(const WorldEvent &event, NpcAttemptObservation observation);
-    void warnGatewaySeizure(const GatewaySeizureEventData &payload);
-    GatewaySeizureOutcome resolveGatewaySeizure(const GatewaySeizureEventData &payload);
+    void warnGatewaySeizure(const GatewaySeizureEventData &payload, std::string_view target);
+    GatewaySeizureOutcome resolveGatewaySeizure(const GatewaySeizureEventData &payload, std::string_view target);
     void applyGatewayEscape(const GatewaySeizureOutcome &outcome);
     void captureGatewayDisavowal(const GatewaySeizureEventData &payload, std::string producer, std::string key);
     void applyMissionDueCheck(std::string_view target, const std::function<std::string_view()> &selectFollowup);
@@ -940,8 +940,8 @@ void SessionSecurity::ScheduledDispatch::addNpcAttemptBindings(
             if (name != investigator) throw std::runtime_error("NPC attempt requires the saved investigator");
         };
         const auto selectLegacyRule = [this] {
-            return selectLegacyEventRule(*_security._content, "hacker-elite:missions.npc-attempt-compatibility",
-                                         "npc-attempt-rule-selector-v1", _security._cancellation);
+            return selectEventRule(*_security._content, "hacker-elite:missions.npc-attempt-compatibility",
+                                   "npc-attempt-rule-selector-v1", _security._cancellation);
         };
         const auto attempt = [this, &event, prepare, selectLegacyRule]() -> ScriptValue {
             completeNpcAttempt(event, prepare(selectLegacyRule()));
@@ -1003,8 +1003,8 @@ void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector
     }
     const auto selectLegacyRule = [this, warning] {
         const std::array<ScriptValue, 1> args{warning};
-        return selectLegacyEventRule(*_security._content, "hacker-elite:hardware.delivery-compatibility",
-                                     "hardware-delivery-selector-v1", _security._cancellation, args);
+        return selectEventRule(*_security._content, "hacker-elite:hardware.delivery-compatibility",
+                               "hardware-delivery-selector-v1", _security._cancellation, args);
     };
     const auto deliver = [this, &applied, &event, &deliveryText, &installStaged, &preparedDelivery, target, order,
                           authoredWarning, authoredInstall, selectLegacyRule]() -> ScriptValue {
@@ -1094,8 +1094,8 @@ void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<
         stageGatewayExchange(*_security._content, _after, event, rule, _security._cancellation);
     };
     const auto selectLegacyRule = [this] {
-        return selectLegacyEventRule(*_security._content, "hacker-elite:gateway.delivery-compatibility",
-                                     "gateway-delivery-selector-v1", _security._cancellation);
+        return selectEventRule(*_security._content, "hacker-elite:gateway.delivery-compatibility",
+                               "gateway-delivery-selector-v1", _security._cancellation);
     };
     const auto sendNotice = [this, target](std::span<const ScriptValue> args) {
         const auto field = [&target](const ScriptValue &key) {
@@ -1168,6 +1168,11 @@ void SessionSecurity::ScheduledDispatch::addGatewaySeizureBindings(std::vector<S
     using enum ScriptKind;
     const auto &payload = event.seizure.value();
     const bool warning = isGatewaySeizureWarningEvent(event);
+    const auto selectRule = [this, warning] {
+        const std::array<ScriptValue, 1> args{warning};
+        return selectEventRule(*_security._content, "hacker-elite:world.gateway-seizure-selector",
+                               "gateway-seizure-selector-v1", _security._cancellation, args);
+    };
     const bool scriptedEffects = handler.requirements.contains("gateway-seizure-effects-v1");
     const auto checkIdentity = [&payload](auto args) {
         if (std::get<std::string>(args[0]) != payload.name || std::get<std::int64_t>(args[1]) != payload.gatewayId)
@@ -1179,10 +1184,10 @@ void SessionSecurity::ScheduledDispatch::addGatewaySeizureBindings(std::vector<S
         [&payload](auto) -> ScriptValue { return std::int64_t(payload.gatewayId); }});
     if (scriptedEffects && !warning) {
         actions.push_back({"prepare_gateway_seizure", {String, Integer}, String,
-            [this, &prepared, &payload, checkIdentity](auto args) -> ScriptValue {
+            [this, &prepared, &payload, checkIdentity, selectRule](auto args) -> ScriptValue {
                 checkIdentity(args);
                 if (prepared) throw std::runtime_error("Duplicate Gateway seizure preparation");
-                prepared = resolveGatewaySeizure(payload);
+                prepared = resolveGatewaySeizure(payload, selectRule());
                 switch (prepared->kind) {
                 case GatewaySeizureKind::None: return std::string("none");
                 case GatewaySeizureKind::Escaped: return std::string("escape");
@@ -1215,12 +1220,12 @@ void SessionSecurity::ScheduledDispatch::addGatewaySeizureBindings(std::vector<S
         return;
     }
 
-    const auto apply = [this, &applied, &payload, warning]() -> ScriptValue {
+    const auto apply = [this, &applied, &payload, warning, selectRule]() -> ScriptValue {
         if (applied) throw std::runtime_error("Duplicate pack event effect");
         if (warning) {
-            warnGatewaySeizure(payload);
+            warnGatewaySeizure(payload, selectRule());
         } else {
-            const auto outcome = resolveGatewaySeizure(payload);
+            const auto outcome = resolveGatewaySeizure(payload, selectRule());
             if (outcome.kind == GatewaySeizureKind::Escaped)
                 applyGatewayEscape(outcome);
             if (outcome.kind == GatewaySeizureKind::Disavowed)
@@ -1400,7 +1405,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                                                          std::string_view selector, std::string_view feature) {
             return [&content, cancellation, &provider, selector, feature]() -> std::string_view {
                 if (!provider)
-                    provider = selectLegacyEventRule(content, selector, feature, cancellation);
+                    provider = selectEventRule(content, selector, feature, cancellation);
                 return *provider;
             };
         };
@@ -1543,8 +1548,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         if (!sharedCadence || !selectsFineRule || !selectsSweep || !selectsDispatchRule || !selectsInterest) {
             using InterestMode = LoanInterestEvent::LegacyMode;
             const auto selectLegacyInterest = [&content, cancellation] {
-                return selectLegacyEventRule(content, "hacker-elite:bank.loan-interest-compatibility",
-                                             "loan-interest-rule-selector-v1", cancellation);
+                return selectEventRule(content, "hacker-elite:bank.loan-interest-compatibility",
+                                       "loan-interest-rule-selector-v1", cancellation);
             };
             std::array<RecurringCompatibilityBinding, 6> legacy{{
                 recurringEffect("recent-hack-check", actions, "update_recent_hacks", "recent_hack_deadline",
@@ -1711,8 +1716,8 @@ void SessionSecurity::ScheduledDispatch::addPlotSceneBindings(
 
     const auto selectLegacyRule = [this, scene] {
         const std::array<ScriptValue, 2> args{std::int64_t(scene.act), std::int64_t(scene.scene)};
-        return selectLegacyEventRule(*_security._content, "hacker-elite:world.plot-scene-compatibility",
-                                     "plot-scene-rule-selector-v1", _security._cancellation, args);
+        return selectEventRule(*_security._content, "hacker-elite:world.plot-scene-compatibility",
+                               "plot-scene-rule-selector-v1", _security._cancellation, args);
     };
     const auto play = [prepare, complete, selectLegacyRule]() -> ScriptValue {
         prepare(selectLegacyRule());
@@ -1758,8 +1763,8 @@ void SessionSecurity::ScheduledDispatch::addBankRobberyBindings(std::vector<Scri
                                            "Unavailable bank robbery outcome rule", resolve));
     const auto resolveLegacy = [this, &applied, resolve]() {
         if (applied) throw std::runtime_error("Duplicate pack event effect");
-        return resolve(selectLegacyEventRule(*_security._content, "hacker-elite:bank.robbery-outcome-compatibility",
-                                             "robbery-outcome-selector-v1", _security._cancellation));
+        return resolve(selectEventRule(*_security._content, "hacker-elite:bank.robbery-outcome-compatibility",
+                                       "robbery-outcome-selector-v1", _security._cancellation));
     };
     actions.push_back({"resolve_bank_robbery", {String}, Nil, [resolveLegacy, &event](auto args) {
         if (std::get<std::string>(args[0]) != event.pack->payload)
@@ -1795,8 +1800,8 @@ void SessionSecurity::ScheduledDispatch::addPersonLegalBindings(std::vector<Scri
     const auto applyLegacyRule = [this, &name, &applied, apply]() {
         if (applied) throw std::runtime_error("Duplicate pack event effect");
         const std::array<ScriptValue, 1> args{name};
-        return apply(selectLegacyEventRule(*_security._content, "hacker-elite:world.person-legal-compatibility",
-                                           "person-legal-rule-selector-v1", _security._cancellation, args));
+        return apply(selectEventRule(*_security._content, "hacker-elite:world.person-legal-compatibility",
+                                     "person-legal-rule-selector-v1", _security._cancellation, args));
     };
     const bool warning = isPersonLegalWarningEvent(event);
     actions.push_back({warning ? "warn_person_legal" : "resolve_person_legal", {String}, Nil,
@@ -1837,16 +1842,18 @@ void SessionSecurity::ScheduledDispatch::completeNpcAttempt(const WorldEvent &ev
     _effects.npcAttempts.push_back(std::move(observation));
 }
 
-void SessionSecurity::ScheduledDispatch::warnGatewaySeizure(const GatewaySeizureEventData &payload) {
+void SessionSecurity::ScheduledDispatch::warnGatewaySeizure(const GatewaySeizureEventData &payload,
+                                                            std::string_view target) {
     if (!_after.gateway.proximity) throw std::runtime_error("Gateway proximity history is unknown");
-    GatewaySeizureRule rule(*_security._content, _security._cancellation);
+    GatewaySeizureRule rule(*_security._content, target, _security._cancellation);
     const auto delta = rule.warning({payload.name == "PLAYER", payload.gatewayId, _after.gateway.instanceId},
                                     *_after.gateway.proximity);
     _after.gateway.proximity = std::bit_cast<std::int32_t>(
         std::uint32_t(*_after.gateway.proximity) + std::uint32_t(delta));
 }
 
-GatewaySeizureOutcome SessionSecurity::ScheduledDispatch::resolveGatewaySeizure(const GatewaySeizureEventData &payload) {
+GatewaySeizureOutcome SessionSecurity::ScheduledDispatch::resolveGatewaySeizure(
+        const GatewaySeizureEventData &payload, std::string_view target) {
     bool resolved = payload.name == "PLAYER";
     if (!resolved && _after.actorWorld)
         for (const auto &actor : _after.actorWorld->order) {
@@ -1857,7 +1864,7 @@ GatewaySeizureOutcome SessionSecurity::ScheduledDispatch::resolveGatewaySeizure(
             }
         }
     if (!resolved) throw std::runtime_error("Seizure person is unavailable");
-    GatewaySeizureRule rule(*_security._content, _security._cancellation);
+    GatewaySeizureRule rule(*_security._content, target, _security._cancellation);
     const auto outcome = rule.resolve({payload.name == "PLAYER", payload.gatewayId, _after.gateway.instanceId});
     if (outcome.kind != GatewaySeizureKind::Escaped && (outcome.uplinkDelta || outcome.neuromancerDelta))
         throw std::runtime_error("Non-escape seizure rating effects are unavailable");

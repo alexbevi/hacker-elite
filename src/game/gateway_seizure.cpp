@@ -14,9 +14,10 @@ std::int32_t integer(const ScriptValue &value) {
     require(n >= INT32_MIN && n <= INT32_MAX); return std::int32_t(n);
 }
 }
-GatewaySeizureRule::GatewaySeizureRule(const ContentSet &content, ScriptCancellation cancellation)
-    : _content(&content), _cancellation(std::move(cancellation)) {
-    const auto selected = content.behavior(gatewaySeizureTarget); _provider = selected.provider;
+GatewaySeizureRule::GatewaySeizureRule(const ContentSet &content, std::string_view target, ScriptCancellation cancellation)
+    : _content(&content), _target(target), _cancellation(std::move(cancellation)) {
+    const auto selected = content.behavior(_target);
+    _provider = selected.provider;
     require(selected.requirements.contains("gateway-seizure-v2") && !selected.declaration.stateSchema &&
         selected.declaration.exports.size() == 2);
     for (const auto &[name, args, kind] : std::array{
@@ -55,7 +56,7 @@ ScriptValue GatewaySeizureRule::invoke(std::string_view operation, std::span<con
                                      std::vector<ScriptHostFunction> hosts) {
     require(!_running && checkActive());
     try {
-        auto instance = _content->activate(gatewaySeizureTarget, std::move(hosts), _cancellation);
+        auto instance = _content->activate(_target, std::move(hosts), _cancellation);
         _running = true;
         auto value = instance->invoke(operation, arguments, _cancellation);
         _running = false; require(checkActive()); return value;

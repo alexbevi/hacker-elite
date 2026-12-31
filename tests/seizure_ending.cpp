@@ -137,7 +137,8 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
         require(encodeSessionRecord(state,rules)==before && files(home)==disk,"Seizure preparation published early");
         if (scenario == Scenario::Default) {
             for (const std::string_view handler : {"seizure-handler-legacy", "seizure-handler-mismatch",
-                                                   "seizure-handler-duplicate", "seizure-handler-incomplete", "clock-invalid"}) {
+                                                   "seizure-handler-duplicate", "seizure-handler-incomplete", "clock-invalid",
+                                                   "seizure-selector-staged", "seizure-selector-legacy", "seizure-selector-error"}) {
                 const auto replacement = selected(handler);
                 auto restored = prepareSession(storage, replacement, profile, {});
                 GameSession replay;
@@ -152,6 +153,15 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
                             "Legacy seizure handler rendered a different disavowal reason");
                     comparable.obituary->reason.behavior = change.state().obituary->reason.behavior;
                     require(comparable.sameWorld(change.state()), "Legacy seizure handlers diverged on the saved tie");
+                } else if (handler == "seizure-selector-staged" || handler == "seizure-selector-legacy") {
+                    auto pending = replay.prepareWorldUpdate();
+                    replay.commitSecurity(pending);
+                    const auto &live = *replay.state();
+                    const auto proximity = std::bit_cast<std::int32_t>(std::uint32_t(INT32_MAX) + 10u);
+                    require(!live.obituary && live.speed == 1 && live.gateway.proximity == proximity &&
+                                live.mail == state.mail && live.randomSeed == state.randomSeed &&
+                                seizureEvents(*live.worldSchedule) == keptEvents,
+                            "Lua-selected seizure changed the wrong facts or lost the saved event order");
                 } else {
                     bool rejected = false;
                     try {

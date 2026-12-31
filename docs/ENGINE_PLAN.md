@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move scheduled gateway seizure rule selection into Lua.**
-Let the pack choose the rule used for warnings and resolutions. Preserve
-saved identity validation and checked publication of the simulation outcome.
+**Move legacy gateway seizure effect sequencing into Lua.**
+Let pack policy compose the prepared resolution and its checked effects
+for older handlers. Preserve the captured disavowal reason and rollback.
 
 ## Desktop and core simulation priorities
 

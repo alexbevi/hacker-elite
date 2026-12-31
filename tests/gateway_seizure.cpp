@@ -12,7 +12,7 @@ void require(bool value, const char *reason) { if (!value) throw std::runtime_er
 template<class F> Json query(const ContentSet &content, const ScriptCancellation &token, F action) {
     std::unique_ptr<GatewaySeizureRule> rule;
     try {
-        rule = std::make_unique<GatewaySeizureRule>(content, token);
+        rule = std::make_unique<GatewaySeizureRule>(content, gatewaySeizureTarget, token);
         const auto first = action(*rule);
         require(rule->checkActive() && action(*rule) == first, "Repeated query retained VM state or changed facts");
         return first;

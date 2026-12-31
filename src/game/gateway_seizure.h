@@ -26,7 +26,7 @@ struct GatewaySeizureOutcome {
 // private semantic candidates; it grants no event, score, mail or UI authority.
 class GatewaySeizureRule {
 public:
-    explicit GatewaySeizureRule(const ContentSet &content, ScriptCancellation cancellation = {});
+    GatewaySeizureRule(const ContentSet &content, std::string_view target, ScriptCancellation cancellation = {});
     GatewaySeizureRule(const GatewaySeizureRule &) = delete;
     GatewaySeizureRule &operator=(const GatewaySeizureRule &) = delete;
     std::int32_t warning(const GatewaySeizureFacts &facts, std::int32_t proximity);
@@ -39,6 +39,7 @@ private:
     ScriptValue invoke(std::string_view operation, std::span<const ScriptValue> arguments,
                        std::vector<ScriptHostFunction> hosts);
     const ContentSet *_content;
+    std::string _target;
     ScriptCancellation _cancellation;
     std::string _provider;
     bool _failed = false, _running = false;
